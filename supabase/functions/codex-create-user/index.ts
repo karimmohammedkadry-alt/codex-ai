@@ -1,0 +1,83 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { ...cors, 'Content-Type': 'application/json' },
+});
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+
+  const url = Deno.env.get('SUPABASE_URL')!;
+  const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const authHeader = req.headers.get('Authorization');
+  if (!authHeader) return json({ error: 'Unauthorized' }, 401);
+
+  const callerClient = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
+  const { data: { user: caller }, error: authError } = await callerClient.auth.getUser();
+  if (authError || !caller) return json({ error: 'Unauthorized' }, 401);
+
+  const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  const { data: callerRow, error: callerLookupError } = await admin
+    .from('app_users').select('role,is_active').eq('firebase_uid', caller.id).maybeSingle();
+  if (callerLookupError || callerRow?.role !== 'owner' || callerRow?.is_active !== true) {
+    return json({ error: 'Only an active Owner can create accounts' }, 403);
+  }
+
+  let input: Record<string, unknown>;
+  try { input = await req.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
+  const username = String(input.username ?? '').trim().toLowerCase();
+  const fullName = String(input.full_name ?? '').trim();
+  const password = String(input.password ?? '');
+  const role = String(input.role ?? 'member');
+  const department = input.department ? String(input.department).trim() : null;
+  const jobTitle = input.job_title ? String(input.job_title).trim() : null;
+
+  if (!/^[a-z0-9._-]{3,40}$/.test(username)) return json({ error: 'Username must be 3-40 chars: a-z, 0-9, dot, underscore, hyphen' }, 400);
+  if (fullName.length < 2 || fullName.length > 100) return json({ error: 'Full name is required' }, 400);
+  if (password.length < 10) return json({ error: 'Password must contain at least 10 characters' }, 400);
+  if (!['admin', 'member'].includes(role)) return json({ error: 'Only Admin or Member can be created; Owners are provisioned separately' }, 400);
+
+  const identityEmail = `${username}@codex.invalid`;
+  const { data: created, error: createError } = await admin.auth.admin.createUser({
+    email: identityEmail,
+    password,
+    email_confirm: true,
+    user_metadata: { username, full_name: fullName },
+    app_metadata: { provider: 'codex_username_password' },
+  });
+  if (createError || !created.user) return json({ error: createError?.message ?? 'Could not create account' }, 400);
+
+  const { error: insertError } = await admin.from('app_users').insert({
+    firebase_uid: created.user.id,
+    username,
+    full_name: fullName,
+    role,
+    is_active: true,
+    department,
+    job_title: jobTitle,
+  });
+  if (insertError) {
+    await admin.auth.admin.deleteUser(created.user.id);
+    return json({ error: insertError.message }, 400);
+  }
+  const { error: auditError } = await admin.from('audit_logs').insert({
+    actor_uid: caller.id,
+    action: 'user.created',
+    entity_type: 'app_user',
+    entity_id: created.user.id,
+    after_data: { username, full_name: fullName, role, department, job_title: jobTitle },
+  });
+  if (auditError) {
+    await admin.from('app_users').delete().eq('firebase_uid', created.user.id);
+    await admin.auth.admin.deleteUser(created.user.id);
+    return json({ error: 'Could not write the audit record; account creation was rolled back' }, 500);
+  }
+  return json({ id: created.user.id, username, role, is_active: true }, 201);
+});

@@ -1,0 +1,32 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config/app_config.dart';
+import '../repositories/session_repository.dart';
+import '../services/auth_service.dart';
+import '../security/access_control_service.dart';
+import '../security/access_policy.dart';
+
+final supabaseReadyProvider = Provider<bool>((ref) => AppConfig.hasSupabaseConfig);
+final supabaseClientProvider = Provider<SupabaseClient?>((ref) {
+  if (!AppConfig.hasSupabaseConfig) return null;
+  try { return Supabase.instance.client; } catch (_) { return null; }
+});
+final authServiceProvider = Provider<AuthService>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) throw StateError('Supabase is not configured.');
+  return AuthService(client);
+});
+final sessionRepositoryProvider = Provider<SessionRepository>((ref) =>
+    SupabaseSessionRepository(ref.watch(authServiceProvider)));
+final sessionUserProvider = StreamProvider<User?>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) return const Stream<User?>.empty();
+  return client.auth.onAuthStateChange.map((event) => event.session?.user);
+});
+final accessControlServiceProvider = Provider<AccessControlService>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) throw StateError('Supabase is not configured.');
+  return AccessControlService(client);
+});
+final accessPolicyProvider = FutureProvider<AccessPolicy>((ref) async =>
+    ref.watch(accessControlServiceProvider).currentPolicy());
