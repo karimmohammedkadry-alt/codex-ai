@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/theme/codex_theme.dart';
 import '../../../core/utils/uuid.dart';
 import '../domain/project.dart';
 import 'projects_providers.dart';
