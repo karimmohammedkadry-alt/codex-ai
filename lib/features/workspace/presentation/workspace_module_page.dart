@@ -202,7 +202,7 @@ class WorkspaceModulePage extends StatelessWidget {
             const SizedBox(height: 10),
             for (final entry in [
               (_t(context, 'مساعد التقارير', 'Reports assistant'), _t(context, 'اكتمل إنشاء ملخص الأداء', 'Performance summary generated'), Icons.check_circle_outline, theme.colorScheme.primary),
-              (_t(context, 'مساعد المهام', 'Tasks assistant'), _t(context, 'ينتظر موافقة Owner', 'Waiting for Owner approval'), Icons.pending_outlined, Colors.orange),
+              (_t(context, 'مساعد المهام', 'Tasks assistant'), _t(context, 'ينتظر موافقة Owner', 'Waiting for Owner approval'), Icons.pending_outlined, theme.colorScheme.tertiary),
             ])
               ListTile(
                 contentPadding: EdgeInsets.zero,
