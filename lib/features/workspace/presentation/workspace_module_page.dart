@@ -19,6 +19,8 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
   String _search = '';
   String? _selectedConversation;
   final Set<int> _approvedLeaveRequests = {};
+  final Set<String> _approvalRequests = {};
+  String _invoiceFilter = 'All';
 
   bool get _ar => Localizations.localeOf(context).languageCode == 'ar';
   String _t(String ar, String en) => _ar ? ar : en;
@@ -180,7 +182,8 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
 
   void _handleAgentAction(_WorkspaceEntry entry) {
     if (entry.value == _t('موافقة مطلوبة', 'Approval required')) {
-      _notice(_t('هذا المساعد يحتاج موافقة Owner قبل التشغيل.', 'This agent requires Owner approval before it can run.'));
+      setState(() => _approvalRequests.add(entry.title));
+      _notice(_t('تم تسجيل طلب موافقة Owner محليًا في المعاينة.', 'Owner approval request recorded locally in preview.'));
       return;
     }
     _runAgent(entry.title);
@@ -269,23 +272,38 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
   );
 
   Widget _financeTab(int index) {
-    if (index == 2) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(_t('الفواتير', 'Invoices'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-      const SizedBox(height: 8),
-      for (final invoice in [
-        _WorkspaceEntry(_t('فاتورة تصميم موقع', 'Website design invoice'), _t('العميل: شركة تجريبية • مستحقة خلال 5 أيام', 'Client: Sample company • Due in 5 days'), '12,500 EGP • ${_t('معلقة', 'Pending')}', Icons.pending_actions_outlined),
-        _WorkspaceEntry(_t('فاتورة تطوير متجر', 'Store development invoice'), _t('العميل: متجر تجريبي • تم السداد', 'Client: Demo store • Paid'), '18,000 EGP • ${_t('مدفوعة', 'Paid')}', Icons.check_circle_outline),
-        _WorkspaceEntry(_t('فاتورة صيانة شهرية', 'Monthly maintenance invoice'), _t('العميل: عميل تجريبي • متأخرة', 'Client: Sample client • Overdue'), '3,500 EGP • ${_t('متأخرة', 'Overdue')}', Icons.warning_amber_outlined),
-      ])
-        Card(child: ListTile(
-          leading: Icon(invoice.icon, color: Theme.of(context).colorScheme.primary),
-          title: Text(invoice.title),
-          subtitle: Text(invoice.subtitle),
-          trailing: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 135), child: Text(invoice.value, textAlign: TextAlign.end, style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700))),
-          onTap: () => _showEntryDetails(invoice),
-        )),
-      Text(_t('حالات الفواتير توضيحية. إصدار الفواتير وتسجيل المدفوعات يتطلبان Backend.', 'Invoice statuses are illustrative. Issuing invoices and recording payments require a backend.'), style: Theme.of(context).textTheme.bodySmall),
-    ]);
+    if (index == 2) {
+      final invoices = [
+        (_WorkspaceEntry(_t('فاتورة تصميم موقع', 'Website design invoice'), _t('العميل: شركة تجريبية • مستحقة خلال 5 أيام', 'Client: Sample company • Due in 5 days'), '12,500 EGP • ${_t('معلقة', 'Pending')}', Icons.pending_actions_outlined), 'Pending'),
+        (_WorkspaceEntry(_t('فاتورة تطوير متجر', 'Store development invoice'), _t('العميل: متجر تجريبي • تم السداد', 'Client: Demo store • Paid'), '18,000 EGP • ${_t('مدفوعة', 'Paid')}', Icons.check_circle_outline), 'Paid'),
+        (_WorkspaceEntry(_t('فاتورة صيانة شهرية', 'Monthly maintenance invoice'), _t('العميل: عميل تجريبي • متأخرة', 'Client: Sample client • Overdue'), '3,500 EGP • ${_t('متأخرة', 'Overdue')}', Icons.warning_amber_outlined), 'Overdue'),
+      ];
+      final filteredInvoices = invoices.where((item) => _invoiceFilter == 'All' || item.$2 == _invoiceFilter).toList();
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(_t('الفواتير', 'Invoices'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          for (final filter in ['All', 'Pending', 'Paid', 'Overdue'])
+            ChoiceChip(
+              label: Text(switch (filter) { 'All' => _t('الكل', 'All'), 'Pending' => _t('معلقة', 'Pending'), 'Paid' => _t('مدفوعة', 'Paid'), _ => _t('متأخرة', 'Overdue') }),
+              selected: _invoiceFilter == filter,
+              onSelected: (_) => setState(() => _invoiceFilter = filter),
+            ),
+        ]),
+        const SizedBox(height: 8),
+        if (filteredInvoices.isEmpty)
+          Padding(padding: const EdgeInsets.all(20), child: Center(child: Text(_t('لا توجد فواتير بهذه الحالة', 'No invoices with this status')))),
+        for (final item in filteredInvoices)
+          Card(child: ListTile(
+            leading: Icon(item.$1.icon, color: Theme.of(context).colorScheme.primary),
+            title: Text(item.$1.title),
+            subtitle: Text(item.$1.subtitle),
+            trailing: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 135), child: Text(item.$1.value, textAlign: TextAlign.end, style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700))),
+            onTap: () => _showEntryDetails(item.$1),
+          )),
+        Text(_t('حالات الفواتير توضيحية. إصدار الفواتير وتسجيل المدفوعات يتطلبان Backend.', 'Invoice statuses are illustrative. Issuing invoices and recording payments require a backend.'), style: Theme.of(context).textTheme.bodySmall),
+      ]);
+    }
     if (index == 0) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _metricGrid(),
       const SizedBox(height: 16),
@@ -332,7 +350,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
         Card(child: ListTile(
           leading: const Icon(Icons.event_note_outlined),
           title: Text(data[i]),
-          subtitle: index == 2 && i == 0 && _approvedLeaveRequests.contains(i)
+          subtitle: index == 2 && _approvedLeaveRequests.contains(i)
               ? Text(_t('تمت الموافقة محليًا في المعاينة', 'Approved locally in preview'))
               : null,
           trailing: index == 2
@@ -401,6 +419,12 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
       Text(_t('المساعدون المتاحون', 'Available agents'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
       _entryList(agentActions: true),
+      if (_approvalRequests.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Text(_t('طلبات موافقة Owner', 'Owner approval requests'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        for (final name in _approvalRequests)
+          Card(child: ListTile(leading: const Icon(Icons.pending_actions_outlined), title: Text(name), subtitle: Text(_t('طلب محلي — ينتظر مراجعة Owner', 'Local request — awaiting Owner review')))),
+      ],
       Card(child: Padding(padding: const EdgeInsets.all(12), child: Text(_t(
         'التشغيل هنا تجريبي فقط. أي تنفيذ فعلي يحتاج ربط نموذج AI وأدواته وصلاحياته وسجل تدقيق وموافقات Owner.',
         'Runs are demo-only. Real execution requires an AI model, tools, permissions, audit logging, and Owner approvals.',
