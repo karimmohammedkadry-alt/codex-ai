@@ -99,7 +99,7 @@ void main() {
     expect(find.textContaining('requires Owner approval'), findsOneWidget);
     await tester.tap(find.text('Run history'));
     await tester.pumpAndSettle();
-    expect(find.text('Tasks assistant'), findsNothing);
+    expect(find.text('Local demo run'), findsNothing);
   });
 
   testWidgets('workspace modules keep Arabic labels and direction', (tester) async {
