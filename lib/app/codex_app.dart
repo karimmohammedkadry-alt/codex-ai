@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/router/app_router.dart';
 import '../core/theme/codex_theme.dart';
+import '../core/theme/theme_mode.dart';
 import '../features/settings/presentation/settings_providers.dart';
 
 
@@ -18,7 +19,7 @@ class CodexApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: CodexTheme.light,
       darkTheme: CodexTheme.dark,
-      themeMode: themePreference == 'dark' ? ThemeMode.dark : ThemeMode.light,
+      themeMode: themeModeFromPreference(themePreference),
       routerConfig: ref.watch(appRouterProvider),
       locale: Locale(localePreference),
       supportedLocales: const [Locale('ar'), Locale('en')],
