@@ -27,6 +27,25 @@ void main() {
     expect(find.textContaining('Overdue'), findsOneWidget);
   });
 
+
+  testWidgets('Finance rejects invalid draft amounts before adding a transaction', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.finance));
+    await tester.tap(find.text('Add transaction'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'New service');
+    await tester.tap(find.text('Add').last);
+    await tester.pump();
+    expect(find.textContaining('valid amount greater than zero'), findsOneWidget);
+    expect(find.text('New service'), findsNothing);
+    await tester.enterText(find.byType(TextField).at(2), '1250');
+    await tester.tap(find.text('Add').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transactions'));
+    await tester.pumpAndSettle();
+    expect(find.text('New service'), findsOneWidget);
+    expect(find.text('1250 EGP'), findsOneWidget);
+  });
+
   testWidgets('Human Resources exposes employee and people operations tabs', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.people));
     expect(find.text('Human Resources'), findsOneWidget);
