@@ -13,7 +13,7 @@ class NotificationsPage extends ConsumerWidget {
     return Directionality(
       textDirection: (Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr),
       child: Scaffold(
-        appBar: AppBar(title: const Text('مركز الإشعارات'), actions: [
+        appBar: AppBar(title: Text(isArabic ? 'مركز الإشعارات' : 'Notifications'), actions: [
           TextButton(
             onPressed: notifications.valueOrNull?.any((item) => !item.isRead) == true
                 ? () async {
@@ -21,14 +21,14 @@ class NotificationsPage extends ConsumerWidget {
                     catch (error) { _showError(context, error); }
                   }
                 : null,
-            child: const Text('قراءة الكل'),
+            child: Text(isArabic ? 'قراءة الكل' : 'Mark all read'),
           ),
         ]),
         body: notifications.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('تعذر تحميل الإشعارات'),
-            TextButton(onPressed: () => ref.invalidate(notificationsProvider), child: const Text('إعادة المحاولة')),
+            Text(isArabic ? 'تعذر تحميل الإشعارات' : 'Unable to load notifications'),
+            TextButton(onPressed: () => ref.invalidate(notificationsProvider), child: Text(isArabic ? 'إعادة المحاولة' : 'Retry')),
           ])),
           data: (items) => items.isEmpty
               ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -50,7 +50,7 @@ class NotificationsPage extends ConsumerWidget {
                         subtitle: Text('${item.body}\n${_date(item.createdAt)}', maxLines: 3),
                         isThreeLine: true,
                         trailing: item.isRead ? const Icon(Icons.done, color: Colors.green) : IconButton(
-                          tooltip: 'تمييز كمقروء',
+                          tooltip: isArabic ? 'تمييز كمقروء' : 'Mark as read',
                           icon: const Icon(Icons.mark_email_read_outlined),
                           onPressed: () async {
                             try { await ref.read(notificationsActionsProvider).markRead(item.id); }
