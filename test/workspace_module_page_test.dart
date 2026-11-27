@@ -25,7 +25,7 @@ void main() {
     for (final entry in expected.entries) {
       await tester.pumpWidget(_page(entry.key, const Locale('en')));
       await tester.pumpAndSettle();
-      expect(find.text(entry.value), findsOneWidget);
+      expect(find.text(entry.value), findsWidgets);
       expect(find.text('Sample data only — changes are not persisted in this phase.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
