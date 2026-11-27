@@ -25,8 +25,8 @@ class CrmPage extends ConsumerWidget {
         data: (items) {
           final pending = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending).length;
           final overdue = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending && e.followUpAt != null && e.followUpAt!.isBefore(DateTime.now())).length;
-          return RefreshIndicator(onRefresh: () async => ref.invalidate(crmActivitiesProvider), child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
-            Row(children: [Expanded(child: _Metric(title: isArabic ? 'إجمالي الأنشطة' : 'Total activities', value: '${items.length}', icon: Icons.timeline)), const SizedBox(width: 10), Expanded(child: _Metric(title: isArabic ? 'متابعات معلقة' : 'Pending follow-ups', value: '$pending', icon: Icons.notifications_active_outlined)), const SizedBox(width: 10), Expanded(child: _Metric(title: isArabic ? 'متأخرة' : 'Overdue', value: '$overdue', icon: Icons.alarm, danger: overdue > 0))]),
+          return RefreshIndicator(onRefresh: () async => ref.invalidate(crmActivitiesProvider), child: ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 96), children: [
+            LayoutBuilder(builder: (context, constraints) { final columns = constraints.maxWidth < 390 ? 1 : 3; final width = (constraints.maxWidth - (columns - 1) * 10) / columns; return Wrap(spacing: 10, runSpacing: 10, children: [SizedBox(width: width, child: _Metric(title: isArabic ? 'إجمالي الأنشطة' : 'Total activities', value: '${items.length}', icon: Icons.timeline)), SizedBox(width: width, child: _Metric(title: isArabic ? 'متابعات معلقة' : 'Pending follow-ups', value: '$pending', icon: Icons.notifications_active_outlined)), SizedBox(width: width, child: _Metric(title: isArabic ? 'متأخرة' : 'Overdue', value: '$overdue', icon: Icons.alarm, danger: overdue > 0))]); }),
             const SizedBox(height: 20),
             Row(children: [Text(isArabic ? 'الخط الزمني' : 'Timeline', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const Spacer(), Text(isArabic ? '${items.length} سجل' : '${items.length} records', style: Theme.of(context).textTheme.bodySmall)]),
             const SizedBox(height: 10),
@@ -49,7 +49,7 @@ class CrmPage extends ConsumerWidget {
     var client = clients.first; var type = CrmActivityType.call; var priority = CrmPriority.medium; var due = DateTime.now().add(const Duration(days: 1));
     await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
       title: Text(isArabic ? 'إضافة نشاط للعميل' : 'Add client activity'),
-      content: SizedBox(width: 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 460.0), child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
         DropdownButtonFormField(items: clients.map((c) => DropdownMenuItem(value: c, child: Text(c.name))).toList(), value: client, decoration: InputDecoration(labelText: isArabic ? 'العميل' : 'Client'), onChanged: (v) { if (v != null) setState(() => client = v); }),
         const SizedBox(height: 10), DropdownButtonFormField<CrmActivityType>(value: type, decoration: InputDecoration(labelText: isArabic ? 'نوع النشاط' : 'Activity type'), items: CrmActivityType.values.map((v) => DropdownMenuItem(value: v, child: Text(_activityTypeLabel(v, isArabic)))).toList(), onChanged: (v) { if(v != null) setState(() => type = v); }),
         const SizedBox(height: 10), TextFormField(controller: title, decoration: InputDecoration(labelText: isArabic ? 'عنوان النشاط' : 'Activity title'), validator: (v) => v == null || v.trim().isEmpty ? (isArabic ? 'أدخل عنوان النشاط' : 'Enter an activity title') : null),
