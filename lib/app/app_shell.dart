@@ -36,6 +36,10 @@ class AppShell extends StatelessWidget {
               shrinkWrap: true,
               children: [
                 ListTile(title: Text(isArabic ? 'المزيد' : 'More', style: const TextStyle(fontWeight: FontWeight.w800))),
+                _MoreItem(icon: Icons.account_balance_wallet_outlined, title: isArabic ? 'الإدارة المالية' : 'Finance', isArabic: isArabic, onTap: () => _navigate(sheetContext, router, '/finance')),
+                _MoreItem(icon: Icons.badge_outlined, title: isArabic ? 'الموارد البشرية' : 'Human Resources', isArabic: isArabic, onTap: () => _navigate(sheetContext, router, '/people')),
+                _MoreItem(icon: Icons.forum_outlined, title: 'CODEX Chat', isArabic: isArabic, onTap: () => _navigate(sheetContext, router, '/chat')),
+                _MoreItem(icon: Icons.smart_toy_outlined, title: isArabic ? 'مساعدو CODEX AI' : 'CODEX AI Agents', isArabic: isArabic, onTap: () => _navigate(sheetContext, router, '/agents')),
                 _MoreItem(icon: Icons.work_outline, title: isArabic ? 'المشاريع' : 'Projects', isArabic: isArabic, onTap: () => _navigate(sheetContext, router, '/projects')),
                 _MoreItem(icon: Icons.notifications_outlined, title: isArabic ? 'الإشعارات' : 'Notifications', isArabic: isArabic, onTap: () => _navigate(sheetContext, router, '/notifications')),
                 _MoreItem(icon: Icons.assessment_outlined, title: isArabic ? 'تقارير الأداء' : 'Reports', isArabic: isArabic, onTap: () => _navigate(sheetContext, router, '/reports')),
