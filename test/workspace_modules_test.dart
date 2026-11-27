@@ -110,13 +110,16 @@ void main() {
     expect(find.text('Added temporarily for this session only'), findsOneWidget);
   });
 
-  testWidgets('Chat conversation selection updates the conversation header', (tester) async {
+  testWidgets('Chat conversation selection updates the header and marks it read locally', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.chat));
+    expect(find.byIcon(Icons.mark_chat_unread_outlined), findsNWidgets(3));
     await tester.ensureVisible(find.text('Store project'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Store project'));
     await tester.pumpAndSettle();
     expect(find.text('Store project'), findsWidgets);
+    expect(find.byIcon(Icons.drafts_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.mark_chat_unread_outlined), findsNWidgets(2));
   });
 
   testWidgets('HR leave approval is an explicit local preview action', (tester) async {
