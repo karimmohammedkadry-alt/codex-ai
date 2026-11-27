@@ -52,7 +52,7 @@ class TasksPage extends ConsumerWidget {
                   Card(child: Padding(
                     padding: const EdgeInsets.all(28),
                     child: Column(children: [
-                      Icon(Icons.task_alt, size: 44, color: CodexColors.secondary),
+                      Icon(Icons.task_alt, size: 44, color: Theme.of(context).colorScheme.onSurfaceVariant),
                       SizedBox(height: 10),
                       Text(isArabic ? 'لا توجد مهام حتى الآن' : 'No tasks yet', style: TextStyle(fontWeight: FontWeight.w700)),
                       Text(isArabic ? 'أنشئ أول مهمة لتنظيم يومك' : 'Create your first task to organize your day', style: TextStyle(color: CodexColors.secondary)),
