@@ -93,6 +93,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
     final detailController = TextEditingController();
     final amountController = TextEditingController();
     final isFinance = widget.module == WorkspaceModule.finance;
+    final isAgent = widget.module == WorkspaceModule.agents;
     final result = await showDialog<_WorkspaceEntry>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -119,7 +120,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
                 name,
                 detailController.text.trim().isEmpty ? _t('تمت الإضافة في جلسة المعاينة', 'Added in this preview session') : detailController.text.trim(),
                 isFinance ? '${amountController.text.trim().isEmpty ? '0' : amountController.text.trim()} EGP' : _t('جديد', 'New'),
-                isFinance ? Icons.receipt_long_outlined : Icons.person_outline,
+                isFinance ? Icons.receipt_long_outlined : isAgent ? Icons.smart_toy_outlined : Icons.person_outline,
               ));
             },
             child: Text(_t('إضافة', 'Add')),
@@ -381,8 +382,8 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
                         ],
                         _tabContent(i),
                         const SizedBox(height: 12),
-                        if (i == 0 && widget.module != WorkspaceModule.agents)
-                          SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: widget.module == WorkspaceModule.agents ? () => _runAgent(_t('مساعد جديد', 'New agent')) : _addEntry, icon: const Icon(Icons.add), label: Text(_primaryAction))),
+                        if (i == 0)
+                          SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: _addEntry, icon: const Icon(Icons.add), label: Text(_primaryAction))),
                       ]),
                   ])),
                 ]),
