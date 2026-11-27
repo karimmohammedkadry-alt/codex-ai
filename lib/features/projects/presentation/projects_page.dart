@@ -32,12 +32,12 @@ class ProjectsPage extends ConsumerWidget {
           error: (error, _) => Center(child: Text(isArabic ? 'تعذر تحميل المشاريع: $error' : 'Could not load projects: $error')),
           data: (items) => items.isEmpty
               ? Center(child: Padding(
-                  padding: EdgeInsets.all(28),
+                  padding: const EdgeInsets.all(28),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.work_outline, size: 54, color: CodexColors.secondary),
-                    SizedBox(height: 12),
+                    const Icon(Icons.work_outline, size: 54, color: CodexColors.secondary),
+                    const SizedBox(height: 12),
                     Text(isArabic ? 'لا توجد مشاريع حتى الآن' : 'No projects yet', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
-                    SizedBox(height: 6),
+                    const SizedBox(height: 6),
                     Text(isArabic ? 'ستظهر هنا المشاريع التي تملك صلاحية الوصول إليها.' : 'Projects you have access to will appear here.'),
                   ]),
                 ))
@@ -82,7 +82,7 @@ class ProjectsPage extends ConsumerWidget {
                             }
                           }
                         },
-                        itemBuilder: (_) => const [
+                        itemBuilder: (_) => [
                           PopupMenuItem(value: 'edit', child: Text(isArabic ? 'تعديل' : 'Edit')),
                           PopupMenuItem(value: 'delete', child: Text(isArabic ? 'حذف' : 'Delete')),
                         ],
@@ -125,20 +125,20 @@ class ProjectsPage extends ConsumerWidget {
       builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         title: Text(project == null ? (isArabic ? 'إضافة مشروع' : 'Add project') : (isArabic ? 'تعديل المشروع' : 'Edit project')),
         content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, decoration: const InputDecoration(labelText: isArabic ? 'اسم المشروع *' : 'Project name *')),
+          TextField(controller: name, decoration: InputDecoration(labelText: isArabic ? 'اسم المشروع *' : 'Project name *')),
           const SizedBox(height: 10),
-          TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: isArabic ? 'الوصف' : 'Description')),
+          TextField(controller: description, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: isArabic ? 'الوصف' : 'Description')),
           const SizedBox(height: 10),
           DropdownButtonFormField<ProjectStatus>(
             value: status,
-            decoration: const InputDecoration(labelText: isArabic ? 'الحالة' : 'Status'),
+            decoration: InputDecoration(labelText: isArabic ? 'الحالة' : 'Status'),
             items: ProjectStatus.values.map((value) => DropdownMenuItem(value: value, child: Text(_projectStatusLabel(value, isArabic)))).toList(),
             onChanged: (value) { if (value != null) setDialogState(() => status = value); },
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<ProjectPriority>(
             value: priority,
-            decoration: const InputDecoration(labelText: isArabic ? 'الأولوية' : 'Priority'),
+            decoration: InputDecoration(labelText: isArabic ? 'الأولوية' : 'Priority'),
             items: ProjectPriority.values.map((value) => DropdownMenuItem(value: value, child: Text(_projectPriorityLabel(value, isArabic)))).toList(),
             onChanged: (value) { if (value != null) setDialogState(() => priority = value); },
           ),
