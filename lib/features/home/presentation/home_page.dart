@@ -333,26 +333,99 @@ class _TeamSection extends StatelessWidget {
   }
 }
 
-class _InsightsSection extends StatelessWidget {
+class _InsightsSection extends ConsumerWidget {
   const _InsightsSection();
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _SectionTitle(title: _copy(context, 'تنبيهات ذكية', 'Smart insights'), subtitle: _copy(context, 'متابعات تحتاج انتباهك', 'Items that may need your attention')),
-    const SizedBox(height: 10),
-    _EmptyPanel(icon: Icons.lightbulb_outline, message: _copy(context, 'ستظهر التنبيهات بعد تفعيل قواعد المتابعة وربط البيانات', 'Insights will appear when follow-up rules and data events are connected')),
-  ]);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tasks = ref.watch(tasksProvider);
+    final activities = ref.watch(crmActivitiesProvider);
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _SectionTitle(title: _copy(context, 'تنبيهات ذكية', 'Smart insights'), subtitle: _copy(context, 'متابعات تحتاج انتباهك', 'Items that may need your attention')),
+      const SizedBox(height: 10),
+      if (tasks.isLoading || activities.isLoading)
+        const _EmptyPanel(icon: Icons.hourglass_empty, message: '…'),
+      if (tasks.hasError || activities.hasError)
+        _EmptyPanel(icon: Icons.error_outline, message: _copy(context, 'تعذر تحميل بعض مؤشرات التنبيه', 'Some insight data could not be loaded')),
+      if (tasks.hasValue && activities.hasValue)
+        Builder(builder: (context) {
+          final overdue = tasks.value!.where((task) {
+            final dueAt = task.dueAt;
+            return task.status != TaskStatus.done && task.status != TaskStatus.cancelled &&
+                dueAt != null && dueAt.isBefore(today);
+          }).length;
+          final pending = activities.value!.where((activity) =>
+              activity.isFollowUp && activity.status == CrmFollowUpStatus.pending).length;
+          if (overdue == 0 && pending == 0) {
+            return _EmptyPanel(icon: Icons.check_circle_outline, message: _copy(context, 'لا توجد تنبيهات عاجلة حاليًا', 'No urgent items need attention right now'));
+          }
+          return Column(children: [
+            if (overdue > 0)
+              Card(child: ListTile(
+                leading: const Icon(Icons.warning_amber_outlined, color: CodexColors.warning),
+                title: Text(_copy(context, 'مهام متأخرة', 'Overdue tasks')),
+                subtitle: Text(_copy(context, '${overdue} مهمة تجاوزت موعدها', '${overdue} tasks are past their due date')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/tasks'),
+              )),
+            if (pending > 0)
+              Card(child: ListTile(
+                leading: const Icon(Icons.pending_actions_outlined, color: CodexColors.primary),
+                title: Text(_copy(context, 'متابعات معلقة', 'Pending follow-ups')),
+                subtitle: Text(_copy(context, '${pending} متابعة تحتاج إجراء', '${pending} follow-ups need action')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/crm'),
+              )),
+          ]);
+        }),
+    ]);
+  }
 }
 
-class _ActivitySection extends StatelessWidget {
+class _ActivitySection extends ConsumerWidget {
   const _ActivitySection();
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _SectionTitle(title: _copy(context, 'آخر النشاطات', 'Recent activity'), subtitle: _copy(context, 'سجل التحديثات الأخيرة', 'Latest workspace updates')),
-    const SizedBox(height: 10),
-    _EmptyPanel(icon: Icons.history, message: _copy(context, 'لا يوجد سجل نشاط متصل حاليًا', 'No connected activity feed is available yet')),
-  ]);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activities = ref.watch(crmActivitiesProvider);
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _SectionTitle(title: _copy(context, 'آخر النشاطات', 'Recent activity'), subtitle: _copy(context, 'أحدث سجلات التواصل المسجلة', 'Latest recorded communication activity')),
+      const SizedBox(height: 10),
+      activities.when(
+        loading: () => const _EmptyPanel(icon: Icons.hourglass_empty, message: '…'),
+        error: (_, __) => _EmptyPanel(icon: Icons.error_outline, message: _copy(context, 'تعذر تحميل سجل النشاط', 'Could not load activity history')),
+        data: (items) {
+          final recent = [...items]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          if (recent.isEmpty) {
+            return _EmptyPanel(icon: Icons.history, message: _copy(context, 'لا توجد نشاطات مسجلة بعد', 'No activity has been recorded yet'));
+          }
+          return Column(children: [
+            for (final activity in recent.take(5))
+              Card(child: ListTile(
+                leading: const Icon(Icons.history, color: CodexColors.primary),
+                title: Text(activity.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text([
+                  if (activity.clientName.trim().isNotEmpty) activity.clientName,
+                  isArabic ? activity.typeLabel : switch (activity.type) {
+                    CrmActivityType.call => 'Call',
+                    CrmActivityType.whatsapp => 'WhatsApp',
+                    CrmActivityType.email => 'Email',
+                    CrmActivityType.meeting => 'Meeting',
+                    CrmActivityType.note => 'Note',
+                    CrmActivityType.followUp => 'Follow-up',
+                  },
+                  '${activity.createdAt.year}-${activity.createdAt.month.toString().padLeft(2, '0')}-${activity.createdAt.day.toString().padLeft(2, '0')}',
+                ].join(' • ')),
+              )),
+          ]);
+        },
+      ),
+    ]);
+  }
 }
 
 class _EmptyPanel extends StatelessWidget {
