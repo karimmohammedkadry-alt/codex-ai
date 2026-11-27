@@ -17,7 +17,11 @@ void main() {
         ),
       ],
     );
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(MaterialApp.router(
+      routerConfig: router,
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+    ));
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('العملاء'), findsOneWidget);
     expect(find.text('CRM'), findsOneWidget);
