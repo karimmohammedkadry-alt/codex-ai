@@ -110,6 +110,24 @@ void main() {
     expect(find.text('Added temporarily for this session only'), findsOneWidget);
   });
 
+  testWidgets('Chat preview messages stay within their selected conversation', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.chat));
+    await tester.enterText(find.byType(TextField).last, 'Private thread note');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pumpAndSettle();
+    expect(find.text('Private thread note'), findsOneWidget);
+    await tester.ensureVisible(find.text('Store project'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Store project'));
+    await tester.pumpAndSettle();
+    expect(find.text('Private thread note'), findsNothing);
+    await tester.ensureVisible(find.text('CODEX Team'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CODEX Team'));
+    await tester.pumpAndSettle();
+    expect(find.text('Private thread note'), findsOneWidget);
+  });
+
   testWidgets('Chat conversation selection updates the header and marks it read locally', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.chat));
     expect(find.byIcon(Icons.mark_chat_unread_outlined), findsNWidgets(3));
