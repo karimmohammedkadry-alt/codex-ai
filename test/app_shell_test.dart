@@ -19,19 +19,19 @@ void main() {
     );
     await tester.pumpWidget(MaterialApp.router(
       routerConfig: router,
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar'), Locale('en')],
+      locale: const Locale('en'),
+      supportedLocales: const [Locale('en'), Locale('ar')],
     ));
-    expect(find.text('الرئيسية'), findsOneWidget);
-    expect(find.text('العملاء'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Clients'), findsOneWidget);
     expect(find.text('CRM'), findsOneWidget);
-    expect(find.text('المهام'), findsOneWidget);
-    expect(find.text('المزيد'), findsOneWidget);
-    await tester.tap(find.text('المزيد'));
+    expect(find.text('Tasks'), findsOneWidget);
+    expect(find.text('More'), findsOneWidget);
+    await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
-    expect(find.text('الإشعارات'), findsOneWidget);
-    expect(find.text('تقارير الأداء'), findsOneWidget);
-    expect(find.text('الإعدادات'), findsOneWidget);
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('Reports'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
     router.dispose();
   });
 }
