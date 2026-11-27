@@ -102,4 +102,40 @@ void main() {
     router.dispose();
   });
 
+
+  testWidgets('More menu exposes the new business modules and routes correctly', (tester) async {
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: [
+        ShellRoute(
+          builder: (context, state, child) => AppShell(child: child),
+          routes: [
+            for (final path in ['/home', '/finance', '/people', '/chat', '/agents'])
+              GoRoute(path: path, builder: (context, state) => Scaffold(body: Center(child: Text(path)))),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp.router(
+      routerConfig: router,
+      locale: const Locale('en'),
+      supportedLocales: const [Locale('en'), Locale('ar')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+    ));
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Finance'), findsOneWidget);
+    expect(find.text('Human Resources'), findsOneWidget);
+    expect(find.text('CODEX Chat'), findsOneWidget);
+    expect(find.text('CODEX AI Agents'), findsOneWidget);
+    await tester.tap(find.text('Finance'));
+    await tester.pumpAndSettle();
+    expect(find.text('/finance'), findsOneWidget);
+    router.dispose();
+  });
+
 }
