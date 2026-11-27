@@ -32,6 +32,8 @@ void main() {
     expect(find.text('More'), findsOneWidget);
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -650));
+    await tester.pumpAndSettle();
     expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Reports'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
@@ -93,6 +95,8 @@ void main() {
     expect(find.text('المهام'), findsOneWidget);
     expect(find.text('المزيد'), findsOneWidget);
     await tester.tap(find.text('المزيد'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -650));
     await tester.pumpAndSettle();
     expect(find.text('الإدارة المالية'), findsOneWidget);
     expect(find.text('الموارد البشرية'), findsOneWidget);
