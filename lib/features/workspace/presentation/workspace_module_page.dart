@@ -17,6 +17,8 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
   final List<String> _sessionMessages = [];
   final List<String> _sessionRuns = [];
   String _search = '';
+  String? _selectedConversation;
+  final Set<int> _approvedLeaveRequests = {};
 
   bool get _ar => Localizations.localeOf(context).languageCode == 'ar';
   String _t(String ar, String en) => _ar ? ar : en;
@@ -203,6 +205,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
           leading: CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(entry.icon, color: Theme.of(context).colorScheme.primary)),
           title: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(entry.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+          onTap: widget.module == WorkspaceModule.chat ? () => setState(() => _selectedConversation = entry.title) : null,
           trailing: agentActions
               ? TextButton(onPressed: () => _runAgent(entry.title), child: Text(_t('تشغيل تجريبي', 'Test run')))
               : ConstrainedBox(constraints: const BoxConstraints(maxWidth: 112), child: Text(entry.value, textAlign: TextAlign.end, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700))),
@@ -265,7 +268,20 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _metricGrid(),
       const SizedBox(height: 12),
-      for (final line in data) Card(child: ListTile(leading: const Icon(Icons.event_note_outlined), title: Text(line), trailing: const Icon(Icons.chevron_right))),
+      for (var i = 0; i < data.length; i++)
+        Card(child: ListTile(
+          leading: const Icon(Icons.event_note_outlined),
+          title: Text(data[i]),
+          subtitle: index == 2 && i == 0 && _approvedLeaveRequests.contains(i)
+              ? Text(_t('تمت الموافقة محليًا في المعاينة', 'Approved locally in preview'))
+              : null,
+          trailing: index == 2
+              ? TextButton(
+                  onPressed: () => setState(() => _approvedLeaveRequests.add(i)),
+                  child: Text(_approvedLeaveRequests.contains(i) ? _t('تمت الموافقة', 'Approved') : _t('موافقة تجريبية', 'Demo approve')),
+                )
+              : const Icon(Icons.chevron_right),
+        )),
       Text(_t('بيانات الموارد البشرية هنا تجريبية. ربط الحضور والرواتب والإجازات يحتاج خدمات Backend وسياسات صلاحيات.', 'HR records are sample-only. Attendance, payroll, and leave workflows require backend services and permission policies.'), style: Theme.of(context).textTheme.bodySmall),
     ]);
   }
@@ -283,7 +299,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
       const SizedBox(height: 8),
       _entryList(),
       const SizedBox(height: 12),
-      Text(_t('معاينة محادثة فريق CODEX', 'CODEX Team conversation preview'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+      Text(_selectedConversation ?? _t('معاينة محادثة فريق CODEX', 'CODEX Team conversation preview'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
       Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Align(alignment: AlignmentDirectional.centerStart, child: _bubble(_t('صباح الخير، تم تحديث واجهة العملاء.', 'Good morning, the clients interface was updated.'))),
         const SizedBox(height: 8),
