@@ -45,6 +45,24 @@ void main() {
     expect(find.text('1250 EGP'), findsOneWidget);
   });
 
+  testWidgets('Finance invoice status chips filter the invoice list', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.finance));
+    await tester.tap(find.text('Invoices'));
+    await tester.pumpAndSettle();
+    expect(find.text('Website design invoice'), findsOneWidget);
+    expect(find.text('Store development invoice'), findsOneWidget);
+    expect(find.text('Monthly maintenance invoice'), findsOneWidget);
+    await tester.tap(find.text('Paid').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Store development invoice'), findsOneWidget);
+    expect(find.text('Website design invoice'), findsNothing);
+    expect(find.text('Monthly maintenance invoice'), findsNothing);
+    await tester.tap(find.text('Overdue').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Monthly maintenance invoice'), findsOneWidget);
+    expect(find.text('Store development invoice'), findsNothing);
+  });
+
   testWidgets('Human Resources exposes employee and people operations tabs', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.people));
     expect(find.text('Human Resources'), findsOneWidget);
@@ -122,7 +140,9 @@ void main() {
     final approvalButton = find.ancestor(of: requestApproval, matching: find.byType(TextButton));
     await tester.tap(approvalButton);
     await tester.pumpAndSettle();
-    expect(find.textContaining('requires Owner approval'), findsOneWidget);
+    expect(find.textContaining('Owner approval request recorded locally'), findsOneWidget);
+    expect(find.text('Owner approval requests'), findsOneWidget);
+    expect(find.textContaining('awaiting Owner review'), findsOneWidget);
     await tester.tap(find.text('Run history'));
     await tester.pumpAndSettle();
     expect(find.text('Local demo run'), findsNothing);
