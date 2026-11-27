@@ -56,6 +56,19 @@ void main() {
     expect(find.text('Local demo run'), findsOneWidget);
   });
 
+
+  testWidgets('AI agent creation adds a clearly local draft entry', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.agents));
+    await tester.tap(find.text('Create agent'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Support assistant');
+    await tester.enterText(find.byType(TextField).at(1), 'Answers support questions');
+    await tester.tap(find.text('Add').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Support assistant'), findsOneWidget);
+    expect(find.text('Added temporarily for this session only'), findsOneWidget);
+  });
+
   testWidgets('workspace modules keep Arabic labels and direction', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.finance, locale: 'ar'));
     expect(find.text('الإدارة المالية'), findsOneWidget);
