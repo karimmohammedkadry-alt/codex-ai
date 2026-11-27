@@ -4,10 +4,10 @@
 
 - Added an explicit compile-time data mode using CODEX_DATA_MODE.
 - Demo mode is opt-in, limited to non-production debug builds, and disabled in release builds.
-- Added in-memory repositories for clients, tasks, projects, and notifications.
+- Added in-memory repositories for clients, CRM activities, tasks, projects, and notifications.
 - Routed those four Riverpod repository providers through the local repositories when demo mode is enabled.
 - Added a persistent in-app notice explaining that demo changes are temporary and are not written to the database.
-- Added unit tests covering local repository reads and representative mutations.
+- Added unit tests covering local repository reads and representative mutations across clients, CRM, tasks, projects, and notifications.
 - Enabled GitHub Actions validation on this phase branch.
 
 ## How to enable local demo data
