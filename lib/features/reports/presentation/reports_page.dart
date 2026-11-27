@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/codex_theme.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
 import '../../tasks/domain/task_item.dart';
@@ -59,7 +58,7 @@ class ReportsPage extends ConsumerWidget {
             return ListView(padding: const EdgeInsets.all(16), children: [
               Text(isArabic ? 'مؤشرات تشغيل CODEX' : 'CODEX Operations Overview', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
-              Text(isArabic ? 'ملخص العملاء والمهام ونشاط التواصل من قاعدة البيانات.' : 'Summary of clients, tasks, and communication activity from the database.', style: TextStyle(color: CodexColors.secondary)),
+              Text(isArabic ? 'ملخص العملاء والمهام ونشاط التواصل من قاعدة البيانات.' : 'Summary of clients, tasks, and communication activity from the database.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               const SizedBox(height: 16),
               _Metric(label: isArabic ? 'العملاء الظاهرون للمستخدم' : 'Clients visible to you', value: '${data.clients}', icon: Icons.people_outline),
               _Metric(label: isArabic ? 'إجمالي المهام' : 'Total tasks', value: '${data.tasks.length}', icon: Icons.task_alt),
@@ -89,5 +88,5 @@ class _Metric extends StatelessWidget {
   final String value;
   final IconData icon;
   @override
-  Widget build(BuildContext context) => Card(child: ListTile(leading: Icon(icon, color: CodexColors.primary), title: Text(label), trailing: Text(value, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))));
+  Widget build(BuildContext context) => Card(child: ListTile(leading: Icon(icon, color: Theme.of(context).colorScheme.primary), title: Text(label), trailing: Text(value, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))));
 }
