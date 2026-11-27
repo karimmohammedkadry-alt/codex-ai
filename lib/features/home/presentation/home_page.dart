@@ -63,7 +63,12 @@ class HomePage extends ConsumerWidget {
               child: SizedBox(
                 width: contentWidth,
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
+                  padding: EdgeInsets.fromLTRB(
+                    constraints.maxWidth < 480 ? 12 : 18,
+                    constraints.maxWidth < 480 ? 12 : 16,
+                    constraints.maxWidth < 480 ? 12 : 18,
+                    28,
+                  ),
                   children: [
                     _GreetingHeader(greeting: greeting),
                     const SizedBox(height: 24),
@@ -117,28 +122,32 @@ class _GreetingHeader extends StatelessWidget {
   final String greeting;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
+    final compact = constraints.maxWidth < 380;
+    return Card(
     color: CodexColors.primary,
     child: Padding(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(compact ? 15 : 20),
       child: Row(children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(greeting, style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w800)),
+          Text(greeting, style: TextStyle(color: Colors.white, fontSize: compact ? 21 : 23, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Text(_copy(context, 'نظرة عامة على أعمالك اليوم', 'Here is your business overview for today'), style: const TextStyle(color: Color(0xFFE6EEFF))),
           const SizedBox(height: 14),
           const Text('C O ᗪ Ξ X System', style: TextStyle(color: Colors.white70, fontSize: 12, letterSpacing: 1)),
         ])),
-        const SizedBox(width: 12),
+        SizedBox(width: compact ? 8 : 12),
         Container(
-          width: 54,
-          height: 54,
+          width: compact ? 46 : 54,
+          height: compact ? 46 : 54,
           decoration: BoxDecoration(color: Colors.white.withOpacity(.16), borderRadius: BorderRadius.circular(16)),
           child: const Icon(Icons.dashboard_customize_outlined, color: Colors.white, size: 30),
         ),
       ]),
     ),
   );
+  });
+
 }
 
 class _SectionTitle extends StatelessWidget {
