@@ -96,6 +96,11 @@ class AppShell extends StatelessWidget {
         return Scaffold(
           body: _withDemoNotice(context, child),
           bottomNavigationBar: NavigationBar(
+            height: 76,
+            elevation: 0,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            indicatorColor: Theme.of(context).colorScheme.primaryContainer,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             selectedIndex: selectedIndex,
             onDestinationSelected: (index) => index == destinations.length ? _openMore(context, isArabic) : context.go(destinations[index].location),
             destinations: [
