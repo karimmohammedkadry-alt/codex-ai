@@ -22,6 +22,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
   final Set<String> _approvalRequests = {};
   final Set<String> _readConversations = {};
   String _invoiceFilter = 'All';
+  String _hrFilter = 'All';
 
   bool get _ar => Localizations.localeOf(context).languageCode == 'ar';
   String _t(String ar, String en) => _ar ? ar : en;
@@ -353,25 +354,61 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
       const SizedBox(height: 8),
       _entryList(),
     ]);
-    final data = switch (index) {
-      1 => [_t('21 موظفًا — حضور مسجل', '21 employees — attendance recorded'), _t('موظفان — تأخير', '2 employees — late'), _t('موظف واحد — غياب', '1 employee — absent')],
-      2 => [_t('طلب إجازة — أحمد محمد — قيد المراجعة', 'Leave request — Ahmed Mohamed — Pending review'), _t('طلب إجازة — سارة علي — موافق عليه', 'Leave request — Sara Ali — Approved')],
-      _ => [_t('إجمالي الرواتب التوضيحي: 156,000 EGP', 'Illustrative payroll total: 156,000 EGP'), _t('موعد تجهيز الرواتب: نهاية الشهر', 'Payroll preparation: end of month')],
-    };
+    final isAttendance = index == 1;
+    final isLeave = index == 2;
+    final records = isAttendance
+        ? <(String, String, int)>[
+            (_t('21 موظفًا — حضور مسجل', '21 employees — attendance recorded'), 'Present', 0),
+            (_t('موظفان — تأخير', '2 employees — late'), 'Late', 1),
+            (_t('موظف واحد — غياب', '1 employee — absent'), 'Absent', 2),
+          ]
+        : isLeave
+            ? <(String, String, int)>[
+                (_t('طلب إجازة — أحمد محمد — قيد المراجعة', 'Leave request — Ahmed Mohamed — Pending review'), 'Pending', 0),
+                (_t('طلب إجازة — سارة علي — موافق عليه', 'Leave request — Sara Ali — Approved'), 'Approved', 1),
+              ]
+            : <(String, String, int)>[
+                (_t('إجمالي الرواتب التوضيحي: 156,000 EGP', 'Illustrative payroll total: 156,000 EGP'), 'Payroll', 0),
+                (_t('موعد تجهيز الرواتب: نهاية الشهر', 'Payroll preparation: end of month'), 'Payroll', 1),
+              ];
+    final filteredRecords = records.where((record) => _hrFilter == 'All' || record.$2 == _hrFilter).toList();
+    final filters = isAttendance
+        ? ['All', 'Present', 'Late', 'Absent']
+        : isLeave ? ['All', 'Pending', 'Approved'] : <String>[];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _metricGrid(),
+      if (filters.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          for (final filter in filters)
+            ChoiceChip(
+              label: Text(switch (filter) {
+                'All' => _t('الكل', 'All'),
+                'Present' => _t('حضور', 'Present'),
+                'Late' => _t('تأخير', 'Late'),
+                'Absent' => _t('غياب', 'Absent'),
+                'Pending' => _t('قيد المراجعة', 'Pending'),
+                _ => _t('موافق عليه', 'Approved'),
+              }),
+              selected: _hrFilter == filter,
+              onSelected: (_) => setState(() => _hrFilter = filter),
+            ),
+        ]),
+      ],
       const SizedBox(height: 12),
-      for (var i = 0; i < data.length; i++)
+      if (filteredRecords.isEmpty)
+        Padding(padding: const EdgeInsets.all(20), child: Center(child: Text(_t('لا توجد سجلات بهذه الحالة', 'No records with this status')))),
+      for (final record in filteredRecords)
         Card(child: ListTile(
-          leading: const Icon(Icons.event_note_outlined),
-          title: Text(data[i]),
-          subtitle: index == 2 && _approvedLeaveRequests.contains(i)
+          leading: Icon(isAttendance ? Icons.how_to_reg_outlined : isLeave ? Icons.event_note_outlined : Icons.payments_outlined),
+          title: Text(record.$1),
+          subtitle: isLeave && _approvedLeaveRequests.contains(record.$3)
               ? Text(_t('تمت الموافقة محليًا في المعاينة', 'Approved locally in preview'))
               : null,
-          trailing: index == 2
+          trailing: isLeave
               ? TextButton(
-                  onPressed: () => setState(() => _approvedLeaveRequests.add(i)),
-                  child: Text(_approvedLeaveRequests.contains(i) ? _t('تمت الموافقة', 'Approved') : _t('موافقة تجريبية', 'Demo approve')),
+                  onPressed: () => setState(() => _approvedLeaveRequests.add(record.$3)),
+                  child: Text(_approvedLeaveRequests.contains(record.$3) ? _t('تمت الموافقة', 'Approved') : _t('موافقة تجريبية', 'Demo approve')),
                 )
               : const Icon(Icons.chevron_right),
         )),
