@@ -131,9 +131,11 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
         ],
       ),
     );
-    titleController.dispose();
-    detailController.dispose();
-    amountController.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 300), () {
+      titleController.dispose();
+      detailController.dispose();
+      amountController.dispose();
+    });
     if (result != null && mounted) {
       setState(() {
         _sessionEntries.insert(0, result);
