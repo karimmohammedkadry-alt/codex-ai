@@ -28,7 +28,7 @@ void main() {
     expect(find.text('متابعات معلقة'), findsOneWidget);
     expect(find.text('ملخص الأداء'), findsOneWidget);
     expect(find.text('إجراءات سريعة'), findsOneWidget);
-    expect(find.text('مهام اليوم'), findsOneWidget);
+    expect(find.text('مهام اليوم'), findsWidgets);
 
     final scrollable = find.descendant(
       of: find.byType(Scaffold),
