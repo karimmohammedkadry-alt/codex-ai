@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/providers/core_providers.dart';
+import '../data/demo_projects_repository.dart';
 import '../data/projects_repository.dart';
 import '../domain/project.dart';
 
 final projectsRepositoryProvider = Provider<ProjectsRepository>((ref) {
+  if (AppConfig.useDemoData) return DemoProjectsRepository();
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('Supabase غير مهيأ.');
   return SupabaseProjectsRepository(client);
