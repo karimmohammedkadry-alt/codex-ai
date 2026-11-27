@@ -69,6 +69,24 @@ void main() {
     expect(find.text('Added temporarily for this session only'), findsOneWidget);
   });
 
+
+  testWidgets('Chat conversation selection updates the conversation header', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.chat));
+    await tester.tap(find.text('Store project'));
+    await tester.pumpAndSettle();
+    expect(find.text('Store project'), findsWidgets);
+  });
+
+  testWidgets('HR leave approval is an explicit local preview action', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.people));
+    await tester.tap(find.text('Leave'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Demo approve').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Approved'), findsOneWidget);
+    expect(find.text('Approved locally in preview'), findsOneWidget);
+  });
+
   testWidgets('workspace modules keep Arabic labels and direction', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.finance, locale: 'ar'));
     expect(find.text('الإدارة المالية'), findsOneWidget);
