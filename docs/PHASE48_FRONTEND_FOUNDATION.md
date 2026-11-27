@@ -13,6 +13,9 @@ This phase begins the frontend foundation work without changing the existing pro
 - Updated Home, Profile, Login, Clients (list/details/form), Notifications, Projects, Reports, and Tasks presentation directionality to follow the selected application locale instead of forcing RTL.
 - Added Arabic/English page copy for client details and client forms, including locale-aware client status choices and validation/save feedback.
 - Added Arabic/English copy for the Profile page, task list and task creation form, including task status and priority labels.
+- Added Arabic/English copy for the CRM timeline, activity cards, activity creation dialog, follow-up states, and priorities.
+- Added Arabic/English copy for User Management, account creation, role/status controls, permission overrides, and confirmation dialogs.
+- Localized the Settings account subtitle and unavailable-user fallback.
 - Added Arabic/English copy for the Projects page and project editor, including project status and priority labels.
 - Localized the temporary-preferences notice in Settings and adapted task summary text colors to the active theme.
 - Added Arabic/English copy switching for the Login screen, Clients list controls and empty/error states, Reports labels and states, and Notifications controls and empty/error states.
@@ -23,8 +26,9 @@ This phase begins the frontend foundation work without changing the existing pro
 - Added this branch to the Flutter validation workflow.
 
 ## Validation
-- GitHub Actions run `46055744646` completed successfully on commit `8e7ac3c1fa331054bd2a160ee1d4b64ef1365d4b`: Flutter analysis passed and the full test suite passed.
-- Earlier intermediate commits exposed compile-time issues from localized non-constant widgets; these were corrected before the successful run above.
+- GitHub Actions runs `46055744646` (`8e7ac3c1`) and `46056405113` (`b5f0dfd2`) completed successfully: Flutter analysis and the full test suite passed.
+- The Arabic navigation widget test was added in commit `36790e37`; its first run exposed missing Arabic Material/Cupertino localization delegates in the test harness. The delegates were added in commit `77f25f54`; that run is pending final verification.
+- Earlier intermediate commits exposed compile-time issues from localized non-constant widgets; these were corrected before the successful runs above.
 - No local Flutter SDK execution was available through the repository connector in this work session.
 - No production deployment, merge to `main`, or Supabase change was performed.
 
@@ -32,5 +36,7 @@ This phase begins the frontend foundation work without changing the existing pro
 - Complete screen-by-screen localization of the CRM activity timeline and dialog, plus User Management and any remaining Arabic-only feature labels.
 - Consolidate reusable spacing, typography, radius, and component conventions across feature pages.
 - Review remaining hard-coded colors and light/dark contrast in all feature widgets.
-- Add widget tests that explicitly exercise Arabic navigation and localized feature pages; English bottom-navigation and wide NavigationRail tests already pass in the successful CI run.
+- Verify the new Arabic navigation test after adding the required localization delegates; then add widget tests for localized feature pages.
+- Consolidate reusable spacing, typography, radius, and component conventions across feature pages.
+- Review remaining hard-coded colors and light/dark contrast in all feature widgets.
 - Close remaining responsive layout defects before moving to the next frontend phase.
