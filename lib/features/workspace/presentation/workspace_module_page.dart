@@ -528,7 +528,14 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
                 actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_t('إغلاق', 'Close')))],
               ),
             ), icon: const Icon(Icons.info_outline))],
-            bottom: TabBar(isScrollable: true, tabs: [for (final tab in tabs) Tab(text: tab)]),
+            bottom: TabBar(
+              isScrollable: true,
+              onTap: (_) => setState(() {
+                _hrFilter = 'All';
+                _invoiceFilter = 'All';
+              }),
+              tabs: [for (final tab in tabs) Tab(text: tab)],
+            ),
           ),
           body: LayoutBuilder(builder: (context, constraints) {
             final maxWidth = constraints.maxWidth >= 1200 ? 1120.0 : constraints.maxWidth;
