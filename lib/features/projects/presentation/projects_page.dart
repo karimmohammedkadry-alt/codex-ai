@@ -16,7 +16,7 @@ class ProjectsPage extends ConsumerWidget {
     final policy = ref.watch(accessPolicyProvider);
     final canManage = policy.valueOrNull?.allows(CodexPermission.manageProjects) == true;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: (Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr),
       child: Scaffold(
         appBar: AppBar(title: const Text('إدارة المشاريع')),
         floatingActionButton: canManage
