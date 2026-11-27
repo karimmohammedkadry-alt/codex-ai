@@ -230,64 +230,107 @@ class WorkspaceModulePage extends StatelessWidget {
           IconButton(onPressed: () => _showPreviewNotice(context), tooltip: _t(context, 'حالة الواجهة', 'Preview status'), icon: const Icon(Icons.info_outline)),
         ]),
         body: LayoutBuilder(builder: (context, constraints) {
-          final maxWidth = constraints.maxWidth >= 1200 ? 1120.0 : constraints.maxWidth;
-          final columns = constraints.maxWidth >= 850 ? 4 : constraints.maxWidth >= 560 ? 2 : 2;
-          final cardWidth = (maxWidth - 32 - (columns - 1) * 10) / columns;
+          final width = constraints.maxWidth;
+          final maxWidth = width >= 1200 ? 1120.0 : width;
+          final compact = width < 480;
+          final horizontalPadding = compact ? 12.0 : 16.0;
+          final columns = width >= 850 ? 4 : 2;
+          final cardWidth = (maxWidth - horizontalPadding * 2 - (columns - 1) * 10) / columns;
           return Align(
             alignment: Alignment.topCenter,
             child: SizedBox(
               width: maxWidth,
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 24),
                 children: [
                   Card(
                     color: theme.colorScheme.primaryContainer.withOpacity(.45),
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(children: [
-                        Icon(_icon, size: 28, color: theme.colorScheme.primary),
-                        const SizedBox(width: 12),
+                      padding: EdgeInsets.all(compact ? 12 : 16),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Icon(_icon, size: compact ? 24 : 28, color: theme.colorScheme.primary),
+                        const SizedBox(width: 10),
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(_t(context, 'تصميم الواجهة جاهز للمراجعة', 'Frontend layout ready for review'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                          Text(_t(context, 'تصميم الواجهة جاهز للمراجعة', 'Frontend layout ready for review'), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                           const SizedBox(height: 4),
                           Text(_t(context, 'بيانات توضيحية فقط — لا يتم حفظ أي تغييرات في هذه المرحلة.', 'Sample data only — changes are not persisted in this phase.'), style: theme.textTheme.bodySmall),
                         ])),
                       ]),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Wrap(spacing: 10, runSpacing: 10, children: [
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final metric in metrics)
                       SizedBox(
                         width: cardWidth,
                         child: Card(child: Padding(
-                          padding: const EdgeInsets.all(14),
+                          padding: EdgeInsets.all(compact ? 11 : 14),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Icon(metric.$3, color: theme.colorScheme.primary),
-                            const SizedBox(height: 12),
-                            Text(metric.$2, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                            Icon(metric.$3, color: theme.colorScheme.primary, size: compact ? 20 : 24),
+                            SizedBox(height: compact ? 8 : 12),
+                            Text(metric.$2, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                             const SizedBox(height: 4),
-                            Text(metric.$1, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                            Text(metric.$1, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant), maxLines: 2, overflow: TextOverflow.ellipsis),
                           ]),
                         )),
                       ),
                   ]),
-                  const SizedBox(height: 18),
-                  Row(children: [
-                    Expanded(child: Text(_sectionTitle(context), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
-                    OutlinedButton.icon(onPressed: () => _showPreviewNotice(context), icon: const Icon(Icons.add, size: 18), label: Text(_actionLabel(context))),
-                  ]),
+                  const SizedBox(height: 16),
+                  if (compact) ...[
+                    Text(_sectionTitle(context), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 9),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _showPreviewNotice(context),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: Text(_actionLabel(context)),
+                      ),
+                    ),
+                  ] else
+                    Row(children: [
+                      Expanded(child: Text(_sectionTitle(context), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+                      OutlinedButton.icon(onPressed: () => _showPreviewNotice(context), icon: const Icon(Icons.add, size: 18), label: Text(_actionLabel(context))),
+                    ]),
                   const SizedBox(height: 8),
                   for (final item in items)
-                    Card(child: ListTile(
-                      leading: CircleAvatar(backgroundColor: theme.colorScheme.primaryContainer, child: Icon(item.$4, color: theme.colorScheme.primary)),
-                      title: Text(item.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text(item.$2),
-                      trailing: Text(item.$3, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
-                    )),
-                  const SizedBox(height: 14),
+                    Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(compact ? 12 : 14),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Row(children: [
+                            CircleAvatar(
+                              radius: compact ? 19 : 21,
+                              backgroundColor: theme.colorScheme.primaryContainer,
+                              child: Icon(item.$4, color: theme.colorScheme.primary, size: compact ? 19 : 21),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(item.$1, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
+                                const SizedBox(height: 3),
+                                Text(item.$2, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant), maxLines: 2, overflow: TextOverflow.ellipsis),
+                              ],
+                            )),
+                            if (!compact) ...[
+                              const SizedBox(width: 8),
+                              Flexible(child: Text(item.$3, textAlign: TextAlign.end, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700))),
+                            ],
+                          ]),
+                          if (compact) ...[
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Text(item.$3, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
+                            ),
+                          ],
+                        ]),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
                   _detailsPanel(context),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
