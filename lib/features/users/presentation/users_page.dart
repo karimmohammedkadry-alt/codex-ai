@@ -28,7 +28,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
 
   Future<List<ManagedUser>> _load() async {
     final repository = ref.read(userManagementRepositoryProvider);
-    if (repository == null) throw StateError(Localizations.localeOf(context).languageCode == 'ar' ? 'إعدادات Supabase غير مكتملة.' : 'Supabase configuration is incomplete.');
+    if (repository == null) throw StateError('Supabase configuration is incomplete.');
     return repository.listUsers();
   }
 
