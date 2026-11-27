@@ -73,6 +73,11 @@ void main() {
     await tester.tap(find.text('Attendance'));
     await tester.pumpAndSettle();
     expect(find.text('21 employees — attendance recorded'), findsOneWidget);
+    await tester.tap(find.text('Ahmed Mohamed'));
+    await tester.pumpAndSettle();
+    expect(find.text('Department'), findsOneWidget);
+    expect(find.text('Software development'), findsOneWidget);
+    expect(find.text('Employment contract • Employee record (preview)'), findsOneWidget);
   });
 
   testWidgets('HR attendance and leave filters narrow their sample records', (tester) async {
