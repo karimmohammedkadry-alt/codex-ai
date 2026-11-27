@@ -40,31 +40,33 @@ class CrmPage extends ConsumerWidget {
   }
 
   Future<void> _showCreateDialog(BuildContext context, WidgetRef ref) async {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final clients = await ref.read(clientsProvider.future);
     if (!context.mounted) return;
-    if (clients.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أضف عميلًا أولًا حتى تتمكن من ربط النشاط به.'))); return; }
+    if (clients.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(isArabic ? 'أضف عميلًا أولًا حتى تتمكن من ربط النشاط به.' : 'Add a client before creating a linked activity.'))); return; }
     final formKey = GlobalKey<FormState>();
     final title = TextEditingController(); final description = TextEditingController();
     var client = clients.first; var type = CrmActivityType.call; var priority = CrmPriority.medium; var due = DateTime.now().add(const Duration(days: 1));
     await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
-      title: const Text('إضافة نشاط للعميل'),
+      title: Text(isArabic ? 'إضافة نشاط للعميل' : 'Add client activity'),
       content: SizedBox(width: 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        DropdownButtonFormField(items: clients.map((c) => DropdownMenuItem(value: c, child: Text(c.name))).toList(), value: client, decoration: const InputDecoration(labelText: 'العميل'), onChanged: (v) { if (v != null) setState(() => client = v); }),
-        const SizedBox(height: 10), DropdownButtonFormField<CrmActivityType>(value: type, decoration: const InputDecoration(labelText: 'نوع النشاط'), items: CrmActivityType.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmActivityType.call => 'مكالمة', CrmActivityType.whatsapp => 'واتساب', CrmActivityType.email => 'بريد إلكتروني', CrmActivityType.meeting => 'اجتماع', CrmActivityType.note => 'ملاحظة', CrmActivityType.followUp => 'متابعة' }))).toList(), onChanged: (v) { if(v != null) setState(() => type = v); }),
-        const SizedBox(height: 10), TextFormField(controller: title, decoration: const InputDecoration(labelText: 'عنوان النشاط'), validator: (v) => v == null || v.trim().isEmpty ? 'أدخل عنوان النشاط' : null),
-        const SizedBox(height: 10), TextFormField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'التفاصيل / الملاحظات')),
+        DropdownButtonFormField(items: clients.map((c) => DropdownMenuItem(value: c, child: Text(c.name))).toList(), value: client, decoration: InputDecoration(labelText: isArabic ? 'العميل' : 'Client'), onChanged: (v) { if (v != null) setState(() => client = v); }),
+        const SizedBox(height: 10), DropdownButtonFormField<CrmActivityType>(value: type, decoration: InputDecoration(labelText: isArabic ? 'نوع النشاط' : 'Activity type'), items: CrmActivityType.values.map((v) => DropdownMenuItem(value: v, child: Text(_activityTypeLabel(v, isArabic)))).toList(), onChanged: (v) { if(v != null) setState(() => type = v); }),
+        const SizedBox(height: 10), TextFormField(controller: title, decoration: InputDecoration(labelText: isArabic ? 'عنوان النشاط' : 'Activity title'), validator: (v) => v == null || v.trim().isEmpty ? (isArabic ? 'أدخل عنوان النشاط' : 'Enter an activity title') : null),
+        const SizedBox(height: 10), TextFormField(controller: description, maxLines: 3, decoration: InputDecoration(labelText: isArabic ? 'التفاصيل / الملاحظات' : 'Details / notes')),
         if (type == CrmActivityType.followUp) ...[
-          const SizedBox(height: 10), DropdownButtonFormField<CrmPriority>(value: priority, decoration: const InputDecoration(labelText: 'الأولوية'), items: CrmPriority.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmPriority.low => 'منخفضة', CrmPriority.medium => 'متوسطة', CrmPriority.high => 'عالية' }))).toList(), onChanged: (v) { if(v != null) setState(() => priority = v); }),
-          const SizedBox(height: 8), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event), title: const Text('موعد المتابعة'), subtitle: Text(_date(due)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now().add(const Duration(days: 3650))); if (picked != null) setState(() => due = picked); }, child: const Text('تغيير'))),
+          const SizedBox(height: 10), DropdownButtonFormField<CrmPriority>(value: priority, decoration: InputDecoration(labelText: isArabic ? 'الأولوية' : 'Priority'), items: CrmPriority.values.map((v) => DropdownMenuItem(value: v, child: Text(_crmPriorityLabel(v, isArabic)))).toList(), onChanged: (v) { if(v != null) setState(() => priority = v); }),
+          const SizedBox(height: 8), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event), title: Text(isArabic ? 'موعد المتابعة' : 'Follow-up date'), subtitle: Text(_date(due)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now().add(const Duration(days: 3650))); if (picked != null) setState(() => due = picked); }, child: Text(isArabic ? 'تغيير' : 'Change'))),
         ],
       ])))),
-      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')), FilledButton(onPressed: () async { if (!formKey.currentState!.validate()) return; final now = DateTime.now(); await ref.read(crmActionsProvider).save(CrmActivity(id: generateUuidV4(), clientId: client.id, clientName: client.name, title: title.text.trim(), description: description.text.trim(), type: type, createdAt: now, followUpAt: type == CrmActivityType.followUp ? due : null, priority: priority)); if (dialogContext.mounted) Navigator.pop(dialogContext); }, child: const Text('حفظ النشاط'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(isArabic ? 'إلغاء' : 'Cancel')), FilledButton(onPressed: () async { if (!formKey.currentState!.validate()) return; final now = DateTime.now(); await ref.read(crmActionsProvider).save(CrmActivity(id: generateUuidV4(), clientId: client.id, clientName: client.name, title: title.text.trim(), description: description.text.trim(), type: type, createdAt: now, followUpAt: type == CrmActivityType.followUp ? due : null, priority: priority)); if (dialogContext.mounted) Navigator.pop(dialogContext); }, child: Text(isArabic ? 'حفظ النشاط' : 'Save activity'))],
     )));
     title.dispose(); description.dispose();
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref, CrmActivity item) async {
-    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: const Text('حذف النشاط؟'), content: Text('سيتم حذف «${item.title}» من سجل العميل.'), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حذف'))]));
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text(isArabic ? 'حذف النشاط؟' : 'Delete activity?'), content: Text(isArabic ? 'سيتم حذف «${item.title}» من سجل العميل.' : '“${item.title}” will be removed from the client timeline.'), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(isArabic ? 'حذف' : 'Delete'))]));
     if (ok == true) await ref.read(crmActionsProvider).delete(item.id);
   }
   static String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
