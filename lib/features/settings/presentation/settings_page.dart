@@ -5,6 +5,14 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
 import 'settings_providers.dart';
 
+String _themeLabel(String value, String locale) {
+  switch (value) {
+    case 'dark': return locale == 'ar' ? 'داكن' : 'Dark';
+    case 'system': return locale == 'ar' ? 'حسب الجهاز' : 'System';
+    default: return locale == 'ar' ? 'فاتح' : 'Light';
+  }
+}
+
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
@@ -87,14 +95,6 @@ class SettingsPage extends ConsumerWidget {
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.title);
   final String title;
-  String _themeLabel(String value, String locale) {
-    switch (value) {
-      case 'dark': return locale == 'ar' ? 'داكن' : 'Dark';
-      case 'system': return locale == 'ar' ? 'حسب الجهاز' : 'System';
-      default: return locale == 'ar' ? 'فاتح' : 'Light';
-    }
-  }
-
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
