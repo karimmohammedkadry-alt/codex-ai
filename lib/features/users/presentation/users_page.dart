@@ -164,9 +164,9 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             DropdownButton<String>(
                               value: const ['owner', 'admin', 'member'].contains(user.role) ? user.role : 'member',
                               items: [DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner')), DropdownMenuItem(value: 'admin', child: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'مدير' : 'Admin')), DropdownMenuItem(value: 'member', child: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'موظف' : 'Member'))],
-                              onChanged: (_busy || user.role == 'owner') ? null : (role) { if (role != null && role != user.role) _confirm('تغيير الدور', 'تغيير دور ${user.fullName} إلى $role؟', () => _run(() => ref.read(userManagementRepositoryProvider)!.setRole(user.uid, role))); },
+                              onChanged: (_busy || user.role == 'owner') ? null : (role) { if (role != null && role != user.role) _confirm(Localizations.localeOf(context).languageCode == 'ar' ? 'تغيير الدور' : 'Change role', Localizations.localeOf(context).languageCode == 'ar' ? 'تغيير دور ${user.fullName} إلى $role؟' : 'Change ${user.fullName}’s role to $role?', () => _run(() => ref.read(userManagementRepositoryProvider)!.setRole(user.uid, role))); },
                             ),
-                            FilterChip(label: Text(user.isActive ? (Localizations.localeOf(context).languageCode == 'ar' ? 'نشط' : 'Active') : (Localizations.localeOf(context).languageCode == 'ar' ? 'معطّل' : 'Disabled')), selected: user.isActive, onSelected: _busy ? null : (active) => _confirm(active ? 'تفعيل الحساب' : 'تعطيل الحساب', 'هل تريد ${active ? 'تفعيل' : 'تعطيل'} حساب ${user.fullName}؟', () => _run(() => ref.read(userManagementRepositoryProvider)!.setActive(user.uid, active)))),
+                            FilterChip(label: Text(user.isActive ? (Localizations.localeOf(context).languageCode == 'ar' ? 'نشط' : 'Active') : (Localizations.localeOf(context).languageCode == 'ar' ? 'معطّل' : 'Disabled')), selected: user.isActive, onSelected: _busy ? null : (active) => _confirm(active ? (Localizations.localeOf(context).languageCode == 'ar' ? 'تفعيل الحساب' : 'Enable account') : (Localizations.localeOf(context).languageCode == 'ar' ? 'تعطيل الحساب' : 'Disable account'), Localizations.localeOf(context).languageCode == 'ar' ? 'هل تريد ${active ? 'تفعيل' : 'تعطيل'} حساب ${user.fullName}؟' : 'Do you want to ${active ? 'enable' : 'disable'} ${user.fullName}’s account?', () => _run(() => ref.read(userManagementRepositoryProvider)!.setActive(user.uid, active)))),
                             OutlinedButton.icon(onPressed: (_busy || user.role == 'owner') ? null : () => _managePermissions(user), icon: const Icon(Icons.tune), label: Text(user.role == 'owner' ? (Localizations.localeOf(context).languageCode == 'ar' ? 'صلاحيات كاملة' : 'Full permissions') : (Localizations.localeOf(context).languageCode == 'ar' ? 'الصلاحيات' : 'Permissions'))),
                           ]),
                         ]),
@@ -180,7 +180,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
       );
 
   Future<void> _confirm(String title, String message, Future<void> Function() action) async {
-    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: Text(title), content: Text(message), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('تأكيد'))]));
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: Text(title), content: Text(message), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(isArabic ? 'إلغاء' : 'Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(isArabic ? 'تأكيد' : 'Confirm'))]));
     if (confirmed == true) await action();
   }
 }
