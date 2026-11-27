@@ -27,7 +27,7 @@ class SettingsPage extends ConsumerWidget {
       textDirection: locale == 'ar' ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         appBar: AppBar(title: Text(locale == 'ar' ? 'الإعدادات' : 'Settings')),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
+        body: ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 24), children: [
           Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person_outline)),
             title: Text(locale == 'ar' ? 'الحساب' : 'Account'),
@@ -49,7 +49,7 @@ class SettingsPage extends ConsumerWidget {
               leading: const Icon(Icons.language, color: CodexColors.primary),
               title: Text(locale == 'ar' ? 'لغة التطبيق' : 'App language'),
               subtitle: Text(locale == 'ar' ? 'العربية' : 'English'),
-              trailing: DropdownButton<String>(value: locale, underline: const SizedBox(), items: const [
+              trailing: DropdownButton<String>(isDense: true, value: locale, underline: const SizedBox(), items: const [
                 DropdownMenuItem(value: 'ar', child: Text('العربية')),
                 DropdownMenuItem(value: 'en', child: Text('English')),
               ], onChanged: (value) { if (value != null) ref.read(preferredLocaleProvider.notifier).state = value; }),
@@ -59,7 +59,7 @@ class SettingsPage extends ConsumerWidget {
               leading: const Icon(Icons.palette_outlined, color: CodexColors.primary),
               title: Text(locale == 'ar' ? 'المظهر' : 'Appearance'),
               subtitle: Text(_themeLabel(theme, locale)),
-              trailing: DropdownButton<String>(value: theme, underline: const SizedBox(), items: [
+              trailing: DropdownButton<String>(isDense: true, value: theme, underline: const SizedBox(), items: [
                 DropdownMenuItem(value: 'light', child: Text(locale == 'ar' ? 'فاتح' : 'Light')),
                 DropdownMenuItem(value: 'dark', child: Text(locale == 'ar' ? 'داكن' : 'Dark')),
                 DropdownMenuItem(value: 'system', child: Text(locale == 'ar' ? 'حسب الجهاز' : 'System')),
