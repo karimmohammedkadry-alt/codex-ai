@@ -35,13 +35,6 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
     WorkspaceModule.agents => _t('مساعدو CODEX AI', 'CODEX AI Agents'),
   };
 
-  IconData get _icon => switch (widget.module) {
-    WorkspaceModule.finance => Icons.account_balance_wallet_outlined,
-    WorkspaceModule.people => Icons.badge_outlined,
-    WorkspaceModule.chat => Icons.forum_outlined,
-    WorkspaceModule.agents => Icons.smart_toy_outlined,
-  };
-
   List<String> get _tabs => switch (widget.module) {
     WorkspaceModule.finance => [_t('نظرة عامة', 'Overview'), _t('الحركات', 'Transactions'), _t('الفواتير', 'Invoices')],
     WorkspaceModule.people => [_t('الموظفون', 'Employees'), _t('الحضور', 'Attendance'), _t('الإجازات', 'Leave'), _t('الرواتب', 'Payroll')],
