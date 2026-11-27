@@ -36,7 +36,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
     } finally { if (mounted) setState(() => _saving = false); }
   }
   @override
-  Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+  Widget build(BuildContext context) => Directionality(textDirection: (Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr), child: Scaffold(
     appBar: AppBar(title: Text(widget.client == null ? 'إضافة عميل' : 'تعديل العميل')),
     body: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
       TextFormField(controller: _name, validator: _required, decoration: const InputDecoration(labelText: 'اسم العميل *')),
