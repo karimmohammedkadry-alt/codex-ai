@@ -110,11 +110,19 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
           FilledButton(
             onPressed: () {
               final name = titleController.text.trim();
-              if (name.isEmpty) return;
+              final amount = double.tryParse(amountController.text.trim());
+              if (name.isEmpty) {
+                _notice(_t('اكتب الاسم أولًا', 'Enter a name first'));
+                return;
+              }
+              if (isFinance && (amount == null || amount <= 0)) {
+                ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text(_t('أدخل مبلغًا صحيحًا أكبر من صفر', 'Enter a valid amount greater than zero'))));
+                return;
+              }
               Navigator.pop(dialogContext, _WorkspaceEntry(
                 name,
                 detailController.text.trim().isEmpty ? _t('تمت الإضافة في جلسة المعاينة', 'Added in this preview session') : detailController.text.trim(),
-                isFinance ? '${amountController.text.trim().isEmpty ? '0' : amountController.text.trim()} EGP' : _t('جديد', 'New'),
+                isFinance ? '${amountController.text.trim()} EGP' : _t('جديد', 'New'),
                 isFinance ? Icons.receipt_long_outlined : isAgent ? Icons.smart_toy_outlined : Icons.person_outline,
               ));
             },
@@ -127,7 +135,10 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
     detailController.dispose();
     amountController.dispose();
     if (result != null && mounted) {
-      setState(() => _sessionEntries.insert(0, result));
+      setState(() {
+        _sessionEntries.insert(0, result);
+        if (widget.module == WorkspaceModule.chat) _selectedConversation = result.title;
+      });
       _notice(_t('تمت الإضافة مؤقتًا لهذه الجلسة فقط', 'Added temporarily for this session only'));
     }
   }
