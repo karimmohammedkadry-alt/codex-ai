@@ -15,33 +15,33 @@ Widget _page(WorkspaceModule module, Locale locale) => MaterialApp(
 );
 
 void main() {
-  testWidgets('all new module pages render localized English content', (tester) async {
+  testWidgets('all module pages render localized English tabs and preview notice', (tester) async {
     final expected = <WorkspaceModule, String>{
-      WorkspaceModule.finance: 'Recent transactions',
-      WorkspaceModule.people: 'Team members',
-      WorkspaceModule.chat: 'Recent conversations',
-      WorkspaceModule.agents: 'Available agents',
+      WorkspaceModule.finance: 'Overview',
+      WorkspaceModule.people: 'Employees',
+      WorkspaceModule.chat: 'Conversations',
+      WorkspaceModule.agents: 'Agents',
     };
     for (final entry in expected.entries) {
       await tester.pumpWidget(_page(entry.key, const Locale('en')));
       await tester.pumpAndSettle();
       expect(find.text(entry.value), findsWidgets);
-      expect(find.text('Sample data only — changes are not persisted in this phase.'), findsOneWidget);
+      expect(find.textContaining('Frontend preview mode'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });
 
-  testWidgets('new module pages render Arabic RTL content', (tester) async {
+  testWidgets('all module pages render Arabic RTL tabs', (tester) async {
     final expected = <WorkspaceModule, String>{
-      WorkspaceModule.finance: 'أحدث الحركات المالية',
-      WorkspaceModule.people: 'فريق العمل',
-      WorkspaceModule.chat: 'المحادثات الأخيرة',
-      WorkspaceModule.agents: 'المساعدون المتاحون',
+      WorkspaceModule.finance: 'نظرة عامة',
+      WorkspaceModule.people: 'الموظفون',
+      WorkspaceModule.chat: 'المحادثات',
+      WorkspaceModule.agents: 'المساعدون',
     };
     for (final entry in expected.entries) {
       await tester.pumpWidget(_page(entry.key, const Locale('ar')));
       await tester.pumpAndSettle();
-      expect(find.text(entry.value), findsOneWidget);
+      expect(find.text(entry.value), findsWidgets);
       expect(find.byWidgetPredicate((widget) =>
         widget is Directionality && widget.textDirection == TextDirection.rtl), findsWidgets);
       expect(tester.takeException(), isNull);
@@ -61,7 +61,8 @@ void main() {
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
   });
-  testWidgets('compact mobile layout stacks actions and keeps item values readable', (tester) async {
+
+  testWidgets('compact mobile layout keeps primary action visible and transaction values readable', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(_page(WorkspaceModule.finance, const Locale('ar')));
@@ -70,11 +71,12 @@ void main() {
     final action = find.byType(OutlinedButton);
     expect(action, findsOneWidget);
     expect(tester.getSize(action).width, greaterThan(300));
+    await tester.tap(find.text('الحركات'));
+    await tester.pumpAndSettle();
     expect(find.text('12,500 EGP'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
   });
-
 }
