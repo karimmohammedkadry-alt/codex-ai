@@ -10,7 +10,7 @@ class NotificationsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifications = ref.watch(notificationsProvider);
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: (Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr),
       child: Scaffold(
         appBar: AppBar(title: const Text('مركز الإشعارات'), actions: [
           TextButton(
