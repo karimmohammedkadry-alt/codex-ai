@@ -19,6 +19,10 @@ void main() {
     await tester.tap(find.text('Transactions'));
     await tester.pumpAndSettle();
     expect(find.text('Website design invoice'), findsOneWidget);
+    await tester.tap(find.text('Invoices'));
+    await tester.pumpAndSettle();
+    expect(find.text('Store development invoice'), findsOneWidget);
+    expect(find.textContaining('Overdue'), findsOneWidget);
   });
 
   testWidgets('Human Resources exposes employee and people operations tabs', (tester) async {
