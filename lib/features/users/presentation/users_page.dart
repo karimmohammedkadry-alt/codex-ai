@@ -28,7 +28,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
 
   Future<List<ManagedUser>> _load() async {
     final repository = ref.read(userManagementRepositoryProvider);
-    if (repository == null) throw StateError('إعدادات Supabase غير مكتملة.');
+    if (repository == null) throw StateError(Localizations.localeOf(context).languageCode == 'ar' ? 'إعدادات Supabase غير مكتملة.' : 'Supabase configuration is incomplete.');
     return repository.listUsers();
   }
 
@@ -42,13 +42,15 @@ class _UsersPageState extends ConsumerState<UsersPage> {
       await action();
       await _refresh();
     } catch (e) {
-      setState(() => _error = 'تعذر تنفيذ العملية: $e');
+      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+      setState(() => _error = isArabic ? 'تعذر تنفيذ العملية: $e' : 'Could not complete the operation: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _createUser() async {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final username = TextEditingController();
     final fullName = TextEditingController();
     final password = TextEditingController();
@@ -58,18 +60,18 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     final formKey = GlobalKey<FormState>();
     final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
-        title: const Text('إنشاء حساب موظف / مدير'),
+        title: Text(isArabic ? 'إنشاء حساب موظف / مدير' : 'Create employee / admin account'),
         content: SizedBox(width: 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextFormField(controller: fullName, decoration: const InputDecoration(labelText: 'الاسم الكامل'), validator: (v) => v == null || v.trim().length < 2 ? 'اكتب الاسم الكامل' : null),
-          TextFormField(controller: username, decoration: const InputDecoration(labelText: 'اسم المستخدم'), validator: (v) => v == null || !RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(v.trim()) ? '3 إلى 40 حرفًا إنجليزيًا أو رقمًا' : null),
-          TextFormField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة المرور (10 أحرف على الأقل)'), validator: (v) => v == null || v.length < 10 ? 'استخدم 10 أحرف على الأقل' : null),
-          TextFormField(controller: department, decoration: const InputDecoration(labelText: 'القسم (اختياري)')),
-          TextFormField(controller: jobTitle, decoration: const InputDecoration(labelText: 'المسمى الوظيفي (اختياري)')),
+          TextFormField(controller: fullName, decoration: InputDecoration(labelText: isArabic ? 'الاسم الكامل' : 'Full name'), validator: (v) => v == null || v.trim().length < 2 ? (isArabic ? 'اكتب الاسم الكامل' : 'Enter the full name') : null),
+          TextFormField(controller: username, decoration: InputDecoration(labelText: isArabic ? 'اسم المستخدم' : 'Username'), validator: (v) => v == null || !RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(v.trim()) ? (isArabic ? '3 إلى 40 حرفًا إنجليزيًا أو رقمًا' : 'Use 3–40 English letters, numbers, dots, underscores, or hyphens') : null),
+          TextFormField(controller: password, obscureText: true, decoration: InputDecoration(labelText: isArabic ? 'كلمة المرور (10 أحرف على الأقل)' : 'Password (at least 10 characters)'), validator: (v) => v == null || v.length < 10 ? (isArabic ? 'استخدم 10 أحرف على الأقل' : 'Use at least 10 characters') : null),
+          TextFormField(controller: department, decoration: InputDecoration(labelText: isArabic ? 'القسم (اختياري)' : 'Department (optional)')),
+          TextFormField(controller: jobTitle, decoration: InputDecoration(labelText: isArabic ? 'المسمى الوظيفي (اختياري)' : 'Job title (optional)')),
           const SizedBox(height: 10),
-          DropdownButtonFormField<String>(value: role, decoration: const InputDecoration(labelText: 'الدور'), items: const [DropdownMenuItem(value: 'admin', child: Text('مدير')), DropdownMenuItem(value: 'member', child: Text('موظف'))], onChanged: (v) => setDialogState(() => role = v ?? 'member')),
-          const SizedBox(height: 8), const Text('لا يمكن إنشاء حساب Owner من هذه الشاشة؛ حسابات المالكين تُجهّز بإجراء إداري موثوق.', style: TextStyle(fontSize: 12)),
+          DropdownButtonFormField<String>(value: role, decoration: InputDecoration(labelText: isArabic ? 'الدور' : 'Role'), items: [DropdownMenuItem(value: 'admin', child: Text(isArabic ? 'مدير' : 'Admin')), DropdownMenuItem(value: 'member', child: Text(isArabic ? 'موظف' : 'Member'))], onChanged: (v) => setDialogState(() => role = v ?? 'member')),
+          const SizedBox(height: 8), Text(isArabic ? 'لا يمكن إنشاء حساب Owner من هذه الشاشة؛ حسابات المالكين تُجهّز بإجراء إداري موثوق.' : 'Owner accounts cannot be created here; they must be provisioned through a trusted administrative process.', style: const TextStyle(fontSize: 12)),
         ])))),
-        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, formKey.currentState?.validate() == true), child: const Text('إنشاء الحساب'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(isArabic ? 'إلغاء' : 'Cancel')), FilledButton(onPressed: () => Navigator.pop(dialogContext, formKey.currentState?.validate() == true), child: Text(isArabic ? 'إنشاء الحساب' : 'Create account'))],
       ),
     ));
     if (confirmed == true && mounted) {
@@ -127,8 +129,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('إدارة المستخدمين'),
-          actions: [IconButton(onPressed: _busy ? null : _refresh, icon: const Icon(Icons.refresh), tooltip: 'تحديث'), IconButton(onPressed: _busy ? null : _createUser, icon: const Icon(Icons.person_add_alt_1), tooltip: 'إنشاء حساب')],
+          title: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'إدارة المستخدمين' : 'User management'),
+          actions: [IconButton(onPressed: _busy ? null : _refresh, icon: const Icon(Icons.refresh), tooltip: Localizations.localeOf(context).languageCode == 'ar' ? 'تحديث' : 'Refresh'), IconButton(onPressed: _busy ? null : _createUser, icon: const Icon(Icons.person_add_alt_1), tooltip: Localizations.localeOf(context).languageCode == 'ar' ? 'إنشاء حساب' : 'Create account')],
         ),
         body: FutureBuilder<List<ManagedUser>>(
           future: _users,
@@ -141,7 +143,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [const Icon(Icons.groups_outlined), const SizedBox(width: 12), Expanded(child: Text('إجمالي المستخدمين: ${users.length}', style: Theme.of(context).textTheme.titleMedium))]))),
+                  Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [const Icon(Icons.groups_outlined), const SizedBox(width: 12), Expanded(child: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'إجمالي المستخدمين: ${users.length}' : 'Total users: ${users.length}', style: Theme.of(context).textTheme.titleMedium))]))),
                   if (_error != null) ...[const SizedBox(height: 8), _ErrorPanel(message: _error!, onRetry: () => setState(() => _error = null))],
                   const SizedBox(height: 8),
                   for (final user in users)
@@ -159,11 +161,11 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                           Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                             DropdownButton<String>(
                               value: const ['owner', 'admin', 'member'].contains(user.role) ? user.role : 'member',
-                              items: const [DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner')), DropdownMenuItem(value: 'admin', child: Text('Admin')), DropdownMenuItem(value: 'member', child: Text('Member'))],
+                              items: [DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner')), DropdownMenuItem(value: 'admin', child: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'مدير' : 'Admin')), DropdownMenuItem(value: 'member', child: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'موظف' : 'Member'))],
                               onChanged: (_busy || user.role == 'owner') ? null : (role) { if (role != null && role != user.role) _confirm('تغيير الدور', 'تغيير دور ${user.fullName} إلى $role؟', () => _run(() => ref.read(userManagementRepositoryProvider)!.setRole(user.uid, role))); },
                             ),
-                            FilterChip(label: Text(user.isActive ? 'نشط' : 'معطّل'), selected: user.isActive, onSelected: _busy ? null : (active) => _confirm(active ? 'تفعيل الحساب' : 'تعطيل الحساب', 'هل تريد ${active ? 'تفعيل' : 'تعطيل'} حساب ${user.fullName}؟', () => _run(() => ref.read(userManagementRepositoryProvider)!.setActive(user.uid, active)))),
-                            OutlinedButton.icon(onPressed: (_busy || user.role == 'owner') ? null : () => _managePermissions(user), icon: const Icon(Icons.tune), label: Text(user.role == 'owner' ? 'صلاحيات كاملة' : 'الصلاحيات')),
+                            FilterChip(label: Text(user.isActive ? (Localizations.localeOf(context).languageCode == 'ar' ? 'نشط' : 'Active') : (Localizations.localeOf(context).languageCode == 'ar' ? 'معطّل' : 'Disabled')), selected: user.isActive, onSelected: _busy ? null : (active) => _confirm(active ? 'تفعيل الحساب' : 'تعطيل الحساب', 'هل تريد ${active ? 'تفعيل' : 'تعطيل'} حساب ${user.fullName}؟', () => _run(() => ref.read(userManagementRepositoryProvider)!.setActive(user.uid, active)))),
+                            OutlinedButton.icon(onPressed: (_busy || user.role == 'owner') ? null : () => _managePermissions(user), icon: const Icon(Icons.tune), label: Text(user.role == 'owner' ? (Localizations.localeOf(context).languageCode == 'ar' ? 'صلاحيات كاملة' : 'Full permissions') : (Localizations.localeOf(context).languageCode == 'ar' ? 'الصلاحيات' : 'Permissions'))),
                           ]),
                         ]),
                       ),
@@ -200,5 +202,5 @@ class _ErrorPanel extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
   @override
-  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.cloud_off_outlined, size: 40), const SizedBox(height: 12), Text(message, textAlign: TextAlign.center), const SizedBox(height: 12), OutlinedButton(onPressed: onRetry, child: const Text('إعادة المحاولة'))])));
+  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.cloud_off_outlined, size: 40), const SizedBox(height: 12), Text(message, textAlign: TextAlign.center), const SizedBox(height: 12), OutlinedButton(onPressed: onRetry, child: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'إعادة المحاولة' : 'Retry'))])));
 }
