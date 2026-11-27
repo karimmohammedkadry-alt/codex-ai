@@ -162,7 +162,7 @@ class ProjectsPage extends ConsumerWidget {
             )),
           ]),
           if (start != null && due != null && due!.isBefore(start!))
-            Padding(padding: const EdgeInsets.only(top: 8), child: Text(isArabic ? 'تاريخ التسليم يجب ألا يسبق تاريخ البداية.' : 'Due date cannot be earlier than the start date.', style: const TextStyle(color: Colors.red))),
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text(isArabic ? 'تاريخ التسليم يجب ألا يسبق تاريخ البداية.' : 'Due date cannot be earlier than the start date.', style: TextStyle(color: Theme.of(context).colorScheme.error))),
         ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(isArabic ? 'إلغاء' : 'Cancel')),
