@@ -1,5 +1,6 @@
 import 'package:codex_system/app/app_shell.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -81,6 +82,11 @@ void main() {
       routerConfig: router,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('en'), Locale('ar')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
     ));
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('العملاء'), findsOneWidget);
