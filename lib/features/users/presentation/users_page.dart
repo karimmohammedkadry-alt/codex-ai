@@ -28,7 +28,10 @@ class _UsersPageState extends ConsumerState<UsersPage> {
 
   Future<List<ManagedUser>> _load() async {
     final repository = ref.read(userManagementRepositoryProvider);
-    if (repository == null) throw StateError('Supabase configuration is incomplete.');
+    if (repository == null) {
+      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+      throw StateError(isArabic ? 'إعدادات الاتصال بالخادم غير مكتملة.' : 'Server connection configuration is incomplete.');
+    }
     return repository.listUsers();
   }
 
@@ -129,23 +132,27 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return Directionality(
+      textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+      child: Scaffold(
         appBar: AppBar(
-          title: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'إدارة المستخدمين' : 'User management'),
-          actions: [IconButton(onPressed: _busy ? null : _refresh, icon: const Icon(Icons.refresh), tooltip: Localizations.localeOf(context).languageCode == 'ar' ? 'تحديث' : 'Refresh'), IconButton(onPressed: _busy ? null : _createUser, icon: const Icon(Icons.person_add_alt_1), tooltip: Localizations.localeOf(context).languageCode == 'ar' ? 'إنشاء حساب' : 'Create account')],
+          title: Text(isArabic ? 'إدارة المستخدمين' : 'User management'),
+          actions: [IconButton(onPressed: _busy ? null : _refresh, icon: const Icon(Icons.refresh), tooltip: isArabic ? 'تحديث' : 'Refresh'), IconButton(onPressed: _busy ? null : _createUser, icon: const Icon(Icons.person_add_alt_1), tooltip: isArabic ? 'إنشاء حساب' : 'Create account')],
         ),
         body: FutureBuilder<List<ManagedUser>>(
           future: _users,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-            if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _refresh);
+            if (snapshot.hasError) return _ErrorPanel(message: isArabic ? 'تعذر تحميل المستخدمين: ${snapshot.error}' : 'Could not load users: ${snapshot.error}', onRetry: _refresh);
             final users = snapshot.data ?? const <ManagedUser>[];
             return RefreshIndicator(
               onRefresh: _refresh,
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [const Icon(Icons.groups_outlined), const SizedBox(width: 12), Expanded(child: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'إجمالي المستخدمين: ${users.length}' : 'Total users: ${users.length}', style: Theme.of(context).textTheme.titleMedium))]))),
+                  Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [const Icon(Icons.groups_outlined), const SizedBox(width: 12), Expanded(child: Text(isArabic ? 'إجمالي المستخدمين: ${users.length}' : 'Total users: ${users.length}', style: Theme.of(context).textTheme.titleMedium))]))),
                   if (_error != null) ...[const SizedBox(height: 8), _ErrorPanel(message: _error!, onRetry: () => setState(() => _error = null))],
                   const SizedBox(height: 8),
                   for (final user in users)
@@ -163,11 +170,11 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                           Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                             DropdownButton<String>(
                               value: const ['owner', 'admin', 'member'].contains(user.role) ? user.role : 'member',
-                              items: [DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner')), DropdownMenuItem(value: 'admin', child: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'مدير' : 'Admin')), DropdownMenuItem(value: 'member', child: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'موظف' : 'Member'))],
+                              items: [DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner')), DropdownMenuItem(value: 'admin', child: Text(isArabic ? 'مدير' : 'Admin')), DropdownMenuItem(value: 'member', child: Text(isArabic ? 'موظف' : 'Member'))],
                               onChanged: (_busy || user.role == 'owner') ? null : (role) { if (role != null && role != user.role) _confirm(Localizations.localeOf(context).languageCode == 'ar' ? 'تغيير الدور' : 'Change role', Localizations.localeOf(context).languageCode == 'ar' ? 'تغيير دور ${user.fullName} إلى $role؟' : 'Change ${user.fullName}’s role to $role?', () => _run(() => ref.read(userManagementRepositoryProvider)!.setRole(user.uid, role))); },
                             ),
-                            FilterChip(label: Text(user.isActive ? (Localizations.localeOf(context).languageCode == 'ar' ? 'نشط' : 'Active') : (Localizations.localeOf(context).languageCode == 'ar' ? 'معطّل' : 'Disabled')), selected: user.isActive, onSelected: _busy ? null : (active) => _confirm(active ? (Localizations.localeOf(context).languageCode == 'ar' ? 'تفعيل الحساب' : 'Enable account') : (Localizations.localeOf(context).languageCode == 'ar' ? 'تعطيل الحساب' : 'Disable account'), Localizations.localeOf(context).languageCode == 'ar' ? 'هل تريد ${active ? 'تفعيل' : 'تعطيل'} حساب ${user.fullName}؟' : 'Do you want to ${active ? 'enable' : 'disable'} ${user.fullName}’s account?', () => _run(() => ref.read(userManagementRepositoryProvider)!.setActive(user.uid, active)))),
-                            OutlinedButton.icon(onPressed: (_busy || user.role == 'owner') ? null : () => _managePermissions(user), icon: const Icon(Icons.tune), label: Text(user.role == 'owner' ? (Localizations.localeOf(context).languageCode == 'ar' ? 'صلاحيات كاملة' : 'Full permissions') : (Localizations.localeOf(context).languageCode == 'ar' ? 'الصلاحيات' : 'Permissions'))),
+                            FilterChip(label: Text(user.isActive ? (isArabic ? 'نشط' : 'Active') : (isArabic ? 'معطّل' : 'Disabled')), selected: user.isActive, onSelected: _busy ? null : (active) => _confirm(active ? (isArabic ? 'تفعيل الحساب' : 'Enable account') : (isArabic ? 'تعطيل الحساب' : 'Disable account'), isArabic ? 'هل تريد ${active ? 'تفعيل' : 'تعطيل'} حساب ${user.fullName}؟' : 'Do you want to ${active ? 'enable' : 'disable'} ${user.fullName}’s account?', () => _run(() => ref.read(userManagementRepositoryProvider)!.setActive(user.uid, active)))),
+                            OutlinedButton.icon(onPressed: (_busy || user.role == 'owner') ? null : () => _managePermissions(user), icon: const Icon(Icons.tune), label: Text(user.role == 'owner' ? (isArabic ? 'صلاحيات كاملة' : 'Full permissions') : (isArabic ? 'الصلاحيات' : 'Permissions'))),
                           ]),
                         ]),
                       ),
@@ -177,7 +184,9 @@ class _UsersPageState extends ConsumerState<UsersPage> {
             );
           },
         ),
-      );
+      ),
+    );
+  }
 
   Future<void> _confirm(String title, String message, Future<void> Function() action) async {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
@@ -195,10 +204,44 @@ class _PermissionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
         dense: true,
-        title: Text(permissionKey(permission)),
+        title: Text(_permissionLabel(permission, isArabic)),
         subtitle: Text(current == null ? (isArabic ? 'افتراضي حسب الدور' : 'Role default') : current! ? (isArabic ? 'مسموح بتجاوز الدور' : 'Allowed by override') : (isArabic ? 'ممنوع بتجاوز الدور' : 'Denied by override')),
         trailing: DropdownButton<bool?>(value: current, items: [DropdownMenuItem(value: null, child: Text(isArabic ? 'افتراضي' : 'Default')), DropdownMenuItem(value: true, child: Text(isArabic ? 'سماح' : 'Allow')), DropdownMenuItem(value: false, child: Text(isArabic ? 'منع' : 'Deny'))], onChanged: onChanged),
       );
+}
+
+
+String _permissionLabel(CodexPermission permission, bool isArabic) {
+  const labels = <CodexPermission, List<String>>{
+    CodexPermission.viewHome: ['عرض لوحة التحكم', 'View dashboard'],
+    CodexPermission.viewClients: ['عرض العملاء', 'View clients'],
+    CodexPermission.viewAllClients: ['عرض كل العملاء', 'View all clients'],
+    CodexPermission.updateAssignedClients: ['تعديل العملاء المعيّنين', 'Update assigned clients'],
+    CodexPermission.manageClients: ['إدارة العملاء', 'Manage clients'],
+    CodexPermission.deleteClients: ['حذف العملاء', 'Delete clients'],
+    CodexPermission.exportAllClients: ['تصدير بيانات العملاء', 'Export all clients'],
+    CodexPermission.importClients: ['استيراد العملاء', 'Import clients'],
+    CodexPermission.assignClients: ['تعيين العملاء', 'Assign clients'],
+    CodexPermission.viewCrm: ['عرض إدارة العلاقات', 'View CRM'],
+    CodexPermission.manageCrm: ['إدارة أنشطة العملاء', 'Manage CRM activities'],
+    CodexPermission.deleteCrmActivities: ['حذف أنشطة العملاء', 'Delete CRM activities'],
+    CodexPermission.viewTasks: ['عرض المهام', 'View tasks'],
+    CodexPermission.manageTasks: ['إدارة المهام', 'Manage tasks'],
+    CodexPermission.manageTeamTasks: ['إدارة مهام الفريق', 'Manage team tasks'],
+    CodexPermission.viewProjects: ['عرض المشاريع', 'View projects'],
+    CodexPermission.manageProjects: ['إدارة المشاريع', 'Manage projects'],
+    CodexPermission.viewTeam: ['عرض الفريق', 'View team'],
+    CodexPermission.manageUsers: ['إدارة المستخدمين', 'Manage users'],
+    CodexPermission.viewReports: ['عرض التقارير', 'View reports'],
+    CodexPermission.viewAllReports: ['عرض كل التقارير', 'View all reports'],
+    CodexPermission.viewSettings: ['عرض الإعدادات', 'View settings'],
+    CodexPermission.manageSettings: ['إدارة الإعدادات', 'Manage settings'],
+    CodexPermission.viewNotifications: ['عرض الإشعارات', 'View notifications'],
+    CodexPermission.viewAuditLogs: ['عرض سجل المراجعة', 'View audit log'],
+    CodexPermission.announceTeam: ['إرسال إعلانات للفريق', 'Send team announcements'],
+  };
+  final value = labels[permission]!;
+  return value[isArabic ? 0 : 1];
 }
 
 class _ErrorPanel extends StatelessWidget {
