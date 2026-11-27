@@ -89,4 +89,9 @@ class _ActivityCard extends StatelessWidget {
     ])));
   }
 }
-class _EmptyState extends StatelessWidget { const _EmptyState(); @override Widget build(BuildContext context) => const Padding(padding: EdgeInsets.symmetric(vertical: 56), child: Column(children: [Icon(Icons.timeline, size: 48), SizedBox(height: 12), Text('لا توجد أنشطة حتى الآن'), Text('أضف مكالمة أو ملاحظة أو موعد متابعة للبدء.') ])); }
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.isArabic});
+  final bool isArabic;
+  @override
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 56), child: Column(children: [const Icon(Icons.timeline, size: 48), const SizedBox(height: 12), Text(isArabic ? 'لا توجد أنشطة حتى الآن' : 'No activity yet'), Text(isArabic ? 'أضف مكالمة أو ملاحظة أو موعد متابعة للبدء.' : 'Add a call, note, or follow-up to get started.') ]));
+}
