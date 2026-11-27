@@ -1,0 +1,67 @@
+import 'package:codex_system/features/workspace/presentation/workspace_module_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _app(WorkspaceModule module, {String locale = 'en'}) => MaterialApp(
+  locale: Locale(locale),
+  supportedLocales: const [Locale('en'), Locale('ar')],
+  home: WorkspaceModulePage(module: module),
+);
+
+void main() {
+  testWidgets('Finance exposes overview, transactions, and invoices', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.finance));
+    expect(find.text('Finance'), findsOneWidget);
+    expect(find.text('Overview'), findsOneWidget);
+    expect(find.text('Transactions'), findsOneWidget);
+    expect(find.text('Invoices'), findsOneWidget);
+    expect(find.textContaining('Frontend preview mode'), findsOneWidget);
+    await tester.tap(find.text('Transactions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Website design invoice'), findsOneWidget);
+  });
+
+  testWidgets('Human Resources exposes employee and people operations tabs', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.people));
+    expect(find.text('Human Resources'), findsOneWidget);
+    expect(find.text('Employees'), findsOneWidget);
+    expect(find.text('Attendance'), findsOneWidget);
+    expect(find.text('Leave'), findsOneWidget);
+    expect(find.text('Payroll'), findsOneWidget);
+    await tester.tap(find.text('Attendance'));
+    await tester.pumpAndSettle();
+    expect(find.text('21 employees — attendance recorded'), findsOneWidget);
+  });
+
+  testWidgets('Chat can compose a local-only preview message', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.chat));
+    expect(find.text('CODEX Chat'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'Review is ready');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pumpAndSettle();
+    expect(find.text('Review is ready'), findsOneWidget);
+    expect(find.textContaining('Messages are not delivered'), findsOneWidget);
+  });
+
+  testWidgets('AI agents expose demo run history without claiming real execution', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.agents));
+    expect(find.text('CODEX AI Agents'), findsOneWidget);
+    expect(find.text('Reports assistant'), findsOneWidget);
+    await tester.tap(find.text('Test run').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('no AI task was executed'), findsOneWidget);
+    await tester.tap(find.text('Run history'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reports assistant'), findsWidgets);
+    expect(find.text('Local demo run'), findsOneWidget);
+  });
+
+  testWidgets('workspace modules keep Arabic labels and direction', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.finance, locale: 'ar'));
+    expect(find.text('الإدارة المالية'), findsOneWidget);
+    expect(find.text('نظرة عامة'), findsOneWidget);
+    expect(find.text('الحركات'), findsOneWidget);
+    expect(find.text('الفواتير'), findsOneWidget);
+    expect(find.byWidgetPredicate((widget) => widget is Directionality && widget.textDirection == TextDirection.rtl), findsWidgets);
+  });
+}
