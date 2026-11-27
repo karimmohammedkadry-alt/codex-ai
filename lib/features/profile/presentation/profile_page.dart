@@ -46,7 +46,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         ]))),
         const SizedBox(height: 24), Text(isArabic ? 'تغيير كلمة المرور' : 'Change password', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
-        TextField(controller: _newPassword, obscureText: true, decoration: const InputDecoration(labelText: isArabic ? 'كلمة المرور الجديدة (10 أحرف على الأقل)' : 'New password (at least 10 characters)', border: OutlineInputBorder(), prefixIcon: Icon(Icons.lock_reset))),
+        TextField(controller: _newPassword, obscureText: true, decoration: InputDecoration(labelText: isArabic ? 'كلمة المرور الجديدة (10 أحرف على الأقل)' : 'New password (at least 10 characters)', border: OutlineInputBorder(), prefixIcon: Icon(Icons.lock_reset))),
         const SizedBox(height: 10), FilledButton(onPressed: _changing ? null : _changePassword, child: Text(_changing ? (isArabic ? 'جارٍ التغيير...' : 'Updating...') : (isArabic ? 'تحديث كلمة المرور' : 'Update password'))),
         const SizedBox(height: 24), Card(child: ListTile(leading: const Icon(Icons.shield_outlined), title: Text(isArabic ? 'حساب مُدار مركزيًا' : 'Centrally managed account'), subtitle: Text(isArabic ? 'لا يوجد تسجيل ذاتي. المدير الرئيسي هو المسؤول عن إنشاء الحسابات وإيقافها وتحديد صلاحياتها.' : 'Self-registration is disabled. The primary administrator creates, disables, and manages account permissions.'))),
         const SizedBox(height: 8), TextButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(isArabic ? 'رجوع' : 'Back')),
