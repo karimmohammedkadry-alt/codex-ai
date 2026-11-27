@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../core/config/app_config.dart';
 
 /// Single navigation shell. Feature pages must not add their own app-wide navigation bars.
 class AppShell extends StatelessWidget {
@@ -55,6 +56,16 @@ class AppShell extends StatelessWidget {
     router.go(location);
   }
 
+  Widget _withDemoNotice(BuildContext context, Widget content) {
+    if (!AppConfig.useDemoData) return content;
+    return Column(
+      children: [
+        const _DemoModeNotice(),
+        Expanded(child: content),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
@@ -77,12 +88,12 @@ class AppShell extends StatelessWidget {
                 ],
               ),
               const VerticalDivider(width: 1),
-              Expanded(child: child),
+              Expanded(child: _withDemoNotice(context, child)),
             ]),
           );
         }
         return Scaffold(
-          body: child,
+          body: _withDemoNotice(context, child),
           bottomNavigationBar: NavigationBar(
             selectedIndex: selectedIndex,
             onDestinationSelected: (index) => index == 4 ? _openMore(context) : context.go(_destinations[index].location),
@@ -94,6 +105,35 @@ class AppShell extends StatelessWidget {
           ),
         );
       }),
+    );
+  }
+}
+
+class _DemoModeNotice extends StatelessWidget {
+  const _DemoModeNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+      color: colors.tertiaryContainer,
+      child: Row(
+        children: [
+          Icon(Icons.science_outlined, size: 18, color: colors.onTertiaryContainer),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              isArabic
+                  ? 'وضع تجريبي: التغييرات محلية ومؤقتة ولن تُحفظ في قاعدة البيانات.'
+                  : 'Demo mode: changes are temporary and are not saved to the database.',
+              style: TextStyle(color: colors.onTertiaryContainer, fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
