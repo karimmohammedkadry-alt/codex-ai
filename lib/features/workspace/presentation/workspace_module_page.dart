@@ -2,341 +2,403 @@ import 'package:flutter/material.dart';
 
 enum WorkspaceModule { finance, people, chat, agents }
 
-class WorkspaceModulePage extends StatelessWidget {
+class WorkspaceModulePage extends StatefulWidget {
   const WorkspaceModulePage({required this.module, super.key});
   final WorkspaceModule module;
 
-  bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
-  String _t(BuildContext context, String ar, String en) => _isArabic(context) ? ar : en;
+  @override
+  State<WorkspaceModulePage> createState() => _WorkspaceModulePageState();
+}
 
-  String _title(BuildContext context) => switch (module) {
-    WorkspaceModule.finance => _t(context, 'الإدارة المالية', 'Finance'),
-    WorkspaceModule.people => _t(context, 'الموارد البشرية', 'Human Resources'),
-    WorkspaceModule.chat => _t(context, 'CODEX Chat', 'CODEX Chat'),
-    WorkspaceModule.agents => _t(context, 'مساعدو CODEX AI', 'CODEX AI Agents'),
+class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
+  final _searchController = TextEditingController();
+  final _messageController = TextEditingController();
+  final List<_WorkspaceEntry> _sessionEntries = [];
+  final List<String> _sessionMessages = [];
+  final List<String> _sessionRuns = [];
+  String _search = '';
+
+  bool get _ar => Localizations.localeOf(context).languageCode == 'ar';
+  String _t(String ar, String en) => _ar ? ar : en;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _messageController.dispose();
+    super.dispose();
+  }
+
+  String get _title => switch (widget.module) {
+    WorkspaceModule.finance => _t('الإدارة المالية', 'Finance'),
+    WorkspaceModule.people => _t('الموارد البشرية', 'Human Resources'),
+    WorkspaceModule.chat => 'CODEX Chat',
+    WorkspaceModule.agents => _t('مساعدو CODEX AI', 'CODEX AI Agents'),
   };
 
-  IconData get _icon => switch (module) {
+  IconData get _icon => switch (widget.module) {
     WorkspaceModule.finance => Icons.account_balance_wallet_outlined,
     WorkspaceModule.people => Icons.badge_outlined,
     WorkspaceModule.chat => Icons.forum_outlined,
     WorkspaceModule.agents => Icons.smart_toy_outlined,
   };
 
-  List<(String, String, IconData)> _metrics(BuildContext context) {
-    final ar = _isArabic(context);
-    return switch (module) {
-      WorkspaceModule.finance => [
-        (ar ? 'إجمالي الإيرادات' : 'Total revenue', '248,500', Icons.trending_up_outlined),
-        (ar ? 'المصروفات' : 'Expenses', '83,200', Icons.trending_down_outlined),
-        (ar ? 'صافي التشغيل' : 'Operating net', '165,300', Icons.account_balance_outlined),
-        (ar ? 'فواتير معلقة' : 'Pending invoices', '12', Icons.receipt_long_outlined),
-      ],
-      WorkspaceModule.people => [
-        (ar ? 'إجمالي الموظفين' : 'Employees', '24', Icons.groups_outlined),
-        (ar ? 'حضور اليوم' : 'Present today', '21', Icons.how_to_reg_outlined),
-        (ar ? 'طلبات إجازة' : 'Leave requests', '3', Icons.event_busy_outlined),
-        (ar ? 'إجمالي الرواتب' : 'Payroll total', '156,000', Icons.payments_outlined),
-      ],
-      WorkspaceModule.chat => [
-        (ar ? 'محادثات نشطة' : 'Active chats', '8', Icons.forum_outlined),
-        (ar ? 'رسائل غير مقروءة' : 'Unread messages', '3', Icons.mark_chat_unread_outlined),
-        (ar ? 'مجموعات الفريق' : 'Team groups', '4', Icons.groups_outlined),
-        (ar ? 'ملفات مشتركة' : 'Shared files', '16', Icons.attach_file),
-      ],
-      WorkspaceModule.agents => [
-        (ar ? 'مساعدون جاهزون' : 'Available agents', '4', Icons.smart_toy_outlined),
-        (ar ? 'عمليات اليوم' : "Today's runs", '18', Icons.play_circle_outline),
-        (ar ? 'بانتظار الموافقة' : 'Awaiting approval', '2', Icons.pending_actions_outlined),
-        (ar ? 'معدل النجاح' : 'Success rate', '94%', Icons.verified_outlined),
-      ],
-    };
-  }
-
-  List<(String, String, String, IconData)> _items(BuildContext context) {
-    final ar = _isArabic(context);
-    return switch (module) {
-      WorkspaceModule.finance => [
-        (ar ? 'فاتورة تصميم موقع' : 'Website design invoice', ar ? 'عميل تجريبي • مستحقة خلال 5 أيام' : 'Sample client • Due in 5 days', '12,500 EGP', Icons.receipt_long_outlined),
-        (ar ? 'اشتراك أدوات العمل' : 'Business tools subscription', ar ? 'مصروف تشغيلي • هذا الأسبوع' : 'Operating expense • This week', '2,400 EGP', Icons.credit_card_outlined),
-        (ar ? 'دفعة مشروع متجر' : 'Store project payment', ar ? 'دفعة مستلمة • هذا الشهر' : 'Payment received • This month', '18,000 EGP', Icons.payments_outlined),
-      ],
-      WorkspaceModule.people => [
-        (ar ? 'أحمد محمد' : 'Ahmed Mohamed', ar ? 'تطوير البرمجيات • دوام كامل' : 'Software development • Full time', ar ? 'نشط' : 'Active', Icons.person_outline),
-        (ar ? 'سارة علي' : 'Sara Ali', ar ? 'التصميم • دوام كامل' : 'Design • Full time', ar ? 'نشط' : 'Active', Icons.person_outline),
-        (ar ? 'محمود حسن' : 'Mahmoud Hassan', ar ? 'خدمة العملاء • دوام جزئي' : 'Customer support • Part time', ar ? 'إجازة' : 'On leave', Icons.person_outline),
-      ],
-      WorkspaceModule.chat => [
-        (ar ? 'فريق CODEX' : 'CODEX Team', ar ? 'مريم: تم تحديث واجهة العملاء' : 'Mariam: Clients interface updated', ar ? '10:42 ص' : '10:42 AM', Icons.groups_outlined),
-        (ar ? 'مشروع المتجر' : 'Store project', ar ? 'أنت: أرسلت ملفات المراجعة' : 'You: Shared the review files', ar ? 'أمس' : 'Yesterday', Icons.shopping_bag_outlined),
-        (ar ? 'أحمد محمد' : 'Ahmed Mohamed', ar ? 'هل يمكن مراجعة المهمة؟' : 'Can you review the task?', ar ? 'الأحد' : 'Sunday', Icons.person_outline),
-      ],
-      WorkspaceModule.agents => [
-        (ar ? 'مساعد التقارير' : 'Reports assistant', ar ? 'يلخص مؤشرات الأداء ويجهز التقارير' : 'Summarizes KPIs and prepares reports', ar ? 'جاهز' : 'Ready', Icons.analytics_outlined),
-        (ar ? 'مساعد CRM' : 'CRM assistant', ar ? 'يقترح مواعيد المتابعة وينظم العملاء' : 'Suggests follow-ups and organizes leads', ar ? 'جاهز' : 'Ready', Icons.handshake_outlined),
-        (ar ? 'مساعد المهام' : 'Tasks assistant', ar ? 'يرتب الأولويات ويرصد التأخير' : 'Organizes priorities and flags overdue work', ar ? 'يتطلب موافقة' : 'Approval required', Icons.task_alt_outlined),
-      ],
-    };
-  }
-
-  String _sectionTitle(BuildContext context) => switch (module) {
-    WorkspaceModule.finance => _t(context, 'أحدث الحركات المالية', 'Recent transactions'),
-    WorkspaceModule.people => _t(context, 'فريق العمل', 'Team members'),
-    WorkspaceModule.chat => _t(context, 'المحادثات الأخيرة', 'Recent conversations'),
-    WorkspaceModule.agents => _t(context, 'المساعدون المتاحون', 'Available agents'),
+  List<String> get _tabs => switch (widget.module) {
+    WorkspaceModule.finance => [_t('نظرة عامة', 'Overview'), _t('الحركات', 'Transactions'), _t('الفواتير', 'Invoices')],
+    WorkspaceModule.people => [_t('الموظفون', 'Employees'), _t('الحضور', 'Attendance'), _t('الإجازات', 'Leave'), _t('الرواتب', 'Payroll')],
+    WorkspaceModule.chat => [_t('المحادثات', 'Conversations'), _t('الفريق', 'Team')],
+    WorkspaceModule.agents => [_t('المساعدون', 'Agents'), _t('سجل التشغيل', 'Run history')],
   };
 
-  String _actionLabel(BuildContext context) => switch (module) {
-    WorkspaceModule.finance => _t(context, 'إضافة حركة', 'Add transaction'),
-    WorkspaceModule.people => _t(context, 'إضافة موظف', 'Add employee'),
-    WorkspaceModule.chat => _t(context, 'محادثة جديدة', 'New conversation'),
-    WorkspaceModule.agents => _t(context, 'إنشاء مساعد', 'Create agent'),
+  List<_WorkspaceEntry> get _entries {
+    final base = switch (widget.module) {
+      WorkspaceModule.finance => [
+        _WorkspaceEntry(_t('فاتورة تصميم موقع', 'Website design invoice'), _t('عميل تجريبي • مستحقة خلال 5 أيام', 'Sample client • Due in 5 days'), '12,500 EGP', Icons.receipt_long_outlined),
+        _WorkspaceEntry(_t('اشتراك أدوات العمل', 'Business tools subscription'), _t('مصروف تشغيلي • هذا الأسبوع', 'Operating expense • This week'), '2,400 EGP', Icons.credit_card_outlined),
+        _WorkspaceEntry(_t('دفعة مشروع متجر', 'Store project payment'), _t('دفعة مستلمة • هذا الشهر', 'Payment received • This month'), '18,000 EGP', Icons.payments_outlined),
+      ],
+      WorkspaceModule.people => [
+        _WorkspaceEntry('أحمد محمد', _t('تطوير البرمجيات • دوام كامل', 'Software development • Full time'), _t('نشط', 'Active'), Icons.person_outline),
+        _WorkspaceEntry('سارة علي', _t('التصميم • دوام كامل', 'Design • Full time'), _t('نشط', 'Active'), Icons.person_outline),
+        _WorkspaceEntry('محمود حسن', _t('خدمة العملاء • دوام جزئي', 'Customer support • Part time'), _t('إجازة', 'On leave'), Icons.person_outline),
+      ],
+      WorkspaceModule.chat => [
+        _WorkspaceEntry(_t('فريق CODEX', 'CODEX Team'), _t('مريم: تم تحديث واجهة العملاء', 'Mariam: Clients interface updated'), _t('10:42 ص', '10:42 AM'), Icons.groups_outlined),
+        _WorkspaceEntry(_t('مشروع المتجر', 'Store project'), _t('أنت: أرسلت ملفات المراجعة', 'You: Shared the review files'), _t('أمس', 'Yesterday'), Icons.shopping_bag_outlined),
+        _WorkspaceEntry('أحمد محمد', _t('هل يمكن مراجعة المهمة؟', 'Can you review the task?'), _t('الأحد', 'Sunday'), Icons.person_outline),
+      ],
+      WorkspaceModule.agents => [
+        _WorkspaceEntry(_t('مساعد التقارير', 'Reports assistant'), _t('يلخص مؤشرات الأداء ويجهز التقارير', 'Summarizes KPIs and prepares reports'), _t('جاهز', 'Ready'), Icons.analytics_outlined),
+        _WorkspaceEntry(_t('مساعد CRM', 'CRM assistant'), _t('يقترح مواعيد المتابعة وينظم العملاء', 'Suggests follow-ups and organizes leads'), _t('جاهز', 'Ready'), Icons.handshake_outlined),
+        _WorkspaceEntry(_t('مساعد المهام', 'Tasks assistant'), _t('يرتب الأولويات ويرصد التأخير', 'Organizes priorities and flags overdue work'), _t('موافقة مطلوبة', 'Approval required'), Icons.task_alt_outlined),
+      ],
+    };
+    return [...base, ..._sessionEntries];
+  }
+
+  List<_WorkspaceEntry> get _visibleEntries {
+    final query = _search.trim().toLowerCase();
+    if (query.isEmpty) return _entries;
+    return _entries.where((entry) => '${entry.title} ${entry.subtitle} ${entry.value}'.toLowerCase().contains(query)).toList();
+  }
+
+  String get _primaryAction => switch (widget.module) {
+    WorkspaceModule.finance => _t('إضافة حركة', 'Add transaction'),
+    WorkspaceModule.people => _t('إضافة موظف', 'Add employee'),
+    WorkspaceModule.chat => _t('محادثة جديدة', 'New conversation'),
+    WorkspaceModule.agents => _t('إنشاء مساعد', 'Create agent'),
   };
 
-  void _showPreviewNotice(BuildContext context) {
-    final ar = _isArabic(context);
-    showDialog<void>(
+  Future<void> _addEntry() async {
+    final titleController = TextEditingController();
+    final detailController = TextEditingController();
+    final amountController = TextEditingController();
+    final isFinance = widget.module == WorkspaceModule.finance;
+    final result = await showDialog<_WorkspaceEntry>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(ar ? 'واجهة معاينة' : 'Frontend preview'),
-        content: Text(ar
-            ? 'تم تجهيز شكل الشاشة. سيتم تفعيل الحفظ والعمليات الفعلية وربط البيانات في مراحل Backend والتكامل، ولا يتم حفظ هذه البيانات التوضيحية.'
-            : 'This screen layout is ready for review. Saving, live operations, and data integration will be enabled in the Backend and integration phases. These sample values are not saved.'),
-        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(ar ? 'حسنًا' : 'Got it'))],
+        title: Text(_primaryAction),
+        content: SizedBox(
+          width: 420,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: titleController, autofocus: true, decoration: InputDecoration(labelText: _t('الاسم', 'Name'))),
+            const SizedBox(height: 10),
+            TextField(controller: detailController, decoration: InputDecoration(labelText: isFinance ? _t('الوصف', 'Description') : _t('التفاصيل', 'Details'))),
+            if (isFinance) ...[
+              const SizedBox(height: 10),
+              TextField(controller: amountController, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: _t('القيمة (EGP)', 'Amount (EGP)'))),
+            ],
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_t('إلغاء', 'Cancel'))),
+          FilledButton(
+            onPressed: () {
+              final name = titleController.text.trim();
+              if (name.isEmpty) return;
+              Navigator.pop(dialogContext, _WorkspaceEntry(
+                name,
+                detailController.text.trim().isEmpty ? _t('تمت الإضافة في جلسة المعاينة', 'Added in this preview session') : detailController.text.trim(),
+                isFinance ? '${amountController.text.trim().isEmpty ? '0' : amountController.text.trim()} EGP' : _t('جديد', 'New'),
+                isFinance ? Icons.receipt_long_outlined : Icons.person_outline,
+              ));
+            },
+            child: Text(_t('إضافة', 'Add')),
+          ),
+        ],
+      ),
+    );
+    titleController.dispose();
+    detailController.dispose();
+    amountController.dispose();
+    if (result != null && mounted) {
+      setState(() => _sessionEntries.insert(0, result));
+      _notice(_t('تمت الإضافة مؤقتًا لهذه الجلسة فقط', 'Added temporarily for this session only'));
+    }
+  }
+
+  void _notice(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _sendMessage() {
+    final message = _messageController.text.trim();
+    if (message.isEmpty) return;
+    setState(() {
+      _sessionMessages.add(message);
+      _messageController.clear();
+    });
+  }
+
+  void _runAgent(String name) {
+    setState(() => _sessionRuns.insert(0, name));
+    _notice(_t('تم تسجيل تشغيل تجريبي فقط — لم يتم تنفيذ AI فعلي', 'Demo run recorded only — no AI task was executed'));
+  }
+
+  Widget _banner() {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      color: colors.primaryContainer.withOpacity(.42),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.info_outline, color: colors.primary),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_t(
+            'وضع واجهة تجريبية: التغييرات محلية ومؤقتة، ولا يتم حفظها في قاعدة البيانات.',
+            'Frontend preview mode: changes are local and temporary; nothing is saved to the database.',
+          ), style: Theme.of(context).textTheme.bodySmall)),
+        ]),
       ),
     );
   }
 
-  Widget _detailsPanel(BuildContext context) {
-    final ar = _isArabic(context);
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    return switch (module) {
-      WorkspaceModule.finance => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_t(context, 'ملخص التدفق المالي', 'Cash flow snapshot'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 16),
-            Row(children: [Expanded(child: Text(_t(context, 'الإيرادات', 'Revenue'))), Text('74%', style: TextStyle(color: muted, fontWeight: FontWeight.w700))]),
-            const SizedBox(height: 7),
-            const LinearProgressIndicator(value: .74, minHeight: 8),
-            const SizedBox(height: 14),
-            Row(children: [Expanded(child: Text(_t(context, 'المصروفات', 'Expenses'))), Text('32%', style: TextStyle(color: muted, fontWeight: FontWeight.w700))]),
-            const SizedBox(height: 7),
-            const LinearProgressIndicator(value: .32, minHeight: 8),
-            const SizedBox(height: 8),
-            Text(_t(context, 'مؤشرات توضيحية وليست أرقامًا محاسبية معتمدة.', 'Illustrative indicators, not verified accounting figures.'), style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-          ]),
-        ),
-      ),
-      WorkspaceModule.people => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_t(context, 'ملخص الحضور اليوم', "Today's attendance"), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 12),
-            Row(children: [Expanded(child: Text(_t(context, '21 من 24 موظفًا', '21 of 24 employees'))), Text('87.5%', style: TextStyle(color: muted, fontWeight: FontWeight.w700))]),
-            const SizedBox(height: 8),
-            const LinearProgressIndicator(value: .875, minHeight: 8),
-            const SizedBox(height: 12),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_available_outlined),
-              title: Text(_t(context, 'طلبات الإجازة للمراجعة', 'Leave requests to review')),
-              subtitle: Text(_t(context, '3 طلبات توضيحية', '3 sample requests')),
-              trailing: const Icon(Icons.chevron_right),
-            ),
-          ]),
-        ),
-      ),
-      WorkspaceModule.chat => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              const CircleAvatar(child: Icon(Icons.groups_outlined)),
-              const SizedBox(width: 10),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_t(context, 'فريق CODEX', 'CODEX Team'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                Text(_t(context, 'معاينة محادثة جماعية', 'Group conversation preview'), style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-              ])),
-              Icon(Icons.more_horiz, color: muted),
-            ]),
-            const Divider(height: 24),
-            Align(
-              alignment: ar ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 280),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(14)),
-                child: Text(_t(context, 'صباح الخير، تم الانتهاء من تحديث واجهة العملاء.', 'Good morning, the clients interface update is complete.')),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Align(
-              alignment: ar ? Alignment.centerLeft : Alignment.centerRight,
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 280),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: theme.colorScheme.primaryContainer, borderRadius: BorderRadius.circular(14)),
-                child: Text(_t(context, 'ممتاز، سأراجع التعديلات اليوم.', "Great, I'll review the changes today.")),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(children: [
-              Expanded(child: TextField(readOnly: true, decoration: InputDecoration(isDense: true, hintText: _t(context, 'اكتب رسالة...', 'Write a message...'), prefixIcon: const Icon(Icons.attach_file)))),
-              const SizedBox(width: 8),
-              IconButton(onPressed: null, icon: const Icon(Icons.send)),
-            ]),
-            const SizedBox(height: 4),
-            Text(_t(context, 'إرسال الرسائل سيتاح بعد ربط خدمة المحادثات.', 'Sending messages will be enabled after the chat service is connected.'), style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-          ]),
-        ),
-      ),
-      WorkspaceModule.agents => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_t(context, 'سجل التشغيل الأخير', 'Recent execution log'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
-            for (final entry in [
-              (_t(context, 'مساعد التقارير', 'Reports assistant'), _t(context, 'اكتمل إنشاء ملخص الأداء', 'Performance summary generated'), Icons.check_circle_outline, theme.colorScheme.primary),
-              (_t(context, 'مساعد المهام', 'Tasks assistant'), _t(context, 'ينتظر موافقة Owner', 'Waiting for Owner approval'), Icons.pending_outlined, theme.colorScheme.tertiary),
-            ])
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(entry.$3, color: entry.$4),
-                title: Text(entry.$1),
-                subtitle: Text(entry.$2),
-              ),
-            Text(_t(context, 'كل عملية ستخضع للصلاحيات وتسجيل التنفيذ، والعمليات الحساسة تتطلب موافقة.', 'Every run will be permission-checked and logged; sensitive actions require approval.'), style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-          ]),
-        ),
-      ),
+  Widget _metricGrid() {
+    final labels = switch (widget.module) {
+      WorkspaceModule.finance => [(_t('الإيرادات', 'Revenue'), '248,500', Icons.trending_up), (_t('المصروفات', 'Expenses'), '83,200', Icons.trending_down), (_t('صافي التشغيل', 'Operating net'), '165,300', Icons.account_balance), (_t('فواتير معلقة', 'Pending invoices'), '12', Icons.receipt_long)],
+      WorkspaceModule.people => [(_t('الموظفون', 'Employees'), '24', Icons.groups), (_t('حضور اليوم', 'Present today'), '21', Icons.how_to_reg), (_t('طلبات إجازة', 'Leave requests'), '3', Icons.event_busy), (_t('الرواتب', 'Payroll'), '156,000', Icons.payments)],
+      WorkspaceModule.chat => [(_t('محادثات نشطة', 'Active chats'), '8', Icons.forum), (_t('غير مقروءة', 'Unread'), '3', Icons.mark_chat_unread), (_t('مجموعات الفريق', 'Team groups'), '4', Icons.groups), (_t('ملفات مشتركة', 'Shared files'), '16', Icons.attach_file)],
+      WorkspaceModule.agents => [(_t('مساعدون جاهزون', 'Available agents'), '4', Icons.smart_toy), (_t('عمليات اليوم', "Today's runs"), '18', Icons.play_circle), (_t('بانتظار الموافقة', 'Awaiting approval'), '2', Icons.pending_actions), (_t('معدل النجاح', 'Success rate'), '94%', Icons.verified)],
     };
+    return LayoutBuilder(builder: (context, constraints) {
+      final columns = constraints.maxWidth >= 850 ? 4 : constraints.maxWidth >= 520 ? 4 : 2;
+      final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
+      return Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final metric in labels)
+          SizedBox(width: width, child: Card(child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(metric.$3, color: Theme.of(context).colorScheme.primary, size: 20),
+              const SizedBox(height: 8),
+              Text(metric.$2, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(metric.$1, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ]),
+          ))),
+      ]);
+    });
   }
+
+  Widget _entryList({bool agentActions = false}) {
+    final entries = _visibleEntries;
+    if (entries.isEmpty) return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Center(child: Text(_t('لا توجد نتائج مطابقة', 'No matching results'))),
+    );
+    return Column(children: [
+      for (final entry in entries)
+        Card(child: ListTile(
+          leading: CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(entry.icon, color: Theme.of(context).colorScheme.primary)),
+          title: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(entry.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+          trailing: agentActions
+              ? TextButton(onPressed: () => _runAgent(entry.title), child: Text(_t('تشغيل تجريبي', 'Test run')))
+              : ConstrainedBox(constraints: const BoxConstraints(maxWidth: 112), child: Text(entry.value, textAlign: TextAlign.end, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700))),
+        )),
+    ]);
+  }
+
+  Widget _searchBox() => TextField(
+    controller: _searchController,
+    onChanged: (value) => setState(() => _search = value),
+    decoration: InputDecoration(
+      prefixIcon: const Icon(Icons.search),
+      hintText: _t('ابحث في القائمة...', 'Search this list...'),
+      suffixIcon: _search.isEmpty ? null : IconButton(onPressed: () { _searchController.clear(); setState(() => _search = ''); }, icon: const Icon(Icons.close)),
+      border: const OutlineInputBorder(),
+      isDense: true,
+    ),
+  );
+
+  Widget _financeTab(int index) {
+    if (index == 0) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _metricGrid(),
+      const SizedBox(height: 16),
+      Text(_t('ملخص التدفق المالي', 'Cash flow snapshot'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 10),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
+        _progressRow(_t('الإيرادات', 'Revenue'), .74),
+        const SizedBox(height: 16),
+        _progressRow(_t('المصروفات', 'Expenses'), .32),
+        const SizedBox(height: 12),
+        Text(_t('النسب توضيحية فقط وليست أرقامًا محاسبية معتمدة.', 'Illustrative ratios, not verified accounting figures.'), style: Theme.of(context).textTheme.bodySmall),
+      ]))),
+    ]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _searchBox(),
+      const SizedBox(height: 12),
+      _entryList(),
+    ]);
+  }
+
+  Widget _progressRow(String label, double value) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    Row(children: [Expanded(child: Text(label)), Text('${(value * 100).round()}%')]),
+    const SizedBox(height: 7),
+    LinearProgressIndicator(value: value, minHeight: 8),
+  ]);
+
+  Widget _peopleTab(int index) {
+    if (index == 0) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _metricGrid(),
+      const SizedBox(height: 12),
+      _searchBox(),
+      const SizedBox(height: 8),
+      _entryList(),
+    ]);
+    final data = switch (index) {
+      1 => [_t('21 موظفًا — حضور مسجل', '21 employees — attendance recorded'), _t('موظفان — تأخير', '2 employees — late'), _t('موظف واحد — غياب', '1 employee — absent')],
+      2 => [_t('طلب إجازة — أحمد محمد — قيد المراجعة', 'Leave request — Ahmed Mohamed — Pending review'), _t('طلب إجازة — سارة علي — موافق عليه', 'Leave request — Sara Ali — Approved')],
+      _ => [_t('إجمالي الرواتب التوضيحي: 156,000 EGP', 'Illustrative payroll total: 156,000 EGP'), _t('موعد تجهيز الرواتب: نهاية الشهر', 'Payroll preparation: end of month')],
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _metricGrid(),
+      const SizedBox(height: 12),
+      for (final line in data) Card(child: ListTile(leading: const Icon(Icons.event_note_outlined), title: Text(line), trailing: const Icon(Icons.chevron_right))),
+      Text(_t('بيانات الموارد البشرية هنا تجريبية. ربط الحضور والرواتب والإجازات يحتاج خدمات Backend وسياسات صلاحيات.', 'HR records are sample-only. Attendance, payroll, and leave workflows require backend services and permission policies.'), style: Theme.of(context).textTheme.bodySmall),
+    ]);
+  }
+
+  Widget _chatTab(int index) {
+    if (index == 1) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _metricGrid(),
+      const SizedBox(height: 12),
+      _entryList(),
+    ]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _metricGrid(),
+      const SizedBox(height: 12),
+      _searchBox(),
+      const SizedBox(height: 8),
+      _entryList(),
+      const SizedBox(height: 12),
+      Text(_t('معاينة محادثة فريق CODEX', 'CODEX Team conversation preview'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+      Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Align(alignment: AlignmentDirectional.centerStart, child: _bubble(_t('صباح الخير، تم تحديث واجهة العملاء.', 'Good morning, the clients interface was updated.'))),
+        const SizedBox(height: 8),
+        Align(alignment: AlignmentDirectional.centerEnd, child: _bubble(_t('ممتاز، سأراجع التعديلات اليوم.', 'Great, I will review the changes today.'))),
+        for (final message in _sessionMessages) ...[
+          const SizedBox(height: 8),
+          Align(alignment: AlignmentDirectional.centerEnd, child: _bubble(message)),
+        ],
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: TextField(controller: _messageController, onSubmitted: (_) => _sendMessage(), decoration: InputDecoration(isDense: true, hintText: _t('اكتب رسالة تجريبية...', 'Write a demo message...'), border: const OutlineInputBorder()))),
+          const SizedBox(width: 8),
+          IconButton.filled(onPressed: _sendMessage, icon: const Icon(Icons.send)),
+        ]),
+        const SizedBox(height: 6),
+        Text(_t('الرسائل لا تُرسل لأي مستخدم؛ تُعرض داخل هذه الجلسة فقط.', 'Messages are not delivered to users; they appear in this session only.'), style: Theme.of(context).textTheme.bodySmall),
+      ]))),
+    ]);
+  }
+
+  Widget _bubble(String text) => Container(
+    constraints: const BoxConstraints(maxWidth: 300),
+    padding: const EdgeInsets.all(11),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(14)),
+    child: Text(text),
+  );
+
+  Widget _agentsTab(int index) {
+    if (index == 1) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _metricGrid(),
+      const SizedBox(height: 12),
+      for (final run in _sessionRuns) Card(child: ListTile(leading: const Icon(Icons.play_circle_outline), title: Text(run), subtitle: Text(_t('تشغيل تجريبي محلي', 'Local demo run')))),
+      Card(child: ListTile(leading: const Icon(Icons.check_circle_outline), title: Text(_t('مساعد التقارير', 'Reports assistant')), subtitle: Text(_t('تم إنشاء ملخص أداء توضيحي', 'Illustrative performance summary generated')))),
+      Card(child: ListTile(leading: const Icon(Icons.pending_outlined), title: Text(_t('مساعد المهام', 'Tasks assistant')), subtitle: Text(_t('ينتظر موافقة Owner في التصميم المستهدف', 'Owner approval required in the target workflow')))),
+    ]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _metricGrid(),
+      const SizedBox(height: 12),
+      Text(_t('المساعدون المتاحون', 'Available agents'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      _entryList(agentActions: true),
+      Card(child: Padding(padding: const EdgeInsets.all(12), child: Text(_t(
+        'التشغيل هنا تجريبي فقط. أي تنفيذ فعلي يحتاج ربط نموذج AI وأدواته وصلاحياته وسجل تدقيق وموافقات Owner.',
+        'Runs are demo-only. Real execution requires an AI model, tools, permissions, audit logging, and Owner approvals.',
+      ), style: Theme.of(context).textTheme.bodySmall))),
+    ]);
+  }
+
+  Widget _tabContent(int index) => switch (widget.module) {
+    WorkspaceModule.finance => _financeTab(index),
+    WorkspaceModule.people => _peopleTab(index),
+    WorkspaceModule.chat => _chatTab(index),
+    WorkspaceModule.agents => _agentsTab(index),
+  };
 
   @override
   Widget build(BuildContext context) {
-    final ar = _isArabic(context);
-    final theme = Theme.of(context);
-    final metrics = _metrics(context);
-    final items = _items(context);
-    return Directionality(
-      textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
-      child: Scaffold(
-        appBar: AppBar(title: Text(_title(context)), actions: [
-          IconButton(onPressed: () => _showPreviewNotice(context), tooltip: _t(context, 'حالة الواجهة', 'Preview status'), icon: const Icon(Icons.info_outline)),
-        ]),
-        body: LayoutBuilder(builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          final maxWidth = width >= 1200 ? 1120.0 : width;
-          final compact = width < 480;
-          final horizontalPadding = compact ? 12.0 : 16.0;
-          final columns = width >= 850 ? 4 : 2;
-          final cardWidth = (maxWidth - horizontalPadding * 2 - (columns - 1) * 10) / columns;
-          return Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: maxWidth,
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 24),
-                children: [
-                  Card(
-                    color: theme.colorScheme.primaryContainer.withOpacity(.45),
-                    child: Padding(
-                      padding: EdgeInsets.all(compact ? 12 : 16),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Icon(_icon, size: compact ? 24 : 28, color: theme.colorScheme.primary),
-                        const SizedBox(width: 10),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(_t(context, 'تصميم الواجهة جاهز للمراجعة', 'Frontend layout ready for review'), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 4),
-                          Text(_t(context, 'بيانات توضيحية فقط — لا يتم حفظ أي تغييرات في هذه المرحلة.', 'Sample data only — changes are not persisted in this phase.'), style: theme.textTheme.bodySmall),
-                        ])),
-                      ]),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final metric in metrics)
-                      SizedBox(
-                        width: cardWidth,
-                        child: Card(child: Padding(
-                          padding: EdgeInsets.all(compact ? 11 : 14),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Icon(metric.$3, color: theme.colorScheme.primary, size: compact ? 20 : 24),
-                            SizedBox(height: compact ? 8 : 12),
-                            Text(metric.$2, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 4),
-                            Text(metric.$1, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant), maxLines: 2, overflow: TextOverflow.ellipsis),
-                          ]),
-                        )),
-                      ),
-                  ]),
-                  const SizedBox(height: 16),
-                  if (compact) ...[
-                    Text(_sectionTitle(context), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 9),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _showPreviewNotice(context),
-                        icon: const Icon(Icons.add, size: 18),
-                        label: Text(_actionLabel(context)),
-                      ),
-                    ),
-                  ] else
-                    Row(children: [
-                      Expanded(child: Text(_sectionTitle(context), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
-                      OutlinedButton.icon(onPressed: () => _showPreviewNotice(context), icon: const Icon(Icons.add, size: 18), label: Text(_actionLabel(context))),
-                    ]),
-                  const SizedBox(height: 8),
-                  for (final item in items)
-                    Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(compact ? 12 : 14),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          Row(children: [
-                            CircleAvatar(
-                              radius: compact ? 19 : 21,
-                              backgroundColor: theme.colorScheme.primaryContainer,
-                              child: Icon(item.$4, color: theme.colorScheme.primary, size: compact ? 19 : 21),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(item.$1, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
-                                const SizedBox(height: 3),
-                                Text(item.$2, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant), maxLines: 2, overflow: TextOverflow.ellipsis),
-                              ],
-                            )),
-                            if (!compact) ...[
-                              const SizedBox(width: 8),
-                              Flexible(child: Text(item.$3, textAlign: TextAlign.end, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700))),
-                            ],
-                          ]),
-                          if (compact) ...[
-                            const SizedBox(height: 8),
-                            Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: Text(item.$3, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
-                            ),
-                          ],
-                        ]),
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-                  _detailsPanel(context),
-                  const SizedBox(height: 16),
-                ],
+    final tabs = _tabs;
+    return DefaultTabController(
+      length: tabs.length,
+      child: Directionality(
+        textDirection: _ar ? TextDirection.rtl : TextDirection.ltr,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(_title),
+            actions: [IconButton(tooltip: _t('معلومات الوحدة', 'Module information'), onPressed: () => showDialog<void>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                title: Text(_title),
+                content: Text(_t('هذه واجهة Frontend تجريبية. لا توجد عمليات محفوظة أو اتصالات Backend مفعلة لهذه الوحدة حتى الآن.', 'This is a frontend preview. Persistent operations and backend connections are not enabled for this module yet.')),
+                actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_t('إغلاق', 'Close')))],
               ),
-            ),
-          );
-        }),
+            ), icon: const Icon(Icons.info_outline))],
+            bottom: TabBar(isScrollable: true, tabs: [for (final tab in tabs) Tab(text: tab)]),
+          ),
+          body: LayoutBuilder(builder: (context, constraints) {
+            final maxWidth = constraints.maxWidth >= 1200 ? 1120.0 : constraints.maxWidth;
+            return Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: maxWidth,
+                child: Column(children: [
+                  Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 0), child: _banner()),
+                  Expanded(child: TabBarView(children: [
+                    for (var i = 0; i < tabs.length; i++)
+                      ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 24), children: [
+                        if (i == 0 && widget.module != WorkspaceModule.chat && widget.module != WorkspaceModule.agents) ...[
+                          const SizedBox(height: 4),
+                        ],
+                        _tabContent(i),
+                        const SizedBox(height: 12),
+                        if (i == 0 && widget.module != WorkspaceModule.chat)
+                          SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: widget.module == WorkspaceModule.agents ? () => _runAgent(_t('مساعد جديد', 'New agent')) : _addEntry, icon: const Icon(Icons.add), label: Text(_primaryAction))),
+                      ]),
+                  ])),
+                ]),
+              ),
+            );
+          }),
+        ),
       ),
     );
   }
+}
+
+class _WorkspaceEntry {
+  const _WorkspaceEntry(this.title, this.subtitle, this.value, this.icon);
+  final String title;
+  final String subtitle;
+  final String value;
+  final IconData icon;
 }
