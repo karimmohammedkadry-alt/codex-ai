@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:codex_system/features/clients/data/demo_clients_repository.dart';
+import 'package:codex_system/features/crm/data/demo_crm_repository.dart';
+import 'package:codex_system/features/crm/domain/crm_activity.dart';
 import 'package:codex_system/features/clients/domain/client.dart';
 import 'package:codex_system/features/notifications/data/demo_notifications_repository.dart';
 import 'package:codex_system/features/projects/data/demo_projects_repository.dart';
@@ -45,6 +47,24 @@ void main() {
       const project = CodexProject(id: 'project-local-1', name: 'اختبار');
       await repository.saveProject(project);
       expect((await repository.getProjects()).any((item) => item.id == project.id), isTrue);
+    });
+
+    test('CRM activities support read, create, and delete in memory', () async {
+      final repository = DemoCrmRepository();
+      expect((await repository.getActivities()).single.id, 'demo-crm-activity-001');
+      final activity = CrmActivity(
+        id: 'crm-local-1',
+        clientId: 'demo-client-001',
+        clientName: 'عميل تجريبي',
+        title: 'اختبار',
+        description: '',
+        type: CrmActivityType.note,
+        createdAt: DateTime.now(),
+      );
+      await repository.saveActivity(activity);
+      expect((await repository.getActivities()).any((item) => item.id == activity.id), isTrue);
+      await repository.deleteActivity(activity.id);
+      expect((await repository.getActivities()).any((item) => item.id == activity.id), isFalse);
     });
 
     test('notifications can be marked read in memory', () async {
