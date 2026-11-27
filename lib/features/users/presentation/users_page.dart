@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
-import '../../../core/security/access_policy.dart';
 import '../data/user_management_repository.dart';
 import 'owner_permissions_dialog.dart';
 
