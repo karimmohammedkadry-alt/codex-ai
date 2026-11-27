@@ -62,6 +62,32 @@ class _ClientCard extends StatelessWidget {
   const _ClientCard({required this.client, required this.onTap});
   final Client client;
   final VoidCallback onTap;
+
   @override
-  Widget build(BuildContext context) => Card(child: ListTile(onTap: onTap, leading: CircleAvatar(backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, color: CodexColors.primary)), title: Text(client.name, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${client.company}\n${client.phone}', maxLines: 2), isThreeLine: true, trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text(client.statusLabel, style: const TextStyle(fontSize: 11, color: CodexColors.secondary)), const Icon(Icons.chevron_left)])));
+  Widget build(BuildContext context) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: ListTile(
+        onTap: onTap,
+        leading: CircleAvatar(
+          backgroundColor: colors.primaryContainer,
+          child: Icon(Icons.person_outline, color: colors.primary),
+        ),
+        title: Text(client.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('${client.company}\\n${client.phone}', maxLines: 2),
+        isThreeLine: true,
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              client.statusLabelForLocale(isArabic: isArabic),
+              style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+            ),
+            Icon(isArabic ? Icons.chevron_left : Icons.chevron_right),
+          ],
+        ),
+      ),
+    );
+  }
 }
