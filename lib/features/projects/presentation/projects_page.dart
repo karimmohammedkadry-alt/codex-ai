@@ -41,19 +41,21 @@ class ProjectsPage extends ConsumerWidget {
                   ]),
                 ))
               : ListView.separated(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 96),
                   itemCount: items.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final project = items[index];
-                    return Card(child: ListTile(
+                    return Card(clipBehavior: Clip.antiAlias, child: ListTile(
+                      contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
                       leading: CircleAvatar(child: Icon(_statusIcon(project.status))),
-                      title: Text(project.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      title: Text(project.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(
                         '${_projectStatusLabel(project.status, isArabic)} • ${isArabic ? 'أولوية' : 'Priority'} ${_projectPriorityLabel(project.priority, isArabic)}\n'
                         '${_date(project.startDate, isArabic)} ← ${_date(project.dueDate, isArabic)}'
                         '${project.description == null ? '' : '\n${project.description}'}',
-                        maxLines: 3,
+                        maxLines: 4,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       isThreeLine: true,
                       trailing: canManage ? PopupMenuButton<String>(
