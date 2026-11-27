@@ -1,90 +1,80 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../tasks/domain/task_item.dart';
-import '../../tasks/presentation/tasks_providers.dart';
+import '../data/notifications_repository.dart';
+import 'notifications_providers.dart';
 
-class NotificationsPage extends ConsumerStatefulWidget {
+class NotificationsPage extends ConsumerWidget {
   const NotificationsPage({super.key});
-  @override
-  ConsumerState<NotificationsPage> createState() => _NotificationsPageState();
-}
-
-class _NotificationsPageState extends ConsumerState<NotificationsPage> {
-  final Set<String> _dismissed = <String>{};
 
   @override
-  Widget build(BuildContext context) {
-    final tasks = ref.watch(tasksProvider);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifications = ref.watch(notificationsProvider);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(title: const Text('مركز الإشعارات'), actions: [
-          TextButton(onPressed: () => setState(() => _dismissed.addAll(_notificationIds(tasks.valueOrNull ?? const []))), child: const Text('قراءة الكل')),
+          TextButton(
+            onPressed: notifications.valueOrNull?.any((item) => !item.isRead) == true
+                ? () async {
+                    try { await ref.read(notificationsActionsProvider).markAllRead(); }
+                    catch (error) { _showError(context, error); }
+                  }
+                : null,
+            child: const Text('قراءة الكل'),
+          ),
         ]),
-        body: tasks.when(
+        body: notifications.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Text('تعذر تحميل التنبيهات'), TextButton(onPressed: () => ref.invalidate(tasksProvider), child: const Text('إعادة المحاولة'))])),
-          data: (items) {
-            final now = DateTime.now();
-            final notifications = <_TaskNotice>[];
-            for (final task in items.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled)) {
-              final overdue = task.dueAt.isBefore(DateTime(now.year, now.month, now.day));
-              final dueSoon = !overdue && task.dueAt.difference(now).inHours <= 24;
-              if (overdue) notifications.add(_TaskNotice(id: 'overdue-${task.id}', title: 'مهمة متأخرة', message: 'موعد «${task.title}» فات بالفعل', task: task, icon: Icons.warning_amber_rounded, color: Colors.red));
-              else if (dueSoon) notifications.add(_TaskNotice(id: 'soon-${task.id}', title: 'موعد تسليم قريب', message: 'مهمة «${task.title}» موعدها خلال 24 ساعة', task: task, icon: Icons.schedule, color: Colors.orange));
-            }
-            notifications.sort((a,b) => a.task.dueAt.compareTo(b.task.dueAt));
-            final visible = notifications.where((n) => !_dismissed.contains(n.id)).toList();
-            if (visible.isEmpty) return _EmptyNotifications(hasAny: notifications.isNotEmpty);
-            return ListView.separated(
-              padding: const EdgeInsets.all(16), itemCount: visible.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final item = visible[index];
-                return Card(child: ListTile(
-                  leading: CircleAvatar(backgroundColor: item.color.withOpacity(.12), child: Icon(item.icon, color: item.color)),
-                  title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${item.message}\n${item.task.dueAt.day}/${item.task.dueAt.month}/${item.task.dueAt.year}'),
-                  isThreeLine: true,
-                  trailing: IconButton(tooltip: 'تمييز كمقروء', icon: const Icon(Icons.done), onPressed: () => setState(() => _dismissed.add(item.id))),
-                  onTap: () => context.push('/tasks'),
-                ));
-              },
-            );
-          },
+          error: (error, _) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('تعذر تحميل الإشعارات'),
+            TextButton(onPressed: () => ref.invalidate(notificationsProvider), child: const Text('إعادة المحاولة')),
+          ])),
+          data: (items) => items.isEmpty
+              ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.notifications_none, size: 54),
+                  SizedBox(height: 12),
+                  Text('لا توجد إشعارات حتى الآن', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+                ]))
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    return Card(
+                      color: item.isRead ? null : Theme.of(context).colorScheme.primaryContainer.withOpacity(.28),
+                      child: ListTile(
+                        leading: Icon(item.isRead ? Icons.notifications_none : Icons.notifications_active_outlined),
+                        title: Text(item.title, style: TextStyle(fontWeight: item.isRead ? FontWeight.w500 : FontWeight.w800)),
+                        subtitle: Text('${item.body}\n${_date(item.createdAt)}', maxLines: 3),
+                        isThreeLine: true,
+                        trailing: item.isRead ? const Icon(Icons.done, color: Colors.green) : IconButton(
+                          tooltip: 'تمييز كمقروء',
+                          icon: const Icon(Icons.mark_email_read_outlined),
+                          onPressed: () async {
+                            try { await ref.read(notificationsActionsProvider).markRead(item.id); }
+                            catch (error) { _showError(context, error); }
+                          },
+                        ),
+                        onTap: item.relatedEntityType == 'project'
+                            ? () => context.push('/projects')
+                            : item.relatedEntityType == 'task'
+                                ? () => context.push('/tasks')
+                                : null,
+                      ),
+                    );
+                  },
+                ),
         ),
       ),
     );
   }
 
-  List<String> _notificationIds(List<TaskItem> tasks) {
-    final now = DateTime.now();
-    return tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).expand((t) {
-      final overdue = t.dueAt.isBefore(DateTime(now.year, now.month, now.day));
-      final soon = !overdue && t.dueAt.difference(now).inHours <= 24;
-      if (overdue) return ['overdue-${t.id}'];
-      if (soon) return ['soon-${t.id}'];
-      return <String>[];
-    }).toList();
+  static String _date(DateTime value) =>
+      '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year} • ${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+
+  static void _showError(BuildContext context, Object error) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الإشعار: $error')));
   }
-}
-
-class _TaskNotice {
-  const _TaskNotice({required this.id, required this.title, required this.message, required this.task, required this.icon, required this.color});
-  final String id, title, message;
-  final TaskItem task;
-  final IconData icon;
-  final Color color;
-}
-
-class _EmptyNotifications extends StatelessWidget {
-  const _EmptyNotifications({required this.hasAny});
-  final bool hasAny;
-  @override
-  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisSize: MainAxisSize.min, children: [
-    Icon(hasAny ? Icons.mark_email_read_outlined : Icons.notifications_none, size: 54, color: Theme.of(context).colorScheme.primary),
-    const SizedBox(height: 12), Text(hasAny ? 'لا توجد إشعارات غير مقروءة' : 'لا توجد تنبيهات حالياً', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
-    const SizedBox(height: 6), const Text('ستظهر هنا تنبيهات المهام المتأخرة ومواعيد التسليم القريبة.'),
-  ])));
 }

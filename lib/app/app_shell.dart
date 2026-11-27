@@ -35,6 +35,7 @@ class AppShell extends StatelessWidget {
               shrinkWrap: true,
               children: [
                 const ListTile(title: Text('المزيد', style: TextStyle(fontWeight: FontWeight.w800))),
+                _MoreItem(icon: Icons.work_outline, title: 'المشاريع', onTap: () => _navigate(sheetContext, router, '/projects')),
                 _MoreItem(icon: Icons.notifications_outlined, title: 'الإشعارات', onTap: () => _navigate(sheetContext, router, '/notifications')),
                 _MoreItem(icon: Icons.assessment_outlined, title: 'تقارير الأداء', onTap: () => _navigate(sheetContext, router, '/reports')),
                 _MoreItem(icon: Icons.person_outline, title: 'الملف الشخصي', onTap: () => _navigate(sheetContext, router, '/profile')),
