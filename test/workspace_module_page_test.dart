@@ -61,4 +61,20 @@ void main() {
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
   });
+  testWidgets('compact mobile layout stacks actions and keeps item values readable', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(_page(WorkspaceModule.finance, const Locale('ar')));
+    await tester.pumpAndSettle();
+
+    final action = find.byType(OutlinedButton);
+    expect(action, findsOneWidget);
+    expect(tester.getSize(action).width, greaterThan(300));
+    expect(find.text('12,500 EGP'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+
 }
