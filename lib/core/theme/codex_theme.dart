@@ -1,5 +1,33 @@
 import 'package:flutter/material.dart';
 
+/// Shared spacing scale used by feature pages and reusable components.
+class CodexSpacing {
+  CodexSpacing._();
+  static const double xxs = 4;
+  static const double xs = 8;
+  static const double sm = 12;
+  static const double md = 16;
+  static const double lg = 20;
+  static const double xl = 24;
+  static const double page = 16;
+}
+
+/// Shared corner radii for CODEX surfaces and controls.
+class CodexRadii {
+  CodexRadii._();
+  static const double control = 13;
+  static const double field = 14;
+  static const double card = 16;
+  static const double compact = 10;
+}
+
+/// Consistent minimum heights for interactive controls.
+class CodexControlSize {
+  CodexControlSize._();
+  static const double buttonHeight = 46;
+  static const double navigationHeight = 76;
+}
+
 class CodexColors {
   CodexColors._();
   static const primary = Color(0xFF2563EB);
@@ -43,16 +71,16 @@ class CodexTheme {
     cardTheme: CardThemeData(
       color: CodexColors.darkSurface,
       elevation: 0,
-      margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+      margin: const EdgeInsets.symmetric(vertical: CodexSpacing.xxs + 1, horizontal: CodexSpacing.xxs / 2),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(CodexRadii.card),
         side: const BorderSide(color: CodexColors.darkBorder),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: CodexColors.darkSurface,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(CodexRadii.field)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: CodexColors.darkBorder),
@@ -64,8 +92,8 @@ class CodexTheme {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(0, 46),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+        minimumSize: const Size(0, CodexControlSize.buttonHeight),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CodexRadii.control)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -78,7 +106,7 @@ class CodexTheme {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: const Color(0xFF93C5FD),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CodexRadii.compact)),
       ),
     ),
   );
