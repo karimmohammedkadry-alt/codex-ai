@@ -22,7 +22,9 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
   bool _saving = false;
   @override
   void dispose() { _name.dispose(); _company.dispose(); _phone.dispose(); _email.dispose(); _notes.dispose(); super.dispose(); }
-  String? _required(String? value) => value == null || value.trim().isEmpty ? 'الحقل مطلوب' : null;
+  String? _required(String? value) => value == null || value.trim().isEmpty
+      ? (Localizations.localeOf(context).languageCode == 'ar' ? 'الحقل مطلوب' : 'This field is required')
+      : null;
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
@@ -36,16 +38,19 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
     } finally { if (mounted) setState(() => _saving = false); }
   }
   @override
-  Widget build(BuildContext context) => Directionality(textDirection: (Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr), child: Scaffold(
-    appBar: AppBar(title: Text(widget.client == null ? 'إضافة عميل' : 'تعديل العميل')),
+  Widget build(BuildContext context) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return Directionality(textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr, child: Scaffold(
+    appBar: AppBar(title: Text(widget.client == null ? (isArabic ? 'إضافة عميل' : 'Add client') : (isArabic ? 'تعديل العميل' : 'Edit client'))),
     body: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
-      TextFormField(controller: _name, validator: _required, decoration: const InputDecoration(labelText: 'اسم العميل *')),
-      const SizedBox(height: 12), TextFormField(controller: _company, decoration: const InputDecoration(labelText: 'الشركة')),
-      const SizedBox(height: 12), TextFormField(controller: _phone, validator: _required, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الهاتف *')),
-      const SizedBox(height: 12), TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد الإلكتروني')),
-      const SizedBox(height: 12), DropdownButtonFormField<ClientStatus>(value: _status, decoration: const InputDecoration(labelText: 'حالة العميل'), items: ClientStatus.values.map((s) => DropdownMenuItem(value: s, child: Text(switch(s) { ClientStatus.newLead => 'جديد', ClientStatus.contacted => 'تم التواصل', ClientStatus.interested => 'مهتم', ClientStatus.notInterested => 'غير مهتم', ClientStatus.qualified => 'مؤهل', ClientStatus.converted => 'تم التحويل', ClientStatus.inactive => 'غير نشط' }))).toList(), onChanged: (v) { if (v != null) setState(() => _status = v); }),
-      const SizedBox(height: 12), TextFormField(controller: _notes, maxLines: 4, decoration: const InputDecoration(labelText: 'ملاحظات')),
-      const SizedBox(height: 24), FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save_outlined), label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ العميل')),
+      TextFormField(controller: _name, validator: _required, decoration: const InputDecoration(labelText: isArabic ? 'اسم العميل *' : 'Client name *')),
+      const SizedBox(height: 12), TextFormField(controller: _company, decoration: const InputDecoration(labelText: isArabic ? 'الشركة' : 'Company')),
+      const SizedBox(height: 12), TextFormField(controller: _phone, validator: _required, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: isArabic ? 'رقم الهاتف *' : 'Phone number *')),
+      const SizedBox(height: 12), TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: isArabic ? 'البريد الإلكتروني' : 'Email')),
+      const SizedBox(height: 12), DropdownButtonFormField<ClientStatus>(value: _status, decoration: const InputDecoration(labelText: isArabic ? 'حالة العميل' : 'Client status'), items: ClientStatus.values.map((s) => DropdownMenuItem(value: s, child: Text(switch(s) { ClientStatus.newLead => isArabic ? 'جديد' : 'New', ClientStatus.contacted => isArabic ? 'تم التواصل' : 'Contacted', ClientStatus.interested => isArabic ? 'مهتم' : 'Interested', ClientStatus.notInterested => isArabic ? 'غير مهتم' : 'Not interested', ClientStatus.qualified => isArabic ? 'مؤهل' : 'Qualified', ClientStatus.converted => isArabic ? 'تم التحويل' : 'Converted', ClientStatus.inactive => isArabic ? 'غير نشط' : 'Inactive' }))).toList(), onChanged: (v) { if (v != null) setState(() => _status = v); }),
+      const SizedBox(height: 12), TextFormField(controller: _notes, maxLines: 4, decoration: const InputDecoration(labelText: isArabic ? 'ملاحظات' : 'Notes')),
+      const SizedBox(height: 24), FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save_outlined), label: Text(_saving ? (isArabic ? 'جارٍ الحفظ...' : 'Saving...') : (isArabic ? 'حفظ العميل' : 'Save client'))),
     ])),
   ));
+  }
 }
