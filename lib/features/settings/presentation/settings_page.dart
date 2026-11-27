@@ -22,7 +22,7 @@ class SettingsPage extends ConsumerWidget {
     final theme = ref.watch(preferredThemeProvider);
     final notifications = ref.watch(notificationsEnabledProvider);
     final user = ref.watch(sessionUserProvider).valueOrNull;
-    final username = user?.userMetadata?['username']?.toString() ?? 'غير متاح';
+    final username = user?.userMetadata?['username']?.toString() ?? (locale == 'ar' ? 'غير متاح' : 'Unavailable');
     return Directionality(
       textDirection: locale == 'ar' ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
@@ -31,7 +31,7 @@ class SettingsPage extends ConsumerWidget {
           Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person_outline)),
             title: Text(locale == 'ar' ? 'الحساب' : 'Account'),
-            subtitle: Text('اسم المستخدم: $username'),
+            subtitle: Text(locale == 'ar' ? 'اسم المستخدم: $username' : 'Username: $username'),
             trailing: const Icon(Icons.verified_user_outlined),
           )),
           const SizedBox(height: 12),
