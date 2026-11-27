@@ -34,7 +34,7 @@ class ProjectsPage extends ConsumerWidget {
               ? Center(child: Padding(
                   padding: const EdgeInsets.all(28),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.work_outline, size: 54, color: CodexColors.secondary),
+                    Icon(Icons.work_outline, size: 54, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     const SizedBox(height: 12),
                     Text(isArabic ? 'لا توجد مشاريع حتى الآن' : 'No projects yet', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
                     const SizedBox(height: 6),
