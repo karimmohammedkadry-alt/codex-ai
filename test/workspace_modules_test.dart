@@ -108,6 +108,19 @@ void main() {
     expect(find.textContaining('Messages are not delivered'), findsOneWidget);
   });
 
+  testWidgets('AI agent details explain tools, permissions, approvals, and audit preview', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.agents));
+    await tester.tap(find.text('Reports assistant'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tools'), findsOneWidget);
+    expect(find.text('Read KPIs • Prepare summaries'), findsOneWidget);
+    expect(find.text('Permissions'), findsOneWidget);
+    expect(find.text('Read-only in preview'), findsOneWidget);
+    expect(find.text('Approval'), findsOneWidget);
+    expect(find.text('Audit history'), findsOneWidget);
+    expect(find.text('No live audit log — illustrative only'), findsOneWidget);
+  });
+
   testWidgets('AI agents expose demo run history without claiming real execution', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.agents));
     expect(find.text('CODEX AI Agents'), findsOneWidget);
