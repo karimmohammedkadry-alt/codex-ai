@@ -94,6 +94,10 @@ void main() {
     expect(find.text('المزيد'), findsOneWidget);
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
+    expect(find.text('الإدارة المالية'), findsOneWidget);
+    expect(find.text('الموارد البشرية'), findsOneWidget);
+    expect(find.text('CODEX Chat'), findsOneWidget);
+    expect(find.text('مساعدو CODEX AI'), findsOneWidget);
     expect(find.text('المشاريع'), findsOneWidget);
     expect(find.text('الإشعارات'), findsOneWidget);
     expect(find.text('تقارير الأداء'), findsOneWidget);
