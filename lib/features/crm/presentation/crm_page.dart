@@ -76,7 +76,7 @@ class _Metric extends StatelessWidget {
   @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: danger ? Colors.red : Theme.of(context).colorScheme.primary), const SizedBox(height: 8), Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold, color: danger ? Colors.red : null)), Text(title, maxLines: 2, style: Theme.of(context).textTheme.bodySmall)])));
 }
 class _ActivityCard extends StatelessWidget {
-  const _ActivityCard({required this.item, required this.onComplete, required this.onDelete, required this.canDelete, required this.canManage});
+  const _ActivityCard({required this.isArabic, required this.item, required this.onComplete, required this.onDelete, required this.canDelete, required this.canManage});
   final CrmActivity item; final VoidCallback onComplete, onDelete; final bool canDelete, canManage;
   @override Widget build(BuildContext context) {
     final overdue = item.isFollowUp && item.status == CrmFollowUpStatus.pending && item.followUpAt != null && item.followUpAt!.isBefore(DateTime.now());
