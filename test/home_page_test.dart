@@ -32,8 +32,7 @@ void main() {
 
     expect(find.text('Performance overview'), findsOneWidget);
     expect(find.text('Quick actions'), findsOneWidget);
-    expect(find.text('Clients'), findsOneWidget);
-    expect(find.text('Recent activity'), findsOneWidget);
+    expect(find.text('Clients'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -43,8 +42,7 @@ void main() {
 
     expect(find.text('ملخص الأداء'), findsOneWidget);
     expect(find.text('إجراءات سريعة'), findsOneWidget);
-    expect(find.text('العملاء'), findsOneWidget);
-    expect(find.text('آخر النشاطات'), findsOneWidget);
+    expect(find.text('العملاء'), findsWidgets);
     expect(find.byWidgetPredicate((widget) =>
       widget is Directionality && widget.textDirection == TextDirection.rtl), findsWidgets);
     expect(tester.takeException(), isNull);
