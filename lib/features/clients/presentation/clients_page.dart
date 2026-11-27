@@ -68,24 +68,38 @@ class _ClientCard extends StatelessWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final colors = Theme.of(context).colorScheme;
     return Card(
-      child: ListTile(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
         onTap: onTap,
-        leading: CircleAvatar(
-          backgroundColor: colors.primaryContainer,
-          child: Icon(Icons.person_outline, color: colors.primary),
-        ),
-        title: Text(client.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text('${client.company}\\n${client.phone}', maxLines: 2),
-        isThreeLine: true,
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              client.statusLabelForLocale(isArabic: isArabic),
-              style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 10, 12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            CircleAvatar(
+              backgroundColor: colors.primaryContainer,
+              child: Icon(Icons.person_outline, color: colors.primary),
             ),
-            Icon(isArabic ? Icons.chevron_left : Icons.chevron_right),
-          ],
+            const SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(client.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text(client.company, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: colors.onSurfaceVariant)),
+                Text(client.phone, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: colors.onSurfaceVariant)),
+                const SizedBox(height: 8),
+                Align(alignment: AlignmentDirectional.centerStart, child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(color: colors.secondaryContainer, borderRadius: BorderRadius.circular(20)),
+                  child: Text(client.statusLabelForLocale(isArabic: isArabic),
+                    style: TextStyle(fontSize: 11, color: colors.onSecondaryContainer)),
+                )),
+              ],
+            )),
+            Icon(isArabic ? Icons.chevron_left : Icons.chevron_right, color: colors.onSurfaceVariant),
+          ]),
         ),
       ),
     );
