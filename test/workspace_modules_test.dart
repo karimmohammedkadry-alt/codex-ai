@@ -70,11 +70,6 @@ void main() {
     expect(find.text('Attendance'), findsOneWidget);
     expect(find.text('Leave'), findsOneWidget);
     expect(find.text('Payroll'), findsWidgets);
-    await tester.tap(find.text('Attendance'));
-    await tester.pumpAndSettle();
-    expect(find.text('21 employees — attendance recorded'), findsOneWidget);
-    await tester.tap(find.text('Employees').first);
-    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('أحمد محمد'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('أحمد محمد'));
@@ -82,6 +77,11 @@ void main() {
     expect(find.text('Department'), findsOneWidget);
     expect(find.text('Software development'), findsOneWidget);
     expect(find.text('Employment contract • Employee record (preview)'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Attendance'));
+    await tester.pumpAndSettle();
+    expect(find.text('21 employees — attendance recorded'), findsOneWidget);
   });
 
   testWidgets('HR attendance and leave filters narrow their sample records', (tester) async {
