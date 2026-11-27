@@ -433,13 +433,13 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
                   Expanded(child: TabBarView(children: [
                     for (var i = 0; i < tabs.length; i++)
                       ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 24), children: [
-                        if (i == 0 && widget.module != WorkspaceModule.chat && widget.module != WorkspaceModule.agents) ...[
+                        if (i == 0) ...[
                           const SizedBox(height: 4),
+                          SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: _addEntry, icon: const Icon(Icons.add), label: Text(_primaryAction))),
+                          const SizedBox(height: 12),
                         ],
                         _tabContent(i),
                         const SizedBox(height: 12),
-                        if (i == 0)
-                          SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: _addEntry, icon: const Icon(Icons.add), label: Text(_primaryAction))),
                       ]),
                   ])),
                 ]),
