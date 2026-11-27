@@ -130,7 +130,8 @@ void main() {
   testWidgets('Chat preview messages stay within their selected conversation', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.chat));
     await tester.enterText(find.byType(TextField).last, 'Private thread note');
-    await tester.tap(find.byIcon(Icons.send));
+    tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(find.text('Private thread note'), findsOneWidget);
     await tester.ensureVisible(find.text('Store project'));
