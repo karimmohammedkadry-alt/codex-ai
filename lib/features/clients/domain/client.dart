@@ -25,6 +25,16 @@ class Client {
   final String? createdByUserId;
   final String? source;
 
+  String statusLabelForLocale({required bool isArabic}) => isArabic ? statusLabel : switch (status) {
+    ClientStatus.newLead => 'New',
+    ClientStatus.contacted => 'Contacted',
+    ClientStatus.interested => 'Interested',
+    ClientStatus.notInterested => 'Not interested',
+    ClientStatus.qualified => 'Qualified',
+    ClientStatus.converted => 'Converted',
+    ClientStatus.inactive => 'Inactive',
+  };
+
   String get statusLabel => switch (status) {
     ClientStatus.newLead => 'جديد',
     ClientStatus.contacted => 'تم التواصل',
