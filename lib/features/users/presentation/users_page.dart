@@ -84,6 +84,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   }
 
   Future<void> _managePermissions(ManagedUser user) async {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final repository = ref.read(userManagementRepositoryProvider)!;
     try {
       final overrides = await repository.getOverrides(user.uid);
@@ -91,17 +92,18 @@ class _UsersPageState extends ConsumerState<UsersPage> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: Text('صلاحيات ${user.fullName}'),
+          title: Text(isArabic ? 'صلاحيات ${user.fullName}' : 'Permissions for ${user.fullName}'),
           content: SizedBox(
             width: 520,
             child: ListView(
               shrinkWrap: true,
               children: [
-                const Text('تعديل الصلاحيات الإضافية فقط. اتركها على الافتراضي لإزالة التجاوز.'),
+                Text(isArabic ? 'تعديل الصلاحيات الإضافية فقط. اتركها على الافتراضي لإزالة التجاوز.' : 'Edit only the additional user overrides. Choose Default to remove an override.'),
                 const SizedBox(height: 8),
                 for (final permission in CodexPermission.values)
                   _PermissionTile(
                     permission: permission,
+                    isArabic: isArabic,
                     current: overrides[permissionKey(permission)],
                     onChanged: (value) async {
                       Navigator.of(dialogContext).pop();
@@ -118,11 +120,11 @@ class _UsersPageState extends ConsumerState<UsersPage> {
               ],
             ),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(isArabic ? 'إغلاق' : 'Close'))],
         ),
       );
     } catch (e) {
-      if (mounted) setState(() => _error = 'تعذر تحميل الصلاحيات: $e');
+      if (mounted) setState(() => _error = isArabic ? 'تعذر تحميل الصلاحيات: $e' : 'Could not load permissions: $e');
     }
   }
 
@@ -184,16 +186,17 @@ class _UsersPageState extends ConsumerState<UsersPage> {
 }
 
 class _PermissionTile extends StatelessWidget {
-  const _PermissionTile({required this.permission, required this.current, required this.onChanged});
+  const _PermissionTile({required this.permission, required this.isArabic, required this.current, required this.onChanged});
   final CodexPermission permission;
+  final bool isArabic;
   final bool? current;
   final ValueChanged<bool?> onChanged;
   @override
   Widget build(BuildContext context) => ListTile(
         dense: true,
         title: Text(permissionKey(permission)),
-        subtitle: Text(current == null ? 'افتراضي حسب الدور' : current! ? 'مسموح بتجاوز الدور' : 'ممنوع بتجاوز الدور'),
-        trailing: DropdownButton<bool?>(value: current, items: const [DropdownMenuItem(value: null, child: Text('افتراضي')), DropdownMenuItem(value: true, child: Text('سماح')), DropdownMenuItem(value: false, child: Text('منع'))], onChanged: onChanged),
+        subtitle: Text(current == null ? (isArabic ? 'افتراضي حسب الدور' : 'Role default') : current! ? (isArabic ? 'مسموح بتجاوز الدور' : 'Allowed by override') : (isArabic ? 'ممنوع بتجاوز الدور' : 'Denied by override')),
+        trailing: DropdownButton<bool?>(value: current, items: [DropdownMenuItem(value: null, child: Text(isArabic ? 'افتراضي' : 'Default')), DropdownMenuItem(value: true, child: Text(isArabic ? 'سماح' : 'Allow')), DropdownMenuItem(value: false, child: Text(isArabic ? 'منع' : 'Deny'))], onChanged: onChanged),
       );
 }
 
