@@ -64,7 +64,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
         title: Text(isArabic ? 'إنشاء حساب موظف / مدير' : 'Create employee / admin account'),
-        content: SizedBox(width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 460.0), child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        content: SizedBox(width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 460.0).toDouble(), child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextFormField(controller: fullName, decoration: InputDecoration(labelText: isArabic ? 'الاسم الكامل' : 'Full name'), validator: (v) => v == null || v.trim().length < 2 ? (isArabic ? 'اكتب الاسم الكامل' : 'Enter the full name') : null),
           TextFormField(controller: username, decoration: InputDecoration(labelText: isArabic ? 'اسم المستخدم' : 'Username'), validator: (v) => v == null || !RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(v.trim()) ? (isArabic ? '3 إلى 40 حرفًا إنجليزيًا أو رقمًا' : 'Use 3–40 English letters, numbers, dots, underscores, or hyphens') : null),
           TextFormField(controller: password, obscureText: true, decoration: InputDecoration(labelText: isArabic ? 'كلمة المرور (10 أحرف على الأقل)' : 'Password (at least 10 characters)'), validator: (v) => v == null || v.length < 10 ? (isArabic ? 'استخدم 10 أحرف على الأقل' : 'Use at least 10 characters') : null),
@@ -97,7 +97,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         builder: (dialogContext) => AlertDialog(
           title: Text(isArabic ? 'صلاحيات ${user.fullName}' : 'Permissions for ${user.fullName}'),
           content: SizedBox(
-            width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 520.0),
+            width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 520.0).toDouble(),
             child: ListView(
               shrinkWrap: true,
               children: [
