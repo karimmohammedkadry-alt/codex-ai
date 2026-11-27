@@ -85,7 +85,7 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: 16),
           OutlinedButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(locale == 'ar' ? 'رجوع' : 'Back')),
           const SizedBox(height: 8),
-          const Text('ملاحظة: التفضيلات الحالية مؤقتة وتُعاد للقيم الافتراضية عند إعادة تشغيل التطبيق.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
+          Text(locale == 'ar' ? 'ملاحظة: التفضيلات الحالية مؤقتة وتُعاد للقيم الافتراضية عند إعادة تشغيل التطبيق.' : 'Note: These preferences are temporary and reset when the app restarts.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
         ]),
       ),
     );
