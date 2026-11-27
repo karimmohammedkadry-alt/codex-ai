@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 
 void main() {
   testWidgets('login contains only username, password and sign-in controls', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: LoginPage())));
+    await tester.pumpWidget(const ProviderScope(child: MaterialApp(locale: Locale('ar'), supportedLocales: [Locale('ar'), Locale('en')], home: LoginPage())));
     expect(find.text('اسم المستخدم'), findsWidgets);
     expect(find.text('كلمة المرور'), findsWidgets);
     expect(find.text('تسجيل الدخول'), findsOneWidget);
