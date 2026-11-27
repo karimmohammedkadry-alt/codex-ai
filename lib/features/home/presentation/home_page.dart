@@ -3,6 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../clients/domain/client.dart';
+import '../../clients/presentation/clients_providers.dart';
+import '../../crm/domain/crm_activity.dart';
+import '../../crm/presentation/crm_providers.dart';
+import '../../tasks/domain/task_item.dart';
+import '../../tasks/presentation/tasks_providers.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -113,38 +119,116 @@ class _SectionTitle extends StatelessWidget {
 }
 
 
-class _MetricsGrid extends StatelessWidget {
+class _MetricsGrid extends ConsumerWidget {
   const _MetricsGrid();
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
-    final width = constraints.maxWidth;
-    final columns = width >= 620 ? 4 : 2;
-    final cardWidth = (width - (columns - 1) * 10) / columns;
-    return Wrap(spacing: 10, runSpacing: 10, children: [
-      const _MetricCard(title: 'العملاء', icon: Icons.people_alt_outlined, accent: CodexColors.primary),
-      const _MetricCard(title: 'Leads جديدة', icon: Icons.person_search_outlined, accent: Color(0xFF0D9488)),
-      const _MetricCard(title: 'متابعات العملاء', icon: Icons.handshake_outlined, accent: Color(0xFF7C3AED)),
-      const _MetricCard(title: 'مهام اليوم', icon: Icons.task_alt_outlined, accent: CodexColors.warning),
-    ].map((card) => SizedBox(width: cardWidth, child: card)).toList());
-  });
+  Widget build(BuildContext context, WidgetRef ref) {
+    final clients = ref.watch(clientsProvider);
+    final activities = ref.watch(crmActivitiesProvider);
+    final tasks = ref.watch(tasksProvider);
+    return LayoutBuilder(builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final columns = width >= 620 ? 4 : 2;
+      final cardWidth = (width - (columns - 1) * 10) / columns;
+      final now = DateTime.now();
+      final todayTasks = tasks.when(
+        data: (items) => items.where((task) {
+          final dueAt = task.dueAt;
+          return task.status != TaskStatus.done &&
+              task.status != TaskStatus.cancelled &&
+              dueAt != null &&
+              dueAt.year == now.year &&
+              dueAt.month == now.month &&
+              dueAt.day == now.day;
+        }).length.toString(),
+        loading: () => '…',
+        error: (_, __) => '—',
+      );
+      final cards = <Widget>[
+        _MetricCard(
+          title: 'العملاء',
+          icon: Icons.people_alt_outlined,
+          accent: CodexColors.primary,
+          value: clients.when(data: (items) => '${items.length}', loading: () => '…', error: (_, __) => '—'),
+          helper: clients.hasError ? 'تعذر تحميل البيانات' : 'العملاء المتاحون لك',
+        ),
+        _MetricCard(
+          title: 'Leads جديدة',
+          icon: Icons.person_search_outlined,
+          accent: const Color(0xFF0D9488),
+          value: clients.when(
+            data: (items) => '${items.where((client) => client.status == ClientStatus.newLead).length}',
+            loading: () => '…',
+            error: (_, __) => '—',
+          ),
+          helper: clients.hasError ? 'تعذر تحميل البيانات' : 'بحالة جديد',
+        ),
+        _MetricCard(
+          title: 'متابعات معلقة',
+          icon: Icons.handshake_outlined,
+          accent: const Color(0xFF7C3AED),
+          value: activities.when(
+            data: (items) => '${items.where((activity) => activity.type == CrmActivityType.followUp && activity.status == CrmFollowUpStatus.pending).length}',
+            loading: () => '…',
+            error: (_, __) => '—',
+          ),
+          helper: activities.hasError ? 'تعذر تحميل البيانات' : 'تحتاج إلى متابعة',
+        ),
+        _MetricCard(
+          title: 'مهام اليوم',
+          icon: Icons.task_alt_outlined,
+          accent: CodexColors.warning,
+          value: todayTasks,
+          helper: tasks.hasError ? 'تعذر تحميل البيانات' : 'موعدها اليوم',
+        ),
+      ];
+      return Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: cards.map((card) => SizedBox(width: cardWidth, child: card)).toList(),
+      );
+    });
+  }
 }
 
 class _MetricCard extends StatelessWidget {
-  const _MetricCard({required this.title, required this.icon, required this.accent});
+  const _MetricCard({
+    required this.title,
+    required this.icon,
+    required this.accent,
+    required this.value,
+    required this.helper,
+  });
+
   final String title;
   final IconData icon;
   final Color accent;
+  final String value;
+  final String helper;
+
   @override
   Widget build(BuildContext context) => Card(
-    child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(width: 38, height: 38, decoration: BoxDecoration(color: accent.withOpacity(.10), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: accent, size: 21)),
-      const SizedBox(height: 14),
-      const Text('—', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: CodexColors.text)),
-      const SizedBox(height: 4),
-      Text(title, style: const TextStyle(fontSize: 12, color: CodexColors.secondary), maxLines: 2),
-      const SizedBox(height: 4),
-      const Text('بانتظار ربط البيانات', style: TextStyle(fontSize: 10, color: CodexColors.secondary)),
-    ])),
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: accent.withOpacity(.10), borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, color: accent, size: 21),
+          ),
+          const SizedBox(height: 14),
+          Text(value, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: CodexColors.text)),
+          const SizedBox(height: 4),
+          Text(title, style: const TextStyle(fontSize: 12, color: CodexColors.secondary), maxLines: 2),
+          const SizedBox(height: 4),
+          Text(helper, style: const TextStyle(fontSize: 10, color: CodexColors.secondary)),
+        ],
+      ),
+    ),
   );
 }
 
@@ -156,6 +240,7 @@ class _QuickActionsGrid extends StatelessWidget {
     _QuickAction(label: 'العملاء', icon: Icons.people_outline),
     _QuickAction(label: 'سجل التواصل', icon: Icons.forum_outlined),
     _QuickAction(label: 'المهام', icon: Icons.task_alt),
+    _QuickAction(label: 'المشاريع', icon: Icons.work_outline),
     _QuickAction(label: 'تقارير الأداء', icon: Icons.analytics_outlined),
   ]);
 }
@@ -172,6 +257,8 @@ class _QuickAction extends StatelessWidget {
         return '/crm';
       case 'المهام':
         return '/tasks';
+      case 'المشاريع':
+        return '/projects';
       case 'تقارير الأداء':
         return '/reports';
       default:
