@@ -26,6 +26,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
       ? (Localizations.localeOf(context).languageCode == 'ar' ? 'الحقل مطلوب' : 'This field is required')
       : null;
   Future<void> _save() async {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     final old = widget.client;
