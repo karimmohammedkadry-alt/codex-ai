@@ -20,6 +20,18 @@ void main() {
       expect(theme.textTheme.bodyMedium?.color, CodexColors.darkText);
     });
 
+
+    test('shared spacing, radii, and control tokens are consistent', () {
+      expect(CodexSpacing.xxs, 4);
+      expect(CodexSpacing.md, 16);
+      expect(CodexRadii.card, 16);
+      expect(CodexRadii.field, 14);
+      expect(CodexControlSize.buttonHeight, 46);
+      expect(CodexControlSize.navigationHeight, 76);
+      expect(CodexTheme.light.cardTheme.shape, isNotNull);
+      expect(CodexTheme.dark.cardTheme.shape, isNotNull);
+    });
+
     test('both themes share consistent control sizing', () {
       expect(CodexTheme.light.filledButtonTheme.style?.minimumSize?.resolve({}), const Size(0, 46));
       expect(CodexTheme.dark.filledButtonTheme.style?.minimumSize?.resolve({}), const Size(0, 46));
