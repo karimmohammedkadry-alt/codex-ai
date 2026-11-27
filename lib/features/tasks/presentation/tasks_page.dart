@@ -63,9 +63,11 @@ class TasksPage extends ConsumerWidget {
                     child: ListTile(
                       leading: Checkbox(
                         value: task.status == TaskStatus.done,
-                        onChanged: (checked) async {
-                          await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
-                        },
+                        onChanged: policy.valueOrNull?.allows(CodexPermission.manageTasks) == true
+                            ? (checked) async {
+                                await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
+                              }
+                            : null,
                       ),
                       title: Text(task.title, style: TextStyle(
                         fontWeight: FontWeight.w700,
