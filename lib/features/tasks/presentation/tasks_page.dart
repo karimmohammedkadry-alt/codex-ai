@@ -251,6 +251,7 @@ String _priorityLabel(TaskPriority priority, bool isArabic) => switch (priority)
 String _taskStatusLabel(TaskStatus status, bool isArabic) => switch (status) {
   TaskStatus.todo => isArabic ? 'قيد الانتظار' : 'To do',
   TaskStatus.inProgress => isArabic ? 'قيد التنفيذ' : 'In progress',
+  TaskStatus.blocked => isArabic ? 'متوقفة' : 'Blocked',
   TaskStatus.done => isArabic ? 'مكتملة' : 'Done',
   TaskStatus.cancelled => isArabic ? 'ملغاة' : 'Cancelled',
 };
