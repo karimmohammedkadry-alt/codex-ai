@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/providers/core_providers.dart';
 import '../data/clients_repository.dart';
+import '../data/demo_clients_repository.dart';
 import '../domain/client.dart';
 
 final clientsRepositoryProvider = Provider<ClientsRepository>((ref) {
+  if (AppConfig.useDemoData) return DemoClientsRepository();
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('Supabase غير مهيأ. لا يمكن استخدام تخزين تجريبي بدل قاعدة البيانات.');
   return SupabaseClientsRepository(client);
