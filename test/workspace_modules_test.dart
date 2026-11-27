@@ -86,6 +86,7 @@ void main() {
     expect(find.text('1 employee — absent'), findsNothing);
     await tester.tap(find.text('Leave'));
     await tester.pumpAndSettle();
+    expect(find.text('Demo approve'), findsOneWidget);
     await tester.tap(find.text('Pending').first);
     await tester.pumpAndSettle();
     expect(find.textContaining('Ahmed Mohamed'), findsOneWidget);
