@@ -406,10 +406,12 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
               ? Text(_t('تمت الموافقة محليًا في المعاينة', 'Approved locally in preview'))
               : null,
           trailing: isLeave
-              ? TextButton(
-                  onPressed: () => setState(() => _approvedLeaveRequests.add(record.$3)),
-                  child: Text(_approvedLeaveRequests.contains(record.$3) ? _t('تمت الموافقة', 'Approved') : _t('موافقة تجريبية', 'Demo approve')),
-                )
+              ? record.$2 == 'Pending'
+                  ? TextButton(
+                      onPressed: () => setState(() => _approvedLeaveRequests.add(record.$3)),
+                      child: Text(_approvedLeaveRequests.contains(record.$3) ? _t('تمت الموافقة', 'Approved') : _t('موافقة تجريبية', 'Demo approve')),
+                    )
+                  : const Icon(Icons.check_circle_outline)
               : const Icon(Icons.chevron_right),
         )),
       Text(_t('بيانات الموارد البشرية هنا تجريبية. ربط الحضور والرواتب والإجازات يحتاج خدمات Backend وسياسات صلاحيات.', 'HR records are sample-only. Attendance, payroll, and leave workflows require backend services and permission policies.'), style: Theme.of(context).textTheme.bodySmall),
