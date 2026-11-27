@@ -22,11 +22,17 @@ Improve the existing Flutter frontend foundation while preserving CODEX identity
 - Arabic navigation and More-sheet widget test passed in run `46056677590`.
 - User Management permission override UI passed in runs `46056279206` and `46056405113`.
 - User Management permission display names and RTL/LTR layout passed GitHub Actions run `46063747956`.
-- Dashboard localization, new module screens/routes, and their new widget tests are newer than the last confirmed successful run; their latest GitHub Actions run must pass before Phase 48 is closed.
+- Latest confirmed full Flutter validation passed in GitHub Actions run `46065504810` (run 113): dependency installation, `flutter analyze`, and the complete test suite all succeeded.
+- Added a stricter navigation regression test that opens Finance, Human Resources, CODEX Chat, and CODEX AI Agents through the More menu and verifies each registered route; the workflow triggered by this test update must pass before the frontend foundation is considered closed.
 - No local Flutter SDK execution was available through the repository connector in this work session.
 - No merge to `main`, production deployment, or Supabase database/auth/policy change was performed.
 
-## Remaining in Phase 48
+## Stage 1 — Screen and navigation completion
+- Implemented the missing Finance, Human Resources, CODEX Chat, and CODEX AI Agents preview screens.
+- Confirmed all four routes are registered and discoverable through the localized More menu; each page clearly identifies sample-only content and does not imply database persistence.
+- Added Arabic/English rendering and phone/tablet/desktop layout coverage for the four screens. Expanded route-by-route navigation regression coverage is now running in CI.
+
+## Remaining in Phase 48 (Stages 2 and 3)
 - Complete visual consistency review for spacing, typography, radii, and reusable components.
 - Review contrast, tap-target sizing, and small-screen action-row wrapping on the new preview pages.
 - Audit remaining hard-coded colors and contrast in every feature widget.
