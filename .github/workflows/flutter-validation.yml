@@ -10,6 +10,7 @@ on:
       - phase49/backend-foundation
       - phase50/operational-workspace-modules
       - phase51/dashboard-reports-frontend
+      - phase52/profile-settings-frontend
   pull_request:
     branches:
       - main
