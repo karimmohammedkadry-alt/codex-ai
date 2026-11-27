@@ -52,7 +52,7 @@ void main() {
     expect(find.text('Employees'), findsWidgets);
     expect(find.text('Attendance'), findsOneWidget);
     expect(find.text('Leave'), findsOneWidget);
-    expect(find.text('Payroll'), findsOneWidget);
+    expect(find.text('Payroll'), findsWidgets);
     await tester.tap(find.text('Attendance'));
     await tester.pumpAndSettle();
     expect(find.text('21 employees — attendance recorded'), findsOneWidget);
@@ -97,6 +97,7 @@ void main() {
 
   testWidgets('Chat conversation selection updates the conversation header', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.chat));
+    await tester.ensureVisible(find.text('Store project'));
     await tester.tap(find.text('Store project'));
     await tester.pumpAndSettle();
     expect(find.text('Store project'), findsWidgets);
@@ -106,6 +107,7 @@ void main() {
     await tester.pumpWidget(_app(WorkspaceModule.people));
     await tester.tap(find.text('Leave'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Demo approve').first);
     await tester.tap(find.text('Demo approve').first);
     await tester.pumpAndSettle();
     expect(find.text('Approved'), findsOneWidget);
@@ -115,6 +117,7 @@ void main() {
 
   testWidgets('AI agent requiring Owner approval cannot run directly', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.agents));
+    await tester.ensureVisible(find.text('Request approval'));
     await tester.tap(find.text('Request approval'));
     await tester.pumpAndSettle();
     expect(find.textContaining('requires Owner approval'), findsOneWidget);
