@@ -75,9 +75,9 @@ void main() {
     expect(find.text('21 employees — attendance recorded'), findsOneWidget);
     await tester.tap(find.text('Employees').first);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Ahmed Mohamed'));
+    await tester.ensureVisible(find.text('أحمد محمد'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ahmed Mohamed'));
+    await tester.tap(find.text('أحمد محمد'));
     await tester.pumpAndSettle();
     expect(find.text('Department'), findsOneWidget);
     expect(find.text('Software development'), findsOneWidget);
