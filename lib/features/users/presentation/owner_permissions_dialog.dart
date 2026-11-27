@@ -122,6 +122,7 @@ class _OwnerPermissionsDialogState extends State<OwnerPermissionsDialog> {
         title: Text(_ar ? 'صلاحيات ${widget.user.fullName}' : 'Permissions for ${widget.user.fullName}'),
         content: SizedBox(
           width: (MediaQuery.sizeOf(context).width - 48).clamp(0.0, 620.0).toDouble(),
+          height: (MediaQuery.sizeOf(context).height * .68).clamp(260.0, 620.0).toDouble(),
           child: FutureBuilder<Map<String, bool>>(
             future: _loading,
             builder: (context, snapshot) {
