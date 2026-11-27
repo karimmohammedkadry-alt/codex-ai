@@ -82,7 +82,7 @@ class CodexTheme {
       fillColor: CodexColors.darkSurface,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(CodexRadii.field)),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(CodexRadii.field),
         borderSide: const BorderSide(color: CodexColors.darkBorder),
       ),
       focusedBorder: OutlineInputBorder(
@@ -98,7 +98,7 @@ class CodexTheme {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 46),
+        minimumSize: const Size(0, CodexControlSize.buttonHeight),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
         side: const BorderSide(color: CodexColors.darkBorder),
       ),
@@ -131,9 +131,9 @@ class CodexTheme {
     cardTheme: CardThemeData(
       color: CodexColors.surface,
       elevation: 0,
-      margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+      margin: const EdgeInsets.symmetric(vertical: CodexSpacing.xxs + 1, horizontal: CodexSpacing.xxs / 2),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(CodexRadii.card),
         side: const BorderSide(color: CodexColors.border),
       ),
     ),
