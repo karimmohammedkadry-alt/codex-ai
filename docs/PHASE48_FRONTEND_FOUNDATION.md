@@ -8,6 +8,8 @@ Improve the existing Flutter frontend foundation while preserving CODEX identity
 - Shared light/dark theme treatment for text, surfaces, dividers, icons, buttons, cards, and inputs, retaining CODEX blue.
 - Responsive app navigation: bottom navigation on compact screens and NavigationRail on wider screens; navigation labels, More sheet, direction, and chevrons follow Arabic/English.
 - Reworked the Home dashboard for full Arabic/English copy, locale-aware directional controls, theme-aware secondary text, centered wide-screen content, and width-aware metric/quick-action grids.
+- Refined phone layouts for Finance, HR, CODEX Chat, and AI Agents: tighter spacing, stacked full-width primary actions, compact metric cards, and item values moved below descriptions to prevent narrow-width collisions.
+- Polished the mobile dashboard with narrower page gutters and a compact greeting card; refined the bottom navigation surface, active indicator, height, and persistent labels for clearer thumb navigation.
 - Added navigable Finance, Human Resources, CODEX Chat, and CODEX AI Agents frontend preview screens with Arabic/English layouts, responsive metric cards, and clearly labeled non-persistent sample data.
 - Registered the four new module routes and added them to the localized More navigation.
 - Locale-aware directionality and Arabic/English page copy across Login, Home/Profile, Clients (list/details/form), CRM, Tasks, Projects, Notifications, Reports, Settings, and User Management.
@@ -23,7 +25,8 @@ Improve the existing Flutter frontend foundation while preserving CODEX identity
 - User Management permission override UI passed in runs `46056279206` and `46056405113`.
 - User Management permission display names and RTL/LTR layout passed GitHub Actions run `46063747956`.
 - Latest confirmed full Flutter validation passed in GitHub Actions run `46065504810` (run 113): dependency installation, `flutter analyze`, and the complete test suite all succeeded.
-- Added a stricter navigation regression test that opens Finance, Human Resources, CODEX Chat, and CODEX AI Agents through the More menu and verifies each registered route; the workflow triggered by this test update must pass before the frontend foundation is considered closed.
+- Added a stricter navigation regression test that opens Finance, Human Resources, CODEX Chat, and CODEX AI Agents through the More menu and verifies each registered route.
+- Added a compact 360px mobile widget test for stacked actions and readable transaction values. CI runs for the latest mobile layout, navigation, and dashboard changes are pending; they must pass before these changes are considered validated.
 - No local Flutter SDK execution was available through the repository connector in this work session.
 - No merge to `main`, production deployment, or Supabase database/auth/policy change was performed.
 
