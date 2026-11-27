@@ -17,7 +17,7 @@ class TasksPage extends ConsumerWidget {
     final tasks = ref.watch(tasksProvider);
     final policy = ref.watch(accessPolicyProvider);
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: (Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr),
       child: Scaffold(
         appBar: AppBar(title: const Text('المهام والأنشطة')),
         floatingActionButton: policy.maybeWhen(
@@ -157,7 +157,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: (Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr),
     child: AlertDialog(
       title: const Text('إنشاء مهمة'),
       content: SizedBox(
