@@ -157,11 +157,28 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
         Text(entry.subtitle),
         const SizedBox(height: 12),
         Text(entry.value, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        if (widget.module == WorkspaceModule.people) ...[
+          const Divider(height: 24),
+          _detailLine(_t('القسم', 'Department'), entry.title == 'أحمد محمد' ? _t('تطوير البرمجيات', 'Software development') : entry.title == 'سارة علي' ? _t('التصميم', 'Design') : _t('خدمة العملاء', 'Customer support')),
+          _detailLine(_t('نوع التعاقد', 'Employment type'), entry.title == 'محمود حسن' ? _t('دوام جزئي', 'Part time') : _t('دوام كامل', 'Full time')),
+          _detailLine(_t('الحالة', 'Status'), entry.value),
+          _detailLine(_t('الوردية', 'Shift'), _t('09:00 ص – 05:00 م', '09:00 AM – 05:00 PM')),
+          _detailLine(_t('الحضور هذا الشهر', 'Attendance this month'), _t('20 يومًا مسجلًا', '20 days recorded')),
+          _detailLine(_t('الملفات', 'Documents'), _t('عقد العمل • بيانات الموظف (معاينة)', 'Employment contract • Employee record (preview)')),
+        ],
         const SizedBox(height: 8),
         Text(_t('هذه تفاصيل توضيحية داخل المعاينة فقط، وليست سجلًا محفوظًا.', 'These are illustrative preview details, not a persisted record.')),
       ]),
       actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_t('إغلاق', 'Close')))],
     ),
+  );
+
+  Widget _detailLine(String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(width: 118, child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
+      Expanded(child: Text(value, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
+    ]),
   );
 
   void _notice(String message) {
