@@ -49,8 +49,8 @@ class TasksPage extends ConsumerWidget {
                 ]),
                 const SizedBox(height: 16),
                 if (items.isEmpty)
-                  const Card(child: Padding(
-                    padding: EdgeInsets.all(28),
+                  Card(child: Padding(
+                    padding: const EdgeInsets.all(28),
                     child: Column(children: [
                       Icon(Icons.task_alt, size: 44, color: CodexColors.secondary),
                       SizedBox(height: 10),
