@@ -14,25 +14,26 @@ class TasksPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final tasks = ref.watch(tasksProvider);
     final policy = ref.watch(accessPolicyProvider);
     return Directionality(
       textDirection: (Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr),
       child: Scaffold(
-        appBar: AppBar(title: const Text('المهام والأنشطة')),
+        appBar: AppBar(title: Text(isArabic ? 'المهام والأنشطة' : 'Tasks & activities')),
         floatingActionButton: policy.maybeWhen(
           data: (access) => access.allows(CodexPermission.manageTasks)
               ? FloatingActionButton.extended(
                   onPressed: () => _createTask(context, ref),
                   icon: const Icon(Icons.add_task),
-                  label: const Text('مهمة جديدة'),
+                  label: Text(isArabic ? 'مهمة جديدة' : 'New task'),
                 )
               : null,
           orElse: () => null,
         ),
         body: tasks.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(child: Text('تعذر تحميل المهام: $error')),
+          error: (error, _) => Center(child: Text(isArabic ? 'تعذر تحميل المهام: $error' : 'Could not load tasks: $error')),
           data: (items) {
             final open = items.where((t) => _isOpen(t)).length;
             final overdue = items.where((t) => _isOpen(t) && t.dueAt?.isBefore(DateTime.now()) == true).length;
@@ -40,11 +41,11 @@ class TasksPage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
               children: [
                 Row(children: [
-                  Expanded(child: _SummaryCard(label: 'كل المهام', value: '${items.length}', icon: Icons.checklist)),
+                  Expanded(child: _SummaryCard(label: isArabic ? 'كل المهام' : 'All tasks', value: '${items.length}', icon: Icons.checklist)),
                   const SizedBox(width: 10),
-                  Expanded(child: _SummaryCard(label: 'مفتوحة', value: '$open', icon: Icons.pending_actions)),
+                  Expanded(child: _SummaryCard(label: isArabic ? 'مفتوحة' : 'Open', value: '$open', icon: Icons.pending_actions)),
                   const SizedBox(width: 10),
-                  Expanded(child: _SummaryCard(label: 'متأخرة', value: '$overdue', icon: Icons.warning_amber_rounded)),
+                  Expanded(child: _SummaryCard(label: isArabic ? 'متأخرة' : 'Overdue', value: '$overdue', icon: Icons.warning_amber_rounded)),
                 ]),
                 const SizedBox(height: 16),
                 if (items.isEmpty)
@@ -53,8 +54,8 @@ class TasksPage extends ConsumerWidget {
                     child: Column(children: [
                       Icon(Icons.task_alt, size: 44, color: CodexColors.secondary),
                       SizedBox(height: 10),
-                      Text('لا توجد مهام حتى الآن', style: TextStyle(fontWeight: FontWeight.w700)),
-                      Text('أنشئ أول مهمة لتنظيم يومك', style: TextStyle(color: CodexColors.secondary)),
+                      Text(isArabic ? 'لا توجد مهام حتى الآن' : 'No tasks yet', style: TextStyle(fontWeight: FontWeight.w700)),
+                      Text(isArabic ? 'أنشئ أول مهمة لتنظيم يومك' : 'Create your first task to organize your day', style: TextStyle(color: CodexColors.secondary)),
                     ]),
                   ))
                 else
@@ -74,7 +75,7 @@ class TasksPage extends ConsumerWidget {
                         decoration: task.status == TaskStatus.done ? TextDecoration.lineThrough : null,
                       )),
                       subtitle: Text(
-                        '${task.statusLabel} • أولوية ${task.priorityLabel}\n${_date(task.dueAt)}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
+                        '${_taskStatusLabel(task.status, isArabic)} • ${isArabic ? 'أولوية' : 'Priority'} ${_priorityLabel(task.priority, isArabic)}\n${_date(task.dueAt, isArabic)}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
                         maxLines: 2,
                       ),
                       isThreeLine: true,
@@ -85,11 +86,11 @@ class TasksPage extends ConsumerWidget {
                                   final confirmed = await showDialog<bool>(
                                     context: context,
                                     builder: (dialogContext) => AlertDialog(
-                                      title: const Text('حذف المهمة؟'),
-                                      content: const Text('لن يمكن استعادة المهمة بعد حذفها.'),
+                                      title: Text(isArabic ? 'حذف المهمة؟' : 'Delete task?'),
+                                      content: Text(isArabic ? 'لن يمكن استعادة المهمة بعد حذفها.' : 'This task cannot be recovered after deletion.'),
                                       actions: [
-                                        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
-                                        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف')),
+                                        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(isArabic ? 'إلغاء' : 'Cancel')),
+                                        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(isArabic ? 'حذف' : 'Delete')),
                                       ],
                                     ),
                                   );
@@ -100,8 +101,8 @@ class TasksPage extends ConsumerWidget {
                                 }
                               },
                               itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'status', child: Text('تغيير الحالة')),
-                                PopupMenuItem(value: 'delete', child: Text('حذف')),
+                                PopupMenuItem(value: 'status', child: Text(isArabic ? 'تغيير الحالة' : 'Change status')),
+                                PopupMenuItem(value: 'delete', child: Text(isArabic ? 'حذف' : 'Delete')),
                               ],
                             )
                           : null,
@@ -126,7 +127,7 @@ class TasksPage extends ConsumerWidget {
       await ref.read(tasksActionsProvider).save(task);
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ المهمة: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isArabic ? 'تعذر حفظ المهمة: $error' : 'Could not save task: $error')));
       }
     }
   }
@@ -156,10 +157,12 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: (Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr),
+  Widget build(BuildContext context) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return Directionality(
+    textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
     child: AlertDialog(
-      title: const Text('إنشاء مهمة'),
+      title: Text(isArabic ? 'إنشاء مهمة' : 'Create task'),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -168,24 +171,24 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextFormField(
                 controller: _title,
-                decoration: const InputDecoration(labelText: 'عنوان المهمة'),
-                validator: (value) => value == null || value.trim().isEmpty ? 'اكتب عنوان المهمة' : null,
+                decoration: const InputDecoration(labelText: isArabic ? 'عنوان المهمة' : 'Task title'),
+                validator: (value) => value == null || value.trim().isEmpty ? (isArabic ? 'اكتب عنوان المهمة' : 'Enter a task title') : null,
               ),
               const SizedBox(height: 10),
-              TextField(controller: _description, maxLines: 2, decoration: const InputDecoration(labelText: 'الوصف (اختياري)')),
+              TextField(controller: _description, maxLines: 2, decoration: const InputDecoration(labelText: isArabic ? 'الوصف (اختياري)' : 'Description (optional)')),
               const SizedBox(height: 10),
               DropdownButtonFormField<TaskPriority>(
                 value: _priority,
-                decoration: const InputDecoration(labelText: 'الأولوية'),
-                items: TaskPriority.values.map((value) => DropdownMenuItem(value: value, child: Text(_priorityLabel(value)))).toList(),
+                decoration: const InputDecoration(labelText: isArabic ? 'الأولوية' : 'Priority'),
+                items: TaskPriority.values.map((value) => DropdownMenuItem(value: value, child: Text(_priorityLabel(value, isArabic)))).toList(),
                 onChanged: (value) { if (value != null) setState(() => _priority = value); },
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 value: _clientId,
-                decoration: const InputDecoration(labelText: 'ربط بعميل (اختياري)'),
+                decoration: const InputDecoration(labelText: isArabic ? 'ربط بعميل (اختياري)' : 'Link client (optional)'),
                 items: [
-                  const DropdownMenuItem(value: '', child: Text('بدون عميل')),
+                  DropdownMenuItem(value: '', child: Text(isArabic ? 'بدون عميل' : 'No client')),
                   ...widget.clients.map((client) => DropdownMenuItem(value: client.id, child: Text(client.name))),
                 ],
                 onChanged: (value) {
@@ -208,14 +211,14 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                   if (picked != null) setState(() => _due = picked);
                 },
                 icon: const Icon(Icons.calendar_month),
-                label: Text('موعد التسليم: ${_date(_due)}'),
+                label: Text('${isArabic ? 'موعد التسليم' : 'Due date'}: ${_date(_due, isArabic)}'),
               ),
             ]),
           ),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(isArabic ? 'إلغاء' : 'Cancel')),
         FilledButton(
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
@@ -230,18 +233,26 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
               clientName: _clientName,
             ));
           },
-          child: const Text('حفظ'),
+          child: Text(isArabic ? 'حفظ' : 'Save'),
         ),
       ],
     ),
   );
+  }
 }
 
-String _priorityLabel(TaskPriority priority) => switch (priority) {
-  TaskPriority.low => 'منخفضة',
-  TaskPriority.medium => 'متوسطة',
-  TaskPriority.high => 'عالية',
-  TaskPriority.urgent => 'عاجلة',
+String _priorityLabel(TaskPriority priority, bool isArabic) => switch (priority) {
+  TaskPriority.low => isArabic ? 'منخفضة' : 'Low',
+  TaskPriority.medium => isArabic ? 'متوسطة' : 'Medium',
+  TaskPriority.high => isArabic ? 'عالية' : 'High',
+  TaskPriority.urgent => isArabic ? 'عاجلة' : 'Urgent',
+};
+
+String _taskStatusLabel(TaskStatus status, bool isArabic) => switch (status) {
+  TaskStatus.todo => isArabic ? 'قيد الانتظار' : 'To do',
+  TaskStatus.inProgress => isArabic ? 'قيد التنفيذ' : 'In progress',
+  TaskStatus.done => isArabic ? 'مكتملة' : 'Done',
+  TaskStatus.cancelled => isArabic ? 'ملغاة' : 'Cancelled',
 };
 
 bool _isOpen(TaskItem task) => task.status != TaskStatus.done && task.status != TaskStatus.cancelled;
@@ -260,7 +271,7 @@ TaskItem _copyTask(TaskItem task, {TaskStatus? status}) => TaskItem(
   estimatedMinutes: task.estimatedMinutes,
   actualMinutes: task.actualMinutes,
 );
-String _date(DateTime? date) => date == null ? 'بدون موعد' : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+String _date(DateTime? date, bool isArabic) => date == null ? (isArabic ? 'بدون موعد' : 'No due date') : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({required this.label, required this.value, required this.icon});
@@ -275,7 +286,7 @@ class _SummaryCard extends StatelessWidget {
         Icon(icon, color: CodexColors.primary),
         const SizedBox(height: 5),
         Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        Text(label, style: const TextStyle(fontSize: 11, color: CodexColors.secondary)),
+        Text(label, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
       ]),
     ),
   );
