@@ -62,11 +62,28 @@ void main() {
     expect(find.text('Completed tasks'), findsOneWidget);
     expect(find.text('Overdue tasks'), findsOneWidget);
     expect(find.text('Pending follow-ups'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Open follow-up'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Open follow-up'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Completed delivery'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Completed delivery'), findsOneWidget);
 
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -1600));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Completed'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Completed delivery'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Completed delivery'), findsOneWidget);
     expect(find.text('Open follow-up'), findsNothing);
     expect(find.text('Today review'), findsNothing);
