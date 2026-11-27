@@ -12,6 +12,7 @@ on:
       - phase51/dashboard-reports-frontend
       - phase52/profile-settings-frontend
       - phase53/owner-permissions-ux
+      - phase54/design-system-consistency
   pull_request:
     branches:
       - main
