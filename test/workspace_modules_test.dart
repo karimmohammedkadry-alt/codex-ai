@@ -91,6 +91,17 @@ void main() {
     expect(find.text('Approved locally in preview'), findsOneWidget);
   });
 
+
+  testWidgets('AI agent requiring Owner approval cannot run directly', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.agents));
+    await tester.tap(find.text('Request approval'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('requires Owner approval'), findsOneWidget);
+    await tester.tap(find.text('Run history'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tasks assistant'), findsNothing);
+  });
+
   testWidgets('workspace modules keep Arabic labels and direction', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.finance, locale: 'ar'));
     expect(find.text('الإدارة المالية'), findsOneWidget);
