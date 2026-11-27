@@ -33,7 +33,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final user = ref.watch(sessionUserProvider).valueOrNull;
     final username = user?.userMetadata?['username']?.toString() ?? '—';
     final fullName = user?.userMetadata?['full_name']?.toString() ?? username;
-    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+    return Directionality(textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr, child: Scaffold(
       appBar: AppBar(title: const Text('الملف الشخصي')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
