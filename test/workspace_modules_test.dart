@@ -36,7 +36,7 @@ void main() {
     await tester.tap(find.text('Add').last);
     await tester.pump();
     expect(find.textContaining('valid amount greater than zero'), findsOneWidget);
-    expect(find.text('New service'), findsNothing);
+    expect(find.text('Add transaction'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(2), '1250');
     await tester.tap(find.text('Add').last);
     await tester.pumpAndSettle();
