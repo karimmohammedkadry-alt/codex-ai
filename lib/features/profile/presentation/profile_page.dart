@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
+import '../domain/profile_validation.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -27,11 +28,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   Future<void> _changePassword() async {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final value = _newPassword.text;
-    if (value.length < 10) {
+    final validationError = passwordChangeValidationError(
+      password: value,
+      confirmation: _confirmPassword.text,
+    );
+    if (validationError == 'too_short') {
       _message(isArabic ? 'كلمة المرور يجب ألا تقل عن 10 أحرف' : 'Password must be at least 10 characters');
       return;
     }
-    if (value != _confirmPassword.text) {
+    if (validationError == 'mismatch') {
       _message(isArabic ? 'تأكيد كلمة المرور غير مطابق' : 'Password confirmation does not match');
       return;
     }
@@ -144,7 +149,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           icon: Icon(_showConfirmation ? Icons.visibility_off : Icons.visibility),
                         ),
                       ),
-                      onSubmitted: (_) => _changing ? null : _changePassword(),
+                      onSubmitted: (_) { if (!_changing) _changePassword(); },
                     ),
                     const SizedBox(height: 14),
                     FilledButton.icon(
