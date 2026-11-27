@@ -98,6 +98,6 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
-    child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: CodexColors.text)),
+    child: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
   );
 }
