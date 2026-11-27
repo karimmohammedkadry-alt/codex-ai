@@ -100,7 +100,7 @@ class TasksPage extends ConsumerWidget {
                                   await ref.read(tasksActionsProvider).save(_copyTask(task, status: next));
                                 }
                               },
-                              itemBuilder: (_) => const [
+                              itemBuilder: (_) => [
                                 PopupMenuItem(value: 'status', child: Text(isArabic ? 'تغيير الحالة' : 'Change status')),
                                 PopupMenuItem(value: 'delete', child: Text(isArabic ? 'حذف' : 'Delete')),
                               ],
@@ -117,6 +117,7 @@ class TasksPage extends ConsumerWidget {
   }
 
   Future<void> _createTask(BuildContext context, WidgetRef ref) async {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final clients = ref.read(clientsProvider).valueOrNull ?? const <Client>[];
     final task = await showDialog<TaskItem>(
       context: context,
@@ -171,22 +172,22 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextFormField(
                 controller: _title,
-                decoration: const InputDecoration(labelText: isArabic ? 'عنوان المهمة' : 'Task title'),
+                decoration: InputDecoration(labelText: isArabic ? 'عنوان المهمة' : 'Task title'),
                 validator: (value) => value == null || value.trim().isEmpty ? (isArabic ? 'اكتب عنوان المهمة' : 'Enter a task title') : null,
               ),
               const SizedBox(height: 10),
-              TextField(controller: _description, maxLines: 2, decoration: const InputDecoration(labelText: isArabic ? 'الوصف (اختياري)' : 'Description (optional)')),
+              TextField(controller: _description, maxLines: 2, decoration: InputDecoration(labelText: isArabic ? 'الوصف (اختياري)' : 'Description (optional)')),
               const SizedBox(height: 10),
               DropdownButtonFormField<TaskPriority>(
                 value: _priority,
-                decoration: const InputDecoration(labelText: isArabic ? 'الأولوية' : 'Priority'),
+                decoration: InputDecoration(labelText: isArabic ? 'الأولوية' : 'Priority'),
                 items: TaskPriority.values.map((value) => DropdownMenuItem(value: value, child: Text(_priorityLabel(value, isArabic)))).toList(),
                 onChanged: (value) { if (value != null) setState(() => _priority = value); },
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 value: _clientId,
-                decoration: const InputDecoration(labelText: isArabic ? 'ربط بعميل (اختياري)' : 'Link client (optional)'),
+                decoration: InputDecoration(labelText: isArabic ? 'ربط بعميل (اختياري)' : 'Link client (optional)'),
                 items: [
                   DropdownMenuItem(value: '', child: Text(isArabic ? 'بدون عميل' : 'No client')),
                   ...widget.clients.map((client) => DropdownMenuItem(value: client.id, child: Text(client.name))),
