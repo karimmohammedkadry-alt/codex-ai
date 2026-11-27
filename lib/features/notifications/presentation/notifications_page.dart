@@ -37,7 +37,7 @@ class NotificationsPage extends ConsumerWidget {
                   Text(isArabic ? 'لا توجد إشعارات حتى الآن' : 'No notifications yet', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
                 ]))
               : ListView.separated(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 96),
                   itemCount: items.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
@@ -46,9 +46,10 @@ class NotificationsPage extends ConsumerWidget {
                       color: item.isRead ? null : Theme.of(context).colorScheme.primaryContainer.withOpacity(.28),
                       child: ListTile(
                         leading: Icon(item.isRead ? Icons.notifications_none : Icons.notifications_active_outlined),
-                        title: Text(item.title, style: TextStyle(fontWeight: item.isRead ? FontWeight.w500 : FontWeight.w800)),
+                        title: Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: item.isRead ? FontWeight.w500 : FontWeight.w800)),
                         subtitle: Text('${item.body}\n${_date(item.createdAt)}', maxLines: 3),
                         isThreeLine: true,
+                        contentPadding: const EdgeInsetsDirectional.fromSTEB(10, 8, 4, 8),
                         trailing: item.isRead ? Icon(Icons.done, color: Theme.of(context).colorScheme.primary) : IconButton(
                           tooltip: isArabic ? 'تمييز كمقروء' : 'Mark as read',
                           icon: const Icon(Icons.mark_email_read_outlined),
