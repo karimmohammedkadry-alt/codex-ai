@@ -13,6 +13,7 @@ on:
       - phase52/profile-settings-frontend
       - phase53/owner-permissions-ux
       - phase54/design-system-consistency
+      - phase55/responsive-rtl-qa
   pull_request:
     branches:
       - main
