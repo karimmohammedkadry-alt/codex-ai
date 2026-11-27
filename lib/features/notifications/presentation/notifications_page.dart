@@ -9,6 +9,7 @@ class NotificationsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifications = ref.watch(notificationsProvider);
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return Directionality(
       textDirection: (Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr),
       child: Scaffold(
@@ -74,6 +75,6 @@ class NotificationsPage extends ConsumerWidget {
       '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year} • ${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
 
   static void _showError(BuildContext context, Object error) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الإشعار: $error')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'تعذر تحديث الإشعار: $error' : 'Could not update notification: $error')));
   }
 }
