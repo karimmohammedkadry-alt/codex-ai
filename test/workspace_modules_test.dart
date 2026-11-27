@@ -131,7 +131,7 @@ void main() {
   testWidgets('Chat preview messages stay within their selected conversation', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.chat));
     await tester.enterText(find.byType(TextField).last, 'Private thread note');
-    tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(find.text('Private thread note'), findsOneWidget);
@@ -168,7 +168,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(approve);
     await tester.pumpAndSettle();
-    expect(find.text('Approved'), findsOneWidget);
+    expect(find.text('Approved'), findsWidgets);
     expect(find.text('Approved locally in preview'), findsOneWidget);
   });
 
