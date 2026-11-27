@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/providers/core_providers.dart';
+import '../data/demo_notifications_repository.dart';
 import '../data/notifications_repository.dart';
 
 final notificationsRepositoryProvider = Provider<NotificationsRepository>((ref) {
+  if (AppConfig.useDemoData) return DemoNotificationsRepository();
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('Supabase غير مهيأ.');
   return SupabaseNotificationsRepository(client);
