@@ -27,14 +27,14 @@ void main() {
     });
 
     test('maps authentication failures to a safe Arabic message', () {
-      final failure = AppErrorMapper.from(const AuthException('invalid credentials'));
+      final failure = AppErrorMapper.from(AuthException('invalid credentials'));
       expect(failure.code, 'authentication');
       expect(failure.message, contains('اسم المستخدم'));
     });
 
     test('maps RLS permission errors without exposing SQL details', () {
       final failure = AppErrorMapper.from(
-        const PostgrestException(message: 'row level security policy denied', code: '42501'),
+        PostgrestException(message: 'row level security policy denied', code: '42501'),
       );
       expect(failure.code, 'permission_denied');
       expect(failure.message, 'ليست لديك صلاحية لتنفيذ هذا الإجراء.');
