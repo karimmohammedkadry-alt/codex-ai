@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../data/user_management_repository.dart';
+import 'owner_permissions_dialog.dart';
 
 final userManagementRepositoryProvider = Provider<UserManagementRepository?>((ref) {
   final client = ref.watch(supabaseClientProvider);
@@ -89,46 +90,15 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   Future<void> _managePermissions(ManagedUser user) async {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final repository = ref.read(userManagementRepositoryProvider)!;
-    try {
-      final overrides = await repository.getOverrides(user.uid);
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(isArabic ? 'صلاحيات ${user.fullName}' : 'Permissions for ${user.fullName}'),
-          content: SizedBox(
-            width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 520.0).toDouble(),
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                Text(isArabic ? 'تعديل الصلاحيات الإضافية فقط. اتركها على الافتراضي لإزالة التجاوز.' : 'Edit only the additional user overrides. Choose Default to remove an override.'),
-                const SizedBox(height: 8),
-                for (final permission in CodexPermission.values)
-                  _PermissionTile(
-                    permission: permission,
-                    isArabic: isArabic,
-                    current: overrides[permissionKey(permission)],
-                    onChanged: (value) async {
-                      Navigator.of(dialogContext).pop();
-                      await _run(() async {
-                        if (value == null) {
-                          await repository.clearOverride(user.uid, permissionKey(permission));
-                        } else {
-                          await repository.setOverride(user.uid, permissionKey(permission), value);
-                        }
-                      });
-                      if (mounted) await _managePermissions(user);
-                    },
-                  ),
-              ],
-            ),
-          ),
-          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(isArabic ? 'إغلاق' : 'Close'))],
-        ),
-      );
-    } catch (e) {
-      if (mounted) setState(() => _error = isArabic ? 'تعذر تحميل الصلاحيات: $e' : 'Could not load permissions: $e');
-    }
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => OwnerPermissionsDialog(
+        user: user,
+        repository: repository,
+        isArabic: isArabic,
+      ),
+    );
+    if (saved == true && mounted) await _refresh();
   }
 
   @override
@@ -193,55 +163,6 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: Text(title), content: Text(message), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(isArabic ? 'إلغاء' : 'Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(isArabic ? 'تأكيد' : 'Confirm'))]));
     if (confirmed == true) await action();
   }
-}
-
-class _PermissionTile extends StatelessWidget {
-  const _PermissionTile({required this.permission, required this.isArabic, required this.current, required this.onChanged});
-  final CodexPermission permission;
-  final bool isArabic;
-  final bool? current;
-  final ValueChanged<bool?> onChanged;
-  @override
-  Widget build(BuildContext context) => ListTile(
-        dense: true,
-        title: Text(_permissionLabel(permission, isArabic)),
-        subtitle: Text(current == null ? (isArabic ? 'افتراضي حسب الدور' : 'Role default') : current! ? (isArabic ? 'مسموح بتجاوز الدور' : 'Allowed by override') : (isArabic ? 'ممنوع بتجاوز الدور' : 'Denied by override')),
-        trailing: DropdownButton<bool?>(value: current, items: [DropdownMenuItem(value: null, child: Text(isArabic ? 'افتراضي' : 'Default')), DropdownMenuItem(value: true, child: Text(isArabic ? 'سماح' : 'Allow')), DropdownMenuItem(value: false, child: Text(isArabic ? 'منع' : 'Deny'))], onChanged: onChanged),
-      );
-}
-
-
-String _permissionLabel(CodexPermission permission, bool isArabic) {
-  const labels = <CodexPermission, List<String>>{
-    CodexPermission.viewHome: ['عرض لوحة التحكم', 'View dashboard'],
-    CodexPermission.viewClients: ['عرض العملاء', 'View clients'],
-    CodexPermission.viewAllClients: ['عرض كل العملاء', 'View all clients'],
-    CodexPermission.updateAssignedClients: ['تعديل العملاء المعيّنين', 'Update assigned clients'],
-    CodexPermission.manageClients: ['إدارة العملاء', 'Manage clients'],
-    CodexPermission.deleteClients: ['حذف العملاء', 'Delete clients'],
-    CodexPermission.exportAllClients: ['تصدير بيانات العملاء', 'Export all clients'],
-    CodexPermission.importClients: ['استيراد العملاء', 'Import clients'],
-    CodexPermission.assignClients: ['تعيين العملاء', 'Assign clients'],
-    CodexPermission.viewCrm: ['عرض إدارة العلاقات', 'View CRM'],
-    CodexPermission.manageCrm: ['إدارة أنشطة العملاء', 'Manage CRM activities'],
-    CodexPermission.deleteCrmActivities: ['حذف أنشطة العملاء', 'Delete CRM activities'],
-    CodexPermission.viewTasks: ['عرض المهام', 'View tasks'],
-    CodexPermission.manageTasks: ['إدارة المهام', 'Manage tasks'],
-    CodexPermission.manageTeamTasks: ['إدارة مهام الفريق', 'Manage team tasks'],
-    CodexPermission.viewProjects: ['عرض المشاريع', 'View projects'],
-    CodexPermission.manageProjects: ['إدارة المشاريع', 'Manage projects'],
-    CodexPermission.viewTeam: ['عرض الفريق', 'View team'],
-    CodexPermission.manageUsers: ['إدارة المستخدمين', 'Manage users'],
-    CodexPermission.viewReports: ['عرض التقارير', 'View reports'],
-    CodexPermission.viewAllReports: ['عرض كل التقارير', 'View all reports'],
-    CodexPermission.viewSettings: ['عرض الإعدادات', 'View settings'],
-    CodexPermission.manageSettings: ['إدارة الإعدادات', 'Manage settings'],
-    CodexPermission.viewNotifications: ['عرض الإشعارات', 'View notifications'],
-    CodexPermission.viewAuditLogs: ['عرض سجل المراجعة', 'View audit log'],
-    CodexPermission.announceTeam: ['إرسال إعلانات للفريق', 'Send team announcements'],
-  };
-  final value = labels[permission]!;
-  return value[isArabic ? 0 : 1];
 }
 
 class _ErrorPanel extends StatelessWidget {
