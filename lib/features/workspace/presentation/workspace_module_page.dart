@@ -23,32 +23,32 @@ class WorkspaceModulePage extends StatelessWidget {
     WorkspaceModule.agents => Icons.smart_toy_outlined,
   };
 
-  List<(String, String, String, IconData)> _metrics(BuildContext context) {
+  List<(String, String, IconData)> _metrics(BuildContext context) {
     final ar = _isArabic(context);
     return switch (module) {
       WorkspaceModule.finance => [
-        (ar ? 'إجمالي الإيرادات' : 'Total revenue', '248,500', Icons.trending_up_outlined, Icons.trending_up_outlined),
-        (ar ? 'المصروفات' : 'Expenses', '83,200', Icons.trending_down_outlined, Icons.trending_down_outlined),
-        (ar ? 'صافي التشغيل' : 'Operating net', '165,300', Icons.account_balance_outlined, Icons.account_balance_outlined),
-        (ar ? 'فواتير معلقة' : 'Pending invoices', '12', Icons.receipt_long_outlined, Icons.receipt_long_outlined),
+        (ar ? 'إجمالي الإيرادات' : 'Total revenue', '248,500', Icons.trending_up_outlined),
+        (ar ? 'المصروفات' : 'Expenses', '83,200', Icons.trending_down_outlined),
+        (ar ? 'صافي التشغيل' : 'Operating net', '165,300', Icons.account_balance_outlined),
+        (ar ? 'فواتير معلقة' : 'Pending invoices', '12', Icons.receipt_long_outlined),
       ],
       WorkspaceModule.people => [
-        (ar ? 'إجمالي الموظفين' : 'Employees', '24', Icons.groups_outlined, Icons.groups_outlined),
-        (ar ? 'حضور اليوم' : 'Present today', '21', Icons.how_to_reg_outlined, Icons.how_to_reg_outlined),
-        (ar ? 'طلبات إجازة' : 'Leave requests', '3', Icons.event_busy_outlined, Icons.event_busy_outlined),
-        (ar ? 'إجمالي الرواتب' : 'Payroll total', '156,000', Icons.payments_outlined, Icons.payments_outlined),
+        (ar ? 'إجمالي الموظفين' : 'Employees', '24', Icons.groups_outlined),
+        (ar ? 'حضور اليوم' : 'Present today', '21', Icons.how_to_reg_outlined),
+        (ar ? 'طلبات إجازة' : 'Leave requests', '3', Icons.event_busy_outlined),
+        (ar ? 'إجمالي الرواتب' : 'Payroll total', '156,000', Icons.payments_outlined),
       ],
       WorkspaceModule.chat => [
-        (ar ? 'محادثات نشطة' : 'Active chats', '8', Icons.forum_outlined, Icons.forum_outlined),
-        (ar ? 'رسائل غير مقروءة' : 'Unread messages', '3', Icons.mark_chat_unread_outlined, Icons.mark_chat_unread_outlined),
-        (ar ? 'مجموعات الفريق' : 'Team groups', '4', Icons.groups_outlined, Icons.groups_outlined),
-        (ar ? 'ملفات مشتركة' : 'Shared files', '16', Icons.attach_file, Icons.attach_file),
+        (ar ? 'محادثات نشطة' : 'Active chats', '8', Icons.forum_outlined),
+        (ar ? 'رسائل غير مقروءة' : 'Unread messages', '3', Icons.mark_chat_unread_outlined),
+        (ar ? 'مجموعات الفريق' : 'Team groups', '4', Icons.groups_outlined),
+        (ar ? 'ملفات مشتركة' : 'Shared files', '16', Icons.attach_file),
       ],
       WorkspaceModule.agents => [
-        (ar ? 'مساعدون جاهزون' : 'Available agents', '4', Icons.smart_toy_outlined, Icons.smart_toy_outlined),
-        (ar ? 'عمليات اليوم' : "Today's runs", '18', Icons.play_circle_outline, Icons.play_circle_outline),
-        (ar ? 'بانتظار الموافقة' : 'Awaiting approval', '2', Icons.pending_actions_outlined, Icons.pending_actions_outlined),
-        (ar ? 'معدل النجاح' : 'Success rate', '94%', Icons.verified_outlined, Icons.verified_outlined),
+        (ar ? 'مساعدون جاهزون' : 'Available agents', '4', Icons.smart_toy_outlined),
+        (ar ? 'عمليات اليوم' : "Today's runs", '18', Icons.play_circle_outline),
+        (ar ? 'بانتظار الموافقة' : 'Awaiting approval', '2', Icons.pending_actions_outlined),
+        (ar ? 'معدل النجاح' : 'Success rate', '94%', Icons.verified_outlined),
       ],
     };
   }
@@ -153,7 +153,7 @@ class WorkspaceModulePage extends StatelessWidget {
                         child: Card(child: Padding(
                           padding: const EdgeInsets.all(14),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Icon(metric.$4, color: theme.colorScheme.primary),
+                            Icon(metric.$3, color: theme.colorScheme.primary),
                             const SizedBox(height: 12),
                             Text(metric.$2, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
                             const SizedBox(height: 4),
