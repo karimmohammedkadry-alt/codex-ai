@@ -35,14 +35,14 @@ class ReportsPage extends ConsumerWidget {
     return Directionality(
       textDirection: (Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr),
       child: Scaffold(
-        appBar: AppBar(title: const Text('تقارير الأداء'), actions: [
-          IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(operationsSnapshotProvider), icon: const Icon(Icons.refresh)),
+        appBar: AppBar(title: Text(isArabic ? 'تقارير الأداء' : 'Reports'), actions: [
+          IconButton(tooltip: isArabic ? 'تحديث' : 'Refresh', onPressed: () => ref.invalidate(operationsSnapshotProvider), icon: const Icon(Icons.refresh)),
         ]),
         body: snapshot.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('تعذر تحميل مؤشرات الأداء'),
-            TextButton(onPressed: () => ref.invalidate(operationsSnapshotProvider), child: const Text('إعادة المحاولة')),
+            Text(isArabic ? 'تعذر تحميل مؤشرات الأداء' : 'Unable to load performance metrics'),
+            TextButton(onPressed: () => ref.invalidate(operationsSnapshotProvider), child: Text(isArabic ? 'إعادة المحاولة' : 'Retry')),
           ])),
           data: (data) {
             final now = DateTime.now();
@@ -57,19 +57,19 @@ class ReportsPage extends ConsumerWidget {
             }).length;
             final completion = data.tasks.isEmpty ? 0.0 : completed / data.tasks.length;
             return ListView(padding: const EdgeInsets.all(16), children: [
-              Text('مؤشرات تشغيل CODEX', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(isArabic ? 'مؤشرات تشغيل CODEX' : 'CODEX Operations Overview', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
-              const Text('ملخص العملاء والمهام ونشاط التواصل من قاعدة البيانات.', style: TextStyle(color: CodexColors.secondary)),
+              Text(isArabic ? 'ملخص العملاء والمهام ونشاط التواصل من قاعدة البيانات.' : 'Summary of clients, tasks, and communication activity from the database.', style: TextStyle(color: CodexColors.secondary)),
               const SizedBox(height: 16),
-              _Metric(label: 'العملاء الظاهرون للمستخدم', value: '${data.clients}', icon: Icons.people_outline),
-              _Metric(label: 'إجمالي المهام', value: '${data.tasks.length}', icon: Icons.task_alt),
-              _Metric(label: 'مهام مكتملة', value: '$completed', icon: Icons.check_circle_outline),
-              _Metric(label: 'مهام متأخرة', value: '$overdue', icon: Icons.warning_amber_outlined),
-              _Metric(label: 'مهام مستحقة اليوم', value: '$dueToday', icon: Icons.today_outlined),
-              _Metric(label: 'أنشطة CRM', value: '${data.activities}', icon: Icons.forum_outlined),
+              _Metric(label: isArabic ? 'العملاء الظاهرون للمستخدم' : 'Clients visible to you', value: '${data.clients}', icon: Icons.people_outline),
+              _Metric(label: isArabic ? 'إجمالي المهام' : 'Total tasks', value: '${data.tasks.length}', icon: Icons.task_alt),
+              _Metric(label: isArabic ? 'مهام مكتملة' : 'Completed tasks', value: '$completed', icon: Icons.check_circle_outline),
+              _Metric(label: isArabic ? 'مهام متأخرة' : 'Overdue tasks', value: '$overdue', icon: Icons.warning_amber_outlined),
+              _Metric(label: isArabic ? 'مهام مستحقة اليوم' : 'Tasks due today', value: '$dueToday', icon: Icons.today_outlined),
+              _Metric(label: isArabic ? 'أنشطة CRM' : 'CRM activities', value: '${data.activities}', icon: Icons.forum_outlined),
               const SizedBox(height: 16),
               Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('معدل إنجاز المهام', style: TextStyle(fontWeight: FontWeight.w800)),
+                Text(isArabic ? 'معدل إنجاز المهام' : 'Task completion rate', style: TextStyle(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 12),
                 LinearProgressIndicator(value: completion, minHeight: 9, borderRadius: BorderRadius.circular(9)),
                 const SizedBox(height: 8),
