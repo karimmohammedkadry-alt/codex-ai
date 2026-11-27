@@ -14,6 +14,7 @@ on:
       - phase53/owner-permissions-ux
       - phase54/design-system-consistency
       - phase55/responsive-rtl-qa
+      - phase56/final-frontend-review
   pull_request:
     branches:
       - main
