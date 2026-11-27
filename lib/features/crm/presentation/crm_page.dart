@@ -11,31 +11,32 @@ class CrmPage extends ConsumerWidget {
   const CrmPage({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final activities = ref.watch(crmActivitiesProvider);
     final policy = ref.watch(accessPolicyProvider);
     final clients = ref.watch(clientsProvider);
     final canManage = policy.valueOrNull?.allows(CodexPermission.manageCrm) == true;
-    return Scaffold(
-      appBar: AppBar(title: const Text('سجل العملاء والمتابعات'), actions: canManage ? [IconButton(tooltip: 'إضافة نشاط', onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add_circle_outline))] : const []),
-      floatingActionButton: canManage ? FloatingActionButton.extended(onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add), label: const Text('إضافة نشاط')) : null,
+    return Directionality(textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr, child: Scaffold(
+      appBar: AppBar(title: Text(isArabic ? 'سجل العملاء والمتابعات' : 'CRM activity & follow-ups'), actions: canManage ? [IconButton(tooltip: isArabic ? 'إضافة نشاط' : 'Add activity', onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add_circle_outline))] : const []),
+      floatingActionButton: canManage ? FloatingActionButton.extended(onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add), label: Text(isArabic ? 'إضافة نشاط' : 'Add activity')) : null,
       body: activities.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('تعذر تحميل سجل العملاء: $e')),
+        error: (e, _) => Center(child: Text(isArabic ? 'تعذر تحميل سجل العملاء: $e' : 'Could not load CRM activity: $e')),
         data: (items) {
           final pending = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending).length;
           final overdue = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending && e.followUpAt != null && e.followUpAt!.isBefore(DateTime.now())).length;
           return RefreshIndicator(onRefresh: () async => ref.invalidate(crmActivitiesProvider), child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
-            Row(children: [Expanded(child: _Metric(title: 'إجمالي الأنشطة', value: '${items.length}', icon: Icons.timeline)), const SizedBox(width: 10), Expanded(child: _Metric(title: 'متابعات معلقة', value: '$pending', icon: Icons.notifications_active_outlined)), const SizedBox(width: 10), Expanded(child: _Metric(title: 'متأخرة', value: '$overdue', icon: Icons.alarm, danger: overdue > 0))]),
+            Row(children: [Expanded(child: _Metric(title: isArabic ? 'إجمالي الأنشطة' : 'Total activities', value: '${items.length}', icon: Icons.timeline)), const SizedBox(width: 10), Expanded(child: _Metric(title: isArabic ? 'متابعات معلقة' : 'Pending follow-ups', value: '$pending', icon: Icons.notifications_active_outlined)), const SizedBox(width: 10), Expanded(child: _Metric(title: isArabic ? 'متأخرة' : 'Overdue', value: '$overdue', icon: Icons.alarm, danger: overdue > 0))]),
             const SizedBox(height: 20),
-            Row(children: [Text('الخط الزمني', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const Spacer(), Text('${items.length} سجل', style: Theme.of(context).textTheme.bodySmall)]),
+            Row(children: [Text(isArabic ? 'الخط الزمني' : 'Timeline', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const Spacer(), Text(isArabic ? '${items.length} سجل' : '${items.length} records', style: Theme.of(context).textTheme.bodySmall)]),
             const SizedBox(height: 10),
-            if (items.isEmpty) const _EmptyState() else ...items.map((item) => _ActivityCard(item: item, onComplete: () async { await ref.read(crmActionsProvider).save(CrmActivity(id: item.id, clientId: item.clientId, clientName: item.clientName, title: item.title, description: item.description, type: item.type, createdAt: item.createdAt, followUpAt: item.followUpAt, priority: item.priority, status: CrmFollowUpStatus.completed, performedByUid: item.performedByUid, outcome: item.outcome)); }, onDelete: () => _confirmDelete(context, ref, item), canDelete: policy.valueOrNull?.allows(CodexPermission.deleteCrmActivities) == true, canManage: canManage)),
+            if (items.isEmpty) _EmptyState(isArabic: isArabic) else ...items.map((item) => _ActivityCard(item: item, onComplete: () async { await ref.read(crmActionsProvider).save(CrmActivity(id: item.id, clientId: item.clientId, clientName: item.clientName, title: item.title, description: item.description, type: item.type, createdAt: item.createdAt, followUpAt: item.followUpAt, priority: item.priority, status: CrmFollowUpStatus.completed, performedByUid: item.performedByUid, outcome: item.outcome)); }, onDelete: () => _confirmDelete(context, ref, item), canDelete: policy.valueOrNull?.allows(CodexPermission.deleteCrmActivities) == true, canManage: canManage)),
             const SizedBox(height: 14),
-            clients.when(data: (list) => Text('العملاء المرتبطون بالسجل: ${list.length}', style: Theme.of(context).textTheme.bodySmall), loading: () => const SizedBox.shrink(), error: (_, __) => const SizedBox.shrink()),
+            clients.when(data: (list) => Text(isArabic ? 'العملاء المرتبطون بالسجل: ${list.length}' : 'Clients linked to this timeline: ${list.length}', style: Theme.of(context).textTheme.bodySmall), loading: () => const SizedBox.shrink(), error: (_, __) => const SizedBox.shrink()),
           ]));
         },
       ),
-    );
+    ));
   }
 
   Future<void> _showCreateDialog(BuildContext context, WidgetRef ref) async {
