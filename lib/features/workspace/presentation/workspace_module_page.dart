@@ -381,7 +381,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
                         ],
                         _tabContent(i),
                         const SizedBox(height: 12),
-                        if (i == 0 && widget.module != WorkspaceModule.chat)
+                        if (i == 0 && widget.module != WorkspaceModule.agents)
                           SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: widget.module == WorkspaceModule.agents ? () => _runAgent(_t('مساعد جديد', 'New agent')) : _addEntry, icon: const Icon(Icons.add), label: Text(_primaryAction))),
                       ]),
                   ])),
