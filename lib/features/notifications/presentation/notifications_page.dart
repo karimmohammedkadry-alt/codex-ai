@@ -49,7 +49,7 @@ class NotificationsPage extends ConsumerWidget {
                         title: Text(item.title, style: TextStyle(fontWeight: item.isRead ? FontWeight.w500 : FontWeight.w800)),
                         subtitle: Text('${item.body}\n${_date(item.createdAt)}', maxLines: 3),
                         isThreeLine: true,
-                        trailing: item.isRead ? const Icon(Icons.done, color: Theme.of(context).colorScheme.primary) : IconButton(
+                        trailing: item.isRead ? Icon(Icons.done, color: Theme.of(context).colorScheme.primary) : IconButton(
                           tooltip: isArabic ? 'تمييز كمقروء' : 'Mark as read',
                           icon: const Icon(Icons.mark_email_read_outlined),
                           onPressed: () async {
