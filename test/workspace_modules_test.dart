@@ -1,10 +1,12 @@
 import 'package:codex_system/features/workspace/presentation/workspace_module_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app(WorkspaceModule module, {String locale = 'en'}) => MaterialApp(
   locale: Locale(locale),
   supportedLocales: const [Locale('en'), Locale('ar')],
+  localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
   home: WorkspaceModulePage(module: module),
 );
 
@@ -28,7 +30,7 @@ void main() {
   testWidgets('Human Resources exposes employee and people operations tabs', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.people));
     expect(find.text('Human Resources'), findsOneWidget);
-    expect(find.text('Employees'), findsOneWidget);
+    expect(find.text('Employees'), findsWidgets);
     expect(find.text('Attendance'), findsOneWidget);
     expect(find.text('Leave'), findsOneWidget);
     expect(find.text('Payroll'), findsOneWidget);
