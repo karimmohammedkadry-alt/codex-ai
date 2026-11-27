@@ -6,6 +6,7 @@ on:
       - main
       - phase45/backend-persistence
       - phase47/database-last-roadmap
+      - phase48/frontend-foundation
   pull_request:
     branches:
       - main
