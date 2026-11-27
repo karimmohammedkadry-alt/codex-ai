@@ -137,9 +137,22 @@ void main() {
     expect(find.text('Human Resources'), findsOneWidget);
     expect(find.text('CODEX Chat'), findsOneWidget);
     expect(find.text('CODEX AI Agents'), findsOneWidget);
-    await tester.tap(find.text('Finance'));
-    await tester.pumpAndSettle();
-    expect(find.text('/finance'), findsOneWidget);
+    for (final entry in const [
+      ('Finance', '/finance'),
+      ('Human Resources', '/people'),
+      ('CODEX Chat', '/chat'),
+      ('CODEX AI Agents', '/agents'),
+    ]) {
+      if (router.routeInformationProvider.value.uri.path != '/home') {
+        router.go('/home');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('More'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text(entry.$1));
+      await tester.pumpAndSettle();
+      expect(find.text(entry.$2), findsOneWidget, reason: '${entry.$1} should open its registered route');
+    }
     router.dispose();
   });
 
