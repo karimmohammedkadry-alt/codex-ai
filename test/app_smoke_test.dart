@@ -15,8 +15,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('C O ᗪ Ξ X'), findsOneWidget);
-    expect(find.text('اسم المستخدم'), findsOneWidget);
-    expect(find.text('كلمة المرور'), findsOneWidget);
-    expect(find.text('تسجيل الدخول'), findsOneWidget);
+    expect(find.text('Username'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
   });
 }
