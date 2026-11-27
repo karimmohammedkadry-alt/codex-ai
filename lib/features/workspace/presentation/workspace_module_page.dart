@@ -14,7 +14,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
   final _searchController = TextEditingController();
   final _messageController = TextEditingController();
   final List<_WorkspaceEntry> _sessionEntries = [];
-  final List<String> _sessionMessages = [];
+  final Map<String, List<String>> _conversationMessages = {};
   final List<String> _sessionRuns = [];
   String _search = '';
   String? _selectedConversation;
@@ -170,8 +170,9 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
   void _sendMessage() {
     final message = _messageController.text.trim();
     if (message.isEmpty) return;
+    final conversation = _selectedConversation ?? _t('فريق CODEX', 'CODEX Team');
     setState(() {
-      _sessionMessages.add(message);
+      _conversationMessages.putIfAbsent(conversation, () => []).add(message);
       _messageController.clear();
     });
   }
@@ -396,7 +397,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
         Align(alignment: AlignmentDirectional.centerStart, child: _bubble(_t('صباح الخير، تم تحديث واجهة العملاء.', 'Good morning, the clients interface was updated.'))),
         const SizedBox(height: 8),
         Align(alignment: AlignmentDirectional.centerEnd, child: _bubble(_t('ممتاز، سأراجع التعديلات اليوم.', 'Great, I will review the changes today.'))),
-        for (final message in _sessionMessages) ...[
+        for (final message in (_conversationMessages[_selectedConversation ?? _t('فريق CODEX', 'CODEX Team')] ?? const <String>[])) ...[
           const SizedBox(height: 8),
           Align(alignment: AlignmentDirectional.centerEnd, child: _bubble(message)),
         ],
