@@ -340,7 +340,6 @@ class _InsightsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tasks = ref.watch(tasksProvider);
     final activities = ref.watch(crmActivitiesProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
