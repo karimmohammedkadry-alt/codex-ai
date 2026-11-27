@@ -8,6 +8,7 @@ on:
       - phase47/database-last-roadmap
       - phase48/frontend-foundation
       - phase49/backend-foundation
+      - phase50/operational-workspace-modules
   pull_request:
     branches:
       - main
