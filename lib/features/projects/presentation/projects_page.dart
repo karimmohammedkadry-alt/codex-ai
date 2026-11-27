@@ -12,32 +12,33 @@ class ProjectsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final projects = ref.watch(projectsProvider);
     final policy = ref.watch(accessPolicyProvider);
     final canManage = policy.valueOrNull?.allows(CodexPermission.manageProjects) == true;
     return Directionality(
       textDirection: (Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr),
       child: Scaffold(
-        appBar: AppBar(title: const Text('إدارة المشاريع')),
+        appBar: AppBar(title: Text(isArabic ? 'إدارة المشاريع' : 'Projects')),
         floatingActionButton: canManage
             ? FloatingActionButton.extended(
                 onPressed: () => _editProject(context, ref),
                 icon: const Icon(Icons.add),
-                label: const Text('مشروع جديد'),
+                label: Text(isArabic ? 'مشروع جديد' : 'New project'),
               )
             : null,
         body: projects.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(child: Text('تعذر تحميل المشاريع: $error')),
+          error: (error, _) => Center(child: Text(isArabic ? 'تعذر تحميل المشاريع: $error' : 'Could not load projects: $error')),
           data: (items) => items.isEmpty
-              ? const Center(child: Padding(
+              ? Center(child: Padding(
                   padding: EdgeInsets.all(28),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.work_outline, size: 54, color: CodexColors.secondary),
                     SizedBox(height: 12),
-                    Text('لا توجد مشاريع حتى الآن', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+                    Text(isArabic ? 'لا توجد مشاريع حتى الآن' : 'No projects yet', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
                     SizedBox(height: 6),
-                    Text('ستظهر هنا المشاريع التي تملك صلاحية الوصول إليها.'),
+                    Text(isArabic ? 'ستظهر هنا المشاريع التي تملك صلاحية الوصول إليها.' : 'Projects you have access to will appear here.'),
                   ]),
                 ))
               : ListView.separated(
@@ -50,8 +51,8 @@ class ProjectsPage extends ConsumerWidget {
                       leading: CircleAvatar(child: Icon(_statusIcon(project.status))),
                       title: Text(project.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(
-                        '${project.status.label} • أولوية ${project.priority.label}\n'
-                        '${_date(project.startDate)} ← ${_date(project.dueDate)}'
+                        '${_projectStatusLabel(project.status, isArabic)} • ${isArabic ? 'أولوية' : 'Priority'} ${_projectPriorityLabel(project.priority, isArabic)}\n'
+                        '${_date(project.startDate, isArabic)} ← ${_date(project.dueDate, isArabic)}'
                         '${project.description == null ? '' : '\n${project.description}'}',
                         maxLines: 3,
                       ),
@@ -64,11 +65,11 @@ class ProjectsPage extends ConsumerWidget {
                             final confirmed = await showDialog<bool>(
                               context: context,
                               builder: (dialogContext) => AlertDialog(
-                                title: const Text('حذف المشروع؟'),
-                                content: const Text('سيؤدي حذف المشروع إلى حذف ارتباطات أعضائه حسب قيود قاعدة البيانات.'),
+                                title: Text(isArabic ? 'حذف المشروع؟' : 'Delete project?'),
+                                content: Text(isArabic ? 'سيؤدي حذف المشروع إلى حذف ارتباطات أعضائه حسب قيود قاعدة البيانات.' : 'Deleting this project will also remove its member associations according to database constraints.'),
                                 actions: [
-                                  TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
-                                  FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف')),
+                                  TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(isArabic ? 'إلغاء' : 'Cancel')),
+                                  FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(isArabic ? 'حذف' : 'Delete')),
                                 ],
                               ),
                             );
@@ -82,8 +83,8 @@ class ProjectsPage extends ConsumerWidget {
                           }
                         },
                         itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'edit', child: Text('تعديل')),
-                          PopupMenuItem(value: 'delete', child: Text('حذف')),
+                          PopupMenuItem(value: 'edit', child: Text(isArabic ? 'تعديل' : 'Edit')),
+                          PopupMenuItem(value: 'delete', child: Text(isArabic ? 'حذف' : 'Delete')),
                         ],
                       ) : null,
                     ));
@@ -102,15 +103,17 @@ class ProjectsPage extends ConsumerWidget {
     ProjectStatus.cancelled => Icons.cancel_outlined,
   };
 
-  static String _date(DateTime? value) => value == null
-      ? 'بدون تاريخ'
+  static String _date(DateTime? value, bool isArabic) => value == null
+      ? (isArabic ? 'بدون تاريخ' : 'No date')
       : '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
 
   static void _showError(BuildContext context, Object error) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تنفيذ العملية: $error')));
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isArabic ? 'تعذر تنفيذ العملية: $error' : 'Could not complete the operation: $error')));
   }
 
   static Future<void> _editProject(BuildContext context, WidgetRef ref, [CodexProject? project]) async {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final name = TextEditingController(text: project?.name ?? '');
     final description = TextEditingController(text: project?.description ?? '');
     var status = project?.status ?? ProjectStatus.planned;
@@ -120,23 +123,23 @@ class ProjectsPage extends ConsumerWidget {
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
-        title: Text(project == null ? 'إضافة مشروع' : 'تعديل المشروع'),
+        title: Text(project == null ? (isArabic ? 'إضافة مشروع' : 'Add project') : (isArabic ? 'تعديل المشروع' : 'Edit project')),
         content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم المشروع *')),
+          TextField(controller: name, decoration: const InputDecoration(labelText: isArabic ? 'اسم المشروع *' : 'Project name *')),
           const SizedBox(height: 10),
-          TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'الوصف')),
+          TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: isArabic ? 'الوصف' : 'Description')),
           const SizedBox(height: 10),
           DropdownButtonFormField<ProjectStatus>(
             value: status,
-            decoration: const InputDecoration(labelText: 'الحالة'),
-            items: ProjectStatus.values.map((value) => DropdownMenuItem(value: value, child: Text(value.label))).toList(),
+            decoration: const InputDecoration(labelText: isArabic ? 'الحالة' : 'Status'),
+            items: ProjectStatus.values.map((value) => DropdownMenuItem(value: value, child: Text(_projectStatusLabel(value, isArabic)))).toList(),
             onChanged: (value) { if (value != null) setDialogState(() => status = value); },
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<ProjectPriority>(
             value: priority,
-            decoration: const InputDecoration(labelText: 'الأولوية'),
-            items: ProjectPriority.values.map((value) => DropdownMenuItem(value: value, child: Text(value.label))).toList(),
+            decoration: const InputDecoration(labelText: isArabic ? 'الأولوية' : 'Priority'),
+            items: ProjectPriority.values.map((value) => DropdownMenuItem(value: value, child: Text(_projectPriorityLabel(value, isArabic)))).toList(),
             onChanged: (value) { if (value != null) setDialogState(() => priority = value); },
           ),
           const SizedBox(height: 10),
@@ -147,7 +150,7 @@ class ProjectsPage extends ConsumerWidget {
                 if (picked != null) setDialogState(() => start = picked);
               },
               icon: const Icon(Icons.calendar_today),
-              label: Text(start == null ? 'تاريخ البداية' : _date(start)),
+              label: Text(start == null ? (isArabic ? 'تاريخ البداية' : 'Start date') : _date(start, isArabic)),
             )),
             const SizedBox(width: 8),
             Expanded(child: OutlinedButton.icon(
@@ -156,19 +159,19 @@ class ProjectsPage extends ConsumerWidget {
                 if (picked != null) setDialogState(() => due = picked);
               },
               icon: const Icon(Icons.event),
-              label: Text(due == null ? 'موعد التسليم' : _date(due)),
+              label: Text(due == null ? (isArabic ? 'موعد التسليم' : 'Due date') : _date(due, isArabic)),
             )),
           ]),
           if (start != null && due != null && due!.isBefore(start!))
-            const Padding(padding: EdgeInsets.only(top: 8), child: Text('تاريخ التسليم يجب ألا يسبق تاريخ البداية.', style: TextStyle(color: Colors.red))),
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text(isArabic ? 'تاريخ التسليم يجب ألا يسبق تاريخ البداية.' : 'Due date cannot be earlier than the start date.', style: const TextStyle(color: Colors.red))),
         ]))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(isArabic ? 'إلغاء' : 'Cancel')),
           FilledButton(
             onPressed: name.text.trim().isEmpty || (start != null && due != null && due!.isBefore(start!))
                 ? null
                 : () => Navigator.pop(dialogContext, true),
-            child: const Text('حفظ'),
+            child: Text(isArabic ? 'حفظ' : 'Save'),
           ),
         ],
       )),
@@ -194,3 +197,18 @@ class ProjectsPage extends ConsumerWidget {
     description.dispose();
   }
 }
+
+String _projectStatusLabel(ProjectStatus status, bool isArabic) => switch (status) {
+  ProjectStatus.planned => isArabic ? 'مخطط' : 'Planned',
+  ProjectStatus.active => isArabic ? 'نشط' : 'Active',
+  ProjectStatus.onHold => isArabic ? 'متوقف مؤقتًا' : 'On hold',
+  ProjectStatus.completed => isArabic ? 'مكتمل' : 'Completed',
+  ProjectStatus.cancelled => isArabic ? 'ملغي' : 'Cancelled',
+};
+
+String _projectPriorityLabel(ProjectPriority priority, bool isArabic) => switch (priority) {
+  ProjectPriority.low => isArabic ? 'منخفضة' : 'Low',
+  ProjectPriority.medium => isArabic ? 'متوسطة' : 'Medium',
+  ProjectPriority.high => isArabic ? 'عالية' : 'High',
+  ProjectPriority.urgent => isArabic ? 'عاجلة' : 'Urgent',
+};
