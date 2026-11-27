@@ -49,7 +49,7 @@ class CrmPage extends ConsumerWidget {
     var client = clients.first; var type = CrmActivityType.call; var priority = CrmPriority.medium; var due = DateTime.now().add(const Duration(days: 1));
     await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
       title: Text(isArabic ? 'إضافة نشاط للعميل' : 'Add client activity'),
-      content: SizedBox(width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 460.0), child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 460.0).toDouble(), child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
         DropdownButtonFormField(items: clients.map((c) => DropdownMenuItem(value: c, child: Text(c.name))).toList(), value: client, decoration: InputDecoration(labelText: isArabic ? 'العميل' : 'Client'), onChanged: (v) { if (v != null) setState(() => client = v); }),
         const SizedBox(height: 10), DropdownButtonFormField<CrmActivityType>(value: type, decoration: InputDecoration(labelText: isArabic ? 'نوع النشاط' : 'Activity type'), items: CrmActivityType.values.map((v) => DropdownMenuItem(value: v, child: Text(_activityTypeLabel(v, isArabic)))).toList(), onChanged: (v) { if(v != null) setState(() => type = v); }),
         const SizedBox(height: 10), TextFormField(controller: title, decoration: InputDecoration(labelText: isArabic ? 'عنوان النشاط' : 'Activity title'), validator: (v) => v == null || v.trim().isEmpty ? (isArabic ? 'أدخل عنوان النشاط' : 'Enter an activity title') : null),
