@@ -13,6 +13,10 @@ Improve the existing Flutter frontend foundation while preserving CODEX identity
 - Improved Clients cards for narrow screens by moving status into a wrapping content column and allowing long names/company details to truncate safely.
 - Changed Tasks summary metrics to wrap into two columns on narrow phones and three columns when space allows.
 - Tightened Projects list gutters and content padding, allowing long project names and descriptions to wrap without competing with action menus.
+- Improved CRM mobile layout with responsive activity metrics (single column on narrow phones, three columns when space allows) and a dialog width constrained to the available screen.
+- Refined Notifications cards with compact gutters, safer title/body truncation, and directional content padding.
+- Reworked Reports metric cards so numeric values sit below labels instead of competing for trailing horizontal space.
+- Constrained User Management dialogs to the available viewport, compacted page gutters, and guarded long user names against overflow.
 - Reduced Settings page gutters and made preference dropdowns denser for compact screens.
 - Added navigable Finance, Human Resources, CODEX Chat, and CODEX AI Agents frontend preview screens with Arabic/English layouts, responsive metric cards, and clearly labeled non-persistent sample data.
 - Registered the four new module routes and added them to the localized More navigation.
@@ -44,5 +48,5 @@ Improve the existing Flutter frontend foundation while preserving CODEX identity
 - Review contrast, tap-target sizing, and small-screen action-row wrapping on the new preview pages.
 - Audit remaining hard-coded colors and contrast in every feature widget.
 - Add targeted widget tests for localized Clients, Tasks, Projects, and User Management pages.
-- Check narrow, medium, and wide layouts for overflow and awkward wrapping.
+- Check narrow, medium, and wide layouts for overflow and awkward wrapping, including CRM, Notifications, Reports, and User Management after the latest responsive refinements.
 - Close the phase only after the latest full Flutter validation passes.
