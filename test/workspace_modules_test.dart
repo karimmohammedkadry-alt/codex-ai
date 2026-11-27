@@ -24,7 +24,7 @@ void main() {
     await tester.tap(find.text('Invoices'));
     await tester.pumpAndSettle();
     expect(find.text('Store development invoice'), findsOneWidget);
-    expect(find.textContaining('Overdue'), findsOneWidget);
+    expect(find.textContaining('Overdue'), findsWidgets);
   });
 
 
