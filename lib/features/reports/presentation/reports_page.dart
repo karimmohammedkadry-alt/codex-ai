@@ -55,7 +55,7 @@ class ReportsPage extends ConsumerWidget {
               return task.status != TaskStatus.done && task.status != TaskStatus.cancelled && dueAt != null && dueAt.year == now.year && dueAt.month == now.month && dueAt.day == now.day;
             }).length;
             final completion = data.tasks.isEmpty ? 0.0 : completed / data.tasks.length;
-            return ListView(padding: const EdgeInsets.all(16), children: [
+            return ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 96), children: [
               Text(isArabic ? 'مؤشرات تشغيل CODEX' : 'CODEX Operations Overview', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               Text(isArabic ? 'ملخص العملاء والمهام ونشاط التواصل من قاعدة البيانات.' : 'Summary of clients, tasks, and communication activity from the database.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
@@ -88,5 +88,5 @@ class _Metric extends StatelessWidget {
   final String value;
   final IconData icon;
   @override
-  Widget build(BuildContext context) => Card(child: ListTile(leading: Icon(icon, color: Theme.of(context).colorScheme.primary), title: Text(label), trailing: Text(value, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))));
+  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label), const SizedBox(height: 4), Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))]))])));
 }
