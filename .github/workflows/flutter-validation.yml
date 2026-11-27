@@ -11,6 +11,7 @@ on:
       - phase50/operational-workspace-modules
       - phase51/dashboard-reports-frontend
       - phase52/profile-settings-frontend
+      - phase53/owner-permissions-ux
   pull_request:
     branches:
       - main
