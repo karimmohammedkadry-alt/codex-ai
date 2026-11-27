@@ -221,7 +221,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
   );
 
   Widget _statusRow(BuildContext context, String label, int count, int total) {
-    final ratio = total == 0 ? 0.0 : (count / total).clamp(0.0, 1.0);
+    final ratio = total == 0 ? 0.0 : (count / total).clamp(0.0, 1.0).toDouble();
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Row(children: [
