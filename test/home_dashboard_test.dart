@@ -23,7 +23,9 @@ void main() {
     await tester.pumpAndSettle();
 
     // Metric cards are in the lazily-built ListView's first viewport.
-    expect(find.text('بانتظار ربط البيانات'), findsWidgets);
+    expect(find.text('العملاء'), findsOneWidget);
+    expect(find.text('Leads جديدة'), findsOneWidget);
+    expect(find.text('متابعات معلقة'), findsOneWidget);
     expect(find.text('ملخص الأداء'), findsOneWidget);
     expect(find.text('إجراءات سريعة'), findsOneWidget);
     expect(find.text('مهام اليوم'), findsOneWidget);
