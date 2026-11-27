@@ -110,7 +110,7 @@ class _SectionTitle extends StatelessWidget {
   final String? subtitle;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: CodexColors.text)),
+    Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
     if (subtitle != null) ...[
       const SizedBox(height: 3),
       Text(subtitle!, style: const TextStyle(color: CodexColors.secondary, fontSize: 12)),
@@ -221,7 +221,7 @@ class _MetricCard extends StatelessWidget {
             child: Icon(icon, color: accent, size: 21),
           ),
           const SizedBox(height: 14),
-          Text(value, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: CodexColors.text)),
+          Text(value, style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 4),
           Text(title, style: const TextStyle(fontSize: 12, color: CodexColors.secondary), maxLines: 2),
           const SizedBox(height: 4),
