@@ -73,6 +73,8 @@ void main() {
     await tester.tap(find.text('Attendance'));
     await tester.pumpAndSettle();
     expect(find.text('21 employees — attendance recorded'), findsOneWidget);
+    await tester.ensureVisible(find.text('Ahmed Mohamed'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ahmed Mohamed'));
     await tester.pumpAndSettle();
     expect(find.text('Department'), findsOneWidget);
@@ -90,6 +92,8 @@ void main() {
     expect(find.text('2 employees — late'), findsOneWidget);
     expect(find.text('1 employee — absent'), findsNothing);
     await tester.tap(find.text('Leave'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Demo approve'));
     await tester.pumpAndSettle();
     expect(find.text('Demo approve'), findsOneWidget);
     await tester.tap(find.text('Pending').first);
