@@ -43,7 +43,7 @@ class CrmPage extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final clients = await ref.read(clientsProvider.future);
     if (!context.mounted) return;
-    if (clients.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(isArabic ? 'أضف عميلًا أولًا حتى تتمكن من ربط النشاط به.' : 'Add a client before creating a linked activity.'))); return; }
+    if (clients.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isArabic ? 'أضف عميلًا أولًا حتى تتمكن من ربط النشاط به.' : 'Add a client before creating a linked activity.'))); return; }
     final formKey = GlobalKey<FormState>();
     final title = TextEditingController(); final description = TextEditingController();
     var client = clients.first; var type = CrmActivityType.call; var priority = CrmPriority.medium; var due = DateTime.now().add(const Duration(days: 1));
@@ -66,7 +66,7 @@ class CrmPage extends ConsumerWidget {
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref, CrmActivity item) async {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text(isArabic ? 'حذف النشاط؟' : 'Delete activity?'), content: Text(isArabic ? 'سيتم حذف «${item.title}» من سجل العميل.' : '“${item.title}” will be removed from the client timeline.'), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(isArabic ? 'حذف' : 'Delete'))]));
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text(isArabic ? 'حذف النشاط؟' : 'Delete activity?'), content: Text(isArabic ? 'سيتم حذف «${item.title}» من سجل العميل.' : '“${item.title}” will be removed from the client timeline.'), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text(isArabic ? 'إلغاء' : 'Cancel')), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(isArabic ? 'حذف' : 'Delete'))]));
     if (ok == true) await ref.read(crmActionsProvider).delete(item.id);
   }
   static String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
