@@ -31,10 +31,10 @@ class NotificationsPage extends ConsumerWidget {
             TextButton(onPressed: () => ref.invalidate(notificationsProvider), child: Text(isArabic ? 'إعادة المحاولة' : 'Retry')),
           ])),
           data: (items) => items.isEmpty
-              ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.notifications_none, size: 54),
-                  SizedBox(height: 12),
-                  Text('لا توجد إشعارات حتى الآن', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+              ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.notifications_none, size: 54),
+                  const SizedBox(height: 12),
+                  Text(isArabic ? 'لا توجد إشعارات حتى الآن' : 'No notifications yet', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
                 ]))
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
