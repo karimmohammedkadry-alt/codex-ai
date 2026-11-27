@@ -157,6 +157,21 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
         Text(entry.subtitle),
         const SizedBox(height: 12),
         Text(entry.value, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        if (widget.module == WorkspaceModule.agents) ...[
+          const Divider(height: 24),
+          _detailLine(_t('الأدوات', 'Tools'), entry.title.contains('Reports')
+              ? _t('قراءة مؤشرات الأداء • إنشاء ملخصات', 'Read KPIs • Prepare summaries')
+              : entry.title.contains('CRM')
+                  ? _t('قراءة العملاء • اقتراح المتابعات', 'Read clients • Suggest follow-ups')
+                  : _t('قراءة المهام • ترتيب الأولويات', 'Read tasks • Prioritize work')),
+          _detailLine(_t('الصلاحيات', 'Permissions'), entry.title.contains('Tasks')
+              ? _t('مقيدة — تتطلب موافقة Owner', 'Restricted — Owner approval required')
+              : _t('قراءة فقط في المعاينة', 'Read-only in preview')),
+          _detailLine(_t('الموافقة', 'Approval'), entry.title.contains('Tasks')
+              ? _t('مطلوبة قبل التشغيل', 'Required before execution')
+              : _t('غير مطلوبة للتشغيل التجريبي', 'Not required for demo run')),
+          _detailLine(_t('سجل التدقيق', 'Audit history'), _t('لا يوجد سجل فعلي — بيانات توضيحية', 'No live audit log — illustrative only')),
+        ],
         if (widget.module == WorkspaceModule.people) ...[
           const Divider(height: 24),
           _detailLine(_t('القسم', 'Department'), entry.title == 'أحمد محمد' ? _t('تطوير البرمجيات', 'Software development') : entry.title == 'سارة علي' ? _t('التصميم', 'Design') : _t('خدمة العملاء', 'Customer support')),
