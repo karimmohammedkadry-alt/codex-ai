@@ -27,7 +27,6 @@ void main() {
     expect(find.textContaining('Overdue'), findsWidgets);
   });
 
-
   testWidgets('Finance rejects invalid draft amounts before adding a transaction', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.finance));
     await tester.tap(find.text('Add transaction'));
@@ -36,7 +35,7 @@ void main() {
     await tester.tap(find.text('Add').last);
     await tester.pump();
     expect(find.textContaining('valid amount greater than zero'), findsOneWidget);
-    expect(find.text('Add transaction'), findsOneWidget);
+    expect(find.text('Add transaction'), findsNWidgets(2));
     await tester.enterText(find.byType(TextField).at(2), '1250');
     await tester.tap(find.text('Add').last);
     await tester.pumpAndSettle();
@@ -81,7 +80,6 @@ void main() {
     expect(find.text('Local demo run'), findsOneWidget);
   });
 
-
   testWidgets('AI agent creation adds a clearly local draft entry', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.agents));
     await tester.tap(find.text('Create agent'));
@@ -94,10 +92,10 @@ void main() {
     expect(find.text('Added temporarily for this session only'), findsOneWidget);
   });
 
-
   testWidgets('Chat conversation selection updates the conversation header', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.chat));
     await tester.ensureVisible(find.text('Store project'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Store project'));
     await tester.pumpAndSettle();
     expect(find.text('Store project'), findsWidgets);
@@ -107,18 +105,22 @@ void main() {
     await tester.pumpWidget(_app(WorkspaceModule.people));
     await tester.tap(find.text('Leave'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Demo approve').first);
-    await tester.tap(find.text('Demo approve').first);
+    final approve = find.text('Demo approve').first;
+    await tester.ensureVisible(approve);
+    await tester.pumpAndSettle();
+    await tester.tap(approve);
     await tester.pumpAndSettle();
     expect(find.text('Approved'), findsOneWidget);
     expect(find.text('Approved locally in preview'), findsOneWidget);
   });
 
-
   testWidgets('AI agent requiring Owner approval cannot run directly', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.agents));
-    await tester.ensureVisible(find.text('Request approval'));
-    await tester.tap(find.text('Request approval'));
+    final requestApproval = find.text('Request approval');
+    await tester.ensureVisible(requestApproval);
+    await tester.pumpAndSettle();
+    final approvalButton = find.ancestor(of: requestApproval, matching: find.byType(TextButton));
+    await tester.tap(approvalButton);
     await tester.pumpAndSettle();
     expect(find.textContaining('requires Owner approval'), findsOneWidget);
     await tester.tap(find.text('Run history'));
