@@ -20,6 +20,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
   String? _selectedConversation;
   final Set<int> _approvedLeaveRequests = {};
   final Set<String> _approvalRequests = {};
+  final Set<String> _readConversations = {};
   String _invoiceFilter = 'All';
 
   bool get _ar => Localizations.localeOf(context).languageCode == 'ar';
@@ -245,9 +246,22 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
           title: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(entry.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
           onTap: widget.module == WorkspaceModule.chat
-              ? () => setState(() => _selectedConversation = entry.title)
+              ? () => setState(() {
+                  _selectedConversation = entry.title;
+                  _readConversations.add(entry.title);
+                })
               : () => _showEntryDetails(entry),
-          trailing: agentActions
+          trailing: widget.module == WorkspaceModule.chat
+              ? Icon(
+                  _readConversations.contains(entry.title)
+                      ? Icons.drafts_outlined
+                      : Icons.mark_chat_unread_outlined,
+                  semanticLabel: _readConversations.contains(entry.title)
+                      ? _t('مقروءة', 'Read')
+                      : _t('غير مقروءة', 'Unread'),
+                  color: Theme.of(context).colorScheme.primary,
+                )
+              : agentActions
               ? TextButton(
                   onPressed: () => _handleAgentAction(entry),
                   child: Text(entry.value == _t('موافقة مطلوبة', 'Approval required')
