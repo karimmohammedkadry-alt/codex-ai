@@ -22,6 +22,8 @@ void main() {
       locale: const Locale('en'),
       supportedLocales: const [Locale('en'), Locale('ar')],
     ));
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationRail), findsNothing);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Clients'), findsOneWidget);
     expect(find.text('CRM'), findsOneWidget);
@@ -34,4 +36,31 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
     router.dispose();
   });
+  testWidgets('shell uses a navigation rail on wide layouts', (tester) async {
+    tester.view.physicalSize = const Size(1300, 900);
+    tester.view.devicePixelRatio = 1;
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: [
+        ShellRoute(
+          builder: (context, state, child) => AppShell(child: child),
+          routes: [
+            for (final path in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/reports', '/profile', '/settings'])
+              GoRoute(path: path, builder: (context, state) => Scaffold(body: Center(child: Text(path)))),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp.router(
+      routerConfig: router,
+      locale: const Locale('en'),
+      supportedLocales: const [Locale('en'), Locale('ar')],
+    ));
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    router.dispose();
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+
 }
