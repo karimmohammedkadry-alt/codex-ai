@@ -165,6 +165,14 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
     _notice(_t('تم تسجيل تشغيل تجريبي فقط — لم يتم تنفيذ AI فعلي', 'Demo run recorded only — no AI task was executed'));
   }
 
+  void _handleAgentAction(_WorkspaceEntry entry) {
+    if (entry.value == _t('موافقة مطلوبة', 'Approval required')) {
+      _notice(_t('هذا المساعد يحتاج موافقة Owner قبل التشغيل.', 'This agent requires Owner approval before it can run.'));
+      return;
+    }
+    _runAgent(entry.title);
+  }
+
   Widget _banner() {
     final colors = Theme.of(context).colorScheme;
     return Card(
@@ -224,7 +232,12 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
               ? () => setState(() => _selectedConversation = entry.title)
               : () => _showEntryDetails(entry),
           trailing: agentActions
-              ? TextButton(onPressed: () => _runAgent(entry.title), child: Text(_t('تشغيل تجريبي', 'Test run')))
+              ? TextButton(
+                  onPressed: () => _handleAgentAction(entry),
+                  child: Text(entry.value == _t('موافقة مطلوبة', 'Approval required')
+                      ? _t('طلب موافقة', 'Request approval')
+                      : _t('تشغيل تجريبي', 'Test run')),
+                )
               : ConstrainedBox(constraints: const BoxConstraints(maxWidth: 112), child: Text(entry.value, textAlign: TextAlign.end, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700))),
         )),
     ]);
