@@ -50,10 +50,11 @@ class SettingsPage extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.palette_outlined, color: CodexColors.primary),
               title: Text(locale == 'ar' ? 'المظهر' : 'Appearance'),
-              subtitle: Text(theme == 'dark' ? (locale == 'ar' ? 'داكن' : 'Dark') : (locale == 'ar' ? 'فاتح' : 'Light')),
+              subtitle: Text(_themeLabel(theme, locale)),
               trailing: DropdownButton<String>(value: theme, underline: const SizedBox(), items: [
                 DropdownMenuItem(value: 'light', child: Text(locale == 'ar' ? 'فاتح' : 'Light')),
                 DropdownMenuItem(value: 'dark', child: Text(locale == 'ar' ? 'داكن' : 'Dark')),
+                DropdownMenuItem(value: 'system', child: Text(locale == 'ar' ? 'حسب الجهاز' : 'System')),
               ], onChanged: (value) { if (value != null) ref.read(preferredThemeProvider.notifier).state = value; }),
             ),
             const Divider(height: 1),
@@ -86,6 +87,14 @@ class SettingsPage extends ConsumerWidget {
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.title);
   final String title;
+  String _themeLabel(String value, String locale) {
+    switch (value) {
+      case 'dark': return locale == 'ar' ? 'داكن' : 'Dark';
+      case 'system': return locale == 'ar' ? 'حسب الجهاز' : 'System';
+      default: return locale == 'ar' ? 'فاتح' : 'Light';
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
