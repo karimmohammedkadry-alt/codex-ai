@@ -64,7 +64,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
         title: Text(isArabic ? 'إنشاء حساب موظف / مدير' : 'Create employee / admin account'),
-        content: SizedBox(width: 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        content: SizedBox(width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 460.0), child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextFormField(controller: fullName, decoration: InputDecoration(labelText: isArabic ? 'الاسم الكامل' : 'Full name'), validator: (v) => v == null || v.trim().length < 2 ? (isArabic ? 'اكتب الاسم الكامل' : 'Enter the full name') : null),
           TextFormField(controller: username, decoration: InputDecoration(labelText: isArabic ? 'اسم المستخدم' : 'Username'), validator: (v) => v == null || !RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(v.trim()) ? (isArabic ? '3 إلى 40 حرفًا إنجليزيًا أو رقمًا' : 'Use 3–40 English letters, numbers, dots, underscores, or hyphens') : null),
           TextFormField(controller: password, obscureText: true, decoration: InputDecoration(labelText: isArabic ? 'كلمة المرور (10 أحرف على الأقل)' : 'Password (at least 10 characters)'), validator: (v) => v == null || v.length < 10 ? (isArabic ? 'استخدم 10 أحرف على الأقل' : 'Use at least 10 characters') : null),
@@ -97,7 +97,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         builder: (dialogContext) => AlertDialog(
           title: Text(isArabic ? 'صلاحيات ${user.fullName}' : 'Permissions for ${user.fullName}'),
           content: SizedBox(
-            width: 520,
+            width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 520.0),
             child: ListView(
               shrinkWrap: true,
               children: [
@@ -150,7 +150,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
             return RefreshIndicator(
               onRefresh: _refresh,
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 96),
                 children: [
                   Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [const Icon(Icons.groups_outlined), const SizedBox(width: 12), Expanded(child: Text(isArabic ? 'إجمالي المستخدمين: ${users.length}' : 'Total users: ${users.length}', style: Theme.of(context).textTheme.titleMedium))]))),
                   if (_error != null) ...[const SizedBox(height: 8), _ErrorPanel(message: _error!, onRetry: () => setState(() => _error = null))],
@@ -163,7 +163,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                           ListTile(
                             contentPadding: EdgeInsets.zero,
                             leading: CircleAvatar(child: Text(user.fullName.isEmpty ? '?' : user.fullName.substring(0, 1))),
-                            title: Text(user.fullName),
+                            title: Text(user.fullName, maxLines: 2, overflow: TextOverflow.ellipsis),
                             subtitle: Text(['@${user.username ?? '—'}', if (user.department?.isNotEmpty == true) user.department!, if (user.jobTitle?.isNotEmpty == true) user.jobTitle!].join('\n')),
                             isThreeLine: true,
                           ),
