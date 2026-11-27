@@ -20,17 +20,22 @@ class TasksPage extends ConsumerWidget {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(title: const Text('المهام والأنشطة')),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => _createTask(context, ref),
-          icon: const Icon(Icons.add_task),
-          label: const Text('مهمة جديدة'),
+        floatingActionButton: policy.maybeWhen(
+          data: (access) => access.allows(CodexPermission.manageTasks)
+              ? FloatingActionButton.extended(
+                  onPressed: () => _createTask(context, ref),
+                  icon: const Icon(Icons.add_task),
+                  label: const Text('مهمة جديدة'),
+                )
+              : null,
+          orElse: () => null,
         ),
         body: tasks.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => Center(child: Text('تعذر تحميل المهام: $error')),
           data: (items) {
             final open = items.where((t) => _isOpen(t)).length;
-            final overdue = items.where((t) => _isOpen(t) && t.dueAt.isBefore(DateTime.now())).length;
+            final overdue = items.where((t) => _isOpen(t) && t.dueAt?.isBefore(DateTime.now()) == true).length;
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
               children: [
@@ -254,7 +259,7 @@ TaskItem _copyTask(TaskItem task, {TaskStatus? status}) => TaskItem(
   estimatedMinutes: task.estimatedMinutes,
   actualMinutes: task.actualMinutes,
 );
-String _date(DateTime date) => '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+String _date(DateTime? date) => date == null ? 'بدون موعد' : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({required this.label, required this.value, required this.icon});

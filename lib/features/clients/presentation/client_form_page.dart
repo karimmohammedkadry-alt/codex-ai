@@ -27,7 +27,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     final old = widget.client;
-    final client = Client(id: old?.id ?? generateUuidV4(), name: _name.text.trim(), company: _company.text.trim(), phone: _phone.text.trim(), email: _email.text.trim(), status: _status, notes: _notes.text.trim());
+    final client = Client(id: old?.id ?? generateUuidV4(), name: _name.text.trim(), company: _company.text.trim(), phone: _phone.text.trim(), email: _email.text.trim(), status: _status, notes: _notes.text.trim(), assignedToUserId: old?.assignedToUserId, createdByUserId: old?.createdByUserId, source: old?.source);
     try {
       await ref.read(clientsActionsProvider).save(client);
       if (mounted) context.pop();
