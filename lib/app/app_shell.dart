@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/config/app_config.dart';
+import '../core/theme/codex_theme.dart';
 
 /// Single responsive navigation shell shared by every authenticated feature page.
 class AppShell extends StatelessWidget {
@@ -96,7 +97,7 @@ class AppShell extends StatelessWidget {
         return Scaffold(
           body: _withDemoNotice(context, child),
           bottomNavigationBar: NavigationBar(
-            height: 76,
+            height: CodexControlSize.navigationHeight,
             elevation: 0,
             backgroundColor: Theme.of(context).colorScheme.surface,
             indicatorColor: Theme.of(context).colorScheme.primaryContainer,
