@@ -60,7 +60,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             Text(isArabic ? 'نظام إدارة الشركة' : 'Company Management System', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, letterSpacing: 1.2, fontWeight: FontWeight.w600)),
             const SizedBox(height: 42),
             TextFormField(controller: _usernameController, textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.username], decoration: const InputDecoration(labelText: isArabic ? 'اسم المستخدم' : 'Username', prefixIcon: Icon(Icons.person_outline)),
+              autofillHints: const [AutofillHints.username], decoration: InputDecoration(labelText: isArabic ? 'اسم المستخدم' : 'Username', prefixIcon: Icon(Icons.person_outline)),
               validator: (v) => v == null || v.trim().isEmpty ? (isArabic ? 'اكتب اسم المستخدم' : 'Enter your username') : null),
             const SizedBox(height: 16),
             TextFormField(controller: _passwordController, obscureText: _hidePassword, textInputAction: TextInputAction.done,
