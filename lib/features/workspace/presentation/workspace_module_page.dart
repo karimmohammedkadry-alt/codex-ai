@@ -107,6 +107,116 @@ class WorkspaceModulePage extends StatelessWidget {
     );
   }
 
+  Widget _detailsPanel(BuildContext context) {
+    final ar = _isArabic(context);
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return switch (module) {
+      WorkspaceModule.finance => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_t(context, 'ملخص التدفق المالي', 'Cash flow snapshot'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 16),
+            Row(children: [Expanded(child: Text(_t(context, 'الإيرادات', 'Revenue'))), Text('74%', style: TextStyle(color: muted, fontWeight: FontWeight.w700))]),
+            const SizedBox(height: 7),
+            const LinearProgressIndicator(value: .74, minHeight: 8),
+            const SizedBox(height: 14),
+            Row(children: [Expanded(child: Text(_t(context, 'المصروفات', 'Expenses'))), Text('32%', style: TextStyle(color: muted, fontWeight: FontWeight.w700))]),
+            const SizedBox(height: 7),
+            const LinearProgressIndicator(value: .32, minHeight: 8),
+            const SizedBox(height: 8),
+            Text(_t(context, 'مؤشرات توضيحية وليست أرقامًا محاسبية معتمدة.', 'Illustrative indicators, not verified accounting figures.'), style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+          ]),
+        ),
+      ),
+      WorkspaceModule.people => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_t(context, 'ملخص الحضور اليوم', "Today's attendance"), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            Row(children: [Expanded(child: Text(_t(context, '21 من 24 موظفًا', '21 of 24 employees'))), Text('87.5%', style: TextStyle(color: muted, fontWeight: FontWeight.w700))]),
+            const SizedBox(height: 8),
+            const LinearProgressIndicator(value: .875, minHeight: 8),
+            const SizedBox(height: 12),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.event_available_outlined),
+              title: Text(_t(context, 'طلبات الإجازة للمراجعة', 'Leave requests to review')),
+              subtitle: Text(_t(context, '3 طلبات توضيحية', '3 sample requests')),
+              trailing: const Icon(Icons.chevron_right),
+            ),
+          ]),
+        ),
+      ),
+      WorkspaceModule.chat => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              const CircleAvatar(child: Icon(Icons.groups_outlined)),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_t(context, 'فريق CODEX', 'CODEX Team'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(_t(context, 'معاينة محادثة جماعية', 'Group conversation preview'), style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+              ])),
+              Icon(Icons.more_horiz, color: muted),
+            ]),
+            const Divider(height: 24),
+            Align(
+              alignment: ar ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 280),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(14)),
+                child: Text(_t(context, 'صباح الخير، تم الانتهاء من تحديث واجهة العملاء.', 'Good morning, the clients interface update is complete.')),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: ar ? Alignment.centerLeft : Alignment.centerRight,
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 280),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: theme.colorScheme.primaryContainer, borderRadius: BorderRadius.circular(14)),
+                child: Text(_t(context, 'ممتاز، سأراجع التعديلات اليوم.', "Great, I'll review the changes today.")),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(children: [
+              Expanded(child: TextField(readOnly: true, decoration: InputDecoration(isDense: true, hintText: _t(context, 'اكتب رسالة...', 'Write a message...'), prefixIcon: const Icon(Icons.attach_file)))),
+              const SizedBox(width: 8),
+              IconButton(onPressed: null, icon: const Icon(Icons.send)),
+            ]),
+            const SizedBox(height: 4),
+            Text(_t(context, 'إرسال الرسائل سيتاح بعد ربط خدمة المحادثات.', 'Sending messages will be enabled after the chat service is connected.'), style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+          ]),
+        ),
+      ),
+      WorkspaceModule.agents => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_t(context, 'سجل التشغيل الأخير', 'Recent execution log'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            for (final entry in [
+              (_t(context, 'مساعد التقارير', 'Reports assistant'), _t(context, 'اكتمل إنشاء ملخص الأداء', 'Performance summary generated'), Icons.check_circle_outline, theme.colorScheme.primary),
+              (_t(context, 'مساعد المهام', 'Tasks assistant'), _t(context, 'ينتظر موافقة Owner', 'Waiting for Owner approval'), Icons.pending_outlined, Colors.orange),
+            ])
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(entry.$3, color: entry.$4),
+                title: Text(entry.$1),
+                subtitle: Text(entry.$2),
+              ),
+            Text(_t(context, 'كل عملية ستخضع للصلاحيات وتسجيل التنفيذ، والعمليات الحساسة تتطلب موافقة.', 'Every run will be permission-checked and logged; sensitive actions require approval.'), style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+          ]),
+        ),
+      ),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final ar = _isArabic(context);
@@ -175,6 +285,8 @@ class WorkspaceModulePage extends StatelessWidget {
                       subtitle: Text(item.$2),
                       trailing: Text(item.$3, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
                     )),
+                  const SizedBox(height: 14),
+                  _detailsPanel(context),
                   const SizedBox(height: 20),
                 ],
               ),
