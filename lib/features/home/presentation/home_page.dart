@@ -18,7 +18,7 @@ class HomePage extends ConsumerWidget {
     final hour = DateTime.now().hour;
     final greeting = hour < 12 ? 'صباح الخير' : hour < 17 ? 'نهارك سعيد' : 'مساء الخير';
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('C O ᗪ Ξ X', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.1)),
