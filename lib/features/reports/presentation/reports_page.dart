@@ -46,13 +46,19 @@ class ReportsPage extends ConsumerWidget {
           data: (data) {
             final now = DateTime.now();
             final completed = data.tasks.where((t) => t.status == TaskStatus.done).length;
-            final overdue = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt.isBefore(now)).length;
-            final dueToday = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt.year == now.year && t.dueAt.month == now.month && t.dueAt.day == now.day).length;
+            final overdue = data.tasks.where((task) {
+              final dueAt = task.dueAt;
+              return task.status != TaskStatus.done && task.status != TaskStatus.cancelled && dueAt != null && dueAt.isBefore(now);
+            }).length;
+            final dueToday = data.tasks.where((task) {
+              final dueAt = task.dueAt;
+              return task.status != TaskStatus.done && task.status != TaskStatus.cancelled && dueAt != null && dueAt.year == now.year && dueAt.month == now.month && dueAt.day == now.day;
+            }).length;
             final completion = data.tasks.isEmpty ? 0.0 : completed / data.tasks.length;
             return ListView(padding: const EdgeInsets.all(16), children: [
               Text('مؤشرات تشغيل CODEX', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
-              const Text('ملخص العملاء والمهام ونشاط التواصل. ستُستبدل البيانات التجريبية بمؤشرات مباشرة بعد ربط قاعدة البيانات.', style: TextStyle(color: CodexColors.secondary)),
+              const Text('ملخص العملاء والمهام ونشاط التواصل من قاعدة البيانات.', style: TextStyle(color: CodexColors.secondary)),
               const SizedBox(height: 16),
               _Metric(label: 'العملاء الظاهرون للمستخدم', value: '${data.clients}', icon: Icons.people_outline),
               _Metric(label: 'إجمالي المهام', value: '${data.tasks.length}', icon: Icons.task_alt),
