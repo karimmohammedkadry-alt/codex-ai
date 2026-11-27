@@ -83,9 +83,9 @@ class _ActivityCard extends StatelessWidget {
     final overdue = item.isFollowUp && item.status == CrmFollowUpStatus.pending && item.followUpAt != null && item.followUpAt!.isBefore(DateTime.now());
     final icon = switch(item.type) { CrmActivityType.call => Icons.call_outlined, CrmActivityType.whatsapp => Icons.chat_outlined, CrmActivityType.email => Icons.email_outlined, CrmActivityType.meeting => Icons.groups_outlined, CrmActivityType.note => Icons.sticky_note_2_outlined, CrmActivityType.followUp => Icons.event_repeat_outlined };
     return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(icon, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)), Text('${item.clientName} • ${item.typeLabel}', style: Theme.of(context).textTheme.bodySmall)])), if (canDelete) PopupMenuButton<String>(onSelected: (v) { if(v == 'delete') onDelete(); }, itemBuilder: (_) => [PopupMenuItem(value: 'delete', child: Text(isArabic ? 'حذف النشاط' : 'Delete activity'))])]),
+      Row(children: [CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(icon, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)), Text('${item.clientName} • ${_activityTypeLabel(item.type, isArabic)}', style: Theme.of(context).textTheme.bodySmall)])), if (canDelete) PopupMenuButton<String>(onSelected: (v) { if(v == 'delete') onDelete(); }, itemBuilder: (_) => [PopupMenuItem(value: 'delete', child: Text(isArabic ? 'حذف النشاط' : 'Delete activity'))])]),
       if (item.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(item.description)),
-      const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [Text('${isArabic ? 'أُضيف' : 'Added'} ${CrmPage._date(item.createdAt)}', style: Theme.of(context).textTheme.bodySmall), if(item.isFollowUp) Chip(visualDensity: VisualDensity.compact, label: Text(item.statusLabel), backgroundColor: overdue ? Colors.red.withOpacity(.1) : null), if(item.followUpAt != null) Chip(visualDensity: VisualDensity.compact, avatar: const Icon(Icons.event, size: 16), label: Text('${isArabic ? 'الموعد' : 'Due'} ${CrmPage._date(item.followUpAt!)}')), if(item.isFollowUp) Chip(visualDensity: VisualDensity.compact, label: Text('${isArabic ? 'أولوية' : 'Priority'} ${item.priorityLabel}'))]),
+      const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [Text('${isArabic ? 'أُضيف' : 'Added'} ${CrmPage._date(item.createdAt)}', style: Theme.of(context).textTheme.bodySmall), if(item.isFollowUp) Chip(visualDensity: VisualDensity.compact, label: Text(_crmStatusLabel(item.status, isArabic)), backgroundColor: overdue ? Colors.red.withOpacity(.1) : null), if(item.followUpAt != null) Chip(visualDensity: VisualDensity.compact, avatar: const Icon(Icons.event, size: 16), label: Text('${isArabic ? 'الموعد' : 'Due'} ${CrmPage._date(item.followUpAt!)}')), if(item.isFollowUp) Chip(visualDensity: VisualDensity.compact, label: Text('${isArabic ? 'أولوية' : 'Priority'} ${_crmPriorityLabel(item.priority, isArabic)}'))]),
       if(canManage && item.isFollowUp && item.status == CrmFollowUpStatus.pending) Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(onPressed: onComplete, icon: const Icon(Icons.check_circle_outline), label: Text(isArabic ? 'تحديد كمكتملة' : 'Mark complete'))),
     ])));
   }
@@ -96,3 +96,22 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 56), child: Column(children: [const Icon(Icons.timeline, size: 48), const SizedBox(height: 12), Text(isArabic ? 'لا توجد أنشطة حتى الآن' : 'No activity yet'), Text(isArabic ? 'أضف مكالمة أو ملاحظة أو موعد متابعة للبدء.' : 'Add a call, note, or follow-up to get started.') ]));
 }
+
+String _activityTypeLabel(CrmActivityType type, bool isArabic) => switch (type) {
+  CrmActivityType.call => isArabic ? 'مكالمة' : 'Call',
+  CrmActivityType.whatsapp => isArabic ? 'واتساب' : 'WhatsApp',
+  CrmActivityType.email => isArabic ? 'بريد إلكتروني' : 'Email',
+  CrmActivityType.meeting => isArabic ? 'اجتماع' : 'Meeting',
+  CrmActivityType.note => isArabic ? 'ملاحظة' : 'Note',
+  CrmActivityType.followUp => isArabic ? 'متابعة' : 'Follow-up',
+};
+String _crmStatusLabel(CrmFollowUpStatus status, bool isArabic) => switch (status) {
+  CrmFollowUpStatus.pending => isArabic ? 'معلقة' : 'Pending',
+  CrmFollowUpStatus.completed => isArabic ? 'مكتملة' : 'Completed',
+  CrmFollowUpStatus.cancelled => isArabic ? 'ملغاة' : 'Cancelled',
+};
+String _crmPriorityLabel(CrmPriority priority, bool isArabic) => switch (priority) {
+  CrmPriority.low => isArabic ? 'منخفضة' : 'Low',
+  CrmPriority.medium => isArabic ? 'متوسطة' : 'Medium',
+  CrmPriority.high => isArabic ? 'عالية' : 'High',
+};
