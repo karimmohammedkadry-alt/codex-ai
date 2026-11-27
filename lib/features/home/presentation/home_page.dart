@@ -164,7 +164,6 @@ class _MetricsGrid extends ConsumerWidget {
     final clients = ref.watch(clientsProvider);
     final activities = ref.watch(crmActivitiesProvider);
     final tasks = ref.watch(tasksProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return LayoutBuilder(builder: (context, constraints) {
       final columns = constraints.maxWidth >= 900 ? 4 : constraints.maxWidth >= 560 ? 4 : 2;
       final cardWidth = (constraints.maxWidth - (columns - 1) * 10) / columns;
