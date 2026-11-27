@@ -132,6 +132,21 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
     }
   }
 
+  Future<void> _showEntryDetails(_WorkspaceEntry entry) => showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(entry.title),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(entry.subtitle),
+        const SizedBox(height: 12),
+        Text(entry.value, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        Text(_t('هذه تفاصيل توضيحية داخل المعاينة فقط، وليست سجلًا محفوظًا.', 'These are illustrative preview details, not a persisted record.')),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_t('إغلاق', 'Close')))],
+    ),
+  );
+
   void _notice(String message) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
@@ -205,7 +220,9 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
           leading: CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(entry.icon, color: Theme.of(context).colorScheme.primary)),
           title: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(entry.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-          onTap: widget.module == WorkspaceModule.chat ? () => setState(() => _selectedConversation = entry.title) : null,
+          onTap: widget.module == WorkspaceModule.chat
+              ? () => setState(() => _selectedConversation = entry.title)
+              : () => _showEntryDetails(entry),
           trailing: agentActions
               ? TextButton(onPressed: () => _runAgent(entry.title), child: Text(_t('تشغيل تجريبي', 'Test run')))
               : ConstrainedBox(constraints: const BoxConstraints(maxWidth: 112), child: Text(entry.value, textAlign: TextAlign.end, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700))),
@@ -226,6 +243,23 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
   );
 
   Widget _financeTab(int index) {
+    if (index == 2) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(_t('الفواتير', 'Invoices'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      for (final invoice in [
+        _WorkspaceEntry(_t('فاتورة تصميم موقع', 'Website design invoice'), _t('العميل: شركة تجريبية • مستحقة خلال 5 أيام', 'Client: Sample company • Due in 5 days'), '12,500 EGP • ${_t('معلقة', 'Pending')}', Icons.pending_actions_outlined),
+        _WorkspaceEntry(_t('فاتورة تطوير متجر', 'Store development invoice'), _t('العميل: متجر تجريبي • تم السداد', 'Client: Demo store • Paid'), '18,000 EGP • ${_t('مدفوعة', 'Paid')}', Icons.check_circle_outline),
+        _WorkspaceEntry(_t('فاتورة صيانة شهرية', 'Monthly maintenance invoice'), _t('العميل: عميل تجريبي • متأخرة', 'Client: Sample client • Overdue'), '3,500 EGP • ${_t('متأخرة', 'Overdue')}', Icons.warning_amber_outlined),
+      ])
+        Card(child: ListTile(
+          leading: Icon(invoice.icon, color: Theme.of(context).colorScheme.primary),
+          title: Text(invoice.title),
+          subtitle: Text(invoice.subtitle),
+          trailing: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 135), child: Text(invoice.value, textAlign: TextAlign.end, style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700))),
+          onTap: () => _showEntryDetails(invoice),
+        )),
+      Text(_t('حالات الفواتير توضيحية. إصدار الفواتير وتسجيل المدفوعات يتطلبان Backend.', 'Invoice statuses are illustrative. Issuing invoices and recording payments require a backend.'), style: Theme.of(context).textTheme.bodySmall),
+    ]);
     if (index == 0) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _metricGrid(),
       const SizedBox(height: 16),
