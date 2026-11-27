@@ -38,15 +38,16 @@ class TasksPage extends ConsumerWidget {
             final open = items.where((t) => _isOpen(t)).length;
             final overdue = items.where((t) => _isOpen(t) && t.dueAt?.isBefore(DateTime.now()) == true).length;
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 96),
               children: [
-                Row(children: [
-                  Expanded(child: _SummaryCard(label: isArabic ? 'كل المهام' : 'All tasks', value: '${items.length}', icon: Icons.checklist)),
-                  const SizedBox(width: 10),
-                  Expanded(child: _SummaryCard(label: isArabic ? 'مفتوحة' : 'Open', value: '$open', icon: Icons.pending_actions)),
-                  const SizedBox(width: 10),
-                  Expanded(child: _SummaryCard(label: isArabic ? 'متأخرة' : 'Overdue', value: '$overdue', icon: Icons.warning_amber_rounded)),
-                ]),
+                LayoutBuilder(builder: (context, constraints) {
+                  final cardWidth = constraints.maxWidth < 390 ? (constraints.maxWidth - 10) / 2 : (constraints.maxWidth - 20) / 3;
+                  return Wrap(spacing: 10, runSpacing: 10, children: [
+                    SizedBox(width: cardWidth, child: _SummaryCard(label: isArabic ? 'كل المهام' : 'All tasks', value: '${items.length}', icon: Icons.checklist)),
+                    SizedBox(width: cardWidth, child: _SummaryCard(label: isArabic ? 'مفتوحة' : 'Open', value: '$open', icon: Icons.pending_actions)),
+                    SizedBox(width: cardWidth, child: _SummaryCard(label: isArabic ? 'متأخرة' : 'Overdue', value: '$overdue', icon: Icons.warning_amber_rounded)),
+                  ]);
+                }),
                 const SizedBox(height: 16),
                 if (items.isEmpty)
                   Card(child: Padding(
