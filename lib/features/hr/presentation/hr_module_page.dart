@@ -64,7 +64,8 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
     if (policy.allows(CodexPermission.viewHrLeave)) _HrTab.leave,
     if (policy.allows(CodexPermission.viewHrSchedules)) _HrTab.schedules,
     if (policy.allows(CodexPermission.manageHrAssignments)) _HrTab.assignments,
-    if (policy.allows(CodexPermission.reviewAttendanceCorrections)) _HrTab.corrections,
+    if (policy.allows(CodexPermission.reviewAttendanceCorrections) &&
+        policy.allows(CodexPermission.viewHrAttendance)) _HrTab.corrections,
   ];
 
   String _tabTitle(_HrTab tab) => switch (tab) {
