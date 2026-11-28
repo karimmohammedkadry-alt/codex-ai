@@ -868,23 +868,31 @@ create or replace function public.hr_get_attendance_workday_summaries(
 ) returns table(employee_uid text,work_date date,required_minutes integer,worked_seconds bigint)
 language plpgsql stable security definer
 set search_path = pg_catalog, public
-as $$
-declare v_target text := coalesce(p_employee_uid,public.current_firebase_uid());
+as $hr$
 begin
-  if not public.hr_can_view_employee(v_target)
-     or not public.has_codex_permission('hr.attendance.view') then
+  if not public.has_codex_permission('hr.attendance.view') then
     raise exception 'Attendance summary visibility denied' using errcode='42501';
   end if;
+  if p_employee_uid is not null and not public.hr_can_view_employee(p_employee_uid) then
+    raise exception 'Employee is outside attendance scope' using errcode='42501';
+  end if;
   return query
-  with ordered as (
-    select e.*,lead(e.event_type) over(partition by e.employee_uid order by e.occurred_at,e.event_order) as next_type,
+  with scoped_employees as (
+    select p.employee_uid
+    from public.hr_employee_profiles p
+    where (p_employee_uid is null or p.employee_uid=p_employee_uid)
+      and public.hr_can_view_employee(p.employee_uid)
+  ), ordered as (
+    select e.*,
+      lead(e.event_type) over(partition by e.employee_uid order by e.occurred_at,e.event_order) as next_type,
       lead(e.occurred_at) over(partition by e.employee_uid order by e.occurred_at,e.event_order) as next_at
-    from public.hr_attendance_effective_events e where e.employee_uid=v_target
+    from public.hr_attendance_effective_events e
+    join scoped_employees se on se.employee_uid=e.employee_uid
   ), daily as (
-    select v_target as employee_uid,(occurred_at at time zone 'Africa/Cairo')::date as work_date,
+    select employee_uid,(occurred_at at time zone 'Africa/Cairo')::date as work_date,
       floor(sum(extract(epoch from (next_at-occurred_at))))::bigint as worked_seconds
     from ordered where event_type='check_in' and next_type='check_out'
-    group by (occurred_at at time zone 'Africa/Cairo')::date
+    group by employee_uid,(occurred_at at time zone 'Africa/Cairo')::date
   )
   select d.employee_uid,d.work_date,
     case extract(isodow from d.work_date)::integer
@@ -902,10 +910,11 @@ begin
     where sv.employee_uid=d.employee_uid and sv.effective_from<=d.work_date
     order by sv.effective_from desc,sv.created_at desc limit 1
   ) s on true
-  where (p_from is null or d.work_date>=p_from) and (p_through is null or d.work_date<=p_through)
-  order by d.work_date desc;
+  where (p_from is null or d.work_date>=p_from)
+    and (p_through is null or d.work_date<=p_through)
+  order by d.work_date desc,d.employee_uid;
 end
-$$;
+$hr$;
 revoke all on function public.hr_get_attendance_workday_summaries(text,date,date) from public,anon;
 grant execute on function public.hr_get_attendance_workday_summaries(text,date,date) to authenticated;
 
