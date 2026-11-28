@@ -347,6 +347,7 @@ create policy hr_correction_requests_read_management
 on public.hr_attendance_correction_requests for select to authenticated
 using (public.current_codex_role_key() in ('owner','admin')
   and public.has_codex_permission('hr.attendance.correction_review')
+  and public.has_codex_permission('hr.attendance.view')
   and public.hr_can_view_employee(employee_uid));
 
 create policy hr_applied_corrections_read_management
@@ -356,6 +357,7 @@ using (exists (
   where e.id = attendance_event_id
     and public.current_codex_role_key() in ('owner','admin')
     and public.has_codex_permission('hr.attendance.correction_review')
+    and public.has_codex_permission('hr.attendance.view')
     and public.hr_can_view_employee(e.employee_uid)
 ));
 
@@ -651,6 +653,7 @@ declare
 begin
   if public.current_codex_role_key() not in ('owner','admin')
      or not public.has_codex_permission('hr.attendance.correction_review')
+     or not public.has_codex_permission('hr.attendance.view')
      or p_decision not in ('approved','rejected')
      or length(trim(coalesce(p_reason,'')))=0 then
     raise exception 'Authorized correction review and mandatory reason required' using errcode='42501';
