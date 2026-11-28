@@ -228,7 +228,7 @@ select id as check_in_event_id,employee_uid,occurred_at as check_in_at,
   case when next_event_type = 'check_out' then next_event_id end as check_out_event_id,
   case when next_event_type = 'check_out' then next_occurred_at end as check_out_at,
   case when next_event_type = 'check_out'
-    then extract(epoch from (next_occurred_at-occurred_at))::bigint else null end as worked_seconds,
+    then floor(extract(epoch from (next_occurred_at-occurred_at)))::bigint else null end as worked_seconds,
   (next_event_type is distinct from 'check_out') as is_open,
   (next_event_type is distinct from 'check_out'
     and now()-occurred_at >= interval '12 hours') as needs_management_review
