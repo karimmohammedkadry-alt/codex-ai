@@ -34,6 +34,18 @@ File: `supabase/migrations/202611280004_phase59_finance_hardening_and_ledger.sql
 - Keeps an invoice in `overdue` after a partial payment when its due date has passed; it becomes `paid` only when fully settled.
 - Allows Owner cancellation of unpaid `overdue` invoices, while still rejecting cancellation after any payment.
 
+## Added in migration 006
+
+- Adds the RLS-invoker `finance_invoice_reporting` view.
+- Derives overdue status at read time for issued/partially paid invoices past due, without requiring a scheduler or mutating the invoice row.
+- Exposes paid and outstanding totals using the caller's RLS-visible payment rows. The view retains the invoice currency on every row.
+
+## Added in migration 007
+
+- Keeps transaction assignment aligned with the selected source account. Owner edits follow the account's assigned Admin; non-Owner writes that do not match are rejected.
+- Prevents changing an account's assigned Admin or currency after it has transaction history. The safe workflow is to archive the old account and create a new one.
+- Prevents changing a category's transaction kind after it has been used by a transaction.
+
 ## Dart contract updates
 
 - Adds a typed `FinanceLedgerEntry` domain model.
@@ -43,7 +55,7 @@ File: `supabase/migrations/202611280004_phase59_finance_hardening_and_ledger.sql
 ## Remaining product and integration gaps
 
 - Invoice creation currently assigns the invoice to its creator. There is not yet an Owner command to assign a newly created invoice to a selected Admin.
-- The ledger view is consumed by the repository contract/adapter, but is not yet consumed by the Finance workspace UI.
+- The ledger and invoice-reporting views are consumed by the repository contract/adapter, but are not yet consumed by the Finance workspace UI.
 - Finance UI remains sample/presentation state; do not silently present it as persisted data.
 - Tax and discount are not implemented. Invoice totals are line subtotal only.
 - Finance database migrations have not been applied or executed by PostgreSQL in this work session.
