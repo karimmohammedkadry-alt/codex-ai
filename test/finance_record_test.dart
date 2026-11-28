@@ -34,6 +34,31 @@ void main() {
     });
   });
 
+  group('Exact Finance decimal aggregation', () {
+    test('adds values with different scales exactly', () {
+      expect(sumFinanceDecimalStrings(['12.10', '0.2', '3.005']), '15.305');
+    });
+
+    test('handles signed values and normalizes trailing zeros', () {
+      expect(sumFinanceDecimalStrings(['10.00', '-2.50', '-1.5']), '6');
+      expect(sumFinanceDecimalStrings(['-0.25', '0.10']), '-0.15');
+      expect(sumFinanceDecimalStrings(['1.2000']), '1.2');
+    });
+
+    test('supports large values without floating-point precision loss', () {
+      expect(sumFinanceDecimalStrings(['999999999999999999.99', '0.01']), '1000000000000000000');
+    });
+
+    test('returns zero for empty and cancelling values', () {
+      expect(sumFinanceDecimalStrings([]), '0');
+      expect(sumFinanceDecimalStrings(['1.25', '-1.250']), '0');
+    });
+
+    test('rejects malformed decimal strings', () {
+      expect(() => sumFinanceDecimalStrings(['1.2', '1e3']), throwsFormatException);
+    });
+  });
+
   test('Finance transaction kind values remain backend-compatible', () {
     expect(financeTransactionKindValue(FinanceTransactionKind.income), 'income');
     expect(financeTransactionKindValue(FinanceTransactionKind.expense), 'expense');
