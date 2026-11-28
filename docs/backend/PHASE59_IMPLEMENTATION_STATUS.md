@@ -30,6 +30,7 @@ Operational financial management only. Double-entry accounting, journal entries,
 - Adds Owner-only account and category management screens using trusted account/category RPCs; account assignment options are limited to active Owner/Admin users, with inactive current assignees shown only as disabled until reassigned.
 - Adds assigned transaction editing and permission-gated archiving; the editor handles archived account/category references explicitly and validates transfer destination compatibility before submitting.
 - Adds draft invoice editing with due-date and multiple line-item add/remove/update support; issued invoices remain immutable through this workflow.
+- Adds date-range filters to the Finance workspace for transactions, ledger entries and invoices, using each repository query's correct inclusive/exclusive end-date semantics.
 - Adds unit tests for positive decimal parsing, currency-code validation and backend transaction-kind values.
 - Adds invoice payment recording with method/reference selection through the trusted payment RPC.
 - Adds Owner-only issue/cancel/reassign actions and permission-gated Admin payment/create/update actions in the Finance UI; invoice reassignment targets active Owner/Admin users and database RPC/RLS checks remain authoritative.
@@ -50,7 +51,7 @@ The Finance SQL references were checked against the existing branch migrations. 
 - No pgTAP or database integration tests have run.
 - RLS policy behavior, SQL grants, SECURITY DEFINER ownership, trigger execution, concurrency and cross-user isolation still need database-level validation.
 - Invoice creation still assigns the invoice to its creator initially; Owner can subsequently reassign it to an active Owner/Admin through the trusted RPC.
-- Finance UI integration is substantially connected: account/ledger/transaction/invoice reads; transaction creation/edit/archive; Owner account/category management; draft invoice create/edit; issue/cancel and payment recording. Date filters, invoice client selection at creation, tax/discount controls, richer currency-aware totals and Finance export remain unimplemented.
+- Finance UI integration is substantially connected: account/ledger/transaction/invoice reads; transaction creation/edit/archive; Owner account/category management; draft invoice create/edit; issue/cancel and payment recording. Invoice client selection at creation, tax/discount controls, richer currency-aware totals and Finance export remain unimplemented.
 - The new Finance screen still needs focused widget tests and visual/device acceptance.
 - Tax and discount are not implemented; invoice totals are line-item subtotal only.
 - Physical and end-to-end user acceptance testing remains outstanding.
