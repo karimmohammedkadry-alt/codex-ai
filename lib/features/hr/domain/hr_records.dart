@@ -256,6 +256,47 @@ class AttendanceCorrectionRequest {
   final DateTime submittedAtUtc;
 }
 
+
+
+/// A derived attendance period. Open periods are never auto-closed; after
+/// twelve elapsed hours the backend sets needsManagementReview.
+class AttendancePeriod {
+  AttendancePeriod({
+    required String checkInEventId,
+    required String employeeUid,
+    required this.checkInAtUtc,
+    this.checkOutEventId,
+    this.checkOutAtUtc,
+    this.workedSeconds,
+    required this.isOpen,
+    required this.needsManagementReview,
+  })  : checkInEventId = checkInEventId.trim(),
+        employeeUid = employeeUid.trim(),
+        checkOutEventId = checkOutEventId?.trim() {
+    if (this.checkInEventId.isEmpty || this.employeeUid.isEmpty) {
+      throw ArgumentError('Attendance period identifiers are required.');
+    }
+    if (!checkInAtUtc.isUtc ||
+        (checkOutAtUtc != null && !checkOutAtUtc!.isUtc) ||
+        (workedSeconds != null && workedSeconds! < 0)) {
+      throw ArgumentError('Attendance period timestamps/duration are invalid.');
+    }
+    if (isOpen != (checkOutAtUtc == null) ||
+        (isOpen && workedSeconds != null)) {
+      throw ArgumentError('Open attendance period fields are inconsistent.');
+    }
+  }
+
+  final String checkInEventId;
+  final String employeeUid;
+  final DateTime checkInAtUtc;
+  final String? checkOutEventId;
+  final DateTime? checkOutAtUtc;
+  final int? workedSeconds;
+  final bool isOpen;
+  final bool needsManagementReview;
+}
+
 class AttendanceEvent {
   AttendanceEvent({
     required String id,
