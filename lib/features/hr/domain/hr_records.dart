@@ -548,6 +548,9 @@ class LeaveRequestRecord {
     if (!submittedAtUtc.isUtc || (reviewedAtUtc != null && !reviewedAtUtc!.isUtc)) {
       throw ArgumentError('Leave timestamps must be UTC.');
     }
+    if (reviewedAtUtc != null && reviewedAtUtc!.isBefore(submittedAtUtc)) {
+      throw ArgumentError('Leave review cannot precede submission.');
+    }
     if (decision == LeaveRequestDecision.pending &&
         (reviewedAtUtc != null || this.reviewedByUid != null || this.reviewReason != null)) {
       throw ArgumentError('Pending leave requests cannot contain review details.');
