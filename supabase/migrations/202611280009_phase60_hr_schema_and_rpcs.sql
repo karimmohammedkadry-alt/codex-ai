@@ -567,6 +567,12 @@ begin
   ) or v_role not in ('owner','admin','member') then
     raise exception 'Leave catalogue permission required' using errcode='42501';
   end if;
+  if v_role='member' and not exists(
+    select 1 from public.hr_employee_profiles p
+    where p.employee_uid=public.current_firebase_uid() and p.archived_at is null
+  ) then
+    return;
+  end if;
   return query
   select t.id,t.name,t.description,t.is_active,t.created_by_uid,t.created_at,t.updated_at
   from public.hr_leave_types t
