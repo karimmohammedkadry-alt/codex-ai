@@ -39,7 +39,7 @@ final hrAttendanceProvider = FutureProvider<List<AttendanceEvent>>(
 );
 
 final hrLeaveTypesProvider = FutureProvider<List<LeaveType>>(
-  (ref) => ref.watch(hrRepositoryProvider).getLeaveTypes(),
+  (ref) => ref.watch(hrRepositoryProvider).getLeaveTypes(includeInactive: true),
 );
 
 final hrLeaveHistoryProvider = FutureProvider<List<LeaveRequestRecord>>(
