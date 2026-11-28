@@ -47,3 +47,7 @@
 ## Safety boundary
 
 All changes are confined to `phase60/hr-backend`. No merge to `main`, Production Supabase mutation, secret change, or production deployment has been performed.
+
+## CRM customer editing boundary
+
+Member customer editing remains governed by the existing CODEX permission `clients.update_assigned`, which is scoped to clients assigned to that employee. No new broad `customers.edit` permission was introduced, and HR permissions do not widen CRM customer visibility.
