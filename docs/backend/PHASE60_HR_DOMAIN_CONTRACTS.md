@@ -129,3 +129,10 @@ The HR domain and repository contract layer now reflects the approved attendance
 - A correction that would break the alternating attendance event sequence is not applied. The current request is rejected with a mandatory explanation and the employee may submit a corrected new request.
 - HR records are retained and auditable. Automatic deletion is prohibited until an explicit retention duration and deletion process are approved; archiving must preserve source events and audit history.
 - HR permissions do not grant customer-data editing. Customer edits remain governed by the separate CRM permission model.
+
+
+## Employee enrollment and leave history read-model follow-up
+
+- HR employees are explicitly enrolled existing Member accounts through a one-to-one HR profile marker; not every CODEX Member is automatically an HR employee.
+- Owner may archive an HR employee without deleting the CODEX login or historical attendance/leave records. Active Admin assignments are revoked and audited.
+- Leave history read models include the employee UID and leave-type name snapshot so Owner/Admin review screens do not depend on a live leave-type name.
