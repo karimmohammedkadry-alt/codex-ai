@@ -66,6 +66,45 @@ void main() {
       expect(policy.allows(CodexPermission.manageUsers), isTrue);
     });
 
+
+    test('HR role defaults respect Owner, assigned Admin, and Member responsibilities', () {
+      final owner = AccessPolicy(CodexRole.owner);
+      final admin = AccessPolicy(CodexRole.admin);
+      final member = AccessPolicy(CodexRole.member);
+
+      expect(owner.allows(CodexPermission.manageHrEmployees), isTrue);
+      expect(owner.allows(CodexPermission.manageHrAssignments), isTrue);
+      expect(owner.allows(CodexPermission.reviewHrLeaveRequests), isTrue);
+
+      expect(admin.allows(CodexPermission.viewHrEmployees), isTrue);
+      expect(admin.allows(CodexPermission.reviewAttendanceCorrections), isTrue);
+      expect(admin.allows(CodexPermission.manageHrAssignments), isFalse);
+      expect(admin.allows(CodexPermission.reviewHrLeaveRequests), isFalse);
+
+      expect(member.allows(CodexPermission.viewHrAttendance), isTrue);
+      expect(member.allows(CodexPermission.recordOwnHrAttendance), isTrue);
+      expect(member.allows(CodexPermission.requestAttendanceCorrection), isTrue);
+      expect(member.allows(CodexPermission.requestHrLeave), isTrue);
+      expect(member.allows(CodexPermission.viewHrEmployees), isFalse);
+      expect(member.allows(CodexPermission.manageHrSchedules), isFalse);
+      expect(member.allowsLocation('/hr'), isTrue);
+    });
+
+    test('HR permission overrides can restrict actions but do not define row scope', () {
+      final policy = AccessPolicy.fromClaims({
+        'codex_role': 'admin',
+        'codex_role_version': 2,
+        'codex_permission_overrides': {
+          'hr.attendance.view': false,
+          'hr.attendance.correction_review': true,
+          'hr.employees.view': false,
+        },
+      });
+      expect(policy.allows(CodexPermission.viewHrAttendance), isFalse);
+      expect(policy.allows(CodexPermission.reviewAttendanceCorrections), isTrue);
+      expect(policy.allows(CodexPermission.viewHrEmployees), isFalse);
+    });
+
     test('unknown future routes are denied by default', () {
       expect(AccessPolicy(CodexRole.owner).allowsLocation('/future-module'), isFalse);
     });
