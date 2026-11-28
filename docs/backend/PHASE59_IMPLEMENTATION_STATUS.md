@@ -26,6 +26,10 @@ Operational financial management only. Double-entry accounting, journal entries,
 - Adds a repository-backed Finance workspace route: account, transfer-aware ledger and invoice data load through the Finance repository; invoice detail reads its line items and payment history; transaction creation uses the trusted RPC and reports failures without inserting local demo rows.
 - Adds draft invoice creation (one initial line item, due date, EGP) through the trusted invoice RPC; client selection, multiple-line editing and tax/discount controls remain future UI work.
 - Adds transfer destination selection constrained in the UI to a matching currency and assigned Admin, with the database transfer trigger remaining authoritative.
+- Adds Owner-only account and category management screens using trusted account/category RPCs; account assignment options are limited to active Owner/Admin users, with inactive current assignees shown only as disabled until reassigned.
+- Adds assigned transaction editing and permission-gated archiving; the editor handles archived account/category references explicitly and validates transfer destination compatibility before submitting.
+- Adds draft invoice editing with due-date and multiple line-item add/remove/update support; issued invoices remain immutable through this workflow.
+- Adds unit tests for positive decimal parsing, currency-code validation and backend transaction-kind values.
 - Adds invoice payment recording with method/reference selection through the trusted payment RPC.
 - Adds Owner-only issue/cancel actions and permission-gated Admin payment/create actions in the Finance UI; database RPC/RLS checks remain authoritative.
 - Removes the unguarded app-bar mutation shortcut so write actions are reached through the permission-aware Finance action.
@@ -45,7 +49,7 @@ The Finance SQL references were checked against the existing branch migrations. 
 - No pgTAP or database integration tests have run.
 - RLS policy behavior, SQL grants, SECURITY DEFINER ownership, trigger execution, concurrency and cross-user isolation still need database-level validation.
 - Invoice creation currently assigns the invoice to its creator; Owner-to-Admin invoice assignment is not yet implemented.
-- Finance UI integration is partial: account/ledger/invoice reads, invoice detail, transaction creation, draft invoice creation, invoice issue/cancel, and payment recording are wired. Account/category management screens, invoice editing, transaction editing/archive, date filters, and richer currency-aware totals remain to be integrated.
+- Finance UI integration is substantially connected: account/ledger/transaction/invoice reads; transaction creation/edit/archive; Owner account/category management; draft invoice create/edit; issue/cancel and payment recording. Date filters, invoice client selection at creation, tax/discount controls, richer currency-aware totals and Finance export remain unimplemented.
 - The new Finance screen still needs focused widget tests and visual/device acceptance.
 - Tax and discount are not implemented; invoice totals are line-item subtotal only.
 - Physical and end-to-end user acceptance testing remains outstanding.
@@ -57,7 +61,9 @@ The Finance SQL references were checked against the existing branch migrations. 
 - Run `46180070171` for import fix commit `576247883606a23ffef6621785550cd3cd5ed5be` passed Analyze and Tests.
 - Run `46180138747` for permission-gated invoice actions commit `7ebb6bf547a20b0b999f82abf38d6766e229b096` passed Analyze and Tests.
 - Run `46180164413` for commit `78f234fa387c6b31ae1223db752639fbbd4f9498` passed Analyze and Tests; the workflow was completing its cleanup step at the time checked.
-- Transfer validation and the latest small UI adjustments have newer runs pending; do not treat Phase59 as CI-complete until the latest branch head passes.
+- Account/category UI run `46180515193` passed Analyze and Tests.
+- Transaction edit/archive run `46180569900` and draft-invoice editing run `46180595475` initially failed Analyze because the transaction-list state field collided with an older `_transactions()` method. The state field was renamed and the obsolete method removed in commit `a1f0abb482af7bf341411293d15d09cfe21bf4c9`.
+- The corrected transaction UI, model tests and subsequent account/transaction validation fixes have newer CI runs in progress; do not treat the latest branch head as CI-complete until those runs pass.
 - Flutter CI does not validate SQL migrations or PostgreSQL RLS behavior.
 
 ## Production safety
