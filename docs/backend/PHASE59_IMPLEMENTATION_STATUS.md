@@ -52,7 +52,11 @@ The Finance SQL references were checked against the existing branch migrations. 
 ## CI status
 
 - Earlier Finance model/repository commits have successful Flutter Analyze and Tests runs, including run `46179342257`.
-- The first Finance workspace integration runs `46179958993` and `46179966390` failed Analyze due to one unused import in the new Finance page. The import was removed in commit `576247883606a23ffef6621785550cd3cd5ed5be`; later Finance UI workflow runs are in progress and must pass before this work is accepted.
+- The first Finance workspace integration runs `46179958993` and `46179966390` failed Analyze due to an unused import; the malformed intermediate invoice workflow commit `2f87c811504f887567ffec54e4ee51e01a472e18` also failed Analyze due to a literal escaped newline in a Dart action list. Both were corrected in later commits.
+- Run `46180070171` for import fix commit `576247883606a23ffef6621785550cd3cd5ed5be` passed Analyze and Tests.
+- Run `46180138747` for permission-gated invoice actions commit `7ebb6bf547a20b0b999f82abf38d6766e229b096` passed Analyze and Tests.
+- Run `46180164413` for commit `78f234fa387c6b31ae1223db752639fbbd4f9498` passed Analyze and Tests; the workflow was completing its cleanup step at the time checked.
+- Transfer validation and the latest small UI adjustments have newer runs pending; do not treat Phase59 as CI-complete until the latest branch head passes.
 - Flutter CI does not validate SQL migrations or PostgreSQL RLS behavior.
 
 ## Production safety
