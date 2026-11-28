@@ -822,7 +822,8 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
                       Text(request.reason),
                       const SizedBox(height: 8),
                       Wrap(spacing: 8, children: [
-                        OutlinedButton(onPressed: _busy ? null : () => _reviewCorrection(request, AttendanceCorrectionDecision.rejected), child: Text(_t('رفض / طلب تعديل', 'Reject / request changes'))),
+                        OutlinedButton(onPressed: _busy ? null : () => _reviewCorrection(request, AttendanceCorrectionDecision.rejected), child: Text(_t('رفض', 'Reject'))),
+                        OutlinedButton(onPressed: _busy ? null : () => _reviewCorrection(request, AttendanceCorrectionDecision.revisionRequested), child: Text(_t('طلب تصحيح جديد', 'Request a corrected submission'))),
                         FilledButton(onPressed: _busy ? null : () => _reviewCorrection(request, AttendanceCorrectionDecision.approved), child: Text(_t('اعتماد التصحيح', 'Approve correction'))),
                       ]),
                     ]),
@@ -837,7 +838,12 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
     final accepted = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(decision == AttendanceCorrectionDecision.approved ? _t('اعتماد التصحيح', 'Approve correction') : _t('رفض وطلب تصحيح جديد', 'Reject and request a corrected submission')),
+        title: Text(switch (decision) {
+          AttendanceCorrectionDecision.approved => _t('اعتماد التصحيح', 'Approve correction'),
+          AttendanceCorrectionDecision.rejected => _t('رفض الطلب', 'Reject request'),
+          AttendanceCorrectionDecision.revisionRequested => _t('طلب تصحيح جديد', 'Request a corrected submission'),
+          AttendanceCorrectionDecision.pending => _t('مراجعة التصحيح', 'Review correction'),
+        }),
         content: TextField(controller: reason, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: _t('سبب القرار (إلزامي)', 'Decision reason (required)'))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_t('إلغاء', 'Cancel'))),
