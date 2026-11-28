@@ -373,8 +373,29 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
             label: Text(_t('طلب إجازة', 'Request leave')),
           ),
         ),
-      if (policy.allows(CodexPermission.manageHrLeaveTypes))
+      if (policy.allows(CodexPermission.manageHrLeaveTypes)) ...[
         OutlinedButton.icon(onPressed: _busy ? null : _createLeaveType, icon: const Icon(Icons.add_circle_outline), label: Text(_t('إضافة نوع إجازة', 'Add leave type'))),
+        types.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (error, _) => _errorState(error),
+          data: (items) => Column(children: [
+            for (final item in items)
+              Card(child: SwitchListTile(
+                title: Text(item.name),
+                subtitle: Text(item.description ?? _t('بدون وصف', 'No description')),
+                value: item.isActive,
+                onChanged: _busy ? null : (active) => _run(() async {
+                  await ref.read(hrActionsProvider).saveLeaveType(
+                    leaveTypeId: item.id,
+                    name: item.name,
+                    description: item.description,
+                    isActive: active,
+                  );
+                }),
+              )),
+          ]),
+        ),
+      ],
       const SizedBox(height: 8),
       history.when(
         loading: () => const Center(child: CircularProgressIndicator()),
