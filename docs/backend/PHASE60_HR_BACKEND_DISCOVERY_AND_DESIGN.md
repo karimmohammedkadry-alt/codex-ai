@@ -142,10 +142,11 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - No lateness or early-departure calculation will be performed against a schedule.
 - The system records attendance events only; any future schedule-based rules require a separate explicit product decision.
 
-### Approved repeat attendance events decision — 2026-11-28
-- Employees may record check-in and check-out events freely; there is no one-check-in/one-check-out-per-day restriction.
-- The system must preserve each submitted event with its trusted server/database timestamp rather than silently replacing an earlier event.
-- This approval does not define automatic pairing, workday grouping, duration calculations, or how reports summarize multiple events. Those behaviors must not be guessed.
+### Approved repeat attendance events decision — 2026-11-28 (with the consecutive check-in rule approved below)
+- There is no one-check-in/one-check-out-per-day restriction; employees may have multiple valid attendance periods in a day.
+- The system must preserve each accepted event with its trusted server/database timestamp rather than silently replacing an earlier event.
+- A new check-in is rejected if the employee's latest accepted attendance event is already a check-in with no subsequent accepted check-out. The UI must tell the employee to record check-out first.
+- The more specific consecutive check-in rule supersedes any interpretation of this section as allowing repeated same-type events without validation.
 
 ### Approved attendance location decision — 2026-11-28
 - Attendance check-in and check-out are recorded from the authenticated CODEX account **without GPS, geolocation permission, location capture, or geofencing**.
@@ -169,7 +170,7 @@ Source discovery is complete. The next safe implementation step is to agree the 
 ### Approved attendance duration calculation decision — 2026-11-28
 - The system must calculate attendance duration automatically from each valid check-in/check-out pair, using the trusted server/database event timestamps.
 - Duration calculations must not use client-provided timestamps or fixed shift/schedule assumptions; no schedule-based lateness or early-departure rules are implied.
-- This approval does not define how to resolve unmatched events, repeated consecutive check-ins or check-outs, pairs spanning calendar dates, or how totals are grouped into workdays and reports. Those edge-case and reporting rules remain open and must not be guessed.
+- This approval does not define how to resolve unmatched events created through management corrections, repeated consecutive check-outs, pairs spanning calendar dates, or how totals are grouped into workdays and reports. Those edge-case and reporting rules remain open and must not be guessed.
 
 ### Remaining attendance details
 - Workday grouping and report summarization rules remain open.
