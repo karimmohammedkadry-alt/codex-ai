@@ -178,11 +178,11 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - If an employee has an accepted check-in with no subsequent accepted check-out, keep the attendance period open; do not automatically close it at midnight or assign a fabricated check-out time.
 - Expose the unmatched/open attendance period to authorized management for review, subject to the approved Owner/Admin employee-visibility matrix and effective permissions.
 - This does not authorize management to silently alter the original event. Any correction must follow the separately approved auditable correction workflow.
-- The exact time/threshold for escalating an open period as requiring review remains undefined. In particular, do not flag a valid overnight period as overdue merely because the Cairo calendar date changed; the threshold must be decided separately.
+- An unmatched/open attendance period becomes flagged for management review after 12 elapsed hours from its trusted check-in timestamp. Measure the threshold using elapsed time, not a calendar-date change or a fixed Cairo midnight boundary.
+- The period remains open until a valid check-out or an approved auditable correction resolves it; flagging it for review does not automatically close or modify it.
 
 ### Remaining attendance details
 - Workday grouping and report summarization rules remain open.
-- The exact escalation threshold for an unmatched/open attendance period remains open.
 - Handling unmatched events created through management corrections and pairs spanning calendar dates in workday reports remains open.
 - The employee correction-request and management-approval workflow is approved above; implementation details must follow that policy.
 - Until the remaining grouping, edge-case, escalation, and reporting behaviors are decided, do not invent constraints or calculations for them.
