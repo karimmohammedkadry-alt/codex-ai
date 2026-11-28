@@ -102,3 +102,11 @@ The HR domain and repository contract layer now reflects the approved attendance
 - Weekly targets are copied into an unmodifiable map at construction, so later caller-side map edits cannot mutate the schedule contract.
 - Contract tests cover both identity normalization and defensive immutability.
 - This is client/domain validation only; effective-date selection, authorization, and persisted historical snapshots remain backend/database responsibilities.
+
+
+## Attendance and command input hardening
+- Attendance event read models reject blank event/employee identifiers and reject timestamps that are not UTC instants; identifiers are normalized by trimming surrounding whitespace.
+- Attendance workday summaries reject blank employee identifiers.
+- Attendance correction and leave commands normalize their reference IDs before validation and storage.
+- Leave request records reject blank request/type IDs and non-UTC submission timestamps.
+- These are defensive client/domain checks only. Trusted database timestamps, actor identity, authorization, and persisted event integrity remain backend responsibilities.
