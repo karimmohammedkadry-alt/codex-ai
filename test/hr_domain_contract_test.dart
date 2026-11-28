@@ -117,6 +117,40 @@ void main() {
     });
   });
 
+  group('AttendanceEvent validation', () {
+    test('normalizes identifiers and rejects non-UTC timestamps', () {
+      final event = AttendanceEvent(
+        id: '  event-1 ',
+        employeeUid: ' employee-1  ',
+        eventType: AttendanceEventType.checkIn,
+        occurredAtUtc: DateTime.utc(2026, 11, 28, 9),
+      );
+      expect(event.id, 'event-1');
+      expect(event.employeeUid, 'employee-1');
+      expect(
+        () => AttendanceEvent(
+          id: 'event-2',
+          employeeUid: 'employee-1',
+          eventType: AttendanceEventType.checkOut,
+          occurredAtUtc: DateTime(2026, 11, 28, 9),
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects missing event or employee identifiers', () {
+      expect(
+        () => AttendanceEvent(
+          id: ' ',
+          employeeUid: 'employee-1',
+          eventType: AttendanceEventType.checkIn,
+          occurredAtUtc: DateTime.utc(2026, 11, 28, 9),
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
   group('AttendanceWorkdaySummary', () {
     test('calculates deficit and overtime', () {
       final shortDay = AttendanceWorkdaySummary(
@@ -313,11 +347,12 @@ void main() {
         throwsArgumentError,
       );
       final command = AttendanceCorrectionCommand(
-        attendanceEventId: 'event-1',
+        attendanceEventId: ' event-1 ',
         requestedEventType: AttendanceEventType.checkIn,
         requestedOccurredAtUtc: DateTime.utc(2026, 11, 28, 9),
         reason: '  Forgot to check in  ',
       );
+      expect(command.attendanceEventId, 'event-1');
       expect(command.reason, 'Forgot to check in');
     });
 
@@ -356,6 +391,7 @@ void main() {
         period: period,
         reason: '  Personal reason  ',
       );
+      expect(command.leaveTypeId, 'type-1');
       expect(command.reason, 'Personal reason');
       expect(
         () => LeaveRequestCommand(
