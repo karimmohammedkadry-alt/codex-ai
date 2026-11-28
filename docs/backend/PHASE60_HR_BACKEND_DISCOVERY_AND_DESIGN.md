@@ -168,8 +168,8 @@ Source discovery is complete. The next safe implementation step is to agree the 
 
 ### Remaining attendance details
 - Automatic event pairing, workday grouping and duration/report calculations remain open.
-- The privileged correction workflow remains open.
-- Until these are decided, do not invent constraints or calculations for them.
+- The employee correction-request and management-approval workflow is approved above; implementation details must follow that policy.
+- Until the remaining pairing/grouping/calculation behaviors are decided, do not invent constraints or calculations for them.
 
 ### Approved attendance correction decision — 2026-11-28 (supersedes the earlier no-request decision)
 - Employees (Member role) **may submit an attendance correction request** when they recorded an attendance event incorrectly.
