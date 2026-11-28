@@ -60,7 +60,7 @@ void main() {
   });
 
   group('EmployeeWorkSchedule', () {
-    final weeklyTargets = <WorkWeekday, int?>{
+    final targets = <WorkWeekday, int?>{
       WorkWeekday.monday: 300,
       WorkWeekday.tuesday: 420,
       WorkWeekday.wednesday: 240,
@@ -70,18 +70,17 @@ void main() {
       WorkWeekday.sunday: null,
     };
 
-    test('supports different daily targets and explicit rest days', () {
+    test('supports weekday-specific targets and rest days', () {
       final schedule = EmployeeWorkSchedule(
         employeeUid: 'employee-1',
         effectiveFrom: CalendarDate(2026, 11, 1),
-        requiredMinutesByWeekday: weeklyTargets,
+        requiredMinutesByWeekday: targets,
       );
-
       expect(schedule.requiredMinutesFor(CalendarDate(2026, 11, 30)), 300);
       expect(schedule.requiredMinutesFor(CalendarDate(2026, 11, 29)), isNull);
     });
 
-    test('requires all seven weekdays and positive workday targets', () {
+    test('requires all weekdays and positive workday targets', () {
       expect(
         () => EmployeeWorkSchedule(
           employeeUid: 'employee-1',
@@ -94,10 +93,7 @@ void main() {
         () => EmployeeWorkSchedule(
           employeeUid: 'employee-1',
           effectiveFrom: CalendarDate(2026, 11, 1),
-          requiredMinutesByWeekday: {
-            ...weeklyTargets,
-            WorkWeekday.monday: 0,
-          },
+          requiredMinutesByWeekday: {...targets, WorkWeekday.monday: 0},
         ),
         throwsArgumentError,
       );
@@ -105,7 +101,7 @@ void main() {
   });
 
   group('AttendanceWorkdaySummary', () {
-    test('calculates deficit and overtime independently', () {
+    test('calculates deficit and overtime', () {
       final shortDay = AttendanceWorkdaySummary(
         employeeUid: 'employee-1',
         workDate: CalendarDate(2026, 11, 28),
@@ -118,7 +114,6 @@ void main() {
         requiredMinutes: 300,
         workedMinutes: 360,
       );
-
       expect(shortDay.deficitMinutes, 60);
       expect(shortDay.overtimeMinutes, 0);
       expect(shortDay.isComplete, isFalse);
@@ -127,14 +122,13 @@ void main() {
       expect(longDay.isComplete, isTrue);
     });
 
-    test('does not flag a rest day as a deficit and records work as extra', () {
+    test('rest day has no deficit and work is additional time', () {
       final summary = AttendanceWorkdaySummary(
         employeeUid: 'employee-1',
         workDate: CalendarDate(2026, 11, 29),
         requiredMinutes: null,
         workedMinutes: 120,
       );
-
       expect(summary.isRestDay, isTrue);
       expect(summary.deficitMinutes, 0);
       expect(summary.overtimeMinutes, 120);
@@ -144,7 +138,7 @@ void main() {
   group('LeaveRequestPeriod', () {
     final date = CalendarDate(2026, 12, 10);
 
-    test('rejects invalid hourly ranges', () {
+    test('rejects invalid hourly intervals', () {
       expect(
         () => LeaveRequestPeriod.hourly(
           date: date,
@@ -163,7 +157,7 @@ void main() {
       );
     });
 
-    test('detects overlap between full-day and hourly leave', () {
+    test('full-day leave overlaps hourly leave on that date', () {
       final fullDay = LeaveRequestPeriod.fullDays(
         dateRange: LeaveDateRange(start: date, end: date),
       );
@@ -172,11 +166,10 @@ void main() {
         startMinuteOfDay: 600,
         endMinuteOfDay: 660,
       );
-
       expect(fullDay.overlaps(hourly), isTrue);
     });
 
-    test('allows adjacent hourly intervals without overlap', () {
+    test('adjacent hourly intervals do not overlap', () {
       final first = LeaveRequestPeriod.hourly(
         date: date,
         startMinuteOfDay: 540,
@@ -187,11 +180,10 @@ void main() {
         startMinuteOfDay: 600,
         endMinuteOfDay: 660,
       );
-
       expect(first.overlaps(second), isFalse);
     });
 
-    test('detects overlap between hourly intervals on the same day', () {
+    test('overlapping hourly intervals are detected', () {
       final first = LeaveRequestPeriod.hourly(
         date: date,
         startMinuteOfDay: 540,
@@ -202,13 +194,12 @@ void main() {
         startMinuteOfDay: 600,
         endMinuteOfDay: 660,
       );
-
       expect(first.overlaps(second), isTrue);
     });
   });
 
   group('Leave overlap lifecycle', () {
-    test('pending and approved block while rejected does not', () {
+    test('pending and approved block; rejected does not', () {
       expect(leaveRequestBlocksOverlap(LeaveRequestDecision.pending), isTrue);
       expect(leaveRequestBlocksOverlap(LeaveRequestDecision.approved), isTrue);
       expect(leaveRequestBlocksOverlap(LeaveRequestDecision.rejected), isFalse);
@@ -239,7 +230,6 @@ void main() {
       isActive: true,
       createdByUid: 'owner-uid',
     );
-
     expect(type.name, 'Personal');
     expect(type.isActive, isTrue);
   });
