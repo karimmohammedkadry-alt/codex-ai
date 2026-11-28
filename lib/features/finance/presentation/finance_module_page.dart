@@ -5,6 +5,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../domain/finance_record.dart';
 import '../providers/finance_providers.dart';
+import '../../users/data/user_management_repository.dart';
 
 class FinanceModulePage extends ConsumerStatefulWidget {
   const FinanceModulePage({super.key});
@@ -17,6 +18,9 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
   List<FinanceAccount> _accounts = const [];
   List<FinanceLedgerEntry> _ledger = const [];
   List<FinanceInvoice> _invoices = const [];
+  List<FinanceCategory> _categories = const [];
+  List<ManagedUser> _eligibleUsers = const [];
+  AccessPolicy? _policy;
   bool _loading = true;
   bool _saving = false;
   Object? _error;
@@ -24,7 +28,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
   bool get _ar => Localizations.localeOf(context).languageCode == 'ar';
   String _t(String ar, String en) => _ar ? ar : en;
   @override
-  void initState() { super.initState(); _tabs = TabController(length: 3, vsync: this); _reload(); }
+  void initState() { super.initState(); _tabs = TabController(length: 4, vsync: this); _reload(); }
   @override
   void dispose() { _tabs.dispose(); super.dispose(); }
 
@@ -33,12 +37,29 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
     if (repo == null) { if (mounted) setState(() { _loading = false; _error = StateError('Supabase unavailable'); }); return; }
     setState(() { _loading = true; _error = null; });
     try {
-      final results = await Future.wait<Object>([repo.getAssignedAccounts(), repo.getLedgerEntries(), repo.getInvoices()]);
+      final policy = await ref.read(accessPolicyProvider.future);
+      final results = await Future.wait<Object>([
+        repo.getAssignedAccounts(), repo.getLedgerEntries(), repo.getInvoices(), repo.getActiveCategories(),
+      ]);
+      var eligibleUsers = <ManagedUser>[];
+      final client = ref.read(supabaseClientProvider);
+      if (policy.role == CodexRole.owner && client != null) {
+        try {
+          eligibleUsers = (await UserManagementRepository(client).listUsers())
+              .where((user) => user.isActive && (user.role == 'owner' || user.role == 'admin'))
+              .toList(growable: false);
+        } catch (_) {
+          // Account assignment is disabled if the active-user directory is unavailable.
+        }
+      }
       if (!mounted) return;
       setState(() {
         _accounts = results[0] as List<FinanceAccount>;
         _ledger = results[1] as List<FinanceLedgerEntry>;
         _invoices = results[2] as List<FinanceInvoice>;
+        _categories = results[3] as List<FinanceCategory>;
+        _eligibleUsers = eligibleUsers;
+        _policy = policy;
         _loading = false;
       });
     } catch (error) { if (mounted) setState(() { _error = error; _loading = false; }); }
@@ -131,6 +152,163 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
       amount.dispose(); description.dispose();
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _manageAccount({FinanceAccount? account}) async {
+    final repo = ref.read(financeRepositoryProvider);
+    if (repo == null || _policy?.allows(CodexPermission.manageFinanceAccounts) != true) return;
+    if (_eligibleUsers.isEmpty) {
+      _notice(_t('تعذر تحميل قائمة المالكين والمسؤولين النشطين.', 'Could not load active Owners and Admins.'));
+      return;
+    }
+    final name = TextEditingController(text: account?.name ?? '');
+    var kind = account?.kind ?? FinanceAccountKind.cash;
+    var currency = account?.currencyCode ?? 'EGP';
+    var assigned = account?.assignedToUid ?? _eligibleUsers.first.uid;
+    final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, update) => AlertDialog(
+      title: Text(account == null ? _t('إضافة حساب مالي', 'Add finance account') : _t('تعديل الحساب', 'Edit account')),
+      content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, decoration: InputDecoration(labelText: _t('اسم الحساب', 'Account name'))),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<FinanceAccountKind>(
+          initialValue: kind, decoration: InputDecoration(labelText: _t('النوع', 'Type')),
+          items: FinanceAccountKind.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) {
+            FinanceAccountKind.cash => _t('نقدي', 'Cash'),
+            FinanceAccountKind.bank => _t('بنكي', 'Bank'),
+            FinanceAccountKind.wallet => _t('محفظة', 'Wallet'),
+          }))).toList(),
+          onChanged: (v) { if (v != null) update(() => kind = v); },
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          initialValue: currency, decoration: InputDecoration(labelText: _t('العملة (ISO)', 'Currency (ISO)')),
+          items: ['EGP', 'USD', 'EUR', 'SAR', 'AED', 'GBP'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (v) { if (v != null) update(() => currency = v); },
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          initialValue: assigned, decoration: InputDecoration(labelText: _t('المسؤول عن الحساب', 'Assigned Owner/Admin')),
+          items: _eligibleUsers.map((u) => DropdownMenuItem(value: u.uid, child: Text('${u.fullName} • ${u.role}'))).toList(),
+          onChanged: (v) { if (v != null) update(() => assigned = v); },
+        ),
+      ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_t('إلغاء', 'Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(_t('حفظ', 'Save'))),
+      ],
+    )));
+    if (accepted != true) { name.dispose(); return; }
+    if (name.text.trim().isEmpty || !isFinanceCurrencyCode(currency)) {
+      _notice(_t('أدخل اسمًا صحيحًا ورمز عملة من ثلاثة أحرف كبيرة.', 'Enter a name and a valid three-letter currency code.'));
+      name.dispose(); return;
+    }
+    setState(() => _saving = true);
+    try {
+      await repo.saveAccount(accountId: account?.id, name: name.text.trim(), kind: kind, currencyCode: currency, assignedToUid: assigned);
+      await _reload();
+      _notice(_t('تم حفظ الحساب.', 'Account saved.'));
+    } catch (_) { _notice(_t('تعذر حفظ الحساب. قد تكون هناك حركات مرتبطة تمنع تغيير العملة أو المسؤول.', 'Could not save account. Existing activity may prevent changing its currency or assignee.')); }
+    finally { name.dispose(); if (mounted) setState(() => _saving = false); }
+  }
+
+  Future<void> _archiveAccount(FinanceAccount account) async {
+    final confirmed = await _confirmArchive(_t('أرشفة الحساب؟', 'Archive account?'));
+    if (!confirmed) return;
+    await _runInvoiceAction(() => ref.read(financeRepositoryProvider)!.archiveAccount(account.id), _t('تمت أرشفة الحساب.', 'Account archived.'));
+  }
+
+  Future<void> _manageCategory({FinanceCategory? category}) async {
+    final repo = ref.read(financeRepositoryProvider);
+    if (repo == null || _policy?.allows(CodexPermission.manageFinanceCategories) != true) return;
+    final name = TextEditingController(text: category?.name ?? '');
+    var kind = category?.kind ?? FinanceTransactionKind.expense;
+    final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, update) => AlertDialog(
+      title: Text(category == null ? _t('إضافة تصنيف', 'Add category') : _t('تعديل التصنيف', 'Edit category')),
+      content: SizedBox(width: 380, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, decoration: InputDecoration(labelText: _t('اسم التصنيف', 'Category name'))),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<FinanceTransactionKind>(
+          initialValue: kind, decoration: InputDecoration(labelText: _t('نوع الحركة', 'Transaction type')),
+          items: FinanceTransactionKind.values.where((v) => v != FinanceTransactionKind.transfer).map((v) => DropdownMenuItem(value: v, child: Text(_kind(v)))).toList(),
+          onChanged: (v) { if (v != null) update(() => kind = v); },
+        ),
+      ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_t('إلغاء', 'Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(_t('حفظ', 'Save'))),
+      ],
+    )));
+    if (accepted != true) { name.dispose(); return; }
+    if (name.text.trim().isEmpty || kind == FinanceTransactionKind.transfer) {
+      _notice(_t('أدخل اسم تصنيف صحيحًا واختر إيرادًا أو مصروفًا.', 'Enter a name and choose income or expense.'));
+      name.dispose(); return;
+    }
+    setState(() => _saving = true);
+    try {
+      await repo.saveCategory(categoryId: category?.id, name: name.text.trim(), kind: kind);
+      await _reload();
+      _notice(_t('تم حفظ التصنيف.', 'Category saved.'));
+    } catch (_) { _notice(_t('تعذر حفظ التصنيف. قد يكون مستخدمًا في حركات سابقة.', 'Could not save category. It may be used by historical transactions.')); }
+    finally { name.dispose(); if (mounted) setState(() => _saving = false); }
+  }
+
+  Future<void> _archiveCategory(FinanceCategory category) async {
+    final confirmed = await _confirmArchive(_t('أرشفة التصنيف؟', 'Archive category?'));
+    if (!confirmed) return;
+    await _runInvoiceAction(() => ref.read(financeRepositoryProvider)!.archiveCategory(category.id), _t('تمت أرشفة التصنيف.', 'Category archived.'));
+  }
+
+  Future<bool> _confirmArchive(String title) async => await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: Text(_t('سيتم إخفاؤه عن الاستخدام الجديد مع الاحتفاظ بالسجلات التاريخية.', 'It will be hidden from new use while historical records are retained.')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_t('رجوع', 'Back'))),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(_t('أرشفة', 'Archive'))),
+      ],
+    ),
+  ) ?? false;
+
+  Widget _accountsAndCategories() {
+    if (_policy?.role != CodexRole.owner) return _empty(_t('إدارة الحسابات والتصنيفات متاحة للمالك فقط.', 'Account and category management is Owner-only.'));
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Row(children: [
+        Expanded(child: Text(_t('الحسابات المالية', 'Finance accounts'), style: Theme.of(context).textTheme.titleMedium)),
+        TextButton.icon(onPressed: _saving ? null : () => _manageAccount(), icon: const Icon(Icons.add), label: Text(_t('إضافة', 'Add'))),
+      ]),
+      if (_accounts.isEmpty) _empty(_t('لا توجد حسابات نشطة.', 'No active accounts.')),
+      for (final account in _accounts) Card(child: ListTile(
+        leading: const Icon(Icons.account_balance_wallet_outlined),
+        title: Text(account.name),
+        subtitle: Text('${account.kind.name} • ${account.currencyCode} • ${_eligibleUsers.where((u) => u.uid == account.assignedToUid).map((u) => u.fullName).firstOrNull ?? account.assignedToUid}'),
+        trailing: PopupMenuButton<String>(
+          onSelected: (value) { if (value == 'edit') _manageAccount(account: account); if (value == 'archive') _archiveAccount(account); },
+          itemBuilder: (_) => [
+            PopupMenuItem(value: 'edit', child: Text(_t('تعديل', 'Edit'))),
+            PopupMenuItem(value: 'archive', child: Text(_t('أرشفة', 'Archive'))),
+          ],
+        ),
+      )),
+      const Divider(height: 32),
+      Row(children: [
+        Expanded(child: Text(_t('التصنيفات', 'Categories'), style: Theme.of(context).textTheme.titleMedium)),
+        TextButton.icon(onPressed: _saving ? null : () => _manageCategory(), icon: const Icon(Icons.add), label: Text(_t('إضافة', 'Add'))),
+      ]),
+      if (_categories.isEmpty) _empty(_t('لا توجد تصنيفات نشطة.', 'No active categories.')),
+      for (final category in _categories) Card(child: ListTile(
+        leading: Icon(category.kind == FinanceTransactionKind.income ? Icons.trending_up : Icons.trending_down),
+        title: Text(category.name),
+        subtitle: Text(_kind(category.kind)),
+        trailing: PopupMenuButton<String>(
+          onSelected: (value) { if (value == 'edit') _manageCategory(category: category); if (value == 'archive') _archiveCategory(category); },
+          itemBuilder: (_) => [
+            PopupMenuItem(value: 'edit', child: Text(_t('تعديل', 'Edit'))),
+            PopupMenuItem(value: 'archive', child: Text(_t('أرشفة', 'Archive'))),
+          ],
+        ),
+      )),
+    ]);
   }
 
   Future<void> _createInvoice() async {
@@ -347,7 +525,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
             IconButton(onPressed: _loading || _saving ? null : _reload, tooltip: _t('تحديث', 'Refresh'), icon: const Icon(Icons.refresh)),
           ],
           bottom: TabBar(controller: _tabs, isScrollable: true, onTap: (_) => setState(() {}), tabs: [
-            Tab(text: _t('نظرة عامة', 'Overview')), Tab(text: _t('الحركات', 'Transactions')), Tab(text: _t('الفواتير', 'Invoices')),
+            Tab(text: _t('نظرة عامة', 'Overview')), Tab(text: _t('الحركات', 'Transactions')), Tab(text: _t('الفواتير', 'Invoices')), Tab(text: _t('الحسابات والتصنيفات', 'Accounts & Categories')),
           ]),
         ),
         body: repo == null
@@ -358,13 +536,13 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
               Text(_t('تعذر تحميل البيانات المالية.', 'Could not load Finance data.')),
               OutlinedButton.icon(onPressed: _reload, icon: const Icon(Icons.refresh), label: Text(_t('إعادة المحاولة', 'Retry'))),
             ])))
-          : TabBarView(controller: _tabs, children: [_overview(), _transactions(), _invoiceList()]),
+          : TabBarView(controller: _tabs, children: [_overview(), _transactions(), _invoiceList(), _accountsAndCategories()]),
         floatingActionButton: repo != null && !_loading && _error == null
           ? FloatingActionButton.extended(
               onPressed: _saving ? null : () async {
                 final policy = await ref.read(accessPolicyProvider.future);
                 if (!mounted) return;
-                if (_tabs.index == 2 && policy.allows(CodexPermission.createFinanceInvoices)) {
+                if (_tabs.index == 3) { _notice(_t('استخدم أزرار إدارة الحسابات والتصنيفات.', 'Use the account and category management actions.')); } else if (_tabs.index == 2 && policy.allows(CodexPermission.createFinanceInvoices)) {
                   await _createInvoice();
                 } else if (_tabs.index != 2 && policy.allows(CodexPermission.createFinanceTransaction)) {
                   await _createTransaction();
