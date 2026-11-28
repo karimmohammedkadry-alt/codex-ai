@@ -296,7 +296,9 @@ void main() {
       LeaveRequestRecord record(LeaveRequestDecision decision) =>
           LeaveRequestRecord(
             id: 'request-${decision.name}',
+            employeeUid: 'employee-1',
             leaveTypeId: 'type-1',
+            leaveTypeNameSnapshot: 'Personal',
             period: LeaveRequestPeriod.fullDays(
               dateRange: LeaveDateRange(start: date, end: date),
             ),
@@ -392,7 +394,9 @@ void main() {
       expect(
         () => LeaveRequestRecord(
           id: 'request-1',
+          employeeUid: 'employee-1',
           leaveTypeId: 'type-1',
+          leaveTypeNameSnapshot: 'Personal',
           period: period,
           decision: LeaveRequestDecision.pending,
           submittedAtUtc: DateTime.utc(2026, 11, 28),
