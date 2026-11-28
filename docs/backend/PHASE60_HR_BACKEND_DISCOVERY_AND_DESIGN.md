@@ -187,6 +187,12 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - The employee correction-request and management-approval workflow is approved above; implementation details must follow that policy.
 - Until the remaining grouping, edge-case, escalation, and reporting behaviors are decided, do not invent constraints or calculations for them.
 
+### Approved leave request approval authority — 2026-11-28
+- **Only the Owner may approve or reject employee leave requests.**
+- Admins may not approve or reject leave requests, including requests from employees assigned to them.
+- Leave approval authority is not delegated through Admin assignment or permission overrides under this decision.
+- This rule applies to leave requests only; it does not change the separately approved attendance-correction review workflow.
+
 ### Approved leave types ownership decision — 2026-11-28
 - The system must not ship with a hard-coded or assumed fixed list of leave types.
 - The Owner is responsible for creating and managing leave types and defining their configuration.
