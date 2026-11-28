@@ -263,6 +263,16 @@ void main() {
       expect(command.reason, 'Forgot to check in');
     });
 
+    test('does not accept pending as a management decision', () {
+      expect(
+        () => AttendanceCorrectionReview(
+          requestId: 'request-1',
+          decision: AttendanceCorrectionDecision.pending,
+          reason: 'Still reviewing',
+        ),
+        throwsArgumentError,
+      );
+    });
     test('requires a non-empty management decision reason', () {
       expect(
         () => AttendanceCorrectionReview(
@@ -299,6 +309,16 @@ void main() {
       );
     });
 
+    test('does not accept pending as an Owner leave decision', () {
+      expect(
+        () => LeaveRequestReview(
+          requestId: 'leave-1',
+          decision: LeaveRequestDecision.pending,
+          reason: 'Still reviewing',
+        ),
+        throwsArgumentError,
+      );
+    });
     test('requires a non-empty Owner review reason', () {
       expect(
         () => LeaveRequestReview(
