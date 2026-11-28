@@ -233,4 +233,93 @@ void main() {
     expect(type.name, 'Personal');
     expect(type.isActive, isTrue);
   });
+
+  group('Attendance correction validation', () {
+    test('requires an event ID, a non-empty reason, and a UTC requested time', () {
+      expect(
+        () => AttendanceCorrectionCommand(
+          attendanceEventId: 'event-1',
+          requestedEventType: AttendanceEventType.checkIn,
+          requestedOccurredAtUtc: DateTime.utc(2026, 11, 28, 9),
+          reason: '   ',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => AttendanceCorrectionCommand(
+          attendanceEventId: 'event-1',
+          requestedEventType: AttendanceEventType.checkIn,
+          requestedOccurredAtUtc: DateTime(2026, 11, 28, 9),
+          reason: 'Forgot to check in',
+        ),
+        throwsArgumentError,
+      );
+      final command = AttendanceCorrectionCommand(
+        attendanceEventId: 'event-1',
+        requestedEventType: AttendanceEventType.checkIn,
+        requestedOccurredAtUtc: DateTime.utc(2026, 11, 28, 9),
+        reason: '  Forgot to check in  ',
+      );
+      expect(command.reason, 'Forgot to check in');
+    });
+
+    test('requires a non-empty management decision reason', () {
+      expect(
+        () => AttendanceCorrectionReview(
+          requestId: 'request-1',
+          decision: AttendanceCorrectionDecision.rejected,
+          reason: ' ',
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  group('Leave request validation', () {
+    test('trims the mandatory reason and rejects whitespace-only input', () {
+      final period = LeaveRequestPeriod.fullDays(
+        dateRange: LeaveDateRange(
+          start: CalendarDate(2026, 12, 10),
+          end: CalendarDate(2026, 12, 10),
+        ),
+      );
+      final command = LeaveRequestCommand(
+        leaveTypeId: 'type-1',
+        period: period,
+        reason: '  Personal reason  ',
+      );
+      expect(command.reason, 'Personal reason');
+      expect(
+        () => LeaveRequestCommand(
+          leaveTypeId: 'type-1',
+          period: period,
+          reason: '   ',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('requires a non-empty Owner review reason', () {
+      expect(
+        () => LeaveRequestReview(
+          requestId: 'leave-1',
+          decision: LeaveRequestDecision.approved,
+          reason: ' ',
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  test('attendance duration keeps sub-minute precision', () {
+    final summary = AttendanceWorkdaySummary(
+      employeeUid: 'employee-1',
+      workDate: CalendarDate(2026, 11, 28),
+      requiredMinutes: 300,
+      workedSeconds: 18030,
+    );
+    expect(summary.overtimeSeconds, 30);
+    expect(summary.deficitSeconds, 0);
+  });
+
 }
