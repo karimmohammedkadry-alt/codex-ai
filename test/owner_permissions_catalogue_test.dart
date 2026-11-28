@@ -56,6 +56,17 @@ void main() {
       expect(policy.allows(CodexPermission.exportAssignedFinance), isFalse);
     });
 
+    test('Admin and Member cannot receive Owner-only invoice lifecycle actions', () {
+      for (final role in [CodexRole.admin, CodexRole.member]) {
+        final policy = AccessPolicy(role, overrides: {
+          CodexPermission.issueFinanceInvoices: true,
+          CodexPermission.cancelFinanceInvoices: true,
+        });
+        expect(policy.allows(CodexPermission.issueFinanceInvoices), isFalse);
+        expect(policy.allows(CodexPermission.cancelFinanceInvoices), isFalse);
+      }
+    });
+
     test('Finance route requires Finance visibility permission', () {
       expect(AccessPolicy(CodexRole.admin).allowsLocation('/finance'), isTrue);
       expect(AccessPolicy(CodexRole.member).allowsLocation('/finance'), isFalse);
