@@ -210,6 +210,28 @@ class SupabaseHrRepository implements HrRepository {
   }
 
   @override
+  Future<void> enrollEmployee(String employeeUid) async {
+    await _client.rpc(
+      'hr_enroll_employee',
+      params: {'p_employee_uid': employeeUid.trim()},
+    );
+  }
+
+  @override
+  Future<void> archiveEmployee({
+    required String employeeUid,
+    required String reason,
+  }) async {
+    await _client.rpc(
+      'hr_archive_employee',
+      params: {
+        'p_employee_uid': employeeUid.trim(),
+        'p_reason': reason.trim(),
+      },
+    );
+  }
+
+  @override
   Future<List<HrEmployee>> getEmployees() async {
     final result = await _client.rpc('hr_get_employees');
     return _rows(result).map(_employee).toList(growable: false);
