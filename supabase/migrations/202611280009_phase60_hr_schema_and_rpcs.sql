@@ -300,6 +300,31 @@ $$;
 revoke all on function public.hr_can_view_employee(text) from public, anon;
 grant execute on function public.hr_can_view_employee(text) to authenticated;
 
+-- The view owner can read the correction overlay, but the explicit helper
+-- restricts every returned event to the caller's approved HR row scope. Only the
+-- effective event is exposed; correction request/reviewer details remain private.
+create or replace view public.hr_attendance_effective_events
+with (security_invoker = false)
+as
+select
+  e.id,
+  e.event_order,
+  e.employee_uid,
+  coalesce(c.applied_event_type, e.event_type) as event_type,
+  coalesce(c.applied_occurred_at, e.occurred_at) as occurred_at,
+  e.occurred_at as original_occurred_at,
+  (c.id is not null) as is_corrected
+from public.hr_attendance_events e
+left join lateral (
+  select c1.id, c1.applied_event_type, c1.applied_occurred_at
+  from public.hr_attendance_event_corrections c1
+  where c1.attendance_event_id = e.id
+  order by c1.applied_at desc
+  limit 1
+) c on true
+where public.hr_can_view_employee(e.employee_uid);
+
+
 create or replace function public.hr_assert_owner(p_permission text)
 returns text
 language plpgsql stable security definer
