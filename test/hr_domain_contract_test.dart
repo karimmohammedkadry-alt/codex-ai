@@ -199,6 +199,47 @@ void main() {
   });
 
   group('Leave overlap lifecycle', () {
+
+    test('blocking overlap considers lifecycle and mixed period comparison', () {
+      final date = CalendarDate(2026, 12, 10);
+      final candidate = LeaveRequestPeriod.hourly(
+        date: date,
+        startMinuteOfDay: 600,
+        endMinuteOfDay: 660,
+      );
+      LeaveRequestRecord record(LeaveRequestDecision decision) =>
+          LeaveRequestRecord(
+            id: 'request-${decision.name}',
+            leaveTypeId: 'type-1',
+            period: LeaveRequestPeriod.fullDays(
+              dateRange: LeaveDateRange(start: date, end: date),
+            ),
+            decision: decision,
+            submittedAtUtc: DateTime.utc(2026, 11, 28),
+          );
+
+      expect(
+        hasBlockingLeaveOverlap(
+          candidate: candidate,
+          existingRequests: [record(LeaveRequestDecision.pending)],
+        ),
+        isTrue,
+      );
+      expect(
+        hasBlockingLeaveOverlap(
+          candidate: candidate,
+          existingRequests: [record(LeaveRequestDecision.approved)],
+        ),
+        isTrue,
+      );
+      expect(
+        hasBlockingLeaveOverlap(
+          candidate: candidate,
+          existingRequests: [record(LeaveRequestDecision.rejected)],
+        ),
+        isFalse,
+      );
+    });
     test('pending and approved block; rejected does not', () {
       expect(leaveRequestBlocksOverlap(LeaveRequestDecision.pending), isTrue);
       expect(leaveRequestBlocksOverlap(LeaveRequestDecision.approved), isTrue);
