@@ -132,11 +132,14 @@ class EmployeeWorkSchedule {
 /// midnight. Open periods are not counted as completed duration.
 class AttendanceWorkdaySummary {
   AttendanceWorkdaySummary({
-    required this.employeeUid,
+    required String employeeUid,
     required this.workDate,
     required this.requiredMinutes,
     required this.workedSeconds,
-  }) {
+  }) : employeeUid = employeeUid.trim() {
+    if (this.employeeUid.isEmpty) {
+      throw ArgumentError('Employee UID is required.');
+    }
     if (workedSeconds < 0 ||
         (requiredMinutes != null && requiredMinutes! <= 0)) {
       throw ArgumentError('Attendance duration totals are invalid.');
@@ -161,12 +164,20 @@ class AttendanceWorkdaySummary {
 }
 
 class AttendanceEvent {
-  const AttendanceEvent({
-    required this.id,
-    required this.employeeUid,
+  AttendanceEvent({
+    required String id,
+    required String employeeUid,
     required this.eventType,
     required this.occurredAtUtc,
-  });
+  })  : id = id.trim(),
+        employeeUid = employeeUid.trim() {
+    if (this.id.isEmpty || this.employeeUid.isEmpty) {
+      throw ArgumentError('Attendance event and employee IDs are required.');
+    }
+    if (!occurredAtUtc.isUtc) {
+      throw ArgumentError('Attendance event timestamp must be UTC.');
+    }
+  }
 
   final String id;
   final String employeeUid;
@@ -178,12 +189,13 @@ class AttendanceEvent {
 
 class AttendanceCorrectionCommand {
   AttendanceCorrectionCommand({
-    required this.attendanceEventId,
+    required String attendanceEventId,
     required this.requestedEventType,
     required this.requestedOccurredAtUtc,
     required String reason,
-  }) : reason = reason.trim() {
-    if (attendanceEventId.trim().isEmpty) {
+  })  : attendanceEventId = attendanceEventId.trim(),
+        reason = reason.trim() {
+    if (this.attendanceEventId.isEmpty) {
       throw ArgumentError('Attendance event ID is required.');
     }
     if (this.reason.isEmpty) {
@@ -202,11 +214,12 @@ class AttendanceCorrectionCommand {
 
 class AttendanceCorrectionReview {
   AttendanceCorrectionReview({
-    required this.requestId,
+    required String requestId,
     required this.decision,
     required String reason,
-  }) : reason = reason.trim() {
-    if (requestId.trim().isEmpty) {
+  })  : requestId = requestId.trim(),
+        reason = reason.trim() {
+    if (this.requestId.isEmpty) {
       throw ArgumentError('Correction request ID is required.');
     }
     if (decision == AttendanceCorrectionDecision.pending) {
@@ -304,11 +317,12 @@ class LeaveRequestPeriod {
 
 class LeaveRequestCommand {
   LeaveRequestCommand({
-    required this.leaveTypeId,
+    required String leaveTypeId,
     required this.period,
     required String reason,
-  }) : reason = reason.trim() {
-    if (leaveTypeId.trim().isEmpty) {
+  })  : leaveTypeId = leaveTypeId.trim(),
+        reason = reason.trim() {
+    if (this.leaveTypeId.isEmpty) {
       throw ArgumentError('Leave type ID is required.');
     }
     if (this.reason.isEmpty) {
@@ -328,11 +342,12 @@ class LeaveSubmissionReceipt {
 
 class LeaveRequestReview {
   LeaveRequestReview({
-    required this.requestId,
+    required String requestId,
     required this.decision,
     required String reason,
-  }) : reason = reason.trim() {
-    if (requestId.trim().isEmpty) {
+  })  : requestId = requestId.trim(),
+        reason = reason.trim() {
+    if (this.requestId.isEmpty) {
       throw ArgumentError('Leave request ID is required.');
     }
     if (decision == LeaveRequestDecision.pending) {
@@ -349,14 +364,22 @@ class LeaveRequestReview {
 }
 
 class LeaveRequestRecord {
-  const LeaveRequestRecord({
-    required this.id,
-    required this.leaveTypeId,
+  LeaveRequestRecord({
+    required String id,
+    required String leaveTypeId,
     required this.period,
     required this.decision,
     required this.submittedAtUtc,
     this.reason,
-  });
+  })  : id = id.trim(),
+        leaveTypeId = leaveTypeId.trim() {
+    if (this.id.isEmpty || this.leaveTypeId.isEmpty) {
+      throw ArgumentError('Leave request and leave type IDs are required.');
+    }
+    if (!submittedAtUtc.isUtc) {
+      throw ArgumentError('Leave submission timestamp must be UTC.');
+    }
+  }
 
   final String id;
   final String leaveTypeId;
