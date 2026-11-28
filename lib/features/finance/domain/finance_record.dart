@@ -147,6 +147,8 @@ class FinanceInvoice {
     required this.status,
     required this.assignedToUid,
     required this.createdByUid,
+    this.paidTotal = '0',
+    this.outstandingTotal,
     this.clientId,
     this.clientNameSnapshot,
   });
@@ -160,6 +162,8 @@ class FinanceInvoice {
   final String discountTotal;
   final String taxTotal;
   final String total;
+  final String paidTotal;
+  final String? outstandingTotal;
   final FinanceInvoiceStatus status;
   final String assignedToUid;
   final String createdByUid;
