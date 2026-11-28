@@ -587,4 +587,26 @@ void main() {
     );
   });
 
+
+  test('reviewed leave records require an audited decision reason', () {
+    expect(
+      () => LeaveRequestRecord(
+        id: 'request-reviewed',
+        employeeUid: 'employee-1',
+        leaveTypeId: 'type-1',
+        leaveTypeNameSnapshot: 'Personal',
+        period: LeaveRequestPeriod.fullDays(
+          dateRange: LeaveDateRange(
+            start: CalendarDate(2026, 11, 28),
+            end: CalendarDate(2026, 11, 28),
+          ),
+        ),
+        reason: 'Personal request',
+        decision: LeaveRequestDecision.approved,
+        submittedAtUtc: DateTime.utc(2026, 11, 28),
+      ),
+      throwsArgumentError,
+    );
+  });
+
 }
