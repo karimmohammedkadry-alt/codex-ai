@@ -846,7 +846,7 @@ begin
          or (previous_type is null and event_type <> 'check_in')
     ) into v_invalid;
     if v_invalid then
-      raise exception 'Correction breaks check-in/check-out order. Reject with an explanation and ask the employee to submit a corrected request.'
+      raise exception 'Correction breaks check-in/check-out order. Use revision_requested to ask the employee for a corrected submission.'
         using errcode='23514';
     end if;
     insert into public.hr_attendance_event_corrections(
