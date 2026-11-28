@@ -93,8 +93,10 @@ class SupabaseFinanceRepository implements FinanceRepository {
         discountTotal: _string(row, 'discount_total'),
         taxTotal: _string(row, 'tax_total'),
         total: _string(row, 'total'),
+        paidTotal: row['paid_total']?.toString() ?? '0',
+        outstandingTotal: row['outstanding_total']?.toString() ?? _string(row, 'total'),
         status: FinanceInvoiceStatus.values.firstWhere(
-          (v) => financeInvoiceStatusValue(v) == _string(row, 'status'),
+          (v) => financeInvoiceStatusValue(v) == (row['display_status'] ?? row['status']).toString(),
         ),
         assignedToUid: _string(row, 'assigned_to_uid'),
         createdByUid: _string(row, 'created_by_uid'),
@@ -262,8 +264,8 @@ class SupabaseFinanceRepository implements FinanceRepository {
   @override
   Future<List<FinanceInvoice>> getInvoices({DateTime? from, DateTime? to}) async {
     dynamic query = _client
-        .from('finance_invoices')
-        .select('id,invoice_number,client_id,client_name_snapshot,issue_date,due_date,currency_code,subtotal,discount_total,tax_total,total,status,assigned_to_uid,created_by_uid');
+        .from('finance_invoice_reporting')
+        .select('id,invoice_number,client_id,client_name_snapshot,issue_date,due_date,currency_code,subtotal,discount_total,tax_total,total,status,display_status,paid_total,outstanding_total,assigned_to_uid,created_by_uid');
     if (from != null) query = query.gte('issue_date', from.toIso8601String().split('T').first);
     if (to != null) query = query.lte('issue_date', to.toIso8601String().split('T').first);
     final data = await query.order('issue_date', ascending: false);
