@@ -147,10 +147,10 @@ class AttendanceWorkdaySummary {
   bool get isRestDay => requiredMinutes == null;
   int get deficitMinutes => requiredMinutes == null
       ? 0
-      : (requiredMinutes! - workedMinutes).clamp(0, requiredMinutes!);
+      : (requiredMinutes! - workedMinutes).clamp(0, requiredMinutes!).toInt();
   int get overtimeMinutes => requiredMinutes == null
       ? workedMinutes
-      : (workedMinutes - requiredMinutes!).clamp(0, workedMinutes);
+      : (workedMinutes - requiredMinutes!).clamp(0, workedMinutes).toInt();
   bool get isComplete =>
       requiredMinutes != null && workedMinutes >= requiredMinutes!;
 }
