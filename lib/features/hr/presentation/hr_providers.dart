@@ -47,6 +47,10 @@ final hrAttendanceProvider = FutureProvider<List<AttendanceEvent>>(
   (ref) => ref.watch(hrRepositoryProvider).getAttendance(),
 );
 
+final hrAttendanceWorkdaySummariesProvider = FutureProvider<List<AttendanceWorkdaySummary>>(
+  (ref) => ref.watch(hrRepositoryProvider).getAttendanceWorkdaySummaries(),
+);
+
 final hrLeaveTypesProvider = FutureProvider<List<LeaveType>>(
   (ref) => ref.watch(hrRepositoryProvider).getLeaveTypes(includeInactive: true),
 );
@@ -105,6 +109,7 @@ class HrActions {
     final result = await _repository.recordAttendanceEvent(eventType);
     _ref.invalidate(hrAttendanceProvider);
     _ref.invalidate(hrAttendancePeriodsProvider);
+    _ref.invalidate(hrAttendanceWorkdaySummariesProvider);
     return result;
   }
 
@@ -119,6 +124,7 @@ class HrActions {
     await _repository.reviewAttendanceCorrection(review);
     _ref.invalidate(hrAttendanceProvider);
     _ref.invalidate(hrAttendancePeriodsProvider);
+    _ref.invalidate(hrAttendanceWorkdaySummariesProvider);
     _ref.invalidate(hrAttendanceCorrectionQueueProvider);
   }
 
@@ -162,6 +168,7 @@ class HrActions {
       requiredMinutesByWeekday: requiredMinutesByWeekday,
     );
     _ref.invalidate(hrScheduleProvider);
+    _ref.invalidate(hrAttendanceWorkdaySummariesProvider);
     return result;
   }
 }
