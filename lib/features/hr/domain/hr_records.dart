@@ -262,6 +262,7 @@ class AttendanceEvent {
     required String employeeUid,
     required this.eventType,
     required this.occurredAtUtc,
+    this.cairoDisplayTime,
   })  : id = id.trim(),
         employeeUid = employeeUid.trim() {
     if (this.id.isEmpty || this.employeeUid.isEmpty) {
@@ -278,6 +279,9 @@ class AttendanceEvent {
 
   /// Trusted server/database timestamp represented as a UTC instant.
   final DateTime occurredAtUtc;
+
+  /// Server-formatted Africa/Cairo wall-clock label from the timezone database.
+  final String? cairoDisplayTime;
 }
 
 class AttendanceCorrectionCommand {
