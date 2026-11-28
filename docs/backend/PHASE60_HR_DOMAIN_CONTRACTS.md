@@ -119,3 +119,13 @@ The HR domain and repository contract layer now reflects the approved attendance
 - A following date's interval beginning at 00:00 is adjacent and does not overlap the prior date's final interval.
 - A full-day request includes the entirety of its final calendar date, including its final minute, but does not include the following date.
 - These client contract tests complement, but do not replace, the required serialized database overlap constraint.
+
+
+## Approved follow-up policy decisions — 2026-11-28
+
+- HR employee eligibility is restricted to canonical member accounts; Owner/Admin accounts are not HR employees and have no employee self-service attendance/leave role in this phase.
+- Admin assignments are many-to-many: an employee may have multiple assigned Admins. Each Admin's visibility remains limited to their explicit assignment set.
+- Owner schedule changes may take effect on the same Africa/Cairo calendar date. The current date's required-minutes target follows the latest effective version; attendance events and their timestamps/durations are never rewritten. Completed prior dates retain their schedule snapshots.
+- A correction that would break the alternating attendance event sequence is not applied. The current request is rejected with a mandatory explanation and the employee may submit a corrected new request.
+- HR records are retained and auditable. Automatic deletion is prohibited until an explicit retention duration and deletion process are approved; archiving must preserve source events and audit history.
+- HR permissions do not grant customer-data editing. Customer edits remain governed by the separate CRM permission model.
