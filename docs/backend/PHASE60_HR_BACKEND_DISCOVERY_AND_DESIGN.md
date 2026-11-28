@@ -333,3 +333,7 @@ The original discovery sections above intentionally preserve the historical audi
 - Secure an approved non-production database validation target. Production remains explicitly out of scope without separate approval.
 
 No SQL migration or database write should be performed while these material gates remain unresolved. The Flutter domain and repository contract layer can continue to be hardened and tested independently.
+
+
+## Existing RBAC helper compatibility note — source verified
+The canonical HR authorization role helper is `public.current_codex_role_key()` (`owner`, `admin`, `member`, `disabled`). The legacy `public.current_codex_role()` intentionally maps these to legacy labels (`admin`, `manager`, `employee`) for older modules. New HR RLS policies and RPCs must use the canonical role-key helper only. Actor UID must be derived from `public.current_firebase_uid()`, and HR permission keys must be added to the existing `permissions` / `role_permissions` catalogue while keeping row visibility independently constrained by explicit Admin assignments or Member self scope.
