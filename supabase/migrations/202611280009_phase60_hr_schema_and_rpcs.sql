@@ -736,6 +736,9 @@ begin
   end if;
   select e.event_type into v_last_type from public.hr_attendance_effective_events e
   where e.employee_uid=v_actor order by e.occurred_at desc,e.event_order desc limit 1;
+  if v_last_type is null and p_event_type <> 'check_in' then
+    raise exception 'The first attendance event must be check-in.' using errcode='23514';
+  end if;
   if v_last_type = p_event_type then
     raise exception 'Attendance events must alternate. Record the opposite event first.' using errcode='23514';
   end if;
@@ -759,7 +762,7 @@ declare
   v_actor text := public.hr_assert_member('hr.attendance.correction_request');
   v_request public.hr_attendance_correction_requests%rowtype;
 begin
-  if p_requested_event_type not in ('check_in','check_out')
+  if p_requested_event_type is null or p_requested_event_type not in ('check_in','check_out')
      or p_requested_occurred_at is null or length(trim(coalesce(p_reason,'')))=0 then
     raise exception 'Correction event, requested time, and reason are required' using errcode='22023';
   end if;
@@ -801,7 +804,7 @@ begin
   if public.current_codex_role_key() not in ('owner','admin')
      or not public.has_codex_permission('hr.attendance.correction_review')
      or not public.has_codex_permission('hr.attendance.view')
-     or p_decision not in ('approved','rejected')
+     or p_decision is null or p_decision not in ('approved','rejected')
      or length(trim(coalesce(p_reason,'')))=0 then
     raise exception 'Authorized correction review and mandatory reason required' using errcode='42501';
   end if;
@@ -826,7 +829,11 @@ begin
     ), sequenced as (
       select event_type,lag(event_type) over(order by occurred_at,event_order) as previous_type from proposed
     )
-    select exists(select 1 from sequenced where event_type=previous_type) into v_invalid;
+    select exists(
+      select 1 from sequenced
+      where event_type=previous_type
+         or (previous_type is null and event_type <> 'check_in')
+    ) into v_invalid;
     if v_invalid then
       raise exception 'Correction breaks check-in/check-out order. Reject with an explanation and ask the employee to submit a corrected request.'
         using errcode='23514';
@@ -1015,7 +1022,8 @@ declare
   v_actor text := public.hr_assert_owner('hr.leave.review');
   v_request public.hr_leave_requests%rowtype;
 begin
-  if p_decision not in ('approved','rejected') or length(trim(coalesce(p_reason,'')))=0 then
+  if p_decision is null or p_decision not in ('approved','rejected')
+     or length(trim(coalesce(p_reason,'')))=0 then
     raise exception 'Owner decision and mandatory reason are required' using errcode='22023';
   end if;
   select * into v_request from public.hr_leave_requests where id=p_request_id for update;
