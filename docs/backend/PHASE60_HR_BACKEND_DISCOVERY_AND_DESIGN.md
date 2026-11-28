@@ -193,6 +193,7 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - Owner may review requests and approve corrections across the company.
 - Admin may review and approve requests only for employees explicitly assigned to that Admin; permission overrides may further restrict this action and cannot widen row visibility.
 - Employees may submit correction requests but cannot view request records, review decisions, or request status after submission. The system may show a simple submission acknowledgement without exposing the request's subsequent status.
+- When the Owner or an authorized Admin approves or rejects a correction request, the employee receives a notification of the decision only. The notification must not expose request details, before/after values, reviewer notes, or a request-status/details screen; employees still cannot view the request record or decision details.
 - Owner can view all correction requests. Admin can view requests only for employees explicitly assigned to that Admin, subject to effective permissions.
 - Each request and its decision must be auditable, including the requesting employee, reviewer, submission/review timestamps, mandatory reason, requested before/after values, decision, and any applied correction.
 - The original attendance event must remain preserved in the audit history; an approved correction must be represented as a separate auditable action and must never silently erase the original event.
