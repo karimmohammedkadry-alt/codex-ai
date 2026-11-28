@@ -65,6 +65,20 @@ class SupabaseHrRepository implements HrRepository {
         _ => throw FormatException('Unknown HR attendance event type: $value'),
       };
 
+  AttendancePeriod _attendancePeriod(Map<String, dynamic> row) =>
+      AttendancePeriod(
+        checkInEventId: _string(row, 'check_in_event_id'),
+        employeeUid: _string(row, 'employee_uid'),
+        checkInAtUtc: _utcDateTime(row, 'check_in_at'),
+        checkOutEventId: row['check_out_event_id']?.toString(),
+        checkOutAtUtc: row['check_out_at'] == null
+            ? null
+            : _utcDateTime(row, 'check_out_at'),
+        workedSeconds: _nullableInt(row, 'worked_seconds'),
+        isOpen: row['is_open'] == true,
+        needsManagementReview: row['needs_management_review'] == true,
+      );
+
   AttendanceEvent _attendanceEvent(Map<String, dynamic> row) =>
       AttendanceEvent(
         id: _string(row, 'id'),
@@ -342,6 +356,24 @@ class SupabaseHrRepository implements HrRepository {
     }
     final result = await query;
     return _rows(result).map(_attendanceEvent).toList(growable: false);
+  }
+
+  @override
+  Future<List<AttendancePeriod>> getAttendancePeriods({
+    String? employeeUid,
+  }) async {
+    dynamic query = _client
+        .from('hr_attendance_periods')
+        .select(
+          'check_in_event_id,employee_uid,check_in_at,check_out_event_id,'
+          'check_out_at,worked_seconds,is_open,needs_management_review',
+        )
+        .order('check_in_at', ascending: false);
+    if (employeeUid != null) {
+      query = query.eq('employee_uid', employeeUid.trim());
+    }
+    final result = await query;
+    return _rows(result).map(_attendancePeriod).toList(growable: false);
   }
 
   @override
