@@ -1163,6 +1163,28 @@ $$;
 revoke all on function public.hr_emit_workday_deficit_notifications(date) from public,anon,authenticated;
 grant execute on function public.hr_emit_workday_deficit_notifications(date) to service_role;
 
+-- If Supabase pg_cron is already enabled, schedule the daily Cairo workday
+-- deficit check after the Cairo date has completed. Do not install extensions here.
+do $hr$
+declare v_jobid bigint;
+begin
+  if to_regclass('cron.job') is not null then
+    select jobid into v_jobid from cron.job
+    where jobname='hr-workday-deficit-notifications'
+    order by jobid desc limit 1;
+    if v_jobid is not null then
+      perform cron.unschedule(v_jobid);
+    end if;
+    perform cron.schedule(
+      'hr-workday-deficit-notifications',
+      '5 21 * * *',
+      'select public.hr_emit_workday_deficit_notifications((now() at time zone ''Africa/Cairo'')::date - 1);'
+    );
+  end if;
+end
+$hr$;
+
+
 comment on table public.hr_employee_profiles is
   'One-to-one HR enrollment marker for an existing Member login; not a second identity.';
 comment on table public.hr_attendance_events is
