@@ -692,12 +692,13 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
       ),
       if (_loadedSchedule != null || policy.allows(CodexPermission.manageHrSchedules)) ...[
         const SizedBox(height: 12),
-        TextField(controller: _scheduleEffectiveDate, decoration: InputDecoration(labelText: _t('تاريخ السريان YYYY-MM-DD', 'Effective date YYYY-MM-DD'))),
+        TextField(controller: _scheduleEffectiveDate, readOnly: !policy.allows(CodexPermission.manageHrSchedules), decoration: InputDecoration(labelText: _t('تاريخ السريان YYYY-MM-DD', 'Effective date YYYY-MM-DD'))),
         for (final day in WorkWeekday.values)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: TextField(
               controller: _weekdayMinutes[day],
+              readOnly: !policy.allows(CodexPermission.manageHrSchedules),
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 labelText: _weekdayName(day) + ' • ' + _t('الدقائق المطلوبة (فارغ = راحة)', 'Required minutes (blank = rest day)'),
