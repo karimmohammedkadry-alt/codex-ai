@@ -2,45 +2,68 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:codex_system/features/hr/domain/hr_records.dart';
 
 void main() {
-  group('leaveDateRangesOverlap', () {
-    test('detects overlapping inclusive date ranges', () {
-      expect(
-        leaveDateRangesOverlap(
-          firstStart: DateTime(2026, 11, 1),
-          firstEnd: DateTime(2026, 11, 5),
-          secondStart: DateTime(2026, 11, 5),
-          secondEnd: DateTime(2026, 11, 8),
-        ),
-        isTrue,
-      );
+  group('CalendarDate', () {
+    test('parses and serializes strict YYYY-MM-DD values', () {
+      final date = CalendarDate.parse('2026-11-28');
+
+      expect(date.isoDate, '2026-11-28');
+      expect(date.toString(), '2026-11-28');
     });
 
-    test('allows adjacent non-overlapping date ranges', () {
-      expect(
-        leaveDateRangesOverlap(
-          firstStart: DateTime(2026, 11, 1),
-          firstEnd: DateTime(2026, 11, 5),
-          secondStart: DateTime(2026, 11, 6),
-          secondEnd: DateTime(2026, 11, 8),
-        ),
-        isFalse,
-      );
+    test('rejects invalid and non-canonical calendar dates', () {
+      expect(() => CalendarDate.parse('2026-02-30'), throwsArgumentError);
+      expect(() => CalendarDate.parse('2026-2-03'), throwsFormatException);
+      expect(() => CalendarDate.parse('2026-11-28T00:00:00'), throwsFormatException);
     });
 
-    test('ignores time components when comparing calendar dates', () {
+    test('compares dates independently of device timezone', () {
+      final first = CalendarDate(2026, 11, 28);
+      final next = CalendarDate(2026, 11, 29);
+
+      expect(first.compareTo(next), lessThan(0));
+      expect(first.utcArithmeticValue.isUtc, isTrue);
+    });
+  });
+
+  group('LeaveDateRange', () {
+    test('detects inclusive overlap including a shared boundary date', () {
+      final first = LeaveDateRange(
+        start: CalendarDate(2026, 11, 1),
+        end: CalendarDate(2026, 11, 5),
+      );
+      final second = LeaveDateRange(
+        start: CalendarDate(2026, 11, 5),
+        end: CalendarDate(2026, 11, 8),
+      );
+
+      expect(leaveDateRangesOverlap(first: first, second: second), isTrue);
+    });
+
+    test('allows adjacent non-overlapping ranges', () {
+      final first = LeaveDateRange(
+        start: CalendarDate(2026, 11, 1),
+        end: CalendarDate(2026, 11, 5),
+      );
+      final second = LeaveDateRange(
+        start: CalendarDate(2026, 11, 6),
+        end: CalendarDate(2026, 11, 8),
+      );
+
+      expect(leaveDateRangesOverlap(first: first, second: second), isFalse);
+    });
+
+    test('rejects an end date before the start date', () {
       expect(
-        leaveDateRangesOverlap(
-          firstStart: DateTime(2026, 11, 1, 9),
-          firstEnd: DateTime(2026, 11, 2, 17),
-          secondStart: DateTime(2026, 11, 2, 0, 1),
-          secondEnd: DateTime(2026, 11, 3, 12),
+        () => LeaveDateRange(
+          start: CalendarDate(2026, 11, 8),
+          end: CalendarDate(2026, 11, 7),
         ),
-        isTrue,
+        throwsArgumentError,
       );
     });
   });
 
-  test('leave types expose no paid/unpaid switch', () {
+  test('leave type model has no paid/unpaid configuration switch', () {
     const type = LeaveType(
       id: 'leave-type-1',
       name: 'Personal',
