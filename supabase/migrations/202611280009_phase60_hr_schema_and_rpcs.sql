@@ -71,7 +71,19 @@ from public.roles r cross join public.permissions p
 where p.permission_key like 'hr.%'
 on conflict (role_key, permission_key) do update set is_allowed = excluded.is_allowed;
 
--- Only Member accounts are HR employees. Admin assignments are many-to-many and audited.
+-- Only explicitly enrolled Member accounts are HR employees. Assignments are many-to-many.
+-- HR enrollment is a 1:1 profile marker on an existing Member login.
+-- Not every CODEX Member is automatically an HR employee.
+create table if not exists public.hr_employee_profiles (
+  employee_uid text primary key references public.app_users(firebase_uid),
+  created_by_uid text not null references public.app_users(firebase_uid),
+  created_at timestamptz not null default clock_timestamp(),
+  archived_at timestamptz,
+  archive_reason text
+);
+create index if not exists idx_hr_employee_profiles_active
+  on public.hr_employee_profiles(employee_uid) where archived_at is null;
+
 create table if not exists public.hr_admin_employee_assignments (
   id uuid primary key default gen_random_uuid(),
   admin_uid text not null references public.app_users(firebase_uid),
@@ -165,6 +177,7 @@ declare
   v_role text := public.current_codex_role_key();
 begin
   if v_actor is null or p_employee_uid is null then return false; end if;
+  if not exists (select 1 from public.hr_employee_profiles p where p.employee_uid = p_employee_uid) then return false; end if;
   if v_role = 'owner' then return true; end if;
   if v_role = 'member' then return v_actor = p_employee_uid; end if;
   if v_role = 'admin' then
@@ -297,6 +310,7 @@ revoke all on function public.hr_assert_member(text) from public, anon;
 grant execute on function public.hr_assert_member(text) to authenticated;
 
 -- RLS on every HR table. Child rows are scoped through their employee identity.
+alter table public.hr_employee_profiles enable row level security;
 alter table public.hr_admin_employee_assignments enable row level security;
 alter table public.hr_work_schedule_versions enable row level security;
 alter table public.hr_attendance_events enable row level security;
@@ -304,6 +318,12 @@ alter table public.hr_attendance_correction_requests enable row level security;
 alter table public.hr_attendance_event_corrections enable row level security;
 alter table public.hr_leave_types enable row level security;
 alter table public.hr_leave_requests enable row level security;
+
+create policy hr_employee_profiles_read_scoped
+on public.hr_employee_profiles for select to authenticated
+using (public.current_codex_role_key() = 'owner'
+  or employee_uid = public.current_firebase_uid()
+  or (public.current_codex_role_key() = 'admin' and public.hr_can_view_employee(employee_uid)));
 
 create policy hr_assignments_read_owner_or_assigned_admin
 on public.hr_admin_employee_assignments for select to authenticated
@@ -343,17 +363,69 @@ create policy hr_leave_requests_read_scoped
 on public.hr_leave_requests for select to authenticated
 using (public.has_codex_permission('hr.leave.view') and public.hr_can_view_employee(employee_uid));
 
-grant select on public.hr_admin_employee_assignments,public.hr_work_schedule_versions,
+grant select on public.hr_employee_profiles,public.hr_admin_employee_assignments,public.hr_work_schedule_versions,
   public.hr_attendance_events,public.hr_attendance_correction_requests,
   public.hr_attendance_event_corrections,public.hr_leave_types,public.hr_leave_requests
 to authenticated;
 grant select on public.hr_attendance_effective_events,public.hr_attendance_periods to authenticated;
 
 revoke insert,update,delete,truncate,references,trigger
-on public.hr_admin_employee_assignments,public.hr_work_schedule_versions,
+on public.hr_employee_profiles,public.hr_admin_employee_assignments,public.hr_work_schedule_versions,
    public.hr_attendance_events,public.hr_attendance_correction_requests,
    public.hr_attendance_event_corrections,public.hr_leave_types,public.hr_leave_requests
 from anon,authenticated;
+
+-- Owner enrolls an existing Member account; no duplicate login identity is created.
+create or replace function public.hr_enroll_employee(p_employee_uid text)
+returns jsonb language plpgsql security definer
+set search_path = pg_catalog, public
+as $
+declare
+  v_actor text := public.hr_assert_owner('hr.employees.manage');
+  v_profile public.hr_employee_profiles%rowtype;
+begin
+  if not exists(select 1 from public.app_users
+    where firebase_uid=p_employee_uid and role='member' and is_active) then
+    raise exception 'HR employee must be an active Member login' using errcode='22023';
+  end if;
+  insert into public.hr_employee_profiles(employee_uid,created_by_uid)
+  values(p_employee_uid,v_actor)
+  on conflict(employee_uid) do update set archived_at=null,archive_reason=null
+  returning * into v_profile;
+  insert into public.audit_logs(actor_uid,action,entity_type,entity_id,after_data)
+  values(v_actor,'hr.employee.enrolled','hr_employee_profile',p_employee_uid,to_jsonb(v_profile));
+  return to_jsonb(v_profile);
+end
+$;
+revoke all on function public.hr_enroll_employee(text) from public,anon;
+grant execute on function public.hr_enroll_employee(text) to authenticated;
+
+create or replace function public.hr_archive_employee(p_employee_uid text,p_reason text)
+returns void language plpgsql security definer
+set search_path = pg_catalog, public
+as $
+declare
+  v_actor text := public.hr_assert_owner('hr.employees.manage');
+  v_before public.hr_employee_profiles%rowtype;
+  v_now timestamptz := clock_timestamp();
+begin
+  if length(trim(coalesce(p_reason,'')))=0 then
+    raise exception 'Archive reason is required' using errcode='22023';
+  end if;
+  select * into v_before from public.hr_employee_profiles
+  where employee_uid=p_employee_uid and archived_at is null for update;
+  if not found then raise exception 'Active HR employee not found' using errcode='P0002'; end if;
+  update public.hr_employee_profiles set archived_at=v_now,archive_reason=trim(p_reason)
+  where employee_uid=p_employee_uid;
+  update public.hr_admin_employee_assignments set revoked_at=v_now
+  where employee_uid=p_employee_uid and revoked_at is null;
+  insert into public.audit_logs(actor_uid,action,entity_type,entity_id,before_data,after_data)
+  values(v_actor,'hr.employee.archived','hr_employee_profile',p_employee_uid,to_jsonb(v_before),
+    jsonb_build_object('archived_at',v_now,'archive_reason',trim(p_reason)));
+end
+$;
+revoke all on function public.hr_archive_employee(text,text) from public,anon;
+grant execute on function public.hr_archive_employee(text,text) to authenticated;
 
 -- Employee directory is a read-only projection of existing Member app_users.
 create or replace function public.hr_get_employees()
@@ -363,7 +435,9 @@ set search_path = pg_catalog, public
 as $$
   select u.firebase_uid,u.full_name,u.email,u.job_title,u.department,u.is_active
   from public.app_users u
-  where u.role = 'member' and public.hr_can_view_employee(u.firebase_uid)
+  join public.hr_employee_profiles p on p.employee_uid = u.firebase_uid
+  where u.role = 'member' and p.archived_at is null
+    and public.hr_can_view_employee(u.firebase_uid)
   order by u.full_name
 $$;
 revoke all on function public.hr_get_employees() from public,anon;
@@ -381,8 +455,9 @@ begin
   if not exists(select 1 from public.app_users where firebase_uid=p_admin_uid and role='admin' and is_active) then
     raise exception 'Target Admin must be active' using errcode='22023';
   end if;
-  if not exists(select 1 from public.app_users where firebase_uid=p_employee_uid and role='member' and is_active) then
-    raise exception 'Target employee must be an active Member' using errcode='22023';
+  if not exists(select 1 from public.app_users u join public.hr_employee_profiles p on p.employee_uid=u.firebase_uid
+    where u.firebase_uid=p_employee_uid and u.role='member' and u.is_active and p.archived_at is null) then
+    raise exception 'Target employee must be an active enrolled Member' using errcode='22023';
   end if;
   select * into v_row from public.hr_admin_employee_assignments
   where admin_uid=p_admin_uid and employee_uid=p_employee_uid and revoked_at is null for update;
@@ -449,8 +524,9 @@ declare
   v_actor text := public.hr_assert_owner('hr.schedules.manage');
   v_row public.hr_work_schedule_versions%rowtype;
 begin
-  if not exists(select 1 from public.app_users where firebase_uid=p_employee_uid and role='member' and is_active) then
-    raise exception 'Schedule target must be an active Member' using errcode='22023';
+  if not exists(select 1 from public.app_users u join public.hr_employee_profiles p on p.employee_uid=u.firebase_uid
+    where u.firebase_uid=p_employee_uid and u.role='member' and u.is_active and p.archived_at is null) then
+    raise exception 'Schedule target must be an active enrolled Member' using errcode='22023';
   end if;
   if p_effective_from is null or p_effective_from < (now() at time zone 'Africa/Cairo')::date then
     raise exception 'A schedule version cannot be backdated' using errcode='22023';
@@ -480,6 +556,10 @@ begin
   end if;
   perform 1 from public.app_users where firebase_uid=v_actor and is_active and role='member' for update;
   if not found then raise exception 'Active employee account required' using errcode='42501'; end if;
+  if not exists(select 1 from public.hr_employee_profiles
+    where employee_uid=v_actor and archived_at is null) then
+    raise exception 'This account is not an active HR employee' using errcode='42501';
+  end if;
   if not exists(select 1 from public.hr_work_schedule_versions
     where employee_uid=v_actor and effective_from <= (now() at time zone 'Africa/Cairo')::date) then
     raise exception 'Owner must configure the employee schedule before attendance can be recorded.'
@@ -513,6 +593,10 @@ begin
   if p_requested_event_type not in ('check_in','check_out')
      or p_requested_occurred_at is null or length(trim(coalesce(p_reason,'')))=0 then
     raise exception 'Correction event, requested time, and reason are required' using errcode='22023';
+  end if;
+  if not exists(select 1 from public.hr_employee_profiles
+    where employee_uid=v_actor and archived_at is null) then
+    raise exception 'This account is not an active HR employee' using errcode='42501';
   end if;
   if not exists(select 1 from public.hr_attendance_events
     where id=p_attendance_event_id and employee_uid=v_actor) then
@@ -721,7 +805,9 @@ begin
   end if;
 
   perform 1 from public.app_users where firebase_uid=v_actor and is_active and role='member' for update;
-  if not found then raise exception 'Active employee account required' using errcode='42501'; end if;
+  if not found or not exists(select 1 from public.hr_employee_profiles where employee_uid=v_actor and archived_at is null) then
+    raise exception 'Active enrolled HR employee account required' using errcode='42501';
+  end if;
   select * into v_type from public.hr_leave_types where id=p_leave_type_id and is_active;
   if not found then raise exception 'Active leave type not found' using errcode='P0002'; end if;
 
@@ -826,8 +912,8 @@ begin
       from ordered where event_type='check_in' and next_type='check_out'
       group by employee_uid,(occurred_at at time zone 'Africa/Cairo')::date
     )
-    select d.employee_uid,d.work_date,
-      case extract(isodow from d.work_date)::integer
+    select p.employee_uid,p_work_date,
+      case extract(isodow from p_work_date)::integer
         when 1 then nullif(s.required_minutes_by_weekday->>'monday','null')::integer
         when 2 then nullif(s.required_minutes_by_weekday->>'tuesday','null')::integer
         when 3 then nullif(s.required_minutes_by_weekday->>'wednesday','null')::integer
@@ -835,14 +921,16 @@ begin
         when 5 then nullif(s.required_minutes_by_weekday->>'friday','null')::integer
         when 6 then nullif(s.required_minutes_by_weekday->>'saturday','null')::integer
         when 7 then nullif(s.required_minutes_by_weekday->>'sunday','null')::integer
-      end as required_minutes,d.worked_seconds
-    from daily d
+      end as required_minutes,coalesce(d.worked_seconds,0)::bigint as worked_seconds
+    from public.hr_employee_profiles p
+    join public.app_users u on u.firebase_uid=p.employee_uid and u.is_active and u.role='member'
     join lateral (
       select sv.required_minutes_by_weekday from public.hr_work_schedule_versions sv
-      where sv.employee_uid=d.employee_uid and sv.effective_from<=d.work_date
+      where sv.employee_uid=p.employee_uid and sv.effective_from<=p_work_date
       order by sv.effective_from desc,sv.created_at desc limit 1
     ) s on true
-    where d.work_date=p_work_date
+    left join daily d on d.employee_uid=p.employee_uid and d.work_date=p_work_date
+    where p.archived_at is null
   loop
     if v_summary.required_minutes is not null
        and v_summary.worked_seconds<v_summary.required_minutes*60 then
@@ -871,6 +959,8 @@ $$;
 revoke all on function public.hr_emit_workday_deficit_notifications(date) from public,anon,authenticated;
 grant execute on function public.hr_emit_workday_deficit_notifications(date) to service_role;
 
+comment on table public.hr_employee_profiles is
+  'One-to-one HR enrollment marker for an existing Member login; not a second identity.';
 comment on table public.hr_attendance_events is
   'Immutable trusted UTC event stream. Original events are never deleted or rewritten.';
 comment on table public.hr_attendance_event_corrections is
