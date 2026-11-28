@@ -1,0 +1,105 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../../core/providers/core_providers.dart';
+import '../data/hr_repository.dart';
+import '../data/supabase_hr_repository.dart';
+import '../domain/hr_records.dart';
+
+final hrRepositoryProvider = Provider<HrRepository>((ref) {
+  if (AppConfig.useDemoData) {
+    throw StateError(
+      'HR backend is not connected. Sample HR records are intentionally disabled.',
+    );
+  }
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) throw StateError('Supabase is not configured.');
+  return SupabaseHrRepository(client);
+});
+
+final hrAttendanceProvider = FutureProvider<List<AttendanceEvent>>(
+  (ref) => ref.watch(hrRepositoryProvider).getAttendance(),
+);
+
+final hrLeaveTypesProvider = FutureProvider<List<LeaveType>>(
+  (ref) => ref.watch(hrRepositoryProvider).getLeaveTypes(),
+);
+
+final hrLeaveHistoryProvider = FutureProvider<List<LeaveRequestRecord>>(
+  (ref) => ref.watch(hrRepositoryProvider).getLeaveHistory(),
+);
+
+final hrScheduleProvider = FutureProvider<EmployeeWorkSchedule>(
+  (ref) => ref.watch(hrRepositoryProvider).getWorkSchedule(),
+);
+
+final hrActionsProvider = Provider<HrActions>((ref) => HrActions(ref));
+
+class HrActions {
+  HrActions(this._ref);
+
+  final Ref _ref;
+
+  HrRepository get _repository => _ref.read(hrRepositoryProvider);
+
+  Future<AttendanceEvent> recordAttendance(AttendanceEventType eventType) async {
+    final result = await _repository.recordAttendanceEvent(eventType);
+    _ref.invalidate(hrAttendanceProvider);
+    return result;
+  }
+
+  Future<String> submitAttendanceCorrection(
+    AttendanceCorrectionCommand command,
+  ) =>
+      _repository.submitAttendanceCorrection(command);
+
+  Future<void> reviewAttendanceCorrection(
+    AttendanceCorrectionReview review,
+  ) async {
+    await _repository.reviewAttendanceCorrection(review);
+    _ref.invalidate(hrAttendanceProvider);
+  }
+
+  Future<LeaveSubmissionReceipt> submitLeaveRequest(
+    LeaveRequestCommand command,
+  ) async {
+    final result = await _repository.submitLeaveRequest(command);
+    _ref.invalidate(hrLeaveHistoryProvider);
+    return result;
+  }
+
+  Future<void> reviewLeaveRequest(LeaveRequestReview review) async {
+    await _repository.reviewLeaveRequest(review);
+    _ref.invalidate(hrLeaveHistoryProvider);
+  }
+
+  Future<LeaveType> saveLeaveType({
+    String? leaveTypeId,
+    required String name,
+    String? description,
+    required bool isActive,
+  }) async {
+    final result = await _repository.saveLeaveType(
+      leaveTypeId: leaveTypeId,
+      name: name,
+      description: description,
+      isActive: isActive,
+    );
+    _ref.invalidate(hrLeaveTypesProvider);
+    return result;
+  }
+
+  Future<EmployeeWorkSchedule> saveWorkSchedule({
+    required String employeeUid,
+    required CalendarDate effectiveFrom,
+    required Map<WorkWeekday, int?> requiredMinutesByWeekday,
+  }) async {
+    final result = await _repository.saveWorkSchedule(
+      employeeUid: employeeUid,
+      effectiveFrom: effectiveFrom,
+      requiredMinutesByWeekday: requiredMinutesByWeekday,
+    );
+    _ref.invalidate(hrScheduleProvider);
+    return result;
+  }
+}
