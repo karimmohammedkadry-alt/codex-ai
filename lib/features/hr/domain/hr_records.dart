@@ -93,8 +93,9 @@ class LeaveDateRange {
 /// Owner-managed weekly target. A null value means a rest day; a positive
 /// value is the required number of minutes for that weekday.
 ///
-/// Each saved schedule is effective from its effectiveFrom date. Historical
-/// summaries must retain the target snapshot used for that work date.
+/// Each saved schedule is effective from its effectiveFrom date. A version
+/// saved for the current Cairo date applies on that same date. Historical
+/// completed work dates retain the target snapshot used for that work date.
 class EmployeeWorkSchedule {
   EmployeeWorkSchedule({
     required String employeeUid,
@@ -111,8 +112,8 @@ class EmployeeWorkSchedule {
       throw ArgumentError('A work schedule must define all seven weekdays.');
     }
     for (final minutes in requiredMinutesByWeekday.values) {
-      if (minutes != null && minutes <= 0) {
-        throw ArgumentError('A workday target must be greater than zero minutes.');
+      if (minutes != null && (minutes <= 0 || minutes > 1440)) {
+        throw ArgumentError('A workday target must be between 1 and 1440 minutes.');
       }
     }
   }
@@ -161,6 +162,98 @@ class AttendanceWorkdaySummary {
       : (workedSeconds - requiredSeconds).clamp(0, workedSeconds).toInt();
   bool get isComplete =>
       requiredMinutes != null && workedSeconds >= requiredSeconds;
+}
+
+
+
+/// Existing CODEX Member account surfaced as an HR employee. This is a read
+/// model over app_users, not a second employee/login identity.
+class HrEmployee {
+  HrEmployee({
+    required String uid,
+    required String fullName,
+    required this.isActive,
+    this.email,
+    this.jobTitle,
+    this.department,
+  })  : uid = uid.trim(),
+        fullName = fullName.trim() {
+    if (this.uid.isEmpty || this.fullName.isEmpty) {
+      throw ArgumentError('Employee UID and full name are required.');
+    }
+  }
+
+  final String uid;
+  final String fullName;
+  final String? email;
+  final String? jobTitle;
+  final String? department;
+  final bool isActive;
+}
+
+/// Auditable many-to-many relationship. One employee may have multiple
+/// simultaneously active Admin assignments.
+class HrAdminEmployeeAssignment {
+  HrAdminEmployeeAssignment({
+    required String id,
+    required String adminUid,
+    required String employeeUid,
+    required this.assignedAtUtc,
+    this.revokedAtUtc,
+  })  : id = id.trim(),
+        adminUid = adminUid.trim(),
+        employeeUid = employeeUid.trim() {
+    if (this.id.isEmpty || this.adminUid.isEmpty || this.employeeUid.isEmpty) {
+      throw ArgumentError('Assignment identifiers are required.');
+    }
+    if (!assignedAtUtc.isUtc ||
+        (revokedAtUtc != null && !revokedAtUtc!.isUtc)) {
+      throw ArgumentError('Assignment timestamps must be UTC.');
+    }
+  }
+
+  final String id;
+  final String adminUid;
+  final String employeeUid;
+  final DateTime assignedAtUtc;
+  final DateTime? revokedAtUtc;
+
+  bool get isActive => revokedAtUtc == null;
+}
+
+/// Management-only correction queue item. Member clients never receive this
+/// record; submission returns only an acknowledgement.
+class AttendanceCorrectionRequest {
+  AttendanceCorrectionRequest({
+    required String id,
+    required String employeeUid,
+    required String attendanceEventId,
+    required this.requestedEventType,
+    required this.requestedOccurredAtUtc,
+    required String reason,
+    required this.submittedAtUtc,
+  })  : id = id.trim(),
+        employeeUid = employeeUid.trim(),
+        attendanceEventId = attendanceEventId.trim(),
+        reason = reason.trim() {
+    if (this.id.isEmpty ||
+        this.employeeUid.isEmpty ||
+        this.attendanceEventId.isEmpty ||
+        this.reason.isEmpty) {
+      throw ArgumentError('Correction request fields are required.');
+    }
+    if (!requestedOccurredAtUtc.isUtc || !submittedAtUtc.isUtc) {
+      throw ArgumentError('Correction request timestamps must be UTC.');
+    }
+  }
+
+  final String id;
+  final String employeeUid;
+  final String attendanceEventId;
+  final AttendanceEventType requestedEventType;
+  final DateTime requestedOccurredAtUtc;
+  final String reason;
+  final DateTime submittedAtUtc;
 }
 
 class AttendanceEvent {
