@@ -131,9 +131,9 @@ class AttendanceWorkdaySummary {
     required this.employeeUid,
     required this.workDate,
     required this.requiredMinutes,
-    required this.workedMinutes,
+    required this.workedSeconds,
   }) {
-    if (workedMinutes < 0 ||
+    if (workedSeconds < 0 ||
         (requiredMinutes != null && requiredMinutes! <= 0)) {
       throw ArgumentError('Attendance minute totals are invalid.');
     }
@@ -142,17 +142,18 @@ class AttendanceWorkdaySummary {
   final String employeeUid;
   final CalendarDate workDate;
   final int? requiredMinutes;
-  final int workedMinutes;
+  final int workedSeconds;
 
   bool get isRestDay => requiredMinutes == null;
-  int get deficitMinutes => requiredMinutes == null
+  int get requiredSeconds => (requiredMinutes ?? 0) * 60;
+  int get deficitSeconds => requiredMinutes == null
       ? 0
-      : (requiredMinutes! - workedMinutes).clamp(0, requiredMinutes!).toInt();
-  int get overtimeMinutes => requiredMinutes == null
-      ? workedMinutes
-      : (workedMinutes - requiredMinutes!).clamp(0, workedMinutes).toInt();
+      : (requiredSeconds - workedSeconds).clamp(0, requiredSeconds).toInt();
+  int get overtimeSeconds => requiredMinutes == null
+      ? workedSeconds
+      : (workedSeconds - requiredSeconds).clamp(0, workedSeconds).toInt();
   bool get isComplete =>
-      requiredMinutes != null && workedMinutes >= requiredMinutes!;
+      requiredMinutes != null && workedSeconds >= requiredSeconds;
 }
 
 class AttendanceEvent {
