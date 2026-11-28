@@ -258,13 +258,12 @@ class SupabaseHrRepository implements HrRepository {
   Future<List<HrAdminEmployeeAssignment>> getAdminAssignments({
     String? adminUid,
   }) async {
-    dynamic query = _client
-        .from('hr_admin_employee_assignments')
-        .select('id,admin_uid,employee_uid,assigned_at,revoked_at')
-        .order('assigned_at', ascending: false);
-    if (adminUid != null) query = query.eq('admin_uid', adminUid.trim());
-    final result = await query;
-    return _rows(result).map(_assignment).toList(growable: false);
+    final result = await _client.rpc('hr_get_admin_assignments');
+    final rows = _rows(result);
+    final scoped = adminUid == null
+        ? rows
+        : rows.where((row) => _string(row, 'admin_uid') == adminUid.trim());
+    return scoped.map(_assignment).toList(growable: false);
   }
 
   @override
@@ -346,15 +345,10 @@ class SupabaseHrRepository implements HrRepository {
 
   @override
   Future<List<AttendanceEvent>> getAttendance({String? employeeUid}) async {
-    dynamic query = _client
-        .from('hr_attendance_effective_events')
-        .select('id,event_order,employee_uid,event_type,occurred_at,cairo_display_time')
-        .order('occurred_at')
-        .order('event_order');
-    if (employeeUid != null) {
-      query = query.eq('employee_uid', employeeUid.trim());
-    }
-    final result = await query;
+    final result = await _client.rpc(
+      'hr_get_attendance_events',
+      params: {'p_employee_uid': employeeUid?.trim()},
+    );
     return _rows(result).map(_attendanceEvent).toList(growable: false);
   }
 
@@ -362,31 +356,17 @@ class SupabaseHrRepository implements HrRepository {
   Future<List<AttendancePeriod>> getAttendancePeriods({
     String? employeeUid,
   }) async {
-    dynamic query = _client
-        .from('hr_attendance_periods')
-        .select(
-          'check_in_event_id,employee_uid,check_in_at,check_out_event_id,'
-          'check_out_at,worked_seconds,is_open,needs_management_review',
-        )
-        .order('check_in_at', ascending: false);
-    if (employeeUid != null) {
-      query = query.eq('employee_uid', employeeUid.trim());
-    }
-    final result = await query;
+    final result = await _client.rpc(
+      'hr_get_attendance_periods',
+      params: {'p_employee_uid': employeeUid?.trim()},
+    );
     return _rows(result).map(_attendancePeriod).toList(growable: false);
   }
 
   @override
   Future<List<AttendanceCorrectionRequest>>
       getAttendanceCorrectionRequests() async {
-    final result = await _client
-        .from('hr_attendance_correction_requests')
-        .select(
-          'id,employee_uid,attendance_event_id,requested_event_type,'
-          'requested_occurred_at,reason,submitted_at',
-        )
-        .eq('decision', 'pending')
-        .order('submitted_at');
+    final result = await _client.rpc('hr_get_attendance_correction_queue');
     return _rows(result)
         .map(_correctionRequest)
         .toList(growable: false);
@@ -410,12 +390,10 @@ class SupabaseHrRepository implements HrRepository {
   Future<List<LeaveType>> getLeaveTypes({
     bool includeInactive = false,
   }) async {
-    dynamic query = _client
-        .from('hr_leave_types')
-        .select('id,name,description,is_active,created_by_uid')
-        .order('name');
-    if (!includeInactive) query = query.eq('is_active', true);
-    final result = await query;
+    final result = await _client.rpc(
+      'hr_get_leave_types',
+      params: {'p_include_inactive': includeInactive},
+    );
     return _rows(result).map(_leaveType).toList(growable: false);
   }
 
@@ -476,17 +454,10 @@ class SupabaseHrRepository implements HrRepository {
   Future<List<LeaveRequestRecord>> getLeaveHistory({
     String? employeeUid,
   }) async {
-    dynamic query = _client
-        .from('hr_leave_requests')
-        .select(
-          'id,employee_uid,leave_type_id,leave_type_name_snapshot,period_kind,start_date,end_date,'
-          'start_minute_of_day,end_minute_of_day,reason,decision,submitted_at',
-        )
-        .order('submitted_at', ascending: false);
-    if (employeeUid != null) {
-      query = query.eq('employee_uid', employeeUid.trim());
-    }
-    final result = await query;
+    final result = await _client.rpc(
+      'hr_get_leave_history',
+      params: {'p_employee_uid': employeeUid?.trim()},
+    );
     return _rows(result).map(_leaveRequest).toList(growable: false);
   }
 }
