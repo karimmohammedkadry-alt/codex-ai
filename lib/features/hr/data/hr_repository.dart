@@ -44,8 +44,10 @@ abstract interface class HrRepository {
     AttendanceCorrectionReview review,
   );
 
-  /// Shared leave type catalogue. Mutations are Owner-only on the backend.
-  Future<List<LeaveType>> getActiveLeaveTypes();
+  /// Leave type catalogue. Members receive active types only; Owner management
+  /// screens may request inactive types as well. RLS and backend role checks
+  /// remain authoritative regardless of this presentation flag.
+  Future<List<LeaveType>> getLeaveTypes({bool includeInactive = false});
   Future<LeaveType> saveLeaveType({
     String? leaveTypeId,
     required String name,
