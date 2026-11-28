@@ -55,6 +55,20 @@ class HrActions {
 
   HrRepository get _repository => _ref.read(hrRepositoryProvider);
 
+  Future<void> enrollEmployee(String employeeUid) async {
+    await _repository.enrollEmployee(employeeUid);
+    _ref.invalidate(hrEmployeesProvider);
+  }
+
+  Future<void> archiveEmployee({
+    required String employeeUid,
+    required String reason,
+  }) async {
+    await _repository.archiveEmployee(employeeUid: employeeUid, reason: reason);
+    _ref.invalidate(hrEmployeesProvider);
+    _ref.invalidate(hrAdminAssignmentsProvider);
+  }
+
   Future<HrAdminEmployeeAssignment> assignEmployeeToAdmin({
     required String adminUid,
     required String employeeUid,
