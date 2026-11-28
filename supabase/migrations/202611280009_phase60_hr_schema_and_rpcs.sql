@@ -798,6 +798,7 @@ as $$
 declare
   v_actor text := public.current_firebase_uid();
   v_request public.hr_attendance_correction_requests%rowtype;
+  v_correction public.hr_attendance_event_corrections%rowtype;
   v_previous_type text;
   v_previous_at timestamptz;
   v_invalid boolean;
@@ -843,7 +844,8 @@ begin
       request_id,attendance_event_id,previous_event_type,previous_occurred_at,
       applied_event_type,applied_occurred_at,applied_by_uid
     ) values(v_request.id,v_request.attendance_event_id,v_previous_type,v_previous_at,
-      v_request.requested_event_type,v_request.requested_occurred_at,v_actor);
+      v_request.requested_event_type,v_request.requested_occurred_at,v_actor)
+      returning * into v_correction;
   end if;
 
   update public.hr_attendance_correction_requests
@@ -852,7 +854,8 @@ begin
   insert into public.audit_logs(actor_uid,action,entity_type,entity_id,before_data,after_data)
   values(v_actor,'hr.attendance.correction.'||p_decision,'hr_attendance_correction_request',
     v_request.id::text,to_jsonb(v_request),
-    jsonb_build_object('decision',p_decision,'review_reason',trim(p_reason)));
+    jsonb_build_object('decision',p_decision,'review_reason',trim(p_reason),
+      'applied_correction',case when p_decision='approved' then to_jsonb(v_correction) else null end));
   insert into public.notifications(recipient_uid,title,body,category)
   values(v_request.employee_uid,
     case when p_decision='approved' then 'Attendance correction approved' else 'Attendance correction rejected' end,
