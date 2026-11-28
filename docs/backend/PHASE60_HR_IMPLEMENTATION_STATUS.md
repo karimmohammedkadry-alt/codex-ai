@@ -51,3 +51,11 @@ All changes are confined to `phase60/hr-backend`. No merge to `main`, Production
 ## CRM customer editing boundary
 
 Member customer editing remains governed by the existing CODEX permission `clients.update_assigned`, which is scoped to clients assigned to that employee. No new broad `customers.edit` permission was introduced, and HR permissions do not widen CRM customer visibility.
+
+
+### Attendance correction revision path
+
+- Review outcomes are `approved`, `rejected`, or `revision_requested`.
+- If an approval would break the alternating event timeline, the backend rejects that approval without changing the request or original event.
+- The reviewer can then choose `revision_requested`; this closes the old request without applying a correction, records the mandatory reason in the audit trail, and sends the employee a generic notification to submit a corrected request.
+- The employee still cannot read the old request, status, or reviewer reason. A new request is a separate record.
