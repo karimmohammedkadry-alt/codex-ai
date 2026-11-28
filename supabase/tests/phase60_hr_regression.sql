@@ -184,13 +184,14 @@ $test$;
 -- A 13+ hour open period is flagged but not auto-closed. The scheduler dispatch
 -- creates one deficit notification for the employee and active Owner, then is idempotent.
 reset role;
+create temporary table hr_alert_test_date(work_date date);
+insert into hr_alert_test_date values ((now() at time zone 'Africa/Cairo')::date - 1);
+
 do $test$
-declare
-  v_date date := (now() at time zone 'Africa/Cairo')::date - 1;
-  v_start timestamptz;
-  v_first integer;
-  v_second integer;
+declare v_date date;
+declare v_start timestamptz;
 begin
+  select work_date into v_date from hr_alert_test_date;
   v_start := (v_date + time '08:00') at time zone 'Africa/Cairo';
   insert into public.hr_work_schedule_versions(
     employee_uid,effective_from,required_minutes_by_weekday,created_by_uid
@@ -202,14 +203,30 @@ begin
   insert into public.hr_attendance_events(employee_uid,event_type,occurred_at,created_by_uid)
   values('60000000-0000-4000-8000-000000000004','check_in',v_start,
     '60000000-0000-4000-8000-000000000004');
-  perform set_config('request.jwt.claims',
-    '{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+end
+$test$;
+
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+set local role authenticated;
+do $test$
+begin
   if not exists(select 1 from public.hr_attendance_periods
     where employee_uid='60000000-0000-4000-8000-000000000004'
       and is_open and needs_management_review and check_out_at is null) then
     raise exception 'Open attendance period was not flagged after 12 elapsed hours';
   end if;
-  execute 'set local role service_role';
+end
+$test$;
+
+reset role;
+set local role service_role;
+do $test$
+declare
+  v_date date;
+  v_first integer;
+  v_second integer;
+begin
+  select work_date into v_date from hr_alert_test_date;
   v_first := public.hr_emit_workday_deficit_notifications(v_date);
   v_second := public.hr_emit_workday_deficit_notifications(v_date);
   if v_first <> 2 or v_second <> 0 then
