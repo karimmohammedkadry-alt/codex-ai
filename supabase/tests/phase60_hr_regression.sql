@@ -167,10 +167,26 @@ begin
   exception when check_violation then
     null;
   end;
-  perform public.hr_review_attendance_correction(v_request,'rejected',
+  perform public.hr_review_attendance_correction(v_request,'revision_requested',
     'Please submit a corrected event time/type');
 end
 $test$;
+
+-- A revision-requested item is closed without changing the event; the employee can submit a fresh request.
+select public.hr_submit_attendance_correction(
+  (select event_id from hr_test_events where event_type='check_out'),
+  'check_out',clock_timestamp(),'Corrected follow-up request'
+);
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+do $test$
+begin
+  if (select count(*) from public.hr_get_attendance_correction_queue()
+      where employee_uid='60000000-0000-4000-8000-000000000004') <> 1 then
+    raise exception 'Employee could not submit a fresh correction after revision was requested';
+  end if;
+end
+$test$;
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
 
 -- Pending/approved requests block mixed full-day/hourly overlaps; rejected do not.
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
