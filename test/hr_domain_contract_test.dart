@@ -106,19 +106,19 @@ void main() {
         employeeUid: 'employee-1',
         workDate: CalendarDate(2026, 11, 28),
         requiredMinutes: 300,
-        workedMinutes: 240,
+        workedSeconds: 14400,
       );
       final longDay = AttendanceWorkdaySummary(
         employeeUid: 'employee-1',
         workDate: CalendarDate(2026, 11, 29),
         requiredMinutes: 300,
-        workedMinutes: 360,
+        workedSeconds: 21600,
       );
-      expect(shortDay.deficitMinutes, 60);
-      expect(shortDay.overtimeMinutes, 0);
+      expect(shortDay.deficitSeconds, 3600);
+      expect(shortDay.overtimeSeconds, 0);
       expect(shortDay.isComplete, isFalse);
-      expect(longDay.deficitMinutes, 0);
-      expect(longDay.overtimeMinutes, 60);
+      expect(longDay.deficitSeconds, 0);
+      expect(longDay.overtimeSeconds, 3600);
       expect(longDay.isComplete, isTrue);
     });
 
@@ -127,11 +127,11 @@ void main() {
         employeeUid: 'employee-1',
         workDate: CalendarDate(2026, 11, 29),
         requiredMinutes: null,
-        workedMinutes: 120,
+        workedSeconds: 7200,
       );
       expect(summary.isRestDay, isTrue);
-      expect(summary.deficitMinutes, 0);
-      expect(summary.overtimeMinutes, 120);
+      expect(summary.deficitSeconds, 0);
+      expect(summary.overtimeSeconds, 7200);
     });
   });
 
