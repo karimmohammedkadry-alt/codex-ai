@@ -221,3 +221,8 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - Once an employee submits a leave request, the employee cannot cancel or withdraw it.
 - No employee-facing cancellation action or self-service withdrawal flow should be implemented for submitted leave requests.
 - This decision does not define whether the Owner may reject a pending request or how an already-approved leave is handled; those remain governed by the Owner-only approval rule and any separately approved policy.
+
+### Approved overlapping leave request validation — 2026-11-28
+- The system must reject a new leave request when its requested date/time interval overlaps another leave request belonging to the same employee.
+- Overlap validation must be enforced by the trusted backend/database, not only by frontend checks.
+- The exact treatment of requests in different lifecycle states (for example pending, approved, or rejected) must be specified before implementation; do not assume rejected requests block a new request.
