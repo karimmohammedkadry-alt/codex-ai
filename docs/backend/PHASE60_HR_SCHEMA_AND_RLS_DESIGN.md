@@ -1,0 +1,219 @@
+# Phase 60.5 — HR Schema & RLS Design
+
+## Status
+Design-only artifact on `phase60/hr-backend`. No SQL migration has been created or applied. No production database, Auth, RLS, Storage, secrets, or data have been changed.
+
+## Non-negotiable boundaries
+- Reuse `public.app_users.firebase_uid` as the only employee identity.
+- Do not create a second login identity table.
+- Single-company schema; no `company_id` or tenant selector.
+- Owner/Admin/Member are the only application roles.
+- RLS is authoritative for row visibility. UI filtering is never a security boundary.
+- Admin row scope is only explicitly assigned employees. Permission overrides may restrict actions but cannot widen this scope.
+- Member scope is self-only.
+- Owner scope is company-wide.
+- No HR payroll, salary, payslip, salary deduction, overtime compensation, subscription, or payment collection objects.
+- Never apply this design to Production without explicit user approval.
+
+## Proposed tables
+
+### 1. `hr_admin_employee_assignments`
+Purpose: explicit, auditable visibility relationship between an Admin and an employee.
+
+Fields:
+- `id uuid primary key`
+- `admin_uid text references app_users(firebase_uid)`
+- `employee_uid text references app_users(firebase_uid)`
+- `assigned_by_uid text references app_users(firebase_uid)`
+- `assigned_at timestamptz`
+- `unassigned_by_uid text null`
+- `unassigned_at timestamptz null`
+- `unassignment_reason text null`
+
+Constraints and rules:
+- Admin target must be an active `admin`; employee target must be an active `member`.
+- Only an Owner-authorized trusted RPC can create or end an assignment.
+- An Admin cannot assign themselves, change the assignment owner, or reassign an employee.
+- Multiple Admins may be assigned to the same employee; each assignment is a separate auditable relationship.
+- At most one active row for the same Admin/employee pair.
+- Reassignment closes the old relationship and creates a new row; history is never overwritten.
+- Owner can read all assignments; an Admin can read only their own assignment rows; Members cannot enumerate assignment data.
+
+### 2. `hr_work_schedule_versions`
+Purpose: effective-dated weekly required-hours schedule for one existing employee.
+
+Fields:
+- `id uuid primary key`
+- `employee_uid text references app_users(firebase_uid)`
+- `effective_from date`
+- `monday_required_minutes integer null`
+- `tuesday_required_minutes integer null`
+- `wednesday_required_minutes integer null`
+- `thursday_required_minutes integer null`
+- `friday_required_minutes integer null`
+- `saturday_required_minutes integer null`
+- `sunday_required_minutes integer null`
+- `created_by_uid text references app_users(firebase_uid)`
+- `created_at timestamptz`
+
+Rules:
+- A null weekday value means rest day.
+- A non-null weekday value must be greater than zero.
+- Exactly one version per employee/effective date.
+- Schedule versions are append-only; updates/deletes are prohibited.
+- Owner is the only role allowed to create schedule versions.
+- Members can read their own effective schedule. Admins can read schedules only for assigned employees. Owner can read all.
+- The backend resolves the latest version effective on the work date.
+- A schedule change must not rewrite completed historical workday summaries. A version created after the employee has started work on the current Cairo date must take effect no earlier than the next Cairo date. The trusted write RPC must enforce this.
+- No start/end clock time, shift, grace period, lateness, or early-departure field exists.
+
+### 3. `hr_attendance_events`
+Purpose: immutable trusted check-in/check-out event stream.
+
+Fields:
+- `id uuid primary key`
+- `employee_uid text references app_users(firebase_uid)`
+- `event_type text check in ('check_in','check_out')`
+- `occurred_at timestamptz default clock_timestamp()`
+- `created_at timestamptz default clock_timestamp()`
+
+Rules:
+- Employee can create only their own event through a trusted RPC; direct client insert/update/delete is revoked.
+- The RPC derives employee identity from `current_firebase_uid()`; caller cannot pass actor UID or timestamp.
+- The RPC locks the employee identity row before checking the latest accepted event, serializing concurrent attempts.
+- Only alternating accepted events are allowed. Multiple pairs per day are valid.
+- Events are immutable; a correction never edits or deletes the original.
+- No location, GPS, device clock, client timestamp, or offline queue field exists.
+- Store UTC instants. Display in `Africa/Cairo` using timezone-aware database conversion.
+- Open check-in periods remain open and are flagged after 12 elapsed hours; no midnight auto-checkout.
+
+### 4. `hr_attendance_correction_requests` and append-only applied correction history
+Purpose: employee-submitted correction requests and management decisions.
+
+Request fields:
+- `id uuid primary key`
+- `attendance_event_id uuid references hr_attendance_events(id)`
+- `employee_uid text references app_users(firebase_uid)`
+- requested event type and requested timestamp
+- mandatory employee reason
+- `submitted_at timestamptz`
+- decision state, reviewer UID, review timestamp, reviewer reason
+
+Applied correction history:
+- separate append-only record with request ID, original event ID, before snapshot, approved after values, applying reviewer, applied timestamp, and mandatory reason.
+
+Rules:
+- Member can submit a request for their own event through a trusted RPC and receives only an acknowledgement.
+- Member cannot select the request, decision, reviewer notes, or status after submission.
+- Owner can review all requests. Admin can review only requests for employees assigned to that Admin.
+- Permission overrides may restrict review actions but cannot widen the assignment scope.
+- Owner/Admin approval or rejection triggers a decision-only notification to the employee; no request details or status screen is exposed.
+- Approval must validate the resulting effective event timeline and preserve the original event. A rejected request changes no attendance event.
+- Notification content must contain only the decision and generic subject, not before/after values or reviewer notes.
+
+### 5. `hr_leave_types`
+Purpose: Owner-managed leave type catalogue.
+
+Fields:
+- `id uuid primary key`
+- name and optional description
+- `is_active boolean`
+- creator/updater UIDs and timestamps
+
+Rules:
+- Only Owner can create, edit, or deactivate types.
+- All types are unpaid; no paid/unpaid switch or payroll link.
+- No annual allowance, accrual, or balance field.
+- Rest days and official holidays count as normal calendar days for every leave type.
+- Editing/deactivation affects future requests only. Requests keep a type-name snapshot so later edits do not rewrite historical meaning.
+
+### 6. `hr_leave_requests`
+Purpose: full-day or hourly leave submissions and Owner decisions.
+
+Fields:
+- `id uuid primary key`
+- `employee_uid text references app_users(firebase_uid)`
+- `leave_type_id uuid references hr_leave_types(id)`
+- `leave_type_name_snapshot text`
+- `period_kind text check in ('full_days','hourly')`
+- full-day `start_date date` and `end_date date`
+- hourly `leave_date date`, `start_minute_of_day integer`, `end_minute_of_day integer`
+- mandatory nonblank `reason text`
+- decision state, submitted timestamp, Owner reviewer UID, reviewed timestamp, reviewer reason
+
+Rules:
+- Full-day range is inclusive.
+- Hourly request is a same-calendar-date interval; use half-open [start,end) minute boundaries.
+- Full-day and hourly intervals are compared on one common calendar-minute axis. Any full-day/hourly collision is rejected; adjacent hourly intervals are allowed.
+- Pending and approved requests block overlap. Rejected requests remain in history but do not block a new request.
+- Submission RPC locks the employee row before checking overlap and inserting, preventing concurrent overlapping submissions.
+- No employee cancellation/withdrawal operation exists.
+- Only Owner may decide. Admin can read only assigned employees' requests.
+- Member submission returns acknowledgement only. Later decision notification reveals only approved/rejected outcome, not request details or reviewer notes.
+- No annual leave balance or maximum duration is maintained.
+
+## Authorization model
+
+### Row visibility ceiling
+| Role | Employee and HR row scope |
+|---|---|
+| Owner | All employees and all HR records |
+| Admin | Only employees with an active explicit assignment to that Admin |
+| Member | Own employee UID only |
+
+This row ceiling is checked independently from granular permission keys. A permission override cannot widen it.
+
+### Proposed HR permission keys
+- `hr.employees.view`
+- `hr.employees.manage`
+- `hr.assignments.manage`
+- `hr.schedules.view`
+- `hr.schedules.manage`
+- `hr.attendance.view`
+- `hr.attendance.self_record`
+- `hr.attendance.correction_request`
+- `hr.attendance.correction_review`
+- `hr.leave.view`
+- `hr.leave.request`
+- `hr.leave.types.manage`
+- `hr.leave.review`
+
+Role checks remain mandatory in addition to permission checks:
+- Owner-only: employee/assignment/schedule management, leave type management, leave decisions.
+- Owner and assigned Admin: scoped HR management reads and attendance correction review.
+- Member: own attendance capture, own correction request, own leave request and self reads.
+- No payroll-related HR permission key is added.
+
+## RLS and database API requirements
+- Enable RLS on every new table in the exposed `public` schema.
+- Define explicit SELECT policies using role checks plus employee self or active Admin assignment scope.
+- Do not rely on `has_codex_permission()` alone for row visibility.
+- Revoke direct client writes on immutable/event/decision tables; expose only validated RPCs for mutations.
+- Every UPDATE policy, if any are later justified, must have both `USING` and `WITH CHECK`.
+- Index all employee UID, event timestamp, effective date, assignment-active, leave decision, and overlap lookup columns.
+- Supabase's October 30, 2026 Data API change means new public tables are not automatically exposed. Before client integration, explicitly verify Data API exposure and grants for the intended tables/functions; RLS remains mandatory regardless of exposure.
+- Do not create broad SECURITY DEFINER functions in the exposed schema. Any required privileged function must have a documented reason, fixed `search_path`, explicit authenticated actor checks, minimal EXECUTE grants, and atomic audit behavior.
+- Use the existing `public.notifications` table for generic decision-only notifications, with its recipient-scoped RLS. Do not expose HR request metadata in notification payloads.
+
+## Acceptance tests required before implementation is considered complete
+- Owner sees all HR rows.
+- Admin sees assigned employees and cannot see unassigned or another Admin's employees, even with permission overrides.
+- Member sees only own records and cannot enumerate assignments.
+- Inactive users cannot read or write HR rows.
+- Concurrent check-ins/check-outs cannot violate alternating sequence.
+- Multiple same-day attendance periods work; overnight pair duration is not truncated and belongs to Cairo check-in date.
+- 12-hour open-period flag uses elapsed time and never closes the period.
+- Schedule changes do not alter historical workday targets/totals.
+- Deficit notifications reach employee and Owner; overtime is informational only.
+- Mixed full-day/hourly leave overlap is rejected under concurrent submissions.
+- Pending/approved leave blocks; rejected leave does not.
+- Only Owner can decide leave requests.
+- Member cannot read correction request status/details after submitting.
+- Original attendance events and audit history remain immutable.
+- All HR exposed tables have RLS; grants and Data API exposure are explicitly tested.
+
+## Current blockers before writing the migration
+- No approved non-production database is available; paid Supabase branching was declined.
+- Production schema changes are explicitly not authorized.
+- This design therefore remains documentation only until the user approves an appropriate safe migration-validation target.
+- The exact UI notification delivery mechanism and schedule-change handling for same-day work already started must be validated in the implementation design before SQL is authored.
