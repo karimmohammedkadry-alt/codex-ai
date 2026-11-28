@@ -86,3 +86,12 @@ The HR domain and repository contract layer now reflects the approved attendance
 - Flutter Analyze/tests for the newest commits must complete before the branch is called green.
 - No HR SQL/RLS runtime tests have been run; no HR database implementation exists.
 - No Production SQL, Auth, RLS, Storage, secrets, data writes, deployment, or merge to `main` has occurred.
+
+
+## Contract hardening follow-up
+- Correction request reasons and management decision reasons are mandatory and trimmed at the domain boundary.
+- Leave request and Owner decision reasons are mandatory and trimmed at the domain boundary.
+- Employee correction timestamps are requested values only (not authoritative event timestamps) and must be represented as UTC instants; the database still validates and timestamps the actual event/correction.
+- Exact attendance totals are stored in seconds so sub-minute duration is not rounded away. Required work targets remain whole minutes as configured by Owner.
+- Owner leave-type management can request inactive leave types for historical/configuration screens; Member-facing catalogue reads remain active-only by default.
+- These client-side checks are convenience and contract validation. The database/RPC must independently enforce all security and integrity rules.
