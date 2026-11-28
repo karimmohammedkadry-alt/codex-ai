@@ -224,7 +224,8 @@ with ordered as (
   from public.hr_attendance_effective_events e
 )
 select id as check_in_event_id,employee_uid,occurred_at as check_in_at,
-  next_event_id as check_out_event_id,next_occurred_at as check_out_at,
+  case when next_event_type = 'check_out' then next_event_id end as check_out_event_id,
+  case when next_event_type = 'check_out' then next_occurred_at end as check_out_at,
   case when next_event_type = 'check_out'
     then extract(epoch from (next_occurred_at-occurred_at))::bigint else null end as worked_seconds,
   (next_event_type is distinct from 'check_out') as is_open,
