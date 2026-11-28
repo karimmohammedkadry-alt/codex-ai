@@ -149,7 +149,7 @@ do $test$
 begin
   begin
     perform public.hr_submit_leave_request(
-      (select id from public.hr_leave_types where name='HR Regression Leave'),
+      (select id from public.hr_get_leave_types(false) where name='HR Regression Leave'),
       'hourly',date '2026-12-11',date '2026-12-11',600,660,'Overlapping hourly request'
     );
     raise exception 'Overlapping hourly leave was accepted';
