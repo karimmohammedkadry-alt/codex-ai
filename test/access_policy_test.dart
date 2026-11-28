@@ -87,7 +87,7 @@ void main() {
       expect(member.allows(CodexPermission.requestHrLeave), isTrue);
       expect(member.allows(CodexPermission.viewHrEmployees), isFalse);
       expect(member.allows(CodexPermission.manageHrSchedules), isFalse);
-      expect(member.allowsLocation('/hr'), isTrue);
+      expect(member.allowsLocation('/people'), isTrue);
     });
 
     test('HR permission overrides can restrict actions but do not define row scope', () {
