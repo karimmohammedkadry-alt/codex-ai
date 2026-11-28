@@ -187,6 +187,12 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - The employee correction-request and management-approval workflow is approved above; implementation details must follow that policy.
 - Until the remaining grouping, edge-case, escalation, and reporting behaviors are decided, do not invent constraints or calculations for them.
 
+### Approved leave types ownership decision — 2026-11-28
+- The system must not ship with a hard-coded or assumed fixed list of leave types.
+- The Owner is responsible for creating and managing leave types and defining their configuration.
+- The exact configuration fields and rules (including paid/unpaid treatment, balances, accrual, carry-over, weekends/holidays, partial-day handling, and approval routing) remain undecided and must not be invented during implementation.
+- Admins and Members must not be granted authority to create or change company leave-type definitions unless a later explicit decision authorizes it.
+
 ### Approved attendance correction decision — 2026-11-28 (supersedes the earlier no-request decision)
 - Employees (Member role) **may submit an attendance correction request** when they recorded an attendance event incorrectly.
 - Submitting a request does not change the original attendance event or its timestamp. The requested correction remains pending until an authorized Owner or Admin reviews and approves it.
