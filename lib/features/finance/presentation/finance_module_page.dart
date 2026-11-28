@@ -324,7 +324,6 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
           title: Text(_t('الإدارة المالية', 'Finance')),
           actions: [
             IconButton(onPressed: _loading || _saving ? null : _reload, tooltip: _t('تحديث', 'Refresh'), icon: const Icon(Icons.refresh)),
-            if (!_loading && _error == null && repo != null) IconButton(onPressed: _saving ? null : _createTransaction, tooltip: _t('إضافة حركة', 'Add transaction'), icon: const Icon(Icons.add)),
           ],
           bottom: TabBar(controller: _tabs, isScrollable: true, tabs: [
             Tab(text: _t('نظرة عامة', 'Overview')), Tab(text: _t('الحركات', 'Transactions')), Tab(text: _t('الفواتير', 'Invoices')),
