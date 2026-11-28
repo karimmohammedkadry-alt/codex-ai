@@ -184,15 +184,12 @@ $test$;
 -- A 13+ hour open period is flagged but not auto-closed. The scheduler dispatch
 -- creates one deficit notification for the employee and active Owner, then is idempotent.
 reset role;
-create temporary table hr_alert_test_date(work_date date);
-insert into hr_alert_test_date values ((now() at time zone 'Africa/Cairo')::date - 1);
-
 do $test$
 declare
   v_date date;
   v_start timestamptz;
 begin
-  select work_date into v_date from hr_alert_test_date;
+  v_date := (now() at time zone 'Africa/Cairo')::date - 1;
   v_start := (v_date + time '08:00') at time zone 'Africa/Cairo';
   insert into public.hr_work_schedule_versions(
     employee_uid,effective_from,required_minutes_by_weekday,created_by_uid
