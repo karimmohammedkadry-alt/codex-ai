@@ -149,6 +149,18 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
     ]),
   );
 
+  String _employeeLabel(String uid, AsyncValue<List<HrEmployee>> employees) {
+    return employees.maybeWhen(
+      data: (items) {
+        for (final employee in items) {
+          if (employee.uid == uid) return employee.fullName;
+        }
+        return uid;
+      },
+      orElse: () => uid,
+    );
+  }
+
   Widget _errorState(Object error) => Card(child: Padding(
     padding: const EdgeInsets.all(16),
     child: Text(_t('تعذر تحميل البيانات: ' + error.toString(), 'Could not load data: ' + error.toString())),
@@ -232,6 +244,7 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
   Widget _attendanceTab(AccessPolicy policy) {
     final attendance = ref.watch(hrAttendanceProvider);
     final periods = ref.watch(hrAttendancePeriodsProvider);
+    final employees = ref.watch(hrEmployeesProvider);
     final employeeStatus = ref.watch(hrMyEmployeeStatusProvider);
     final isMember = policy.role == CodexRole.member;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -254,8 +267,8 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
                   for (final period in open)
                     ListTile(
                       leading: Icon(period.needsManagementReview ? Icons.warning_amber_rounded : Icons.timelapse),
-                      title: Text(period.employeeUid),
-                      subtitle: Text(period.checkInAtUtc.toIso8601String()),
+                      title: Text(_employeeLabel(period.employeeUid, employees)),
+                      subtitle: Text(period.employeeUid + ' • ' + period.checkInAtUtc.toIso8601String()),
                       trailing: period.needsManagementReview
                           ? Text(_t('تجاوزت 12 ساعة • مراجعة مطلوبة', '12h elapsed • review required'))
                           : Text(_t('مفتوحة', 'Open')),
@@ -304,7 +317,10 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
               Card(child: ListTile(
                 leading: Icon(event.eventType == AttendanceEventType.checkIn ? Icons.login : Icons.logout),
                 title: Text(event.eventType == AttendanceEventType.checkIn ? _t('حضور', 'Check in') : _t('انصراف', 'Check out')),
-                subtitle: Text(event.cairoDisplayTime ?? event.occurredAtUtc.toIso8601String()),
+                subtitle: Text(
+                  (event.cairoDisplayTime ?? event.occurredAtUtc.toIso8601String()) +
+                  (isMember ? '' : ' • ' + _employeeLabel(event.employeeUid, employees)),
+                ),
                 trailing: isMember && policy.allows(CodexPermission.requestAttendanceCorrection)
                     ? TextButton(onPressed: () => _requestCorrection(event), child: Text(_t('طلب تصحيح', 'Request correction')))
                     : null,
@@ -369,6 +385,7 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
   Widget _leaveTab(AccessPolicy policy) {
     final history = ref.watch(hrLeaveHistoryProvider);
     final types = ref.watch(hrLeaveTypesProvider);
+    final employees = ref.watch(hrEmployeesProvider);
     final employeeStatus = ref.watch(hrMyEmployeeStatusProvider);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _sectionTitle(
@@ -424,7 +441,7 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
                 for (final request in items)
                   Card(child: ListTile(
                     leading: const Icon(Icons.event_note_outlined),
-                    title: Text(request.leaveTypeNameSnapshot + ' • ' + request.employeeUid),
+                    title: Text(request.leaveTypeNameSnapshot + ' • ' + _employeeLabel(request.employeeUid, employees)),
                     subtitle: Text(
                       request.period.startDate.isoDate + ' – ' + request.period.endDate.isoDate + '\n' +
                       request.reason +
@@ -739,6 +756,7 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
 
   Widget _correctionsTab() {
     final queue = ref.watch(hrAttendanceCorrectionQueueProvider);
+    final employees = ref.watch(hrEmployeesProvider);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _sectionTitle(_t('طلبات تصحيح الحضور', 'Attendance correction requests'),
         subtitle: _t('إذا كان التصحيح سيكسر ترتيب الحضور والانصراف، ارفض الطلب مع توضيح أن الموظف يحتاج لإرسال طلب مصحح.', 'If a correction breaks event order, reject it with an explanation so the employee can submit a corrected request.')),
@@ -752,7 +770,8 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
                   Card(child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text(request.employeeUid, style: Theme.of(context).textTheme.titleMedium),
+                      Text(_employeeLabel(request.employeeUid, employees), style: Theme.of(context).textTheme.titleMedium),
+                      Text(request.employeeUid, style: Theme.of(context).textTheme.bodySmall),
                       Text(request.requestedEventType.name + ' • ' + request.requestedOccurredAtUtc.toIso8601String()),
                       Text(request.reason),
                       const SizedBox(height: 8),
