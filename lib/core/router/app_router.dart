@@ -16,6 +16,7 @@ import '../../features/crm/presentation/crm_page.dart';
 import '../../features/users/presentation/users_page.dart';
 import '../../features/projects/presentation/projects_page.dart';
 import '../../features/workspace/presentation/workspace_module_page.dart';
+import '../../features/finance/presentation/finance_module_page.dart';
 import '../providers/core_providers.dart';
 import '../session/session_refresh_listenable.dart';
 
@@ -51,7 +52,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/crm', name: 'crm', builder: (context, state) => const CrmPage()),
         GoRoute(path: '/tasks', name: 'tasks', builder: (context, state) => const TasksPage()),
         GoRoute(path: '/projects', name: 'projects', builder: (context, state) => const ProjectsPage()),
-        GoRoute(path: '/finance', name: 'finance', builder: (context, state) => const WorkspaceModulePage(module: WorkspaceModule.finance)),
+        GoRoute(path: '/finance', name: 'finance', builder: (context, state) => const FinanceModulePage()),
         GoRoute(path: '/people', name: 'people', builder: (context, state) => const WorkspaceModulePage(module: WorkspaceModule.people)),
         GoRoute(path: '/chat', name: 'chat', builder: (context, state) => const WorkspaceModulePage(module: WorkspaceModule.chat)),
         GoRoute(path: '/agents', name: 'agents', builder: (context, state) => const WorkspaceModulePage(module: WorkspaceModule.agents)),
