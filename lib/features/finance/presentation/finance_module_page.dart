@@ -78,7 +78,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
         DropdownButtonFormField<String>(
           initialValue: accountId, decoration: InputDecoration(labelText: _t('الحساب', 'Account')),
           items: _accounts.map((a) => DropdownMenuItem(value: a.id, child: Text('${a.name} (${a.currencyCode})'))).toList(),
-          onChanged: (v) { if (v != null) update(() => accountId = v); },
+          onChanged: (v) { if (v != null) update(() { accountId = v; final source = _accounts.firstWhere((a) => a.id == accountId); final destinations = _accounts.where((a) => a.id != accountId && a.currencyCode == source.currencyCode && a.assignedToUid == source.assignedToUid); transferToAccountId = destinations.isEmpty ? null : destinations.first.id; }); },
         ),
         if (kind == FinanceTransactionKind.transfer) ...[
           const SizedBox(height: 10),
