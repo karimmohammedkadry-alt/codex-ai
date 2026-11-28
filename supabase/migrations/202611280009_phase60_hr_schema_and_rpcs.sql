@@ -200,7 +200,9 @@ with (security_invoker = false)
 as
 select e.id,e.event_order,e.employee_uid,
   coalesce(c.applied_event_type,e.event_type) as event_type,
-  coalesce(c.applied_occurred_at,e.occurred_at) as occurred_at
+  coalesce(c.applied_occurred_at,e.occurred_at) as occurred_at,
+  to_char(coalesce(c.applied_occurred_at,e.occurred_at) at time zone 'Africa/Cairo',
+    'YYYY-MM-DD HH24:MI:SS') as cairo_display_time
 from public.hr_attendance_events e
 left join lateral (
   select c1.applied_event_type,c1.applied_occurred_at
