@@ -203,6 +203,9 @@ class SupabaseHrRepository implements HrRepository {
         reason: _string(row, 'reason'),
         decision: _leaveDecision(_string(row, 'decision')),
         submittedAtUtc: _utcDateTime(row, 'submitted_at'),
+        reviewedAtUtc: row['reviewed_at'] == null ? null : _utcDateTime(row, 'reviewed_at'),
+        reviewedByUid: row['reviewed_by_uid']?.toString(),
+        reviewReason: row['review_reason']?.toString(),
       );
 
   @override
