@@ -69,6 +69,20 @@ class SupabaseFinanceRepository implements FinanceRepository {
         isArchived: row['is_archived'] == true,
       );
 
+  FinanceLedgerEntry _ledgerEntry(Map<String, dynamic> row) => FinanceLedgerEntry(
+        transactionId: _string(row, 'transaction_id'),
+        accountId: _string(row, 'account_id'),
+        assignedToUid: _string(row, 'assigned_to_uid'),
+        currencyCode: _string(row, 'currency_code'),
+        effectiveAt: _date(row, 'effective_at'),
+        kind: FinanceTransactionKind.values.firstWhere(
+          (v) => financeTransactionKindValue(v) == _string(row, 'transaction_kind'),
+        ),
+        ledgerLeg: _string(row, 'ledger_leg'),
+        signedAmount: _string(row, 'signed_amount'),
+        description: row['description']?.toString(),
+      );
+
   FinanceInvoice _invoice(Map<String, dynamic> row) => FinanceInvoice(
         id: _string(row, 'id'),
         invoiceNumber: _string(row, 'invoice_number'),
@@ -188,6 +202,24 @@ class SupabaseFinanceRepository implements FinanceRepository {
     if (to != null) query = query.lt('effective_at', to.toUtc().toIso8601String());
     final data = await query.order('effective_at', ascending: false);
     return _rows(data).map(_transaction).toList(growable: false);
+  }
+
+  @override
+  Future<List<FinanceLedgerEntry>> getLedgerEntries({
+    DateTime? from,
+    DateTime? to,
+    String? accountId,
+    String? currencyCode,
+  }) async {
+    dynamic query = _client
+        .from('finance_transaction_ledger')
+        .select('transaction_id,account_id,assigned_to_uid,currency_code,effective_at,transaction_kind,ledger_leg,signed_amount,description');
+    if (from != null) query = query.gte('effective_at', from.toUtc().toIso8601String());
+    if (to != null) query = query.lt('effective_at', to.toUtc().toIso8601String());
+    if (accountId != null && accountId.isNotEmpty) query = query.eq('account_id', accountId);
+    if (currencyCode != null && currencyCode.isNotEmpty) query = query.eq('currency_code', currencyCode);
+    final data = await query.order('effective_at', ascending: false);
+    return _rows(data).map(_ledgerEntry).toList(growable: false);
   }
 
   @override
