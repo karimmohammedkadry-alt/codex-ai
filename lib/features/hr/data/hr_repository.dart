@@ -44,5 +44,5 @@ abstract interface class HrRepository {
 
   /// Returns only rows visible to the caller under database RLS.
   /// No leave-balance API is defined for Members.
-  Future<List<Map<String, Object?>>> getLeaveHistory({String? employeeUid});
+  Future<List<LeaveRequestRecord>> getLeaveHistory({String? employeeUid});
 }
