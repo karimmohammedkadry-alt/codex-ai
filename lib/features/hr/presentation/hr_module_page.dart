@@ -369,20 +369,27 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
   Widget _leaveTab(AccessPolicy policy) {
     final history = ref.watch(hrLeaveHistoryProvider);
     final types = ref.watch(hrLeaveTypesProvider);
+    final employeeStatus = ref.watch(hrMyEmployeeStatusProvider);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _sectionTitle(
         _t('طلبات وسجل الإجازات', 'Leave requests and history'),
         subtitle: _t('كل الإجازات غير مدفوعة. لا يوجد رصيد سنوي، ولا يمكن للموظف إلغاء طلب بعد إرساله. الموافقة للـ Owner فقط.', 'All leave is unpaid. There is no annual balance, employees cannot cancel submitted requests, and only the Owner can approve.'),
       ),
       if (policy.role == CodexRole.member && policy.allows(CodexPermission.requestHrLeave))
-        types.when(
+        employeeStatus.when(
           loading: () => const LinearProgressIndicator(),
           error: (error, _) => _errorState(error),
-          data: (items) => FilledButton.icon(
-            onPressed: items.isEmpty || _busy ? null : () => _createLeaveRequest(items),
-            icon: const Icon(Icons.add),
-            label: Text(_t('طلب إجازة', 'Request leave')),
-          ),
+          data: (eligible) => !eligible
+              ? Text(_t('هذا الحساب غير مسجل كموظف HR نشط.', 'This account is not enrolled as an active HR employee.'))
+              : types.when(
+                  loading: () => const LinearProgressIndicator(),
+                  error: (error, _) => _errorState(error),
+                  data: (items) => FilledButton.icon(
+                    onPressed: items.isEmpty || _busy ? null : () => _createLeaveRequest(items),
+                    icon: const Icon(Icons.add),
+                    label: Text(_t('طلب إجازة', 'Request leave')),
+                  ),
+                ),
         ),
       if (policy.allows(CodexPermission.manageHrLeaveTypes)) ...[
         OutlinedButton.icon(onPressed: _busy ? null : _createLeaveType, icon: const Icon(Icons.add_circle_outline), label: Text(_t('إضافة نوع إجازة', 'Add leave type'))),
