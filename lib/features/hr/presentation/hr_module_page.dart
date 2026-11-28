@@ -114,6 +114,7 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
                       ref.invalidate(hrEmployeesProvider);
                       ref.invalidate(hrAttendanceProvider);
                       ref.invalidate(hrAttendancePeriodsProvider);
+                      ref.invalidate(hrAttendanceWorkdaySummariesProvider);
                       ref.invalidate(hrLeaveHistoryProvider);
                       ref.invalidate(hrLeaveTypesProvider);
                       ref.invalidate(hrScheduleProvider);
@@ -148,6 +149,15 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
       if (subtitle != null) ...[const SizedBox(height: 4), Text(subtitle, style: Theme.of(context).textTheme.bodySmall)],
     ]),
   );
+
+  String _durationLabel(int seconds) {
+    final hours = seconds ~/ 3600;
+    final minutes = (seconds % 3600) ~/ 60;
+    final remaining = seconds % 60;
+    return hours.toString().padLeft(2, '0') + ':' +
+        minutes.toString().padLeft(2, '0') + ':' +
+        remaining.toString().padLeft(2, '0');
+  }
 
   String _employeeLabel(String uid, AsyncValue<List<HrEmployee>> employees) {
     return employees.maybeWhen(
@@ -243,6 +253,7 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
 
   Widget _attendanceTab(AccessPolicy policy) {
     final attendance = ref.watch(hrAttendanceProvider);
+    final summaries = ref.watch(hrAttendanceWorkdaySummariesProvider);
     final periods = ref.watch(hrAttendancePeriodsProvider);
     final employees = ref.watch(hrEmployeesProvider);
     final employeeStatus = ref.watch(hrMyEmployeeStatusProvider);
@@ -251,6 +262,40 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
       _sectionTitle(
         _t('سجل الحضور', 'Attendance history'),
         subtitle: _t('التوقيت من قاعدة البيانات ويُعرض بتوقيت القاهرة. لا يتم جمع الموقع ولا حفظ أي حدث أثناء انقطاع الإنترنت.', 'Timestamps come from the database and display in Cairo time. No location is collected and offline events are never queued.'),
+      ),
+      summaries.when(
+        loading: () => const LinearProgressIndicator(),
+        error: (error, _) => _errorState(error),
+        data: (items) => items.isEmpty
+            ? const SizedBox.shrink()
+            : Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(_t('ملخص ساعات العمل', 'Workday totals'), style: Theme.of(context).textTheme.titleMedium),
+                    for (final item in items)
+                      ListTile(
+                        dense: true,
+                        title: Text(
+                          (isMember ? '' : _employeeLabel(item.employeeUid, employees) + ' • ') +
+                          item.workDate.isoDate,
+                        ),
+                        subtitle: Text(item.requiredMinutes == null
+                            ? _t('يوم راحة • المسجل: ', 'Rest day • recorded: ') + _durationLabel(item.workedSeconds)
+                            : _t('المسجل: ', 'Worked: ') + _durationLabel(item.workedSeconds) +
+                                ' / ' + _t('المطلوب: ', 'Target: ') +
+                                _durationLabel(item.requiredSeconds)),
+                        trailing: item.requiredMinutes == null
+                            ? Text(_t('راحة', 'Rest day'))
+                            : item.deficitSeconds > 0
+                                ? Text(_t('ناقص ', 'Short ') + _durationLabel(item.deficitSeconds))
+                                : item.overtimeSeconds > 0
+                                    ? Text(_t('زيادة ', 'Extra ') + _durationLabel(item.overtimeSeconds))
+                                    : Text(_t('مكتمل', 'Met')),
+                      ),
+                  ]),
+                ),
+              ),
       ),
       if (!isMember)
         periods.when(
