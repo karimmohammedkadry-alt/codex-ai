@@ -310,3 +310,26 @@ This section supersedes any earlier proposal or historical wording in this disco
 - The earlier unresolved leave reason, partial-day, overlap lifecycle, holiday counting, maximum duration, and payroll questions are now resolved by the decisions above.
 - The legacy Payroll tab is preview-only and must not be mistaken for an approved HR capability; removal from the UI is part of later UI integration work.
 - The new domain/repository contracts are groundwork only. SQL/RLS implementation and tests remain pending and must not be run against Production without explicit approval.
+
+
+## Phase 60.5 reconciliation — implementation gate update
+The original discovery sections above intentionally preserve the historical audit and initial proposals. The approved policy reconciliation later in this document and the current `PHASE60_HR_DOMAIN_CONTRACTS.md` / `PHASE60_HR_SCHEMA_AND_RLS_DESIGN.md` supersede conflicting historical proposal text.
+
+### Additional approved implementation details
+- Employee-specific weekly required-hours schedules are used; no fixed clock-in/clock-out times or shifts are introduced.
+- Completed workday totals retain exact seconds. Required targets are configured in whole minutes.
+- Workday deficit alerts are sent to the employee and Owner; overtime is informational only.
+- Full-day and hourly leave periods are supported. Leave reasons and management decision reasons are mandatory.
+- Pending and approved leave requests block overlap; rejected requests do not.
+- No salary, payroll, payslip, salary deductions, overtime compensation, annual leave balance, or payment collection is part of this HR scope.
+
+### Remaining gates before HR SQL/RPC implementation
+- Decide same-day schedule change semantics after work has started, without mutating historical summaries.
+- Decide how an approved attendance correction is handled if its resulting event timeline violates alternating check-in/check-out sequence or changes existing pair boundaries.
+- Decide whether Admin/Owner login accounts can also be HR employees with schedules and self-service attendance/leave.
+- Decide whether an employee may be assigned to multiple Admins simultaneously.
+- Approve HR record retention/archive duration and Member-editable profile fields.
+- Verify the existing notification infrastructure and its in-app/push delivery behavior before wiring decision/deficit notifications.
+- Secure an approved non-production database validation target. Production remains explicitly out of scope without separate approval.
+
+No SQL migration or database write should be performed while these material gates remain unresolved. The Flutter domain and repository contract layer can continue to be hardened and tested independently.
