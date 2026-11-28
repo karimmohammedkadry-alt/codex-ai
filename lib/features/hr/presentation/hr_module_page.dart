@@ -435,6 +435,9 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
               try {
                 final startDate = CalendarDate.parse(start.text.trim());
                 final endDate = CalendarDate.parse(end.text.trim());
+                if (kind.value == LeavePeriodKind.hourly && startDate != endDate) {
+                  throw ArgumentError('Hourly leave must stay within one Cairo calendar date.');
+                }
                 final period = kind.value == LeavePeriodKind.fullDays
                     ? LeaveRequestPeriod.fullDays(dateRange: LeaveDateRange(start: startDate, end: endDate))
                     : LeaveRequestPeriod.hourly(date: startDate, startMinuteOfDay: int.parse(startMinute.text.trim()), endMinuteOfDay: int.parse(endMinute.text.trim()));
