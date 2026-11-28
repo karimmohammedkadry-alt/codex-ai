@@ -267,6 +267,7 @@ void main() {
             ),
             decision: decision,
             submittedAtUtc: DateTime.utc(2026, 11, 28),
+            reason: 'Personal reason',
           );
 
       expect(
@@ -315,15 +316,67 @@ void main() {
     });
   });
 
-  test('leave type model has no paid/unpaid configuration switch', () {
-    const type = LeaveType(
-      id: 'leave-type-1',
-      name: 'Personal',
-      isActive: true,
-      createdByUid: 'owner-uid',
+  group('LeaveType validation', () {
+    test('normalizes required fields and has no paid/unpaid switch', () {
+      final type = LeaveType(
+        id: ' leave-type-1 ',
+        name: ' Personal ',
+        isActive: true,
+        createdByUid: ' owner-uid ',
+        description: '  Optional details  ',
+      );
+      expect(type.id, 'leave-type-1');
+      expect(type.name, 'Personal');
+      expect(type.createdByUid, 'owner-uid');
+      expect(type.description, 'Optional details');
+      expect(type.isActive, isTrue);
+    });
+
+    test('rejects blank required fields', () {
+      expect(
+        () => LeaveType(
+          id: 'type-1',
+          name: ' ',
+          isActive: true,
+          createdByUid: 'owner-uid',
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  group('LeaveRequestRecord validation', () {
+    final period = LeaveRequestPeriod.fullDays(
+      dateRange: LeaveDateRange(
+        start: CalendarDate(2026, 12, 10),
+        end: CalendarDate(2026, 12, 10),
+      ),
     );
-    expect(type.name, 'Personal');
-    expect(type.isActive, isTrue);
+
+    test('requires a reason and UTC submission timestamp', () {
+      expect(
+        () => LeaveRequestRecord(
+          id: 'request-1',
+          leaveTypeId: 'type-1',
+          period: period,
+          decision: LeaveRequestDecision.pending,
+          submittedAtUtc: DateTime.utc(2026, 11, 28),
+          reason: '  ',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => LeaveRequestRecord(
+          id: 'request-1',
+          leaveTypeId: 'type-1',
+          period: period,
+          decision: LeaveRequestDecision.pending,
+          submittedAtUtc: DateTime(2026, 11, 28),
+          reason: 'Personal reason',
+        ),
+        throwsArgumentError,
+      );
+    });
   });
 
   group('Attendance correction validation', () {
