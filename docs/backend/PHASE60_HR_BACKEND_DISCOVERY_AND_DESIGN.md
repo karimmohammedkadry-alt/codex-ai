@@ -158,7 +158,13 @@ The employee identity and visibility matrix gates are now approved. The next req
 - No lateness or early-departure calculation will be performed against a schedule.
 - The system records attendance events only; any future schedule-based rules require a separate explicit product decision.
 
+### Approved repeat attendance events decision — 2026-11-28
+
+- Employees may record check-in and check-out events freely; there is no one-check-in/one-check-out-per-day restriction.
+- The system must preserve each submitted event with its trusted server/database timestamp rather than silently replacing an earlier event.
+- This approval does not define automatic pairing, workday grouping, duration calculations, or how reports summarize multiple events. Those behaviors must not be guessed.
+
 ### Remaining attendance details
-- Repeat check-in/check-out handling and workday grouping still need a defined rule before enforcement is implemented.
+- Automatic event pairing, workday grouping and duration/report calculations remain open.
 - Timezone presentation/storage behavior, offline capture, location/geofencing, and the privileged correction workflow remain open.
 - Until these are decided, do not invent constraints or calculations for them.
