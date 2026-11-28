@@ -376,19 +376,12 @@ create policy hr_leave_requests_read_scoped
 on public.hr_leave_requests for select to authenticated
 using (public.has_codex_permission('hr.leave.view') and public.hr_can_view_employee(employee_uid));
 
-grant select on public.hr_employee_profiles,public.hr_admin_employee_assignments,public.hr_work_schedule_versions,
-  public.hr_attendance_correction_requests,
-  public.hr_attendance_event_corrections,public.hr_leave_types,public.hr_leave_requests
-to authenticated;
-grant select on public.hr_attendance_effective_events,public.hr_attendance_periods to authenticated;
-
-revoke select,insert,update,delete,truncate,references,trigger
-on public.hr_attendance_events from anon,authenticated;
-revoke insert,update,delete,truncate,references,trigger
-on public.hr_employee_profiles,public.hr_admin_employee_assignments,public.hr_work_schedule_versions,
-   public.hr_attendance_events,public.hr_attendance_correction_requests,
-   public.hr_attendance_event_corrections,public.hr_leave_types,public.hr_leave_requests
-from anon,authenticated;
+-- Clients use scoped read RPCs only; no direct Data API access to HR base tables or views.
+revoke select on public.hr_employee_profiles,public.hr_admin_employee_assignments,
+  public.hr_work_schedule_versions,public.hr_attendance_events,
+  public.hr_attendance_correction_requests,public.hr_attendance_event_corrections,
+  public.hr_leave_types,public.hr_leave_requests,public.hr_attendance_effective_events,
+  public.hr_attendance_periods from anon,authenticated;
 
 -- Owner enrolls an existing Member account; no duplicate login identity is created.
 create or replace function public.hr_enroll_employee(p_employee_uid text)
@@ -467,6 +460,151 @@ as $$
 $$;
 revoke all on function public.hr_get_employees() from public,anon;
 grant execute on function public.hr_get_employees() to authenticated;
+
+
+-- Data API reads go through scoped RPCs rather than exposing new HR tables/views.
+create or replace function public.hr_get_admin_assignments()
+returns table(id uuid,admin_uid text,employee_uid text,assigned_by_uid text,assigned_at timestamptz,revoked_at timestamptz)
+language plpgsql stable security definer
+set search_path = pg_catalog, public
+as $hr$
+begin
+  perform public.hr_assert_owner('hr.assignments.manage');
+  return query
+  select a.id,a.admin_uid,a.employee_uid,a.assigned_by_uid,a.assigned_at,a.revoked_at
+  from public.hr_admin_employee_assignments a
+  order by a.assigned_at desc;
+end
+$hr$;
+revoke all on function public.hr_get_admin_assignments() from public,anon;
+grant execute on function public.hr_get_admin_assignments() to authenticated;
+
+create or replace function public.hr_get_attendance_events(p_employee_uid text default null)
+returns table(id uuid,event_order bigint,employee_uid text,event_type text,occurred_at timestamptz,cairo_display_time text)
+language plpgsql stable security definer
+set search_path = pg_catalog, public
+as $hr$
+begin
+  if not public.has_codex_permission('hr.attendance.view') then
+    raise exception 'Attendance view permission required' using errcode='42501';
+  end if;
+  if p_employee_uid is not null and not public.hr_can_view_employee(p_employee_uid) then
+    raise exception 'Employee is outside attendance scope' using errcode='42501';
+  end if;
+  return query
+  select e.id,e.event_order,e.employee_uid,e.event_type,e.occurred_at,e.cairo_display_time
+  from public.hr_attendance_effective_events e
+  where p_employee_uid is null or e.employee_uid=p_employee_uid
+  order by e.occurred_at,e.event_order;
+end
+$hr$;
+revoke all on function public.hr_get_attendance_events(text) from public,anon;
+grant execute on function public.hr_get_attendance_events(text) to authenticated;
+
+create or replace function public.hr_get_attendance_periods(p_employee_uid text default null)
+returns table(check_in_event_id uuid,employee_uid text,check_in_at timestamptz,
+  check_out_event_id uuid,check_out_at timestamptz,worked_seconds bigint,
+  is_open boolean,needs_management_review boolean)
+language plpgsql stable security definer
+set search_path = pg_catalog, public
+as $hr$
+begin
+  if not public.has_codex_permission('hr.attendance.view') then
+    raise exception 'Attendance view permission required' using errcode='42501';
+  end if;
+  if p_employee_uid is not null and not public.hr_can_view_employee(p_employee_uid) then
+    raise exception 'Employee is outside attendance scope' using errcode='42501';
+  end if;
+  return query
+  select p.check_in_event_id,p.employee_uid,p.check_in_at,p.check_out_event_id,
+    p.check_out_at,p.worked_seconds,p.is_open,p.needs_management_review
+  from public.hr_attendance_periods p
+  where p_employee_uid is null or p.employee_uid=p_employee_uid
+  order by p.check_in_at desc;
+end
+$hr$;
+revoke all on function public.hr_get_attendance_periods(text) from public,anon;
+grant execute on function public.hr_get_attendance_periods(text) to authenticated;
+
+create or replace function public.hr_get_attendance_correction_queue()
+returns table(id uuid,employee_uid text,attendance_event_id uuid,requested_event_type text,
+  requested_occurred_at timestamptz,reason text,submitted_at timestamptz,decision text)
+language plpgsql stable security definer
+set search_path = pg_catalog, public
+as $hr$
+begin
+  if public.current_codex_role_key() not in ('owner','admin')
+     or not public.has_codex_permission('hr.attendance.correction_review')
+     or not public.has_codex_permission('hr.attendance.view') then
+    raise exception 'Correction review permission required' using errcode='42501';
+  end if;
+  return query
+  select r.id,r.employee_uid,r.attendance_event_id,r.requested_event_type,
+    r.requested_occurred_at,r.reason,r.submitted_at,r.decision
+  from public.hr_attendance_correction_requests r
+  where r.decision='pending' and public.hr_can_view_employee(r.employee_uid)
+  order by r.submitted_at;
+end
+$hr$;
+revoke all on function public.hr_get_attendance_correction_queue() from public,anon;
+grant execute on function public.hr_get_attendance_correction_queue() to authenticated;
+
+create or replace function public.hr_get_leave_types(p_include_inactive boolean default false)
+returns table(id uuid,name text,description text,is_active boolean,created_by_uid text,
+  created_at timestamptz,updated_at timestamptz)
+language plpgsql stable security definer
+set search_path = pg_catalog, public
+as $hr$
+declare v_role text := public.current_codex_role_key();
+begin
+  if v_role is null or (
+    v_role='admin' and not public.has_codex_permission('hr.leave.view')
+  ) or (
+    v_role='member' and not (
+      public.has_codex_permission('hr.leave.view')
+      or public.has_codex_permission('hr.leave.request')
+    )
+  ) or v_role not in ('owner','admin','member') then
+    raise exception 'Leave catalogue permission required' using errcode='42501';
+  end if;
+  return query
+  select t.id,t.name,t.description,t.is_active,t.created_by_uid,t.created_at,t.updated_at
+  from public.hr_leave_types t
+  where t.is_active or (v_role='owner' and coalesce(p_include_inactive,false))
+  order by t.name;
+end
+$hr$;
+revoke all on function public.hr_get_leave_types(boolean) from public,anon;
+grant execute on function public.hr_get_leave_types(boolean) to authenticated;
+
+create or replace function public.hr_get_leave_history(p_employee_uid text default null)
+returns table(id uuid,employee_uid text,leave_type_id uuid,leave_type_name_snapshot text,
+  period_kind text,start_date date,end_date date,start_minute_of_day integer,
+  end_minute_of_day integer,reason text,decision text,submitted_at timestamptz,
+  reviewed_at timestamptz,reviewed_by_uid text,review_reason text)
+language plpgsql stable security definer
+set search_path = pg_catalog, public
+as $hr$
+declare v_target text := p_employee_uid;
+begin
+  if not public.has_codex_permission('hr.leave.view') then
+    raise exception 'Leave view permission required' using errcode='42501';
+  end if;
+  if v_target is not null and not public.hr_can_view_employee(v_target) then
+    raise exception 'Employee is outside leave scope' using errcode='42501';
+  end if;
+  return query
+  select r.id,r.employee_uid,r.leave_type_id,r.leave_type_name_snapshot,
+    r.period_kind,r.start_date,r.end_date,r.start_minute_of_day,r.end_minute_of_day,
+    r.reason,r.decision,r.submitted_at,r.reviewed_at,r.reviewed_by_uid,r.review_reason
+  from public.hr_leave_requests r
+  where (v_target is null or r.employee_uid=v_target)
+    and public.hr_can_view_employee(r.employee_uid)
+  order by r.submitted_at desc;
+end
+$hr$;
+revoke all on function public.hr_get_leave_history(text) from public,anon;
+grant execute on function public.hr_get_leave_history(text) to authenticated;
 
 -- Owner-only assignment management. An employee can have several Admins.
 create or replace function public.hr_assign_employee_to_admin(p_admin_uid text,p_employee_uid text)
