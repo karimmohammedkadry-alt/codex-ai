@@ -42,6 +42,19 @@ enum CodexPermission {
   recordFinancePayments,
   viewAssignedFinanceReports,
   exportAssignedFinance,
+  viewHrEmployees,
+  manageHrEmployees,
+  manageHrAssignments,
+  viewHrSchedules,
+  manageHrSchedules,
+  viewHrAttendance,
+  recordOwnHrAttendance,
+  requestAttendanceCorrection,
+  reviewAttendanceCorrections,
+  viewHrLeave,
+  requestHrLeave,
+  manageHrLeaveTypes,
+  reviewHrLeaveRequests,
 }
 
 String permissionKey(CodexPermission permission) {
@@ -86,6 +99,19 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.recordFinancePayments: return 'finance.payments.record';
     case CodexPermission.viewAssignedFinanceReports: return 'finance.reports.view_assigned';
     case CodexPermission.exportAssignedFinance: return 'finance.export_assigned';
+    case CodexPermission.viewHrEmployees: return 'hr.employees.view';
+    case CodexPermission.manageHrEmployees: return 'hr.employees.manage';
+    case CodexPermission.manageHrAssignments: return 'hr.assignments.manage';
+    case CodexPermission.viewHrSchedules: return 'hr.schedules.view';
+    case CodexPermission.manageHrSchedules: return 'hr.schedules.manage';
+    case CodexPermission.viewHrAttendance: return 'hr.attendance.view';
+    case CodexPermission.recordOwnHrAttendance: return 'hr.attendance.self_record';
+    case CodexPermission.requestAttendanceCorrection: return 'hr.attendance.correction_request';
+    case CodexPermission.reviewAttendanceCorrections: return 'hr.attendance.correction_review';
+    case CodexPermission.viewHrLeave: return 'hr.leave.view';
+    case CodexPermission.requestHrLeave: return 'hr.leave.request';
+    case CodexPermission.manageHrLeaveTypes: return 'hr.leave.types.manage';
+    case CodexPermission.reviewHrLeaveRequests: return 'hr.leave.review';
   }
 }
 
@@ -135,6 +161,12 @@ class AccessPolicy {
       case CodexPermission.viewReports:
       case CodexPermission.viewSettings:
       case CodexPermission.viewNotifications:
+      case CodexPermission.viewHrSchedules:
+      case CodexPermission.viewHrAttendance:
+      case CodexPermission.recordOwnHrAttendance:
+      case CodexPermission.requestAttendanceCorrection:
+      case CodexPermission.viewHrLeave:
+      case CodexPermission.requestHrLeave:
         return true;
       case CodexPermission.updateAssignedClients:
       case CodexPermission.manageCrm:
@@ -158,6 +190,8 @@ class AccessPolicy {
       case CodexPermission.updateAssignedFinanceInvoices:
       case CodexPermission.recordFinancePayments:
       case CodexPermission.viewAssignedFinanceReports:
+      case CodexPermission.viewHrEmployees:
+      case CodexPermission.reviewAttendanceCorrections:
         return role == CodexRole.admin;
       case CodexPermission.deleteClients:
       case CodexPermission.manageUsers:
@@ -170,6 +204,11 @@ class AccessPolicy {
       case CodexPermission.issueFinanceInvoices:
       case CodexPermission.cancelFinanceInvoices:
       case CodexPermission.exportAssignedFinance:
+      case CodexPermission.manageHrEmployees:
+      case CodexPermission.manageHrAssignments:
+      case CodexPermission.manageHrSchedules:
+      case CodexPermission.manageHrLeaveTypes:
+      case CodexPermission.reviewHrLeaveRequests:
         return false;
     }
   }
@@ -187,6 +226,7 @@ class AccessPolicy {
     if (location.startsWith('/reports')) return allows(CodexPermission.viewReports);
     if (location.startsWith('/audit')) return allows(CodexPermission.viewAuditLogs);
     if (location.startsWith('/notifications')) return allows(CodexPermission.viewNotifications);
+    if (location.startsWith('/hr')) return allows(CodexPermission.viewHrAttendance);
     if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
     return false;
   }
