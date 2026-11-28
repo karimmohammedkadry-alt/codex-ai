@@ -59,6 +59,35 @@ This is a proposal only. Accounting behavior (tax, discounts, transfers, reversa
 - Do not create SECURITY DEFINER functions in exposed `public` without a reviewed need, explicit auth checks, and restricted EXECUTE grants.
 - Review Data API exposure explicitly: Supabase announced that new public tables are no longer automatically exposed to Data API by default (enforced for all projects from 2026-10-30). RLS and API exposure are separate controls.
 
+## Approved access decision — Admin Finance scope
+The user explicitly approved: **Admin can see financial records assigned to that Admin only**. Admin must never gain company-wide Finance visibility through role defaults.
+
+### Proposed enforcement model
+- Owner: unrestricted, including all accounts, transactions, invoices, invoice items, payments, reports and audit history.
+- Admin: rows where the authoritative `assigned_to_uid` equals the authenticated CODEX UID, and only when the effective permission key allows the operation.
+- Member: all Finance permissions default to deny; access can be explicitly granted later by Owner through existing per-user permission overrides. Even if granted, row visibility remains assigned-user scoped.
+- Categories: shared reference data visible only to users with `finance.view_assigned`; only Owner can create/update/archive categories.
+- Accounts: Owner manages and assigns accounts; Admin sees only accounts assigned to them. Admin cannot reassign accounts or move transactions across another user's account.
+- Transactions and invoices: Admin-created rows are assigned server-side to the authenticated Admin; caller-supplied `assigned_to_uid` is ignored/rejected. Admin cannot transfer ownership.
+- Invoice items and payments: inherit access exclusively from their parent invoice; direct child-row access without a visible parent is denied.
+- Reports and totals: must aggregate only rows visible under the same RLS policies; no unrestricted SECURITY DEFINER summary or default SECURITY DEFINER view.
+- UPDATE policies must include both `USING` and `WITH CHECK` so an Admin cannot move a row out of their own scope.
+
+### Initial permission catalogue proposal
+- `finance.view_assigned`
+- `finance.transaction.create`
+- `finance.transaction.update_assigned`
+- `finance.transaction.archive_assigned`
+- `finance.accounts.manage`
+- `finance.categories.manage`
+- `finance.invoices.create`
+- `finance.invoices.update_assigned`
+- `finance.payments.record`
+- `finance.reports.view_assigned`
+- `finance.export_assigned`
+
+Admin defaults: view assigned, create/update own transactions, create/update own invoices, record payments, and view assigned-only reports. Archive, account/category management and export are denied by default. Owner is unrestricted. Member defaults are all denied. Owner may override permissions for individual Admins/Members, but RLS scope is never widened by a client-supplied UID.
+
 ## Blocking decisions before schema implementation
 1. **Admin visibility:** Can Admin see and manage every financial record, or only records explicitly assigned to them? Owner remains unrestricted.
 2. **Member visibility:** Should Member have read-only access to all Finance data, only their own/assigned transactions, or no Finance access by default?
