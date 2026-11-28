@@ -602,7 +602,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
       isPositiveFinanceDecimal(quantities[i].text.trim()) &&
       isPositiveFinanceDecimal(prices[i].text.trim())).every((v) => v);
     if (!valid) {
-      _notice(_t('راجع أوصاف البنود والكميات والأسعار، ويجب وجود بند واحد على الأقل.', 'Check item descriptions, quantities and prices; at least one item is required.'));
+      _notice(_t('راجع تاريخ الاستحقاق وأوصاف البنود والكميات والأسعار، ويجب وجود بند واحد على الأقل.', 'Check the due date, item descriptions, quantities and prices; at least one item is required.'));
       for (final controller in [...descriptions, ...quantities, ...prices]) { controller.dispose(); }
       return;
     }
