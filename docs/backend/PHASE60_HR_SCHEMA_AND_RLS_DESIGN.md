@@ -295,7 +295,7 @@ This section supersedes earlier statements that the HR migration/repository/UI w
 - Same-day schedule updates create a new version effective on that Cairo date; that day's target is evaluated using the latest version. Past dates are not backdated or rewritten. This is the current implementation interpretation of the same-day decision.
 - HR retention/archive duration has no approved number. Current implementation archives employees and retains historical rows; no automatic purge is implemented.
 - Employee self-editable profile fields have not been approved. HR profile identity is currently read-only and minimal; no self-edit endpoint is exposed.
-- The migration conditionally schedules a daily 21:05 UTC pg_cron job if pg_cron is already enabled; it does not install the extension. The service-role-only Edge Function is available as a dispatcher fallback. Because the migration has not been applied to an approved database, no scheduler is active yet.
+- The migration conditionally schedules a daily 01:05 UTC pg_cron job if pg_cron is already enabled; it does not install the extension. The service-role-only Edge Function is available as a dispatcher fallback. Because the migration has not been applied to an approved database, no scheduler is active yet.
 - In-app notification rows are created by trusted database code. Push delivery, retry policy for downstream push providers, and end-to-end delivery have not been validated.
 - No app build, device acceptance, database runtime/RLS/concurrency test, or production deployment has been performed as part of this work.
 
