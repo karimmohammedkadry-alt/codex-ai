@@ -17,6 +17,7 @@ on:
       - phase56/final-frontend-review
       - phase57/backend-integration-audit
       - phase58/shared-data-contracts
+      - phase59/finance-backend
   pull_request:
     branches:
       - main
