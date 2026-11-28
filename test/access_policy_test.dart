@@ -103,6 +103,7 @@ void main() {
       expect(policy.allows(CodexPermission.viewHrAttendance), isFalse);
       expect(policy.allows(CodexPermission.reviewAttendanceCorrections), isTrue);
       expect(policy.allows(CodexPermission.viewHrEmployees), isFalse);
+      expect(policy.allowsLocation('/people'), isTrue);
     });
 
     test('unknown future routes are denied by default', () {
