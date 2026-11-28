@@ -39,6 +39,16 @@ select public.hr_save_work_schedule(
  '{"monday":420,"tuesday":420,"wednesday":420,"thursday":420,"friday":null,"saturday":null,"sunday":420}'::jsonb
 );
 
+do $test$
+declare v_schedule record;
+begin
+  select * into v_schedule from public.hr_get_work_schedule('60000000-0000-4000-8000-000000000004');
+  if v_schedule.required_minutes_by_weekday->>'monday' <> '420' then
+    raise exception 'Latest same-day schedule version did not become effective';
+  end if;
+end
+$test$;
+
 -- Admin A and Admin B both see Member A; neither sees unassigned Member B.
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
 do $test$
@@ -148,6 +158,62 @@ begin
   end if;
   if has_table_privilege('authenticated','public.hr_leave_requests','DELETE') then
     raise exception 'Authenticated role can directly delete leave requests';
+  end if;
+end
+$test$;
+
+-- Owner can archive an HR employee without deleting the CODEX login or HR history.
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+select public.hr_archive_employee(
+  '60000000-0000-4000-8000-000000000005',
+  'Regression archive lifecycle'
+);
+do $test$
+begin
+  if exists(select 1 from public.hr_get_employees()
+    where firebase_uid='60000000-0000-4000-8000-000000000005') then
+    raise exception 'Archived employee still appears in active HR directory';
+  end if;
+  if not exists(select 1 from public.app_users
+    where firebase_uid='60000000-0000-4000-8000-000000000005') then
+    raise exception 'Archiving HR profile deleted the CODEX login';
+  end if;
+end
+$test$;
+
+-- A 13+ hour open period is flagged but not auto-closed. The scheduler dispatch
+-- creates one deficit notification for the employee and active Owner, then is idempotent.
+reset role;
+do $test$
+declare
+  v_date date := (now() at time zone 'Africa/Cairo')::date - 1;
+  v_start timestamptz;
+  v_first integer;
+  v_second integer;
+begin
+  v_start := (v_date + time '08:00') at time zone 'Africa/Cairo';
+  insert into public.hr_work_schedule_versions(
+    employee_uid,effective_from,required_minutes_by_weekday,created_by_uid
+  ) values (
+    '60000000-0000-4000-8000-000000000004',v_date,
+    '{"monday":480,"tuesday":480,"wednesday":480,"thursday":480,"friday":null,"saturday":null,"sunday":480}'::jsonb,
+    '60000000-0000-4000-8000-000000000001'
+  );
+  insert into public.hr_attendance_events(employee_uid,event_type,occurred_at,created_by_uid)
+  values('60000000-0000-4000-8000-000000000004','check_in',v_start,
+    '60000000-0000-4000-8000-000000000004');
+  perform set_config('request.jwt.claims',
+    '{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+  if not exists(select 1 from public.hr_attendance_periods
+    where employee_uid='60000000-0000-4000-8000-000000000004'
+      and is_open and needs_management_review and check_out_at is null) then
+    raise exception 'Open attendance period was not flagged after 12 elapsed hours';
+  end if;
+  execute 'set local role service_role';
+  v_first := public.hr_emit_workday_deficit_notifications(v_date);
+  v_second := public.hr_emit_workday_deficit_notifications(v_date);
+  if v_first <> 2 or v_second <> 0 then
+    raise exception 'Deficit dispatch is not idempotent or did not notify employee and Owner';
   end if;
 end
 $test$;
