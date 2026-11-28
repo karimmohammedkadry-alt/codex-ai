@@ -2,8 +2,9 @@ import '../domain/finance_record.dart';
 
 /// Persistence contract for the operational Finance module.
 ///
-/// Implementations must rely on server-side authorization/RLS. The client
-/// must not supply trusted actor identity or widen assigned-row visibility.
+/// Implementations must use caller-scoped reads and trusted database RPCs for
+/// every mutation. The Flutter client must never write actor, assignment,
+/// invoice totals, invoice number, payment state, or audit metadata.
 abstract interface class FinanceRepository {
   Future<List<FinanceAccount>> getAssignedAccounts();
   Future<List<FinanceCategory>> getActiveCategories();
@@ -13,13 +14,13 @@ abstract interface class FinanceRepository {
   Future<void> archiveAssignedTransaction(String transactionId);
 
   Future<List<FinanceInvoice>> getInvoices({DateTime? from, DateTime? to});
-  Future<FinanceInvoice> createDraftInvoice({
-    required FinanceInvoice invoice,
-    required List<FinanceInvoiceItem> items,
-  });
+  Future<FinanceInvoice> createDraftInvoice(CreateFinanceInvoice command);
   Future<void> updateDraftInvoice({
-    required FinanceInvoice invoice,
-    required List<FinanceInvoiceItem> items,
+    required String invoiceId,
+    required DateTime dueDate,
+    required String currencyCode,
+    required List<FinanceInvoiceItemDraft> items,
+    String? clientId,
   });
-  Future<FinancePayment> recordInvoicePayment(FinancePayment payment);
+  Future<FinancePayment> recordInvoicePayment(RecordFinanceInvoicePayment command);
 }
