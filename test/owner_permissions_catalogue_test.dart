@@ -33,6 +33,7 @@ void main() {
         'finance.categories.manage',
         'finance.invoices.create',
         'finance.invoices.update_assigned',
+        'finance.invoices.assign',
         'finance.invoices.issue',
         'finance.invoices.cancel',
         'finance.payments.record',
@@ -50,6 +51,7 @@ void main() {
       expect(policy.allows(CodexPermission.recordFinancePayments), isTrue);
       expect(policy.allows(CodexPermission.manageFinanceAccounts), isFalse);
       expect(policy.allows(CodexPermission.manageFinanceCategories), isFalse);
+      expect(policy.allows(CodexPermission.assignFinanceInvoices), isFalse);
       expect(policy.allows(CodexPermission.issueFinanceInvoices), isFalse);
       expect(policy.allows(CodexPermission.cancelFinanceInvoices), isFalse);
       expect(policy.allows(CodexPermission.archiveAssignedFinance), isFalse);
@@ -59,9 +61,11 @@ void main() {
     test('Admin and Member cannot receive Owner-only invoice lifecycle actions', () {
       for (final role in [CodexRole.admin, CodexRole.member]) {
         final policy = AccessPolicy(role, overrides: {
+          CodexPermission.assignFinanceInvoices: true,
           CodexPermission.issueFinanceInvoices: true,
           CodexPermission.cancelFinanceInvoices: true,
         });
+        expect(policy.allows(CodexPermission.assignFinanceInvoices), isFalse);
         expect(policy.allows(CodexPermission.issueFinanceInvoices), isFalse);
         expect(policy.allows(CodexPermission.cancelFinanceInvoices), isFalse);
       }
@@ -86,6 +90,7 @@ void main() {
         CodexPermission.manageFinanceCategories,
         CodexPermission.createFinanceInvoices,
         CodexPermission.updateAssignedFinanceInvoices,
+        CodexPermission.assignFinanceInvoices,
         CodexPermission.issueFinanceInvoices,
         CodexPermission.cancelFinanceInvoices,
         CodexPermission.recordFinancePayments,
