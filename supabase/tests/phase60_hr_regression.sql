@@ -210,6 +210,8 @@ begin
 end
 $test$;
 
+reset role;
+
 -- When pg_cron is enabled, the migration must install exactly one named daily job.
 do $test$
 begin
