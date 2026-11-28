@@ -231,3 +231,9 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - All leave types created by the Owner are unpaid.
 - The leave-type configuration must not allow the Owner to mark a leave type as paid under the current policy.
 - This decision defines leave pay treatment only; it does not define annual leave balances, accrual, deductions, payroll integration, or how unpaid leave affects salary calculations. Those policies remain open and must not be inferred.
+
+### Approved annual leave balance policy — 2026-11-28
+- The HR leave system will not maintain an annual leave allowance or annual leave balance for employees.
+- Employees may submit leave requests as needed, subject to the existing Owner-only approval authority and the approved no-overlapping-requests validation.
+- The absence of an annual balance does not mean a request is automatically approved or unlimited in duration; approval remains required, and no maximum duration has been defined.
+- This decision does not define payroll deductions or salary treatment beyond the separately approved rule that all leave types are unpaid.
