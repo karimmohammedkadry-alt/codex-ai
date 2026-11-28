@@ -192,6 +192,8 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - Submitting a request does not change the original attendance event or its timestamp. The requested correction remains pending until an authorized Owner or Admin reviews and approves it.
 - Owner may review requests and approve corrections across the company.
 - Admin may review and approve requests only for employees explicitly assigned to that Admin; permission overrides may further restrict this action and cannot widen row visibility.
+- Employees may submit correction requests but cannot view request records, review decisions, or request status after submission. The system may show a simple submission acknowledgement without exposing the request's subsequent status.
+- Owner can view all correction requests. Admin can view requests only for employees explicitly assigned to that Admin, subject to effective permissions.
 - Each request and its decision must be auditable, including the requesting employee, reviewer, submission/review timestamps, mandatory reason, requested before/after values, decision, and any applied correction.
 - The original attendance event must remain preserved in the audit history; an approved correction must be represented as a separate auditable action and must never silently erase the original event.
 - Rejected requests leave the original attendance event unchanged.
