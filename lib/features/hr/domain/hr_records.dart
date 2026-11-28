@@ -9,11 +9,11 @@ enum AttendanceCorrectionDecision { pending, approved, rejected }
 
 enum LeaveRequestDecision { pending, approved, rejected }
 
+enum LeavePeriodKind { fullDays, hourly }
+
+enum WorkWeekday { monday, tuesday, wednesday, thursday, friday, saturday, sunday }
+
 /// A date on the business calendar, without a time or timezone.
-///
-/// Leave intervals are calendar-date intervals, not instants. UTC is used
-/// internally only as a stable arithmetic representation; it does not mean
-/// that the leave starts at midnight UTC.
 class CalendarDate implements Comparable<CalendarDate> {
   CalendarDate(int year, int month, int day)
       : year = year,
@@ -53,6 +53,9 @@ class CalendarDate implements Comparable<CalendarDate> {
 
   DateTime get utcArithmeticValue => DateTime.utc(year, month, day);
 
+  int get _epochDay =>
+      utcArithmeticValue.difference(DateTime.utc(1970, 1, 1)).inDays;
+
   @override
   int compareTo(CalendarDate other) =>
       utcArithmeticValue.compareTo(other.utcArithmeticValue);
@@ -71,7 +74,7 @@ class CalendarDate implements Comparable<CalendarDate> {
   String toString() => isoDate;
 }
 
-/// Inclusive calendar-date interval used by leave requests.
+/// Inclusive calendar-date interval used by full-day leave requests.
 class LeaveDateRange {
   LeaveDateRange({required this.start, required this.end}) {
     if (end.compareTo(start) < 0) {
@@ -85,6 +88,71 @@ class LeaveDateRange {
   bool overlaps(LeaveDateRange other) =>
       start.compareTo(other.end) <= 0 &&
       other.start.compareTo(end) <= 0;
+}
+
+/// Owner-managed weekly target. A null value means a rest day; a positive
+/// value is the required number of minutes for that weekday.
+///
+/// Each saved schedule is effective from its effectiveFrom date. Historical
+/// summaries must retain the target snapshot used for that work date.
+class EmployeeWorkSchedule {
+  EmployeeWorkSchedule({
+    required this.employeeUid,
+    required this.effectiveFrom,
+    required Map<WorkWeekday, int?> requiredMinutesByWeekday,
+  }) : requiredMinutesByWeekday =
+            Map<WorkWeekday, int?>.unmodifiable(requiredMinutesByWeekday) {
+    if (requiredMinutesByWeekday.length != WorkWeekday.values.length ||
+        !WorkWeekday.values.every(requiredMinutesByWeekday.containsKey)) {
+      throw ArgumentError('A work schedule must define all seven weekdays.');
+    }
+    for (final minutes in requiredMinutesByWeekday.values) {
+      if (minutes != null && minutes <= 0) {
+        throw ArgumentError('A workday target must be greater than zero minutes.');
+      }
+    }
+  }
+
+  final String employeeUid;
+  final CalendarDate effectiveFrom;
+  final Map<WorkWeekday, int?> requiredMinutesByWeekday;
+
+  int? requiredMinutesFor(CalendarDate date) {
+    final weekday = WorkWeekday.values[date.utcArithmeticValue.weekday - 1];
+    return requiredMinutesByWeekday[weekday];
+  }
+}
+
+/// Server-computed workday total. The backend groups a completed attendance
+/// pair by the Cairo calendar date of its check-in, even if checkout is after
+/// midnight. Open periods are not counted as completed duration.
+class AttendanceWorkdaySummary {
+  AttendanceWorkdaySummary({
+    required this.employeeUid,
+    required this.workDate,
+    required this.requiredMinutes,
+    required this.workedMinutes,
+  }) {
+    if (workedMinutes < 0 ||
+        (requiredMinutes != null && requiredMinutes <= 0)) {
+      throw ArgumentError('Attendance minute totals are invalid.');
+    }
+  }
+
+  final String employeeUid;
+  final CalendarDate workDate;
+  final int? requiredMinutes;
+  final int workedMinutes;
+
+  bool get isRestDay => requiredMinutes == null;
+  int get deficitMinutes => requiredMinutes == null
+      ? 0
+      : (requiredMinutes! - workedMinutes).clamp(0, requiredMinutes!);
+  int get overtimeMinutes => requiredMinutes == null
+      ? workedMinutes
+      : (workedMinutes - requiredMinutes!).clamp(0, workedMinutes);
+  bool get isComplete =>
+      requiredMinutes != null && workedMinutes >= requiredMinutes!;
 }
 
 class AttendanceEvent {
@@ -113,8 +181,6 @@ class AttendanceCorrectionCommand {
 
   final String attendanceEventId;
   final AttendanceEventType requestedEventType;
-
-  /// Employee-requested value, not an authoritative event timestamp.
   final DateTime requestedOccurredAtUtc;
   final String reason;
 }
@@ -146,23 +212,85 @@ class LeaveType {
   final bool isActive;
   final String createdByUid;
 
-  /// All leave types are unpaid under the approved policy.
-  /// Per-type weekly-rest/official-holiday counting is approved as configurable,
-  /// but its concrete options are not yet defined.
+  /// All leave types are unpaid. Rest days and official holidays count as
+  /// ordinary calendar days in every leave type.
+}
+
+/// A leave interval is either inclusive full calendar days or a time interval
+/// on one calendar date. Hourly intervals use local wall-clock minutes and
+/// are half-open [start, end) so adjacent requests do not overlap.
+class LeaveRequestPeriod {
+  LeaveRequestPeriod._({
+    required this.kind,
+    required this.startDate,
+    required this.endDate,
+    this.startMinuteOfDay,
+    this.endMinuteOfDay,
+  });
+
+  factory LeaveRequestPeriod.fullDays({
+    required LeaveDateRange dateRange,
+  }) =>
+      LeaveRequestPeriod._(
+        kind: LeavePeriodKind.fullDays,
+        startDate: dateRange.start,
+        endDate: dateRange.end,
+      );
+
+  factory LeaveRequestPeriod.hourly({
+    required CalendarDate date,
+    required int startMinuteOfDay,
+    required int endMinuteOfDay,
+  }) {
+    if (startMinuteOfDay < 0 ||
+        startMinuteOfDay >= 1440 ||
+        endMinuteOfDay <= 0 ||
+        endMinuteOfDay > 1440 ||
+        startMinuteOfDay >= endMinuteOfDay) {
+      throw ArgumentError('Hourly leave must have a valid same-day time range.');
+    }
+    return LeaveRequestPeriod._(
+      kind: LeavePeriodKind.hourly,
+      startDate: date,
+      endDate: date,
+      startMinuteOfDay: startMinuteOfDay,
+      endMinuteOfDay: endMinuteOfDay,
+    );
+  }
+
+  final LeavePeriodKind kind;
+  final CalendarDate startDate;
+  final CalendarDate endDate;
+  final int? startMinuteOfDay;
+  final int? endMinuteOfDay;
+
+  int get _startMinute =>
+      startDate._epochDay * 1440 +
+      (kind == LeavePeriodKind.hourly ? startMinuteOfDay! : 0);
+
+  int get _endMinute => kind == LeavePeriodKind.hourly
+      ? endDate._epochDay * 1440 + endMinuteOfDay!
+      : (endDate._epochDay + 1) * 1440;
+
+  bool overlaps(LeaveRequestPeriod other) =>
+      _startMinute < other._endMinute &&
+      other._startMinute < _endMinute;
 }
 
 class LeaveRequestCommand {
-  const LeaveRequestCommand({
+  LeaveRequestCommand({
     required this.leaveTypeId,
-    required this.dateRange,
-    this.reason,
-  });
+    required this.period,
+    required this.reason,
+  }) {
+    if (reason.trim().isEmpty) {
+      throw ArgumentError('A leave request reason is required.');
+    }
+  }
 
   final String leaveTypeId;
-  final LeaveDateRange dateRange;
-
-  /// Required/optional status is still a product decision.
-  final String? reason;
+  final LeaveRequestPeriod period;
+  final String reason;
 }
 
 class LeaveSubmissionReceipt {
@@ -179,8 +307,6 @@ class LeaveRequestReview {
 
   final String requestId;
   final LeaveRequestDecision decision;
-
-  /// Owner decision rationale; backend validates authorization and content.
   final String reason;
 }
 
@@ -188,7 +314,7 @@ class LeaveRequestRecord {
   const LeaveRequestRecord({
     required this.id,
     required this.leaveTypeId,
-    required this.dateRange,
+    required this.period,
     required this.decision,
     required this.submittedAtUtc,
     this.reason,
@@ -196,16 +322,22 @@ class LeaveRequestRecord {
 
   final String id;
   final String leaveTypeId;
-  final LeaveDateRange dateRange;
+  final LeaveRequestPeriod period;
   final String? reason;
   final LeaveRequestDecision decision;
   final DateTime submittedAtUtc;
 }
 
-/// Inclusive overlap check. Which request lifecycle states block a new
-/// request remains a separate policy decision and must be enforced server-side.
-bool leaveDateRangesOverlap({
-  required LeaveDateRange first,
-  required LeaveDateRange second,
+/// Pending and approved requests block an overlapping submission. Rejected
+/// requests remain in history but do not block a new request.
+bool leaveRequestBlocksOverlap(LeaveRequestDecision decision) =>
+    decision == LeaveRequestDecision.pending ||
+    decision == LeaveRequestDecision.approved;
+
+bool hasBlockingLeaveOverlap({
+  required LeaveRequestPeriod candidate,
+  required Iterable<LeaveRequestRecord> existingRequests,
 }) =>
-    first.overlaps(second);
+    existingRequests.any((request) =>
+        leaveRequestBlocksOverlap(request.decision) &&
+        candidate.overlaps(request.period));
