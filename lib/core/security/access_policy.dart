@@ -119,6 +119,8 @@ class AccessPolicy {
 
   bool allows(CodexPermission permission) {
     if (role == CodexRole.owner) return true;
+    if (permission == CodexPermission.issueFinanceInvoices ||
+        permission == CodexPermission.cancelFinanceInvoices) return false;
     final override = _overrides[permission];
     if (override != null) return override;
     switch (permission) {
@@ -151,8 +153,6 @@ class AccessPolicy {
       case CodexPermission.updateAssignedFinance:
       case CodexPermission.createFinanceInvoices:
       case CodexPermission.updateAssignedFinanceInvoices:
-      case CodexPermission.issueFinanceInvoices:
-      case CodexPermission.cancelFinanceInvoices:
       case CodexPermission.recordFinancePayments:
       case CodexPermission.viewAssignedFinanceReports:
         return role == CodexRole.admin;
@@ -163,6 +163,8 @@ class AccessPolicy {
       case CodexPermission.archiveAssignedFinance:
       case CodexPermission.manageFinanceAccounts:
       case CodexPermission.manageFinanceCategories:
+      case CodexPermission.issueFinanceInvoices:
+      case CodexPermission.cancelFinanceInvoices:
       case CodexPermission.exportAssignedFinance:
         return false;
     }
