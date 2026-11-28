@@ -71,6 +71,7 @@ class SupabaseHrRepository implements HrRepository {
         employeeUid: _string(row, 'employee_uid'),
         eventType: _eventType(_string(row, 'event_type')),
         occurredAtUtc: _utcDateTime(row, 'occurred_at'),
+        cairoDisplayTime: row['cairo_display_time']?.toString(),
       );
 
   LeaveRequestDecision _leaveDecision(String value) => switch (value) {
@@ -333,7 +334,7 @@ class SupabaseHrRepository implements HrRepository {
   Future<List<AttendanceEvent>> getAttendance({String? employeeUid}) async {
     dynamic query = _client
         .from('hr_attendance_effective_events')
-        .select('id,employee_uid,event_type,occurred_at')
+        .select('id,employee_uid,event_type,occurred_at,cairo_display_time')
         .order('occurred_at')
         .order('id');
     if (employeeUid != null) {
