@@ -628,6 +628,33 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
     }
   }
 
+  Future<void> _assignInvoice(FinanceInvoice invoice) async {
+    final repo = ref.read(financeRepositoryProvider);
+    if (repo == null || _policy?.allows(CodexPermission.assignFinanceInvoices) != true) return;
+    if (_eligibleUsers.isEmpty) {
+      _notice(_t('لا يوجد مالك أو مسؤول نشط متاح للتعيين.', 'No active Owner or Admin is available for assignment.'));
+      return;
+    }
+    var selectedUid = _eligibleUsers.any((u) => u.uid == invoice.assignedToUid)
+        ? invoice.assignedToUid
+        : _eligibleUsers.first.uid;
+    final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, update) => AlertDialog(
+      title: Text(_t('تعيين الفاتورة', 'Assign invoice')),
+      content: SizedBox(width: 380, child: DropdownButtonFormField<String>(
+        initialValue: selectedUid,
+        decoration: InputDecoration(labelText: _t('المسؤول الجديد', 'New assignee')),
+        items: _eligibleUsers.map((u) => DropdownMenuItem(value: u.uid, child: Text('${u.fullName} • ${u.role}'))).toList(),
+        onChanged: (v) { if (v != null) update(() => selectedUid = v); },
+      )),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_t('إلغاء', 'Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(_t('تأكيد التعيين', 'Confirm assignment'))),
+      ],
+    )));
+    if (accepted != true || selectedUid == invoice.assignedToUid) return;
+    await _runInvoiceAction(() => repo.assignInvoice(invoice.id, selectedUid), _t('تم تعيين الفاتورة.', 'Invoice reassigned.'));
+  }
+
   Future<void> _showInvoice(FinanceInvoice invoice) async {
     final repo = ref.read(financeRepositoryProvider);
     if (repo == null) return;
@@ -655,6 +682,8 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
           for (final payment in payments) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(_money(payment.amount, payment.currencyCode)), subtitle: Text(payment.paidAt.toLocal().toString())),
         ]))),
         actions: [
+          if (policy.allows(CodexPermission.assignFinanceInvoices))
+            TextButton(onPressed: () { Navigator.pop(dialogContext); _assignInvoice(invoice); }, child: Text(_t('تغيير المسؤول', 'Reassign'))),
           if (invoice.status == FinanceInvoiceStatus.draft && policy.allows(CodexPermission.updateAssignedFinanceInvoices))
             TextButton(onPressed: () { Navigator.pop(dialogContext); _editDraftInvoice(invoice, items); }, child: Text(_t('تعديل المسودة', 'Edit draft'))),
           if (invoice.status == FinanceInvoiceStatus.draft && policy.allows(CodexPermission.issueFinanceInvoices))
