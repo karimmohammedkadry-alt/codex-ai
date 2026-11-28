@@ -304,6 +304,9 @@ void main() {
             ),
             decision: decision,
             submittedAtUtc: DateTime.utc(2026, 11, 28),
+            reviewedAtUtc: decision == LeaveRequestDecision.pending ? null : DateTime.utc(2026, 11, 29),
+            reviewedByUid: decision == LeaveRequestDecision.pending ? null : 'owner-1',
+            reviewReason: decision == LeaveRequestDecision.pending ? null : 'Reviewed reason',
             reason: 'Personal reason',
           );
 
