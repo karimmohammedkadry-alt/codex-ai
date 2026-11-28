@@ -226,3 +226,8 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - The system must reject a new leave request when its requested date/time interval overlaps another leave request belonging to the same employee.
 - Overlap validation must be enforced by the trusted backend/database, not only by frontend checks.
 - The exact treatment of requests in different lifecycle states (for example pending, approved, or rejected) must be specified before implementation; do not assume rejected requests block a new request.
+
+### Approved leave pay treatment — 2026-11-28
+- All leave types created by the Owner are unpaid.
+- The leave-type configuration must not allow the Owner to mark a leave type as paid under the current policy.
+- This decision defines leave pay treatment only; it does not define annual leave balances, accrual, deductions, payroll integration, or how unpaid leave affects salary calculations. Those policies remain open and must not be inferred.
