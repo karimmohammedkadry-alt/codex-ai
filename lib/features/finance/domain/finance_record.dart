@@ -107,6 +107,32 @@ class FinanceTransaction {
   final bool isArchived;
 }
 
+/// A signed account-ledger leg read from the security-invoker SQL view.
+/// Transfers appear as one negative source leg and one positive destination leg.
+class FinanceLedgerEntry {
+  const FinanceLedgerEntry({
+    required this.transactionId,
+    required this.accountId,
+    required this.assignedToUid,
+    required this.currencyCode,
+    required this.effectiveAt,
+    required this.kind,
+    required this.ledgerLeg,
+    required this.signedAmount,
+    this.description,
+  });
+
+  final String transactionId;
+  final String accountId;
+  final String assignedToUid;
+  final String currencyCode;
+  final DateTime effectiveAt;
+  final FinanceTransactionKind kind;
+  final String ledgerLeg;
+  final String signedAmount;
+  final String? description;
+}
+
 class FinanceInvoice {
   const FinanceInvoice({
     required this.id,
