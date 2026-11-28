@@ -8,6 +8,10 @@ import '../domain/finance_record.dart';
 abstract interface class FinanceRepository {
   Future<List<FinanceAccount>> getAssignedAccounts();
   Future<List<FinanceCategory>> getActiveCategories();
+  Future<FinanceAccount> saveAccount({String? accountId, required String name, required FinanceAccountKind kind, required String currencyCode, required String assignedToUid, bool isActive = true});
+  Future<void> archiveAccount(String accountId);
+  Future<FinanceCategory> saveCategory({String? categoryId, required String name, required FinanceTransactionKind kind, bool isActive = true});
+  Future<void> archiveCategory(String categoryId);
   Future<List<FinanceTransaction>> getTransactions({DateTime? from, DateTime? to});
   Future<FinanceTransaction> createTransaction(CreateFinanceTransaction command);
   Future<void> updateAssignedTransaction(UpdateFinanceTransaction command);
