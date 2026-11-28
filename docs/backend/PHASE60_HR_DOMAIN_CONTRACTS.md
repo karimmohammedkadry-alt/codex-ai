@@ -162,3 +162,11 @@ This section supersedes earlier statements that the HR migration/repository/UI w
 - No app build, device acceptance, database runtime/RLS/concurrency test, or production deployment has been performed as part of this work.
 
 All changes remain on `phase60/hr-backend`. Production branch `main`, Production Supabase data/auth/RLS/storage, secrets, and production deployments have not been changed.
+
+
+### Attendance correction revision path
+
+- Review outcomes are `approved`, `rejected`, or `revision_requested`.
+- If an approval would break the alternating event timeline, the backend rejects that approval without changing the request or original event.
+- The reviewer can then choose `revision_requested`; this closes the old request without applying a correction, records the mandatory reason in the audit trail, and sends the employee a generic notification to submit a corrected request.
+- The employee still cannot read the old request, status, or reviewer reason. A new request is a separate record.
