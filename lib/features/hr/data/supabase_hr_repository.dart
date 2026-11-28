@@ -385,7 +385,12 @@ class SupabaseHrRepository implements HrRepository {
       'hr_review_attendance_correction',
       params: {
         'p_request_id': review.requestId,
-        'p_decision': review.decision.name,
+        'p_decision': switch (review.decision) {
+          AttendanceCorrectionDecision.pending => 'pending',
+          AttendanceCorrectionDecision.approved => 'approved',
+          AttendanceCorrectionDecision.rejected => 'rejected',
+          AttendanceCorrectionDecision.revisionRequested => 'revision_requested',
+        },
         'p_reason': review.reason,
       },
     );
