@@ -177,7 +177,10 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           initialValue: accountId, decoration: InputDecoration(labelText: _t('الحساب', 'Account')),
-          items: _accounts.map((a) => DropdownMenuItem(value: a.id, child: Text('${a.name} • ${a.currencyCode}'))).toList(),
+          items: [
+            if (!_accounts.any((a) => a.id == accountId)) DropdownMenuItem(value: accountId, enabled: false, child: Text(_t('الحساب الحالي مؤرشف', 'Current account archived'))),
+            ..._accounts.map((a) => DropdownMenuItem(value: a.id, child: Text('${a.name} • ${a.currencyCode}'))),
+          ],
           onChanged: (v) { if (v != null) update(() { accountId = v; final source = _accounts.firstWhere((a) => a.id == accountId); final targets = _accounts.where((a) => a.id != accountId && a.currencyCode == source.currencyCode && a.assignedToUid == source.assignedToUid); transferToAccountId = targets.isEmpty ? null : targets.first.id; }); },
         ),
         if (kind != FinanceTransactionKind.transfer) ...[
@@ -185,7 +188,11 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
           DropdownButtonFormField<String?>(
             initialValue: categoryId,
             decoration: InputDecoration(labelText: _t('التصنيف (اختياري)', 'Category (optional)')),
-            items: [DropdownMenuItem<String?>(value: null, child: Text(_t('بدون تصنيف', 'No category'))), ..._categories.where((v) => v.kind == kind).map((v) => DropdownMenuItem<String?>(value: v.id, child: Text(v.name)))],
+            items: [
+              DropdownMenuItem<String?>(value: null, child: Text(_t('بدون تصنيف', 'No category'))),
+              if (categoryId != null && !_categories.any((v) => v.id == categoryId)) DropdownMenuItem<String?>(value: categoryId, enabled: false, child: Text(_t('التصنيف الحالي مؤرشف', 'Current category archived'))),
+              ..._categories.where((v) => v.kind == kind).map((v) => DropdownMenuItem<String?>(value: v.id, child: Text(v.name))),
+            ],
             onChanged: (v) => update(() => categoryId = v),
           ),
         ],
@@ -216,7 +223,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
     )));
     if (accepted != true) { amount.dispose(); description.dispose(); return; }
     final source = _accounts.firstWhere((a) => a.id == accountId);
-    if (!isPositiveFinanceDecimal(amount.text.trim()) || (kind == FinanceTransactionKind.transfer && transferToAccountId == null)) {
+    if (!isPositiveFinanceDecimal(amount.text.trim()) || !_accounts.any((a) => a.id == accountId && a.isActive) || (kind == FinanceTransactionKind.transfer && transferToAccountId == null)) {
       _notice(_t('راجع المبلغ وحساب الوجهة.', 'Check the amount and destination account.'));
       amount.dispose(); description.dispose(); return;
     }
