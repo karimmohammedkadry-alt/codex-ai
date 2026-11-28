@@ -252,3 +252,20 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - Flutter validation workflow now includes the `phase60/hr-backend` branch.
 - This work is contract groundwork only: no Supabase repository implementation, HR SQL migration, RLS policy, or database mutation has been performed.
 - CI/test results remain pending until the branch workflow completes.
+
+## Policy reconciliation note — 2026-11-28
+The early sections titled "Initial domain map", "Proposed authorization principles", and "Product decisions required before schema/RPC implementation" are historical discovery proposals. Where they conflict with the later dated "Approved product decisions" below, the later user-approved decisions supersede the earlier proposals. In particular:
+- HR employees are exactly existing CODEX login users; no non-login employee population is in scope.
+- Admin HR visibility is limited to explicitly assigned employees; Members see only their own HR records; Owner sees all.
+- Attendance is employee self-service, online-only, without fixed shifts/schedules or location capture.
+- Leave types are Owner-created, unpaid, have no annual balance, and only Owner approves/rejects. Employee cancellation is unavailable.
+- Per-leave-type weekly-rest/official-holiday counting is Owner-configurable; exact options and calendar maintenance are still open.
+
+## Leave policy details still open — 2026-11-28
+- Which leave request lifecycle states block overlap (pending/approved/rejected).
+- Whether partial-day or hourly leave is supported.
+- Whether a reason is mandatory and what other fields are required at submission.
+- Maximum leave request duration, if any.
+- Exact per-type calendar-counting options and how official holiday calendars are created/maintained.
+- Behavior of existing requests when a leave type is deactivated or edited.
+- Any payroll impact of unpaid leave remains open; no deduction formula is assumed.
