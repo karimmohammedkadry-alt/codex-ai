@@ -1,0 +1,155 @@
+-- Phase 60 HR regression suite.
+-- Run only in a disposable database after 202611280009_phase60_hr_schema_and_rpcs.sql.
+-- Fixtures are transactional and rolled back. This file has NOT been executed yet.
+
+begin;
+
+insert into public.app_users(firebase_uid,full_name,email,role,is_active) values
+ ('60000000-0000-4000-8000-000000000001','HR Test Owner','hr-owner@example.invalid','owner',true),
+ ('60000000-0000-4000-8000-000000000002','HR Test Admin A','hr-admin-a@example.invalid','admin',true),
+ ('60000000-0000-4000-8000-000000000003','HR Test Admin B','hr-admin-b@example.invalid','admin',true),
+ ('60000000-0000-4000-8000-000000000004','HR Test Member A','hr-member-a@example.invalid','member',true),
+ ('60000000-0000-4000-8000-000000000005','HR Test Member B','hr-member-b@example.invalid','member',true)
+on conflict(firebase_uid) do update set role=excluded.role,is_active=true,full_name=excluded.full_name;
+
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+
+select public.hr_enroll_employee('60000000-0000-4000-8000-000000000004');
+select public.hr_enroll_employee('60000000-0000-4000-8000-000000000005');
+select public.hr_assign_employee_to_admin('60000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000004');
+select public.hr_assign_employee_to_admin('60000000-0000-4000-8000-000000000003','60000000-0000-4000-8000-000000000004');
+
+select public.hr_save_work_schedule(
+ '60000000-0000-4000-8000-000000000004',
+ (now() at time zone 'Africa/Cairo')::date,
+ '{"monday":480,"tuesday":480,"wednesday":480,"thursday":480,"friday":null,"saturday":null,"sunday":480}'::jsonb
+);
+select public.hr_save_work_schedule(
+ '60000000-0000-4000-8000-000000000005',
+ (now() at time zone 'Africa/Cairo')::date,
+ '{"monday":360,"tuesday":360,"wednesday":360,"thursday":360,"friday":null,"saturday":null,"sunday":360}'::jsonb
+);
+select public.hr_save_leave_type(null,'HR Regression Leave','temporary test type',true);
+
+-- Same-day schedule updates are allowed and the newest version is effective.
+select public.hr_save_work_schedule(
+ '60000000-0000-4000-8000-000000000004',
+ (now() at time zone 'Africa/Cairo')::date,
+ '{"monday":420,"tuesday":420,"wednesday":420,"thursday":420,"friday":null,"saturday":null,"sunday":420}'::jsonb
+);
+
+-- Admin A and Admin B both see Member A; neither sees unassigned Member B.
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+do $test$
+begin
+  if not public.hr_can_view_employee('60000000-0000-4000-8000-000000000004') then
+    raise exception 'Assigned Admin cannot see assigned employee';
+  end if;
+  if public.hr_can_view_employee('60000000-0000-4000-8000-000000000005') then
+    raise exception 'Admin can see an unassigned employee';
+  end if;
+  if (select count(*) from public.hr_get_employees()) <> 1 then
+    raise exception 'Admin employee directory is not assignment-scoped';
+  end if;
+  begin
+    perform public.hr_review_leave_request(
+      '60000000-0000-4000-8000-000000000099','approved','Admin must not approve leave'
+    );
+    raise exception 'Admin unexpectedly has leave approval authority';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$test$;
+
+-- Member A records an alternating attendance pair; a consecutive checkout is rejected.
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
+create temporary table hr_test_events(event_id uuid primary key,event_type text);
+insert into hr_test_events
+select (public.hr_record_attendance_event('check_in')->>'id')::uuid,'check_in';
+insert into hr_test_events
+select (public.hr_record_attendance_event('check_out')->>'id')::uuid,'check_out';
+do $test$
+begin
+  begin
+    perform public.hr_record_attendance_event('check_out');
+    raise exception 'Consecutive check-out was accepted';
+  exception when check_violation then
+    null;
+  end;
+end
+$test$;
+
+-- Employee may submit a correction but cannot read the request record/status.
+select public.hr_submit_attendance_correction(
+  (select event_id from hr_test_events where event_type='check_out'),
+  'check_in',
+  now() - interval '1 hour',
+  'Regression correction request'
+);
+do $test$
+begin
+  if (select count(*) from public.hr_attendance_correction_requests) <> 0 then
+    raise exception 'Member can read correction request details/status';
+  end if;
+end
+$test$;
+
+-- Owner can see the pending request, but an invalid approval is rejected.
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+create temporary table hr_test_correction(request_id uuid primary key);
+insert into hr_test_correction
+select id from public.hr_attendance_correction_requests
+where employee_uid='60000000-0000-4000-8000-000000000004' and decision='pending';
+do $test$
+declare v_request uuid;
+begin
+  select request_id into v_request from hr_test_correction;
+  begin
+    perform public.hr_review_attendance_correction(v_request,'approved','Attempt invalid timeline approval');
+    raise exception 'Correction that breaks event order was approved';
+  exception when check_violation then
+    null;
+  end;
+  perform public.hr_review_attendance_correction(v_request,'rejected',
+    'Please submit a corrected event time/type');
+end
+$test$;
+
+-- Pending/approved requests block mixed full-day/hourly overlaps; rejected do not.
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
+select public.hr_submit_leave_request(
+  (select id from public.hr_leave_types where name='HR Regression Leave'),
+  'full_days',date '2026-12-10',date '2026-12-11',null,null,'Regression leave request'
+);
+do $test$
+begin
+  begin
+    perform public.hr_submit_leave_request(
+      (select id from public.hr_leave_types where name='HR Regression Leave'),
+      'hourly',date '2026-12-11',date '2026-12-11',600,660,'Overlapping hourly request'
+    );
+    raise exception 'Overlapping hourly leave was accepted';
+  exception when exclusion_violation then
+    null;
+  end;
+end
+$test$;
+
+-- Direct writes to immutable HR tables must not be granted to authenticated clients.
+do $test$
+begin
+  if has_table_privilege('authenticated','public.hr_attendance_events','INSERT') then
+    raise exception 'Authenticated role can directly insert attendance events';
+  end if;
+  if has_table_privilege('authenticated','public.hr_attendance_events','UPDATE') then
+    raise exception 'Authenticated role can directly update attendance events';
+  end if;
+  if has_table_privilege('authenticated','public.hr_leave_requests','DELETE') then
+    raise exception 'Authenticated role can directly delete leave requests';
+  end if;
+end
+$test$;
+
+rollback;
