@@ -129,6 +129,56 @@ class SupabaseFinanceRepository implements FinanceRepository {
   }
 
   @override
+  Future<FinanceAccount> saveAccount({
+    String? accountId,
+    required String name,
+    required FinanceAccountKind kind,
+    required String currencyCode,
+    required String assignedToUid,
+    bool isActive = true,
+  }) async {
+    final result = await _client.rpc('finance_save_account', params: {
+      'p_account_id': accountId,
+      'p_name': name,
+      'p_account_kind': financeAccountKindValue(kind),
+      'p_currency_code': currencyCode,
+      'p_assigned_to_uid': assignedToUid,
+      'p_is_active': isActive,
+    });
+    return _account(_map(result));
+  }
+
+  @override
+  Future<void> archiveAccount(String accountId) async {
+    await _client.rpc('finance_archive_account', params: {
+      'p_account_id': accountId,
+    });
+  }
+
+  @override
+  Future<FinanceCategory> saveCategory({
+    String? categoryId,
+    required String name,
+    required FinanceTransactionKind kind,
+    bool isActive = true,
+  }) async {
+    final result = await _client.rpc('finance_save_category', params: {
+      'p_category_id': categoryId,
+      'p_name': name,
+      'p_transaction_kind': financeTransactionKindValue(kind),
+      'p_is_active': isActive,
+    });
+    return _category(_map(result));
+  }
+
+  @override
+  Future<void> archiveCategory(String categoryId) async {
+    await _client.rpc('finance_archive_category', params: {
+      'p_category_id': categoryId,
+    });
+  }
+
+  @override
   Future<List<FinanceTransaction>> getTransactions({DateTime? from, DateTime? to}) async {
     dynamic query = _client
         .from('finance_transactions')
