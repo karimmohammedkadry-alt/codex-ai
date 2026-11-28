@@ -63,8 +63,6 @@ class _OwnerPermissionsDialogState extends State<OwnerPermissionsDialog> {
       CodexPermission.manageFinanceCategories,
       CodexPermission.createFinanceInvoices,
       CodexPermission.updateAssignedFinanceInvoices,
-      CodexPermission.issueFinanceInvoices,
-      CodexPermission.cancelFinanceInvoices,
       CodexPermission.recordFinancePayments,
       CodexPermission.viewAssignedFinanceReports,
       CodexPermission.exportAssignedFinance,
