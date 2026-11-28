@@ -52,6 +52,14 @@ void main() {
       expect(policy.allows(CodexPermission.exportAssignedFinance), isFalse);
     });
 
+    test('Finance route requires Finance visibility permission', () {
+      expect(AccessPolicy(CodexRole.admin).allowsLocation('/finance'), isTrue);
+      expect(AccessPolicy(CodexRole.member).allowsLocation('/finance'), isFalse);
+      expect(AccessPolicy(CodexRole.member, overrides: {
+        CodexPermission.viewAssignedFinance: true,
+      }).allowsLocation('/finance'), isTrue);
+    });
+
     test('Member has no Finance permissions by default', () {
       final policy = AccessPolicy(CodexRole.member);
       for (final permission in [
