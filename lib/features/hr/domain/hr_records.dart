@@ -134,7 +134,7 @@ class AttendanceWorkdaySummary {
     required this.workedMinutes,
   }) {
     if (workedMinutes < 0 ||
-        (requiredMinutes != null && requiredMinutes <= 0)) {
+        (requiredMinutes != null && requiredMinutes! <= 0)) {
       throw ArgumentError('Attendance minute totals are invalid.');
     }
   }
@@ -341,3 +341,11 @@ bool hasBlockingLeaveOverlap({
     existingRequests.any((request) =>
         leaveRequestBlocksOverlap(request.decision) &&
         candidate.overlaps(request.period));
+
+/// Inclusive overlap check retained for callers that work with full-day
+/// calendar ranges rather than mixed full-day/hourly leave periods.
+bool leaveDateRangesOverlap({
+  required LeaveDateRange first,
+  required LeaveDateRange second,
+}) =>
+    first.overlaps(second);
