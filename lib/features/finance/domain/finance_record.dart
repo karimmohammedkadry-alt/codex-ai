@@ -48,7 +48,7 @@ bool isFinanceCurrencyCode(String value) =>
 String sumFinanceDecimalStrings(Iterable<String> values) {
   final parsed = <({BigInt coefficient, int scale})>[];
   var maxScale = 0;
-  final pattern = RegExp('^(-?)(0|[1-9][0-9]*)(?:\\.([0-9]+))?$');
+  final pattern = RegExp('^(-?)(0|[1-9][0-9]*)(?:\\.([0-9]+))?\$');
   for (final raw in values) {
     final value = raw.trim();
     final match = pattern.firstMatch(value);
@@ -69,7 +69,7 @@ String sumFinanceDecimalStrings(Iterable<String> values) {
   final digits = total.abs().toString().padLeft(maxScale + 1, '0');
   if (maxScale == 0) return '${negative ? '-' : ''}$digits';
   final whole = digits.substring(0, digits.length - maxScale);
-  final fraction = digits.substring(digits.length - maxScale).replaceFirst(RegExp('0+$'), '');
+  final fraction = digits.substring(digits.length - maxScale).replaceFirst(RegExp('0+\$'), '');
   return '${negative ? '-' : ''}$whole${fraction.isEmpty ? '' : '.$fraction'}';
 }
 
