@@ -242,3 +242,13 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - The Owner may configure, separately for each leave type, how weekly rest days and official holidays are counted within a requested leave period.
 - The system must not impose one global counting rule across all leave types.
 - The exact configuration options and calendar source/maintenance process remain to be specified before implementation; do not assume a country's holiday calendar or hard-code weekend days.
+
+
+## Phase 60.4 started — 2026-11-28
+- Initial Dart HR domain contracts were added under `lib/features/hr/domain/hr_records.dart`.
+- Initial repository boundary was added under `lib/features/hr/data/hr_repository.dart`.
+- Initial domain contract tests were added under `test/hr_domain_contract_test.dart`.
+- Detailed scope and outstanding policy boundaries are documented in `docs/backend/PHASE60_HR_DOMAIN_CONTRACTS.md`.
+- Flutter validation workflow now includes the `phase60/hr-backend` branch.
+- This work is contract groundwork only: no Supabase repository implementation, HR SQL migration, RLS policy, or database mutation has been performed.
+- CI/test results remain pending until the branch workflow completes.
