@@ -253,3 +253,29 @@ class RecordFinanceInvoicePayment {
   final FinancePaymentMethod method;
   final String? reference;
 }
+
+/// Update command excludes assignment and creator fields so Admin cannot
+/// transfer ownership through a client payload.
+class UpdateFinanceTransaction {
+  const UpdateFinanceTransaction({
+    required this.id,
+    required this.kind,
+    required this.amount,
+    required this.currencyCode,
+    required this.effectiveAt,
+    required this.accountId,
+    this.categoryId,
+    this.description,
+    this.transferToAccountId,
+  });
+
+  final String id;
+  final FinanceTransactionKind kind;
+  final String amount;
+  final String currencyCode;
+  final DateTime effectiveAt;
+  final String accountId;
+  final String? categoryId;
+  final String? description;
+  final String? transferToAccountId;
+}
