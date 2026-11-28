@@ -198,7 +198,7 @@ begin
     employee_uid,effective_from,required_minutes_by_weekday,created_by_uid
   ) values (
     '60000000-0000-4000-8000-000000000004',v_date,
-    '{"monday":480,"tuesday":480,"wednesday":480,"thursday":480,"friday":null,"saturday":null,"sunday":480}'::jsonb,
+    '{"monday":480,"tuesday":480,"wednesday":480,"thursday":480,"friday":480,"saturday":480,"sunday":480}'::jsonb,
     '60000000-0000-4000-8000-000000000001'
   );
   insert into public.hr_attendance_events(employee_uid,event_type,occurred_at,created_by_uid)
