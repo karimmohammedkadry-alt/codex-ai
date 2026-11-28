@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
 import '../data/hr_repository.dart';
 import '../data/supabase_hr_repository.dart';
 import '../domain/hr_records.dart';
@@ -20,6 +21,14 @@ final hrRepositoryProvider = Provider<HrRepository>((ref) {
 final hrEmployeesProvider = FutureProvider<List<HrEmployee>>(
   (ref) => ref.watch(hrRepositoryProvider).getEmployees(),
 );
+
+/// For Member self-service gating: only explicitly enrolled, non-archived HR profiles qualify.
+final hrMyEmployeeStatusProvider = FutureProvider<bool>((ref) async {
+  final policy = await ref.watch(accessPolicyProvider.future);
+  if (policy.role != CodexRole.member) return true;
+  final employees = await ref.watch(hrEmployeesProvider.future);
+  return employees.isNotEmpty;
+});
 
 final hrAdminAssignmentsProvider = FutureProvider<List<HrAdminEmployeeAssignment>>(
   (ref) => ref.watch(hrRepositoryProvider).getAdminAssignments(),
@@ -62,6 +71,7 @@ class HrActions {
   Future<void> enrollEmployee(String employeeUid) async {
     await _repository.enrollEmployee(employeeUid);
     _ref.invalidate(hrEmployeesProvider);
+    _ref.invalidate(hrMyEmployeeStatusProvider);
   }
 
   Future<void> archiveEmployee({
@@ -70,6 +80,7 @@ class HrActions {
   }) async {
     await _repository.archiveEmployee(employeeUid: employeeUid, reason: reason);
     _ref.invalidate(hrEmployeesProvider);
+    _ref.invalidate(hrMyEmployeeStatusProvider);
     _ref.invalidate(hrAdminAssignmentsProvider);
   }
 
