@@ -17,7 +17,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
   late final TabController _tabs;
   List<FinanceAccount> _accounts = const [];
   List<FinanceLedgerEntry> _ledger = const [];
-  List<FinanceTransaction> _transactions = const [];
+  List<FinanceTransaction> _transactionRecords = const [];
   List<FinanceInvoice> _invoices = const [];
   List<FinanceCategory> _categories = const [];
   List<ManagedUser> _eligibleUsers = const [];
@@ -59,7 +59,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
         _ledger = results[1] as List<FinanceLedgerEntry>;
         _invoices = results[2] as List<FinanceInvoice>;
         _categories = results[3] as List<FinanceCategory>;
-        _transactions = results[4] as List<FinanceTransaction>;
+        _transactionRecords = results[4] as List<FinanceTransaction>;
         _eligibleUsers = eligibleUsers;
         _policy = policy;
         _loading = false;
@@ -241,10 +241,10 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
     await _runInvoiceAction(() => ref.read(financeRepositoryProvider)!.archiveAssignedTransaction(transaction.id), _t('تمت أرشفة الحركة.', 'Transaction archived.'));
   }
 
-  Widget _transactionList() => _transactions.isEmpty
+  Widget _transactionList() => _transactionRecords.isEmpty
       ? _empty(_t('لا توجد حركات مالية مسجلة.', 'No transactions recorded.'))
       : ListView(padding: const EdgeInsets.all(16), children: [
-          for (final transaction in _transactions) Card(child: ListTile(
+          for (final transaction in _transactionRecords) Card(child: ListTile(
             leading: Icon(transaction.kind == FinanceTransactionKind.income ? Icons.trending_up : transaction.kind == FinanceTransactionKind.expense ? Icons.trending_down : Icons.swap_horiz),
             title: Text(transaction.description?.isNotEmpty == true ? transaction.description! : _kind(transaction.kind)),
             subtitle: Text('${transaction.effectiveAt.toLocal()} • ${_accounts.where((a) => a.id == transaction.accountId).map((a) => a.name).firstOrNull ?? ''}'),
@@ -699,7 +699,6 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
       for (final e in _ledger.take(5)) _ledgerTile(e),
     ]);
   }
-  Widget _transactions() => _ledger.isEmpty ? _empty(_t('لا توجد حركات مالية مسجلة.', 'No transactions recorded.')) : ListView(padding: const EdgeInsets.all(16), children: [for (final e in _ledger) _ledgerTile(e)]);
   Widget _invoiceList() => _invoices.isEmpty ? _empty(_t('لا توجد فواتير متاحة.', 'No invoices available.')) : ListView(padding: const EdgeInsets.all(16), children: [
     for (final invoice in _invoices) Card(child: ListTile(
       leading: const Icon(Icons.receipt_long_outlined), title: Text(invoice.invoiceNumber),
