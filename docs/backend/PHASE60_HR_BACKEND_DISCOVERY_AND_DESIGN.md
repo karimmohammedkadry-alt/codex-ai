@@ -216,3 +216,8 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - The employee-facing leave area must not display an available, used, accrued, or remaining leave balance.
 - This is a visibility decision only; it does not define how leave balances are calculated or whether balances are maintained internally. Balance and accrual policy remains undecided.
 - This does not grant access to another employee's leave records. Owner/Admin access continues to follow the approved HR visibility matrix.
+
+### Approved employee leave request cancellation decision — 2026-11-28
+- Once an employee submits a leave request, the employee cannot cancel or withdraw it.
+- No employee-facing cancellation action or self-service withdrawal flow should be implemented for submitted leave requests.
+- This decision does not define whether the Owner may reject a pending request or how an already-approved leave is handled; those remain governed by the Owner-only approval rule and any separately approved policy.
