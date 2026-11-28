@@ -65,7 +65,7 @@ Rules:
 - Owner is the only role allowed to create schedule versions.
 - Members can read their own effective schedule. Admins can read schedules only for assigned employees. Owner can read all.
 - The backend resolves the latest version effective on the work date.
-- A schedule change must not rewrite completed historical workday summaries. A version created after the employee has started work on the current Cairo date must take effect no earlier than the next Cairo date. The trusted write RPC must enforce this.
+- A schedule change must not rewrite completed historical workday summaries. The exact rule for an Owner changing the schedule effective on the current Cairo date after work has already started remains unresolved; do not invent a same-day cutoff or retroactive recalculation rule in SQL until approved.
 - No start/end clock time, shift, grace period, lateness, or early-departure field exists.
 
 ### 3. `hr_attendance_events`
@@ -218,3 +218,13 @@ Role checks remain mandatory in addition to permission checks:
 - Production schema changes are explicitly not authorized.
 - This design therefore remains documentation only until the user approves an appropriate safe migration-validation target.
 - The exact UI notification delivery mechanism and schedule-change handling for same-day work already started must be validated in the implementation design before SQL is authored.
+
+
+## Remaining policy / integration gates (do not guess)
+- **Schedule changes on the current Cairo date:** the effective-date model is approved, but the exact handling when an Owner changes today's schedule after work has started is not. Historical summaries must remain immutable; no cutoff or retroactive recomputation rule is assumed.
+- **Approved attendance correction that changes event sequence:** the backend must validate the resulting timeline, but the precise outcome when a requested correction would create consecutive check-ins/check-outs or alter pair boundaries needs a deterministic product rule before the approval RPC is implemented.
+- **Employee role eligibility:** every HR employee has an existing CODEX login, but it is not yet established whether Admin/Owner accounts can also have an employee schedule and self-service attendance/leave. The SQL assignment target must not silently assume Member-only.
+- **Multiple Admin assignments:** whether one employee may be assigned to more than one Admin remains open.
+- **Retention/archive:** no retention duration or deletion/archive policy has been approved.
+- **Employee profile self-editing:** no Member self-service profile edit fields have been approved.
+- **Notifications:** the decision-only content and recipient are approved; the concrete in-app/push delivery implementation and retry behavior still require source verification before adding triggers/RPC side effects.
