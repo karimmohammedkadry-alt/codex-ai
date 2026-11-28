@@ -80,6 +80,45 @@ class SupabaseHrRepository implements HrRepository {
         _ => throw FormatException('Unknown HR leave decision: $value'),
       };
 
+  Map<String, dynamic>? _maybeMap(Object? value) {
+    if (value == null) return null;
+    if (value is List && value.isEmpty) return null;
+    return _map(value);
+  }
+
+  HrEmployee _employee(Map<String, dynamic> row) => HrEmployee(
+        uid: _string(row, 'firebase_uid'),
+        fullName: _string(row, 'full_name'),
+        email: row['email']?.toString(),
+        jobTitle: row['job_title']?.toString(),
+        department: row['department']?.toString(),
+        isActive: row['is_active'] == true,
+      );
+
+  HrAdminEmployeeAssignment _assignment(Map<String, dynamic> row) =>
+      HrAdminEmployeeAssignment(
+        id: _string(row, 'id'),
+        adminUid: _string(row, 'admin_uid'),
+        employeeUid: _string(row, 'employee_uid'),
+        assignedAtUtc: _utcDateTime(row, 'assigned_at'),
+        revokedAtUtc: row['revoked_at'] == null
+            ? null
+            : _utcDateTime(row, 'revoked_at'),
+      );
+
+  AttendanceCorrectionRequest _correctionRequest(
+    Map<String, dynamic> row,
+  ) =>
+      AttendanceCorrectionRequest(
+        id: _string(row, 'id'),
+        employeeUid: _string(row, 'employee_uid'),
+        attendanceEventId: _string(row, 'attendance_event_id'),
+        requestedEventType: _eventType(_string(row, 'requested_event_type')),
+        requestedOccurredAtUtc: _utcDateTime(row, 'requested_occurred_at'),
+        reason: _string(row, 'reason'),
+        submittedAtUtc: _utcDateTime(row, 'submitted_at'),
+      );
+
   EmployeeWorkSchedule _schedule(Map<String, dynamic> row) {
     final raw = row['required_minutes_by_weekday'];
     if (raw is! Map) {
@@ -161,12 +200,55 @@ class SupabaseHrRepository implements HrRepository {
   }
 
   @override
-  Future<EmployeeWorkSchedule> getWorkSchedule({String? employeeUid}) async {
+  Future<EmployeeWorkSchedule?> getWorkSchedule({String? employeeUid}) async {
     final result = await _client.rpc(
       'hr_get_work_schedule',
       params: {'p_employee_uid': employeeUid},
     );
-    return _schedule(_map(result));
+    final row = _maybeMap(result);
+    return row == null ? null : _schedule(row);
+  }
+
+  @override
+  Future<List<HrEmployee>> getEmployees() async {
+    final result = await _client.rpc('hr_get_employees');
+    return _rows(result).map(_employee).toList(growable: false);
+  }
+
+  @override
+  Future<List<HrAdminEmployeeAssignment>> getAdminAssignments({
+    String? adminUid,
+  }) async {
+    dynamic query = _client
+        .from('hr_admin_employee_assignments')
+        .select('id,admin_uid,employee_uid,assigned_at,revoked_at')
+        .order('assigned_at', ascending: false);
+    if (adminUid != null) query = query.eq('admin_uid', adminUid.trim());
+    final result = await query;
+    return _rows(result).map(_assignment).toList(growable: false);
+  }
+
+  @override
+  Future<HrAdminEmployeeAssignment> assignEmployeeToAdmin({
+    required String adminUid,
+    required String employeeUid,
+  }) async {
+    final result = await _client.rpc(
+      'hr_assign_employee_to_admin',
+      params: {
+        'p_admin_uid': adminUid.trim(),
+        'p_employee_uid': employeeUid.trim(),
+      },
+    );
+    return _assignment(_map(result));
+  }
+
+  @override
+  Future<void> revokeAdminEmployeeAssignment(String assignmentId) async {
+    await _client.rpc(
+      'hr_revoke_admin_employee_assignment',
+      params: {'p_assignment_id': assignmentId.trim()},
+    );
   }
 
   @override
@@ -235,6 +317,22 @@ class SupabaseHrRepository implements HrRepository {
     }
     final result = await query;
     return _rows(result).map(_attendanceEvent).toList(growable: false);
+  }
+
+  @override
+  Future<List<AttendanceCorrectionRequest>>
+      getAttendanceCorrectionRequests() async {
+    final result = await _client
+        .from('hr_attendance_correction_requests')
+        .select(
+          'id,employee_uid,attendance_event_id,requested_event_type,'
+          'requested_occurred_at,reason,submitted_at',
+        )
+        .eq('decision', 'pending')
+        .order('submitted_at');
+    return _rows(result)
+        .map(_correctionRequest)
+        .toList(growable: false);
   }
 
   @override
