@@ -523,6 +523,9 @@ class LeaveRequestRecord {
     required this.period,
     required this.decision,
     required this.submittedAtUtc,
+    this.reviewedAtUtc,
+    this.reviewedByUid,
+    this.reviewReason,
     required String reason,
   })  : id = id.trim(),
         employeeUid = employeeUid.trim(),
@@ -536,8 +539,17 @@ class LeaveRequestRecord {
     if (this.reason.isEmpty) {
       throw ArgumentError('A leave request reason is required.');
     }
-    if (!submittedAtUtc.isUtc) {
-      throw ArgumentError('Leave submission timestamp must be UTC.');
+    if (!submittedAtUtc.isUtc || (reviewedAtUtc != null && !reviewedAtUtc!.isUtc)) {
+      throw ArgumentError('Leave timestamps must be UTC.');
+    }
+    if (decision == LeaveRequestDecision.pending &&
+        (reviewedAtUtc != null || reviewedByUid != null || reviewReason != null)) {
+      throw ArgumentError('Pending leave requests cannot contain review details.');
+    }
+    if (decision != LeaveRequestDecision.pending &&
+        (reviewedAtUtc == null || (reviewedByUid?.trim().isEmpty ?? true) ||
+         (reviewReason?.trim().isEmpty ?? true))) {
+      throw ArgumentError('Reviewed leave requests require reviewer, timestamp, and reason.');
     }
   }
 
