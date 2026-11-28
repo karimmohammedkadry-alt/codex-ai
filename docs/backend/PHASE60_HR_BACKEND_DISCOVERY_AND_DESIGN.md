@@ -210,3 +210,9 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - Each request and its decision must be auditable, including the requesting employee, reviewer, submission/review timestamps, mandatory reason, requested before/after values, decision, and any applied correction.
 - The original attendance event must remain preserved in the audit history; an approved correction must be represented as a separate auditable action and must never silently erase the original event.
 - Rejected requests leave the original attendance event unchanged.
+
+### Approved employee leave visibility decision — 2026-11-28
+- Members may view their own leave history/records only.
+- The employee-facing leave area must not display an available, used, accrued, or remaining leave balance.
+- This is a visibility decision only; it does not define how leave balances are calculated or whether balances are maintained internally. Balance and accrual policy remains undecided.
+- This does not grant access to another employee's leave records. Owner/Admin access continues to follow the approved HR visibility matrix.
