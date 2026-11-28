@@ -226,7 +226,12 @@ class AccessPolicy {
     if (location.startsWith('/reports')) return allows(CodexPermission.viewReports);
     if (location.startsWith('/audit')) return allows(CodexPermission.viewAuditLogs);
     if (location.startsWith('/notifications')) return allows(CodexPermission.viewNotifications);
-    if (location.startsWith('/hr') || location.startsWith('/people')) return allows(CodexPermission.viewHrAttendance);
+    if (location.startsWith('/hr') || location.startsWith('/people')) {
+      return allows(CodexPermission.viewHrAttendance) ||
+          allows(CodexPermission.viewHrLeave) ||
+          allows(CodexPermission.viewHrSchedules) ||
+          allows(CodexPermission.viewHrEmployees);
+    }
     if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
     return false;
   }
