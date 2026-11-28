@@ -22,6 +22,7 @@ Operational financial management only. Double-entry accounting, journal entries,
 - Migration 006 adds an RLS-invoker invoice reporting view with derived overdue state, paid total and outstanding total.
 - Migration 007 keeps transaction assignment aligned with account ownership and blocks historical account-assignee/currency or used-category-kind changes.
 - Adds typed Finance ledger domain model and repository method to read the transfer-aware SQL view with date/account/currency filters.
+- Adds repository reads for invoice line items and payment history, both scoped by the parent invoice's database RLS.
 - Adds explicit invoice issue/cancel permission keys. They remain Owner-only and are deliberately excluded from user-editable permission overrides.
 - SQL review and implementation notes are documented in:
   - `PHASE59_FINANCE_SQL_REVIEW_AND_COMPLETION_GATES.md`
