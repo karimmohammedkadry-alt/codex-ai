@@ -355,7 +355,7 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
                         padding: const EdgeInsets.all(12),
                         child: Text(_t('هذا الحساب غير مسجل كموظف HR نشط. تواصل مع Owner إذا كان يجب إضافتك.', 'This account is not enrolled as an active HR employee. Contact the Owner if you should be added.')),
                       )),
-
+              ),
             if (events.isEmpty)
               Padding(padding: const EdgeInsets.all(20), child: Center(child: Text(_t('لا توجد أحداث حضور مسجلة.', 'No attendance events recorded.')))),
             for (final event in events.reversed)
