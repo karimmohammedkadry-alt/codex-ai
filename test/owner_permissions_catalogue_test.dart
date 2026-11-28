@@ -33,6 +33,8 @@ void main() {
         'finance.categories.manage',
         'finance.invoices.create',
         'finance.invoices.update_assigned',
+        'finance.invoices.issue',
+        'finance.invoices.cancel',
         'finance.payments.record',
         'finance.reports.view_assigned',
         'finance.export_assigned',
@@ -48,6 +50,8 @@ void main() {
       expect(policy.allows(CodexPermission.recordFinancePayments), isTrue);
       expect(policy.allows(CodexPermission.manageFinanceAccounts), isFalse);
       expect(policy.allows(CodexPermission.manageFinanceCategories), isFalse);
+      expect(policy.allows(CodexPermission.issueFinanceInvoices), isFalse);
+      expect(policy.allows(CodexPermission.cancelFinanceInvoices), isFalse);
       expect(policy.allows(CodexPermission.archiveAssignedFinance), isFalse);
       expect(policy.allows(CodexPermission.exportAssignedFinance), isFalse);
     });
@@ -71,6 +75,8 @@ void main() {
         CodexPermission.manageFinanceCategories,
         CodexPermission.createFinanceInvoices,
         CodexPermission.updateAssignedFinanceInvoices,
+        CodexPermission.issueFinanceInvoices,
+        CodexPermission.cancelFinanceInvoices,
         CodexPermission.recordFinancePayments,
         CodexPermission.viewAssignedFinanceReports,
         CodexPermission.exportAssignedFinance,
