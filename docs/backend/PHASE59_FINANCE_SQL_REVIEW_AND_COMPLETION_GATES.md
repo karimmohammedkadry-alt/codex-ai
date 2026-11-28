@@ -68,3 +68,12 @@ Required RPC contracts:
 - Initial schema migration exists as an un-applied draft.
 - Supabase-backed repository implementation, trusted RPCs, complete RLS tests, UI integration and end-to-end validation remain incomplete.
 - No claim of database execution or runtime verification is made.
+
+
+## Owner invoice assignment — migration 008
+
+- `202611280008_phase59_invoice_assignment.sql` adds the Owner-only `finance.invoices.assign` permission and `finance_assign_invoice` trusted RPC.
+- The RPC locks the invoice row, verifies the actor is Owner, and only permits an active Owner/Admin target.
+- The assignment change updates the invoice parent row; invoice item/payment visibility continues to inherit the parent invoice RLS scope.
+- The UI exposes reassignment only to Owner and loads active Owner/Admin targets from the existing user-management repository.
+- This migration is committed on the feature branch only. It has not been executed against PostgreSQL; validate its grants, helper permission behavior, audit trigger and cross-user RLS effects in an approved database test environment before release.
