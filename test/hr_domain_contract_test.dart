@@ -407,7 +407,9 @@ void main() {
       expect(
         () => LeaveRequestRecord(
           id: 'request-1',
+          employeeUid: 'employee-1',
           leaveTypeId: 'type-1',
+          leaveTypeNameSnapshot: 'Personal',
           period: period,
           decision: LeaveRequestDecision.pending,
           submittedAtUtc: DateTime(2026, 11, 28),
