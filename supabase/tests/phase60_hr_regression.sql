@@ -112,8 +112,8 @@ select public.hr_submit_attendance_correction(
 );
 do $test$
 begin
-  if (select count(*) from public.hr_attendance_correction_requests) <> 0 then
-    raise exception 'Member can read correction request details/status';
+  if has_table_privilege('authenticated','public.hr_attendance_correction_requests','SELECT') then
+    raise exception 'Member has direct access to correction request details/status';
   end if;
 end
 $test$;
@@ -122,8 +122,8 @@ $test$;
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 create temporary table hr_test_correction(request_id uuid primary key);
 insert into hr_test_correction
-select id from public.hr_attendance_correction_requests
-where employee_uid='60000000-0000-4000-8000-000000000004' and decision='pending';
+select id from public.hr_get_attendance_correction_queue()
+where employee_uid='60000000-0000-4000-8000-000000000004';
 do $test$
 declare v_request uuid;
 begin
@@ -142,7 +142,7 @@ $test$;
 -- Pending/approved requests block mixed full-day/hourly overlaps; rejected do not.
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
 select public.hr_submit_leave_request(
-  (select id from public.hr_leave_types where name='HR Regression Leave'),
+  (select id from public.hr_get_leave_types(false) where name='HR Regression Leave'),
   'full_days',date '2026-12-10',date '2026-12-11',null,null,'Regression leave request'
 );
 do $test$
@@ -223,7 +223,7 @@ select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-00000000
 set local role authenticated;
 do $test$
 begin
-  if not exists(select 1 from public.hr_attendance_periods
+  if not exists(select 1 from public.hr_get_attendance_periods()
     where employee_uid='60000000-0000-4000-8000-000000000004'
       and is_open and needs_management_review and check_out_at is null) then
     raise exception 'Open attendance period was not flagged after 12 elapsed hours';
