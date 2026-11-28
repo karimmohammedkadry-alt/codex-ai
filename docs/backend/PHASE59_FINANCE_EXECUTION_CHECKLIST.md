@@ -31,7 +31,7 @@
 - Permission catalogue and role-default tests.
 - Initial Finance backend design and read-only production schema inventory.
 - Operational Finance domain entities and enum/database mappings in `lib/features/finance/domain/finance_record.dart`.
-- Decimal-string money/quantity representation to avoid binary floating-point persistence.
+- Decimal-string money/quantity representation to avoid binary floating-point persistence.\n- Create/update/payment command objects intentionally omit actor UID, assignment UID, invoice numbering, totals and status fields so trusted server logic owns those values.
 - Finance persistence interface in `lib/features/finance/data/finance_repository.dart`.
 - Domain contract tests in `test/finance_domain_contract_test.dart`.
 
