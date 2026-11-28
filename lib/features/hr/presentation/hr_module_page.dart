@@ -425,7 +425,11 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
                   Card(child: ListTile(
                     leading: const Icon(Icons.event_note_outlined),
                     title: Text(request.leaveTypeNameSnapshot + ' • ' + request.employeeUid),
-                    subtitle: Text(request.period.startDate.isoDate + ' – ' + request.period.endDate.isoDate + '\n' + request.reason),
+                    subtitle: Text(
+                      request.period.startDate.isoDate + ' – ' + request.period.endDate.isoDate + '\n' +
+                      request.reason +
+                      (request.reviewReason == null ? '' : '\n' + _t('سبب القرار: ', 'Decision reason: ') + request.reviewReason!),
+                    ),
                     isThreeLine: true,
                     trailing: policy.allows(CodexPermission.reviewHrLeaveRequests) && request.decision == LeaveRequestDecision.pending
                         ? PopupMenuButton<LeaveRequestDecision>(
