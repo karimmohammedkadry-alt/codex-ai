@@ -13,9 +13,10 @@ declare
   v_value jsonb;
   v_minutes integer;
 begin
-  if p_minutes is null or jsonb_typeof(p_minutes) <> 'object'
-     or jsonb_object_length(p_minutes) <> 7
-     or not (p_minutes ?& array['monday','tuesday','wednesday','thursday','friday','saturday','sunday']) then
+  if p_minutes is null then return false; end if;
+  if jsonb_typeof(p_minutes) <> 'object' then return false; end if;
+  if jsonb_object_length(p_minutes) <> 7 then return false; end if;
+  if not (p_minutes ?& array['monday','tuesday','wednesday','thursday','friday','saturday','sunday']) then
     return false;
   end if;
   for v_value in select value from jsonb_each(p_minutes) loop
