@@ -273,7 +273,8 @@ class AttendancePeriod {
   })  : checkInEventId = checkInEventId.trim(),
         employeeUid = employeeUid.trim(),
         checkOutEventId = checkOutEventId?.trim() {
-    if (this.checkInEventId.isEmpty || this.employeeUid.isEmpty) {
+    if (this.checkInEventId.isEmpty || this.employeeUid.isEmpty ||
+        (this.checkOutEventId != null && this.checkOutEventId!.isEmpty)) {
       throw ArgumentError('Attendance period identifiers are required.');
     }
     if (!checkInAtUtc.isUtc ||
@@ -282,7 +283,10 @@ class AttendancePeriod {
       throw ArgumentError('Attendance period timestamps/duration are invalid.');
     }
     if (isOpen != (checkOutAtUtc == null) ||
-        (isOpen && workedSeconds != null)) {
+        isOpen != (this.checkOutEventId == null) ||
+        (isOpen && workedSeconds != null) ||
+        (!isOpen && workedSeconds == null) ||
+        (needsManagementReview && !isOpen)) {
       throw ArgumentError('Open attendance period fields are inconsistent.');
     }
   }
