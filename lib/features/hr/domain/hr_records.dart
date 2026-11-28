@@ -138,7 +138,7 @@ class AttendanceWorkdaySummary {
   }) {
     if (workedSeconds < 0 ||
         (requiredMinutes != null && requiredMinutes! <= 0)) {
-      throw ArgumentError('Attendance minute totals are invalid.');
+      throw ArgumentError('Attendance duration totals are invalid.');
     }
   }
 
@@ -207,6 +207,9 @@ class AttendanceCorrectionReview {
   }) : reason = reason.trim() {
     if (requestId.trim().isEmpty) {
       throw ArgumentError('Correction request ID is required.');
+    }
+    if (decision == AttendanceCorrectionDecision.pending) {
+      throw ArgumentError('A review decision must be approved or rejected.');
     }
     if (this.reason.isEmpty) {
       throw ArgumentError('A review reason is required.');
@@ -330,6 +333,9 @@ class LeaveRequestReview {
   }) : reason = reason.trim() {
     if (requestId.trim().isEmpty) {
       throw ArgumentError('Leave request ID is required.');
+    }
+    if (decision == LeaveRequestDecision.pending) {
+      throw ArgumentError('A leave review decision must be approved or rejected.');
     }
     if (this.reason.isEmpty) {
       throw ArgumentError('A leave review reason is required.');
