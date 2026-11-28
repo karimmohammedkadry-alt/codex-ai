@@ -858,8 +858,8 @@ begin
       'applied_correction',case when p_decision='approved' then to_jsonb(v_correction) else null end));
   insert into public.notifications(recipient_uid,title,body,category)
   values(v_request.employee_uid,
-    case when p_decision='approved' then 'Attendance correction approved' else 'Attendance correction rejected' end,
-    case when p_decision='approved' then 'Your attendance correction request was approved.' else 'Your attendance correction request was rejected.' end,
+    case when p_decision='approved' then 'تم اعتماد تصحيح الحضور | Attendance correction approved' else 'تم رفض تصحيح الحضور | Attendance correction rejected' end,
+    case when p_decision='approved' then 'تم اعتماد طلب تصحيح الحضور الخاص بك. | Your attendance correction request was approved.' else 'تم رفض طلب تصحيح الحضور الخاص بك. | Your attendance correction request was rejected.' end,
     'hr');
 end
 $$;
@@ -1048,8 +1048,8 @@ begin
     jsonb_build_object('decision',p_decision,'review_reason',trim(p_reason)));
   insert into public.notifications(recipient_uid,title,body,category)
   values(v_request.employee_uid,
-    case when p_decision='approved' then 'Leave request approved' else 'Leave request rejected' end,
-    case when p_decision='approved' then 'Your leave request was approved.' else 'Your leave request was rejected.' end,
+    case when p_decision='approved' then 'تمت الموافقة على الإجازة | Leave request approved' else 'تم رفض الإجازة | Leave request rejected' end,
+    case when p_decision='approved' then 'تمت الموافقة على طلب الإجازة الخاص بك. | Your leave request was approved.' else 'تم رفض طلب الإجازة الخاص بك. | Your leave request was rejected.' end,
     'hr');
 end
 $$;
@@ -1135,10 +1135,10 @@ begin
         get diagnostics v_inserted = row_count;
         if v_inserted=1 then
           insert into public.notifications(recipient_uid,title,body,category)
-          values(v_recipient,'Workday target not reached',
+          values(v_recipient,'تنبيه ساعات العمل | Workday target alert',
             case when v_recipient=v_summary.employee_uid
-              then 'Your recorded work time was below the required target for this workday.'
-              else 'An employee recorded less time than the required workday target.' end,
+              then 'الوقت المسجل أقل من ساعات العمل المطلوبة لهذا اليوم. | Your recorded work time was below the required target for this workday.'
+              else 'أحد الموظفين سجل وقتًا أقل من الهدف المطلوب. | An employee recorded less time than the required workday target.' end,
             'hr');
           v_total := v_total+1;
         end if;
