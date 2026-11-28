@@ -594,7 +594,10 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
       for (final controller in [...descriptions, ...quantities, ...prices]) { controller.dispose(); }
       return;
     }
-    final valid = descriptions.isNotEmpty && List.generate(descriptions.length, (i) =>
+    final today = DateTime.now();
+    final dueDay = DateTime(dueDate.year, dueDate.month, dueDate.day);
+    final todayDay = DateTime(today.year, today.month, today.day);
+    final valid = !dueDay.isBefore(todayDay) && descriptions.isNotEmpty && List.generate(descriptions.length, (i) =>
       descriptions[i].text.trim().isNotEmpty &&
       isPositiveFinanceDecimal(quantities[i].text.trim()) &&
       isPositiveFinanceDecimal(prices[i].text.trim())).every((v) => v);
