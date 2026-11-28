@@ -224,7 +224,7 @@ declare
   v_first integer;
   v_second integer;
 begin
-  select work_date into v_date from hr_alert_test_date;
+  v_date := (now() at time zone 'Africa/Cairo')::date - 1;
   v_first := public.hr_emit_workday_deficit_notifications(v_date);
   v_second := public.hr_emit_workday_deficit_notifications(v_date);
   if v_first <> 2 or v_second <> 0 then
