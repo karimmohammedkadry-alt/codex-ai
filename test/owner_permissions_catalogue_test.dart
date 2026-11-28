@@ -25,7 +25,50 @@ void main() {
         'reports.view',
         'settings.manage',
         'audit.view',
+        'finance.view_assigned',
+        'finance.transaction.create',
+        'finance.transaction.update_assigned',
+        'finance.transaction.archive_assigned',
+        'finance.accounts.manage',
+        'finance.categories.manage',
+        'finance.invoices.create',
+        'finance.invoices.update_assigned',
+        'finance.payments.record',
+        'finance.reports.view_assigned',
+        'finance.export_assigned',
       ]));
+    });
+
+    test('Admin Finance defaults are scoped operations only', () {
+      final policy = AccessPolicy(CodexRole.admin);
+      expect(policy.allows(CodexPermission.viewAssignedFinance), isTrue);
+      expect(policy.allows(CodexPermission.createFinanceTransaction), isTrue);
+      expect(policy.allows(CodexPermission.updateAssignedFinance), isTrue);
+      expect(policy.allows(CodexPermission.createFinanceInvoices), isTrue);
+      expect(policy.allows(CodexPermission.recordFinancePayments), isTrue);
+      expect(policy.allows(CodexPermission.manageFinanceAccounts), isFalse);
+      expect(policy.allows(CodexPermission.manageFinanceCategories), isFalse);
+      expect(policy.allows(CodexPermission.archiveAssignedFinance), isFalse);
+      expect(policy.allows(CodexPermission.exportAssignedFinance), isFalse);
+    });
+
+    test('Member has no Finance permissions by default', () {
+      final policy = AccessPolicy(CodexRole.member);
+      for (final permission in [
+        CodexPermission.viewAssignedFinance,
+        CodexPermission.createFinanceTransaction,
+        CodexPermission.updateAssignedFinance,
+        CodexPermission.archiveAssignedFinance,
+        CodexPermission.manageFinanceAccounts,
+        CodexPermission.manageFinanceCategories,
+        CodexPermission.createFinanceInvoices,
+        CodexPermission.updateAssignedFinanceInvoices,
+        CodexPermission.recordFinancePayments,
+        CodexPermission.viewAssignedFinanceReports,
+        CodexPermission.exportAssignedFinance,
+      ]) {
+        expect(policy.allows(permission), isFalse, reason: permissionKey(permission));
+      }
     });
 
     test('Owner remains unrestricted even when a deny override is supplied', () {
