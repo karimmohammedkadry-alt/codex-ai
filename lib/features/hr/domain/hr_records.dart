@@ -524,10 +524,12 @@ class LeaveRequestRecord {
     required this.decision,
     required this.submittedAtUtc,
     this.reviewedAtUtc,
-    this.reviewedByUid,
-    this.reviewReason,
+    String? reviewedByUid,
+    String? reviewReason,
     required String reason,
-  })  : id = id.trim(),
+  })  : reviewedByUid = reviewedByUid?.trim(),
+        reviewReason = reviewReason?.trim(),
+        id = id.trim(),
         employeeUid = employeeUid.trim(),
         leaveTypeId = leaveTypeId.trim(),
         leaveTypeNameSnapshot = leaveTypeNameSnapshot.trim(),
@@ -543,12 +545,12 @@ class LeaveRequestRecord {
       throw ArgumentError('Leave timestamps must be UTC.');
     }
     if (decision == LeaveRequestDecision.pending &&
-        (reviewedAtUtc != null || reviewedByUid != null || reviewReason != null)) {
+        (reviewedAtUtc != null || this.reviewedByUid != null || this.reviewReason != null)) {
       throw ArgumentError('Pending leave requests cannot contain review details.');
     }
     if (decision != LeaveRequestDecision.pending &&
-        (reviewedAtUtc == null || (reviewedByUid?.trim().isEmpty ?? true) ||
-         (reviewReason?.trim().isEmpty ?? true))) {
+        (reviewedAtUtc == null || (this.reviewedByUid?.isEmpty ?? true) ||
+         (this.reviewReason?.isEmpty ?? true))) {
       throw ArgumentError('Reviewed leave requests require reviewer, timestamp, and reason.');
     }
   }
@@ -561,6 +563,9 @@ class LeaveRequestRecord {
   final String reason;
   final LeaveRequestDecision decision;
   final DateTime submittedAtUtc;
+  final DateTime? reviewedAtUtc;
+  final String? reviewedByUid;
+  final String? reviewReason;
 }
 
 /// Pending and approved requests block an overlapping submission. Rejected
