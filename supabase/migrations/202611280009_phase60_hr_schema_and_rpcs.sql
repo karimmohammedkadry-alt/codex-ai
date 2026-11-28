@@ -763,7 +763,8 @@ declare
   v_request public.hr_attendance_correction_requests%rowtype;
 begin
   if p_requested_event_type is null or p_requested_event_type not in ('check_in','check_out')
-     or p_requested_occurred_at is null or length(trim(coalesce(p_reason,'')))=0 then
+     or p_requested_occurred_at is null or p_requested_occurred_at>clock_timestamp()
+     or length(trim(coalesce(p_reason,'')))=0 then
     raise exception 'Correction event, requested time, and reason are required' using errcode='22023';
   end if;
   if not exists(select 1 from public.hr_employee_profiles
