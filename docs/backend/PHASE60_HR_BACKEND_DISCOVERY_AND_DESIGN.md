@@ -159,7 +159,14 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - The implementation must use timezone-aware conversion rules so daylight-saving changes are handled by the timezone database, not by a hard-coded UTC offset.
 - Client-provided local timestamps must not override the server/database event timestamp.
 
+
+### Approved offline attendance decision — 2026-11-28
+- Attendance check-in and check-out require an active internet connection.
+- If the device is offline or the attendance service cannot be reached, the application must not record or queue an attendance event locally.
+- The UI must clearly tell the employee that the event was not recorded and that they should retry when connectivity is restored.
+- No client-side timestamp or deferred offline synchronization is accepted as an attendance event.
+
 ### Remaining attendance details
 - Automatic event pairing, workday grouping and duration/report calculations remain open.
-- Offline capture and the privileged correction workflow remain open.
+- The privileged correction workflow remains open.
 - Until these are decided, do not invent constraints or calculations for them.
