@@ -24,6 +24,10 @@ Operational financial management only. Double-entry accounting, journal entries,
 - Adds typed Finance ledger domain model and repository method to read the transfer-aware SQL view with date/account/currency filters.
 - Adds repository reads for invoice line items and payment history, both scoped by the parent invoice's database RLS.
 - Adds a repository-backed Finance workspace route: account, transfer-aware ledger and invoice data load through the Finance repository; invoice detail reads its line items and payment history; transaction creation uses the trusted RPC and reports failures without inserting local demo rows.
+- Adds draft invoice creation (one initial line item, due date, EGP) through the trusted invoice RPC.
+- Adds invoice payment recording with method/reference selection through the trusted payment RPC.
+- Adds Owner-only issue/cancel actions and permission-gated Admin payment/create actions in the Finance UI; database RPC/RLS checks remain authoritative.
+- Removes the unguarded app-bar mutation shortcut so write actions are reached through the permission-aware Finance action.
 - The Finance workspace no longer presents the previous hard-coded financial sample figures on the `/finance` route. It shows an explicit unavailable state when Supabase is not initialized.
 - Adds explicit invoice issue/cancel permission keys. They remain Owner-only and are deliberately excluded from user-editable permission overrides.
 - SQL review and implementation notes are documented in:
@@ -40,7 +44,7 @@ The Finance SQL references were checked against the existing branch migrations. 
 - No pgTAP or database integration tests have run.
 - RLS policy behavior, SQL grants, SECURITY DEFINER ownership, trigger execution, concurrency and cross-user isolation still need database-level validation.
 - Invoice creation currently assigns the invoice to its creator; Owner-to-Admin invoice assignment is not yet implemented.
-- Finance UI integration is partial: account/ledger/invoice reads, invoice detail, and transaction creation are wired. Invoice draft creation, issue/cancel/payment actions, account/category management screens, date filters, and richer currency-aware totals remain to be integrated.
+- Finance UI integration is partial: account/ledger/invoice reads, invoice detail, transaction creation, draft invoice creation, invoice issue/cancel, and payment recording are wired. Account/category management screens, invoice editing, transaction editing/archive, date filters, and richer currency-aware totals remain to be integrated.
 - The new Finance screen still needs focused widget tests and visual/device acceptance.
 - Tax and discount are not implemented; invoice totals are line-item subtotal only.
 - Physical and end-to-end user acceptance testing remains outstanding.
@@ -48,7 +52,7 @@ The Finance SQL references were checked against the existing branch migrations. 
 ## CI status
 
 - Earlier Finance model/repository commits have successful Flutter Analyze and Tests runs, including run `46179342257`.
-- The Finance workspace integration commits `ed520376226341ce8e5bee4c3dbe723c5f0abe90` and `76333f3df2df08e4134fe44ebc926f59721ce8cb` triggered runs `46179958993` and `46179966390`; results are pending at the time of this update.
+- The first Finance workspace integration runs `46179958993` and `46179966390` failed Analyze due to one unused import in the new Finance page. The import was removed in commit `576247883606a23ffef6621785550cd3cd5ed5be`; later Finance UI workflow runs are in progress and must pass before this work is accepted.
 - Flutter CI does not validate SQL migrations or PostgreSQL RLS behavior.
 
 ## Production safety
