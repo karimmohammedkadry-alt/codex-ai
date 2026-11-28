@@ -313,7 +313,7 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
                     ListTile(
                       leading: Icon(period.needsManagementReview ? Icons.warning_amber_rounded : Icons.timelapse),
                       title: Text(_employeeLabel(period.employeeUid, employees)),
-                      subtitle: Text(period.employeeUid + ' • ' + period.checkInAtUtc.toIso8601String()),
+                      subtitle: Text(period.employeeUid + ' • ' + (period.checkInCairoDisplayTime ?? period.checkInAtUtc.toIso8601String())),
                       trailing: period.needsManagementReview
                           ? Text(_t('تجاوزت 12 ساعة • مراجعة مطلوبة', '12h elapsed • review required'))
                           : Text(_t('مفتوحة', 'Open')),
@@ -817,7 +817,7 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Text(_employeeLabel(request.employeeUid, employees), style: Theme.of(context).textTheme.titleMedium),
                       Text(request.employeeUid, style: Theme.of(context).textTheme.bodySmall),
-                      Text(request.requestedEventType.name + ' • ' + request.requestedOccurredAtUtc.toIso8601String()),
+                      Text(request.requestedEventType.name + ' • ' + (request.requestedCairoDisplayTime ?? request.requestedOccurredAtUtc.toIso8601String())),
                       Text(request.reason),
                       const SizedBox(height: 8),
                       Wrap(spacing: 8, children: [
