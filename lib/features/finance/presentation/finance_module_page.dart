@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
 import '../domain/finance_record.dart';
 import '../providers/finance_providers.dart';
 
@@ -110,6 +112,114 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
     }
   }
 
+  Future<void> _createInvoice() async {
+    final repo = ref.read(financeRepositoryProvider);
+    if (repo == null) return;
+    final description = TextEditingController();
+    final quantity = TextEditingController(text: '1');
+    final unitPrice = TextEditingController();
+    final dueDate = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now().add(const Duration(days: 14)),
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 3650)),
+    );
+    if (dueDate == null || !mounted) {
+      description.dispose(); quantity.dispose(); unitPrice.dispose(); return;
+    }
+    final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(_t('إنشاء مسودة فاتورة', 'Create invoice draft')),
+      content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: description, decoration: InputDecoration(labelText: _t('وصف البند', 'Item description'))),
+        const SizedBox(height: 10),
+        TextField(controller: quantity, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _t('الكمية', 'Quantity'))),
+        const SizedBox(height: 10),
+        TextField(controller: unitPrice, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _t('سعر الوحدة', 'Unit price'))),
+        const SizedBox(height: 8),
+        Align(alignment: Alignment.centerLeft, child: Text(_t('العملة: EGP • تاريخ الاستحقاق: ${dueDate.toLocal().toString().split(' ').first}', 'Currency: EGP • Due: ${dueDate.toLocal().toString().split(' ').first}'))),
+      ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_t('إلغاء', 'Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(_t('إنشاء مسودة', 'Create draft'))),
+      ],
+    ));
+    if (accepted != true) { description.dispose(); quantity.dispose(); unitPrice.dispose(); return; }
+    final q = quantity.text.trim();
+    final p = unitPrice.text.trim();
+    if (description.text.trim().isEmpty || !isPositiveFinanceDecimal(q) || !isPositiveFinanceDecimal(p)) {
+      _notice(_t('راجع وصف البند والكمية وسعر الوحدة.', 'Check item description, quantity and unit price.'));
+      description.dispose(); quantity.dispose(); unitPrice.dispose(); return;
+    }
+    setState(() => _saving = true);
+    try {
+      await repo.createDraftInvoice(CreateFinanceInvoice(
+        dueDate: dueDate,
+        currencyCode: 'EGP',
+        items: [FinanceInvoiceItemDraft(description: description.text.trim(), quantity: q, unitPrice: p)],
+      ));
+      await _reload();
+      _notice(_t('تم إنشاء مسودة الفاتورة.', 'Invoice draft created.'));
+    } catch (_) {
+      _notice(_t('تعذر إنشاء الفاتورة. راجع الصلاحيات والاتصال.', 'Could not create invoice. Check permissions and connection.'));
+    } finally {
+      description.dispose(); quantity.dispose(); unitPrice.dispose();
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _recordPayment(FinanceInvoice invoice) async {
+    final repo = ref.read(financeRepositoryProvider);
+    if (repo == null) return;
+    final amount = TextEditingController();
+    final reference = TextEditingController();
+    var method = FinancePaymentMethod.cash;
+    final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, update) => AlertDialog(
+      title: Text(_t('تسجيل دفعة', 'Record payment')),
+      content: SizedBox(width: 400, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _t('المبلغ', 'Amount'))),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<FinancePaymentMethod>(
+          initialValue: method,
+          decoration: InputDecoration(labelText: _t('طريقة الدفع', 'Payment method')),
+          items: FinancePaymentMethod.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) {
+            FinancePaymentMethod.cash => _t('نقدي', 'Cash'),
+            FinancePaymentMethod.bankTransfer => _t('تحويل بنكي', 'Bank transfer'),
+            FinancePaymentMethod.card => _t('بطاقة', 'Card'),
+            FinancePaymentMethod.wallet => _t('محفظة', 'Wallet'),
+            FinancePaymentMethod.other => _t('أخرى', 'Other'),
+          }))).toList(),
+          onChanged: (v) { if (v != null) update(() => method = v); },
+        ),
+        const SizedBox(height: 10),
+        TextField(controller: reference, decoration: InputDecoration(labelText: _t('مرجع العملية (اختياري)', 'Reference (optional)'))),
+      ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_t('إلغاء', 'Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(_t('تسجيل', 'Record'))),
+      ],
+    )));
+    if (accepted != true) { amount.dispose(); reference.dispose(); return; }
+    if (!isPositiveFinanceDecimal(amount.text.trim())) {
+      _notice(_t('أدخل مبلغًا صحيحًا أكبر من صفر.', 'Enter a valid amount greater than zero.'));
+      amount.dispose(); reference.dispose(); return;
+    }
+    setState(() => _saving = true);
+    try {
+      await repo.recordInvoicePayment(RecordFinanceInvoicePayment(
+        invoiceId: invoice.id, amount: amount.text.trim(), currencyCode: invoice.currencyCode,
+        paidAt: DateTime.now(), method: method,
+        reference: reference.text.trim().isEmpty ? null : reference.text.trim(),
+      ));
+      await _reload();
+      _notice(_t('تم تسجيل الدفعة.', 'Payment recorded.'));
+    } catch (_) {
+      _notice(_t('تعذر تسجيل الدفعة. قد يكون المبلغ أكبر من المتبقي.', 'Could not record payment. The amount may exceed the outstanding balance.'));
+    } finally {
+      amount.dispose(); reference.dispose();
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _showInvoice(FinanceInvoice invoice) async {
     final repo = ref.read(financeRepositoryProvider);
     if (repo == null) return;
@@ -134,9 +244,16 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
           if (payments.isEmpty) Text(_t('لا توجد مدفوعات.', 'No payments recorded.')),
           for (final payment in payments) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(_money(payment.amount, payment.currencyCode)), subtitle: Text(payment.paidAt.toLocal().toString())),
         ]))),
-        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_t('إغلاق', 'Close')))],
+        actions: [\n          if (invoice.status == FinanceInvoiceStatus.draft && policy.allows(CodexPermission.issueFinanceInvoices)) TextButton(onPressed: () async { Navigator.pop(dialogContext); await _runInvoiceAction(() => repo.issueInvoice(invoice.id), _t('تم إصدار الفاتورة.', 'Invoice issued.')); }, child: Text(_t('إصدار الفاتورة', 'Issue invoice'))),\n          if (invoice.status != FinanceInvoiceStatus.paid && invoice.status != FinanceInvoiceStatus.cancelled && policy.allows(CodexPermission.cancelFinanceInvoices)) TextButton(onPressed: () async { Navigator.pop(dialogContext); await _runInvoiceAction(() => repo.cancelInvoice(invoice.id), _t('تم إلغاء الفاتورة.', 'Invoice cancelled.')); }, child: Text(_t('إلغاء الفاتورة', 'Cancel invoice'))),\n          if ((invoice.status == FinanceInvoiceStatus.issued || invoice.status == FinanceInvoiceStatus.partiallyPaid || invoice.status == FinanceInvoiceStatus.overdue) && policy.allows(CodexPermission.recordFinancePayments)) TextButton(onPressed: () { Navigator.pop(dialogContext); _recordPayment(invoice); }, child: Text(_t('تسجيل دفعة', 'Record payment'))),\n          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_t('إغلاق', 'Close'))),\n        ],
       ));
     } catch (_) { _notice(_t('تعذر تحميل تفاصيل الفاتورة.', 'Could not load invoice details.')); }
+  }
+
+  Future<void> _runInvoiceAction(Future<void> Function() action, String success) async {
+    setState(() => _saving = true);
+    try { await action(); await _reload(); _notice(success); }
+    catch (_) { _notice(_t('تعذر تنفيذ العملية. راجع الصلاحيات والاتصال.', 'Action failed. Check permissions and connection.')); }
+    finally { if (mounted) setState(() => _saving = false); }
   }
 
   void _notice(String value) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value))); }
