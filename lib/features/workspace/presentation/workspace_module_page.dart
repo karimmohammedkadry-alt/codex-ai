@@ -20,11 +20,9 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
   final List<String> _sessionRuns = [];
   String _search = '';
   String? _selectedConversation;
-  final Set<int> _approvedLeaveRequests = {};
   final Set<String> _approvalRequests = {};
   final Set<String> _readConversations = {};
   String _invoiceFilter = 'All';
-  String _hrFilter = 'All';
 
   bool get _ar => Localizations.localeOf(context).languageCode == 'ar';
   String _t(String ar, String en) => _ar ? ar : en;
@@ -57,11 +55,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
         _WorkspaceEntry(_t('اشتراك أدوات العمل', 'Business tools subscription'), _t('مصروف تشغيلي • هذا الأسبوع', 'Operating expense • This week'), '2,400 EGP', Icons.credit_card_outlined),
         _WorkspaceEntry(_t('دفعة مشروع متجر', 'Store project payment'), _t('دفعة مستلمة • هذا الشهر', 'Payment received • This month'), '18,000 EGP', Icons.payments_outlined),
       ],
-      WorkspaceModule.people => [
-        _WorkspaceEntry('أحمد محمد', _t('تطوير البرمجيات • دوام كامل', 'Software development • Full time'), _t('نشط', 'Active'), Icons.person_outline),
-        _WorkspaceEntry('سارة علي', _t('التصميم • دوام كامل', 'Design • Full time'), _t('نشط', 'Active'), Icons.person_outline),
-        _WorkspaceEntry('محمود حسن', _t('خدمة العملاء • دوام جزئي', 'Customer support • Part time'), _t('إجازة', 'On leave'), Icons.person_outline),
-      ],
+      WorkspaceModule.people => <_WorkspaceEntry>[],
       WorkspaceModule.chat => [
         _WorkspaceEntry(_t('فريق CODEX', 'CODEX Team'), _t('مريم: تم تحديث واجهة العملاء', 'Mariam: Clients interface updated'), _t('10:42 ص', '10:42 AM'), Icons.groups_outlined),
         _WorkspaceEntry(_t('مشروع المتجر', 'Store project'), _t('أنت: أرسلت ملفات المراجعة', 'You: Shared the review files'), _t('أمس', 'Yesterday'), Icons.shopping_bag_outlined),
@@ -84,7 +78,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
 
   String get _primaryAction => switch (widget.module) {
     WorkspaceModule.finance => _t('إضافة حركة', 'Add transaction'),
-    WorkspaceModule.people => _t('إضافة موظف', 'Add employee'),
+    WorkspaceModule.people => '',
     WorkspaceModule.chat => _t('محادثة جديدة', 'New conversation'),
     WorkspaceModule.agents => _t('إنشاء مساعد', 'Create agent'),
   };
@@ -247,7 +241,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
   Widget _metricGrid() {
     final labels = switch (widget.module) {
       WorkspaceModule.finance => [(_t('الإيرادات', 'Revenue'), '248,500', Icons.trending_up), (_t('المصروفات', 'Expenses'), '83,200', Icons.trending_down), (_t('صافي التشغيل', 'Operating net'), '165,300', Icons.account_balance), (_t('فواتير معلقة', 'Pending invoices'), '12', Icons.receipt_long)],
-      WorkspaceModule.people => [(_t('الموظفون', 'Employees'), '24', Icons.groups), (_t('حضور اليوم', 'Present today'), '21', Icons.how_to_reg), (_t('طلبات إجازة', 'Leave requests'), '3', Icons.event_busy), (_t('الرواتب', 'Payroll'), '156,000', Icons.payments)],
+      WorkspaceModule.people => <(String, String, IconData)>[],
       WorkspaceModule.chat => [(_t('محادثات نشطة', 'Active chats'), '8', Icons.forum), (_t('غير مقروءة', 'Unread'), '3', Icons.mark_chat_unread), (_t('مجموعات الفريق', 'Team groups'), '4', Icons.groups), (_t('ملفات مشتركة', 'Shared files'), '16', Icons.attach_file)],
       WorkspaceModule.agents => [(_t('مساعدون جاهزون', 'Available agents'), '4', Icons.smart_toy), (_t('عمليات اليوم', "Today's runs"), '18', Icons.play_circle), (_t('بانتظار الموافقة', 'Awaiting approval'), '2', Icons.pending_actions), (_t('معدل النجاح', 'Success rate'), '94%', Icons.verified)],
     };
@@ -380,78 +374,6 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
     LinearProgressIndicator(value: value, minHeight: 8),
   ]);
 
-  Widget _peopleTab(int index) {
-    if (index == 0) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _metricGrid(),
-      const SizedBox(height: 12),
-      _searchBox(),
-      const SizedBox(height: 8),
-      _entryList(),
-    ]);
-    final isAttendance = index == 1;
-    final isLeave = index == 2;
-    final records = isAttendance
-        ? <(String, String, int)>[
-            (_t('21 موظفًا — حضور مسجل', '21 employees — attendance recorded'), 'Present', 0),
-            (_t('موظفان — تأخير', '2 employees — late'), 'Late', 1),
-            (_t('موظف واحد — غياب', '1 employee — absent'), 'Absent', 2),
-          ]
-        : isLeave
-            ? <(String, String, int)>[
-                (_t('طلب إجازة — أحمد محمد — قيد المراجعة', 'Leave request — Ahmed Mohamed — Pending review'), 'Pending', 0),
-                (_t('طلب إجازة — سارة علي — موافق عليه', 'Leave request — Sara Ali — Approved'), 'Approved', 1),
-              ]
-            : <(String, String, int)>[
-                (_t('إجمالي الرواتب التوضيحي: 156,000 EGP', 'Illustrative payroll total: 156,000 EGP'), 'Payroll', 0),
-                (_t('موعد تجهيز الرواتب: نهاية الشهر', 'Payroll preparation: end of month'), 'Payroll', 1),
-              ];
-    final filteredRecords = records.where((record) => _hrFilter == 'All' || record.$2 == _hrFilter).toList();
-    final filters = isAttendance
-        ? ['All', 'Present', 'Late', 'Absent']
-        : isLeave ? ['All', 'Pending', 'Approved'] : <String>[];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _metricGrid(),
-      if (filters.isNotEmpty) ...[
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 4, children: [
-          for (final filter in filters)
-            ChoiceChip(
-              label: Text(switch (filter) {
-                'All' => _t('الكل', 'All'),
-                'Present' => _t('حضور', 'Present'),
-                'Late' => _t('تأخير', 'Late'),
-                'Absent' => _t('غياب', 'Absent'),
-                'Pending' => _t('قيد المراجعة', 'Pending'),
-                _ => _t('موافق عليه', 'Approved'),
-              }),
-              selected: _hrFilter == filter,
-              onSelected: (_) => setState(() => _hrFilter = filter),
-            ),
-        ]),
-      ],
-      const SizedBox(height: 12),
-      if (filteredRecords.isEmpty)
-        Padding(padding: const EdgeInsets.all(20), child: Center(child: Text(_t('لا توجد سجلات بهذه الحالة', 'No records with this status')))),
-      for (final record in filteredRecords)
-        Card(child: ListTile(
-          leading: Icon(isAttendance ? Icons.how_to_reg_outlined : isLeave ? Icons.event_note_outlined : Icons.payments_outlined),
-          title: Text(record.$1),
-          subtitle: isLeave && _approvedLeaveRequests.contains(record.$3)
-              ? Text(_t('تمت الموافقة محليًا في المعاينة', 'Approved locally in preview'))
-              : null,
-          trailing: isLeave
-              ? record.$2 == 'Pending'
-                  ? TextButton(
-                      onPressed: () => setState(() => _approvedLeaveRequests.add(record.$3)),
-                      child: Text(_approvedLeaveRequests.contains(record.$3) ? _t('تمت الموافقة', 'Approved') : _t('موافقة تجريبية', 'Demo approve')),
-                    )
-                  : const Icon(Icons.check_circle_outline)
-              : const Icon(Icons.chevron_right),
-        )),
-      Text(_t('بيانات الموارد البشرية هنا تجريبية. ربط الحضور والرواتب والإجازات يحتاج خدمات Backend وسياسات صلاحيات.', 'HR records are sample-only. Attendance, payroll, and leave workflows require backend services and permission policies.'), style: Theme.of(context).textTheme.bodySmall),
-    ]);
-  }
-
   Widget _chatTab(int index) {
     if (index == 1) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _metricGrid(),
@@ -522,7 +444,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
 
   Widget _tabContent(int index) => switch (widget.module) {
     WorkspaceModule.finance => _financeTab(index),
-    WorkspaceModule.people => _peopleTab(index),
+    WorkspaceModule.people => const SizedBox.shrink(),
     WorkspaceModule.chat => _chatTab(index),
     WorkspaceModule.agents => _agentsTab(index),
   };
@@ -549,7 +471,6 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
             bottom: TabBar(
               isScrollable: true,
               onTap: (_) => setState(() {
-                _hrFilter = 'All';
                 _invoiceFilter = 'All';
               }),
               tabs: [for (final tab in tabs) Tab(text: tab)],
