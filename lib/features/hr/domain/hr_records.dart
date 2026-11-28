@@ -5,7 +5,7 @@
 /// approval authority, and lifecycle validation.
 enum AttendanceEventType { checkIn, checkOut }
 
-enum AttendanceCorrectionDecision { pending, approved, rejected }
+enum AttendanceCorrectionDecision { pending, approved, rejected, revisionRequested }
 
 enum LeaveRequestDecision { pending, approved, rejected }
 
@@ -369,7 +369,7 @@ class AttendanceCorrectionReview {
       throw ArgumentError('Correction request ID is required.');
     }
     if (decision == AttendanceCorrectionDecision.pending) {
-      throw ArgumentError('A review decision must be approved or rejected.');
+      throw ArgumentError('A review decision must be approved, rejected, or revision requested.');
     }
     if (this.reason.isEmpty) {
       throw ArgumentError('A review reason is required.');
