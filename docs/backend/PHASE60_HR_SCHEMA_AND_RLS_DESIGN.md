@@ -239,3 +239,28 @@ Role checks remain mandatory in addition to permission checks:
 - Existing `public.notifications` is recipient-scoped by `recipient_uid = current_firebase_uid()`. HR decision/deficit notifications should be created only by trusted server/database code, addressed to the target employee and Owner, and contain only approved generic content. Do not trust client notification inserts as proof of a business decision.
 - Add HR permission keys to the existing `public.permissions` catalogue and explicit `public.role_permissions` defaults in the migration. Permission keys must never be used as a substitute for the Owner/Admin-assignment/Member-self row-scope check.
 - The current app already grants authenticated table privileges broadly and relies on RLS. Each new HR table must therefore enable RLS and have explicit policies; direct write privileges should be revoked for immutable event, decision, assignment, schedule-version and audit-sensitive tables, with narrowly granted RPC execution instead.
+
+
+### Proposed default permission matrix for the existing RBAC catalogue
+These defaults are action gates only. They do not grant cross-employee visibility. RLS must still apply the Owner / assigned-Admin / Member-self row scope.
+
+| Permission key | Owner | Admin | Member | Notes |
+|---|---:|---:|---:|---|
+| `hr.employees.view` | yes | yes | no | Member self-profile reads are separately scoped by RLS and the self-service contract. |
+| `hr.employees.manage` | yes | no | no | Owner-only employee HR management. |
+| `hr.assignments.manage` | yes | no | no | Owner-only Admin assignment management. |
+| `hr.schedules.view` | yes | yes | yes | Admin only assigned employees; Member only self. |
+| `hr.schedules.manage` | yes | no | no | Owner-only schedule version creation. |
+| `hr.attendance.view` | yes | yes | yes | Admin assigned scope; Member own events only. |
+| `hr.attendance.self_record` | yes | yes | yes | Role action gate; self-record RPC still derives subject UID from auth. Admin/Owner employee self-service remains blocked pending role-eligibility decision. |
+| `hr.attendance.correction_request` | yes | yes | yes | Same self-service caveat for Admin/Owner identities. |
+| `hr.attendance.correction_review` | yes | yes | no | Owner company-wide; Admin only assigned employee requests. |
+| `hr.leave.view` | yes | yes | yes | Admin assigned scope; Member own leave history only. |
+| `hr.leave.request` | yes | yes | yes | Same self-service caveat for Admin/Owner identities. |
+| `hr.leave.types.manage` | yes | no | no | Owner-only. |
+| `hr.leave.review` | yes | no | no | Owner-only. |
+
+Important:
+- The existing `has_codex_permission()` returns true for Owner unconditionally. RPCs must still check the exact role where the operation is Owner-only, and independently check the subject row scope.
+- The default Admin permission values above do not allow access to unassigned employees.
+- The self-service permissions for Admin/Owner accounts are provisional role defaults only; the trusted RPC must also verify that the authenticated actor is an eligible employee subject. Do not enable this path until the open employee-role eligibility rule is resolved.
