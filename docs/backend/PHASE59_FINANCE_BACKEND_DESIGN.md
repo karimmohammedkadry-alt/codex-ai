@@ -38,7 +38,7 @@ Project inspected: `oogqvkespiaevnmuvozb`.
 
 All database inspection above was read-only. No rows were inserted, updated, or deleted.
 
-## Candidate Finance domain (not yet migrated)
+## Approved Finance scope — operational management\nThe user explicitly approved **operational financial management** for Phase 59. This release covers income, expenses, cash/bank/wallet accounts, categories, operational transactions, invoices, invoice items, payments and assigned-scope reports. It does **not** implement double-entry bookkeeping, journal entries, a chart of accounts, trial balance, balance sheet or statutory accounting. Those require a separate future phase and approval.\n\n### Domain contract groundwork committed on GitHub\n- `lib/features/finance/domain/finance_record.dart` defines typed operational entities and enum-to-database mappings.\n- Money and quantity values are represented as decimal strings in Dart; do not parse persisted monetary values through `double`. PostgreSQL `numeric` and server-side arithmetic will be authoritative.\n- `lib/features/finance/data/finance_repository.dart` defines the persistence contract; it is not yet a Supabase implementation.\n- `test/finance_domain_contract_test.dart` covers decimal-string validation, currency-code shape and enum mappings.\n\n## Candidate Finance domain (not yet migrated)
 1. Accounts — cash/bank/wallet accounts with active/archive state and currency.
 2. Categories — income/expense classification, with controlled parent-child rules if hierarchy is approved.
 3. Transactions — income, expense and transfer entries; decimal amount, currency, effective date, account/category, description, status and actor metadata.
@@ -94,7 +94,7 @@ Admin defaults: view assigned, create/update own transactions, create/update own
 - **Resolved — Owner:** unrestricted access and the only role allowed to manage shared finance accounts and categories by default.
 - **Still requires product confirmation before finalizing accounting constraints:**
   1. Approval rules: which actions require Owner approval (invoice issue, expense/payment, refunds/reversals, account changes)?
-  2. Accounting scope: operational cashflow/invoicing, or full double-entry bookkeeping and chart of accounts?
+  2. **Resolved — accounting scope:** operational cashflow/invoicing only; double-entry bookkeeping and chart of accounts are out of scope for Phase 59.
   3. Tax and currency: which tax modes/rates are required initially? Is EGP the only initial currency or must multi-currency be supported from day one?
   4. Invoice rules: numbering format, editable/issued states, cancellation/credit-note behavior, and partial payment support.
   5. Offline writes: are Finance writes allowed offline, or read-only while offline?
