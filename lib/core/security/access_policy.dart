@@ -163,11 +163,12 @@ class AccessPolicy {
       case CodexPermission.viewNotifications:
       case CodexPermission.viewHrSchedules:
       case CodexPermission.viewHrAttendance:
+      case CodexPermission.viewHrLeave:
+        return true;
       case CodexPermission.recordOwnHrAttendance:
       case CodexPermission.requestAttendanceCorrection:
-      case CodexPermission.viewHrLeave:
       case CodexPermission.requestHrLeave:
-        return true;
+        return role == CodexRole.member;
       case CodexPermission.updateAssignedClients:
       case CodexPermission.manageCrm:
       case CodexPermission.manageTasks:
