@@ -609,4 +609,16 @@ void main() {
     );
   });
 
+
+  test('attendance correction can be returned for a revised submission', () {
+    final review = AttendanceCorrectionReview(
+      requestId: ' request-2 ',
+      decision: AttendanceCorrectionDecision.revisionRequested,
+      reason: 'Please correct the event time.',
+    );
+    expect(review.requestId, 'request-2');
+    expect(review.decision, AttendanceCorrectionDecision.revisionRequested);
+    expect(review.reason, 'Please correct the event time.');
+  });
+
 }
