@@ -14,8 +14,12 @@ abstract interface class HrRepository {
   /// RLS restricts Members to themselves and Admins to assigned employees.
   Future<EmployeeWorkSchedule?> getWorkSchedule({String? employeeUid});
 
-  /// Returns Member employee identities within the caller's RLS scope.
+  /// Returns explicitly enrolled Member employee identities within caller scope.
   Future<List<HrEmployee>> getEmployees();
+
+  /// Owner enrolls an existing Member login as an HR employee; no new login is created.
+  Future<void> enrollEmployee(String employeeUid);
+  Future<void> archiveEmployee({required String employeeUid, required String reason});
 
   /// Owner-only assignment management. An employee may have multiple Admins.
   Future<List<HrAdminEmployeeAssignment>> getAdminAssignments({String? adminUid});
