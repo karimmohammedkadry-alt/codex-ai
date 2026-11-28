@@ -44,7 +44,7 @@ The HR domain and repository contract layer now reflects the approved attendance
 - Employees cannot cancel or withdraw submitted requests.
 - Pending and approved requests block overlapping submissions. Rejected requests do not block a new request.
 - Overlap must be enforced by the trusted backend/database, not only by client validation.
-- Full-day requests overlap any hourly request on a date within the full-day range. Hourly intervals use half-open boundaries, so adjacent time ranges do not overlap.
+- Full-day requests overlap any hourly request on a date within the full-day range. Hourly intervals use half-open boundaries, so adjacent time ranges do not overlap. An hourly interval may end at minute 1440 (midnight); the next date's interval beginning at minute 0 is adjacent, not overlapping.
 - Editing or deactivating a leave type affects new requests only. Existing requests retain their historical type information and decision context.
 - Member submission returns an acknowledgement only; Members cannot query request status/details after submission. A later decision notification contains no request details or reviewer notes.
 - There are no payroll, salary, payslip, deduction, subscription, or payment-collection features in this HR scope.
@@ -112,3 +112,10 @@ The HR domain and repository contract layer now reflects the approved attendance
 - Leave type read models require nonblank IDs, names, and creator identity; optional descriptions are trimmed and blank descriptions normalize to null.
 - Leave request history records require a nonblank reason and a UTC submission timestamp, matching the approved mandatory-reason policy.
 - These are defensive client/domain checks only. Trusted database timestamps, actor identity, authorization, and persisted event integrity remain backend responsibilities.
+
+
+## Leave midnight-boundary contract tests
+- Hourly requests ending at 24:00 are accepted as same-day intervals.
+- A following date's interval beginning at 00:00 is adjacent and does not overlap the prior date's final interval.
+- A full-day request includes the entirety of its final calendar date, including its final minute, but does not include the following date.
+- These client contract tests complement, but do not replace, the required serialized database overlap constraint.
