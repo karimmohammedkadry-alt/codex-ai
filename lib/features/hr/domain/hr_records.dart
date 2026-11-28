@@ -97,10 +97,11 @@ class LeaveDateRange {
 /// summaries must retain the target snapshot used for that work date.
 class EmployeeWorkSchedule {
   EmployeeWorkSchedule({
-    required this.employeeUid,
+    required String employeeUid,
     required this.effectiveFrom,
     required Map<WorkWeekday, int?> requiredMinutesByWeekday,
-  }) : requiredMinutesByWeekday =
+  })  : employeeUid = employeeUid.trim(),
+        requiredMinutesByWeekday =
             Map<WorkWeekday, int?>.unmodifiable(requiredMinutesByWeekday) {
     if (employeeUid.trim().isEmpty) {
       throw ArgumentError('Employee UID is required.');
