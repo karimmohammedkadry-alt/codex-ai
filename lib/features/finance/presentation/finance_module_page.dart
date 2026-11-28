@@ -223,7 +223,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
     )));
     if (accepted != true) { amount.dispose(); description.dispose(); return; }
     final source = _accounts.firstWhere((a) => a.id == accountId);
-    if (!isPositiveFinanceDecimal(amount.text.trim()) || !_accounts.any((a) => a.id == accountId && a.isActive) || (kind == FinanceTransactionKind.transfer && transferToAccountId == null)) {
+    if (!isPositiveFinanceDecimal(amount.text.trim()) || !_accounts.any((a) => a.id == accountId && a.isActive) || (kind == FinanceTransactionKind.transfer && !_accounts.any((a) => a.id == transferToAccountId && a.id != accountId && a.currencyCode == source.currencyCode && a.assignedToUid == source.assignedToUid))) {
       _notice(_t('راجع المبلغ وحساب الوجهة.', 'Check the amount and destination account.'));
       amount.dispose(); description.dispose(); return;
     }
