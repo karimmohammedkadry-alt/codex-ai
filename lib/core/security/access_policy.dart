@@ -36,6 +36,7 @@ enum CodexPermission {
   manageFinanceCategories,
   createFinanceInvoices,
   updateAssignedFinanceInvoices,
+  assignFinanceInvoices,
   issueFinanceInvoices,
   cancelFinanceInvoices,
   recordFinancePayments,
@@ -79,6 +80,7 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.manageFinanceCategories: return 'finance.categories.manage';
     case CodexPermission.createFinanceInvoices: return 'finance.invoices.create';
     case CodexPermission.updateAssignedFinanceInvoices: return 'finance.invoices.update_assigned';
+    case CodexPermission.assignFinanceInvoices: return 'finance.invoices.assign';
     case CodexPermission.issueFinanceInvoices: return 'finance.invoices.issue';
     case CodexPermission.cancelFinanceInvoices: return 'finance.invoices.cancel';
     case CodexPermission.recordFinancePayments: return 'finance.payments.record';
@@ -119,7 +121,8 @@ class AccessPolicy {
 
   bool allows(CodexPermission permission) {
     if (role == CodexRole.owner) return true;
-    if (permission == CodexPermission.issueFinanceInvoices ||
+    if (permission == CodexPermission.assignFinanceInvoices ||
+        permission == CodexPermission.issueFinanceInvoices ||
         permission == CodexPermission.cancelFinanceInvoices) return false;
     final override = _overrides[permission];
     if (override != null) return override;
@@ -163,6 +166,7 @@ class AccessPolicy {
       case CodexPermission.archiveAssignedFinance:
       case CodexPermission.manageFinanceAccounts:
       case CodexPermission.manageFinanceCategories:
+      case CodexPermission.assignFinanceInvoices:
       case CodexPermission.issueFinanceInvoices:
       case CodexPermission.cancelFinanceInvoices:
       case CodexPermission.exportAssignedFinance:
