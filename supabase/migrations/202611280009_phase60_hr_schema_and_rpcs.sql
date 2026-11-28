@@ -394,7 +394,7 @@ from anon,authenticated;
 create or replace function public.hr_enroll_employee(p_employee_uid text)
 returns jsonb language plpgsql security definer
 set search_path = pg_catalog, public
-as $
+as $hr$
 declare
   v_actor text := public.hr_assert_owner('hr.employees.manage');
   v_profile public.hr_employee_profiles%rowtype;
@@ -411,14 +411,14 @@ begin
   values(v_actor,'hr.employee.enrolled','hr_employee_profile',p_employee_uid,to_jsonb(v_profile));
   return to_jsonb(v_profile);
 end
-$;
+$hr$;
 revoke all on function public.hr_enroll_employee(text) from public,anon;
 grant execute on function public.hr_enroll_employee(text) to authenticated;
 
 create or replace function public.hr_archive_employee(p_employee_uid text,p_reason text)
 returns void language plpgsql security definer
 set search_path = pg_catalog, public
-as $
+as $hr$
 declare
   v_actor text := public.hr_assert_owner('hr.employees.manage');
   v_before public.hr_employee_profiles%rowtype;
@@ -446,7 +446,7 @@ begin
   values(v_actor,'hr.employee.archived','hr_employee_profile',p_employee_uid,to_jsonb(v_before),
     jsonb_build_object('archived_at',v_now,'archive_reason',trim(p_reason)));
 end
-$;
+$hr$;
 revoke all on function public.hr_archive_employee(text,text) from public,anon;
 grant execute on function public.hr_archive_employee(text,text) to authenticated;
 
