@@ -30,7 +30,7 @@ The HR domain and repository contract layer now reflects the approved attendance
 - Each completed check-in/check-out pair is assigned wholly to the Cairo calendar date of its check-in, even if check-out is after midnight.
 - Multiple completed periods for a workday are accumulated.
 - A rest day has no required-hours deficit. Work performed on a rest day is recorded as additional time.
-- For scheduled workdays, the backend exposes required minutes, worked minutes, deficit minutes, and overtime minutes. Deficit notifications go to the employee and Owner.
+- For scheduled workdays, the backend exposes required minutes, worked duration at second precision, deficit, and overtime. Deficit notifications go to the employee and Owner.
 - Schedule changes are effective-dated. Historical workday summaries must retain the requirement snapshot used for that date; changing a future schedule must not rewrite past totals.
 - Overtime is time reporting only and has no salary, compensation, or monetary calculation.
 
@@ -54,7 +54,7 @@ The HR domain and repository contract layer now reflects the approved attendance
 - `LeaveDateRange`: inclusive full-day date interval.
 - `LeaveRequestPeriod`: full-day or same-date hourly interval with overlap comparison.
 - `EmployeeWorkSchedule`: effective-dated weekly map of seven weekdays to required minutes or rest-day null.
-- `AttendanceWorkdaySummary`: server-computed required/worked/deficit/overtime minutes for a Cairo work date.
+- `AttendanceWorkdaySummary`: server-computed required minutes plus exact worked/deficit/overtime seconds for a Cairo work date.
 - `LeaveRequestCommand`: requires a non-empty reason.
 - `leaveRequestBlocksOverlap`: pending/approved block; rejected does not.
 - `HrRepository`: schedule read/write and workday-summary read contracts, alongside attendance and leave contracts.
