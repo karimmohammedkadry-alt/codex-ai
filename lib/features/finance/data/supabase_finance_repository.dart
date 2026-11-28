@@ -330,6 +330,14 @@ class SupabaseFinanceRepository implements FinanceRepository {
   }
 
   @override
+  Future<void> assignInvoice(String invoiceId, String assignedToUid) async {
+    await _client.rpc('finance_assign_invoice', params: {
+      'p_invoice_id': invoiceId,
+      'p_assigned_to_uid': assignedToUid,
+    });
+  }
+
+  @override
   Future<void> issueInvoice(String invoiceId) async {
     await _client.rpc('finance_issue_invoice', params: {
       'p_invoice_id': invoiceId,
