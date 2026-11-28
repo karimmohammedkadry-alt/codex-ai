@@ -269,3 +269,44 @@ The early sections titled "Initial domain map", "Proposed authorization principl
 - Exact per-type calendar-counting options and how official holiday calendars are created/maintained.
 - Behavior of existing requests when a leave type is deactivated or edited.
 - Any payroll impact of unpaid leave remains open; no deduction formula is assumed.
+
+
+## Latest approved HR policy reconciliation — 2026-11-28
+
+This section supersedes any earlier proposal or historical wording in this discovery document where the two conflict. It records the final decisions made after the initial audit.
+
+### Commercial and payroll scope
+- HR is not a paid customer subscription or payment-collection product.
+- No employee salaries, payroll, payslips, salary deductions, compensation calculations, or overtime payment calculations are part of HR.
+- Do not add payment gates, customer subscription requirements, or billing flows to HR.
+- Existing unrelated Finance/business features are not implicitly deleted or changed by this HR scope decision.
+
+### Attendance and flexible work schedules
+- Owner sets an effective-dated weekly target schedule separately for each employee.
+- Each weekday is either a rest day or a required number of work minutes; targets can differ by weekday.
+- No fixed start/end time or shift exists. No lateness, early-departure, or grace-period calculation exists.
+- The backend calculates completed work duration from trusted UTC event timestamps and displays it in `Africa/Cairo`.
+- Each completed check-in/check-out pair is assigned wholly to the Cairo calendar date on which check-in occurred, including overnight pairs. Multiple pairs on a day accumulate.
+- On a scheduled workday, the backend reports deficit or overtime minutes relative to that day's target. Deficit alerts go to the employee and Owner.
+- On a rest day, no deficit is calculated; time worked is reported as additional time.
+- Overtime is informational only and has no monetary meaning.
+- Changes to a schedule apply from their effective date and must not rewrite historical summaries or target snapshots.
+- Previously approved rules remain in force: online-only capture, no location collection, trusted database timestamps, alternating event sequence, 12-hour open-period review flag, and auditable corrections.
+
+### Leave
+- Full-day inclusive date ranges and hourly intervals on a single calendar date are supported.
+- Leave reason is mandatory and cannot be blank.
+- No maximum request duration or annual leave balance/accrual exists.
+- All leave types are unpaid; no salary/payroll impact is calculated.
+- Weekly rest days and official holidays count as normal days in every leave type.
+- Pending and approved requests block overlap; rejected requests do not.
+- Mixed full-day/hourly overlap is rejected; adjacent hourly intervals are allowed.
+- Only Owner approves/rejects leave. Employees cannot cancel/withdraw submitted requests.
+- Owner edits/deactivates leave types for new requests only; existing requests preserve historical context.
+- Member receives submission acknowledgement only and a decision-only notification later, without a status/details view.
+
+### Implementation implications
+- The earlier no-fixed-schedule decision is superseded by the employee-specific weekly required-hours schedule above; however, fixed clock-in/clock-out times remain explicitly disallowed.
+- The earlier unresolved leave reason, partial-day, overlap lifecycle, holiday counting, maximum duration, and payroll questions are now resolved by the decisions above.
+- The legacy Payroll tab is preview-only and must not be mistaken for an approved HR capability; removal from the UI is part of later UI integration work.
+- The new domain/repository contracts are groundwork only. SQL/RLS implementation and tests remain pending and must not be run against Production without explicit approval.
