@@ -210,7 +210,8 @@ left join lateral (
   where c1.attendance_event_id = e.id
   order by c1.applied_at desc limit 1
 ) c on true
-where public.hr_can_view_employee(e.employee_uid);
+where public.has_codex_permission('hr.attendance.view')
+  and public.hr_can_view_employee(e.employee_uid);
 
 create or replace view public.hr_attendance_periods
 with (security_invoker = true)
@@ -325,11 +326,13 @@ create policy hr_employee_profiles_read_scoped
 on public.hr_employee_profiles for select to authenticated
 using (public.current_codex_role_key() = 'owner'
   or employee_uid = public.current_firebase_uid()
-  or (public.current_codex_role_key() = 'admin' and public.hr_can_view_employee(employee_uid)));
+  or (public.current_codex_role_key() = 'admin'
+    and public.has_codex_permission('hr.employees.view')
+    and public.hr_can_view_employee(employee_uid)));
 
 create policy hr_assignments_read_owner_or_assigned_admin
 on public.hr_admin_employee_assignments for select to authenticated
-using (public.current_codex_role_key() = 'owner' or admin_uid = public.current_firebase_uid());
+using (public.current_codex_role_key() = 'owner');
 
 create policy hr_schedules_read_scoped
 on public.hr_work_schedule_versions for select to authenticated
@@ -359,7 +362,11 @@ create policy hr_leave_types_read_active
 on public.hr_leave_types for select to authenticated
 using (public.current_firebase_uid() is not null
   and (public.current_codex_role_key() = 'owner'
-    or (is_active and public.current_codex_role_key() in ('admin','member'))));
+    or (is_active and public.current_codex_role_key() = 'admin'
+      and public.has_codex_permission('hr.leave.view'))
+    or (is_active and public.current_codex_role_key() = 'member'
+      and (public.has_codex_permission('hr.leave.view')
+        or public.has_codex_permission('hr.leave.request')))));
 
 create policy hr_leave_requests_read_scoped
 on public.hr_leave_requests for select to authenticated
@@ -448,6 +455,8 @@ as $$
   join public.hr_employee_profiles p on p.employee_uid = u.firebase_uid
   where u.role = 'member' and p.archived_at is null
     and public.hr_can_view_employee(u.firebase_uid)
+    and (public.current_codex_role_key() = 'member'
+      or public.has_codex_permission('hr.employees.view'))
   order by u.full_name
 $$;
 revoke all on function public.hr_get_employees() from public,anon;
