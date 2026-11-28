@@ -22,7 +22,7 @@
 - The latest domain-contract commits must also complete CI before they can be called validated.
 - CI verifies Flutter analysis/tests only; it does not verify SQL, RLS, Supabase connectivity or runtime Finance workflows.
 
-## Work now present on this branch
+## Candidate schema draft (review only)\n- A candidate Finance schema/RLS migration has been committed at `supabase/migrations/202611280001_phase59_operational_finance_schema.sql`. It is a draft and **must not be applied** yet.\n- It adds accounts, categories, transactions, invoices, invoice items, payments, invoice status history, indexes, initial RLS and API grants, audit triggers, and Finance role-default rows.\n- This migration has not been run against PostgreSQL; SQL syntax, policy composition, concurrency and security behavior are unverified.\n- Remaining critical review: server-controlled assignment and invoice-number generation; exact invoice arithmetic/payment reconciliation; status lifecycle and reversal semantics; authorization-policy overlap (PostgreSQL permissive policies OR together); account transfer balancing; last-owner-independent finance audit; Finance grants and audit-log integrity; no test evidence yet.\n\n## Work now present on this branch
 
 - Finance permission keys and client-side navigation policy.
 - Admin defaults limited to assigned-scope operations.
