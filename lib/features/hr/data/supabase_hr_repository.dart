@@ -181,7 +181,9 @@ class SupabaseHrRepository implements HrRepository {
   LeaveRequestRecord _leaveRequest(Map<String, dynamic> row) =>
       LeaveRequestRecord(
         id: _string(row, 'id'),
+        employeeUid: _string(row, 'employee_uid'),
         leaveTypeId: _string(row, 'leave_type_id'),
+        leaveTypeNameSnapshot: _string(row, 'leave_type_name_snapshot'),
         period: _leavePeriod(row),
         reason: _string(row, 'reason'),
         decision: _leaveDecision(_string(row, 'decision')),
@@ -444,7 +446,7 @@ class SupabaseHrRepository implements HrRepository {
     dynamic query = _client
         .from('hr_leave_requests')
         .select(
-          'id,leave_type_id,period_kind,start_date,end_date,'
+          'id,employee_uid,leave_type_id,leave_type_name_snapshot,period_kind,start_date,end_date,'
           'start_minute_of_day,end_minute_of_day,reason,decision,submitted_at',
         )
         .order('submitted_at', ascending: false);
