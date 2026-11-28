@@ -4,11 +4,31 @@ import '../domain/hr_records.dart';
 ///
 /// Implementations must rely on Supabase RLS for scoped reads and trusted
 /// server/database operations for writes. The Flutter client must not supply
-/// authoritative actor IDs, event timestamps, role claims, or approval scope.
+/// authoritative actor IDs, role claims, attendance timestamps, or approval scope.
 abstract interface class HrRepository {
   /// Records a check-in/out online. The backend chooses the event timestamp
-  /// and rejects invalid alternating event sequences.
+  /// and rejects invalid alternating check-in/check-out sequences.
   Future<AttendanceEvent> recordAttendanceEvent(AttendanceEventType eventType);
+
+  /// Returns the current effective schedule for the requested employee.
+  /// RLS restricts Members to themselves and Admins to assigned employees.
+  Future<EmployeeWorkSchedule> getWorkSchedule({String? employeeUid});
+
+  /// Owner-only schedule mutation. A new effective date must not rewrite
+  /// historical workday summaries or their saved requirement snapshots.
+  Future<EmployeeWorkSchedule> saveWorkSchedule({
+    required String employeeUid,
+    required CalendarDate effectiveFrom,
+    required Map<WorkWeekday, int?> requiredMinutesByWeekday,
+  });
+
+  /// Returns server-computed workday totals. Work dates are Cairo calendar
+  /// dates; completed pairs are grouped by their check-in date.
+  Future<List<AttendanceWorkdaySummary>> getAttendanceWorkdaySummaries({
+    String? employeeUid,
+    CalendarDate? from,
+    CalendarDate? through,
+  });
 
   /// Member submission returns an acknowledgement only. It must not expose
   /// the correction record, decision, reviewer notes, or later status.
@@ -43,6 +63,6 @@ abstract interface class HrRepository {
   Future<void> reviewLeaveRequest(LeaveRequestReview review);
 
   /// Returns only rows visible to the caller under database RLS.
-  /// No leave-balance API is defined for Members.
+  /// No leave-balance, payroll, or employee cancellation API is defined.
   Future<List<LeaveRequestRecord>> getLeaveHistory({String? employeeUid});
 }
