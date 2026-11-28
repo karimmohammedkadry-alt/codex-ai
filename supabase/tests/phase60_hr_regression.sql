@@ -103,6 +103,24 @@ begin
 end
 $test$;
 
+-- Admin read RPCs include assigned employees only, including workday summaries.
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+do $test$
+begin
+  if (select count(*) from public.hr_get_attendance_events()) <> 2 then
+    raise exception 'Admin attendance read RPC did not return the assigned employee events';
+  end if;
+  if exists(select 1 from public.hr_get_attendance_events()
+    where employee_uid='60000000-0000-4000-8000-000000000005') then
+    raise exception 'Admin attendance RPC returned an unassigned employee';
+  end if;
+  if (select count(*) from public.hr_get_attendance_workday_summaries()) <> 1 then
+    raise exception 'Admin workday summary RPC did not return the assigned employee summary';
+  end if;
+end
+$test$;
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
+
 -- Employee may submit a correction but cannot read the request record/status.
 select public.hr_submit_attendance_correction(
   (select event_id from hr_test_events where event_type='check_out'),
