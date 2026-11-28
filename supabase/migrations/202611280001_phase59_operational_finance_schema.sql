@@ -160,20 +160,20 @@ create policy finance_transactions_insert_scope on public.finance_transactions f
  and exists(select 1 from public.finance_accounts a where a.id=account_id and a.assigned_to_uid=public.current_firebase_uid() and a.is_active));
 create policy finance_transactions_update_scope on public.finance_transactions for update to authenticated
  using(public.has_codex_permission('finance.transaction.update_assigned') and assigned_to_uid=public.current_firebase_uid() and not is_archived)
- with check(assigned_to_uid=public.current_firebase_uid() and created_by_uid=old.created_by_uid);
+ with check(public.current_codex_role_key()='owner' or (assigned_to_uid=public.current_firebase_uid() and created_by_uid=public.current_firebase_uid()));
 create policy finance_transactions_archive_scope on public.finance_transactions for update to authenticated
  using(public.has_codex_permission('finance.transaction.archive_assigned') and assigned_to_uid=public.current_firebase_uid())
- with check(assigned_to_uid=public.current_firebase_uid());
+ with check(public.current_codex_role_key()='owner' or assigned_to_uid=public.current_firebase_uid());
 
 create policy finance_invoices_read_scope on public.finance_invoices for select to authenticated
  using(public.has_codex_permission('finance.view_assigned') and
  (public.current_codex_role_key()='owner' or assigned_to_uid=public.current_firebase_uid()));
 create policy finance_invoices_insert_scope on public.finance_invoices for insert to authenticated
  with check(public.has_codex_permission('finance.invoices.create') and created_by_uid=public.current_firebase_uid()
- and assigned_to_uid=public.current_firebase_uid() and status='draft');
+ and (public.current_codex_role_key()='owner' or assigned_to_uid=public.current_firebase_uid()) and status='draft');
 create policy finance_invoices_update_scope on public.finance_invoices for update to authenticated
  using(public.has_codex_permission('finance.invoices.update_assigned') and assigned_to_uid=public.current_firebase_uid() and status='draft')
- with check(assigned_to_uid=public.current_firebase_uid() and created_by_uid=public.current_firebase_uid());
+ with check(public.current_codex_role_key()='owner' or (assigned_to_uid=public.current_firebase_uid() and created_by_uid=public.current_firebase_uid()));
 
 create policy finance_invoice_items_read_scope on public.finance_invoice_items for select to authenticated
  using(exists(select 1 from public.finance_invoices i where i.id=invoice_id and public.has_codex_permission('finance.view_assigned')
@@ -189,7 +189,7 @@ create policy finance_payments_read_scope on public.finance_payments for select 
  and (public.current_codex_role_key()='owner' or i.assigned_to_uid=public.current_firebase_uid())));
 create policy finance_payments_insert_scope on public.finance_payments for insert to authenticated
  with check(public.has_codex_permission('finance.payments.record') and recorded_by_uid=public.current_firebase_uid()
- and exists(select 1 from public.finance_invoices i where i.id=invoice_id and i.assigned_to_uid=public.current_firebase_uid() and i.status in ('issued','partially_paid')));
+ and exists(select 1 from public.finance_invoices i where i.id=invoice_id and (public.current_codex_role_key()='owner' or i.assigned_to_uid=public.current_firebase_uid()) and i.status in ('issued','partially_paid')));
 
 create policy finance_invoice_history_read_scope on public.finance_invoice_status_history for select to authenticated
  using(exists(select 1 from public.finance_invoices i where i.id=invoice_id and public.has_codex_permission('finance.view_assigned')
