@@ -150,6 +150,9 @@ $test$;
 -- Direct writes to immutable HR tables must not be granted to authenticated clients.
 do $test$
 begin
+  if has_table_privilege('authenticated','public.hr_attendance_events','SELECT') then
+    raise exception 'Authenticated role can query immutable raw attendance events';
+  end if;
   if has_table_privilege('authenticated','public.hr_attendance_events','INSERT') then
     raise exception 'Authenticated role can directly insert attendance events';
   end if;
