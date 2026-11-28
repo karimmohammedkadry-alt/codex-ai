@@ -111,3 +111,31 @@ These are genuine product-policy gaps, not implementation details. They remain o
 
 ## Updated implementation gate
 Source discovery is complete. The next safe implementation step is to agree the employee identity model and the HR permission/scope matrix. Until those decisions are approved, no HR migration or payroll/attendance RPC should be authored. This keeps the work additive and avoids locking in an incorrect data model.
+
+
+## Approved product decisions — 2026-11-28
+
+### Employee identity — approved
+- Every HR employee must have a CODEX login account.
+- The existing `public.app_users` row is the employee's identity anchor; do not create a second employee login or identity record.
+- Employment-specific HR data may live in a separate one-to-one profile table keyed to the existing `app_users.firebase_uid`.
+- Deactivation through `app_users.is_active` blocks access while preserving historical attendance, leave and payroll records.
+
+### HR visibility matrix — approved
+- **Owner:** can view all employees and all HR data, including payroll, and retains the platform's Owner-level permission management.
+- **Admin:** can view only employees explicitly assigned to that Admin, including HR and payroll records for those assigned employees. Admin visibility never expands merely because a permission key is granted.
+- **Member:** can view only their own employee profile and own HR records. No cross-employee reads.
+- The matrix defines maximum row visibility. Per-user permission overrides may further restrict actions, but must never widen the row scope above this matrix.
+- RLS must enforce the matrix for parent and child records. UI filtering is supplemental only.
+- Admin assignment must be represented by an explicit, auditable database relationship. Admins cannot assign themselves, alter assignment ownership, or see unassigned/other-admin employees.
+- Owner may manage assignments. The exact assignment workflow and reassignment history will be implemented as a dedicated HR assignment relation, not inferred from department text.
+
+### Decisions still open
+- Attendance capture and policy: manual check-in/out versus manager entry/device capture; shifts, grace period, late/early rules, holidays and timezone.
+- Leave policy: leave types, paid/unpaid, balances/accrual, carry-over, weekends/holidays, partial days and approval chain.
+- Payroll policy: period, salary components, overtime, deductions, bonuses, currency, rounding, payslip access, approval and lock/reopen behavior.
+- Member self-service write permissions (profile edits, attendance corrections, leave requests).
+- Retention and archival periods for HR records.
+
+### Implementation gate update
+The employee identity and visibility matrix gates are now approved. The next required product decision is the attendance operating policy. Do not implement attendance calculations, shifts or payroll rules until their relevant policies are approved.
