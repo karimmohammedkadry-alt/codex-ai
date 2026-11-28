@@ -171,7 +171,8 @@ Source discovery is complete. The next safe implementation step is to agree the 
 ### Approved attendance duration calculation decision — 2026-11-28
 - The system must calculate attendance duration automatically from each valid check-in/check-out pair, using the trusted server/database event timestamps.
 - Duration calculations must not use client-provided timestamps or fixed shift/schedule assumptions; no schedule-based lateness or early-departure rules are implied.
-- This approval does not define how to resolve unmatched events created through management corrections, repeated consecutive check-outs, pairs spanning calendar dates, or how totals are grouped into workdays and reports. Those edge-case and reporting rules remain open and must not be guessed.
+- A valid check-in/check-out pair may span midnight or a calendar-date boundary. Calculate the full elapsed duration from the trusted check-in timestamp to the trusted check-out timestamp; do not truncate the duration at midnight or split the pair solely because the date changed.
+- This approval does not define how to resolve unmatched events created through management corrections, or how totals are grouped into workdays and reports. Those edge-case and reporting rules remain open and must not be guessed.
 
 ### Remaining attendance details
 - Workday grouping and report summarization rules remain open.
