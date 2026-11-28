@@ -13,6 +13,7 @@ abstract interface class FinanceRepository {
   Future<FinanceCategory> saveCategory({String? categoryId, required String name, required FinanceTransactionKind kind, bool isActive = true});
   Future<void> archiveCategory(String categoryId);
   Future<List<FinanceTransaction>> getTransactions({DateTime? from, DateTime? to});
+  Future<List<FinanceLedgerEntry>> getLedgerEntries({DateTime? from, DateTime? to, String? accountId, String? currencyCode});
   Future<FinanceTransaction> createTransaction(CreateFinanceTransaction command);
   Future<void> updateAssignedTransaction(UpdateFinanceTransaction command);
   Future<void> archiveAssignedTransaction(String transactionId);
