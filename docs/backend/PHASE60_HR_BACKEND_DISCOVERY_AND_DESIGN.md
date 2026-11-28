@@ -170,3 +170,10 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - Automatic event pairing, workday grouping and duration/report calculations remain open.
 - The privileged correction workflow remains open.
 - Until these are decided, do not invent constraints or calculations for them.
+
+### Approved attendance correction decision — 2026-11-28
+- Employees (Member role) **cannot submit attendance correction requests**.
+- Attendance corrections are performed by management only: Owner or Admin, subject to the approved HR visibility matrix and the actor's effective permissions.
+- Owner may correct attendance records across the company. Admin may correct records only for employees explicitly assigned to that Admin; permission overrides may further restrict this action and cannot widen row visibility.
+- Every correction must be recorded as a separate auditable action with the responsible actor, mandatory reason, timestamp, and before/after values.
+- The original attendance event must remain preserved in the audit history; corrections must never silently overwrite or erase the original event.
