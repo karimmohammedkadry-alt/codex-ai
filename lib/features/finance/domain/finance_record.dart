@@ -1,0 +1,183 @@
+/// Operational Finance domain contracts.
+///
+/// Monetary values are decimal strings (for example "1250.00") so the
+/// client never converts persisted money through binary floating point.
+/// PostgreSQL NUMERIC remains authoritative for arithmetic and constraints.
+enum FinanceTransactionKind { income, expense, transfer }
+enum FinanceAccountKind { cash, bank, wallet }
+enum FinanceInvoiceStatus { draft, issued, partiallyPaid, paid, overdue, cancelled }
+enum FinancePaymentMethod { cash, bankTransfer, card, wallet, other }
+
+String financeTransactionKindValue(FinanceTransactionKind value) => switch (value) {
+  FinanceTransactionKind.income => 'income',
+  FinanceTransactionKind.expense => 'expense',
+  FinanceTransactionKind.transfer => 'transfer',
+};
+
+String financeAccountKindValue(FinanceAccountKind value) => switch (value) {
+  FinanceAccountKind.cash => 'cash',
+  FinanceAccountKind.bank => 'bank',
+  FinanceAccountKind.wallet => 'wallet',
+};
+
+String financeInvoiceStatusValue(FinanceInvoiceStatus value) => switch (value) {
+  FinanceInvoiceStatus.draft => 'draft',
+  FinanceInvoiceStatus.issued => 'issued',
+  FinanceInvoiceStatus.partiallyPaid => 'partially_paid',
+  FinanceInvoiceStatus.paid => 'paid',
+  FinanceInvoiceStatus.overdue => 'overdue',
+  FinanceInvoiceStatus.cancelled => 'cancelled',
+};
+
+String financePaymentMethodValue(FinancePaymentMethod value) => switch (value) {
+  FinancePaymentMethod.cash => 'cash',
+  FinancePaymentMethod.bankTransfer => 'bank_transfer',
+  FinancePaymentMethod.card => 'card',
+  FinancePaymentMethod.wallet => 'wallet',
+  FinancePaymentMethod.other => 'other',
+};
+
+/// Validates a positive decimal string without parsing it as double.
+bool isPositiveFinanceDecimal(String value) =>
+    RegExp(r'^(?:0|[1-9]\d*)(?:\.\d+)?$').hasMatch(value.trim()) &&
+    RegExp(r'[1-9]').hasMatch(value.replaceAll('.', ''));
+
+bool isFinanceCurrencyCode(String value) =>
+    RegExp(r'^[A-Z]{3}$').hasMatch(value);
+
+class FinanceAccount {
+  const FinanceAccount({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.currencyCode,
+    required this.assignedToUid,
+    required this.isActive,
+  });
+
+  final String id;
+  final String name;
+  final FinanceAccountKind kind;
+  final String currencyCode;
+  final String assignedToUid;
+  final bool isActive;
+}
+
+class FinanceCategory {
+  const FinanceCategory({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.isActive,
+  });
+
+  final String id;
+  final String name;
+  final FinanceTransactionKind kind;
+  final bool isActive;
+}
+
+class FinanceTransaction {
+  const FinanceTransaction({
+    required this.id,
+    required this.kind,
+    required this.amount,
+    required this.currencyCode,
+    required this.effectiveAt,
+    required this.accountId,
+    required this.assignedToUid,
+    required this.createdByUid,
+    this.categoryId,
+    this.description,
+    this.transferToAccountId,
+    this.isArchived = false,
+  });
+
+  final String id;
+  final FinanceTransactionKind kind;
+  final String amount;
+  final String currencyCode;
+  final DateTime effectiveAt;
+  final String accountId;
+  final String assignedToUid;
+  final String createdByUid;
+  final String? categoryId;
+  final String? description;
+  final String? transferToAccountId;
+  final bool isArchived;
+}
+
+class FinanceInvoice {
+  const FinanceInvoice({
+    required this.id,
+    required this.invoiceNumber,
+    required this.issueDate,
+    required this.dueDate,
+    required this.currencyCode,
+    required this.subtotal,
+    required this.discountTotal,
+    required this.taxTotal,
+    required this.total,
+    required this.status,
+    required this.assignedToUid,
+    required this.createdByUid,
+    this.clientId,
+    this.clientNameSnapshot,
+  });
+
+  final String id;
+  final String invoiceNumber;
+  final DateTime issueDate;
+  final DateTime dueDate;
+  final String currencyCode;
+  final String subtotal;
+  final String discountTotal;
+  final String taxTotal;
+  final String total;
+  final FinanceInvoiceStatus status;
+  final String assignedToUid;
+  final String createdByUid;
+  final String? clientId;
+  final String? clientNameSnapshot;
+}
+
+class FinanceInvoiceItem {
+  const FinanceInvoiceItem({
+    required this.id,
+    required this.invoiceId,
+    required this.description,
+    required this.quantity,
+    required this.unitPrice,
+    required this.lineTotal,
+  });
+
+  final String id;
+  final String invoiceId;
+  final String description;
+  /// Decimal string to avoid binary floating-point quantity rounding.
+  final String quantity;
+  final String unitPrice;
+  final String lineTotal;
+}
+
+class FinancePayment {
+  const FinancePayment({
+    required this.id,
+    required this.invoiceId,
+    required this.amount,
+    required this.currencyCode,
+    required this.paidAt,
+    required this.method,
+    required this.recordedByUid,
+    this.reference,
+  });
+
+  final String id;
+  final String invoiceId;
+  final String amount;
+  final String currencyCode;
+  final DateTime paidAt;
+  final FinancePaymentMethod method;
+  final String recordedByUid;
+  final String? reference;
+}
