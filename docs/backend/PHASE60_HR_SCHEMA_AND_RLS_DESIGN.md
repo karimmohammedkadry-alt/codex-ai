@@ -252,15 +252,15 @@ These defaults are action gates only. They do not grant cross-employee visibilit
 | `hr.schedules.view` | yes | yes | yes | Admin only assigned employees; Member only self. |
 | `hr.schedules.manage` | yes | no | no | Owner-only schedule version creation. |
 | `hr.attendance.view` | yes | yes | yes | Admin assigned scope; Member own events only. |
-| `hr.attendance.self_record` | yes | yes | yes | Role action gate; self-record RPC still derives subject UID from auth. Admin/Owner employee self-service remains blocked pending role-eligibility decision. |
-| `hr.attendance.correction_request` | yes | yes | yes | Same self-service caveat for Admin/Owner identities. |
+| `hr.attendance.self_record` | no | no | yes | Only Member self-service is enabled until Admin/Owner employee eligibility is explicitly approved. |
+| `hr.attendance.correction_request` | no | no | yes | Only Member self-service is enabled until Admin/Owner employee eligibility is explicitly approved. |
 | `hr.attendance.correction_review` | yes | yes | no | Owner company-wide; Admin only assigned employee requests. |
 | `hr.leave.view` | yes | yes | yes | Admin assigned scope; Member own leave history only. |
-| `hr.leave.request` | yes | yes | yes | Same self-service caveat for Admin/Owner identities. |
+| `hr.leave.request` | no | no | yes | Only Member self-service is enabled until Admin/Owner employee eligibility is explicitly approved. |
 | `hr.leave.types.manage` | yes | no | no | Owner-only. |
 | `hr.leave.review` | yes | no | no | Owner-only. |
 
 Important:
 - The existing `has_codex_permission()` returns true for Owner unconditionally. RPCs must still check the exact role where the operation is Owner-only, and independently check the subject row scope.
 - The default Admin permission values above do not allow access to unassigned employees.
-- The self-service permissions for Admin/Owner accounts are provisional role defaults only; the trusted RPC must also verify that the authenticated actor is an eligible employee subject. Do not enable this path until the open employee-role eligibility rule is resolved.
+- The Member self-service defaults are enabled for the confirmed employee role. Admin/Owner self-service is explicitly denied until the open employee-role eligibility rule is resolved. Owner's global permission-helper bypass does not override the RPC's explicit Member-role requirement.
