@@ -121,6 +121,21 @@ end
 $test$;
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
 
+-- Future correction timestamps are not accepted.
+do $test$
+begin
+  begin
+    perform public.hr_submit_attendance_correction(
+      (select event_id from hr_test_events where event_type='check_out'),
+      'check_out',now()+interval '1 hour','Future timestamp is invalid'
+    );
+    raise exception 'Future correction timestamp was accepted';
+  exception when invalid_parameter_value then
+    null;
+  end;
+end
+$test$;
+
 -- Employee may submit a correction but cannot read the request record/status.
 select public.hr_submit_attendance_correction(
   (select event_id from hr_test_events where event_type='check_out'),
