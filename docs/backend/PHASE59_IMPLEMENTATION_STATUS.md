@@ -1,68 +1,48 @@
 # Phase 59 — Implementation Status
 
-Updated: 2026-11-28
+Updated: 2026-11-28  
+Branch: `phase59/finance-backend`
 
-## Scope
-Operational financial management is approved. Double-entry accounting, journals, chart of accounts and balance-sheet features are excluded.
+## Approved scope
 
-## Committed to `phase59/finance-backend`
-- Finance domain entities and command models use decimal strings for money/quantity.
-- Finance permission catalogue and Owner permission UI.
-- Finance repository interface now accepts command objects that omit trusted actor/assignment fields and invoice totals.
-- `SupabaseFinanceRepository` adapter added for RLS-scoped reads and named RPC mutation calls.
-- Riverpod `financeRepositoryProvider` added; returns null when Supabase is not initialized, rather than silently using volatile sample data.
-- Finance SQL review document records security blockers, agreed default business rules and acceptance criteria.
+Operational financial management only. Double-entry accounting, journal entries, chart of accounts, trial balance and balance sheet are excluded.
 
-## Critical integration dependency
-The Dart adapter expects these database RPCs, which are not yet implemented in the SQL migration:
-- `finance_create_transaction`
-- `finance_update_transaction`
-- `finance_archive_transaction`
-- `finance_create_draft_invoice`
-- `finance_update_draft_invoice`
-- `finance_record_invoice_payment`
+## Committed implementation
 
-Do not connect the UI to this adapter as a production path until the RPC migration, RLS, grants and database tests are complete.
+- Finance domain models and command objects use decimal strings for monetary values and quantities.
+- Finance permission catalogue and Owner permissions UI are present.
+- Repository contracts omit caller-controlled actor, assignment and invoice-total fields.
+- `SupabaseFinanceRepository` uses RLS-scoped reads and trusted RPC mutations.
+- Riverpod Finance repository provider returns null when Supabase is not initialized; it does not silently fall back to sample data.
+- Migration 001 defines Finance accounts, categories, transactions, invoices, invoice items, payments and invoice status history.
+- Migration 002 defines trusted transaction, invoice and payment RPCs, scoped read policies, payment row locking, server-side invoice totals and Owner-only issue/cancel actions.
+- Migration 003 defines Owner-only account/category management RPCs.
+- Migration 004 hardens direct-write access, transfer assignment/currency consistency, invoice line-item integrity, audit search paths and transfer-aware reporting ledger.
+- SQL review and implementation notes are documented in:
+  - `PHASE59_FINANCE_SQL_REVIEW_AND_COMPLETION_GATES.md`
+  - `PHASE59_FINANCE_HARDENING_REVIEW.md`
 
-## Current database state in the branch
-- `202611280001_phase59_operational_finance_schema.sql` remains an un-applied draft.
-- It has known RLS policy composition, server-side calculation, transfer, payment concurrency and audit-function issues. See `PHASE59_FINANCE_SQL_REVIEW_AND_COMPLETION_GATES.md`.
-- No Production schema or data was changed.
+## Database schema compatibility review
 
-## Validation
-- GitHub Actions run `46177136451` was triggered by commit `444c13616230e8c4160bdbb1d7d8695700d0f5f3`.
-- At the time this status was written, the job had completed checkout and was still setting up Flutter; dependency install, analyze and tests were pending.
-- No successful CI result is claimed for the latest adapter/provider commits.
+The Finance SQL references were checked against the existing branch migrations. The referenced `app_users`, `clients`, and RBAC helper names exist with the expected fields/signatures. This is source-level compatibility review only; it is not proof of successful PostgreSQL execution.
 
+## Remaining blockers — Phase 59 is not complete
 
-## Follow-up implementation update — 2026-11-28
+- No Finance migration has been applied or executed by a PostgreSQL parser/runtime in this work session.
+- No pgTAP or database integration tests have run.
+- RLS policy behavior, SQL grants, SECURITY DEFINER ownership, trigger execution, concurrency and cross-user isolation still need database-level validation.
+- Invoice creation currently assigns the invoice to its creator; Owner-to-Admin invoice assignment is not yet implemented.
+- The transfer-aware ledger view is not yet consumed by the Dart repository or Finance UI.
+- The Finance workspace UI is still sample/presentation state and is not connected to durable Finance data.
+- Tax and discount are not implemented; invoice totals are line-item subtotal only.
+- Physical and end-to-end user acceptance testing remains outstanding.
 
-Additional work committed after the initial status:
+## CI status
 
-- `202611280002_phase59_finance_trusted_rpcs.sql`
-  - Removes direct authenticated writes to transactions, invoices, invoice items, payments and status history.
-  - Removes overlapping permissive write policies from the first draft.
-  - Rebuilds parent-scoped read policies for invoices and child records.
-  - Adds trusted RPCs for transaction create/update/archive, invoice draft create/update, invoice issue/cancel and payment recording.
-  - Payment RPC locks the invoice row before calculating outstanding balance and inserting the payment.
-  - Invoice line totals and header totals are calculated in PostgreSQL NUMERIC.
-  - Issue/cancel transitions are Owner-only; cancelled or draft invoices cannot receive payments.
-- `202611280003_phase59_finance_reference_data_rpcs.sql`
-  - Adds Owner-only account/category save and archive RPCs.
-  - Account assignment is restricted to active Owner/Admin identities.
-- `SupabaseFinanceRepository` now calls the trusted RPCs for transaction, invoice, payment, account and category mutations.
-- Repository contract exposes invoice issue/cancel and account/category management commands.
+- GitHub Actions run `46178201216` for commit `970bd686c6ef7035955cf3c33802c84028c0e721` completed successfully.
+- Migration 004 triggered a new Flutter validation run; its result must be checked separately.
+- Flutter CI does not validate SQL migrations or PostgreSQL RLS behavior.
 
-## Known remaining blockers — do not mark Phase 59 complete
-- SQL migrations have not been applied to any database and have not been executed by a PostgreSQL parser/runtime in this work session.
-- No pgTAP/database integration tests have been run. RLS policy composition, function ownership, grants and trigger behavior still require database-level verification.
-- Account/category and invoice RPCs have not yet been exercised against the actual schema.
-- Invoice issue/cancel permission keys are Owner-only in practice because the role helper grants Owner unconditionally; the explicit permission catalogue should still include them for clarity before UI permission management is finalized.
-- Transaction transfers are represented as one transfer record with source and destination account IDs. Every report/balance calculation must count the source as an outflow and destination as an inflow; a dedicated reporting view/query remains to be implemented and tested.
-- Invoice tax/discount behavior is not implemented in the current RPCs; totals currently use the sum of line items, with zero tax and zero discount. Do not display editable tax/discount controls until product rules and corresponding server calculations are added.
-- The repository adapter is not yet connected to the Finance workspace UI.
-- No production schema, data, Auth, RLS, Storage or secrets were modified.
+## Production safety
 
-## CI status at this update
-- Adapter/provider commits through `444c136` have successful GitHub Actions runs.
-- Latest SQL/RPC and repository contract commits have new Flutter validation runs in progress; no passing result is claimed for those latest commits yet.
+No Production schema, data, Auth, RLS, Storage, secrets or deployment was changed. Do not merge to `main`, deploy, or apply migrations to Production without explicit approval.
