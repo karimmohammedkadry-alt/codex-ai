@@ -181,3 +181,75 @@ class FinancePayment {
   final String recordedByUid;
   final String? reference;
 }
+
+/// Client command for creating a transaction. Actor and assignment are
+/// deliberately omitted: the trusted server derives both from auth context.
+class CreateFinanceTransaction {
+  const CreateFinanceTransaction({
+    required this.kind,
+    required this.amount,
+    required this.currencyCode,
+    required this.effectiveAt,
+    required this.accountId,
+    this.categoryId,
+    this.description,
+    this.transferToAccountId,
+  });
+
+  final FinanceTransactionKind kind;
+  final String amount;
+  final String currencyCode;
+  final DateTime effectiveAt;
+  final String accountId;
+  final String? categoryId;
+  final String? description;
+  final String? transferToAccountId;
+}
+
+/// Invoice item input. Server-side code must calculate line totals.
+class FinanceInvoiceItemDraft {
+  const FinanceInvoiceItemDraft({
+    required this.description,
+    required this.quantity,
+    required this.unitPrice,
+  });
+
+  final String description;
+  final String quantity;
+  final String unitPrice;
+}
+
+/// Draft invoice command intentionally excludes invoice number, totals,
+/// status, actor UID and assigned UID; those are server-owned values.
+class CreateFinanceInvoice {
+  const CreateFinanceInvoice({
+    required this.dueDate,
+    required this.currencyCode,
+    required this.items,
+    this.clientId,
+  });
+
+  final DateTime dueDate;
+  final String currencyCode;
+  final List<FinanceInvoiceItemDraft> items;
+  final String? clientId;
+}
+
+/// Payment command omits recordedByUid; the server derives the actor.
+class RecordFinanceInvoicePayment {
+  const RecordFinanceInvoicePayment({
+    required this.invoiceId,
+    required this.amount,
+    required this.currencyCode,
+    required this.paidAt,
+    required this.method,
+    this.reference,
+  });
+
+  final String invoiceId;
+  final String amount;
+  final String currencyCode;
+  final DateTime paidAt;
+  final FinancePaymentMethod method;
+  final String? reference;
+}
