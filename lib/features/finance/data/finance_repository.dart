@@ -29,6 +29,7 @@ abstract interface class FinanceRepository {
     required List<FinanceInvoiceItemDraft> items,
     String? clientId,
   });
+  Future<void> assignInvoice(String invoiceId, String assignedToUid);
   Future<void> issueInvoice(String invoiceId);
   Future<void> cancelInvoice(String invoiceId);
   Future<FinancePayment> recordInvoicePayment(RecordFinanceInvoicePayment command);
