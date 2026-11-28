@@ -562,7 +562,7 @@ begin
   ) or (
     v_role='member' and not (
       public.has_codex_permission('hr.leave.view')
-      or public.has_codex_permission('hr.leave.request')
+      and public.has_codex_permission('hr.leave.request')
     )
   ) or v_role not in ('owner','admin','member') then
     raise exception 'Leave catalogue permission required' using errcode='42501';
@@ -766,6 +766,12 @@ begin
      or p_requested_occurred_at is null or p_requested_occurred_at>clock_timestamp()
      or length(trim(coalesce(p_reason,'')))=0 then
     raise exception 'Correction event, requested time, and reason are required' using errcode='22023';
+  end if;
+  if not public.has_codex_permission('hr.attendance.view') then
+    raise exception 'Attendance view permission is required for self-recording' using errcode='42501';
+  end if;
+  if not public.has_codex_permission('hr.attendance.view') then
+    raise exception 'Attendance view permission is required to request correction' using errcode='42501';
   end if;
   if not exists(select 1 from public.hr_employee_profiles
     where employee_uid=v_actor and archived_at is null) then
@@ -997,6 +1003,9 @@ begin
   perform 1 from public.app_users where firebase_uid=v_actor and is_active and role='member' for update;
   if not found or not exists(select 1 from public.hr_employee_profiles where employee_uid=v_actor and archived_at is null) then
     raise exception 'Active enrolled HR employee account required' using errcode='42501';
+  end if;
+  if not public.has_codex_permission('hr.leave.view') then
+    raise exception 'Leave view permission is required to submit leave' using errcode='42501';
   end if;
   select * into v_type from public.hr_leave_types where id=p_leave_type_id and is_active;
   if not found then raise exception 'Active leave type not found' using errcode='P0002'; end if;
