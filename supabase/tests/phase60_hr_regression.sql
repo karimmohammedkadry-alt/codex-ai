@@ -75,6 +75,18 @@ $test$;
 
 -- Member A records an alternating attendance pair; a consecutive checkout is rejected.
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
+-- A first event cannot be a checkout.
+do $test$
+begin
+  begin
+    perform public.hr_record_attendance_event('check_out');
+    raise exception 'Initial checkout was accepted';
+  exception when check_violation then
+    null;
+  end;
+end
+$test$;
+
 create temporary table hr_test_events(event_id uuid primary key,event_type text);
 insert into hr_test_events
 select (public.hr_record_attendance_event('check_in')->>'id')::uuid,'check_in';
