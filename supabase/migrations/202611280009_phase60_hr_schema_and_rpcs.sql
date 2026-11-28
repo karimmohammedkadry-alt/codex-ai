@@ -354,12 +354,12 @@ using (public.current_codex_role_key() in ('owner','admin')
 create policy hr_applied_corrections_read_management
 on public.hr_attendance_event_corrections for select to authenticated
 using (exists (
-  select 1 from public.hr_attendance_events e
-  where e.id = attendance_event_id
+  select 1 from public.hr_attendance_correction_requests r
+  where r.id = request_id
     and public.current_codex_role_key() in ('owner','admin')
     and public.has_codex_permission('hr.attendance.correction_review')
     and public.has_codex_permission('hr.attendance.view')
-    and public.hr_can_view_employee(e.employee_uid)
+    and public.hr_can_view_employee(r.employee_uid)
 ));
 
 create policy hr_leave_types_read_active
@@ -377,11 +377,13 @@ on public.hr_leave_requests for select to authenticated
 using (public.has_codex_permission('hr.leave.view') and public.hr_can_view_employee(employee_uid));
 
 grant select on public.hr_employee_profiles,public.hr_admin_employee_assignments,public.hr_work_schedule_versions,
-  public.hr_attendance_events,public.hr_attendance_correction_requests,
+  public.hr_attendance_correction_requests,
   public.hr_attendance_event_corrections,public.hr_leave_types,public.hr_leave_requests
 to authenticated;
 grant select on public.hr_attendance_effective_events,public.hr_attendance_periods to authenticated;
 
+revoke select,insert,update,delete,truncate,references,trigger
+on public.hr_attendance_events from anon,authenticated;
 revoke insert,update,delete,truncate,references,trigger
 on public.hr_employee_profiles,public.hr_admin_employee_assignments,public.hr_work_schedule_versions,
    public.hr_attendance_events,public.hr_attendance_correction_requests,
