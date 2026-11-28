@@ -138,7 +138,7 @@ create table if not exists public.hr_attendance_correction_requests (
   requested_event_type text not null check (requested_event_type in ('check_in','check_out')),
   requested_occurred_at timestamptz not null,
   reason text not null check (length(trim(reason)) > 0),
-  decision text not null default 'pending' check (decision in ('pending','approved','rejected')),
+  decision text not null default 'pending' check (decision in ('pending','approved','rejected','revision_requested')),
   submitted_at timestamptz not null default clock_timestamp(),
   reviewed_at timestamptz,
   reviewed_by_uid text references public.app_users(firebase_uid),
@@ -815,7 +815,7 @@ begin
   if public.current_codex_role_key() not in ('owner','admin')
      or not public.has_codex_permission('hr.attendance.correction_review')
      or not public.has_codex_permission('hr.attendance.view')
-     or p_decision is null or p_decision not in ('approved','rejected')
+     or p_decision is null or p_decision not in ('approved','rejected','revision_requested')
      or length(trim(coalesce(p_reason,'')))=0 then
     raise exception 'Authorized correction review and mandatory reason required' using errcode='42501';
   end if;
@@ -867,8 +867,14 @@ begin
       'applied_correction',case when p_decision='approved' then to_jsonb(v_correction) else null end));
   insert into public.notifications(recipient_uid,title,body,category)
   values(v_request.employee_uid,
-    case when p_decision='approved' then 'تم اعتماد تصحيح الحضور | Attendance correction approved' else 'تم رفض تصحيح الحضور | Attendance correction rejected' end,
-    case when p_decision='approved' then 'تم اعتماد طلب تصحيح الحضور الخاص بك. | Your attendance correction request was approved.' else 'تم رفض طلب تصحيح الحضور الخاص بك. | Your attendance correction request was rejected.' end,
+    case p_decision
+      when 'approved' then 'تم اعتماد تصحيح الحضور | Attendance correction approved'
+      when 'revision_requested' then 'مطلوب تصحيح طلب الحضور | Attendance correction revision requested'
+      else 'تم رفض تصحيح الحضور | Attendance correction rejected' end,
+    case p_decision
+      when 'approved' then 'تم اعتماد طلب تصحيح الحضور الخاص بك. | Your attendance correction request was approved.'
+      when 'revision_requested' then 'يرجى تقديم طلب تصحيح جديد. | Please submit a corrected attendance request.'
+      else 'تم رفض طلب تصحيح الحضور الخاص بك. | Your attendance correction request was rejected.' end,
     'hr');
 end
 $$;
