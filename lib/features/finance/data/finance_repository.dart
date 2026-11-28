@@ -9,7 +9,7 @@ abstract interface class FinanceRepository {
   Future<List<FinanceCategory>> getActiveCategories();
   Future<List<FinanceTransaction>> getTransactions({DateTime? from, DateTime? to});
   Future<FinanceTransaction> createTransaction(CreateFinanceTransaction command);
-  Future<void> updateAssignedTransaction(FinanceTransaction transaction);
+  Future<void> updateAssignedTransaction(UpdateFinanceTransaction command);
   Future<void> archiveAssignedTransaction(String transactionId);
 
   Future<List<FinanceInvoice>> getInvoices({DateTime? from, DateTime? to});
