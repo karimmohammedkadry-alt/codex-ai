@@ -68,3 +68,46 @@ Until these are settled, do not encode assumptions into SQL constraints, payroll
 
 ## Phase 59 carry-forward gates
 Phase 59 Flutter CI is green, but PostgreSQL migration execution, pgTAP/integration RLS tests and physical/device acceptance remain outstanding. Those facts remain open and are not reclassified as passed by starting Phase 60.
+
+
+## Source audit completed — 2026-11-28
+
+### Database and identity findings
+- The initial schema defines `public.app_users` with:
+  - `firebase_uid text primary key`
+  - `full_name text not null`
+  - `email`
+  - `role` constrained to Owner/Admin/Member
+  - `is_active`
+  - `job_title`
+  - `department`
+  - `avatar_path`
+  - `created_at` and `updated_at`
+- Existing HR-relevant identity fields are therefore already present. A second employee/login identity table would create duplicate identity and lifecycle risks.
+- The reviewed migration directory contains the core schema, security/RBAC, auth compatibility, and Phase 59 Finance migrations; no HR employee, attendance, leave, payroll, shift, or payslip tables are present.
+- Existing RBAC has a per-user override model and Owner/Admin/Member roles. No HR-specific permission keys have yet been added.
+- The legacy `firebase_uid` column is referenced throughout existing schema/security code and remains unchanged.
+
+### Frontend behavior verified in source
+- `WorkspaceModule.people` has Employees, Attendance, Leave and Payroll tabs.
+- Employee cards, HR metric values, employee details, shift values and attendance totals are hard-coded illustrative content.
+- Adding an employee only inserts a session-local preview entry; it does not create an `app_users` row or durable HR record.
+- Leave approvals are tracked in an in-memory `Set`; they are lost when the screen/session is recreated.
+- Attendance and payroll screens are preview-only; no repository or database persistence is wired.
+- The shared workspace banner explicitly states that changes are temporary and are not saved to the database.
+- The current generic details dialog repeats a preview disclaimer and must not be treated as a real employee record.
+
+### Prior-decision check
+A review of prior CODEX decisions found no explicit user-approved rules for:
+- whether staff without CODEX login accounts must be supported;
+- attendance capture, shifts, grace periods, late/early rules or timezone;
+- leave types, balances, accrual, carry-over, weekends or approval chain;
+- payroll components, period, overtime, deductions, currency, rounding, payslips or locking;
+- Admin access to all HR records versus assigned employees/departments, or payroll visibility;
+- Member self-service permissions;
+- HR retention and archival periods.
+
+These are genuine product-policy gaps, not implementation details. They remain open and must not be guessed into SQL, RLS, or payroll logic.
+
+## Updated implementation gate
+Source discovery is complete. The next safe implementation step is to agree the employee identity model and the HR permission/scope matrix. Until those decisions are approved, no HR migration or payroll/attendance RPC should be authored. This keeps the work additive and avoids locking in an incorrect data model.
