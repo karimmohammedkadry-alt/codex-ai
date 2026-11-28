@@ -173,6 +173,7 @@ end
 $test$;
 
 -- A revision-requested item is closed without changing the event; the employee can submit a fresh request.
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
 select public.hr_submit_attendance_correction(
   (select event_id from hr_test_events where event_type='check_out'),
   'check_out',clock_timestamp(),'Corrected follow-up request'
