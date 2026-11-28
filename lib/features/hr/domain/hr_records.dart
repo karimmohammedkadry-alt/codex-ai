@@ -230,6 +230,7 @@ class AttendanceCorrectionRequest {
     required String attendanceEventId,
     required this.requestedEventType,
     required this.requestedOccurredAtUtc,
+    this.requestedCairoDisplayTime,
     required String reason,
     required this.submittedAtUtc,
   })  : id = id.trim(),
@@ -252,6 +253,7 @@ class AttendanceCorrectionRequest {
   final String attendanceEventId;
   final AttendanceEventType requestedEventType;
   final DateTime requestedOccurredAtUtc;
+  final String? requestedCairoDisplayTime;
   final String reason;
   final DateTime submittedAtUtc;
 }
@@ -265,6 +267,7 @@ class AttendancePeriod {
     required String checkInEventId,
     required String employeeUid,
     required this.checkInAtUtc,
+    this.checkInCairoDisplayTime,
     this.checkOutEventId,
     this.checkOutAtUtc,
     this.workedSeconds,
@@ -294,6 +297,7 @@ class AttendancePeriod {
   final String checkInEventId;
   final String employeeUid;
   final DateTime checkInAtUtc;
+  final String? checkInCairoDisplayTime;
   final String? checkOutEventId;
   final DateTime? checkOutAtUtc;
   final int? workedSeconds;
