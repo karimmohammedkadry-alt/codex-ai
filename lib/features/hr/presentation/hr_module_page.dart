@@ -112,6 +112,7 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
                     onPressed: () {
                       ref.invalidate(hrEmployeesProvider);
                       ref.invalidate(hrAttendanceProvider);
+                      ref.invalidate(hrAttendancePeriodsProvider);
                       ref.invalidate(hrLeaveHistoryProvider);
                       ref.invalidate(hrLeaveTypesProvider);
                       ref.invalidate(hrScheduleProvider);
@@ -229,12 +230,39 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
 
   Widget _attendanceTab(AccessPolicy policy) {
     final attendance = ref.watch(hrAttendanceProvider);
+    final periods = ref.watch(hrAttendancePeriodsProvider);
     final isMember = policy.role == CodexRole.member;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _sectionTitle(
         _t('سجل الحضور', 'Attendance history'),
         subtitle: _t('التوقيت من قاعدة البيانات ويُعرض بتوقيت القاهرة. لا يتم جمع الموقع ولا حفظ أي حدث أثناء انقطاع الإنترنت.', 'Timestamps come from the database and display in Cairo time. No location is collected and offline events are never queued.'),
       ),
+      if (!isMember)
+        periods.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (error, _) => _errorState(error),
+          data: (items) {
+            final open = items.where((item) => item.isOpen).toList();
+            if (open.isEmpty) return const SizedBox.shrink();
+            return Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(_t('فترات حضور مفتوحة', 'Open attendance periods'), style: Theme.of(context).textTheme.titleMedium),
+                  for (final period in open)
+                    ListTile(
+                      leading: Icon(period.needsManagementReview ? Icons.warning_amber_rounded : Icons.timelapse),
+                      title: Text(period.employeeUid),
+                      subtitle: Text(period.checkInAtUtc.toIso8601String()),
+                      trailing: period.needsManagementReview
+                          ? Text(_t('تجاوزت 12 ساعة • مراجعة مطلوبة', '12h elapsed • review required'))
+                          : Text(_t('مفتوحة', 'Open')),
+                    ),
+                ]),
+              ),
+            );
+          },
+        ),
       attendance.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => _errorState(error),
