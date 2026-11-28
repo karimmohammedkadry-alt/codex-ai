@@ -67,7 +67,7 @@ The Finance SQL references were checked against the existing branch migrations. 
 - Account/category UI run `46180515193` passed Analyze and Tests.
 - Transaction edit/archive run `46180569900` and draft-invoice editing run `46180595475` initially failed Analyze because the transaction-list state field collided with an older `_transactions()` method. The state field was renamed and the obsolete method removed in commit `a1f0abb482af7bf341411293d15d09cfe21bf4c9`.
 - The corrected transaction UI and Finance model tests passed Analyze and Tests in runs `46180656885`, `46180701872`, `46180735355`, `46180754833` and `46180766806`.
-- Draft-invoice edit validation, status documentation and invoice-assignment migration/contracts/UI have newer CI runs in progress; do not treat the latest branch head as CI-complete until the newest runs pass.
+- Latest Finance model fix commit `0072ea2d5cb2f86b459578a5be0ec422539294a3` passed the complete Flutter CI run `46181463479`: dependency installation, Analyze and Run Tests all completed successfully.
 - Flutter CI does not validate SQL migrations or PostgreSQL RLS behavior.
 
 ## Production safety
