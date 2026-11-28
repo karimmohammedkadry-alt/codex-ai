@@ -136,3 +136,29 @@ The HR domain and repository contract layer now reflects the approved attendance
 - HR employees are explicitly enrolled existing Member accounts through a one-to-one HR profile marker; not every CODEX Member is automatically an HR employee.
 - Owner may archive an HR employee without deleting the CODEX login or historical attendance/leave records. Active Admin assignments are revoked and audited.
 - Leave history read models include the employee UID and leave-type name snapshot so Owner/Admin review screens do not depend on a live leave-type name.
+
+
+## Implementation follow-up — branch-only status (2026-11-28)
+
+This section supersedes earlier statements that the HR migration/repository/UI work had not yet been authored.
+
+- Added `supabase/migrations/202611280009_phase60_hr_schema_and_rpcs.sql` on `phase60/hr-backend`. It defines explicit one-to-one HR enrollment against existing Member login accounts, many-to-many Admin assignments, effective-dated weekly minute targets, immutable attendance events, correction requests and applied correction history, leave types/requests, audit writes, and trusted read/write RPCs.
+- HR employees are explicitly enrolled existing Member accounts. Not every CODEX Member is automatically an HR employee. Owner and Admin accounts are not HR employees. Archiving an HR profile preserves the CODEX login and historical HR records, and revokes active Admin assignments.
+- All client reads are now routed through scoped RPCs. Direct SELECT grants on new HR tables and views are revoked to avoid relying on automatic Data API exposure for newly created public tables.
+- Added `supabase/tests/phase60_hr_regression.sql` covering role/assignment scope, same-day schedule version precedence, alternating attendance events, correction visibility and invalid-sequence rejection, mixed leave overlap, employee archive, open-period 12-hour flagging, idempotent deficit notifications, and direct raw-event access restrictions.
+- Added `supabase/functions/hr-workday-alerts/index.ts` as a service-role-only scheduled dispatcher. It uses the Africa/Cairo timezone database and calls the idempotent deficit-notification RPC.
+- Added HR read models, repository RPC calls, providers/actions, role-aware access permissions, and a real HR workspace route. The old HR/Payroll sample preview route was removed. No salary or payroll feature is included.
+- Attendance display labels are formatted server-side using `Africa/Cairo`; trusted UTC instants remain the stored values.
+
+### Still blocked / not yet verified
+
+- The migration and SQL regression suite have **not** been executed against PostgreSQL. No approved non-production database target exists. Do not apply this migration to Production.
+- The workday/report grouping by the Cairo calendar date of check-in remains a proposed implementation default, not a separately confirmed policy decision.
+- Same-day schedule updates create a new version effective on that Cairo date; that day's target is evaluated using the latest version. Past dates are not backdated or rewritten. This is the current implementation interpretation of the same-day decision.
+- HR retention/archive duration has no approved number. Current implementation archives employees and retains historical rows; no automatic purge is implemented.
+- Employee self-editable profile fields have not been approved. HR profile identity is currently read-only and minimal; no self-edit endpoint is exposed.
+- The deficit dispatcher Edge Function has not been deployed or scheduled. Its SQL RPC and idempotency log exist, but a daily Supabase Cron invocation still needs to be configured in an approved environment.
+- In-app notification rows are created by trusted database code. Push delivery, retry policy for downstream push providers, and end-to-end delivery have not been validated.
+- No app build, device acceptance, database runtime/RLS/concurrency test, or production deployment has been performed as part of this work.
+
+All changes remain on `phase60/hr-backend`. Production branch `main`, Production Supabase data/auth/RLS/storage, secrets, and production deployments have not been changed.
