@@ -273,7 +273,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
               Navigator.pop(dialogContext);
               await _runInvoiceAction(() => repo.issueInvoice(invoice.id), _t('تم إصدار الفاتورة.', 'Invoice issued.'));
             }, child: Text(_t('إصدار الفاتورة', 'Issue invoice'))),
-          if (invoice.status != FinanceInvoiceStatus.paid && invoice.status != FinanceInvoiceStatus.cancelled && policy.allows(CodexPermission.cancelFinanceInvoices))
+          if (!isPositiveFinanceDecimal(invoice.paidTotal) && invoice.status != FinanceInvoiceStatus.paid && invoice.status != FinanceInvoiceStatus.cancelled && policy.allows(CodexPermission.cancelFinanceInvoices))
             TextButton(onPressed: () async {
               Navigator.pop(dialogContext);
               await _runInvoiceAction(() => repo.cancelInvoice(invoice.id), _t('تم إلغاء الفاتورة.', 'Invoice cancelled.'));
