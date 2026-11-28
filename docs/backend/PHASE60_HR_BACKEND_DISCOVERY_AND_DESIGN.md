@@ -166,10 +166,16 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - The UI must clearly tell the employee that the event was not recorded and that they should retry when connectivity is restored.
 - No client-side timestamp or deferred offline synchronization is accepted as an attendance event.
 
+### Approved attendance duration calculation decision — 2026-11-28
+- The system must calculate attendance duration automatically from each valid check-in/check-out pair, using the trusted server/database event timestamps.
+- Duration calculations must not use client-provided timestamps or fixed shift/schedule assumptions; no schedule-based lateness or early-departure rules are implied.
+- This approval does not define how to resolve unmatched events, repeated consecutive check-ins or check-outs, pairs spanning calendar dates, or how totals are grouped into workdays and reports. Those edge-case and reporting rules remain open and must not be guessed.
+
 ### Remaining attendance details
-- Automatic event pairing, workday grouping and duration/report calculations remain open.
+- Workday grouping and report summarization rules remain open.
+- Handling unmatched events, repeated consecutive event types, and pairs spanning calendar dates remains open.
 - The employee correction-request and management-approval workflow is approved above; implementation details must follow that policy.
-- Until the remaining pairing/grouping/calculation behaviors are decided, do not invent constraints or calculations for them.
+- Until the remaining grouping, edge-case, and reporting behaviors are decided, do not invent constraints or calculations for them.
 
 ### Approved attendance correction decision — 2026-11-28 (supersedes the earlier no-request decision)
 - Employees (Member role) **may submit an attendance correction request** when they recorded an attendance event incorrectly.
