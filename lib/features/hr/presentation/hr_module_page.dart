@@ -232,6 +232,7 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
   Widget _attendanceTab(AccessPolicy policy) {
     final attendance = ref.watch(hrAttendanceProvider);
     final periods = ref.watch(hrAttendancePeriodsProvider);
+    final employeeStatus = ref.watch(hrMyEmployeeStatusProvider);
     final isMember = policy.role == CodexRole.member;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _sectionTitle(
@@ -272,22 +273,31 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
           final next = last?.eventType == AttendanceEventType.checkIn ? AttendanceEventType.checkOut : AttendanceEventType.checkIn;
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (isMember && policy.allows(CodexPermission.recordOwnHrAttendance))
-              Card(child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(next == AttendanceEventType.checkIn ? _t('تسجيل حضور', 'Check in') : _t('تسجيل انصراف', 'Check out'), style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  FilledButton.icon(
-                    onPressed: _busy ? null : () => _run(() async {
-                      await ref.read(hrActionsProvider).recordAttendance(next);
-                      _notice(_t('تم تسجيل الحدث من وقت قاعدة البيانات.', 'Attendance event recorded using database time.'));
-                    }),
-                    icon: Icon(next == AttendanceEventType.checkIn ? Icons.login : Icons.logout),
-                    label: Text(next == AttendanceEventType.checkIn ? _t('أنا وصلت', 'Check in now') : _t('أنا انصرفت', 'Check out now')),
-                  ),
-                  Text(_t('إذا لم تتصل الخدمة، لن يتم تسجيل الحدث. أعد المحاولة بعد عودة الاتصال.', 'If the service is unreachable, the event is not recorded. Retry after connectivity returns.'), style: Theme.of(context).textTheme.bodySmall),
-                ]),
-              )),
+              employeeStatus.when(
+                loading: () => const LinearProgressIndicator(),
+                error: (error, _) => _errorState(error),
+                data: (eligible) => eligible
+                    ? Card(child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Text(next == AttendanceEventType.checkIn ? _t('تسجيل حضور', 'Check in') : _t('تسجيل انصراف', 'Check out'), style: Theme.of(context).textTheme.titleMedium),
+                          const SizedBox(height: 8),
+                          FilledButton.icon(
+                            onPressed: _busy ? null : () => _run(() async {
+                              await ref.read(hrActionsProvider).recordAttendance(next);
+                              _notice(_t('تم تسجيل الحدث من وقت قاعدة البيانات.', 'Attendance event recorded using database time.'));
+                            }),
+                            icon: Icon(next == AttendanceEventType.checkIn ? Icons.login : Icons.logout),
+                            label: Text(next == AttendanceEventType.checkIn ? _t('أنا وصلت', 'Check in now') : _t('أنا انصرفت', 'Check out now')),
+                          ),
+                          Text(_t('إذا لم تتصل الخدمة، لن يتم تسجيل الحدث. أعد المحاولة بعد عودة الاتصال.', 'If the service is unreachable, the event is not recorded. Retry after connectivity returns.'), style: Theme.of(context).textTheme.bodySmall),
+                        ]),
+                      ))
+                    : Card(child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(_t('هذا الحساب غير مسجل كموظف HR نشط. تواصل مع Owner إذا كان يجب إضافتك.', 'This account is not enrolled as an active HR employee. Contact the Owner if you should be added.')),
+                      )),
+
             if (events.isEmpty)
               Padding(padding: const EdgeInsets.all(20), child: Center(child: Text(_t('لا توجد أحداث حضور مسجلة.', 'No attendance events recorded.')))),
             for (final event in events.reversed)
