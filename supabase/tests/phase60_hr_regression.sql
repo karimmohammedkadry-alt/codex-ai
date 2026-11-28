@@ -210,6 +210,16 @@ begin
 end
 $test$;
 
+-- When pg_cron is enabled, the migration must install exactly one named daily job.
+do $test$
+begin
+  if to_regclass('cron.job') is not null and
+     (select count(*) from cron.job where jobname='hr-workday-deficit-notifications') <> 1 then
+    raise exception 'Daily HR deficit cron job was not configured exactly once';
+  end if;
+end
+$test$;
+
 -- Owner can archive an HR employee without deleting the CODEX login or HR history.
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select public.hr_archive_employee(
