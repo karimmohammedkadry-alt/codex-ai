@@ -88,14 +88,16 @@ The user explicitly approved: **Admin can see financial records assigned to that
 
 Admin defaults: view assigned, create/update own transactions, create/update own invoices, record payments, and view assigned-only reports. Archive, account/category management and export are denied by default. Owner is unrestricted. Member defaults are all denied. Owner may override permissions for individual Admins/Members, but RLS scope is never widened by a client-supplied UID.
 
-## Blocking decisions before schema implementation
-1. **Admin visibility:** Can Admin see and manage every financial record, or only records explicitly assigned to them? Owner remains unrestricted.
-2. **Member visibility:** Should Member have read-only access to all Finance data, only their own/assigned transactions, or no Finance access by default?
-3. **Approval rules:** Which actions require Owner approval (invoice issue, expense/payment, refunds/reversals, account changes)?
-4. **Accounting scope:** Is Finance an operational cashflow/invoicing module, or must it implement double-entry bookkeeping and a chart of accounts?
-5. **Tax and currency:** Which tax modes/rates are required initially? Is EGP the only initial currency or must multi-currency transactions be supported from day one?
-6. **Invoice rules:** Required numbering format, editable/issued states, cancellation/credit-note behavior, and partial payment support.
-7. **Offline writes:** Are Finance writes allowed offline, or read-only while offline?
+## Decisions and remaining product rules
+- **Resolved — Admin visibility:** Admin sees only Finance records assigned to that Admin. RLS must enforce this on every parent and child table, regardless of client-side filters.
+- **Safe default — Member:** no Finance permissions by default. Owner may explicitly grant selected permissions; row-level scope remains assigned-user only.
+- **Resolved — Owner:** unrestricted access and the only role allowed to manage shared finance accounts and categories by default.
+- **Still requires product confirmation before finalizing accounting constraints:**
+  1. Approval rules: which actions require Owner approval (invoice issue, expense/payment, refunds/reversals, account changes)?
+  2. Accounting scope: operational cashflow/invoicing, or full double-entry bookkeeping and chart of accounts?
+  3. Tax and currency: which tax modes/rates are required initially? Is EGP the only initial currency or must multi-currency be supported from day one?
+  4. Invoice rules: numbering format, editable/issued states, cancellation/credit-note behavior, and partial payment support.
+  5. Offline writes: are Finance writes allowed offline, or read-only while offline?
 
 ## Supabase platform compatibility notes
 - Supabase changelog (2026): `supabase-flutter v3` changes API typing/behavior; do not upgrade the current Flutter dependency without a dedicated compatibility phase.
