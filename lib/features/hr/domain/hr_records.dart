@@ -268,7 +268,7 @@ class AttendancePeriod {
     required String employeeUid,
     required this.checkInAtUtc,
     this.checkInCairoDisplayTime,
-    this.checkOutEventId,
+    String? checkOutEventId,
     this.checkOutAtUtc,
     this.workedSeconds,
     required this.isOpen,
