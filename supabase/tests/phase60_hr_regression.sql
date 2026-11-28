@@ -23,7 +23,7 @@ select public.hr_assign_employee_to_admin('60000000-0000-4000-8000-000000000003'
 select public.hr_save_work_schedule(
  '60000000-0000-4000-8000-000000000004',
  (now() at time zone 'Africa/Cairo')::date,
- '{"monday":480,"tuesday":480,"wednesday":480,"thursday":480,"friday":null,"saturday":null,"sunday":480}'::jsonb
+ '{"monday":480,"tuesday":480,"wednesday":480,"thursday":480,"friday":480,"saturday":480,"sunday":480}'::jsonb
 );
 select public.hr_save_work_schedule(
  '60000000-0000-4000-8000-000000000005',
