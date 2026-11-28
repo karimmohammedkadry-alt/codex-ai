@@ -28,10 +28,22 @@ File: `supabase/migrations/202611280004_phase59_finance_hardening_and_ledger.sql
 6. Adds category mutations to the Finance audit trail.
 7. Adds `finance_transaction_ledger`, a security-invoker view that expands a transfer into a source outflow and destination inflow. The underlying transaction RLS remains in force; totals must still be grouped by currency.
 
+## Added in migration 005
+
+- Allows payment recording for invoices in `issued`, `partially_paid` and `overdue` states.
+- Keeps an invoice in `overdue` after a partial payment when its due date has passed; it becomes `paid` only when fully settled.
+- Allows Owner cancellation of unpaid `overdue` invoices, while still rejecting cancellation after any payment.
+
+## Dart contract updates
+
+- Adds a typed `FinanceLedgerEntry` domain model.
+- Adds a repository read method for the security-invoker ledger view, with date, account and currency filters.
+- Adds explicit invoice issue/cancel permission keys. These actions remain Owner-only: they are not editable in the per-user override UI, and the client access policy rejects Admin/Member overrides for them.
+
 ## Remaining product and integration gaps
 
 - Invoice creation currently assigns the invoice to its creator. There is not yet an Owner command to assign a newly created invoice to a selected Admin.
-- The ledger view is not yet consumed by the Dart repository or Finance UI.
+- The ledger view is consumed by the repository contract/adapter, but is not yet consumed by the Finance workspace UI.
 - Finance UI remains sample/presentation state; do not silently present it as persisted data.
 - Tax and discount are not implemented. Invoice totals are line subtotal only.
 - Finance database migrations have not been applied or executed by PostgreSQL in this work session.
