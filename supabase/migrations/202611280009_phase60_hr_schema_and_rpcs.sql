@@ -225,6 +225,7 @@ with ordered as (
   from public.hr_attendance_effective_events e
 )
 select id as check_in_event_id,employee_uid,occurred_at as check_in_at,
+  cairo_display_time as check_in_cairo_time,
   case when next_event_type = 'check_out' then next_event_id end as check_out_event_id,
   case when next_event_type = 'check_out' then next_occurred_at end as check_out_at,
   case when next_event_type = 'check_out'
@@ -503,7 +504,7 @@ grant execute on function public.hr_get_attendance_events(text) to authenticated
 
 create or replace function public.hr_get_attendance_periods(p_employee_uid text default null)
 returns table(check_in_event_id uuid,employee_uid text,check_in_at timestamptz,
-  check_out_event_id uuid,check_out_at timestamptz,worked_seconds bigint,
+  check_in_cairo_time text,check_out_event_id uuid,check_out_at timestamptz,worked_seconds bigint,
   is_open boolean,needs_management_review boolean)
 language plpgsql stable security definer
 set search_path = pg_catalog, public
@@ -516,8 +517,8 @@ begin
     raise exception 'Employee is outside attendance scope' using errcode='42501';
   end if;
   return query
-  select p.check_in_event_id,p.employee_uid,p.check_in_at,p.check_out_event_id,
-    p.check_out_at,p.worked_seconds,p.is_open,p.needs_management_review
+  select p.check_in_event_id,p.employee_uid,p.check_in_at,p.check_in_cairo_time,
+    p.check_out_event_id,p.check_out_at,p.worked_seconds,p.is_open,p.needs_management_review
   from public.hr_attendance_periods p
   where p_employee_uid is null or p.employee_uid=p_employee_uid
   order by p.check_in_at desc;
@@ -528,7 +529,7 @@ grant execute on function public.hr_get_attendance_periods(text) to authenticate
 
 create or replace function public.hr_get_attendance_correction_queue()
 returns table(id uuid,employee_uid text,attendance_event_id uuid,requested_event_type text,
-  requested_occurred_at timestamptz,reason text,submitted_at timestamptz,decision text)
+  requested_occurred_at timestamptz,requested_cairo_time text,reason text,submitted_at timestamptz,decision text)
 language plpgsql stable security definer
 set search_path = pg_catalog, public
 as $hr$
@@ -540,7 +541,9 @@ begin
   end if;
   return query
   select r.id,r.employee_uid,r.attendance_event_id,r.requested_event_type,
-    r.requested_occurred_at,r.reason,r.submitted_at,r.decision
+    r.requested_occurred_at,
+    to_char(r.requested_occurred_at at time zone 'Africa/Cairo','YYYY-MM-DD HH24:MI:SS'),
+    r.reason,r.submitted_at,r.decision
   from public.hr_attendance_correction_requests r
   where r.decision='pending' and public.hr_can_view_employee(r.employee_uid)
   order by r.submitted_at;
