@@ -95,3 +95,10 @@ The HR domain and repository contract layer now reflects the approved attendance
 - Exact attendance totals are stored in seconds so sub-minute duration is not rounded away. Required work targets remain whole minutes as configured by Owner.
 - Owner leave-type management can request inactive leave types for historical/configuration screens; Member-facing catalogue reads remain active-only by default.
 - These client-side checks are convenience and contract validation. The database/RPC must independently enforce all security and integrity rules.
+
+
+## Schedule snapshot hardening
+- `EmployeeWorkSchedule` normalizes the employee UID by trimming surrounding whitespace.
+- Weekly targets are copied into an unmodifiable map at construction, so later caller-side map edits cannot mutate the schedule contract.
+- Contract tests cover both identity normalization and defensive immutability.
+- This is client/domain validation only; effective-date selection, authorization, and persisted historical snapshots remain backend/database responsibilities.
