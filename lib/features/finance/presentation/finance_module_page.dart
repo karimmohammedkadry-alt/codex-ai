@@ -17,6 +17,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
   late final TabController _tabs;
   List<FinanceAccount> _accounts = const [];
   List<FinanceLedgerEntry> _ledger = const [];
+  List<FinanceTransaction> _transactions = const [];
   List<FinanceInvoice> _invoices = const [];
   List<FinanceCategory> _categories = const [];
   List<ManagedUser> _eligibleUsers = const [];
@@ -39,7 +40,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
     try {
       final policy = await ref.read(accessPolicyProvider.future);
       final results = await Future.wait<Object>([
-        repo.getAssignedAccounts(), repo.getLedgerEntries(), repo.getInvoices(), repo.getActiveCategories(),
+        repo.getAssignedAccounts(), repo.getLedgerEntries(), repo.getInvoices(), repo.getActiveCategories(), repo.getTransactions(),
       ]);
       var eligibleUsers = <ManagedUser>[];
       final client = ref.read(supabaseClientProvider);
@@ -58,6 +59,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
         _ledger = results[1] as List<FinanceLedgerEntry>;
         _invoices = results[2] as List<FinanceInvoice>;
         _categories = results[3] as List<FinanceCategory>;
+        _transactions = results[4] as List<FinanceTransaction>;
         _eligibleUsers = eligibleUsers;
         _policy = policy;
         _loading = false;
@@ -153,6 +155,111 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  Future<void> _editTransaction(FinanceTransaction transaction) async {
+    final repo = ref.read(financeRepositoryProvider);
+    if (repo == null || _policy?.allows(CodexPermission.updateAssignedFinance) != true) return;
+    if (_accounts.isEmpty) { _notice(_t('لا توجد حسابات نشطة.', 'No active accounts.')); return; }
+    final amount = TextEditingController(text: transaction.amount);
+    final description = TextEditingController(text: transaction.description ?? '');
+    var kind = transaction.kind;
+    var accountId = transaction.accountId;
+    var categoryId = transaction.categoryId;
+    var transferToAccountId = transaction.transferToAccountId;
+    final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, update) => AlertDialog(
+      title: Text(_t('تعديل الحركة المالية', 'Edit transaction')),
+      content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        DropdownButtonFormField<FinanceTransactionKind>(
+          initialValue: kind, decoration: InputDecoration(labelText: _t('نوع الحركة', 'Type')),
+          items: FinanceTransactionKind.values.map((v) => DropdownMenuItem(value: v, child: Text(_kind(v)))).toList(),
+          onChanged: (v) { if (v != null) update(() { kind = v; categoryId = null; final source = _accounts.firstWhere((a) => a.id == accountId); final targets = _accounts.where((a) => a.id != accountId && a.currencyCode == source.currencyCode && a.assignedToUid == source.assignedToUid); transferToAccountId = targets.isEmpty ? null : targets.first.id; }); },
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          initialValue: accountId, decoration: InputDecoration(labelText: _t('الحساب', 'Account')),
+          items: _accounts.map((a) => DropdownMenuItem(value: a.id, child: Text('${a.name} • ${a.currencyCode}'))).toList(),
+          onChanged: (v) { if (v != null) update(() { accountId = v; final source = _accounts.firstWhere((a) => a.id == accountId); final targets = _accounts.where((a) => a.id != accountId && a.currencyCode == source.currencyCode && a.assignedToUid == source.assignedToUid); transferToAccountId = targets.isEmpty ? null : targets.first.id; }); },
+        ),
+        if (kind != FinanceTransactionKind.transfer) ...[
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String?>(
+            initialValue: categoryId,
+            decoration: InputDecoration(labelText: _t('التصنيف (اختياري)', 'Category (optional)')),
+            items: [DropdownMenuItem<String?>(value: null, child: Text(_t('بدون تصنيف', 'No category'))), ..._categories.where((v) => v.kind == kind).map((v) => DropdownMenuItem<String?>(value: v.id, child: Text(v.name)))],
+            onChanged: (v) => update(() => categoryId = v),
+          ),
+        ],
+        if (kind == FinanceTransactionKind.transfer) ...[
+          const SizedBox(height: 10),
+          Builder(builder: (context) {
+            final source = _accounts.firstWhere((a) => a.id == accountId);
+            final targets = _accounts.where((a) => a.id != accountId && a.currencyCode == source.currencyCode && a.assignedToUid == source.assignedToUid).toList();
+            if (targets.isEmpty) return Text(_t('لا يوجد حساب وجهة متوافق.', 'No compatible destination account.'));
+            if (!targets.any((a) => a.id == transferToAccountId)) transferToAccountId = targets.first.id;
+            return DropdownButtonFormField<String>(
+              initialValue: transferToAccountId,
+              decoration: InputDecoration(labelText: _t('الحساب المستلم', 'Destination account')),
+              items: targets.map((a) => DropdownMenuItem(value: a.id, child: Text(a.name))).toList(),
+              onChanged: (v) { if (v != null) update(() => transferToAccountId = v); },
+            );
+          }),
+        ],
+        const SizedBox(height: 10),
+        TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _t('المبلغ', 'Amount'))),
+        const SizedBox(height: 10),
+        TextField(controller: description, decoration: InputDecoration(labelText: _t('الوصف', 'Description'))),
+      ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_t('إلغاء', 'Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(_t('حفظ', 'Save'))),
+      ],
+    )));
+    if (accepted != true) { amount.dispose(); description.dispose(); return; }
+    final source = _accounts.firstWhere((a) => a.id == accountId);
+    if (!isPositiveFinanceDecimal(amount.text.trim()) || (kind == FinanceTransactionKind.transfer && transferToAccountId == null)) {
+      _notice(_t('راجع المبلغ وحساب الوجهة.', 'Check the amount and destination account.'));
+      amount.dispose(); description.dispose(); return;
+    }
+    setState(() => _saving = true);
+    try {
+      await repo.updateAssignedTransaction(UpdateFinanceTransaction(
+        id: transaction.id, kind: kind, amount: amount.text.trim(), currencyCode: source.currencyCode,
+        effectiveAt: transaction.effectiveAt, accountId: source.id,
+        categoryId: kind == FinanceTransactionKind.transfer ? null : categoryId,
+        transferToAccountId: kind == FinanceTransactionKind.transfer ? transferToAccountId : null,
+        description: description.text.trim().isEmpty ? null : description.text.trim(),
+      ));
+      await _reload();
+      _notice(_t('تم تحديث الحركة.', 'Transaction updated.'));
+    } catch (_) { _notice(_t('تعذر تحديث الحركة. راجع الصلاحيات وقيود الحساب.', 'Could not update transaction. Check permissions and account constraints.')); }
+    finally { amount.dispose(); description.dispose(); if (mounted) setState(() => _saving = false); }
+  }
+
+  Future<void> _archiveTransaction(FinanceTransaction transaction) async {
+    final confirmed = await _confirmArchive(_t('أرشفة الحركة المالية؟', 'Archive transaction?'));
+    if (!confirmed) return;
+    await _runInvoiceAction(() => ref.read(financeRepositoryProvider)!.archiveAssignedTransaction(transaction.id), _t('تمت أرشفة الحركة.', 'Transaction archived.'));
+  }
+
+  Widget _transactionList() => _transactions.isEmpty
+      ? _empty(_t('لا توجد حركات مالية مسجلة.', 'No transactions recorded.'))
+      : ListView(padding: const EdgeInsets.all(16), children: [
+          for (final transaction in _transactions) Card(child: ListTile(
+            leading: Icon(transaction.kind == FinanceTransactionKind.income ? Icons.trending_up : transaction.kind == FinanceTransactionKind.expense ? Icons.trending_down : Icons.swap_horiz),
+            title: Text(transaction.description?.isNotEmpty == true ? transaction.description! : _kind(transaction.kind)),
+            subtitle: Text('${transaction.effectiveAt.toLocal()} • ${_accounts.where((a) => a.id == transaction.accountId).map((a) => a.name).firstOrNull ?? ''}'),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(_money(transaction.amount, transaction.currencyCode), style: const TextStyle(fontWeight: FontWeight.w700)),
+              PopupMenuButton<String>(
+                onSelected: (value) { if (value == 'edit') _editTransaction(transaction); if (value == 'archive') _archiveTransaction(transaction); },
+                itemBuilder: (_) => [
+                  if (_policy?.allows(CodexPermission.updateAssignedFinance) == true) PopupMenuItem(value: 'edit', child: Text(_t('تعديل', 'Edit'))),
+                  if (_policy?.allows(CodexPermission.archiveAssignedFinance) == true) PopupMenuItem(value: 'archive', child: Text(_t('أرشفة', 'Archive'))),
+                ],
+              ),
+            ]),
+          )),
+        ]);
 
   Future<void> _manageAccount({FinanceAccount? account}) async {
     final repo = ref.read(financeRepositoryProvider);
@@ -536,7 +643,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
               Text(_t('تعذر تحميل البيانات المالية.', 'Could not load Finance data.')),
               OutlinedButton.icon(onPressed: _reload, icon: const Icon(Icons.refresh), label: Text(_t('إعادة المحاولة', 'Retry'))),
             ])))
-          : TabBarView(controller: _tabs, children: [_overview(), _transactions(), _invoiceList(), _accountsAndCategories()]),
+          : TabBarView(controller: _tabs, children: [_overview(), _transactionList(), _invoiceList(), _accountsAndCategories()]),
         floatingActionButton: repo != null && !_loading && _error == null
           ? FloatingActionButton.extended(
               onPressed: _saving ? null : () async {
