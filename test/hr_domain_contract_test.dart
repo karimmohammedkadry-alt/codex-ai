@@ -247,6 +247,41 @@ void main() {
       );
       expect(first.overlaps(second), isTrue);
     });
+
+    test('allows an hourly interval to end at midnight', () {
+      final lastHour = LeaveRequestPeriod.hourly(
+        date: date,
+        startMinuteOfDay: 1380,
+        endMinuteOfDay: 1440,
+      );
+      final nextDay = LeaveRequestPeriod.hourly(
+        date: CalendarDate(2026, 12, 11),
+        startMinuteOfDay: 0,
+        endMinuteOfDay: 30,
+      );
+      expect(lastHour.overlaps(nextDay), isFalse);
+    });
+
+    test('full-day intervals include their entire final calendar date', () {
+      final fullDays = LeaveRequestPeriod.fullDays(
+        dateRange: LeaveDateRange(
+          start: date,
+          end: CalendarDate(2026, 12, 11),
+        ),
+      );
+      final nextDate = LeaveRequestPeriod.hourly(
+        date: CalendarDate(2026, 12, 12),
+        startMinuteOfDay: 0,
+        endMinuteOfDay: 30,
+      );
+      final finalDate = LeaveRequestPeriod.hourly(
+        date: CalendarDate(2026, 12, 11),
+        startMinuteOfDay: 1439,
+        endMinuteOfDay: 1440,
+      );
+      expect(fullDays.overlaps(finalDate), isTrue);
+      expect(fullDays.overlaps(nextDate), isFalse);
+    });
   });
 
   group('Leave overlap lifecycle', () {
