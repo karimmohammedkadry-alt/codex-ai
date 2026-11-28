@@ -18,6 +18,9 @@ Operational financial management only. Double-entry accounting, journal entries,
 - Migration 002 defines trusted transaction, invoice and payment RPCs, scoped read policies, payment row locking, server-side invoice totals and Owner-only issue/cancel actions.
 - Migration 003 defines Owner-only account/category management RPCs.
 - Migration 004 hardens direct-write access, transfer assignment/currency consistency, invoice line-item integrity, audit search paths and transfer-aware reporting ledger.
+- Migration 005 corrects overdue invoice lifecycle behavior: overdue invoices accept payments, remain overdue while partially unpaid past due date, and may be cancelled only by Owner while unpaid.
+- Adds typed Finance ledger domain model and repository method to read the transfer-aware SQL view with date/account/currency filters.
+- Adds explicit invoice issue/cancel permission keys. They remain Owner-only and are deliberately excluded from user-editable permission overrides.
 - SQL review and implementation notes are documented in:
   - `PHASE59_FINANCE_SQL_REVIEW_AND_COMPLETION_GATES.md`
   - `PHASE59_FINANCE_HARDENING_REVIEW.md`
@@ -32,7 +35,7 @@ The Finance SQL references were checked against the existing branch migrations. 
 - No pgTAP or database integration tests have run.
 - RLS policy behavior, SQL grants, SECURITY DEFINER ownership, trigger execution, concurrency and cross-user isolation still need database-level validation.
 - Invoice creation currently assigns the invoice to its creator; Owner-to-Admin invoice assignment is not yet implemented.
-- The transfer-aware ledger view is not yet consumed by the Dart repository or Finance UI.
+- The transfer-aware ledger view is consumed by the repository contract/adapter, but is not yet consumed by the Finance workspace UI.
 - The Finance workspace UI is still sample/presentation state and is not connected to durable Finance data.
 - Tax and discount are not implemented; invoice totals are line-item subtotal only.
 - Physical and end-to-end user acceptance testing remains outstanding.
