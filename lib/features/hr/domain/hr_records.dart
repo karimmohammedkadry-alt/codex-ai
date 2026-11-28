@@ -102,6 +102,9 @@ class EmployeeWorkSchedule {
     required Map<WorkWeekday, int?> requiredMinutesByWeekday,
   }) : requiredMinutesByWeekday =
             Map<WorkWeekday, int?>.unmodifiable(requiredMinutesByWeekday) {
+    if (employeeUid.trim().isEmpty) {
+      throw ArgumentError('Employee UID is required.');
+    }
     if (requiredMinutesByWeekday.length != WorkWeekday.values.length ||
         !WorkWeekday.values.every(requiredMinutesByWeekday.containsKey)) {
       throw ArgumentError('A work schedule must define all seven weekdays.');
@@ -173,12 +176,22 @@ class AttendanceEvent {
 }
 
 class AttendanceCorrectionCommand {
-  const AttendanceCorrectionCommand({
+  AttendanceCorrectionCommand({
     required this.attendanceEventId,
     required this.requestedEventType,
     required this.requestedOccurredAtUtc,
-    required this.reason,
-  });
+    required String reason,
+  }) : reason = reason.trim() {
+    if (attendanceEventId.trim().isEmpty) {
+      throw ArgumentError('Attendance event ID is required.');
+    }
+    if (this.reason.isEmpty) {
+      throw ArgumentError('A correction reason is required.');
+    }
+    if (!requestedOccurredAtUtc.isUtc) {
+      throw ArgumentError('Requested correction timestamp must be UTC.');
+    }
+  }
 
   final String attendanceEventId;
   final AttendanceEventType requestedEventType;
@@ -187,11 +200,18 @@ class AttendanceCorrectionCommand {
 }
 
 class AttendanceCorrectionReview {
-  const AttendanceCorrectionReview({
+  AttendanceCorrectionReview({
     required this.requestId,
     required this.decision,
-    required this.reason,
-  });
+    required String reason,
+  }) : reason = reason.trim() {
+    if (requestId.trim().isEmpty) {
+      throw ArgumentError('Correction request ID is required.');
+    }
+    if (this.reason.isEmpty) {
+      throw ArgumentError('A review reason is required.');
+    }
+  }
 
   final String requestId;
   final AttendanceCorrectionDecision decision;
@@ -282,9 +302,12 @@ class LeaveRequestCommand {
   LeaveRequestCommand({
     required this.leaveTypeId,
     required this.period,
-    required this.reason,
-  }) {
-    if (reason.trim().isEmpty) {
+    required String reason,
+  }) : reason = reason.trim() {
+    if (leaveTypeId.trim().isEmpty) {
+      throw ArgumentError('Leave type ID is required.');
+    }
+    if (this.reason.isEmpty) {
       throw ArgumentError('A leave request reason is required.');
     }
   }
@@ -300,11 +323,18 @@ class LeaveSubmissionReceipt {
 }
 
 class LeaveRequestReview {
-  const LeaveRequestReview({
+  LeaveRequestReview({
     required this.requestId,
     required this.decision,
-    required this.reason,
-  });
+    required String reason,
+  }) : reason = reason.trim() {
+    if (requestId.trim().isEmpty) {
+      throw ArgumentError('Leave request ID is required.');
+    }
+    if (this.reason.isEmpty) {
+      throw ArgumentError('A leave review reason is required.');
+    }
+  }
 
   final String requestId;
   final LeaveRequestDecision decision;
