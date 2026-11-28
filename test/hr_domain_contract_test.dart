@@ -530,4 +530,58 @@ void main() {
     expect(summary.deficitSeconds, 0);
   });
 
+
+  test('attendance periods preserve open state and 12-hour management flag', () {
+    final open = AttendancePeriod(
+      checkInEventId: 'event-in',
+      employeeUid: 'employee-1',
+      checkInAtUtc: DateTime.utc(2026, 11, 27, 20),
+      isOpen: true,
+      needsManagementReview: true,
+    );
+    expect(open.isOpen, isTrue);
+    expect(open.needsManagementReview, isTrue);
+    expect(open.checkOutAtUtc, isNull);
+    expect(open.workedSeconds, isNull);
+
+    expect(
+      () => AttendancePeriod(
+        checkInEventId: 'event-in',
+        employeeUid: 'employee-1',
+        checkInAtUtc: DateTime.utc(2026, 11, 27, 20),
+        checkOutAtUtc: DateTime.utc(2026, 11, 28, 1),
+        isOpen: true,
+        needsManagementReview: false,
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('HR employee identity requires a nonblank existing CODEX UID', () {
+    expect(
+      () => HrEmployee(uid: ' ', fullName: 'Member', isActive: true),
+      throwsArgumentError,
+    );
+    final employee = HrEmployee(
+      uid: ' member-uid ',
+      fullName: '  Member One ',
+      isActive: true,
+    );
+    expect(employee.uid, 'member-uid');
+    expect(employee.fullName, 'Member One');
+  });
+
+  test('weekly schedule targets cannot exceed a full day', () {
+    expect(
+      () => EmployeeWorkSchedule(
+        employeeUid: 'employee-1',
+        effectiveFrom: CalendarDate(2026, 11, 28),
+        requiredMinutesByWeekday: {
+          for (final day in WorkWeekday.values) day: 1441,
+        },
+      ),
+      throwsArgumentError,
+    );
+  });
+
 }
