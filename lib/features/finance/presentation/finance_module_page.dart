@@ -346,7 +346,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
           actions: [
             IconButton(onPressed: _loading || _saving ? null : _reload, tooltip: _t('تحديث', 'Refresh'), icon: const Icon(Icons.refresh)),
           ],
-          bottom: TabBar(controller: _tabs, isScrollable: true, tabs: [
+          bottom: TabBar(controller: _tabs, isScrollable: true, onTap: (_) => setState(() {}), tabs: [
             Tab(text: _t('نظرة عامة', 'Overview')), Tab(text: _t('الحركات', 'Transactions')), Tab(text: _t('الفواتير', 'Invoices')),
           ]),
         ),
