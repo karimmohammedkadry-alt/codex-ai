@@ -1177,7 +1177,7 @@ begin
     end if;
     perform cron.schedule(
       'hr-workday-deficit-notifications',
-      '5 21 * * *',
+      '5 1 * * *',
       'select public.hr_emit_workday_deficit_notifications((now() at time zone ''Africa/Cairo'')::date - 1);'
     );
   end if;
