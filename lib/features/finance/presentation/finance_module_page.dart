@@ -268,6 +268,10 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
       _notice(_t('تعذر تحميل قائمة المالكين والمسؤولين النشطين.', 'Could not load active Owners and Admins.'));
       return;
     }
+    final assignmentOptions = _eligibleUsers.toList();
+    if (account != null && !assignmentOptions.any((u) => u.uid == account.assignedToUid)) {
+      assignmentOptions.add(ManagedUser(uid: account.assignedToUid, fullName: _t('المسؤول الحالي غير نشط', 'Current assignee inactive'), role: 'inactive', isActive: false));
+    }
     final name = TextEditingController(text: account?.name ?? '');
     var kind = account?.kind ?? FinanceAccountKind.cash;
     var currency = account?.currencyCode ?? 'EGP';
@@ -295,7 +299,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           initialValue: assigned, decoration: InputDecoration(labelText: _t('المسؤول عن الحساب', 'Assigned Owner/Admin')),
-          items: _eligibleUsers.map((u) => DropdownMenuItem(value: u.uid, child: Text('${u.fullName} • ${u.role}'))).toList(),
+          items: assignmentOptions.map((u) => DropdownMenuItem(value: u.uid, enabled: u.isActive, child: Text('${u.fullName} • ${u.role}'))).toList(),
           onChanged: (v) { if (v != null) update(() => assigned = v); },
         ),
       ])),
@@ -305,8 +309,8 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
       ],
     )));
     if (accepted != true) { name.dispose(); return; }
-    if (name.text.trim().isEmpty || !isFinanceCurrencyCode(currency)) {
-      _notice(_t('أدخل اسمًا صحيحًا ورمز عملة من ثلاثة أحرف كبيرة.', 'Enter a name and a valid three-letter currency code.'));
+    if (name.text.trim().isEmpty || !isFinanceCurrencyCode(currency) || !assignmentOptions.any((u) => u.uid == assigned && u.isActive)) {
+      _notice(_t('أدخل اسمًا صحيحًا ورمز عملة صالحًا واختر مسؤولًا نشطًا.', 'Enter a valid name and currency, and choose an active assignee.'));
       name.dispose(); return;
     }
     setState(() => _saving = true);
