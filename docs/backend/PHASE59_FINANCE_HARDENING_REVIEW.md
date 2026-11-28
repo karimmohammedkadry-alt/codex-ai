@@ -50,6 +50,7 @@ File: `supabase/migrations/202611280004_phase59_finance_hardening_and_ledger.sql
 
 - Adds a typed `FinanceLedgerEntry` domain model.
 - Adds a repository read method for the security-invoker ledger view, with date, account and currency filters.
+- Adds RLS-scoped reads for invoice line items and invoice payment history.
 - Adds explicit invoice issue/cancel permission keys. These actions remain Owner-only: they are not editable in the per-user override UI, and the client access policy rejects Admin/Member overrides for them.
 
 ## Remaining product and integration gaps
