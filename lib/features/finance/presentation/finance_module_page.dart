@@ -752,6 +752,10 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
   Widget _metric(String label, String value, IconData icon) => SizedBox(width: 145, child: Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Icon(icon, color: CodexColors.primary), const SizedBox(height: 8), Text(value, style: Theme.of(context).textTheme.headlineSmall), Text(label, maxLines: 2),
   ]))));
+  String _currencyNet(String currency) => sumFinanceDecimalStrings(
+    _ledger.where((entry) => entry.currencyCode == currency).map((entry) => entry.signedAmount),
+  );
+
   Widget _overview() {
     final currencies = _ledger.map((e) => e.currencyCode).toSet().toList()..sort();
     return ListView(padding: const EdgeInsets.all(16), children: [
@@ -763,10 +767,14 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
       const SizedBox(height: 16),
       Text(_t('ملخص حسب العملة', 'Currency breakdown'), style: Theme.of(context).textTheme.titleMedium),
       if (currencies.isEmpty) _empty(_t('لا توجد حركات مالية بعد.', 'No financial activity yet.')),
-      for (final currency in currencies) Card(child: ListTile(leading: const Icon(Icons.currency_exchange), title: Text(currency), subtitle: Text(_t(
-        'عدد القيود: ${_ledger.where((e) => e.currencyCode == currency).length}',
-        'Ledger entries: ${_ledger.where((e) => e.currencyCode == currency).length}',
-      )))),
+      for (final currency in currencies) Card(child: ListTile(
+        leading: const Icon(Icons.currency_exchange),
+        title: Text(currency),
+        subtitle: Text(_t(
+          'صافي الحركة: ${_currencyNet(currency)} • عدد القيود: ${_ledger.where((e) => e.currencyCode == currency).length}',
+          'Net movement: ${_currencyNet(currency)} • Ledger entries: ${_ledger.where((e) => e.currencyCode == currency).length}',
+        )),
+      )),
       const SizedBox(height: 16),
       Text(_t('أحدث الحركات', 'Recent transactions'), style: Theme.of(context).textTheme.titleMedium),
       for (final e in _ledger.take(5)) _ledgerTile(e),
