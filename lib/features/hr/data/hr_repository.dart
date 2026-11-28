@@ -54,6 +54,9 @@ abstract interface class HrRepository {
   /// Authorized Owner/Admin management read, scoped by RLS and assignments.
   Future<List<AttendanceEvent>> getAttendance({String? employeeUid});
 
+  /// Derived periods; open periods remain open and become review-flagged at 12 hours.
+  Future<List<AttendancePeriod>> getAttendancePeriods({String? employeeUid});
+
   /// Management-only queue. Member callers must receive no request records.
   Future<List<AttendanceCorrectionRequest>> getAttendanceCorrectionRequests();
 
