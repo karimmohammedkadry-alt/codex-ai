@@ -1,4 +1,7 @@
 import 'package:codex_system/features/workspace/presentation/workspace_module_page.dart';
+import 'package:codex_system/core/providers/core_providers.dart';
+import 'package:codex_system/core/security/access_policy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +14,12 @@ Widget _page(WorkspaceModule module, Locale locale) => MaterialApp(
     GlobalWidgetsLocalizations.delegate,
     GlobalCupertinoLocalizations.delegate,
   ],
-  home: WorkspaceModulePage(module: module),
+  home: ProviderScope(
+    overrides: [
+      accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
+    ],
+    child: WorkspaceModulePage(module: module),
+  ),
 );
 
 void main() {
@@ -26,7 +34,12 @@ void main() {
       await tester.pumpWidget(_page(entry.key, const Locale('en')));
       await tester.pumpAndSettle();
       expect(find.text(entry.value), findsWidgets);
-      expect(find.textContaining('Frontend preview mode'), findsOneWidget);
+      if (entry.key == WorkspaceModule.people) {
+        expect(find.text('Human Resources'), findsOneWidget);
+        expect(find.text('Payroll'), findsNothing);
+      } else {
+        expect(find.textContaining('Frontend preview mode'), findsOneWidget);
+      }
       expect(tester.takeException(), isNull);
     }
   });
