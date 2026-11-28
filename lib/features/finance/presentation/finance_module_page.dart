@@ -44,7 +44,7 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
       final results = await Future.wait<Object>([
         repo.getAssignedAccounts(),
         repo.getLedgerEntries(from: _fromDate, to: _toDate?.add(const Duration(days: 1))),
-        repo.getInvoices(from: _fromDate, to: _toDate?.add(const Duration(days: 1))),
+        repo.getInvoices(from: _fromDate, to: _toDate),
         repo.getActiveCategories(),
         repo.getTransactions(from: _fromDate, to: _toDate?.add(const Duration(days: 1))),
       ]);
