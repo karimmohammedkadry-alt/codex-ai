@@ -17,6 +17,19 @@ final hrRepositoryProvider = Provider<HrRepository>((ref) {
   return SupabaseHrRepository(client);
 });
 
+final hrEmployeesProvider = FutureProvider<List<HrEmployee>>(
+  (ref) => ref.watch(hrRepositoryProvider).getEmployees(),
+);
+
+final hrAdminAssignmentsProvider = FutureProvider<List<HrAdminEmployeeAssignment>>(
+  (ref) => ref.watch(hrRepositoryProvider).getAdminAssignments(),
+);
+
+final hrAttendanceCorrectionQueueProvider =
+    FutureProvider<List<AttendanceCorrectionRequest>>(
+  (ref) => ref.watch(hrRepositoryProvider).getAttendanceCorrectionRequests(),
+);
+
 final hrAttendanceProvider = FutureProvider<List<AttendanceEvent>>(
   (ref) => ref.watch(hrRepositoryProvider).getAttendance(),
 );
@@ -29,7 +42,7 @@ final hrLeaveHistoryProvider = FutureProvider<List<LeaveRequestRecord>>(
   (ref) => ref.watch(hrRepositoryProvider).getLeaveHistory(),
 );
 
-final hrScheduleProvider = FutureProvider<EmployeeWorkSchedule>(
+final hrScheduleProvider = FutureProvider<EmployeeWorkSchedule?>(
   (ref) => ref.watch(hrRepositoryProvider).getWorkSchedule(),
 );
 
@@ -41,6 +54,23 @@ class HrActions {
   final Ref _ref;
 
   HrRepository get _repository => _ref.read(hrRepositoryProvider);
+
+  Future<HrAdminEmployeeAssignment> assignEmployeeToAdmin({
+    required String adminUid,
+    required String employeeUid,
+  }) async {
+    final result = await _repository.assignEmployeeToAdmin(
+      adminUid: adminUid,
+      employeeUid: employeeUid,
+    );
+    _ref.invalidate(hrAdminAssignmentsProvider);
+    return result;
+  }
+
+  Future<void> revokeAdminEmployeeAssignment(String assignmentId) async {
+    await _repository.revokeAdminEmployeeAssignment(assignmentId);
+    _ref.invalidate(hrAdminAssignmentsProvider);
+  }
 
   Future<AttendanceEvent> recordAttendance(AttendanceEventType eventType) async {
     final result = await _repository.recordAttendanceEvent(eventType);
@@ -58,6 +88,7 @@ class HrActions {
   ) async {
     await _repository.reviewAttendanceCorrection(review);
     _ref.invalidate(hrAttendanceProvider);
+    _ref.invalidate(hrAttendanceCorrectionQueueProvider);
   }
 
   Future<LeaveSubmissionReceipt> submitLeaveRequest(
