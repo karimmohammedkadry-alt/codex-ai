@@ -31,10 +31,11 @@ Fields:
 - `unassignment_reason text null`
 
 Constraints and rules:
-- Admin target must be an active `admin`; employee target must be an active `member`.
+- Admin target must be an active `admin`.
+- The employee target must be an active existing CODEX identity. Whether Admin/Owner identities may also be HR employees remains unresolved and must not be constrained in SQL until explicitly decided.
 - Only an Owner-authorized trusted RPC can create or end an assignment.
 - An Admin cannot assign themselves, change the assignment owner, or reassign an employee.
-- Multiple Admins may be assigned to the same employee; each assignment is a separate auditable relationship.
+- Whether multiple Admins may be assigned to the same employee is unresolved; do not add an exclusive or multi-Admin business rule until explicitly decided.
 - At most one active row for the same Admin/employee pair.
 - Reassignment closes the old relationship and creates a new row; history is never overwritten.
 - Owner can read all assignments; an Admin can read only their own assignment rows; Members cannot enumerate assignment data.
