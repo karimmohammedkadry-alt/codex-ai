@@ -150,5 +150,15 @@ The employee identity and visibility matrix gates are now approved. The next req
 - The employee may read only their own attendance records; Admin and Owner visibility follows the approved HR visibility matrix.
 - This decision does not yet define whether check-in/out can be repeated, the workday boundary, shift assignment, grace period, lateness/early-leave calculations, holidays, timezone, location/geofencing, offline capture, or correction approval workflow. No such rules are to be assumed in implementation.
 
-### Next attendance policy gate
-Before designing attendance tables and RPCs, approve the operating schedule and exception rules: shifts and workday timezone, grace period, late/early treatment, holidays/rest days, and whether location validation is required.
+### Approved attendance schedule decision — 2026-11-28
+
+- The attendance system will operate **without fixed work schedules or assigned shifts**.
+- Do not create default shift start/end times, grace periods, weekly rest days, or holiday calendars.
+- Check-in and check-out record the employee's actual events using trusted server/database timestamps.
+- No lateness or early-departure calculation will be performed against a schedule.
+- The system records attendance events only; any future schedule-based rules require a separate explicit product decision.
+
+### Remaining attendance details
+- Repeat check-in/check-out handling and workday grouping still need a defined rule before enforcement is implemented.
+- Timezone presentation/storage behavior, offline capture, location/geofencing, and the privileged correction workflow remain open.
+- Until these are decided, do not invent constraints or calculations for them.
