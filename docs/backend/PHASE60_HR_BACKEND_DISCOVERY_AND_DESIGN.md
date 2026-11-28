@@ -237,3 +237,8 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - Employees may submit leave requests as needed, subject to the existing Owner-only approval authority and the approved no-overlapping-requests validation.
 - The absence of an annual balance does not mean a request is automatically approved or unlimited in duration; approval remains required, and no maximum duration has been defined.
 - This decision does not define payroll deductions or salary treatment beyond the separately approved rule that all leave types are unpaid.
+
+### Approved leave calendar counting configuration — 2026-11-28
+- The Owner may configure, separately for each leave type, how weekly rest days and official holidays are counted within a requested leave period.
+- The system must not impose one global counting rule across all leave types.
+- The exact configuration options and calendar source/maintenance process remain to be specified before implementation; do not assume a country's holiday calendar or hard-code weekend days.
