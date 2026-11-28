@@ -123,3 +123,24 @@ bool leaveDateRangesOverlap({
   final bEnd = DateTime(secondEnd.year, secondEnd.month, secondEnd.day);
   return !aStart.isAfter(bEnd) && !bStart.isAfter(aEnd);
 }
+
+
+class LeaveRequestRecord {
+  const LeaveRequestRecord({
+    required this.id,
+    required this.leaveTypeId,
+    required this.startDate,
+    required this.endDate,
+    required this.reason,
+    required this.decision,
+    required this.submittedAtUtc,
+  });
+
+  final String id;
+  final String leaveTypeId;
+  final DateTime startDate;
+  final DateTime endDate;
+  final String reason;
+  final LeaveRequestDecision decision;
+  final DateTime submittedAtUtc;
+}
