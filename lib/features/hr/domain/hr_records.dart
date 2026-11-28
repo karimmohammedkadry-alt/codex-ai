@@ -236,13 +236,22 @@ class AttendanceCorrectionReview {
 }
 
 class LeaveType {
-  const LeaveType({
-    required this.id,
-    required this.name,
+  LeaveType({
+    required String id,
+    required String name,
     required this.isActive,
-    required this.createdByUid,
-    this.description,
-  });
+    required String createdByUid,
+    String? description,
+  })  : id = id.trim(),
+        name = name.trim(),
+        description = description?.trim().isEmpty ?? true
+            ? null
+            : description!.trim(),
+        createdByUid = createdByUid.trim() {
+    if (this.id.isEmpty || this.name.isEmpty || this.createdByUid.isEmpty) {
+      throw ArgumentError('Leave type ID, name, and creator are required.');
+    }
+  }
 
   final String id;
   final String name;
@@ -370,11 +379,15 @@ class LeaveRequestRecord {
     required this.period,
     required this.decision,
     required this.submittedAtUtc,
-    this.reason,
+    required String reason,
   })  : id = id.trim(),
-        leaveTypeId = leaveTypeId.trim() {
+        leaveTypeId = leaveTypeId.trim(),
+        reason = reason.trim() {
     if (this.id.isEmpty || this.leaveTypeId.isEmpty) {
       throw ArgumentError('Leave request and leave type IDs are required.');
+    }
+    if (this.reason.isEmpty) {
+      throw ArgumentError('A leave request reason is required.');
     }
     if (!submittedAtUtc.isUtc) {
       throw ArgumentError('Leave submission timestamp must be UTC.');
@@ -384,7 +397,7 @@ class LeaveRequestRecord {
   final String id;
   final String leaveTypeId;
   final LeaveRequestPeriod period;
-  final String? reason;
+  final String reason;
   final LeaveRequestDecision decision;
   final DateTime submittedAtUtc;
 }
