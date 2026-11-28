@@ -146,7 +146,8 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - There is no one-check-in/one-check-out-per-day restriction; employees may have multiple valid attendance periods in a day.
 - The system must preserve each accepted event with its trusted server/database timestamp rather than silently replacing an earlier event.
 - A new check-in is rejected if the employee's latest accepted attendance event is already a check-in with no subsequent accepted check-out. The UI must tell the employee to record check-out first.
-- The more specific consecutive check-in rule supersedes any interpretation of this section as allowing repeated same-type events without validation.
+- A check-out is rejected if the employee's latest accepted attendance event is already a check-out with no subsequent accepted check-in. The UI must tell the employee to record a new check-in first.
+- These sequence validations do not delete or replace prior events; they enforce alternating accepted check-in/check-out events while allowing multiple valid periods per day.
 
 ### Approved attendance location decision — 2026-11-28
 - Attendance check-in and check-out are recorded from the authenticated CODEX account **without GPS, geolocation permission, location capture, or geofencing**.
