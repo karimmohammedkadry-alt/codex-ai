@@ -228,3 +228,14 @@ Role checks remain mandatory in addition to permission checks:
 - **Retention/archive:** no retention duration or deletion/archive policy has been approved.
 - **Employee profile self-editing:** no Member self-service profile edit fields have been approved.
 - **Notifications:** the decision-only content and recipient are approved; the concrete in-app/push delivery implementation and retry behavior still require source verification before adding triggers/RPC side effects.
+
+
+## Existing CODEX security and audit integration findings — source verified
+- Canonical current role helper is `public.current_codex_role_key()`, whose values are `owner`, `admin`, `member`, or `disabled`.
+- `public.current_codex_role()` is a legacy compatibility helper that maps the canonical roles to legacy `admin`/`manager`/`employee` labels. HR policies and RPCs must use `current_codex_role_key()` and must not compare legacy labels.
+- `public.current_firebase_uid()` returns the authenticated active CODEX user's UID (or null). Trusted HR RPCs must derive actor identity from this helper, never from a caller argument.
+- `public.has_codex_permission(text)` resolves Owner/Admin/Member defaults plus per-user overrides; Owner always returns true. HR must still apply the explicit employee row-scope predicate independently of this helper.
+- Existing `public.audit_logs` stores actor, action, entity, before/after JSON and timestamp. Client writes are revoked; management reads are controlled by existing RLS. HR trusted writes should append audit rows inside the same transaction as the business mutation.
+- Existing `public.notifications` is recipient-scoped by `recipient_uid = current_firebase_uid()`. HR decision/deficit notifications should be created only by trusted server/database code, addressed to the target employee and Owner, and contain only approved generic content. Do not trust client notification inserts as proof of a business decision.
+- Add HR permission keys to the existing `public.permissions` catalogue and explicit `public.role_permissions` defaults in the migration. Permission keys must never be used as a substitute for the Owner/Admin-assignment/Member-self row-scope check.
+- The current app already grants authenticated table privileges broadly and relies on RLS. Each new HR table must therefore enable RLS and have explicit policies; direct write privileges should be revoked for immutable event, decision, assignment, schedule-version and audit-sensitive tables, with narrowly granted RPC execution instead.
