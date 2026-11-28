@@ -80,6 +80,23 @@ void main() {
       expect(schedule.requiredMinutesFor(CalendarDate(2026, 11, 29)), isNull);
     });
 
+    test('normalizes employee UID and keeps an immutable target snapshot', () {
+      final sourceTargets = Map<WorkWeekday, int?>.of(targets);
+      final schedule = EmployeeWorkSchedule(
+        employeeUid: '  employee-1  ',
+        effectiveFrom: CalendarDate(2026, 11, 1),
+        requiredMinutesByWeekday: sourceTargets,
+      );
+
+      sourceTargets[WorkWeekday.monday] = 999;
+      expect(schedule.employeeUid, 'employee-1');
+      expect(schedule.requiredMinutesFor(CalendarDate(2026, 11, 30)), 300);
+      expect(
+        () => schedule.requiredMinutesByWeekday[WorkWeekday.monday] = 120,
+        throwsUnsupportedError,
+      );
+    });
+
     test('requires all weekdays and positive workday targets', () {
       expect(
         () => EmployeeWorkSchedule(
