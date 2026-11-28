@@ -65,13 +65,14 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
     final description = TextEditingController();
     var kind = FinanceTransactionKind.expense;
     var accountId = _accounts.first.id;
+    String? transferToAccountId;
     final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, update) => AlertDialog(
       title: Text(_t('إضافة حركة مالية', 'Add transaction')),
       content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
         DropdownButtonFormField<FinanceTransactionKind>(
           initialValue: kind, decoration: InputDecoration(labelText: _t('نوع الحركة', 'Type')),
           items: FinanceTransactionKind.values.map((v) => DropdownMenuItem(value: v, child: Text(_kind(v)))).toList(),
-          onChanged: (v) { if (v != null) update(() => kind = v); },
+          onChanged: (v) { if (v != null) update(() { kind = v; final source = _accounts.firstWhere((a) => a.id == accountId); final destinations = _accounts.where((a) => a.id != accountId && a.currencyCode == source.currencyCode && a.assignedToUid == source.assignedToUid); transferToAccountId = destinations.isEmpty ? null : destinations.first.id; }); },
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
@@ -79,6 +80,21 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
           items: _accounts.map((a) => DropdownMenuItem(value: a.id, child: Text('${a.name} (${a.currencyCode})'))).toList(),
           onChanged: (v) { if (v != null) update(() => accountId = v); },
         ),
+        if (kind == FinanceTransactionKind.transfer) ...[
+          const SizedBox(height: 10),
+          Builder(builder: (context) {
+            final source = _accounts.firstWhere((a) => a.id == accountId);
+            final destinations = _accounts.where((a) => a.id != accountId && a.currencyCode == source.currencyCode && a.assignedToUid == source.assignedToUid).toList();
+            if (destinations.isEmpty) return Text(_t('لا يوجد حساب وجهة بنفس العملة ونفس المسؤول.', 'No destination account with matching currency and assignment.'));
+            transferToAccountId ??= destinations.first.id;
+            return DropdownButtonFormField<String>(
+              initialValue: transferToAccountId,
+              decoration: InputDecoration(labelText: _t('الحساب المستلم', 'Destination account')),
+              items: destinations.map((a) => DropdownMenuItem(value: a.id, child: Text(a.name))).toList(),
+              onChanged: (v) { if (v != null) transferToAccountId = v; },
+            );
+          }),
+        ],
         const SizedBox(height: 10),
         TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _t('المبلغ', 'Amount'))),
         const SizedBox(height: 10),
@@ -96,11 +112,16 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
       amount.dispose(); description.dispose(); return;
     }
     final account = _accounts.firstWhere((a) => a.id == accountId);
+    if (kind == FinanceTransactionKind.transfer && transferToAccountId == null) {
+      _notice(_t('التحويل يحتاج حساب وجهة متوافقًا.', 'A transfer requires a compatible destination account.'));
+      amount.dispose(); description.dispose(); return;
+    }
     setState(() => _saving = true);
     try {
       await ref.read(financeRepositoryProvider)!.createTransaction(CreateFinanceTransaction(
         kind: kind, amount: value, currencyCode: account.currencyCode, effectiveAt: DateTime.now(),
-        accountId: account.id, description: description.text.trim().isEmpty ? null : description.text.trim(),
+        accountId: account.id, transferToAccountId: kind == FinanceTransactionKind.transfer ? transferToAccountId : null,
+        description: description.text.trim().isEmpty ? null : description.text.trim(),
       ));
       await _reload();
       _notice(_t('تم حفظ الحركة بنجاح.', 'Transaction saved.'));
