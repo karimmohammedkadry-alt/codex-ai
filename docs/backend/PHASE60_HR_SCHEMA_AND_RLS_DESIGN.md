@@ -264,3 +264,13 @@ Important:
 - The existing `has_codex_permission()` returns true for Owner unconditionally. RPCs must still check the exact role where the operation is Owner-only, and independently check the subject row scope.
 - The default Admin permission values above do not allow access to unassigned employees.
 - The Member self-service defaults are enabled for the confirmed employee role. Admin/Owner self-service is explicitly denied until the open employee-role eligibility rule is resolved. Owner's global permission-helper bypass does not override the RPC's explicit Member-role requirement.
+
+
+## Approved follow-up decisions — 2026-11-28 (supersedes matching open gates above)
+
+- Only canonical member accounts can be HR employees. Owner/Admin accounts cannot receive employee schedules or self-service attendance/leave.
+- One employee may have multiple simultaneous Admin assignments. Assignment visibility is many-to-many and each Admin sees only their explicitly assigned employees.
+- Owner may change required weekday minutes on the current Africa/Cairo date. The new version applies on that same date. It never rewrites attendance events or their timestamps/durations; prior completed dates keep their saved schedule snapshots. The current date's required target follows the new effective version.
+- If an attendance correction would invalidate alternating event order or pair boundaries, it is not applied. The reviewer rejects that request with a mandatory explanation; the employee can submit a corrected new request. Original attendance events remain unchanged.
+- HR records must be retained and auditable. No automatic deletion/purge is permitted until a retention duration and lawful deletion process are explicitly approved. Archiving must not erase original events or audit history.
+- HR access does not grant customer-record editing. Customer edits remain outside Phase 60 and use the separate CRM permission model.
