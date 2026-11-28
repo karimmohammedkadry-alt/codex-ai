@@ -28,6 +28,17 @@ enum CodexPermission {
   viewNotifications,
   viewAuditLogs,
   announceTeam,
+  viewAssignedFinance,
+  createFinanceTransaction,
+  updateAssignedFinance,
+  archiveAssignedFinance,
+  manageFinanceAccounts,
+  manageFinanceCategories,
+  createFinanceInvoices,
+  updateAssignedFinanceInvoices,
+  recordFinancePayments,
+  viewAssignedFinanceReports,
+  exportAssignedFinance,
 }
 
 String permissionKey(CodexPermission permission) {
@@ -58,6 +69,17 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.viewNotifications: return 'notifications.view';
     case CodexPermission.viewAuditLogs: return 'audit.view';
     case CodexPermission.announceTeam: return 'messages.team_announce';
+    case CodexPermission.viewAssignedFinance: return 'finance.view_assigned';
+    case CodexPermission.createFinanceTransaction: return 'finance.transaction.create';
+    case CodexPermission.updateAssignedFinance: return 'finance.transaction.update_assigned';
+    case CodexPermission.archiveAssignedFinance: return 'finance.transaction.archive_assigned';
+    case CodexPermission.manageFinanceAccounts: return 'finance.accounts.manage';
+    case CodexPermission.manageFinanceCategories: return 'finance.categories.manage';
+    case CodexPermission.createFinanceInvoices: return 'finance.invoices.create';
+    case CodexPermission.updateAssignedFinanceInvoices: return 'finance.invoices.update_assigned';
+    case CodexPermission.recordFinancePayments: return 'finance.payments.record';
+    case CodexPermission.viewAssignedFinanceReports: return 'finance.reports.view_assigned';
+    case CodexPermission.exportAssignedFinance: return 'finance.export_assigned';
   }
 }
 
@@ -120,11 +142,22 @@ class AccessPolicy {
       case CodexPermission.viewTeam:
       case CodexPermission.viewAllReports:
       case CodexPermission.announceTeam:
+      case CodexPermission.viewAssignedFinance:
+      case CodexPermission.createFinanceTransaction:
+      case CodexPermission.updateAssignedFinance:
+      case CodexPermission.createFinanceInvoices:
+      case CodexPermission.updateAssignedFinanceInvoices:
+      case CodexPermission.recordFinancePayments:
+      case CodexPermission.viewAssignedFinanceReports:
         return role == CodexRole.admin;
       case CodexPermission.deleteClients:
       case CodexPermission.manageUsers:
       case CodexPermission.manageSettings:
       case CodexPermission.viewAuditLogs:
+      case CodexPermission.archiveAssignedFinance:
+      case CodexPermission.manageFinanceAccounts:
+      case CodexPermission.manageFinanceCategories:
+      case CodexPermission.exportAssignedFinance:
         return false;
     }
   }
@@ -136,6 +169,7 @@ class AccessPolicy {
     if (location.startsWith('/crm')) return allows(CodexPermission.viewCrm);
     if (location.startsWith('/tasks')) return allows(CodexPermission.viewTasks);
     if (location.startsWith('/projects')) return allows(CodexPermission.viewProjects);
+    if (location.startsWith('/finance')) return allows(CodexPermission.viewAssignedFinance);
     if (location.startsWith('/team')) return allows(CodexPermission.viewTeam);
     if (location.startsWith('/users')) return allows(CodexPermission.manageUsers);
     if (location.startsWith('/reports')) return allows(CodexPermission.viewReports);
