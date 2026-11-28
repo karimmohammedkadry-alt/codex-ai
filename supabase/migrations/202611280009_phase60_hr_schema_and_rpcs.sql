@@ -417,8 +417,16 @@ begin
   if not found then raise exception 'Active HR employee not found' using errcode='P0002'; end if;
   update public.hr_employee_profiles set archived_at=v_now,archive_reason=trim(p_reason)
   where employee_uid=p_employee_uid;
-  update public.hr_admin_employee_assignments set revoked_at=v_now
-  where employee_uid=p_employee_uid and revoked_at is null;
+  with revoked as (
+    update public.hr_admin_employee_assignments set revoked_at=v_now
+    where employee_uid=p_employee_uid and revoked_at is null
+    returning id,admin_uid,employee_uid,assigned_by_uid,assigned_at,revoked_at
+  )
+  insert into public.audit_logs(actor_uid,action,entity_type,entity_id,before_data,after_data)
+  select v_actor,'hr.assignment.revoked_by_employee_archive','hr_admin_employee_assignment',
+    id::text,jsonb_build_object('admin_uid',admin_uid,'employee_uid',employee_uid,
+      'assigned_by_uid',assigned_by_uid,'assigned_at',assigned_at),to_jsonb(revoked)
+  from revoked;
   insert into public.audit_logs(actor_uid,action,entity_type,entity_id,before_data,after_data)
   values(v_actor,'hr.employee.archived','hr_employee_profile',p_employee_uid,to_jsonb(v_before),
     jsonb_build_object('archived_at',v_now,'archive_reason',trim(p_reason)));
@@ -876,6 +884,7 @@ create table if not exists public.hr_workday_deficit_notification_log (
 );
 alter table public.hr_workday_deficit_notification_log enable row level security;
 revoke all on public.hr_workday_deficit_notification_log from anon,authenticated;
+grant select,insert on public.hr_workday_deficit_notification_log to service_role;
 
 create or replace function public.hr_emit_workday_deficit_notifications(p_work_date date)
 returns integer language plpgsql security definer
