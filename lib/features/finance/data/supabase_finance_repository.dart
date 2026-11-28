@@ -104,6 +104,15 @@ class SupabaseFinanceRepository implements FinanceRepository {
         clientNameSnapshot: row['client_name_snapshot']?.toString(),
       );
 
+  FinanceInvoiceItem _invoiceItem(Map<String, dynamic> row) => FinanceInvoiceItem(
+        id: _string(row, 'id'),
+        invoiceId: _string(row, 'invoice_id'),
+        description: _string(row, 'description'),
+        quantity: _string(row, 'quantity'),
+        unitPrice: _string(row, 'unit_price'),
+        lineTotal: _string(row, 'line_total'),
+      );
+
   FinancePayment _payment(Map<String, dynamic> row) => FinancePayment(
         id: _string(row, 'id'),
         invoiceId: _string(row, 'invoice_id'),
@@ -270,6 +279,26 @@ class SupabaseFinanceRepository implements FinanceRepository {
     if (to != null) query = query.lte('issue_date', to.toIso8601String().split('T').first);
     final data = await query.order('issue_date', ascending: false);
     return _rows(data).map(_invoice).toList(growable: false);
+  }
+
+  @override
+  Future<List<FinanceInvoiceItem>> getInvoiceItems(String invoiceId) async {
+    final data = await _client
+        .from('finance_invoice_items')
+        .select('id,invoice_id,description,quantity,unit_price,line_total')
+        .eq('invoice_id', invoiceId)
+        .order('created_at');
+    return _rows(data).map(_invoiceItem).toList(growable: false);
+  }
+
+  @override
+  Future<List<FinancePayment>> getInvoicePayments(String invoiceId) async {
+    final data = await _client
+        .from('finance_payments')
+        .select('id,invoice_id,amount,currency_code,paid_at,payment_method,recorded_by_uid,reference')
+        .eq('invoice_id', invoiceId)
+        .order('paid_at', ascending: false);
+    return _rows(data).map(_payment).toList(growable: false);
   }
 
   @override
