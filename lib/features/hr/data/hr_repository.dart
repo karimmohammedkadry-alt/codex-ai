@@ -10,9 +10,20 @@ abstract interface class HrRepository {
   /// and rejects invalid alternating check-in/check-out sequences.
   Future<AttendanceEvent> recordAttendanceEvent(AttendanceEventType eventType);
 
-  /// Returns the current effective schedule for the requested employee.
+  /// Returns the current effective schedule, or null before Owner configures it.
   /// RLS restricts Members to themselves and Admins to assigned employees.
-  Future<EmployeeWorkSchedule> getWorkSchedule({String? employeeUid});
+  Future<EmployeeWorkSchedule?> getWorkSchedule({String? employeeUid});
+
+  /// Returns Member employee identities within the caller's RLS scope.
+  Future<List<HrEmployee>> getEmployees();
+
+  /// Owner-only assignment management. An employee may have multiple Admins.
+  Future<List<HrAdminEmployeeAssignment>> getAdminAssignments({String? adminUid});
+  Future<HrAdminEmployeeAssignment> assignEmployeeToAdmin({
+    required String adminUid,
+    required String employeeUid,
+  });
+  Future<void> revokeAdminEmployeeAssignment(String assignmentId);
 
   /// Owner-only schedule mutation. A new effective date must not rewrite
   /// historical workday summaries or their saved requirement snapshots.
@@ -38,6 +49,9 @@ abstract interface class HrRepository {
 
   /// Authorized Owner/Admin management read, scoped by RLS and assignments.
   Future<List<AttendanceEvent>> getAttendance({String? employeeUid});
+
+  /// Management-only queue. Member callers must receive no request records.
+  Future<List<AttendanceCorrectionRequest>> getAttendanceCorrectionRequests();
 
   /// Owner/Admin review is limited by the approved HR visibility matrix.
   Future<void> reviewAttendanceCorrection(
