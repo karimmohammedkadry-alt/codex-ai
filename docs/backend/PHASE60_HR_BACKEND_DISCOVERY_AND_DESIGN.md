@@ -337,3 +337,40 @@ No SQL migration or database write should be performed while these material gate
 
 ## Existing RBAC helper compatibility note — source verified
 The canonical HR authorization role helper is `public.current_codex_role_key()` (`owner`, `admin`, `member`, `disabled`). The legacy `public.current_codex_role()` intentionally maps these to legacy labels (`admin`, `manager`, `employee`) for older modules. New HR RLS policies and RPCs must use the canonical role-key helper only. Actor UID must be derived from `public.current_firebase_uid()`, and HR permission keys must be added to the existing `permissions` / `role_permissions` catalogue while keeping row visibility independently constrained by explicit Admin assignments or Member self scope.
+
+
+## Approved follow-up decisions — 2026-11-28
+
+The following decisions supersede earlier open-gate statements in this document:
+
+### Employee role eligibility
+- Only accounts with the canonical member role may be HR employees.
+- Owner and Admin accounts are not HR employees and do not receive employee schedules, self-service attendance, or leave-request capabilities.
+- Every HR employee remains anchored to their existing public.app_users.firebase_uid identity.
+
+### Multiple Admin assignments
+- An employee may be assigned to more than one Admin at the same time.
+- The assignment relation is many-to-many, with one active relationship per Admin/employee pair and an auditable history.
+- Each Admin's row visibility is the union of employees explicitly assigned to that Admin; it never includes unassigned employees or employees assigned only to another Admin.
+
+### Same-day schedule changes
+- Owner may change an employee's required weekday minutes on the current Africa/Cairo calendar date.
+- The new schedule version takes effect for that same Cairo date, not only the following day.
+- A schedule change does not rewrite attendance events or their trusted timestamps/durations.
+- Prior completed work dates retain their historical schedule snapshots. The current date's required-minutes target is updated by the new effective version and the change is auditable.
+- There are no fixed shift start/end times, grace periods, lateness, or early-departure calculations.
+
+### Attendance correction that would break event order
+- A proposed correction that would create consecutive check-ins/check-outs or otherwise make the accepted event timeline invalid must not be applied.
+- The reviewer must reject the current request with a mandatory explanation that the requested correction needs to be amended.
+- The employee may submit a new correction request with a corrected requested event/time. The original event remains untouched until a valid request is approved.
+- The employee still receives only a decision notification and cannot read request status, reviewer notes, or correction details.
+
+### Retention and archive
+- HR records require a retention/archive policy and must remain auditable.
+- No automatic deletion or destructive purge is authorized while the retention duration is unspecified.
+- Records are retained and may be marked archived without erasing source events, decisions, or audit history. A concrete retention duration and any lawful deletion process remain an explicit policy gate.
+
+### Customer data boundary
+- HR access does not grant employees permission to edit customer records.
+- Customer-data editing remains governed by the separate CRM permission model; no customer-edit permission is added by Phase 60.
