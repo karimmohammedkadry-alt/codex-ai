@@ -80,6 +80,9 @@ void main() {
       expect(admin.allows(CodexPermission.reviewAttendanceCorrections), isTrue);
       expect(admin.allows(CodexPermission.manageHrAssignments), isFalse);
       expect(admin.allows(CodexPermission.reviewHrLeaveRequests), isFalse);
+      expect(admin.allows(CodexPermission.recordOwnHrAttendance), isFalse);
+      expect(admin.allows(CodexPermission.requestAttendanceCorrection), isFalse);
+      expect(admin.allows(CodexPermission.requestHrLeave), isFalse);
 
       expect(member.allows(CodexPermission.viewHrAttendance), isTrue);
       expect(member.allows(CodexPermission.recordOwnHrAttendance), isTrue);
