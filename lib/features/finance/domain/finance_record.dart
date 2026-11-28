@@ -43,36 +43,7 @@ bool isPositiveFinanceDecimal(String value) =>
     RegExp(r'[1-9]').hasMatch(value.replaceAll('.', ''));
 
 bool isFinanceCurrencyCode(String value) =>
-    RegExp(r'^[A-Z]{3}$').hasMatch(value);
-
-/// Adds PostgreSQL NUMERIC strings exactly, without converting through double.
-String sumFinanceDecimalStrings(Iterable<String> values) {
-  final parsed = <({BigInt coefficient, int scale})>[];
-  var maxScale = 0;
-  final pattern = RegExp('^(-?)(0|[1-9][0-9]*)(?:\\.([0-9]+))?$');
-  for (final raw in values) {
-    final value = raw.trim();
-    final match = pattern.firstMatch(value);
-    if (match == null) throw FormatException('Invalid finance decimal', raw);
-    final fraction = match.group(3) ?? '';
-    var coefficient = BigInt.parse('${match.group(2)}$fraction');
-    if (match.group(1) == '-') coefficient = -coefficient;
-    parsed.add((coefficient: coefficient, scale: fraction.length));
-    if (fraction.length > maxScale) maxScale = fraction.length;
-  }
-  if (parsed.isEmpty) return '0';
-  var total = BigInt.zero;
-  for (final item in parsed) {
-    total += item.coefficient * BigInt.from(10).pow(maxScale - item.scale);
-  }
-  if (total == BigInt.zero) return '0';
-  final negative = total.isNegative;
-  final digits = total.abs().toString().padLeft(maxScale + 1, '0');
-  if (maxScale == 0) return '${negative ? '-' : ''}$digits';
-  final whole = digits.substring(0, digits.length - maxScale);
-  final fraction = digits.substring(digits.length - maxScale).replaceFirst(RegExp('0+$'), '');
-  return '${negative ? '-' : ''}$whole${fraction.isEmpty ? '' : '.$fraction'}';
-}
+    RegExp(r'^[A-Z]{3}
 
 class FinanceAccount {
   const FinanceAccount({
@@ -344,7 +315,8 @@ class UpdateFinanceTransaction {
 String sumFinanceDecimalStrings(Iterable<String> values) {
   final parsed = <({BigInt coefficient, int scale})>[];
   var maxScale = 0;
-  final pattern = RegExp(r'^(-?)(0|[1-9]\\d*)(?:\\.(\\d+))?
+  final pattern = RegExp('^(-?)(0|[1-9][0-9]*)(?:\\.([0-9]+))?
+
 class FinanceAccount {
   const FinanceAccount({
     required this.id,
@@ -615,14 +587,12 @@ class UpdateFinanceTransaction {
     final match = pattern.firstMatch(value);
     if (match == null) throw FormatException('Invalid finance decimal', raw);
     final fraction = match.group(3) ?? '';
-    final digits = '${match.group(2)}$fraction';
-    var coefficient = BigInt.parse(digits);
+    var coefficient = BigInt.parse('${match.group(2)}$fraction');
     if (match.group(1) == '-') coefficient = -coefficient;
     parsed.add((coefficient: coefficient, scale: fraction.length));
     if (fraction.length > maxScale) maxScale = fraction.length;
   }
   if (parsed.isEmpty) return '0';
-  final factor = BigInt.from(10).pow(maxScale);
   var total = BigInt.zero;
   for (final item in parsed) {
     total += item.coefficient * BigInt.from(10).pow(maxScale - item.scale);
@@ -632,7 +602,8 @@ class UpdateFinanceTransaction {
   final digits = total.abs().toString().padLeft(maxScale + 1, '0');
   if (maxScale == 0) return '${negative ? '-' : ''}$digits';
   final whole = digits.substring(0, digits.length - maxScale);
-  final fraction = digits.substring(digits.length - maxScale).replaceFirst(RegExp(r'0+
+  final fraction = digits.substring(digits.length - maxScale).replaceFirst(RegExp('0+
+
 class FinanceAccount {
   const FinanceAccount({
     required this.id,
@@ -900,6 +871,7 @@ class UpdateFinanceTransaction {
 ), '');
   return '${negative ? '-' : ''}$whole${fraction.isEmpty ? '' : '.$fraction'}';
 }
+
 
 class FinanceAccount {
   const FinanceAccount({
