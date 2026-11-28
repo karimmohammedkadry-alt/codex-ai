@@ -228,6 +228,8 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
       if (!mounted) return;
       final items = values[0] as List<FinanceInvoiceItem>;
       final payments = values[1] as List<FinancePayment>;
+      final policy = await ref.read(accessPolicyProvider.future);
+      if (!mounted) return;
       await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
         title: Text(invoice.invoiceNumber),
         content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
@@ -244,7 +246,21 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
           if (payments.isEmpty) Text(_t('لا توجد مدفوعات.', 'No payments recorded.')),
           for (final payment in payments) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(_money(payment.amount, payment.currencyCode)), subtitle: Text(payment.paidAt.toLocal().toString())),
         ]))),
-        actions: [\n          if (invoice.status == FinanceInvoiceStatus.draft && policy.allows(CodexPermission.issueFinanceInvoices)) TextButton(onPressed: () async { Navigator.pop(dialogContext); await _runInvoiceAction(() => repo.issueInvoice(invoice.id), _t('تم إصدار الفاتورة.', 'Invoice issued.')); }, child: Text(_t('إصدار الفاتورة', 'Issue invoice'))),\n          if (invoice.status != FinanceInvoiceStatus.paid && invoice.status != FinanceInvoiceStatus.cancelled && policy.allows(CodexPermission.cancelFinanceInvoices)) TextButton(onPressed: () async { Navigator.pop(dialogContext); await _runInvoiceAction(() => repo.cancelInvoice(invoice.id), _t('تم إلغاء الفاتورة.', 'Invoice cancelled.')); }, child: Text(_t('إلغاء الفاتورة', 'Cancel invoice'))),\n          if ((invoice.status == FinanceInvoiceStatus.issued || invoice.status == FinanceInvoiceStatus.partiallyPaid || invoice.status == FinanceInvoiceStatus.overdue) && policy.allows(CodexPermission.recordFinancePayments)) TextButton(onPressed: () { Navigator.pop(dialogContext); _recordPayment(invoice); }, child: Text(_t('تسجيل دفعة', 'Record payment'))),\n          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_t('إغلاق', 'Close'))),\n        ],
+        actions: [
+          if (invoice.status == FinanceInvoiceStatus.draft && policy.allows(CodexPermission.issueFinanceInvoices))
+            TextButton(onPressed: () async {
+              Navigator.pop(dialogContext);
+              await _runInvoiceAction(() => repo.issueInvoice(invoice.id), _t('تم إصدار الفاتورة.', 'Invoice issued.'));
+            }, child: Text(_t('إصدار الفاتورة', 'Issue invoice'))),
+          if (invoice.status != FinanceInvoiceStatus.paid && invoice.status != FinanceInvoiceStatus.cancelled && policy.allows(CodexPermission.cancelFinanceInvoices))
+            TextButton(onPressed: () async {
+              Navigator.pop(dialogContext);
+              await _runInvoiceAction(() => repo.cancelInvoice(invoice.id), _t('تم إلغاء الفاتورة.', 'Invoice cancelled.'));
+            }, child: Text(_t('إلغاء الفاتورة', 'Cancel invoice'))),
+          if ((invoice.status == FinanceInvoiceStatus.issued || invoice.status == FinanceInvoiceStatus.partiallyPaid || invoice.status == FinanceInvoiceStatus.overdue) && policy.allows(CodexPermission.recordFinancePayments))
+            TextButton(onPressed: () { Navigator.pop(dialogContext); _recordPayment(invoice); }, child: Text(_t('تسجيل دفعة', 'Record payment'))),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_t('إغلاق', 'Close'))),
+        ],
       ));
     } catch (_) { _notice(_t('تعذر تحميل تفاصيل الفاتورة.', 'Could not load invoice details.')); }
   }
@@ -324,7 +340,21 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
             ])))
           : TabBarView(controller: _tabs, children: [_overview(), _transactions(), _invoiceList()]),
         floatingActionButton: repo != null && !_loading && _error == null
-          ? FloatingActionButton.extended(onPressed: _saving ? null : _createTransaction, icon: const Icon(Icons.add), label: Text(_t('حركة جديدة', 'New transaction')))
+          ? FloatingActionButton.extended(
+              onPressed: _saving ? null : () async {
+                final policy = await ref.read(accessPolicyProvider.future);
+                if (!mounted) return;
+                if (_tabs.index == 2 && policy.allows(CodexPermission.createFinanceInvoices)) {
+                  await _createInvoice();
+                } else if (_tabs.index != 2 && policy.allows(CodexPermission.createFinanceTransaction)) {
+                  await _createTransaction();
+                } else {
+                  _notice(_t('ليس لديك صلاحية لهذه العملية.', 'You do not have permission for this action.'));
+                }
+              },
+              icon: const Icon(Icons.add),
+              label: Text(_tabs.index == 2 ? _t('فاتورة جديدة', 'New invoice') : _t('حركة جديدة', 'New transaction')),
+            )
           : null,
       ),
     );
