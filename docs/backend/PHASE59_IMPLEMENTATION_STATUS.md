@@ -21,6 +21,7 @@ Operational financial management only. Double-entry accounting, journal entries,
 - Migration 005 corrects overdue invoice lifecycle behavior: overdue invoices accept payments, remain overdue while partially unpaid past due date, and may be cancelled only by Owner while unpaid.
 - Migration 006 adds an RLS-invoker invoice reporting view with derived overdue state, paid total and outstanding total.
 - Migration 007 keeps transaction assignment aligned with account ownership and blocks historical account-assignee/currency or used-category-kind changes.
+- Migration 008 adds an Owner-only trusted invoice assignment RPC; the target must be an active Owner or Admin, and the change remains covered by invoice audit triggers.
 - Adds typed Finance ledger domain model and repository method to read the transfer-aware SQL view with date/account/currency filters.
 - Adds repository reads for invoice line items and payment history, both scoped by the parent invoice's database RLS.
 - Adds a repository-backed Finance workspace route: account, transfer-aware ledger and invoice data load through the Finance repository; invoice detail reads its line items and payment history; transaction creation uses the trusted RPC and reports failures without inserting local demo rows.
@@ -31,7 +32,7 @@ Operational financial management only. Double-entry accounting, journal entries,
 - Adds draft invoice editing with due-date and multiple line-item add/remove/update support; issued invoices remain immutable through this workflow.
 - Adds unit tests for positive decimal parsing, currency-code validation and backend transaction-kind values.
 - Adds invoice payment recording with method/reference selection through the trusted payment RPC.
-- Adds Owner-only issue/cancel actions and permission-gated Admin payment/create actions in the Finance UI; database RPC/RLS checks remain authoritative.
+- Adds Owner-only issue/cancel/reassign actions and permission-gated Admin payment/create/update actions in the Finance UI; invoice reassignment targets active Owner/Admin users and database RPC/RLS checks remain authoritative.
 - Removes the unguarded app-bar mutation shortcut so write actions are reached through the permission-aware Finance action.
 - The Finance workspace no longer presents the previous hard-coded financial sample figures on the `/finance` route. It shows an explicit unavailable state when Supabase is not initialized.
 - Adds explicit invoice issue/cancel permission keys. They remain Owner-only and are deliberately excluded from user-editable permission overrides.
@@ -48,7 +49,7 @@ The Finance SQL references were checked against the existing branch migrations. 
 - No Finance migration has been applied or executed by a PostgreSQL parser/runtime in this work session.
 - No pgTAP or database integration tests have run.
 - RLS policy behavior, SQL grants, SECURITY DEFINER ownership, trigger execution, concurrency and cross-user isolation still need database-level validation.
-- Invoice creation currently assigns the invoice to its creator; Owner-to-Admin invoice assignment is not yet implemented.
+- Invoice creation still assigns the invoice to its creator initially; Owner can subsequently reassign it to an active Owner/Admin through the trusted RPC.
 - Finance UI integration is substantially connected: account/ledger/transaction/invoice reads; transaction creation/edit/archive; Owner account/category management; draft invoice create/edit; issue/cancel and payment recording. Date filters, invoice client selection at creation, tax/discount controls, richer currency-aware totals and Finance export remain unimplemented.
 - The new Finance screen still needs focused widget tests and visual/device acceptance.
 - Tax and discount are not implemented; invoice totals are line-item subtotal only.
@@ -63,7 +64,8 @@ The Finance SQL references were checked against the existing branch migrations. 
 - Run `46180164413` for commit `78f234fa387c6b31ae1223db752639fbbd4f9498` passed Analyze and Tests; the workflow was completing its cleanup step at the time checked.
 - Account/category UI run `46180515193` passed Analyze and Tests.
 - Transaction edit/archive run `46180569900` and draft-invoice editing run `46180595475` initially failed Analyze because the transaction-list state field collided with an older `_transactions()` method. The state field was renamed and the obsolete method removed in commit `a1f0abb482af7bf341411293d15d09cfe21bf4c9`.
-- The corrected transaction UI, model tests and subsequent account/transaction validation fixes have newer CI runs in progress; do not treat the latest branch head as CI-complete until those runs pass.
+- The corrected transaction UI and Finance model tests passed Analyze and Tests in runs `46180656885`, `46180701872`, `46180735355`, `46180754833` and `46180766806`.
+- Draft-invoice edit validation, status documentation and invoice-assignment migration/contracts/UI have newer CI runs in progress; do not treat the latest branch head as CI-complete until the newest runs pass.
 - Flutter CI does not validate SQL migrations or PostgreSQL RLS behavior.
 
 ## Production safety
