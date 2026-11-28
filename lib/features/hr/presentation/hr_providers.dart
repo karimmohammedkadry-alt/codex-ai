@@ -25,6 +25,10 @@ final hrAdminAssignmentsProvider = FutureProvider<List<HrAdminEmployeeAssignment
   (ref) => ref.watch(hrRepositoryProvider).getAdminAssignments(),
 );
 
+final hrAttendancePeriodsProvider = FutureProvider<List<AttendancePeriod>>(
+  (ref) => ref.watch(hrRepositoryProvider).getAttendancePeriods(),
+);
+
 final hrAttendanceCorrectionQueueProvider =
     FutureProvider<List<AttendanceCorrectionRequest>>(
   (ref) => ref.watch(hrRepositoryProvider).getAttendanceCorrectionRequests(),
@@ -89,6 +93,7 @@ class HrActions {
   Future<AttendanceEvent> recordAttendance(AttendanceEventType eventType) async {
     final result = await _repository.recordAttendanceEvent(eventType);
     _ref.invalidate(hrAttendanceProvider);
+    _ref.invalidate(hrAttendancePeriodsProvider);
     return result;
   }
 
@@ -102,6 +107,7 @@ class HrActions {
   ) async {
     await _repository.reviewAttendanceCorrection(review);
     _ref.invalidate(hrAttendanceProvider);
+    _ref.invalidate(hrAttendancePeriodsProvider);
     _ref.invalidate(hrAttendanceCorrectionQueueProvider);
   }
 
