@@ -1,5 +1,12 @@
 # Phase 59 — Finance Backend Preparation Checklist
 
+## Approved scope
+
+- User-approved: **operational financial management**.
+- Included: cash/bank/wallet accounts, income/expense/transfer transactions, categories, invoices, invoice items, payments and assigned-scope reports.
+- Excluded from Phase 59: double-entry bookkeeping, journal entries, chart of accounts, trial balance and balance sheet.
+- Product decisions still required before final SQL constraints: approval matrix, tax/currency rules, invoice lifecycle/numbering, offline write behavior and account assignment semantics.
+
 ## Current execution boundary
 
 - GitHub working branch: `phase59/finance-backend`.
@@ -8,19 +15,14 @@
 - No paid test environment will be created unless the user explicitly approves a future cost.
 - No merge to `main` or production deployment is authorized by this phase approval.
 
-## Verified GitHub validation
+## GitHub validation status
 
-- Workflow run: `46175946161`.
-- Job: `analyze-and-test` (`141074499923`).
-- Result: **success**.
-- Flutter setup: success.
-- Dependency installation: success.
-- Static analysis: success.
-- Automated tests: success.
+- Previous Finance permission changes passed GitHub Actions run `46175964193`.
+- The execution checklist commit `126d1cdf` triggered run `46176303109`; Analyze passed, automated tests were still running at last inspection.
+- The latest domain-contract commits must also complete CI before they can be called validated.
+- CI verifies Flutter analysis/tests only; it does not verify SQL, RLS, Supabase connectivity or runtime Finance workflows.
 
-This verifies the current repository state on the branch; it does not verify database schema, RLS, Supabase integration, or runtime Finance behavior.
-
-## Work already present on this branch
+## Work now present on this branch
 
 - Finance permission keys and client-side navigation policy.
 - Admin defaults limited to assigned-scope operations.
@@ -28,39 +30,32 @@ This verifies the current repository state on the branch; it does not verify dat
 - Owner Finance permission editor labels.
 - Permission catalogue and role-default tests.
 - Initial Finance backend design and read-only production schema inventory.
+- Operational Finance domain entities and enum/database mappings in `lib/features/finance/domain/finance_record.dart`.
+- Decimal-string money/quantity representation to avoid binary floating-point persistence.
+- Finance persistence interface in `lib/features/finance/data/finance_repository.dart`.
+- Domain contract tests in `test/finance_domain_contract_test.dart`.
 
-Client-side access policy is a navigation/UX hint only. PostgreSQL RLS and trusted server-side operations must remain authoritative.
-
-## Required product decisions before final schema
-
-The following are blockers for a safe final migration and repository implementation:
-
-1. Accounting scope: operational cashflow/invoicing or full double-entry bookkeeping.
-2. Approval matrix: invoice issue, expenses, payments, refunds/reversals, and account changes.
-3. Currency/tax: EGP-only initial release or multi-currency; tax-inclusive/exclusive modes and required rates.
-4. Invoice lifecycle: numbering, draft/issued/overdue/paid/cancelled states, editing rules, credit notes, and partial payments.
-5. Offline behavior: reject Finance writes while offline or queue them with conflict/idempotency controls.
-6. Assignment semantics: whether accounts are assigned to one Admin, multiple Admins, or only transactions/invoices are assigned.
-
-Do not silently choose defaults for these accounting rules.
+The Finance repository is an interface only. There is no Supabase Finance repository implementation, no Finance SQL migration, and the Finance UI still uses session-only sample data.
 
 ## Safe validation path without a paid hosted branch
 
 ### Stage A — GitHub-only preparation
 
-- Keep changes isolated to this branch.
+- Keep all changes isolated to this branch.
 - Complete domain contracts, permission mapping, repository interfaces, migration review notes, and automated tests that do not require a live database.
 - Keep sample/session-only Finance UI clearly identified as preview until repository integration is accepted.
 - Ensure no production credentials or service-role secrets are added to the repository.
 
-### Stage B — Local isolated database (only after checking local prerequisites)
+### Stage B — Local isolated database
 
-- Check whether Docker and the pinned Supabase CLI are available in the development environment.
-- Inspect the repository's existing Supabase config and migration history before starting any local stack.
-- Use a disposable local Supabase instance only; do not link or target the production project for schema writes.
-- Create migrations using `supabase migration new <descriptive-name>`; never hand-invent migration filenames.
-- Apply migrations locally, seed synthetic test identities/data, and test Owner/Admin/Member behavior.
-- If local Docker/CLI prerequisites are unavailable, report the blocker rather than falling back to production.
+The repository currently has a `supabase/migrations` and `supabase/tests` directory, but the inspected branch did not contain `supabase/config.toml`. Before running a local stack:
+
+1. Check local Docker availability and the pinned Supabase CLI version.
+2. Inspect current migration history and confirm local project config is absent before running `supabase init`; preserve existing migrations and tests.
+3. Initialize/repair only the local Supabase configuration; do not link the CLI to the production project.
+4. Create new migrations using `supabase migration new <descriptive-name>`; do not hand-invent migration filenames.
+5. Start a disposable local stack, apply migrations locally, and seed synthetic test identities/data.
+6. If Docker/CLI prerequisites are unavailable, report the blocker rather than falling back to production.
 
 ### Stage C — Database security acceptance
 
@@ -80,7 +75,7 @@ Required tests once a local isolated database is available:
 ## Exit criteria
 
 Phase 59 is not database-complete until:
-- Product decisions above are recorded.
+- Remaining Finance product rules are recorded.
 - SQL migrations apply cleanly in an isolated database.
 - RLS tests pass for all three roles and cross-assignment attack cases.
 - Finance repositories/services pass automated tests.
