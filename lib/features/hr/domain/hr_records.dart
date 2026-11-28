@@ -468,16 +468,21 @@ class LeaveRequestReview {
 class LeaveRequestRecord {
   LeaveRequestRecord({
     required String id,
+    required String employeeUid,
     required String leaveTypeId,
+    required String leaveTypeNameSnapshot,
     required this.period,
     required this.decision,
     required this.submittedAtUtc,
     required String reason,
   })  : id = id.trim(),
+        employeeUid = employeeUid.trim(),
         leaveTypeId = leaveTypeId.trim(),
+        leaveTypeNameSnapshot = leaveTypeNameSnapshot.trim(),
         reason = reason.trim() {
-    if (this.id.isEmpty || this.leaveTypeId.isEmpty) {
-      throw ArgumentError('Leave request and leave type IDs are required.');
+    if (this.id.isEmpty || this.employeeUid.isEmpty || this.leaveTypeId.isEmpty ||
+        this.leaveTypeNameSnapshot.isEmpty) {
+      throw ArgumentError('Leave request, employee, and leave type fields are required.');
     }
     if (this.reason.isEmpty) {
       throw ArgumentError('A leave request reason is required.');
@@ -488,7 +493,9 @@ class LeaveRequestRecord {
   }
 
   final String id;
+  final String employeeUid;
   final String leaveTypeId;
+  final String leaveTypeNameSnapshot;
   final LeaveRequestPeriod period;
   final String reason;
   final LeaveRequestDecision decision;
