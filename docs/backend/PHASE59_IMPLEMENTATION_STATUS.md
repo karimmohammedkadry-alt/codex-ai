@@ -31,6 +31,7 @@ Operational financial management only. Double-entry accounting, journal entries,
 - Adds assigned transaction editing and permission-gated archiving; the editor handles archived account/category references explicitly and validates transfer destination compatibility before submitting.
 - Adds draft invoice editing with due-date and multiple line-item add/remove/update support; issued invoices remain immutable through this workflow.
 - Adds date-range filters to the Finance workspace for transactions, ledger entries and invoices, using each repository query's correct inclusive/exclusive end-date semantics.
+- Adds exact decimal-string aggregation for currency-specific ledger net movement summaries; arithmetic uses `BigInt` scaling rather than binary floating point, and tests cover mixed scales, signed values, large values, zero and malformed inputs.
 - Adds unit tests for positive decimal parsing, currency-code validation and backend transaction-kind values.
 - Adds invoice payment recording with method/reference selection through the trusted payment RPC.
 - Adds Owner-only issue/cancel/reassign actions and permission-gated Admin payment/create/update actions in the Finance UI; invoice reassignment targets active Owner/Admin users and database RPC/RLS checks remain authoritative.
