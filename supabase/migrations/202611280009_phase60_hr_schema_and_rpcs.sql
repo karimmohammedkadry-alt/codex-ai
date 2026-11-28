@@ -729,6 +729,9 @@ begin
     where employee_uid=v_actor and archived_at is null) then
     raise exception 'This account is not an active HR employee' using errcode='42501';
   end if;
+  if not public.has_codex_permission('hr.attendance.view') then
+    raise exception 'Attendance view permission is required for self-recording' using errcode='42501';
+  end if;
   if not exists(select 1 from public.hr_work_schedule_versions
     where employee_uid=v_actor and effective_from <= (now() at time zone 'Africa/Cairo')::date) then
     raise exception 'Owner must configure the employee schedule before attendance can be recorded.'
@@ -766,9 +769,6 @@ begin
      or p_requested_occurred_at is null or p_requested_occurred_at>clock_timestamp()
      or length(trim(coalesce(p_reason,'')))=0 then
     raise exception 'Correction event, requested time, and reason are required' using errcode='22023';
-  end if;
-  if not public.has_codex_permission('hr.attendance.view') then
-    raise exception 'Attendance view permission is required for self-recording' using errcode='42501';
   end if;
   if not public.has_codex_permission('hr.attendance.view') then
     raise exception 'Attendance view permission is required to request correction' using errcode='42501';
