@@ -348,9 +348,9 @@ class SupabaseHrRepository implements HrRepository {
   Future<List<AttendanceEvent>> getAttendance({String? employeeUid}) async {
     dynamic query = _client
         .from('hr_attendance_effective_events')
-        .select('id,employee_uid,event_type,occurred_at,cairo_display_time')
+        .select('id,event_order,employee_uid,event_type,occurred_at,cairo_display_time')
         .order('occurred_at')
-        .order('id');
+        .order('event_order');
     if (employeeUid != null) {
       query = query.eq('employee_uid', employeeUid.trim());
     }
