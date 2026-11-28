@@ -1,0 +1,70 @@
+# Phase 60 — HR Backend Discovery & Design
+
+## Status
+Started on `phase60/hr-backend`. This phase begins with a source audit and backend contract design. No HR schema migration has been applied, no production database has been modified, and no payroll/attendance policy has been invented.
+
+## Baseline and boundaries
+- Single-company CODEX workspace; no tenant selector and no `company_id` on HR rows.
+- Existing identity remains Supabase Auth UUID mapped through legacy `app_users.firebase_uid` (text). Do not rename this column.
+- Existing `app_users` already stores full name, email, role, active state, job title and department. HR must not create a second login/user identity table.
+- Owner/Admin/Member and per-user permission overrides remain the authorization model.
+- RLS is the security boundary. UI filtering is never sufficient.
+- HR personal data and payroll are sensitive. Least privilege, audit history, archive/retention and scoped reads are mandatory.
+- No Production SQL, Auth, RLS, Storage, secrets, data writes, deployment or merge to `main` without explicit approval.
+
+## Existing frontend audit
+The legacy `WorkspaceModule.people` screen exposes four tabs:
+1. Employees
+2. Attendance
+3. Leave
+4. Payroll
+
+The screen currently uses hard-coded illustrative people and session-only leave approval state. It explicitly labels HR records as sample-only and says backend services and permission policies are required. This is not durable HR data and must not be presented as persisted.
+
+## Initial domain map (proposal, not yet a final policy)
+- Employee profile: employment-specific data linked 1:1 to an existing `app_users` record when the person has a CODEX login; support non-login staff only if product rules explicitly require it.
+- Attendance: daily attendance events/records with date, status, timestamps, source and actor/audit metadata.
+- Leave: leave types, requests, date range, reason, status, reviewer and immutable decision history.
+- Payroll: payroll periods and employee payroll records with exact decimal amounts and currency; sensitive visibility and explicit approval lifecycle.
+- HR audit: server-authored before/after audit events for sensitive changes.
+
+## Proposed authorization principles
+- Owner: full HR access and policy/configuration control.
+- Admin: no automatic access to all employee personal data or payroll. Scope and permitted operations must be explicitly defined and enforced by RLS.
+- Member: self-service access only where explicitly enabled; no payroll visibility by default.
+- Payroll amounts, approval status, reviewer identity, attendance actor and leave decision metadata must be server-derived or server-validated.
+- Updates must include both RLS `USING` and `WITH CHECK`; users must not be able to change the employee owner/subject UID to another person.
+- Child records must inherit access from their employee/request/period parent.
+- No unrestricted SECURITY DEFINER reporting views/functions. Any privileged RPC needs a documented reason, explicit actor checks, fixed search_path, restricted EXECUTE grants and atomic audit behavior.
+
+## Product decisions required before schema/RPC implementation
+1. Employee population: are HR employees exactly the existing `app_users`, or must the system support staff without login accounts?
+2. Attendance policy: manual check-in/out, manager entry, device-based check-in, or a combination? Define grace period, late/early rules, shifts, holidays and timezone.
+3. Leave policy: leave types, paid/unpaid, annual balance/accrual, carry-over, weekends/holidays, partial days and approval chain.
+4. Payroll policy: monthly or configurable periods; fixed salary/allowances/deductions/overtime/bonuses; currency; rounding; payslip visibility; approval and lock/reopen behavior.
+5. Admin scope: all employees, assigned employees/departments, or only specific permissions? Should an Admin be allowed to view payroll at all?
+6. Member self-service: which personal profile, attendance, leave balance, requests and payslips can an employee view or edit?
+7. Retention: how long to retain attendance, leave and payroll records; archive versus deletion requirements.
+
+Until these are settled, do not encode assumptions into SQL constraints, payroll calculations, or role defaults.
+
+## Planned implementation sequence
+- 60.1: inspect current HR UI, app_users schema, RBAC helpers and audit infrastructure.
+- 60.2: agree employee identity and permission matrix.
+- 60.3: agree attendance, leave and payroll business rules.
+- 60.4: create domain models and repository contracts with exact decimal strings for money.
+- 60.5: design additive SQL tables, indexes, RLS and trusted RPCs.
+- 60.6: add repository implementation and connect the HR UI without sample-data fallback.
+- 60.7: add unit/widget tests and SQL/RLS acceptance tests in an approved non-production database.
+
+## Acceptance gates
+- Approved employee identity and HR policy matrix.
+- Source-reviewed additive migrations with RLS on every exposed HR table.
+- Owner/Admin/Member and cross-user isolation tests, including permission overrides.
+- Attendance/leave lifecycle tests and payroll arithmetic/rounding/locking tests.
+- Server-side audit verification and no unauthorized payroll disclosure.
+- Flutter Analyze, unit tests, focused widget tests and physical UI acceptance.
+- Production rollout is a separate action requiring explicit approval.
+
+## Phase 59 carry-forward gates
+Phase 59 Flutter CI is green, but PostgreSQL migration execution, pgTAP/integration RLS tests and physical/device acceptance remain outstanding. Those facts remain open and are not reclassified as passed by starting Phase 60.
