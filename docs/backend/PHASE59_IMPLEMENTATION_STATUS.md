@@ -24,7 +24,8 @@ Operational financial management only. Double-entry accounting, journal entries,
 - Adds typed Finance ledger domain model and repository method to read the transfer-aware SQL view with date/account/currency filters.
 - Adds repository reads for invoice line items and payment history, both scoped by the parent invoice's database RLS.
 - Adds a repository-backed Finance workspace route: account, transfer-aware ledger and invoice data load through the Finance repository; invoice detail reads its line items and payment history; transaction creation uses the trusted RPC and reports failures without inserting local demo rows.
-- Adds draft invoice creation (one initial line item, due date, EGP) through the trusted invoice RPC.
+- Adds draft invoice creation (one initial line item, due date, EGP) through the trusted invoice RPC; client selection, multiple-line editing and tax/discount controls remain future UI work.
+- Adds transfer destination selection constrained in the UI to a matching currency and assigned Admin, with the database transfer trigger remaining authoritative.
 - Adds invoice payment recording with method/reference selection through the trusted payment RPC.
 - Adds Owner-only issue/cancel actions and permission-gated Admin payment/create actions in the Finance UI; database RPC/RLS checks remain authoritative.
 - Removes the unguarded app-bar mutation shortcut so write actions are reached through the permission-aware Finance action.
