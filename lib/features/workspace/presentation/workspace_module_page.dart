@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../hr/presentation/hr_module_page.dart';
+
 enum WorkspaceModule { finance, people, chat, agents }
 
 class WorkspaceModulePage extends StatefulWidget {
@@ -43,7 +45,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
 
   List<String> get _tabs => switch (widget.module) {
     WorkspaceModule.finance => [_t('نظرة عامة', 'Overview'), _t('الحركات', 'Transactions'), _t('الفواتير', 'Invoices')],
-    WorkspaceModule.people => [_t('الموظفون', 'Employees'), _t('الحضور', 'Attendance'), _t('الإجازات', 'Leave'), _t('الرواتب', 'Payroll')],
+    WorkspaceModule.people => [_t('الموارد البشرية', 'Human Resources')],
     WorkspaceModule.chat => [_t('المحادثات', 'Conversations'), _t('الفريق', 'Team')],
     WorkspaceModule.agents => [_t('المساعدون', 'Agents'), _t('سجل التشغيل', 'Run history')],
   };
@@ -527,6 +529,7 @@ class _WorkspaceModulePageState extends State<WorkspaceModulePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.module == WorkspaceModule.people) return const HrModulePage();
     final tabs = _tabs;
     return DefaultTabController(
       length: tabs.length,
