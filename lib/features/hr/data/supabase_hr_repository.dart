@@ -70,6 +70,7 @@ class SupabaseHrRepository implements HrRepository {
         checkInEventId: _string(row, 'check_in_event_id'),
         employeeUid: _string(row, 'employee_uid'),
         checkInAtUtc: _utcDateTime(row, 'check_in_at'),
+        checkInCairoDisplayTime: row['check_in_cairo_time']?.toString(),
         checkOutEventId: row['check_out_event_id']?.toString(),
         checkOutAtUtc: row['check_out_at'] == null
             ? null
@@ -130,6 +131,7 @@ class SupabaseHrRepository implements HrRepository {
         attendanceEventId: _string(row, 'attendance_event_id'),
         requestedEventType: _eventType(_string(row, 'requested_event_type')),
         requestedOccurredAtUtc: _utcDateTime(row, 'requested_occurred_at'),
+        requestedCairoDisplayTime: row['requested_cairo_time']?.toString(),
         reason: _string(row, 'reason'),
         submittedAtUtc: _utcDateTime(row, 'submitted_at'),
       );
