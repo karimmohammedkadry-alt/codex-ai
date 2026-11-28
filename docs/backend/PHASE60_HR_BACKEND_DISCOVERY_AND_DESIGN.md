@@ -171,9 +171,11 @@ Source discovery is complete. The next safe implementation step is to agree the 
 - The privileged correction workflow remains open.
 - Until these are decided, do not invent constraints or calculations for them.
 
-### Approved attendance correction decision — 2026-11-28
-- Employees (Member role) **cannot submit attendance correction requests**.
-- Attendance corrections are performed by management only: Owner or Admin, subject to the approved HR visibility matrix and the actor's effective permissions.
-- Owner may correct attendance records across the company. Admin may correct records only for employees explicitly assigned to that Admin; permission overrides may further restrict this action and cannot widen row visibility.
-- Every correction must be recorded as a separate auditable action with the responsible actor, mandatory reason, timestamp, and before/after values.
-- The original attendance event must remain preserved in the audit history; corrections must never silently overwrite or erase the original event.
+### Approved attendance correction decision — 2026-11-28 (supersedes the earlier no-request decision)
+- Employees (Member role) **may submit an attendance correction request** when they recorded an attendance event incorrectly.
+- Submitting a request does not change the original attendance event or its timestamp. The requested correction remains pending until an authorized Owner or Admin reviews and approves it.
+- Owner may review requests and approve corrections across the company.
+- Admin may review and approve requests only for employees explicitly assigned to that Admin; permission overrides may further restrict this action and cannot widen row visibility.
+- Each request and its decision must be auditable, including the requesting employee, reviewer, submission/review timestamps, mandatory reason, requested before/after values, decision, and any applied correction.
+- The original attendance event must remain preserved in the audit history; an approved correction must be represented as a separate auditable action and must never silently erase the original event.
+- Rejected requests leave the original attendance event unchanged.
