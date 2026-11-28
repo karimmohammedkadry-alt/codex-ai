@@ -19,6 +19,8 @@ abstract interface class FinanceRepository {
   Future<void> archiveAssignedTransaction(String transactionId);
 
   Future<List<FinanceInvoice>> getInvoices({DateTime? from, DateTime? to});
+  Future<List<FinanceInvoiceItem>> getInvoiceItems(String invoiceId);
+  Future<List<FinancePayment>> getInvoicePayments(String invoiceId);
   Future<FinanceInvoice> createDraftInvoice(CreateFinanceInvoice command);
   Future<void> updateDraftInvoice({
     required String invoiceId,
