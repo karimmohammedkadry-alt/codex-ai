@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/codex_theme.dart';
-import '../data/finance_repository.dart';
 import '../domain/finance_record.dart';
 import '../providers/finance_providers.dart';
 
