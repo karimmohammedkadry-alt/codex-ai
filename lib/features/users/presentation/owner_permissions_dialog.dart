@@ -54,6 +54,19 @@ class _OwnerPermissionsDialogState extends State<OwnerPermissionsDialog> {
       CodexPermission.manageProjects,
       CodexPermission.viewTeam,
     ],
+    'finance': [
+      CodexPermission.viewAssignedFinance,
+      CodexPermission.createFinanceTransaction,
+      CodexPermission.updateAssignedFinance,
+      CodexPermission.archiveAssignedFinance,
+      CodexPermission.manageFinanceAccounts,
+      CodexPermission.manageFinanceCategories,
+      CodexPermission.createFinanceInvoices,
+      CodexPermission.updateAssignedFinanceInvoices,
+      CodexPermission.recordFinancePayments,
+      CodexPermission.viewAssignedFinanceReports,
+      CodexPermission.exportAssignedFinance,
+    ],
     'administration': [
       CodexPermission.manageUsers,
       CodexPermission.viewReports,
@@ -223,6 +236,7 @@ class _OwnerPermissionsDialogState extends State<OwnerPermissionsDialog> {
       'workspace': ['مساحة العمل والعملاء', 'Workspace & clients'],
       'customer': ['إدارة علاقات العملاء', 'Customer relationships'],
       'operations': ['المهام والمشاريع والفريق', 'Tasks, projects & team'],
+      'finance': ['الإدارة المالية', 'Finance'],
       'administration': ['التقارير وإدارة النظام', 'Reports & administration'],
     };
     final pair = labels[key]!;
@@ -257,6 +271,17 @@ class _OwnerPermissionsDialogState extends State<OwnerPermissionsDialog> {
       CodexPermission.viewNotifications: ['عرض الإشعارات', 'View notifications'],
       CodexPermission.viewAuditLogs: ['عرض سجل المراجعة', 'View audit log'],
       CodexPermission.announceTeam: ['إرسال إعلانات للفريق', 'Send team announcements'],
+      CodexPermission.viewAssignedFinance: ['عرض السجلات المالية المخصصة', 'View assigned financial records'],
+      CodexPermission.createFinanceTransaction: ['إنشاء حركة مالية', 'Create financial transaction'],
+      CodexPermission.updateAssignedFinance: ['تعديل الحركات المخصصة', 'Update assigned transactions'],
+      CodexPermission.archiveAssignedFinance: ['أرشفة الحركات المخصصة', 'Archive assigned transactions'],
+      CodexPermission.manageFinanceAccounts: ['إدارة الحسابات المالية', 'Manage finance accounts'],
+      CodexPermission.manageFinanceCategories: ['إدارة التصنيفات المالية', 'Manage finance categories'],
+      CodexPermission.createFinanceInvoices: ['إنشاء الفواتير', 'Create invoices'],
+      CodexPermission.updateAssignedFinanceInvoices: ['تعديل الفواتير المخصصة', 'Update assigned invoices'],
+      CodexPermission.recordFinancePayments: ['تسجيل المدفوعات', 'Record payments'],
+      CodexPermission.viewAssignedFinanceReports: ['عرض التقارير المالية المخصصة', 'View assigned finance reports'],
+      CodexPermission.exportAssignedFinance: ['تصدير البيانات المالية المخصصة', 'Export assigned financial data'],
     };
     final pair = labels[permission]!;
     return pair[_ar ? 0 : 1];
