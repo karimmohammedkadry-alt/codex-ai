@@ -109,4 +109,6 @@ The HR domain and repository contract layer now reflects the approved attendance
 - Attendance workday summaries reject blank employee identifiers.
 - Attendance correction and leave commands normalize their reference IDs before validation and storage.
 - Leave request records reject blank request/type IDs and non-UTC submission timestamps.
+- Leave type read models require nonblank IDs, names, and creator identity; optional descriptions are trimmed and blank descriptions normalize to null.
+- Leave request history records require a nonblank reason and a UTC submission timestamp, matching the approved mandatory-reason policy.
 - These are defensive client/domain checks only. Trusted database timestamps, actor identity, authorization, and persisted event integrity remain backend responsibilities.
