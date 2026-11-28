@@ -36,6 +36,8 @@ enum CodexPermission {
   manageFinanceCategories,
   createFinanceInvoices,
   updateAssignedFinanceInvoices,
+  issueFinanceInvoices,
+  cancelFinanceInvoices,
   recordFinancePayments,
   viewAssignedFinanceReports,
   exportAssignedFinance,
@@ -77,6 +79,8 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.manageFinanceCategories: return 'finance.categories.manage';
     case CodexPermission.createFinanceInvoices: return 'finance.invoices.create';
     case CodexPermission.updateAssignedFinanceInvoices: return 'finance.invoices.update_assigned';
+    case CodexPermission.issueFinanceInvoices: return 'finance.invoices.issue';
+    case CodexPermission.cancelFinanceInvoices: return 'finance.invoices.cancel';
     case CodexPermission.recordFinancePayments: return 'finance.payments.record';
     case CodexPermission.viewAssignedFinanceReports: return 'finance.reports.view_assigned';
     case CodexPermission.exportAssignedFinance: return 'finance.export_assigned';
@@ -147,6 +151,8 @@ class AccessPolicy {
       case CodexPermission.updateAssignedFinance:
       case CodexPermission.createFinanceInvoices:
       case CodexPermission.updateAssignedFinanceInvoices:
+      case CodexPermission.issueFinanceInvoices:
+      case CodexPermission.cancelFinanceInvoices:
       case CodexPermission.recordFinancePayments:
       case CodexPermission.viewAssignedFinanceReports:
         return role == CodexRole.admin;
