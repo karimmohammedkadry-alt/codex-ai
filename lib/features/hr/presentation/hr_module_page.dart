@@ -577,14 +577,21 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
   Widget _schedulesTab(AccessPolicy policy) {
     if (policy.role == CodexRole.member) {
       final schedule = ref.watch(hrScheduleProvider);
+      final employeeStatus = ref.watch(hrMyEmployeeStatusProvider);
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _sectionTitle(_t('هدف ساعات العمل الأسبوعي', 'Weekly work targets')),
-        schedule.when(
+        employeeStatus.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => _errorState(error),
-          data: (value) => value == null
-              ? Text(_t('لم يحدد Owner جدول ساعات العمل لحسابك بعد.', 'The Owner has not configured your work targets yet.'))
-              : _scheduleCard(value),
+          data: (eligible) => !eligible
+              ? Text(_t('هذا الحساب غير مسجل كموظف HR نشط.', 'This account is not enrolled as an active HR employee.'))
+              : schedule.when(
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (error, _) => _errorState(error),
+                  data: (value) => value == null
+                      ? Text(_t('لم يحدد Owner جدول ساعات العمل لحسابك بعد.', 'The Owner has not configured your work targets yet.'))
+                      : _scheduleCard(value),
+                ),
         ),
       ]);
     }
