@@ -1,53 +1,88 @@
 # Phase 60.4 — HR Domain Models & Repository Contracts
 
 ## Status
-Initial contract groundwork is implemented on `phase60/hr-backend`. This remains a client/domain contract layer. No HR SQL migration, Supabase repository implementation, database write, or production change has been made.
+The HR domain and repository contract layer now reflects the approved attendance, flexible work-schedule, and leave policies on `phase60/hr-backend`. These are contracts only. No HR SQL migration, Supabase repository implementation, database write, or production change has been made.
 
-## Implemented contracts
+## Employee identity and visibility
+- Every HR employee is an existing CODEX login identity anchored to `public.app_users.firebase_uid`; no second login identity is created.
+- Owner sees all HR employees and records.
+- Admin sees only explicitly assigned employees and their HR records.
+- Member sees only their own profile and HR records.
+- RLS is authoritative. Per-user permission overrides can restrict actions but never widen row visibility.
+- Owner manages explicit, auditable Admin-to-employee assignments.
 
-### Attendance
-- `AttendanceEvent` models an event with employee UID, event type, and trusted UTC timestamp.
-- `AttendanceCorrectionCommand` captures an employee-requested correction value and reason. The requested timestamp is not authoritative.
-- `AttendanceCorrectionReview` models the management decision and rationale.
-- `HrRepository.recordAttendanceEvent` accepts only the event type; the trusted backend generates the timestamp and enforces alternating check-in/check-out events.
-- `HrRepository.submitAttendanceCorrection` returns an acknowledgement only. It must not expose later request status/details to the employee.
-- Management attendance reads and correction review remain subject to Owner/Admin assignment scope and effective permissions.
+## Attendance capture
+- Employees record their own check-in and check-out from an authenticated CODEX account.
+- The database/server creates trusted UTC timestamps. Client timestamps are never authoritative.
+- Attendance requires a live connection; offline events are neither stored nor queued.
+- No GPS, location permission, geofencing, or location capture is used.
+- Accepted events alternate check-in/check-out; multiple completed periods per day are allowed.
+- An unmatched check-in remains open; it is not auto-closed at midnight. It is flagged for management review after 12 elapsed hours.
+- Attendance corrections are separate auditable requests/actions; the original event is preserved. Members receive acknowledgement only on submission and a decision-only notification later, without request status/details.
+- Attendance is displayed in `Africa/Cairo`, using timezone-aware conversion and daylight-saving rules.
 
-### Leave
-- `CalendarDate` represents a strict `YYYY-MM-DD` calendar date without a time or device timezone.
-- `LeaveDateRange` validates an inclusive date interval and supports overlap comparison.
-- `LeaveType` represents Owner-managed types. There is no paid/unpaid switch because all leave types are unpaid under the approved policy.
-- `LeaveRequestCommand` contains a leave type and calendar-date range. The reason is nullable in the contract because whether it is mandatory remains undecided.
-- `LeaveSubmissionReceipt` exposes only a submission acknowledgement/reference.
-- `LeaveRequestRecord` models an employee's own leave history and contains no leave-balance fields.
-- Repository contracts expose no employee cancellation operation, no Member balance query, and no Admin leave-approval operation.
-- Only Owner may decide leave requests. This must be enforced by the trusted backend/database, not the UI.
-- Leave overlap is modeled as inclusive calendar-date overlap. Which request lifecycle states block a new request remains undecided and must be enforced by the trusted backend/database after policy approval.
-- Owner-configurable per-type counting of weekly rest days and official holidays is approved, but concrete configuration values and holiday-calendar maintenance are still undecided.
+## Flexible work schedules and workday totals
+- Owner defines each employee's weekly schedule independently.
+- Every weekday is explicitly configured as either a rest day or a positive required duration in minutes.
+- Required duration may differ by weekday and by employee.
+- There is no fixed start time, end time, shift, lateness calculation, early-departure calculation, or grace period.
+- The backend calculates completed attendance duration from trusted event timestamps.
+- Each completed check-in/check-out pair is assigned wholly to the Cairo calendar date of its check-in, even if check-out is after midnight.
+- Multiple completed periods for a workday are accumulated.
+- A rest day has no required-hours deficit. Work performed on a rest day is recorded as additional time.
+- For scheduled workdays, the backend exposes required minutes, worked minutes, deficit minutes, and overtime minutes. Deficit notifications go to the employee and Owner.
+- Schedule changes are effective-dated. Historical workday summaries must retain the requirement snapshot used for that date; changing a future schedule must not rewrite past totals.
+- Overtime is time reporting only and has no salary, compensation, or monetary calculation.
 
-## Explicitly not implemented yet
-- Supabase data access implementation.
-- SQL tables, indexes, constraints, triggers, RPCs, grants, or RLS policies.
-- HR permission catalogue additions and database assignment relations.
-- Attendance sequence enforcement, trusted timestamp generation, timezone serialization, correction side effects, and duration aggregation.
-- Leave overlap enforcement at the database boundary and lifecycle-state treatment.
-- Leave-type calendar-counting configuration fields and holiday-calendar source/maintenance.
-- Leave partial-day/hourly rules, maximum duration, mandatory request fields, and behavior when leave types are deactivated.
-- Payroll models/calculations; payroll policy remains undecided.
-- UI integration or removal of preview data.
+## Leave
+- Owner creates, edits, and deactivates leave types. All leave types are unpaid; no paid/unpaid switch exists.
+- Rest days and official holidays count as ordinary days in all leave periods.
+- Requests support inclusive full calendar days and hourly intervals on a single date.
+- The reason is mandatory and must not be blank.
+- There is no fixed maximum duration and no annual balance/accrual.
+- Only Owner approves or rejects leave requests. Admin may view requests only for explicitly assigned employees but cannot decide them.
+- Employees cannot cancel or withdraw submitted requests.
+- Pending and approved requests block overlapping submissions. Rejected requests do not block a new request.
+- Overlap must be enforced by the trusted backend/database, not only by client validation.
+- Full-day requests overlap any hourly request on a date within the full-day range. Hourly intervals use half-open boundaries, so adjacent time ranges do not overlap.
+- Editing or deactivating a leave type affects new requests only. Existing requests retain their historical type information and decision context.
+- Member submission returns an acknowledgement only; Members cannot query request status/details after submission. A later decision notification contains no request details or reviewer notes.
+- There are no payroll, salary, payslip, deduction, subscription, or payment-collection features in this HR scope.
 
-## Security requirements for the future persistence layer
-- Use the authenticated CODEX identity mapped to the existing `app_users.firebase_uid`; do not create a second employee identity.
-- Treat RLS as authoritative for Owner/Admin-assigned/Member-self row visibility.
-- Generate attendance timestamps on the trusted database/server.
-- Enforce Owner-only leave decisions on the backend.
+## Implemented source contracts
+- `CalendarDate`: strict `YYYY-MM-DD` calendar date independent of device timezone.
+- `LeaveDateRange`: inclusive full-day date interval.
+- `LeaveRequestPeriod`: full-day or same-date hourly interval with overlap comparison.
+- `EmployeeWorkSchedule`: effective-dated weekly map of seven weekdays to required minutes or rest-day null.
+- `AttendanceWorkdaySummary`: server-computed required/worked/deficit/overtime minutes for a Cairo work date.
+- `LeaveRequestCommand`: requires a non-empty reason.
+- `leaveRequestBlocksOverlap`: pending/approved block; rejected does not.
+- `HrRepository`: schedule read/write and workday-summary read contracts, alongside attendance and leave contracts.
+- No employee cancellation, leave balance, payroll, or salary API is defined.
+
+## Not implemented yet
+- Additive SQL tables, constraints, indexes, triggers, trusted RPCs, grants, and RLS policies.
+- Explicit Admin-to-employee assignment relation and audit history.
+- Supabase repository implementation and durable HR UI integration.
+- Attendance sequence, duration, open-period flagging, notification and correction workflow enforcement in the database.
+- Effective-dated schedule persistence and immutable historical workday requirement snapshots.
+- Database enforcement for mixed full-day/hourly leave overlap and lifecycle states.
+- Leave type historical snapshots and notification delivery.
+- HR SQL/RLS acceptance tests against an approved non-production database.
+- Removal of the legacy HR preview-only UI and any obsolete Payroll preview tab.
+
+## Security requirements for persistence
 - Never accept caller-supplied actor UID, role, assignment scope, or authoritative attendance timestamps.
-- Keep correction originals and audit history immutable; approved corrections must be separate auditable actions.
-- Keep leave balances absent from Member-facing contracts.
-- A permission override may restrict an Admin's actions but must never widen their employee row scope.
+- RLS must enforce Owner/Admin-assigned/Member-self visibility for parent and child records.
+- Admin assignment scope is a hard row-visibility ceiling, regardless of permission overrides.
+- Only Owner may create/edit leave types, manage work schedules, or decide leave requests.
+- Employee attendance events and correction originals are immutable; approved corrections are separately audited.
+- Use database transactions/locking to enforce alternating attendance events and overlapping leave constraints under concurrency.
+- All exposed HR tables must have RLS enabled and explicit least-privilege policies.
+- Any privileged RPC must have documented need, explicit actor checks, fixed `search_path`, restricted EXECUTE grants, and atomic audit behavior.
 
 ## Verification status
-- Domain and test source files were committed and fetched back from GitHub.
-- The workflow for commit `008f8a3e90b3b8c8b56967f53ea6e1d2718a6027` completed successfully, including Flutter Analyze and Flutter tests.
-- Subsequent calendar-date refactor commits were pushed after that run; their own CI runs must complete before claiming those latest changes pass.
-- No SQL/RLS runtime tests have been run because no HR migration or database implementation exists yet.
+- Domain, repository, tests, and this contract document have been updated on `phase60/hr-backend`.
+- Flutter Analyze/tests for the newest commits must complete before the branch is called green.
+- No HR SQL/RLS runtime tests have been run; no HR database implementation exists.
+- No Production SQL, Auth, RLS, Storage, secrets, data writes, deployment, or merge to `main` has occurred.
