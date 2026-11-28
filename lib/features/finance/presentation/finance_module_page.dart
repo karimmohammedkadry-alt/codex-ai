@@ -526,6 +526,94 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
     }
   }
 
+  Future<void> _editDraftInvoice(FinanceInvoice invoice, List<FinanceInvoiceItem> existingItems) async {
+    final repo = ref.read(financeRepositoryProvider);
+    if (repo == null || _policy?.allows(CodexPermission.updateAssignedFinanceInvoices) != true) return;
+    final descriptions = existingItems.map((e) => TextEditingController(text: e.description)).toList();
+    final quantities = existingItems.map((e) => TextEditingController(text: e.quantity)).toList();
+    final prices = existingItems.map((e) => TextEditingController(text: e.unitPrice)).toList();
+    if (descriptions.isEmpty) {
+      descriptions.add(TextEditingController()); quantities.add(TextEditingController(text: '1')); prices.add(TextEditingController());
+    }
+    var dueDate = invoice.dueDate;
+    final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, update) => AlertDialog(
+      title: Text(_t('تعديل مسودة الفاتورة', 'Edit invoice draft')),
+      content: SizedBox(width: 520, height: 430, child: Column(children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(_t('تاريخ الاستحقاق', 'Due date')),
+          subtitle: Text(dueDate.toLocal().toString().split(' ').first),
+          trailing: IconButton(icon: const Icon(Icons.calendar_month), onPressed: () async {
+            final selected = await showDatePicker(context: dialogContext, initialDate: dueDate, firstDate: DateTime.now().subtract(const Duration(days: 3650)), lastDate: DateTime.now().add(const Duration(days: 3650)));
+            if (selected != null) update(() => dueDate = selected);
+          }),
+        ),
+        const Divider(),
+        Expanded(child: ListView.builder(
+          itemCount: descriptions.length,
+          itemBuilder: (context, index) => Card(child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(children: [
+              Row(children: [
+                Expanded(child: Text(_t('بند ${index + 1}', 'Item ${index + 1}'))),
+                IconButton(onPressed: descriptions.length <= 1 ? null : () => update(() {
+                  descriptions.removeAt(index).dispose(); quantities.removeAt(index).dispose(); prices.removeAt(index).dispose();
+                }), icon: const Icon(Icons.delete_outline)),
+              ]),
+              TextField(controller: descriptions[index], decoration: InputDecoration(labelText: _t('الوصف', 'Description'))),
+              Row(children: [
+                Expanded(child: TextField(controller: quantities[index], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _t('الكمية', 'Quantity')))),
+                const SizedBox(width: 8),
+                Expanded(child: TextField(controller: prices[index], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _t('سعر الوحدة', 'Unit price')))),
+              ]),
+            ]),
+          )),
+        )),
+        Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+          onPressed: () => update(() { descriptions.add(TextEditingController()); quantities.add(TextEditingController(text: '1')); prices.add(TextEditingController()); }),
+          icon: const Icon(Icons.add), label: Text(_t('إضافة بند', 'Add item')),
+        )),
+      ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_t('إلغاء', 'Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(_t('حفظ التعديلات', 'Save changes'))),
+      ],
+    )));
+    if (accepted != true) {
+      for (final controller in [...descriptions, ...quantities, ...prices]) { controller.dispose(); }
+      return;
+    }
+    final valid = descriptions.isNotEmpty && List.generate(descriptions.length, (i) =>
+      descriptions[i].text.trim().isNotEmpty &&
+      isPositiveFinanceDecimal(quantities[i].text.trim()) &&
+      isPositiveFinanceDecimal(prices[i].text.trim())).every((v) => v);
+    if (!valid) {
+      _notice(_t('راجع أوصاف البنود والكميات والأسعار، ويجب وجود بند واحد على الأقل.', 'Check item descriptions, quantities and prices; at least one item is required.'));
+      for (final controller in [...descriptions, ...quantities, ...prices]) { controller.dispose(); }
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await repo.updateDraftInvoice(
+        invoiceId: invoice.id,
+        dueDate: dueDate,
+        currencyCode: invoice.currencyCode,
+        clientId: invoice.clientId,
+        items: List.generate(descriptions.length, (i) => FinanceInvoiceItemDraft(
+          description: descriptions[i].text.trim(),
+          quantity: quantities[i].text.trim(),
+          unitPrice: prices[i].text.trim(),
+        )),
+      );
+      await _reload();
+      _notice(_t('تم تحديث مسودة الفاتورة.', 'Invoice draft updated.'));
+    } catch (_) { _notice(_t('تعذر تحديث المسودة. تأكد أنها غير صادرة وأن لديك الصلاحية.', 'Could not update draft. Ensure it is not issued and you have permission.')); }
+    finally {
+      for (final controller in [...descriptions, ...quantities, ...prices]) { controller.dispose(); }
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _showInvoice(FinanceInvoice invoice) async {
     final repo = ref.read(financeRepositoryProvider);
     if (repo == null) return;
@@ -553,6 +641,8 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
           for (final payment in payments) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(_money(payment.amount, payment.currencyCode)), subtitle: Text(payment.paidAt.toLocal().toString())),
         ]))),
         actions: [
+          if (invoice.status == FinanceInvoiceStatus.draft && policy.allows(CodexPermission.updateAssignedFinanceInvoices))
+            TextButton(onPressed: () { Navigator.pop(dialogContext); _editDraftInvoice(invoice, items); }, child: Text(_t('تعديل المسودة', 'Edit draft'))),
           if (invoice.status == FinanceInvoiceStatus.draft && policy.allows(CodexPermission.issueFinanceInvoices))
             TextButton(onPressed: () async {
               Navigator.pop(dialogContext);
