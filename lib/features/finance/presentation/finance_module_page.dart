@@ -22,6 +22,8 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
   List<FinanceCategory> _categories = const [];
   List<ManagedUser> _eligibleUsers = const [];
   AccessPolicy? _policy;
+  DateTime? _fromDate;
+  DateTime? _toDate;
   bool _loading = true;
   bool _saving = false;
   Object? _error;
@@ -40,7 +42,11 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
     try {
       final policy = await ref.read(accessPolicyProvider.future);
       final results = await Future.wait<Object>([
-        repo.getAssignedAccounts(), repo.getLedgerEntries(), repo.getInvoices(), repo.getActiveCategories(), repo.getTransactions(),
+        repo.getAssignedAccounts(),
+        repo.getLedgerEntries(from: _fromDate, to: _toDate?.add(const Duration(days: 1))),
+        repo.getInvoices(from: _fromDate, to: _toDate?.add(const Duration(days: 1))),
+        repo.getActiveCategories(),
+        repo.getTransactions(from: _fromDate, to: _toDate?.add(const Duration(days: 1))),
       ]);
       var eligibleUsers = <ManagedUser>[];
       final client = ref.read(supabaseClientProvider);
@@ -65,6 +71,30 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
         _loading = false;
       });
     } catch (error) { if (mounted) setState(() { _error = error; _loading = false; }); }
+  }
+
+  Future<void> _chooseDateRange() async {
+    final now = DateTime.now();
+    final selected = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year + 5),
+      initialDateRange: _fromDate != null && _toDate != null
+          ? DateTimeRange(start: _fromDate!, end: _toDate!)
+          : DateTimeRange(start: now.subtract(const Duration(days: 29)), end: now),
+      helpText: _t('تصفية الحركات والفواتير بالتاريخ', 'Filter transactions and invoices by date'),
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _fromDate = DateTime(selected.start.year, selected.start.month, selected.start.day);
+      _toDate = DateTime(selected.end.year, selected.end.month, selected.end.day);
+    });
+    await _reload();
+  }
+
+  Future<void> _clearDateRange() async {
+    setState(() { _fromDate = null; _toDate = null; });
+    await _reload();
   }
 
   String _kind(FinanceTransactionKind kind) => switch (kind) {
@@ -761,6 +791,9 @@ class _FinanceModulePageState extends ConsumerState<FinanceModulePage> with Sing
         appBar: AppBar(
           title: Text(_t('الإدارة المالية', 'Finance')),
           actions: [
+            if (_fromDate != null && _toDate != null)
+              IconButton(onPressed: _loading || _saving ? null : _clearDateRange, tooltip: _t('مسح التصفية', 'Clear date filter'), icon: const Icon(Icons.filter_alt_off)),
+            IconButton(onPressed: _loading || _saving ? null : _chooseDateRange, tooltip: _t('تصفية بالتاريخ', 'Filter by date'), icon: const Icon(Icons.date_range)),
             IconButton(onPressed: _loading || _saving ? null : _reload, tooltip: _t('تحديث', 'Refresh'), icon: const Icon(Icons.refresh)),
           ],
           bottom: TabBar(controller: _tabs, isScrollable: true, onTap: (_) => setState(() {}), tabs: [
