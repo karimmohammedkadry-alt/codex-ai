@@ -308,6 +308,9 @@ begin
 end
 $test$;
 
+reset role;
+set local role authenticated;
+
 -- Owner can archive an HR employee without deleting the CODEX login or HR history.
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select public.hr_archive_employee(
