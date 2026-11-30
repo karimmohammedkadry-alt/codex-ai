@@ -1,7 +1,7 @@
 # Phase 60 — HR Backend Implementation Status
 
 **Branch:** `phase60/hr-backend`  
-**Date:** 2026-11-28  
+**Date:** 2026-11-30  
 **Scope:** HR only; salary, payroll, payslips, deductions, overtime compensation, and annual leave balances are excluded.
 
 ## Implemented on the branch
@@ -14,10 +14,10 @@
 - Effective attendance view with Cairo display labels, cross-midnight elapsed duration, open periods, and 12-hour management-review flag.
 - Auditable attendance correction requests and applied corrections. Member cannot read request status/details. Approval that breaks event order is rejected by the backend.
 - Owner-managed unpaid leave types, full-day/hourly requests, mandatory reasons, serialized overlap validation, Owner-only review, and no employee cancellation API.
-- Trusted deficit-notification RPC and idempotency log; service-role-only Edge Function dispatcher.
+- Trusted deficit-notification RPC and idempotency log; open attendance periods are excluded from deficit alerts until a real checkout or approved correction closes them. The daily cron revisits historical scheduled dates so delayed closures are evaluated later; service-role-only Edge Function dispatcher.
 - Scoped read RPCs for all HR data. New HR tables/views have no direct client SELECT grants.
 - Dart domain contracts, repository interface/implementation, Riverpod providers/actions, HR access-policy keys, and role-aware HR UI route.
-- SQL regression suite authored but not executed.
+- SQL regression suite authored but not executed; it covers open-period alert deferral and closed-period deficit idempotency.
 
 ## Files added/updated
 
@@ -41,7 +41,7 @@
 4. Retention duration remains undecided; records are archived/retained and no purge job exists.
 5. Employee self-editable profile fields remain undecided; none are exposed.
 6. The Edge Function is not deployed. The migration conditionally installs a daily 01:05 UTC pg_cron job only when pg_cron already exists; until the migration is applied to an approved database, no scheduler is active.
-7. In-app notification writes exist, but push delivery and downstream retries are unverified.
+7. In-app notification writes exist, but push delivery and downstream retries are unverified. Open periods are deliberately not treated as zero-duration completed days; their deficit notification is deferred until closure.
 8. Full app builds, device acceptance, database RLS/concurrency tests, and end-to-end UI checks remain outstanding.
 
 ## Safety boundary
