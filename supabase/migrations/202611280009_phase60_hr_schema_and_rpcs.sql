@@ -1121,6 +1121,12 @@ begin
         floor(sum(extract(epoch from (next_at-occurred_at))))::bigint as worked_seconds
       from ordered where event_type='check_in' and next_type='check_out'
       group by employee_uid,(occurred_at at time zone 'Africa/Cairo')::date
+    ), open_workdays as (
+      -- An open period is not a zero-duration completed workday. Defer its
+      -- deficit decision until a real check-out or approved correction closes it.
+      select employee_uid,(occurred_at at time zone 'Africa/Cairo')::date as work_date
+      from ordered
+      where event_type='check_in' and next_type is distinct from 'check_out'
     )
     select p.employee_uid,p_work_date,
       case extract(isodow from p_work_date)::integer
@@ -1141,6 +1147,10 @@ begin
     ) s on true
     left join daily d on d.employee_uid=p.employee_uid and d.work_date=p_work_date
     where p.archived_at is null
+      and not exists (
+        select 1 from open_workdays ow
+        where ow.employee_uid=p.employee_uid and ow.work_date=p_work_date
+      )
   loop
     if v_summary.required_minutes is not null
        and v_summary.worked_seconds<v_summary.required_minutes*60 then
@@ -1186,7 +1196,7 @@ begin
     perform cron.schedule(
       'hr-workday-deficit-notifications',
       '5 1 * * *',
-      'select public.hr_emit_workday_deficit_notifications((now() at time zone ''Africa/Cairo'')::date - 1);'
+      'select public.hr_emit_workday_deficit_notifications(d::date) from generate_series((select min(effective_from) from public.hr_work_schedule_versions), (now() at time zone ''Africa/Cairo'')::date - 1, interval ''1 day'') d;'
     );
   end if;
 end
