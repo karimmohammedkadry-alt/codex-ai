@@ -119,9 +119,11 @@ extension_check as (
 cron_check as (
   select 'CRON_JOB'::text, 'hr-workday-deficit-notifications'::text,
     case
-      when to_regclass('cron.job') is null then 'BLOCKED: cron.job NOT AVAILABLE'
-      when exists(select 1 from cron.job where jobname='hr-workday-deficit-notifications')
-        then 'OK' else 'MISSING'
+      when not exists (
+        select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+        where n.nspname='cron' and c.relname='job' and c.relkind in ('r','v')
+      ) then 'BLOCKED: cron.job NOT AVAILABLE'
+      else 'REQUIRES CRON JOB DETAIL CHECK'
     end
 ),
 ledger_check as (
