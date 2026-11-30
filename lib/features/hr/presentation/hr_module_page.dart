@@ -805,7 +805,7 @@ class _HrModulePageState extends ConsumerState<HrModulePage> {
     final employees = ref.watch(hrEmployeesProvider);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _sectionTitle(_t('طلبات تصحيح الحضور', 'Attendance correction requests'),
-        subtitle: _t('إذا كان التصحيح سيكسر ترتيب الحضور والانصراف، ارفض الطلب مع توضيح أن الموظف يحتاج لإرسال طلب مصحح.', 'If a correction breaks event order, reject it with an explanation so the employee can submit a corrected request.')),
+        subtitle: _t('إذا كان التصحيح سيكسر ترتيب الحضور والانصراف، اختر «طلب تصحيح جديد». سيُغلق الطلب الحالي دون تغيير الحدث الأصلي، ويمكن للموظف إرسال طلب منفصل.', 'If a correction breaks event order, choose “Request a corrected submission”. The current request closes without changing the original event, and the employee can submit a separate request.')),
       queue.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => _errorState(error),
