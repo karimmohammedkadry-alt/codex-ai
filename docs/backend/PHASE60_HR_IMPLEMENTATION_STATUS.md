@@ -14,10 +14,10 @@
 - Effective attendance view with Cairo display labels, cross-midnight elapsed duration, open periods, and 12-hour management-review flag.
 - Auditable attendance correction requests and applied corrections. Member cannot read request status/details. Approval that breaks event order is rejected by the backend.
 - Owner-managed unpaid leave types, full-day/hourly requests, mandatory reasons, serialized overlap validation, Owner-only review, and no employee cancellation API.
-- Trusted deficit-notification RPC and idempotency log; open attendance periods are excluded from deficit alerts until a real checkout or approved correction closes them. The daily cron revisits historical scheduled dates so delayed closures are evaluated later; service-role-only Edge Function dispatcher.
+- Trusted deficit-notification RPC and idempotency log; open attendance periods are excluded from deficit alerts until a real checkout or approved correction closes them. The daily pg_cron job calls the database RPC directly and revisits historical scheduled dates so delayed closures are evaluated later. The separate service-role-only Edge Function exists but is not part of this scheduled path.
 - Scoped read RPCs for all HR data. New HR tables/views have no direct client SELECT grants.
 - Dart domain contracts, repository interface/implementation, Riverpod providers/actions, HR access-policy keys, and role-aware HR UI route.
-- SQL regression suite authored but not executed; it covers open-period alert deferral and closed-period deficit idempotency.
+- SQL regression suite authored but not executed; it covers Member-only employee enrollment, multiple Admin assignments, open-period alert deferral, and closed-period deficit idempotency.
 
 ## Files added/updated
 
