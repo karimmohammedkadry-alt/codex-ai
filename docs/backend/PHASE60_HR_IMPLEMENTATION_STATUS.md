@@ -61,4 +61,4 @@ Member customer editing remains governed by the existing CODEX permission `clien
 - The employee still cannot read the old request, status, or reviewer reason. A new request is a separate record.
 
 
-- All direct table and view privileges are revoked from `PUBLIC`, `anon`, and `authenticated`; the UI uses the trusted RPC boundary only. The deficit idempotency log is service-role-only.
+- All direct table and view privileges are revoked from `PUBLIC`, `anon`, and `authenticated`; the UI uses the trusted RPC boundary only. The deficit idempotency log is service-role-only. SQL regression now asserts that neither client role has direct SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER privileges on any HR table or view.
