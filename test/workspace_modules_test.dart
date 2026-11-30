@@ -2,12 +2,18 @@ import 'package:codex_system/features/workspace/presentation/workspace_module_pa
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:codex_system/core/providers/core_providers.dart';
+import 'package:codex_system/core/security/access_policy.dart';
 
-Widget _app(WorkspaceModule module, {String locale = 'en'}) => MaterialApp(
+Widget _app(WorkspaceModule module, {String locale = 'en'}) => ProviderScope(
+  overrides: [accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner))],
+  child: MaterialApp(
   locale: Locale(locale),
   supportedLocales: const [Locale('en'), Locale('ar')],
   localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
   home: WorkspaceModulePage(module: module),
+  ),
 );
 
 void main() {
@@ -63,45 +69,19 @@ void main() {
     expect(find.text('Store development invoice'), findsNothing);
   });
 
-  testWidgets('Human Resources exposes employee and people operations tabs', (tester) async {
+  testWidgets('HR route uses the backend module and excludes legacy preview and payroll', (tester) async {
     await tester.pumpWidget(_app(WorkspaceModule.people));
+    await tester.pumpAndSettle();
     expect(find.text('Human Resources'), findsOneWidget);
-    expect(find.text('Employees'), findsWidgets);
+    expect(find.text('Employees'), findsOneWidget);
     expect(find.text('Attendance'), findsOneWidget);
     expect(find.text('Leave'), findsOneWidget);
-    expect(find.text('Payroll'), findsWidgets);
-    await tester.ensureVisible(find.text('أحمد محمد'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('أحمد محمد'));
-    await tester.pumpAndSettle();
-    expect(find.text('Department'), findsOneWidget);
-    expect(find.text('Software development'), findsOneWidget);
-    expect(find.text('Employment contract • Employee record (preview)'), findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Attendance'));
-    await tester.pumpAndSettle();
-    expect(find.text('21 employees — attendance recorded'), findsOneWidget);
-  });
-
-  testWidgets('HR attendance and leave filters narrow their sample records', (tester) async {
-    await tester.pumpWidget(_app(WorkspaceModule.people));
-    await tester.tap(find.text('Attendance'));
-    await tester.pumpAndSettle();
-    expect(find.text('21 employees — attendance recorded'), findsOneWidget);
-    await tester.tap(find.text('Late').first);
-    await tester.pumpAndSettle();
-    expect(find.text('2 employees — late'), findsOneWidget);
-    expect(find.text('1 employee — absent'), findsNothing);
-    await tester.tap(find.text('Leave'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.textContaining('Ahmed Mohamed'));
-    await tester.pumpAndSettle();
-    expect(find.text('Demo approve'), findsOneWidget);
-    await tester.tap(find.text('Pending').first);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Ahmed Mohamed'), findsOneWidget);
-    expect(find.textContaining('Sara Ali'), findsNothing);
+    expect(find.text('Work targets'), findsOneWidget);
+    expect(find.text('Admin assignments'), findsOneWidget);
+    expect(find.text('Payroll'), findsNothing);
+    expect(find.text('أحمد محمد'), findsNothing);
+    expect(find.text('21 employees — attendance recorded'), findsNothing);
+    expect(find.text('Demo approve'), findsNothing);
   });
 
   testWidgets('Chat can compose a local-only preview message', (tester) async {
@@ -181,19 +161,6 @@ void main() {
     expect(find.text('Store project'), findsWidgets);
     expect(find.byIcon(Icons.drafts_outlined), findsOneWidget);
     expect(find.byIcon(Icons.mark_chat_unread_outlined), findsNWidgets(2));
-  });
-
-  testWidgets('HR leave approval is an explicit local preview action', (tester) async {
-    await tester.pumpWidget(_app(WorkspaceModule.people));
-    await tester.tap(find.text('Leave'));
-    await tester.pumpAndSettle();
-    final approve = find.text('Demo approve').first;
-    await tester.ensureVisible(approve);
-    await tester.pumpAndSettle();
-    await tester.tap(approve);
-    await tester.pumpAndSettle();
-    expect(find.text('Approved'), findsWidgets);
-    expect(find.text('Approved locally in preview'), findsOneWidget);
   });
 
   testWidgets('AI agent requiring Owner approval cannot run directly', (tester) async {
