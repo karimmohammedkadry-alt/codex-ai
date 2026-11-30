@@ -1074,8 +1074,8 @@ $$;
 revoke all on function public.hr_review_leave_request(uuid,text,text) from public,anon;
 grant execute on function public.hr_review_leave_request(uuid,text,text) to authenticated;
 
--- Idempotent post-workday deficit dispatch. A trusted scheduled Edge Function calls this
--- only after the Cairo date closes. No authenticated client can execute it.
+-- Idempotent post-workday deficit dispatch. The pg_cron job calls this trusted RPC
+-- after the Cairo date closes. No authenticated client can execute it.
 create table if not exists public.hr_workday_deficit_notification_log (
   employee_uid text not null references public.app_users(firebase_uid),
   work_date date not null,
@@ -1181,6 +1181,7 @@ grant execute on function public.hr_emit_workday_deficit_notifications(date) to 
 
 -- If Supabase pg_cron is already enabled, schedule the daily Cairo workday
 -- deficit check after the Cairo date has completed. Do not install extensions here.
+-- This scheduler calls the database RPC directly; it does not invoke the Edge Function.
 do $hr$
 declare v_jobid bigint;
 begin
