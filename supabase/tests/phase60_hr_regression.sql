@@ -70,8 +70,43 @@ begin
   if v_schedule.required_minutes_by_weekday->>'monday' <> '420' then
     raise exception 'Latest same-day schedule version did not become effective';
   end if;
+  begin
+    perform public.hr_save_work_schedule(
+      '60000000-0000-4000-8000-000000000004',
+      (now() at time zone 'Africa/Cairo')::date - 1,
+      '{"monday":300,"tuesday":300,"wednesday":300,"thursday":300,"friday":null,"saturday":null,"sunday":300}'::jsonb
+    );
+    raise exception 'Backdated schedule version was accepted';
+  exception when sqlstate '22023' then
+    null;
+  end;
 end
 $test$;
+
+-- Revoking one assignment must not remove another Admin's independent access.
+select public.hr_revoke_admin_employee_assignment(
+  (select id from public.hr_admin_employee_assignments
+   where admin_uid='60000000-0000-4000-8000-000000000002'
+     and employee_uid='60000000-0000-4000-8000-000000000004' and revoked_at is null)
+);
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+do $test$
+begin
+  if public.hr_can_view_employee('60000000-0000-4000-8000-000000000004') then
+    raise exception 'Revoked Admin retained employee visibility';
+  end if;
+end
+$test$;
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+do $test$
+begin
+  if not public.hr_can_view_employee('60000000-0000-4000-8000-000000000004') then
+    raise exception 'Revoking another Admin assignment removed independent Admin visibility';
+  end if;
+end
+$test$;
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+select public.hr_assign_employee_to_admin('60000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000004');
 
 -- Admin A and Admin B both see Member A; neither sees unassigned Member B.
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
