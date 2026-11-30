@@ -1175,12 +1175,14 @@ do $hr$
 declare v_jobid bigint;
 begin
   if to_regclass('cron.job') is not null then
-    select jobid into v_jobid from cron.job
-    where jobname='hr-workday-deficit-notifications'
-    order by jobid desc limit 1;
-    if v_jobid is not null then
+    -- Remove every prior copy, not only the newest one, so reapplying the
+    -- migration cannot leave duplicate daily dispatch jobs behind.
+    for v_jobid in
+      select jobid from cron.job
+      where jobname='hr-workday-deficit-notifications'
+    loop
       perform cron.unschedule(v_jobid);
-    end if;
+    end loop;
     perform cron.schedule(
       'hr-workday-deficit-notifications',
       '5 1 * * *',
