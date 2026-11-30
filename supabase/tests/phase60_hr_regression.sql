@@ -9,7 +9,8 @@ insert into public.app_users(firebase_uid,full_name,email,role,is_active) values
  ('60000000-0000-4000-8000-000000000002','HR Test Admin A','hr-admin-a@example.invalid','admin',true),
  ('60000000-0000-4000-8000-000000000003','HR Test Admin B','hr-admin-b@example.invalid','admin',true),
  ('60000000-0000-4000-8000-000000000004','HR Test Member A','hr-member-a@example.invalid','member',true),
- ('60000000-0000-4000-8000-000000000005','HR Test Member B','hr-member-b@example.invalid','member',true)
+ ('60000000-0000-4000-8000-000000000005','HR Test Member B','hr-member-b@example.invalid','member',true),
+ ('60000000-0000-4000-8000-000000000006','HR Test Member C','hr-member-c@example.invalid','member',true)
 on conflict(firebase_uid) do update set role=excluded.role,is_active=true,full_name=excluded.full_name;
 
 set local role authenticated;
@@ -17,6 +18,7 @@ select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-00000000
 
 select public.hr_enroll_employee('60000000-0000-4000-8000-000000000004');
 select public.hr_enroll_employee('60000000-0000-4000-8000-000000000005');
+select public.hr_enroll_employee('60000000-0000-4000-8000-000000000006');
 select public.hr_assign_employee_to_admin('60000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000004');
 select public.hr_assign_employee_to_admin('60000000-0000-4000-8000-000000000003','60000000-0000-4000-8000-000000000004');
 
@@ -239,6 +241,73 @@ begin
 end
 $test$;
 
+-- An open period is not treated as zero completed time for deficit alerts.
+-- A separate closed short period verifies alert delivery and idempotency.
+reset role;
+do $test$
+declare
+  v_date date;
+  v_open_start timestamptz;
+  v_short_start timestamptz;
+begin
+  v_date := (now() at time zone 'Africa/Cairo')::date - 1;
+  v_open_start := (v_date + time '08:00') at time zone 'Africa/Cairo';
+  v_short_start := (v_date + time '09:00') at time zone 'Africa/Cairo';
+
+  insert into public.hr_work_schedule_versions(
+    employee_uid,effective_from,required_minutes_by_weekday,created_by_uid
+  ) values
+  ('60000000-0000-4000-8000-000000000005',v_date,
+    '{"monday":480,"tuesday":480,"wednesday":480,"thursday":480,"friday":480,"saturday":480,"sunday":480}'::jsonb,
+    '60000000-0000-4000-8000-000000000001'),
+  ('60000000-0000-4000-8000-000000000006',v_date,
+    '{"monday":480,"tuesday":480,"wednesday":480,"thursday":480,"friday":480,"saturday":480,"sunday":480}'::jsonb,
+    '60000000-0000-4000-8000-000000000001');
+
+  insert into public.hr_attendance_events(employee_uid,event_type,occurred_at,created_by_uid)
+  values
+  ('60000000-0000-4000-8000-000000000005','check_in',v_open_start,
+    '60000000-0000-4000-8000-000000000005'),
+  ('60000000-0000-4000-8000-000000000006','check_in',v_short_start,
+    '60000000-0000-4000-8000-000000000006'),
+  ('60000000-0000-4000-8000-000000000006','check_out',v_short_start+interval '30 minutes',
+    '60000000-0000-4000-8000-000000000006');
+end
+$test$;
+
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+set local role authenticated;
+do $test$
+begin
+  if not exists(select 1 from public.hr_get_attendance_periods()
+    where employee_uid='60000000-0000-4000-8000-000000000005'
+      and is_open and needs_management_review and check_out_at is null) then
+    raise exception 'Open attendance period was not flagged after 12 elapsed hours';
+  end if;
+end
+$test$;
+
+reset role;
+set local role service_role;
+do $test$
+declare
+  v_date date;
+  v_first integer;
+  v_second integer;
+begin
+  v_date := (now() at time zone 'Africa/Cairo')::date - 1;
+  v_first := public.hr_emit_workday_deficit_notifications(v_date);
+  v_second := public.hr_emit_workday_deficit_notifications(v_date);
+  if v_first <> 2 or v_second <> 0 then
+    raise exception 'Deficit dispatch must skip open periods and notify employee/Owner once for a closed deficit';
+  end if;
+  if exists(select 1 from public.hr_workday_deficit_notification_log
+    where employee_uid='60000000-0000-4000-8000-000000000005' and work_date=v_date) then
+    raise exception 'Open attendance period was incorrectly treated as a zero-duration deficit';
+  end if;
+end
+$test$;
+
 -- Owner can archive an HR employee without deleting the CODEX login or HR history.
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select public.hr_archive_employee(
@@ -258,56 +327,5 @@ begin
 end
 $test$;
 
--- A 13+ hour open period is flagged but not auto-closed. The scheduler dispatch
--- creates one deficit notification for the employee and active Owner, then is idempotent.
-reset role;
-do $test$
-declare
-  v_date date;
-  v_start timestamptz;
-begin
-  v_date := (now() at time zone 'Africa/Cairo')::date - 1;
-  v_start := (v_date + time '08:00') at time zone 'Africa/Cairo';
-  insert into public.hr_work_schedule_versions(
-    employee_uid,effective_from,required_minutes_by_weekday,created_by_uid
-  ) values (
-    '60000000-0000-4000-8000-000000000004',v_date,
-    '{"monday":480,"tuesday":480,"wednesday":480,"thursday":480,"friday":480,"saturday":480,"sunday":480}'::jsonb,
-    '60000000-0000-4000-8000-000000000001'
-  );
-  insert into public.hr_attendance_events(employee_uid,event_type,occurred_at,created_by_uid)
-  values('60000000-0000-4000-8000-000000000004','check_in',v_start,
-    '60000000-0000-4000-8000-000000000004');
-end
-$test$;
-
-select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-set local role authenticated;
-do $test$
-begin
-  if not exists(select 1 from public.hr_get_attendance_periods()
-    where employee_uid='60000000-0000-4000-8000-000000000004'
-      and is_open and needs_management_review and check_out_at is null) then
-    raise exception 'Open attendance period was not flagged after 12 elapsed hours';
-  end if;
-end
-$test$;
-
-reset role;
-set local role service_role;
-do $test$
-declare
-  v_date date;
-  v_first integer;
-  v_second integer;
-begin
-  v_date := (now() at time zone 'Africa/Cairo')::date - 1;
-  v_first := public.hr_emit_workday_deficit_notifications(v_date);
-  v_second := public.hr_emit_workday_deficit_notifications(v_date);
-  if v_first <> 2 or v_second <> 0 then
-    raise exception 'Deficit dispatch is not idempotent or did not notify employee and Owner';
-  end if;
-end
-$test$;
 
 rollback;
