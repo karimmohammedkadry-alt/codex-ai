@@ -7,6 +7,7 @@ import 'package:codex_system/core/providers/core_providers.dart';
 import 'package:codex_system/core/security/access_policy.dart';
 
 Widget _app(WorkspaceModule module, {String locale = 'en', CodexRole role = CodexRole.owner}) => ProviderScope(
+  key: ValueKey('hr-test-scope-${role.name}'),
   overrides: [accessPolicyProvider.overrideWith((ref) async => AccessPolicy(role))],
   child: MaterialApp(
   locale: Locale(locale),
