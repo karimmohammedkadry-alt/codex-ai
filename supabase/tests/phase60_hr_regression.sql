@@ -268,21 +268,28 @@ begin
 end
 $test$;
 
--- Direct writes to immutable HR tables must not be granted to authenticated clients.
+-- No client role may directly read or mutate HR base tables or effective views.
 do $test$
+declare
+  v_relation text;
+  v_privilege text;
 begin
-  if has_table_privilege('authenticated','public.hr_attendance_events','SELECT') then
-    raise exception 'Authenticated role can query immutable raw attendance events';
-  end if;
-  if has_table_privilege('authenticated','public.hr_attendance_events','INSERT') then
-    raise exception 'Authenticated role can directly insert attendance events';
-  end if;
-  if has_table_privilege('authenticated','public.hr_attendance_events','UPDATE') then
-    raise exception 'Authenticated role can directly update attendance events';
-  end if;
-  if has_table_privilege('authenticated','public.hr_leave_requests','DELETE') then
-    raise exception 'Authenticated role can directly delete leave requests';
-  end if;
+  foreach v_relation in array array[
+    'hr_employee_profiles','hr_admin_employee_assignments','hr_work_schedule_versions',
+    'hr_attendance_events','hr_attendance_correction_requests',
+    'hr_attendance_event_corrections','hr_leave_types','hr_leave_requests',
+    'hr_attendance_effective_events','hr_attendance_periods',
+    'hr_workday_deficit_notification_log'
+  ] loop
+    foreach v_privilege in array array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] loop
+      if has_table_privilege('authenticated','public.'||v_relation,v_privilege) then
+        raise exception 'Authenticated role has direct % privilege on public.%',v_privilege,v_relation;
+      end if;
+      if has_table_privilege('anon','public.'||v_relation,v_privilege) then
+        raise exception 'Anon role has direct % privilege on public.%',v_privilege,v_relation;
+      end if;
+    end loop;
+  end loop;
 end
 $test$;
 
