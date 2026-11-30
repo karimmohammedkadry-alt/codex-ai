@@ -378,11 +378,11 @@ on public.hr_leave_requests for select to authenticated
 using (public.has_codex_permission('hr.leave.view') and public.hr_can_view_employee(employee_uid));
 
 -- Clients use scoped read RPCs only; no direct Data API access to HR base tables or views.
-revoke select on public.hr_employee_profiles,public.hr_admin_employee_assignments,
+revoke all on public.hr_employee_profiles,public.hr_admin_employee_assignments,
   public.hr_work_schedule_versions,public.hr_attendance_events,
   public.hr_attendance_correction_requests,public.hr_attendance_event_corrections,
   public.hr_leave_types,public.hr_leave_requests,public.hr_attendance_effective_events,
-  public.hr_attendance_periods from anon,authenticated;
+  public.hr_attendance_periods from public,anon,authenticated;
 
 -- Owner enrolls an existing Member account; no duplicate login identity is created.
 create or replace function public.hr_enroll_employee(p_employee_uid text)
