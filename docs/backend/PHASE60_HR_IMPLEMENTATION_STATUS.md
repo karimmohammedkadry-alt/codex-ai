@@ -40,7 +40,7 @@
 3. Same-day schedule change currently means a new version effective on that Cairo date; that date's target uses the latest version.
 4. Retention duration remains undecided; records are archived/retained and no purge job exists.
 5. Employee self-editable profile fields remain undecided; none are exposed.
-6. The Edge Function is not deployed. The migration conditionally installs a daily 01:05 UTC pg_cron job only when pg_cron already exists; until the migration is applied to an approved database, no scheduler is active.
+6. The Edge Function is not deployed and is not part of the scheduled path. When pg_cron already exists, the migration conditionally installs a daily 01:05 UTC job that calls the database RPC directly and revisits prior scheduled dates; until the migration is applied to an approved database, no scheduler is active.
 7. In-app notification writes exist, but push delivery and downstream retries are unverified. Open periods are deliberately not treated as zero-duration completed days; their deficit notification is deferred until closure.
 8. Full app builds, device acceptance, database RLS/concurrency tests, and end-to-end UI checks remain outstanding.
 
