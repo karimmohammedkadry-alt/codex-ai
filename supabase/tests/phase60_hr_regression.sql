@@ -19,6 +19,28 @@ select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-00000000
 select public.hr_enroll_employee('60000000-0000-4000-8000-000000000004');
 select public.hr_enroll_employee('60000000-0000-4000-8000-000000000005');
 select public.hr_enroll_employee('60000000-0000-4000-8000-000000000006');
+
+-- Owner/Admin login roles are never eligible as HR employee identities.
+do $test$
+begin
+  begin
+    perform public.hr_enroll_employee('60000000-0000-4000-8000-000000000001');
+    raise exception 'Owner account was unexpectedly enrolled as an HR employee';
+  exception when sqlstate '22023' then
+    null;
+  end;
+  begin
+    perform public.hr_enroll_employee('60000000-0000-4000-8000-000000000002');
+    raise exception 'Admin account was unexpectedly enrolled as an HR employee';
+  exception when sqlstate '22023' then
+    null;
+  end;
+  if exists(select 1 from public.hr_employee_profiles
+    where employee_uid in ('60000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002')) then
+    raise exception 'Owner/Admin identity unexpectedly has an HR employee profile';
+  end if;
+end
+$test$;
 select public.hr_assign_employee_to_admin('60000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000004');
 select public.hr_assign_employee_to_admin('60000000-0000-4000-8000-000000000003','60000000-0000-4000-8000-000000000004');
 
