@@ -216,7 +216,7 @@ Role checks remain mandatory in addition to permission checks:
 ## Current blockers before writing the migration
 - No approved non-production database is available; paid Supabase branching was declined.
 - Production schema changes are explicitly not authorized.
-- This design therefore remains documentation only until the user approves an appropriate safe migration-validation target.
+- Runtime SQL validation remains blocked until an appropriate non-production migration-validation target is available; do not apply the migration to Production.
 - The exact UI notification delivery mechanism and schedule-change handling for same-day work already started must be validated in the implementation design before SQL is authored.
 
 
@@ -224,7 +224,7 @@ Role checks remain mandatory in addition to permission checks:
 - **Schedule changes on the current Cairo date:** the effective-date model is approved, but the exact handling when an Owner changes today's schedule after work has started is not. Historical summaries must remain immutable; no cutoff or retroactive recomputation rule is assumed.
 - **Approved attendance correction that changes event sequence:** the backend must validate the resulting timeline, but the precise outcome when a requested correction would create consecutive check-ins/check-outs or alter pair boundaries needs a deterministic product rule before the approval RPC is implemented.
 - **Employee role eligibility:** every HR employee has an existing CODEX login, but it is not yet established whether Admin/Owner accounts can also have an employee schedule and self-service attendance/leave. The SQL assignment target must not silently assume Member-only.
-- **Multiple Admin assignments:** whether one employee may be assigned to more than one Admin remains open.
+- **Multiple Admin assignments:** one employee may have multiple active Admin assignments. Each Admin sees that employee only while their own assignment is active.
 - **Retention/archive:** no retention duration or deletion/archive policy has been approved.
 - **Employee profile self-editing:** no Member self-service profile edit fields have been approved.
 - **Notifications:** the decision-only content and recipient are approved; the concrete in-app/push delivery implementation and retry behavior still require source verification before adding triggers/RPC side effects.
@@ -291,7 +291,7 @@ This section supersedes earlier statements that the HR migration/repository/UI w
 ### Still blocked / not yet verified
 
 - The migration and SQL regression suite have **not** been executed against PostgreSQL. No approved non-production database target exists. Do not apply this migration to Production.
-- The workday/report grouping by the Cairo calendar date of check-in remains a proposed implementation default, not a separately confirmed policy decision.
+- The current implementation groups a completed attendance pair by the Cairo calendar date of its check-in. This is an implementation convention and should be revisited if reporting policy changes; it does not split cross-midnight periods.
 - Same-day schedule updates create a new version effective on that Cairo date; that day's target is evaluated using the latest version. Past dates are not backdated or rewritten. This is the current implementation interpretation of the same-day decision.
 - HR retention/archive duration has no approved number. Current implementation archives employees and retains historical rows; no automatic purge is implemented.
 - Employee self-editable profile fields have not been approved. HR profile identity is currently read-only and minimal; no self-edit endpoint is exposed.
