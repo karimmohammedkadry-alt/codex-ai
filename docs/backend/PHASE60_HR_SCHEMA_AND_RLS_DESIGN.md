@@ -1,7 +1,7 @@
 # Phase 60.5 — HR Schema & RLS Design
 
 ## Status
-Design-only artifact on `phase60/hr-backend`. No SQL migration has been created or applied. No production database, Auth, RLS, Storage, secrets, or data have been changed.
+Design baseline for the implemented branch migration `202611280009_phase60_hr_schema_and_rpcs.sql`. The migration and regression suite exist on `phase60/hr-backend` but have not been applied or executed against any database. No production database, Auth, RLS, Storage, secrets, or data have been changed.
 
 ## Non-negotiable boundaries
 - Reuse `public.app_users.firebase_uid` as the only employee identity.
@@ -15,7 +15,7 @@ Design-only artifact on `phase60/hr-backend`. No SQL migration has been created 
 - No HR payroll, salary, payslip, salary deduction, overtime compensation, subscription, or payment collection objects.
 - Never apply this design to Production without explicit user approval.
 
-## Proposed tables
+## Implemented tables
 
 ### 1. `hr_admin_employee_assignments`
 Purpose: explicit, auditable visibility relationship between an Admin and an employee.
@@ -32,10 +32,10 @@ Fields:
 
 Constraints and rules:
 - Admin target must be an active `admin`.
-- The employee target must be an active existing CODEX identity. Whether Admin/Owner identities may also be HR employees remains unresolved and must not be constrained in SQL until explicitly decided.
+- The employee target must be an active existing CODEX Member identity. Owner/Admin accounts are not eligible HR employees.
 - Only an Owner-authorized trusted RPC can create or end an assignment.
 - An Admin cannot assign themselves, change the assignment owner, or reassign an employee.
-- Whether multiple Admins may be assigned to the same employee is unresolved; do not add an exclusive or multi-Admin business rule until explicitly decided.
+- Multiple Admins may be assigned to the same employee. Each active Admin/employee pair is unique; different Admins may each have an active assignment to the same employee.
 - At most one active row for the same Admin/employee pair.
 - Reassignment closes the old relationship and creates a new row; history is never overwritten.
 - Owner can read all assignments; an Admin can read only their own assignment rows; Members cannot enumerate assignment data.
@@ -65,7 +65,7 @@ Rules:
 - Owner is the only role allowed to create schedule versions.
 - Members can read their own effective schedule. Admins can read schedules only for assigned employees. Owner can read all.
 - The backend resolves the latest version effective on the work date.
-- A schedule change must not rewrite completed historical workday summaries. The exact rule for an Owner changing the schedule effective on the current Cairo date after work has already started remains unresolved; do not invent a same-day cutoff or retroactive recalculation rule in SQL until approved.
+- Owner may create a new schedule version effective on the same Cairo calendar date. The newest version for that effective date becomes the target for that date; prior attendance events and their timestamps are never rewritten. Schedule-version history remains append-only.
 - No start/end clock time, shift, grace period, lateness, or early-departure field exists.
 
 ### 3. `hr_attendance_events`
@@ -149,7 +149,7 @@ Rules:
 - Pending and approved requests block overlap. Rejected requests remain in history but do not block a new request.
 - Submission RPC locks the employee row before checking overlap and inserting, preventing concurrent overlapping submissions.
 - No employee cancellation/withdrawal operation exists.
-- Only Owner may decide. Admin can read only assigned employees' requests.
+- Only Owner may decide. Admin can read and review only assigned employees' attendance correction requests; Admin cannot approve or reject leave.
 - Member submission returns acknowledgement only. Later decision notification reveals only approved/rejected outcome, not request details or reviewer notes.
 - No annual leave balance or maximum duration is maintained.
 
@@ -164,7 +164,7 @@ Rules:
 
 This row ceiling is checked independently from granular permission keys. A permission override cannot widen it.
 
-### Proposed HR permission keys
+### HR permission keys
 - `hr.employees.view`
 - `hr.employees.manage`
 - `hr.assignments.manage`
