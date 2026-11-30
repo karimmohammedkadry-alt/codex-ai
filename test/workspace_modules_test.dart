@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:codex_system/core/providers/core_providers.dart';
 import 'package:codex_system/core/security/access_policy.dart';
 
-Widget _app(WorkspaceModule module, {String locale = 'en'}) => ProviderScope(
-  overrides: [accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner))],
+Widget _app(WorkspaceModule module, {String locale = 'en', CodexRole role = CodexRole.owner}) => ProviderScope(
+  overrides: [accessPolicyProvider.overrideWith((ref) async => AccessPolicy(role))],
   child: MaterialApp(
   locale: Locale(locale),
   supportedLocales: const [Locale('en'), Locale('ar')],
@@ -82,6 +82,26 @@ void main() {
     expect(find.text('أحمد محمد'), findsNothing);
     expect(find.text('21 employees — attendance recorded'), findsNothing);
     expect(find.text('Demo approve'), findsNothing);
+  });
+
+  testWidgets('HR tabs follow Member and Admin permission boundaries', (tester) async {
+    await tester.pumpWidget(_app(WorkspaceModule.people, role: CodexRole.member));
+    await tester.pumpAndSettle();
+    expect(find.text('Attendance'), findsOneWidget);
+    expect(find.text('Leave'), findsOneWidget);
+    expect(find.text('Work targets'), findsOneWidget);
+    expect(find.text('Employees'), findsNothing);
+    expect(find.text('Admin assignments'), findsNothing);
+    expect(find.text('Attendance corrections'), findsNothing);
+
+    await tester.pumpWidget(_app(WorkspaceModule.people, role: CodexRole.admin));
+    await tester.pumpAndSettle();
+    expect(find.text('Employees'), findsOneWidget);
+    expect(find.text('Attendance'), findsOneWidget);
+    expect(find.text('Leave'), findsOneWidget);
+    expect(find.text('Attendance corrections'), findsOneWidget);
+    expect(find.text('Admin assignments'), findsNothing);
+    expect(find.text('Payroll'), findsNothing);
   });
 
   testWidgets('Chat can compose a local-only preview message', (tester) async {
