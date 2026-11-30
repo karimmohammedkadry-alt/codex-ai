@@ -1084,7 +1084,7 @@ create table if not exists public.hr_workday_deficit_notification_log (
   primary key(employee_uid,work_date,recipient_uid)
 );
 alter table public.hr_workday_deficit_notification_log enable row level security;
-revoke all on public.hr_workday_deficit_notification_log from anon,authenticated;
+revoke all on public.hr_workday_deficit_notification_log from public,anon,authenticated;
 grant select,insert on public.hr_workday_deficit_notification_log to service_role;
 
 create or replace function public.hr_emit_workday_deficit_notifications(p_work_date date)
