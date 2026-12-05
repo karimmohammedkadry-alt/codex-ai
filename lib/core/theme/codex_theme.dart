@@ -26,25 +26,25 @@ class CodexTheme {
   CodexTheme._();
 
   static ThemeData get dark {
-    const scheme = ColorScheme(
+    final scheme = ColorScheme.fromSeed(
+      seedColor: CodexColors.primary,
       brightness: Brightness.dark,
+    ).copyWith(
       primary: CodexColors.primary,
       onPrimary: Colors.white,
-      secondary: Color(0xFF7DA8FF),
-      onSecondary: Color(0xFF07152F),
-      error: Color(0xFFFF6B75),
-      onError: Color(0xFF2B0B10),
+      secondary: const Color(0xFF7DA8FF),
+      onSecondary: const Color(0xFF07152F),
+      error: const Color(0xFFFF6B75),
+      onError: const Color(0xFF2B0B10),
       surface: CodexColors.darkSurface,
       onSurface: CodexColors.darkText,
       surfaceContainerHighest: CodexColors.darkElevated,
       onSurfaceVariant: CodexColors.darkSecondary,
       outline: CodexColors.darkBorder,
-      outlineVariant: Color(0xFF253349),
-      shadow: Colors.black,
-      scrim: Colors.black87,
-      inverseSurface: Color(0xFFE8EEF7),
-      onInverseSurface: Color(0xFF172033),
-      inversePrimary: Color(0xFF1746A2),
+      outlineVariant: const Color(0xFF253349),
+      inverseSurface: const Color(0xFFE8EEF7),
+      onInverseSurface: const Color(0xFF172033),
+      inversePrimary: const Color(0xFF1746A2),
       surfaceTint: CodexColors.primary,
     );
 
