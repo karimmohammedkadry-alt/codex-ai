@@ -76,7 +76,7 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: 16),
           OutlinedButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(locale == 'ar' ? 'رجوع' : 'Back')),
           const SizedBox(height: 8),
-          const Text('ملاحظة: التفضيلات الحالية مؤقتة وتُعاد للقيم الافتراضية عند إعادة تشغيل التطبيق.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
+          const Text('ملاحظة: التفضيلات الحالية مؤقتة وتُعاد للقيم الافتراضية عند إعادة تشغيل التطبيق.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
         ]),
       ),
     );
@@ -89,6 +89,6 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
-    child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: CodexColors.text)),
+    child: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
   );
 }
