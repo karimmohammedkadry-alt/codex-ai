@@ -1,0 +1,179 @@
+# CODEX SYSTEM — Phase 01 Master Audit
+
+**Audit date:** 2026-12-05  
+**Repository:** `karimmohammedkadry-alt/codex-ai`  
+**Production branch:** `main`  
+**Audit scope:** Read-only inspection of GitHub source, CI, Vercel deployment metadata, and the configured Supabase project.  
+**Safety:** No changes were made to `main`, Production, Supabase schema/data, Auth, RLS, secrets, or Vercel project settings.
+
+## Executive result
+
+The repository is a Flutter application using Riverpod, GoRouter, and Supabase. It has a working foundation for private username/password authentication and role-aware navigation, but several business modules still use demo repositories. The current source does not yet satisfy the approved Web + Windows + Android release scope.
+
+**Release decision: NOT READY.** The feature branch CI currently fails during `flutter analyze`; tests are skipped. The Vercel preview associated with the branch is blocked by team/commit-author permissions before a usable preview is produced.
+
+## 1. Repository and change control
+
+- `main` was at `40d3d5b7754dd7b37c564aa234788d22799070a5` during comparison.
+- `codex/dark-theme-polish` was 13 commits ahead and 0 behind `main`.
+- PR #1 (`Polish CODEX theme and persist user preferences`) is open and Draft; it is not merged.
+- PR #1 changes eight files: theme, app startup, settings, home, dependency manifest, tests, and Flutter CI workflow.
+- A separate working branch, `codex/phase-01-audit-and-phase-02-architecture`, was created from commit `54be55acebd097f245c34b576d6e400c05aff1bc`. It does not modify `main`.
+
+## 2. Current application structure
+
+### Existing routes/screens
+
+- Login
+- Home
+- Clients list, create/edit, and details
+- CRM activity timeline
+- Tasks
+- Notifications
+- Reports
+- Settings
+- Profile
+- User management
+
+The shared app shell exposes Home, Clients, CRM, Tasks, and a More sheet for Notifications, Reports, Profile, User Management, and Settings.
+
+### Existing foundations
+
+- Flutter application.
+- Riverpod state management.
+- GoRouter navigation and signed-in route redirect.
+- Supabase Flutter client initialization.
+- Username/password login mapped to the reserved `@codex.invalid` identity namespace.
+- Owner / Admin / Member role vocabulary and permission override model.
+- Client-side access policy used for navigation; database RLS is documented as authoritative.
+- One deployed Supabase Edge Function: `codex-create-user`.
+
+### Demo-only or incomplete areas
+
+- Clients provider defaults to `DemoClientsRepository`.
+- Tasks provider defaults to `DemoTasksRepository`.
+- CRM provider defaults to `DemoCrmRepository`.
+- Reports aggregate the repositories above, so their current data is not evidence of live business data.
+- Settings providers on `main` are in-memory only.
+- No Projects screen/route was found in the router, despite Projects tables existing in Supabase.
+- No Finance, HR/attendance, Chat/Realtime, AI Agents, or AI Automation screens/routes were found in the current router.
+- No confirmed end-to-end offline cache, durable write queue, or synchronization/conflict-resolution implementation was found.
+
+## 3. Platform readiness
+
+| Target | Source evidence | Audit result |
+|---|---|---|
+| Web | `web/index.html` was not present at the checked path; README says Web scaffolding must be generated. | Not release-ready |
+| Windows | `windows/CMakeLists.txt` was not present at the checked path. | Not release-ready |
+| Android | Android Gradle project exists. Application ID remains `com.example.codex_system`; release build uses debug signing. | Development scaffold only |
+
+The approved target remains one Flutter codebase for Web, Windows, and Android unless a later architecture decision explicitly changes it.
+
+## 4. Supabase live inventory (read-only)
+
+Project: `CODEX SYSTEM`  
+Project ref: `oogqvkespiaevnmuvozb`  
+Observed status: `ACTIVE_HEALTHY`  
+Database engine: PostgreSQL 17.12
+
+All 21 listed public tables had RLS enabled.
+
+| Table | Rows |
+|---|---:|
+| app_users | 3 |
+| roles | 3 |
+| permissions | 26 |
+| role_permissions | 78 |
+| user_permission_overrides | 0 |
+| clients | 0 |
+| client_import_batches | 0 |
+| client_import_rows | 0 |
+| client_assignments | 0 |
+| client_activities | 0 |
+| projects | 0 |
+| project_members | 0 |
+| tasks | 0 |
+| internal_messages | 0 |
+| notifications | 0 |
+| kpi_definitions | 0 |
+| kpi_entries | 0 |
+| data_export_logs | 0 |
+| audit_logs | 1 |
+| user_preferences | 0 |
+| app_settings | 0 |
+
+The database contains foundational identity, permissions, CRM, projects, tasks, messaging, notifications, KPI, export, audit, preference, and settings tables. It does **not** currently expose dedicated Finance ledger/payroll tables or HR employee attendance/leave/shift tables in the inspected public table inventory.
+
+The Supabase migration-history listing returned no recorded migrations, even though the repository README documents five SQL migration files. This must be reconciled before future schema changes; do not blindly reapply migrations to the live project.
+
+One Edge Function, `codex-create-user`, is listed as ACTIVE with JWT verification enabled.
+
+## 5. Supabase advisor findings
+
+These are advisory findings, not proof that every flagged function is exploitable. They require code/policy review before remediation.
+
+### Security
+
+- 13 SECURITY DEFINER functions are executable by the `authenticated` role and were flagged for review. Each function must be checked for authorization checks, intended exposure, and least-privilege grants.
+- Leaked password protection is disabled.
+
+### Performance
+
+- 19 foreign keys lack covering indexes.
+- 7 indexes are currently reported unused.
+- 6 tables have multiple permissive SELECT policies.
+
+No database remediation was performed during this audit.
+
+## 6. CI and deployment status
+
+### GitHub Actions
+
+Workflow run `47543479452` for commit `54be55acebd097f245c34b576d6e400c05aff1bc` completed with failure:
+
+- Dependency installation: passed.
+- `flutter analyze`: failed with 50 reported issues.
+- `flutter test`: skipped because the Analyze step failed.
+- At least one warning is an unused local variable in `lib/features/tasks/presentation/tasks_page.dart:215`; additional infos include deprecated APIs and style/performance lints.
+
+This must be corrected and the full test suite rerun before merge.
+
+### Vercel
+
+Preview deployment `dpl_6ttVhHh4HHEYJXAHHZPr7UUXnFUu` is `BLOCKED`. Vercel reports that the commit author lacks permission to create deployments for the project. This is a deployment permission block, not a successful build and not proof of an application runtime failure.
+
+Production was not changed.
+
+## 7. Phase 01 gap register and priorities
+
+| Priority | Gap | Planned phase |
+|---|---|---|
+| P0 | Resolve CI analyzer failure and establish a green test baseline | Phase 05 |
+| P0 | Reconcile Supabase migration history with repository SQL without reapplying blindly | Phase 06 |
+| P0 | Review SECURITY DEFINER RPC grants and RLS policies | Phase 09 |
+| P0 | Restore/enable authorized Vercel preview deployments | Phase 05 / 20 |
+| P1 | Replace demo Clients, Tasks, and CRM repositories with secured backend repositories | Phases 11–12 |
+| P1 | Implement real Projects UI and repository | Phase 12 |
+| P1 | Add Finance schema and workflows | Phase 13 |
+| P1 | Add HR, shifts, attendance, leave, and correction audit trail | Phase 14 |
+| P1 | Implement real-time messaging and notifications | Phase 16 |
+| P1 | Build AI agent execution, tools, memory, approvals, and auditability | Phases 17–18 |
+| P1 | Implement offline persistence, queued writes, sync, and conflict handling | Phase 02 / 06 / module phases |
+| P1 | Generate and validate Web and Windows platform scaffolding; replace Android placeholder ID and debug signing | Phases 02–03 / 20 |
+| P2 | Review missing foreign-key indexes, duplicate permissive policies, and unused indexes | Phase 09 / 19 |
+| P2 | Enable leaked-password protection after checking the intended Auth policy | Phase 09 |
+
+## 8. Phase 01 acceptance
+
+Phase 01 is accepted as a **source and service inventory**, not as a production QA sign-off. It identifies the current implementation, gaps, and blockers. No writes were made to Supabase or Production.
+
+## 9. Phase 02 architecture baseline
+
+The architecture baseline is documented separately in `docs/roadmap/PHASE_02_ARCHITECTURE.md`. Key constraints:
+
+- Keep Flutter as the shared client for Web, Windows, and Android.
+- Keep Supabase as the only backend/auth provider.
+- Preserve the current single-company model; do not introduce multi-tenancy without a new explicit product decision.
+- Keep Owner / Admin / Member with Owner-controlled per-user permission overrides.
+- PostgreSQL RLS remains the source of authorization truth.
+- Design offline storage and synchronization as a first-class capability; do not claim offline support until conflict and retry behavior are tested.
