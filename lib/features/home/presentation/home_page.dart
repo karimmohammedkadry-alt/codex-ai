@@ -104,10 +104,10 @@ class _SectionTitle extends StatelessWidget {
   final String? subtitle;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: CodexColors.text)),
+    Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
     if (subtitle != null) ...[
       const SizedBox(height: 3),
-      Text(subtitle!, style: const TextStyle(color: CodexColors.secondary, fontSize: 12)),
+      Text(subtitle!, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
     ],
   ]);
 }
@@ -139,11 +139,11 @@ class _MetricCard extends StatelessWidget {
     child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Container(width: 38, height: 38, decoration: BoxDecoration(color: accent.withOpacity(.10), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: accent, size: 21)),
       const SizedBox(height: 14),
-      const Text('—', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: CodexColors.text)),
+      Text('—', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
       const SizedBox(height: 4),
-      Text(title, style: const TextStyle(fontSize: 12, color: CodexColors.secondary), maxLines: 2),
+      Text(title, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant), maxLines: 2),
       const SizedBox(height: 4),
-      const Text('بانتظار ربط البيانات', style: TextStyle(fontSize: 10, color: CodexColors.secondary)),
+      Text('بانتظار ربط البيانات', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
     ])),
   );
 }
@@ -239,6 +239,6 @@ class _EmptyPanel extends StatelessWidget {
   final String message;
   @override
   Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [
-    Icon(icon, color: CodexColors.secondary), const SizedBox(width: 12), Expanded(child: Text(message, style: const TextStyle(color: CodexColors.secondary, fontSize: 13))),
+    Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant), const SizedBox(width: 12), Expanded(child: Text(message, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13))),
   ])));
 }

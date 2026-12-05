@@ -18,7 +18,11 @@ class CodexApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: CodexTheme.light,
       darkTheme: CodexTheme.dark,
-      themeMode: themePreference == 'dark' ? ThemeMode.dark : ThemeMode.light,
+      themeMode: themePreference == 'dark'
+          ? ThemeMode.dark
+          : themePreference == 'system'
+              ? ThemeMode.system
+              : ThemeMode.light,
       routerConfig: ref.watch(appRouterProvider),
       locale: Locale(localePreference),
       supportedLocales: const [Locale('ar'), Locale('en')],

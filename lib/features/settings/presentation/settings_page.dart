@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
 import 'settings_providers.dart';
@@ -44,24 +45,39 @@ class SettingsPage extends ConsumerWidget {
               trailing: DropdownButton<String>(value: locale, underline: const SizedBox(), items: const [
                 DropdownMenuItem(value: 'ar', child: Text('العربية')),
                 DropdownMenuItem(value: 'en', child: Text('English')),
-              ], onChanged: (value) { if (value != null) ref.read(preferredLocaleProvider.notifier).state = value; }),
+              ], onChanged: (value) async {
+                if (value == null) return;
+                ref.read(preferredLocaleProvider.notifier).state = value;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString('codex_locale', value);
+              }),
             ),
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.palette_outlined, color: CodexColors.primary),
               title: Text(locale == 'ar' ? 'المظهر' : 'Appearance'),
-              subtitle: Text(theme == 'dark' ? (locale == 'ar' ? 'داكن' : 'Dark') : (locale == 'ar' ? 'فاتح' : 'Light')),
+              subtitle: Text(theme == 'dark' ? (locale == 'ar' ? 'داكن' : 'Dark') : theme == 'system' ? (locale == 'ar' ? 'حسب الجهاز' : 'System') : (locale == 'ar' ? 'فاتح' : 'Light')),
               trailing: DropdownButton<String>(value: theme, underline: const SizedBox(), items: [
                 DropdownMenuItem(value: 'light', child: Text(locale == 'ar' ? 'فاتح' : 'Light')),
                 DropdownMenuItem(value: 'dark', child: Text(locale == 'ar' ? 'داكن' : 'Dark')),
-              ], onChanged: (value) { if (value != null) ref.read(preferredThemeProvider.notifier).state = value; }),
+                DropdownMenuItem(value: 'system', child: Text(locale == 'ar' ? 'حسب الجهاز' : 'System')),
+              ], onChanged: (value) async {
+                if (value == null) return;
+                ref.read(preferredThemeProvider.notifier).state = value;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString('codex_theme', value);
+              }),
             ),
             const Divider(height: 1),
             SwitchListTile(
               secondary: const Icon(Icons.notifications_active_outlined, color: CodexColors.primary),
               title: Text(locale == 'ar' ? 'الإشعارات داخل التطبيق' : 'In-app notifications'),
               value: notifications,
-              onChanged: (value) => ref.read(notificationsEnabledProvider.notifier).state = value,
+              onChanged: (value) async {
+                ref.read(notificationsEnabledProvider.notifier).state = value;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setBool('codex_notifications', value);
+              },
             ),
           ])),
           const SizedBox(height: 18),
@@ -76,7 +92,7 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: 16),
           OutlinedButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(locale == 'ar' ? 'رجوع' : 'Back')),
           const SizedBox(height: 8),
-          const Text('ملاحظة: التفضيلات الحالية مؤقتة وتُعاد للقيم الافتراضية عند إعادة تشغيل التطبيق.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
+          Text(locale == 'ar' ? 'يتم حفظ تفضيلاتك على هذا الجهاز.' : 'Your preferences are saved on this device.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
         ]),
       ),
     );
@@ -89,6 +105,6 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
-    child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: CodexColors.text)),
+    child: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
   );
 }
