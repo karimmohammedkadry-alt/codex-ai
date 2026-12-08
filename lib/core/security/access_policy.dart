@@ -205,6 +205,7 @@ class AccessPolicy {
     if (location.startsWith('/chat')) return allows(CodexPermission.viewChat);
     if (location.startsWith('/social')) return allows(CodexPermission.viewSocial);
     if (location.startsWith('/erp')) return allows(CodexPermission.viewErp);
+    if (location.startsWith('/invoices')) return allows(CodexPermission.viewFinance);
     if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
     if (location.startsWith('/attendance')) return allows(CodexPermission.viewAttendance);
     if (location.startsWith('/tickets')) return allows(CodexPermission.viewTickets);
