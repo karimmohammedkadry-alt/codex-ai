@@ -150,15 +150,28 @@ class TasksPage extends ConsumerWidget {
                     final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf','doc','docx'], withData: true);
                     if (picked == null || picked.files.single.bytes == null) return;
                     final file = picked.files.single;
+                    if (file.size > 25 * 1024 * 1024) {
+                      throw Exception('الحد الأقصى لحجم الملف 25 ميجابايت.');
+                    }
                     final ext = (file.extension ?? '').toLowerCase();
                     final mime = ext == 'pdf' ? 'application/pdf' : ext == 'doc' ? 'application/msword' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-                    final path = '${task.id}/${generateUuidV4()}_${file.name.replaceAll('/', '_')}';
-                    await client.storage.from('codex-task-files').uploadBinary(path, file.bytes!, fileOptions: FileOptions(contentType: mime, upsert: false));
-                    await client.from('task_attachments').insert({
-                      'task_id': task.id, 'uploaded_by_uid': client.auth.currentUser!.id,
-                      'file_name': file.name, 'storage_path': path, 'mime_type': mime,
-                      'file_size_bytes': file.size,
-                    });
+                    final safeName = file.name.split('/').last.split('\\\\').last.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+                    final path = '${task.id}/${generateUuidV4()}_$safeName';
+                    await client.storage.from('codex-task-files').uploadBinary(
+                      path,
+                      file.bytes!,
+                      fileOptions: FileOptions(contentType: mime, upsert: false),
+                    );
+                    try {
+                      await client.from('task_attachments').insert({
+                        'task_id': task.id, 'uploaded_by_uid': client.auth.currentUser!.id,
+                        'file_name': file.name, 'storage_path': path, 'mime_type': mime,
+                        'file_size_bytes': file.size,
+                      });
+                    } catch (_) {
+                      await client.storage.from('codex-task-files').remove([path]);
+                      rethrow;
+                    }
                     setSheetState(() => filesFuture = loadFiles());
                   } catch (error) {
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر رفع الملف: $error')));
