@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../clients/presentation/clients_providers.dart';
+import '../../tasks/presentation/tasks_providers.dart';
+import '../../crm/presentation/crm_providers.dart';
+import '../../tasks/domain/task_item.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -11,234 +15,125 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hour = DateTime.now().hour;
     final greeting = hour < 12 ? 'صباح الخير' : hour < 17 ? 'نهارك سعيد' : 'مساء الخير';
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('C O ᗪ Ξ X', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-          actions: [
-            IconButton(onPressed: () => context.push('/notifications'), tooltip: 'مركز الإشعارات', icon: const Icon(Icons.notifications_none)),
-            IconButton(
-              tooltip: 'تسجيل الخروج',
-              icon: const Icon(Icons.logout),
-              onPressed: () async {
-                try {
-                  await ref.read(sessionRepositoryProvider).signOut();
-                  if (context.mounted) context.go('/login');
-                } catch (_) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('تعذر تسجيل الخروج، حاول مرة أخرى')),
-                    );
-                  }
-                }
-              },
-            ),
-            const SizedBox(width: 8),
+    final clients = ref.watch(clientsProvider);
+    final tasks = ref.watch(tasksProvider);
+    final activities = ref.watch(crmActivitiesProvider);
+    final theme = Theme.of(context);
+    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+      appBar: AppBar(
+        title: const Text('CODEX SYSTEM', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+        actions: [
+          IconButton(onPressed: () => context.push('/notifications'), tooltip: 'الإشعارات', icon: const Icon(Icons.notifications_none_rounded)),
+          IconButton(tooltip: 'تسجيل الخروج', icon: const Icon(Icons.logout_rounded), onPressed: () async {
+            try { await ref.read(sessionRepositoryProvider).signOut(); if (context.mounted) context.go('/login'); }
+            catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تسجيل الخروج، حاول مرة أخرى'))); }
+          }),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: LayoutBuilder(builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 1050;
+        final pageWidth = constraints.maxWidth > 1500 ? 1450.0 : constraints.maxWidth;
+        return Center(child: SizedBox(width: pageWidth, child: ListView(
+          padding: EdgeInsets.fromLTRB(wide ? 30 : 16, 20, wide ? 30 : 16, 32),
+          children: [
+            _WelcomeBanner(greeting: greeting),
+            const SizedBox(height: 14),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11), decoration: BoxDecoration(color: const Color(0xFFFFF7E6), border: Border.all(color: const Color(0xFFF3D79B)), borderRadius: BorderRadius.circular(12)), child: const Row(children: [
+              Icon(Icons.info_outline_rounded, color: Color(0xFF9A6700), size: 18), SizedBox(width: 9),
+              Expanded(child: Text('وضع التطوير: بعض بيانات العملاء والمهام الحالية تجريبية ومحلية وليست بيانات تشغيلية من قاعدة البيانات.', style: TextStyle(color: Color(0xFF795500), fontSize: 11, height: 1.4))),
+            ])),
+            const SizedBox(height: 24),
+            Row(children: [
+              Expanded(child: Text('نظرة عامة', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
+              Text('مساحة العمل', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ]),
+            const SizedBox(height: 12),
+            LayoutBuilder(builder: (context, c) {
+              final cols = c.maxWidth >= 900 ? 4 : c.maxWidth >= 560 ? 2 : 2;
+              final width = (c.maxWidth - (cols - 1) * 12) / cols;
+              return Wrap(spacing: 12, runSpacing: 12, children: [
+                SizedBox(width: width, child: _MetricCard(title: 'العملاء', icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clients.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'سجلات محلية تجريبية')),
+                SizedBox(width: width, child: _MetricCard(title: 'كل المهام', icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'مهام محلية تجريبية')),
+                SizedBox(width: width, child: _MetricCard(title: 'مهام مفتوحة', icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج متابعة')),
+                SizedBox(width: width, child: _MetricCard(title: 'أنشطة CRM', icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'سجل تواصل تجريبي')),
+              ]);
+            }),
+            const SizedBox(height: 26),
+            Text('الوصول السريع', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+            const SizedBox(height: 12),
+            LayoutBuilder(builder: (context, c) {
+              final cols = c.maxWidth >= 900 ? 3 : c.maxWidth >= 560 ? 2 : 1;
+              final width = (c.maxWidth - (cols - 1) * 12) / cols;
+              return Wrap(spacing: 12, runSpacing: 12, children: [
+                SizedBox(width: width, child: _ActionTile(icon: Icons.people_alt_outlined, title: 'إدارة العملاء', subtitle: 'ملفات العملاء وبيانات التواصل', onTap: () => context.go('/clients'))),
+                SizedBox(width: width, child: _ActionTile(icon: Icons.hub_outlined, title: 'CRM والمتابعات', subtitle: 'سجل التواصل ومواعيد المتابعة', onTap: () => context.go('/crm'))),
+                SizedBox(width: width, child: _ActionTile(icon: Icons.task_alt_outlined, title: 'إدارة المهام', subtitle: 'تنظيم ومتابعة تنفيذ العمل', onTap: () => context.go('/tasks'))),
+                SizedBox(width: width, child: _ActionTile(icon: Icons.forum_outlined, title: 'مركز المحادثات', subtitle: 'تواصل الفريق من مكان واحد', onTap: () => context.go('/chat'))),
+                SizedBox(width: width, child: _ActionTile(icon: Icons.account_tree_outlined, title: 'نظام ERP', subtitle: 'وحدات التشغيل والموارد', onTap: () => context.go('/erp'))),
+                SizedBox(width: width, child: _ActionTile(icon: Icons.analytics_outlined, title: 'التقارير والتحليلات', subtitle: 'مراجعة مؤشرات الأداء', onTap: () => context.go('/reports'))),
+              ]);
+            }),
+            const SizedBox(height: 26),
+            if (wide) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: _StatusPanel(title: 'حالة مساحة العمل', icon: Icons.verified_user_outlined, lines: const ['تسجيل الدخول مرتبط بخدمة Supabase.', 'بيانات العملاء والمهام الحالية ما زالت في مستودعات تجريبية محلية.', 'وحدتا Chat وERP تمت إضافتهما كواجهات أولية وتحتاجان ربطًا خلفيًا.'])),
+              const SizedBox(width: 14),
+              Expanded(child: _StatusPanel(title: 'الخطوة التالية', icon: Icons.rocket_launch_outlined, lines: const ['ربط بيانات النظام التشغيلية بقاعدة البيانات.', 'تفعيل الرسائل والصلاحيات على مستوى المحادثات.', 'بناء وحدات ERP وربط كل وحدة بعملياتها الفعلية.'])),
+            ]) else Column(children: [
+              _StatusPanel(title: 'حالة مساحة العمل', icon: Icons.verified_user_outlined, lines: const ['تسجيل الدخول مرتبط بخدمة Supabase.', 'بيانات العملاء والمهام الحالية ما زالت في مستودعات تجريبية محلية.', 'وحدتا Chat وERP تمت إضافتهما كواجهات أولية وتحتاجان ربطًا خلفيًا.']),
+              const SizedBox(height: 12),
+              _StatusPanel(title: 'الخطوة التالية', icon: Icons.rocket_launch_outlined, lines: const ['ربط بيانات النظام التشغيلية بقاعدة البيانات.', 'تفعيل الرسائل والصلاحيات على مستوى المحادثات.', 'بناء وحدات ERP وربط كل وحدة بعملياتها الفعلية.']),
+            ]),
           ],
-        ),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-            children: [
-              _GreetingHeader(greeting: greeting),
-              const SizedBox(height: 22),
-              const _SectionTitle(title: 'ملخص الأداء', subtitle: 'مؤشرات مساحة العمل'),
-              const SizedBox(height: 12),
-              const _MetricsGrid(),
-              const SizedBox(height: 24),
-              const _SectionTitle(title: 'إجراءات سريعة', subtitle: 'اختصارات للمهام اليومية'),
-              const SizedBox(height: 12),
-              const _QuickActionsGrid(),
-              const SizedBox(height: 24),
-              const _TasksSection(),
-              const SizedBox(height: 24),
-              const _TeamSection(),
-              const SizedBox(height: 24),
-              const _InsightsSection(),
-              const SizedBox(height: 24),
-              Card(child: ListTile(leading: const Icon(Icons.assessment_outlined, color: CodexColors.primary), title: const Text('التقارير والتحليلات'), subtitle: const Text('مؤشرات العملاء والمهام وأداء الفريق'), trailing: const Icon(Icons.arrow_forward_ios, size: 16), onTap: () => context.push('/reports'))),
-              const SizedBox(height: 10),
-              Card(child: ListTile(leading: const Icon(Icons.settings_outlined, color: CodexColors.primary), title: const Text('الإعدادات'), subtitle: const Text('الحساب واللغة والمظهر والإشعارات'), trailing: const Icon(Icons.arrow_forward_ios, size: 16), onTap: () => context.push('/settings'))),
-              const SizedBox(height: 24),
-              const _ActivitySection(),
-            ],
-          ),
-        ),
-      ),
-    );
+        )));
+      }),
+    ));
   }
 }
 
-class _GreetingHeader extends StatelessWidget {
-  const _GreetingHeader({required this.greeting});
+class _WelcomeBanner extends StatelessWidget {
+  const _WelcomeBanner({required this.greeting});
   final String greeting;
-  @override
-  Widget build(BuildContext context) => Card(
-    color: CodexColors.primary,
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(greeting, style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          const Text('نظرة عامة على أعمالك اليوم', style: TextStyle(color: Color(0xFFE6EEFF))),
-          const SizedBox(height: 14),
-          const Text('C O ᗪ Ξ X System', style: TextStyle(color: Colors.white70, fontSize: 12, letterSpacing: 1)),
-        ])),
-        const SizedBox(width: 12),
-        Container(
-          width: 54, height: 54,
-          decoration: BoxDecoration(color: Colors.white.withOpacity(.16), borderRadius: BorderRadius.circular(16)),
-          child: const Icon(Icons.dashboard_customize_outlined, color: Colors.white, size: 30),
-        ),
-      ]),
-    ),
+  @override Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF0B1730), Color(0xFF123C82), Color(0xFF0879C9)]), borderRadius: BorderRadius.circular(22), boxShadow: [BoxShadow(color: const Color(0xFF1646C7).withOpacity(.14), blurRadius: 22, offset: const Offset(0, 10))]),
+    child: Row(children: [
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(greeting, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 7),
+        const Text('كل أعمالك وفريقك في مساحة واحدة.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 13)),
+        const SizedBox(height: 17),
+        const Text('SOFTWARE BUILT TO HELP YOUR BUSINESS GROW', style: TextStyle(color: Color(0xFFB9D8FF), fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w800)),
+      ])),
+      const SizedBox(width: 14),
+      Container(width: 58, height: 58, decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(18)), child: const Icon(Icons.code_rounded, color: Colors.white, size: 34)),
+    ]),
   );
 }
-
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.title, this.subtitle});
-  final String title;
-  final String? subtitle;
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: CodexColors.text)),
-    if (subtitle != null) ...[
-      const SizedBox(height: 3),
-      Text(subtitle!, style: const TextStyle(color: CodexColors.secondary, fontSize: 12)),
-    ],
-  ]);
-}
-
-
-class _MetricsGrid extends StatelessWidget {
-  const _MetricsGrid();
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
-    final width = constraints.maxWidth;
-    final columns = width >= 620 ? 4 : 2;
-    final cardWidth = (width - (columns - 1) * 10) / columns;
-    return Wrap(spacing: 10, runSpacing: 10, children: [
-      const _MetricCard(title: 'العملاء', icon: Icons.people_alt_outlined, accent: CodexColors.primary),
-      const _MetricCard(title: 'Leads جديدة', icon: Icons.person_search_outlined, accent: Color(0xFF0D9488)),
-      const _MetricCard(title: 'متابعات العملاء', icon: Icons.handshake_outlined, accent: Color(0xFF7C3AED)),
-      const _MetricCard(title: 'مهام اليوم', icon: Icons.task_alt_outlined, accent: CodexColors.warning),
-    ].map((card) => SizedBox(width: cardWidth, child: card)).toList());
-  });
-}
-
 class _MetricCard extends StatelessWidget {
-  const _MetricCard({required this.title, required this.icon, required this.accent});
-  final String title;
-  final IconData icon;
-  final Color accent;
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(width: 38, height: 38, decoration: BoxDecoration(color: accent.withOpacity(.10), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: accent, size: 21)),
-      const SizedBox(height: 14),
-      const Text('—', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: CodexColors.text)),
-      const SizedBox(height: 4),
-      Text(title, style: const TextStyle(fontSize: 12, color: CodexColors.secondary), maxLines: 2),
-      const SizedBox(height: 4),
-      const Text('بانتظار ربط البيانات', style: TextStyle(fontSize: 10, color: CodexColors.secondary)),
-    ])),
-  );
+  const _MetricCard({required this.title, required this.value, required this.icon, required this.color, required this.foot});
+  final String title, value, foot; final IconData icon; final Color color;
+  @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [Container(width: 40, height: 40, decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: color)), const Spacer(), Icon(Icons.more_horiz, color: Theme.of(context).colorScheme.onSurfaceVariant)]),
+    const SizedBox(height: 16), Text(value, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900)), const SizedBox(height: 3),
+    Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)), const SizedBox(height: 5),
+    Text(foot, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+  ])));
 }
-
-
-class _QuickActionsGrid extends StatelessWidget {
-  const _QuickActionsGrid();
-  @override
-  Widget build(BuildContext context) => Wrap(spacing: 10, runSpacing: 10, children: const [
-    _QuickAction(label: 'العملاء', icon: Icons.people_outline),
-    _QuickAction(label: 'سجل التواصل', icon: Icons.forum_outlined),
-    _QuickAction(label: 'المهام', icon: Icons.task_alt),
-    _QuickAction(label: 'تقارير الأداء', icon: Icons.analytics_outlined),
-  ]);
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
+  final IconData icon; final String title, subtitle; final VoidCallback onTap;
+  @override Widget build(BuildContext context) => Card(child: InkWell(borderRadius: BorderRadius.circular(16), onTap: onTap, child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [
+    Container(width: 44, height: 44, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withOpacity(.08), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: Theme.of(context).colorScheme.primary)),
+    const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)), const SizedBox(height: 4), Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10))])),
+    const Icon(Icons.arrow_back_ios_new_rounded, size: 14),
+  ]))));
 }
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({required this.label, required this.icon});
-  final String label;
-  final IconData icon;
-
-  String get _location {
-    switch (label) {
-      case 'العملاء':
-        return '/clients';
-      case 'سجل التواصل':
-        return '/crm';
-      case 'المهام':
-        return '/tasks';
-      case 'تقارير الأداء':
-        return '/reports';
-      default:
-        return '/home';
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: (MediaQuery.sizeOf(context).width - 46) / 2,
-    child: OutlinedButton.icon(
-      onPressed: () => context.push(_location),
-      icon: Icon(icon, size: 19),
-      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 48),
-        alignment: Alignment.centerRight,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-      ),
-    ),
-  );
-}
-
-
-class _TasksSection extends StatelessWidget {
-  const _TasksSection();
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const _SectionTitle(title: 'مهام اليوم', subtitle: 'المهام المستحقة والمتأخرة'),
-    const SizedBox(height: 10),
-    Card(child: ListTile(leading: const Icon(Icons.task_alt, color: CodexColors.primary), title: const Text('إدارة المهام والأنشطة'), subtitle: const Text('افتح قائمة المهام وأنشئ متابعة جديدة'), trailing: const Icon(Icons.arrow_forward_ios, size: 16), onTap: () => context.go('/tasks'))),
-  ]);
-}
-class _TeamSection extends StatelessWidget {
-  const _TeamSection();
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const _SectionTitle(title: 'إدارة الفريق', subtitle: 'تنظيم المهام ومتابعة تنفيذ العمل'),
-    const SizedBox(height: 10),
-    Card(child: ListTile(leading: const Icon(Icons.groups_outlined, color: CodexColors.primary), title: const Text('المهام ومسؤوليات الفريق'), subtitle: const Text('تابع المهام الحالية ومواعيد التسليم'), trailing: const Icon(Icons.arrow_forward_ios, size: 16), onTap: () => context.go('/tasks'))),
-    Card(child: ListTile(leading: const Icon(Icons.forum_outlined, color: CodexColors.primary), title: const Text('تواصل العملاء'), subtitle: const Text('راجع سجل المكالمات والمتابعات'), trailing: const Icon(Icons.arrow_forward_ios, size: 16), onTap: () => context.go('/crm'))),
-  ]);
-}
-class _InsightsSection extends StatelessWidget {
-  const _InsightsSection();
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const _SectionTitle(title: 'تنبيهات ذكية', subtitle: 'متابعات تحتاج انتباهك'),
-    const SizedBox(height: 10),
-    const _EmptyPanel(icon: Icons.lightbulb_outline, message: 'ستظهر التنبيهات بعد تفعيل قواعد المتابعة وربط البيانات'),
-  ]);
-}
-class _ActivitySection extends StatelessWidget {
-  const _ActivitySection();
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const _SectionTitle(title: 'آخر النشاطات', subtitle: 'سجل التحديثات الأخيرة'),
-    const SizedBox(height: 10),
-    const _EmptyPanel(icon: Icons.history, message: 'لا يوجد سجل نشاط متصل حاليًا'),
-  ]);
-}
-class _EmptyPanel extends StatelessWidget {
-  const _EmptyPanel({required this.icon, required this.message});
-  final IconData icon;
-  final String message;
-  @override
-  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [
-    Icon(icon, color: CodexColors.secondary), const SizedBox(width: 12), Expanded(child: Text(message, style: const TextStyle(color: CodexColors.secondary, fontSize: 13))),
+class _StatusPanel extends StatelessWidget {
+  const _StatusPanel({required this.title, required this.icon, required this.lines});
+  final String title; final IconData icon; final List<String> lines;
+  @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(17), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [Icon(icon, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 9), Text(title, style: const TextStyle(fontWeight: FontWeight.w900))]),
+    const SizedBox(height: 12), for (final line in lines) Padding(padding: const EdgeInsets.only(bottom: 9), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Icon(Icons.circle, size: 6, color: Color(0xFF2583E8)), const SizedBox(width: 9), Expanded(child: Text(line, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5)))])),
   ])));
 }
