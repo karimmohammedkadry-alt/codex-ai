@@ -127,6 +127,33 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     }
   }
 
+  Future<void> _createContractFromQuote(Map<String,dynamic> quote) async {
+    final db=ref.read(supabaseClientProvider);
+    final uid=db?.auth.currentUser?.id;
+    if(db==null||uid==null)return;
+    try{
+      final existing=await db.from('client_contracts').select('id').eq('contract_number',quote['quote_number']).maybeSingle();
+      if(existing!=null){
+        if(mounted)_message('يوجد عقد مرتبط برقم عرض السعر بالفعل.');
+        return;
+      }
+      await db.from('client_contracts').insert({
+        'client_id':quote['client_id'],
+        'contract_number':quote['quote_number'],
+        'title':'اتفاقية ${quote['quote_number']}',
+        'description':'تم إنشاء مسودة العقد من عرض السعر ${quote['quote_number']}. راجع النطاق والتفاصيل قبل التفعيل.',
+        'contract_value':quote['total_amount'],
+        'currency':quote['currency']??'EGP',
+        'status':'draft',
+        'created_by_uid':uid,
+      });
+      _refresh();
+      if(mounted)_message('تم إنشاء مسودة العقد من عرض السعر.');
+    }catch(e){
+      if(mounted)_message('تعذر إنشاء العقد: $e');
+    }
+  }
+
   Future<void> _changeQuoteStatus(Map<String,dynamic> quote, String status) async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
@@ -135,6 +162,11 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         'status': status,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', quote['id']);
+      if(status=='accepted' && quote['opportunity_id']!=null){
+        await db.from('sales_opportunities').update({
+          'stage':'won','probability':100,'updated_at':DateTime.now().toUtc().toIso8601String(),
+        }).eq('id',quote['opportunity_id']);
+      }
       _refresh();
     } catch (e) {
       if (mounted) _message('تعذر تحديث العرض: $e');
@@ -266,8 +298,18 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
               title: Text(row['quote_number'] as String? ?? 'عرض سعر', style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text('${_clientName(data,row['client_id'] as String?)} • ${_quoteStatuses[row['status']] ?? row['status']}'),
               trailing: canManage ? PopupMenuButton<String>(
-                onSelected: (v) => _changeQuoteStatus(row, v),
-                itemBuilder: (_) => _quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))).toList(),
+                onSelected: (v) {
+                  if(v=='create_contract') {
+                    if(row['status']=='accepted') _createContractFromQuote(row);
+                    else _message('يجب قبول عرض السعر قبل إنشاء العقد.');
+                  } else {
+                    _changeQuoteStatus(row,v);
+                  }
+                },
+                itemBuilder: (_) => [
+                  ..._quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))),
+                  if(row['status']=='accepted') const PopupMenuItem(value:'create_contract',child:Text('إنشاء مسودة عقد')),
+                ],
               ) : Text('${_money((row['total_amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
             ),
           ),
