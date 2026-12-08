@@ -25,8 +25,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             final now = DateTime.now();
             final notifications = <_TaskNotice>[];
             for (final task in items.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled)) {
-              final overdue = task.dueAt.isBefore(DateTime(now.year, now.month, now.day));
-              final dueSoon = !overdue && task.dueAt.difference(now).inHours <= 24;
+              final overdue = task.dueAt.isBefore(now);
+              final dueSoon = !overdue && task.dueAt.difference(now) <= const Duration(hours: 24);
               if (overdue) notifications.add(_TaskNotice(title: 'مهمة متأخرة', message: 'موعد «${task.title}» فات بالفعل', task: task, icon: Icons.warning_amber_rounded, color: Colors.red));
               else if (dueSoon) notifications.add(_TaskNotice(title: 'موعد تسليم قريب', message: 'مهمة «${task.title}» موعدها خلال 24 ساعة', task: task, icon: Icons.schedule, color: Colors.orange));
             }
