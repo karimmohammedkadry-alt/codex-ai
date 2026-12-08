@@ -13,11 +13,10 @@ class SupabaseCrmRepository implements CrmRepository {
 
   @override
   Future<List<CrmActivity>> getActivities({String? clientId}) async {
-    var query = _client.from('client_activities').select(
-      'id,client_id,activity_type,title,description,outcome,follow_up_status,priority,occurred_at,follow_up_at,performed_by_uid',
-    );
-    if (clientId != null) query = query.eq('client_id', clientId);
-    final rows = await query.order('occurred_at', ascending: false);
+    final columns = 'id,client_id,activity_type,title,description,outcome,follow_up_status,priority,occurred_at,follow_up_at,performed_by_uid';
+    final rows = clientId == null
+        ? await _client.from('client_activities').select(columns).order('occurred_at', ascending: false)
+        : await _client.from('client_activities').select(columns).eq('client_id', clientId).order('occurred_at', ascending: false);
     final clientIds = rows.map((r) => r['client_id'] as String).toSet().toList();
     final names = <String, String>{};
     if (clientIds.isNotEmpty) {
