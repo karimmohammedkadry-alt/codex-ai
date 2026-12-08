@@ -6,6 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.codex_system"
+    // Keep aligned with AndroidX plugin requirements (flutter_plugin_android_lifecycle needs API 36+).
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
