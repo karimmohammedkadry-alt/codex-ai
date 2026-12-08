@@ -50,7 +50,8 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
     final currentUid = ref.read(sessionUserProvider).valueOrNull?.id;
     final policy = await ref.read(accessPolicyProvider.future);
     final canAssignTeam = policy.allows(CodexPermission.manageTeamTasks);
-    final assignee = canAssignTeam ? _assignee : currentUid;
+    final availableAssignees = canAssignTeam ? await ref.read(taskAssigneesProvider.future) : const <ManagedUser>[];
+    final assignee = canAssignTeam ? (_assignee ?? (availableAssignees.any((u) => u.uid == currentUid) ? currentUid : null)) : currentUid;
     if (assignee == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اختر الموظف المسؤول عن المهمة.')));
       return;
