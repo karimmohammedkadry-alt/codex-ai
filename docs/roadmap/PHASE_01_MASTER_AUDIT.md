@@ -224,3 +224,30 @@ Implemented on the feature branch, without changing the live database schema or 
 ### Verification limits and remaining work
 
 The repository code is now wired to the live Supabase client, but no authenticated app session was available to perform an end-to-end CRUD test under real Owner/Admin/Member accounts. Flutter Analyze and Flutter tests have not been run in this environment. Therefore this is an implementation pass, not a verified production release. The CRM activity creation UI and task creation/assignment UI remain incomplete; their repository contracts now have persistent implementations, but write actions should remain unavailable until the forms and role-specific UX are completed and tested. No Production deploy, PR merge, schema change, or live data write was performed.
+
+
+## 13. CRM, task, and client form completion pass (2026-12-08)
+
+Implemented on the feature branch:
+
+- Added a CRM activity creation screen with required client selection, activity type, title, description, outcome, priority, and optional follow-up date/time.
+- Added a task creation screen with title, instructions, priority, due date/time, optional client link, estimated minutes, and assignee selection for users with team-task management permission.
+- Added guarded create actions and routes for CRM and Tasks.
+- Task assignee choices are loaded from the existing app_users table only for users whose client-side policy allows team assignment. The existing RLS policies on app_users remain authoritative.
+- Added refresh actions to CRM and Tasks screens, improved task save/delete/status error feedback, and persisted completed_at when a task is marked done.
+- Expanded client create/edit form with source field and email validation. Existing assigned and creator IDs are preserved when editing a client, preventing accidental clearing of assignment metadata.
+- No schema, migration, production configuration, or live business records were changed.
+
+### RLS compatibility observations
+
+- app_users SELECT policy permits self, team-view, or user-management access; manager-only assignee lookup is consistent with the existing team-management UX.
+- Task INSERT policy requires creator UID to match the authenticated user and either team-management permission or self-assignment. The task form applies this boundary.
+- CRM INSERT policy requires CRM management permission, performer UID to match the authenticated user, and access to the linked client. The CRM form selects from the same scoped client provider.
+- Projects has a database table, but the read-only policy inspection returned no project policies. Do not enable project reads/writes in the UI until an authorized RLS design is confirmed and approved.
+
+### Verification status
+
+- These changes were committed to the feature branch.
+- The repository has no .github/workflows files, and no GitHub Actions run is available for this branch.
+- Flutter Analyze, Flutter tests, and authenticated end-to-end form submission were not run in this environment. The UI and repository wiring therefore remain pending compile/runtime verification.
+- No live Supabase rows were inserted or modified.
