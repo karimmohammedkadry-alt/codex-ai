@@ -75,12 +75,12 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     final lateProjects=d.projects.where((p)=>!['completed','cancelled'].contains(p['status'])&&(DateTime.tryParse(p['due_date']?.toString()??'')?.isBefore(now)??false)).length;
     final open=d.opportunities.where((o)=>!['won','lost'].contains(o['stage']));
     final weighted=open.fold<double>(0,(sum,o)=>sum+((o['amount'] as num?)?.toDouble()??0)*((o['probability'] as num?)?.toDouble()??0)/100);
-    final pending=d.actions.where((a)=>['pending','approved'].contains(a['approval_status'])).toList();
+    final pending=d.actions.where((a)=>a['approval_status']=='pending' || (a['approval_status']=='approved' && (a['proposed_actions'] as List? ?? []).isNotEmpty)).toList();
     return ListView(padding:const EdgeInsets.all(16),children:[
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Row(children:[Icon(Icons.auto_awesome,size:28),SizedBox(width:10),Expanded(child:Text('مركز الرؤى واتخاذ القرار',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)))]),
       const SizedBox(height:8),
-      const Text('الملخصات الحالية محسوبة من بيانات CODEX الفعلية بقواعد واضحة. لا يوجد اتصال بنموذج ذكاء اصطناعي توليدي مؤكد حتى الآن؛ يلزم إعداد مزود AI ومفتاحه الآمن قبل تفعيل المحادثة التوليدية.'),
+      const Text('الملخصات الحالية محسوبة من بيانات CODEX الفعلية بقواعد واضحة. المساعد التوليدي جاهز برمجيًا، ويلزم إضافة OPENAI_API_KEY كـ Edge Function Secret لتفعيل الردود. التحليلات التشغيلية المحلية متاحة حتى ذلك الحين.'),
      ]))),
      const SizedBox(height:12),
      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
