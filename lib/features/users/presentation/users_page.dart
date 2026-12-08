@@ -137,7 +137,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                   _PermissionTile(
                     permission: permission,
                     current: overrides[permissionKey(permission)],
-                    onChanged: (value) async {
+                    onChanged: permission == CodexPermission.manageUsers ? null : (value) async {
                       Navigator.of(dialogContext).pop();
                       await _run(() async {
                         if (value == null) {
@@ -233,8 +233,8 @@ class _PermissionTile extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
         dense: true,
         title: Text(permissionKey(permission)),
-        subtitle: Text(current == null ? 'افتراضي حسب الدور' : current! ? 'مسموح بتجاوز الدور' : 'ممنوع بتجاوز الدور'),
-        trailing: DropdownButton<bool?>(value: current, items: const [DropdownMenuItem(value: null, child: Text('افتراضي')), DropdownMenuItem(value: true, child: Text('سماح')), DropdownMenuItem(value: false, child: Text('منع'))], onChanged: onChanged),
+        subtitle: Text(permission == CodexPermission.manageUsers ? 'صلاحية محمية — للمالك فقط ولا يمكن تفويضها' : current == null ? 'افتراضي حسب الدور' : current! ? 'مسموح بتجاوز الدور' : 'ممنوع بتجاوز الدور'),
+        trailing: DropdownButton<bool?>(value: current, items: const [DropdownMenuItem(value: null, child: Text('افتراضي')), DropdownMenuItem(value: true, child: Text('سماح')), DropdownMenuItem(value: false, child: Text('منع'))], onChanged: permission == CodexPermission.manageUsers ? null : onChanged),
       );
 }
 
