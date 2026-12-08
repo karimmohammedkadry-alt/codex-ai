@@ -19,13 +19,10 @@ void main() {
       const Size(1920, 1080),
     ]) {
       test('content stays within viewport width', () async {
-        final view = TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher.views.first;
-        view.physicalSize = size;
-        view.devicePixelRatio = 1;
-        addTearDown(() {
-          view.resetPhysicalSize();
-          view.resetDevicePixelRatio();
-        });
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
         await tester.pumpWidget(
           MaterialApp(
