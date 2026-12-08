@@ -31,9 +31,11 @@ class TasksPage extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => Center(child: Text('تعذر تحميل المهام: $error')),
           data: (items) {
-            final visibleItems = canViewTeamTasks
-                ? items
-                : items.where((task) => task.assignedToUid == currentUserId).toList();
+            final visibleItems = tasksVisibleToUser(
+              tasks: items,
+              userId: currentUserId,
+              canViewTeamTasks: canViewTeamTasks,
+            );
             final open = visibleItems.where((t) => _isOpen(t)).length;
             final overdue = visibleItems.where((t) => _isOpen(t) && t.dueAt.isBefore(DateTime.now())).length;
             return ListView(
