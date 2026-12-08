@@ -1,41 +1,29 @@
-# Existing Owner login identity mapping
+# CODEX username/password login mapping
 
-The CODEX Flutter login normalizes the entered username to lowercase and signs in with:
+The login screen accepts a CODEX username and password. It does **not** ask users to enter their Gmail address.
 
-`<username>@codex.invalid`
+The Flutter client calls the `codex-username-login` Supabase Edge Function. The function:
+1. Finds the active `public.app_users` row by username (case-insensitive).
+2. Resolves the row's `firebase_uid` to the corresponding Supabase Auth user.
+3. Uses that Auth user's current email internally to validate the submitted password with Supabase Auth.
+4. Returns the normal Supabase session to the Flutter client.
 
-The two existing Auth users were originally created with their real Gmail addresses. Their `public.app_users.email` values should remain real contact addresses, but their **Supabase Auth login emails** must be changed to the synthetic addresses below so username/password login works.
+This means usernames can authenticate regardless of whether their Auth email is a real contact Gmail or a reserved synthetic `@codex.invalid` address. The Auth email is not exposed as a login requirement.
 
-| Username in CODEX | Current Auth email | Required Auth login email | Contact email retained in app_users |
-|---|---|---|---|
-| KARIM | [REDACTED_OWNER_EMAIL] | karim@codex.invalid | [REDACTED_OWNER_EMAIL] |
-| Hema | [REDACTED_OWNER_EMAIL] | hema@codex.invalid | [REDACTED_OWNER_EMAIL] |
+## Current Owner usernames
 
-## Dashboard steps
-1. Open the CODEX SYSTEM project's Authentication → Users page.
-2. Edit KARIM's Auth user and change only its Auth email to `karim@codex.invalid`.
-3. Edit Hema's Auth user and change only its Auth email to `hema@codex.invalid`.
-4. Keep both Auth user IDs unchanged. Do not delete and recreate either user.
-5. Do not change the `public.app_users.email` contact values.
-6. If the Dashboard requests email confirmation, complete the supported admin confirmation flow; the synthetic domain is intentionally non-deliverable and the accounts are provisioned internally.
+| CODEX username | Auth identity email | Contact email in app_users |
+|---|---|---|
+| KARIM | `karimmohammedkadry@gmail.com` | `karimmohammedkadry@gmail.com` |
+| Hema | `codexwork59@gmail.com` | `codexwork59@gmail.com` |
 
-## Verify after the email updates
-Run in the Supabase SQL Editor:
+Do not change these Owner Auth emails to `@codex.invalid`. Their existing Auth user IDs and passwords remain the same after the username-link migration.
 
-```sql
-select
-  u.username,
-  u.email as contact_email,
-  a.email as auth_login_email,
-  lower(u.username) || '@codex.invalid' as expected_auth_login_email,
-  (lower(a.email) = lower(u.username) || '@codex.invalid') as login_mapping_ok
-from public.app_users u
-join auth.users a on a.id::text = u.firebase_uid
-where lower(u.email) in (
-  '[REDACTED_OWNER_EMAIL]',
-  '[REDACTED_OWNER_EMAIL]'
-)
-order by u.username;
-```
+Admin and Member accounts created by `codex-create-user` continue to use synthetic `<username>@codex.invalid` Auth emails internally. Those addresses are not used for communication.
 
-Both rows must show `login_mapping_ok = true`. This mapping is required before attempting username/password sign-in.
+## Security requirements
+
+- Keep `SUPABASE_SERVICE_ROLE_KEY` only in Supabase Edge Function secrets.
+- Never query or expose Auth emails from the Flutter client.
+- Keep the login endpoint's generic failure message for unknown usernames, disabled accounts, and invalid passwords.
+- Supabase Auth remains responsible for password verification and its normal sign-in rate limits.
