@@ -1,0 +1,296 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
+
+class ProjectLifecyclePage extends ConsumerStatefulWidget {
+  const ProjectLifecyclePage({required this.projectId, super.key});
+  final String projectId;
+
+  @override
+  ConsumerState<ProjectLifecyclePage> createState() => _ProjectLifecyclePageState();
+}
+
+class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> with SingleTickerProviderStateMixin {
+  late final TabController _tabs;
+  late Future<_LifecycleData> _future;
+
+  static const _phaseLabels = {
+    'planning': 'التخطيط',
+    'analysis': 'التحليل',
+    'design': 'التصميم',
+    'development': 'التطوير',
+    'qa': 'اختبار الجودة',
+    'bug_fixing': 'إصلاح العيوب',
+    'deployment': 'النشر',
+    'delivery': 'التسليم',
+  };
+  static const _phaseStatuses = {'planned': 'مخطط', 'in_progress': 'قيد التنفيذ', 'blocked': 'متوقف', 'completed': 'مكتمل'};
+  static const _qaStatuses = {'not_run': 'لم يُختبر', 'passed': 'ناجح', 'failed': 'فشل', 'blocked': 'متعطل'};
+  static const _bugStatuses = {'open': 'مفتوح', 'in_progress': 'قيد الإصلاح', 'fixed': 'تم الإصلاح', 'verified': 'تم التحقق', 'closed': 'مغلق'};
+  static const _deployStatuses = {'planned': 'مخطط', 'running': 'جارٍ', 'succeeded': 'ناجح', 'failed': 'فشل', 'rolled_back': 'تم التراجع'};
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 4, vsync: this);
+    _future = _load();
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  Future<_LifecycleData> _load() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('قاعدة البيانات غير متصلة');
+    final phases = await db.from('project_phases').select().eq('project_id', widget.projectId).order('sort_order');
+    final qa = await db.from('project_qa_cases').select().eq('project_id', widget.projectId).order('created_at', ascending: false);
+    final bugs = await db.from('project_bugs').select().eq('project_id', widget.projectId).order('created_at', ascending: false);
+    final deployments = await db.from('project_deployments').select().eq('project_id', widget.projectId).order('created_at', ascending: false);
+    return _LifecycleData(
+      phases.map((e) => Map<String, dynamic>.from(e)).toList(),
+      qa.map((e) => Map<String, dynamic>.from(e)).toList(),
+      bugs.map((e) => Map<String, dynamic>.from(e)).toList(),
+      deployments.map((e) => Map<String, dynamic>.from(e)).toList(),
+    );
+  }
+
+  void _refresh() => setState(() => _future = _load());
+
+  Future<void> _addRecord(int tab, _LifecycleData data) async {
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null) return;
+    final values = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _LifecycleForm(tab: tab, phases: data.phases),
+    );
+    if (values == null || !mounted) return;
+    final table = ['project_phases', 'project_qa_cases', 'project_bugs', 'project_deployments'][tab];
+    final payload = <String, dynamic>{...values, 'project_id': widget.projectId};
+    if (tab == 2) {
+      payload['reported_by_uid'] = uid;
+    } else {
+      payload['created_by_uid'] = uid;
+    }
+    try {
+      await db.from(table).insert(payload);
+      _refresh();
+      if (mounted) _notice('تمت الإضافة بنجاح');
+    } catch (error) {
+      if (mounted) _notice('تعذر الحفظ: $error');
+    }
+  }
+
+  Future<void> _changeStatus(int tab, Map<String, dynamic> row, String status) async {
+    final table = ['project_phases', 'project_qa_cases', 'project_bugs', 'project_deployments'][tab];
+    final column = ['status', 'status', 'status', 'status'][tab];
+    final patch = <String, dynamic>{column: status, 'updated_at': DateTime.now().toUtc().toIso8601String()};
+    if (tab == 1 && status != 'not_run') {
+      patch['tested_at'] = DateTime.now().toUtc().toIso8601String();
+      patch['tested_by_uid'] = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    }
+    if (tab == 2 && ['fixed', 'verified', 'closed'].contains(status)) {
+      patch['resolved_at'] = DateTime.now().toUtc().toIso8601String();
+      patch['fixed_by_uid'] = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    }
+    if (tab == 3 && status == 'succeeded') {
+      patch['deployed_at'] = DateTime.now().toUtc().toIso8601String();
+      patch['deployed_by_uid'] = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    }
+    try {
+      await ref.read(supabaseClientProvider)!.from(table).update(patch).eq('id', row['id']);
+      _refresh();
+    } catch (error) {
+      if (mounted) _notice('تعذر تحديث الحالة: $error');
+    }
+  }
+
+  void _notice(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+
+  @override
+  Widget build(BuildContext context) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canManagePhases = policy?.allows(CodexPermission.managePhases) ?? false;
+    final canManageQa = policy?.allows(CodexPermission.manageQa) ?? false;
+    final canCreateBug = policy?.allows(CodexPermission.createBugs) ?? false;
+    final canManageBugs = policy?.allows(CodexPermission.manageBugs) ?? false;
+    final canManageDeployments = policy?.allows(CodexPermission.manageDeployments) ?? false;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('دورة حياة المشروع'),
+          actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh), tooltip: 'تحديث')],
+          bottom: TabBar(
+            controller: _tabs,
+            isScrollable: true,
+            tabs: const [
+              Tab(text: 'المراحل', icon: Icon(Icons.account_tree_outlined)),
+              Tab(text: 'اختبارات QA', icon: Icon(Icons.fact_check_outlined)),
+              Tab(text: 'العيوب', icon: Icon(Icons.bug_report_outlined)),
+              Tab(text: 'النشر', icon: Icon(Icons.rocket_launch_outlined)),
+            ],
+          ),
+        ),
+        body: FutureBuilder<_LifecycleData>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+            if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('تعذر تحميل دورة حياة المشروع'),
+              TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+            ]));
+            final data = snapshot.data!;
+            final canAdd = [canManagePhases, canManageQa, canCreateBug, canManageDeployments];
+            return TabBarView(controller: _tabs, children: [
+              _RecordList(rows: data.phases, empty: 'لم تتم إضافة مراحل بعد', title: (r) => _phaseLabels[r['phase_key']] ?? r['name']?.toString() ?? 'مرحلة', subtitle: (r) => r['description']?.toString() ?? '—', statusLabels: _phaseStatuses, canChange: canManagePhases, onStatus: (r,s) => _changeStatus(0,r,s)),
+              _RecordList(rows: data.qa, empty: 'لا توجد حالات اختبار بعد', title: (r) => r['title']?.toString() ?? 'اختبار', subtitle: (r) => 'المتوقع: ${r['expected_result'] ?? 'غير محدد'}', statusLabels: _qaStatuses, canChange: canManageQa, onStatus: (r,s) => _changeStatus(1,r,s)),
+              _RecordList(rows: data.bugs, empty: 'لا توجد عيوب مسجلة', title: (r) => r['title']?.toString() ?? 'عيب', subtitle: (r) => 'الأولوية: ${r['severity'] ?? 'medium'} • ${r['description'] ?? ''}', statusLabels: _bugStatuses, canChange: canManageBugs, onStatus: (r,s) => _changeStatus(2,r,s)),
+              _RecordList(rows: data.deployments, empty: 'لا توجد عمليات نشر مسجلة', title: (r) => '${r['environment'] == 'production' ? 'Production' : 'Staging'} • ${r['version_label'] ?? 'بدون إصدار'}', subtitle: (r) => r['deployment_url']?.toString() ?? r['notes']?.toString() ?? '—', statusLabels: _deployStatuses, canChange: canManageDeployments, onStatus: (r,s) => _changeStatus(3,r,s)),
+            ]);
+          },
+        ),
+        floatingActionButton: FutureBuilder<_LifecycleData>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) return const SizedBox.shrink();
+            return AnimatedBuilder(
+              animation: _tabs,
+              builder: (context, _) {
+                final index = _tabs.index;
+                final canAdd = [canManagePhases, canManageQa, canCreateBug, canManageDeployments][index];
+                if (!canAdd) return const SizedBox.shrink();
+                return FloatingActionButton.extended(
+                  onPressed: () => _addRecord(index, snapshot.data!),
+                  icon: const Icon(Icons.add),
+                  label: Text(['مرحلة جديدة','اختبار جديد','تسجيل عيب','تسجيل نشر'][index]),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _LifecycleData {
+  const _LifecycleData(this.phases, this.qa, this.bugs, this.deployments);
+  final List<Map<String, dynamic>> phases;
+  final List<Map<String, dynamic>> qa;
+  final List<Map<String, dynamic>> bugs;
+  final List<Map<String, dynamic>> deployments;
+}
+
+class _RecordList extends StatelessWidget {
+  const _RecordList({required this.rows, required this.empty, required this.title, required this.subtitle, required this.statusLabels, required this.canChange, required this.onStatus});
+  final List<Map<String, dynamic>> rows;
+  final String empty;
+  final String Function(Map<String, dynamic>) title;
+  final String Function(Map<String, dynamic>) subtitle;
+  final Map<String, String> statusLabels;
+  final bool canChange;
+  final void Function(Map<String, dynamic>, String) onStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    if (rows.isEmpty) return Center(child: Text(empty));
+    return ListView.separated(
+      padding: const EdgeInsets.all(14),
+      itemCount: rows.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 7),
+      itemBuilder: (context, index) {
+        final row = rows[index];
+        final status = row['status']?.toString() ?? '';
+        return Card(child: ListTile(
+          title: Text(title(row), style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(subtitle(row), maxLines: 2, overflow: TextOverflow.ellipsis),
+          trailing: canChange ? PopupMenuButton<String>(
+            tooltip: 'تغيير الحالة',
+            onSelected: (value) => onStatus(row, value),
+            itemBuilder: (_) => statusLabels.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))).toList(),
+            child: Chip(label: Text(statusLabels[status] ?? status)),
+          ) : Chip(label: Text(statusLabels[status] ?? status)),
+        ));
+      },
+    );
+  }
+}
+
+class _LifecycleForm extends StatefulWidget {
+  const _LifecycleForm({required this.tab, required this.phases});
+  final int tab;
+  final List<Map<String, dynamic>> phases;
+  @override
+  State<_LifecycleForm> createState() => _LifecycleFormState();
+}
+
+class _LifecycleFormState extends State<_LifecycleForm> {
+  final _title = TextEditingController();
+  final _description = TextEditingController();
+  final _expected = TextEditingController();
+  final _url = TextEditingController();
+  String _phase = 'planning';
+  String _severity = 'medium';
+  String _environment = 'staging';
+
+  @override
+  void dispose() {
+    _title.dispose(); _description.dispose(); _expected.dispose(); _url.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const phases = {'planning':'التخطيط','analysis':'التحليل','design':'التصميم','development':'التطوير','qa':'اختبار الجودة','bug_fixing':'إصلاح العيوب','deployment':'النشر','delivery':'التسليم'};
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: Text(['إضافة مرحلة','إضافة حالة اختبار','تسجيل عيب','تسجيل عملية نشر'][widget.tab]),
+        content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (widget.tab == 0) ...[
+            DropdownButtonFormField<String>(value: _phase, decoration: const InputDecoration(labelText: 'المرحلة'), items: phases.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(), onChanged: (v) => setState(() => _phase = v ?? 'planning')),
+            TextField(controller: _title, decoration: const InputDecoration(labelText: 'اسم مخصص (اختياري)')),
+            TextField(controller: _description, decoration: const InputDecoration(labelText: 'الوصف'), minLines: 2, maxLines: 3),
+          ] else ...[
+            TextField(controller: _title, decoration: InputDecoration(labelText: widget.tab == 1 ? 'اسم الاختبار' : widget.tab == 2 ? 'عنوان العيب' : 'رقم الإصدار'),),
+            TextField(controller: _description, decoration: const InputDecoration(labelText: 'الوصف / خطوات التنفيذ / ملاحظات'), minLines: 2, maxLines: 3),
+            if (widget.tab == 1) TextField(controller: _expected, decoration: const InputDecoration(labelText: 'النتيجة المتوقعة'), minLines: 2, maxLines: 3),
+            if (widget.tab == 2) DropdownButtonFormField<String>(value: _severity, decoration: const InputDecoration(labelText: 'الخطورة'), items: const [DropdownMenuItem(value:'low',child:Text('منخفضة')),DropdownMenuItem(value:'medium',child:Text('متوسطة')),DropdownMenuItem(value:'high',child:Text('مرتفعة')),DropdownMenuItem(value:'critical',child:Text('حرجة'))], onChanged:(v)=>setState(()=>_severity=v??'medium')),
+            if (widget.tab == 3) ...[
+              DropdownButtonFormField<String>(value: _environment, decoration: const InputDecoration(labelText: 'البيئة'), items: const [DropdownMenuItem(value:'staging',child:Text('Staging')),DropdownMenuItem(value:'production',child:Text('Production'))], onChanged:(v)=>setState(()=>_environment=v??'staging')),
+              TextField(controller: _url, decoration: const InputDecoration(labelText: 'رابط النشر (اختياري)')),
+            ],
+          ],
+        ]))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          FilledButton(onPressed: () {
+            if (widget.tab != 0 && _title.text.trim().isEmpty) return;
+            Map<String,dynamic> result;
+            switch(widget.tab) {
+              case 0:
+                result = {'phase_key':_phase,'name':_title.text.trim().isEmpty ? phases[_phase] : _title.text.trim(),'description':_description.text.trim().isEmpty ? null : _description.text.trim(),'status':'planned','sort_order':widget.phases.length};
+                break;
+              case 1:
+                result = {'title':_title.text.trim(),'test_steps':_description.text.trim(),'expected_result':_expected.text.trim(),'status':'not_run'};
+                break;
+              case 2:
+                result = {'title':_title.text.trim(),'description':_description.text.trim(),'severity':_severity,'status':'open'};
+                break;
+              default:
+                result = {'environment':_environment,'version_label':_title.text.trim(),'deployment_url':_url.text.trim().isEmpty ? null : _url.text.trim(),'notes':_description.text.trim(),'status':'planned'};
+            }
+            Navigator.pop(context,result);
+          }, child: const Text('حفظ')),
+        ],
+      ),
+    );
+  }
+}
