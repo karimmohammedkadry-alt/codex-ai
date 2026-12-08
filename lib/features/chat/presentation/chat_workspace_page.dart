@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/layout/responsive.dart';
 
 class ChatWorkspacePage extends StatelessWidget {
   const ChatWorkspacePage({super.key});
@@ -6,16 +7,17 @@ class ChatWorkspacePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final wide = MediaQuery.sizeOf(context).width >= 760;
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= 760;
     final listPane = _ConversationList(colors: colors);
     final conversationPane = _ConversationUnavailable(colors: colors);
     return Scaffold(
       appBar: AppBar(title: const Text('التواصل الداخلي')),
       body: SafeArea(
-        child: wide
-            ? Row(children: [SizedBox(width: 320, child: listPane), VerticalDivider(width: 1, color: colors.outlineVariant), Expanded(child: conversationPane)])
-            : Column(children: [SizedBox(height: 250, child: listPane), Divider(height: 1, color: colors.outlineVariant), Expanded(child: conversationPane)]),
-      ),
+        child: ResponsiveContent(child: wide
+            ? Row(children: [SizedBox(width: width >= 1100 ? 340 : 280, child: listPane), VerticalDivider(width: 1, color: colors.outlineVariant), Expanded(child: conversationPane)])
+            : Column(children: [SizedBox(height: width < 380 ? 220 : 250, child: listPane), Divider(height: 1, color: colors.outlineVariant), Expanded(child: conversationPane)]),
+      )),
     );
   }
 }
