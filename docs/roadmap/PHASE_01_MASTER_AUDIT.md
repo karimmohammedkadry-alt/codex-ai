@@ -307,3 +307,19 @@ Implemented on the feature branch:
 - Team-level task menu actions remain available only with `tasks.manage_team`.
 - This avoids exposing an interactive status mutation control to a user whose individual override explicitly revokes task management.
 - No database/RLS changes or live task writes were performed. The test suite and Flutter analyzer remain unexecuted, so compilation and runtime behavior are not yet verified.
+
+
+## 19. Additional frontend workspace shells (2026-12-08)
+
+Added responsive, routed frontend workspace entry points for Finance, HR, Internal Chat, and AI & Automation. Each workspace presents its intended capability areas and a clear backend-readiness notice. The screens contain no seeded/sample business records and expose no save, edit, payment, messaging, payroll, AI execution, or automation actions.
+
+- Finance and AI navigation are restricted to the existing `reports.view_all` permission.
+- HR and Chat navigation are restricted to the existing `team.view` permission.
+- The shared navigation exposes the four new workspaces on mobile and wide layouts.
+- Added access-policy tests for member denial and Admin access to these workspaces; tests were added but not executed.
+- Finance and HR remain frontend scope shells only: the inspected schema has no dedicated finance ledger/payroll tables or HR attendance/leave/shift tables.
+- Chat has an existing internal-messages table, but no verified conversation repository, realtime subscription, attachment workflow, or end-to-end messaging UI.
+- AI/automation has no verified model integration, tool authorization, approval workflow, or execution audit implementation.
+- No Supabase schema, RLS, Auth, live records, Vercel settings, production branch, or deployment was changed.
+
+**Verification limitation:** Flutter Analyze, Flutter tests, browser/mobile visual checks, and authenticated role-based navigation checks were not run. The new screens are implementation scaffolds with explicit unavailable boundaries, not complete operational modules or a Phase 01 acceptance claim.
