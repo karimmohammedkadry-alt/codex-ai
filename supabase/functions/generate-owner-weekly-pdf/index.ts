@@ -1,0 +1,195 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.58.0";
+import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-cron-secret",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const encoder = new TextEncoder();
+const CRON_SECRET_SHA256 = "105605e726159f72616240e97e6a796586c4d048536542777dc33af994dbef9e";
+
+function hex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function matchesCronSecret(value: string): Promise<boolean> {
+  const digest = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value))));
+  let diff = digest.length ^ CRON_SECRET_SHA256.length;
+  for (let i = 0; i < Math.max(digest.length, CRON_SECRET_SHA256.length); i++) {
+    diff |= (digest.charCodeAt(i) || 0) ^ (CRON_SECRET_SHA256.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+function ascii(value: unknown, fallback = "-"): string {
+  const raw = String(value ?? "");
+  const cleaned = raw.replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim();
+  return cleaned || fallback;
+}
+
+function secretKey(): string {
+  const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    const key = parsed.default ?? Object.values(parsed)[0];
+    if (typeof key === "string" && key.length > 20) return key;
+  }
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (legacy) return legacy;
+  throw new Error("Supabase server secret key is not configured");
+}
+
+async function createPdf(report: Record<string, any>): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  pdf.setTitle("CODEX Weekly Performance Report");
+  pdf.setAuthor("CODEX System");
+  pdf.setSubject("Confidential owner-only team performance report");
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const navy = rgb(0.04, 0.10, 0.20);
+  const blue = rgb(0.10, 0.36, 0.75);
+  const muted = rgb(0.36, 0.41, 0.48);
+  const lineColor = rgb(0.86, 0.89, 0.93);
+  let page = pdf.addPage([595.28, 841.89]);
+  let y = 792;
+
+  const newPage = () => { page = pdf.addPage([595.28, 841.89]); y = 792; };
+  const text = (value: unknown, x = 48, size = 10, font = regular, color = navy) => {
+    const safe = ascii(value);
+    if (y < 62) newPage();
+    page.drawText(safe, { x, y, size, font, color, maxWidth: 500, lineHeight: size * 1.4 });
+    y -= size * 1.65;
+  };
+  const heading = (value: string) => {
+    if (y < 100) newPage();
+    y -= 7;
+    page.drawText(ascii(value), { x: 48, y, size: 14, font: bold, color: blue });
+    y -= 23;
+    page.drawLine({ start: { x: 48, y: y + 8 }, end: { x: 547, y: y + 8 }, thickness: 0.7, color: lineColor });
+  };
+  const metric = (label: string, value: unknown) => {
+    page.drawText(ascii(label), { x: 54, y, size: 9, font: regular, color: muted });
+    page.drawText(ascii(value), { x: 420, y, size: 10, font: bold, color: navy });
+    y -= 19;
+  };
+
+  page.drawRectangle({ x: 0, y: 740, width: 595.28, height: 101.89, color: navy });
+  page.drawText("CODEX", { x: 48, y: 795, size: 25, font: bold, color: rgb(1, 1, 1) });
+  page.drawText("WEEKLY PERFORMANCE REPORT", { x: 48, y: 770, size: 11, font: bold, color: rgb(0.76, 0.86, 1) });
+  page.drawText("OWNER CONFIDENTIAL", { x: 395, y: 798, size: 8, font: bold, color: rgb(0.76, 0.86, 1) });
+  y = 715;
+
+  text("Reporting period: " + ascii(report.period_start) + " to " + ascii(report.period_end), 48, 11, bold);
+  text("Generated: " + new Date().toISOString(), 48, 8, regular, muted);
+  const summary = report.report_payload?.summary ?? {};
+  heading("COMPANY OVERVIEW");
+  metric("Active non-owner accounts", summary.active_employees ?? 0);
+  metric("New clients created", summary.new_clients ?? 0);
+  metric("CRM activities logged", summary.client_activities ?? 0);
+  metric("Tasks completed", summary.completed_tasks ?? 0);
+  metric("Open overdue tasks", summary.overdue_open_tasks ?? 0);
+
+  heading("EMPLOYEE PERFORMANCE");
+  const employees = Array.isArray(report.report_payload?.employees) ? report.report_payload.employees : [];
+  if (!employees.length) text("No employee activity data was available for this period.");
+  for (const employee of employees) {
+    if (y < 150) newPage();
+    const uid = String(employee.employee_uid ?? "");
+    const displayName = ascii(employee.employee_name, "Employee " + uid.slice(0, 8));
+    text(displayName + "  |  " + ascii(employee.role) + "  |  " + ascii(employee.job_title, "Role not set"), 48, 11, bold, navy);
+    metric("Clients added", employee.clients_added ?? 0);
+    metric("CRM activities", employee.client_activities ?? 0);
+    metric("Tasks assigned", employee.tasks_assigned ?? 0);
+    metric("Tasks completed", employee.tasks_completed ?? 0);
+    metric("Overdue tasks", employee.tasks_overdue ?? 0);
+    const targets = Array.isArray(employee.weekly_targets) ? employee.weekly_targets : [];
+    if (targets.length) {
+      text("Weekly targets (actual / target):", 54, 9, bold, blue);
+      for (const target of targets) {
+        text(ascii(target.metric_label) + ": " + ascii(target.actual_value ?? 0) + " / " + ascii(target.target_value ?? 0) + " " + ascii(target.unit), 68, 8);
+      }
+    }
+    y -= 8;
+  }
+
+  heading("REPORT NOTES");
+  text("This report is generated from records stored in CODEX Supabase. Missing activity records are not treated as completed work.", 48, 9, regular, muted);
+  text("Financial figures are intentionally excluded from this operational report.", 48, 9, regular, muted);
+
+  const pages = pdf.getPages();
+  pages.forEach((p, index) => {
+    p.drawText("CODEX SYSTEM  |  CONFIDENTIAL  |  Page " + (index + 1) + " of " + pages.length, {
+      x: 48, y: 24, size: 7, font: regular, color: muted,
+    });
+  });
+  return await pdf.save();
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: corsHeaders });
+
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    if (!url) throw new Error("SUPABASE_URL is not configured");
+    const body = await req.json().catch(() => ({}));
+    const cronSecret = req.headers.get("x-cron-secret") ?? "";
+    const isCron = cronSecret.length > 20 && await matchesCronSecret(cronSecret);
+    const serverKey = secretKey();
+    const admin = createClient(url, serverKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+    let reportId: string | null = typeof body.report_id === "string" ? body.report_id : null;
+    if (!isCron) {
+      const authorization = req.headers.get("Authorization") ?? req.headers.get("authorization");
+      if (!authorization?.startsWith("Bearer ")) {
+        return new Response(JSON.stringify({ error: "Owner authentication required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const token = authorization.slice(7);
+      const { data: authData, error: authError } = await admin.auth.getUser(token);
+      if (authError || !authData.user) {
+        return new Response(JSON.stringify({ error: "Invalid session" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const { data: account, error: accountError } = await admin
+        .from("app_users").select("role,is_active")
+        .eq("firebase_uid", authData.user.id).maybeSingle();
+      if (accountError || !account || account.role !== "owner" || account.is_active !== true) {
+        return new Response(JSON.stringify({ error: "Owner access only" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
+
+    let query = admin.from("weekly_owner_reports").select("*").eq("pdf_status", "pending").order("generated_at", { ascending: false }).limit(1);
+    if (reportId) query = admin.from("weekly_owner_reports").select("*").eq("id", reportId).limit(1);
+    const { data: reports, error: reportError } = await query;
+    if (reportError) throw reportError;
+    const report = reports?.[0];
+    if (!report) return new Response(JSON.stringify({ message: "No pending report found" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+    const bytes = await createPdf(report);
+    const path = report.period_start + "_" + report.period_end + "/" + report.id + ".pdf";
+    const { error: uploadError } = await admin.storage.from("owner-weekly-reports").upload(path, bytes, {
+      contentType: "application/pdf", cacheControl: "3600", upsert: true,
+    });
+    if (uploadError) throw uploadError;
+
+    const { error: updateError } = await admin.from("weekly_owner_reports")
+      .update({ pdf_storage_path: path, pdf_status: "generated", generated_at: new Date().toISOString() })
+      .eq("id", report.id);
+    if (updateError) throw updateError;
+
+    await admin.from("notifications").update({
+      body: "تم إنشاء تقرير CODEX الأسبوعي بصيغة PDF. افتح صفحة التقارير داخل حساب Owner لتنزيله."
+    }).eq("related_entity_type", "weekly_owner_report").eq("related_entity_id", report.id);
+
+    return new Response(JSON.stringify({ success: true, report_id: report.id, pdf_storage_path: path, pdf_status: "generated" }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (error) {
+    console.error("generate-owner-weekly-pdf failed", error);
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Unexpected error" }), {
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
