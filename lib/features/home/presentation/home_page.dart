@@ -75,13 +75,13 @@ class HomePage extends ConsumerWidget {
             }),
             const SizedBox(height: 26),
             if (wide) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: _StatusPanel(title: 'حالة مساحة العمل', icon: Icons.verified_user_outlined, lines: const ['تسجيل الدخول مرتبط بخدمة Supabase.', 'بيانات العملاء والمهام الحالية ما زالت في مستودعات تجريبية محلية.', 'وحدتا Chat وERP تمت إضافتهما كواجهات أولية وتحتاجان ربطًا خلفيًا.'])),
+              Expanded(child: _StatusPanel(title: 'حالة مساحة العمل', icon: Icons.verified_user_outlined, lines: const ['تسجيل الدخول مرتبط بخدمة Supabase.', 'بيانات العملاء والمهام وسجل CRM تُقرأ مباشرة من Supabase.', 'المحادثات متصلة بقاعدة الرسائل؛ وحدات ERP ما زالت مخططًا غير تشغيلي.'])),
               const SizedBox(width: 14),
-              Expanded(child: _StatusPanel(title: 'الخطوة التالية', icon: Icons.rocket_launch_outlined, lines: const ['ربط بيانات النظام التشغيلية بقاعدة البيانات.', 'تفعيل الرسائل والصلاحيات على مستوى المحادثات.', 'بناء وحدات ERP وربط كل وحدة بعملياتها الفعلية.'])),
+              Expanded(child: _StatusPanel(title: 'الخطوة التالية', icon: Icons.rocket_launch_outlined, lines: const ['ربط بيانات النظام التشغيلية بقاعدة البيانات.', 'استكمال وحدات ERP بجداولها وصلاحياتها وعملياتها الفعلية.', 'بناء وحدات ERP وربط كل وحدة بعملياتها الفعلية.'])),
             ]) else Column(children: [
-              _StatusPanel(title: 'حالة مساحة العمل', icon: Icons.verified_user_outlined, lines: const ['تسجيل الدخول مرتبط بخدمة Supabase.', 'بيانات العملاء والمهام الحالية ما زالت في مستودعات تجريبية محلية.', 'وحدتا Chat وERP تمت إضافتهما كواجهات أولية وتحتاجان ربطًا خلفيًا.']),
+              _StatusPanel(title: 'حالة مساحة العمل', icon: Icons.verified_user_outlined, lines: const ['تسجيل الدخول مرتبط بخدمة Supabase.', 'بيانات العملاء والمهام وسجل CRM تُقرأ مباشرة من Supabase.', 'المحادثات متصلة بقاعدة الرسائل؛ وحدات ERP ما زالت مخططًا غير تشغيلي.']),
               const SizedBox(height: 12),
-              _StatusPanel(title: 'الخطوة التالية', icon: Icons.rocket_launch_outlined, lines: const ['ربط بيانات النظام التشغيلية بقاعدة البيانات.', 'تفعيل الرسائل والصلاحيات على مستوى المحادثات.', 'بناء وحدات ERP وربط كل وحدة بعملياتها الفعلية.']),
+              _StatusPanel(title: 'الخطوة التالية', icon: Icons.rocket_launch_outlined, lines: const ['ربط بيانات النظام التشغيلية بقاعدة البيانات.', 'استكمال وحدات ERP بجداولها وصلاحياتها وعملياتها الفعلية.', 'بناء وحدات ERP وربط كل وحدة بعملياتها الفعلية.']),
             ]),
           ],
         )));
