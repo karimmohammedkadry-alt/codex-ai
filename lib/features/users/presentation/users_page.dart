@@ -161,7 +161,9 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final actorUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id ?? '';
+    return Scaffold(
         appBar: AppBar(
           title: const Text('إدارة المستخدمين'),
           actions: [IconButton(onPressed: _busy ? null : _refresh, icon: const Icon(Icons.refresh), tooltip: 'تحديث'), IconButton(onPressed: _busy ? null : _createUser, icon: const Icon(Icons.person_add_alt_1), tooltip: 'إنشاء حساب')],
@@ -200,9 +202,9 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             DropdownButton<String>(
                               value: const ['owner', 'admin', 'member'].contains(user.role) ? user.role : 'member',
                               items: const [DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner')), DropdownMenuItem(value: 'admin', child: Text('Admin')), DropdownMenuItem(value: 'member', child: Text('Member'))],
-                              onChanged: (_busy || user.role == 'owner') ? null : (role) { if (role != null && role != user.role) _confirm('تغيير الدور', 'تغيير دور ${user.fullName} إلى $role؟', () => _run(() => ref.read(userManagementRepositoryProvider)!.setRole(user.uid, role))); },
+                              onChanged: (_busy || !canChangeManagedUserRole(actorUid: actorUid, targetUid: user.uid, targetRole: user.role)) ? null : (role) { if (role != null && role != user.role) _confirm('تغيير الدور', 'تغيير دور ${user.fullName} إلى $role؟', () => _run(() => ref.read(userManagementRepositoryProvider)!.setRole(user.uid, role))); },
                             ),
-                            FilterChip(label: Text(user.isActive ? 'نشط' : 'معطّل'), selected: user.isActive, onSelected: _busy ? null : (active) => _confirm(active ? 'تفعيل الحساب' : 'تعطيل الحساب', 'هل تريد ${active ? 'تفعيل' : 'تعطيل'} حساب ${user.fullName}؟', () => _run(() => ref.read(userManagementRepositoryProvider)!.setActive(user.uid, active)))),
+                            FilterChip(label: Text(user.isActive ? 'نشط' : 'معطّل'), selected: user.isActive, onSelected: (_busy || !canDeactivateManagedUser(actorUid: actorUid, targetUid: user.uid, targetRole: user.role)) ? null : (active) => _confirm(active ? 'تفعيل الحساب' : 'تعطيل الحساب', 'هل تريد ${active ? 'تفعيل' : 'تعطيل'} حساب ${user.fullName}؟', () => _run(() => ref.read(userManagementRepositoryProvider)!.setActive(user.uid, active)))),
                             OutlinedButton.icon(onPressed: (_busy || user.role == 'owner') ? null : () => _managePermissions(user), icon: const Icon(Icons.tune), label: Text(user.role == 'owner' ? 'صلاحيات كاملة' : 'الصلاحيات')),
                           ]),
                         ]),
@@ -213,7 +215,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
             );
           },
         ),
-      );
+        );
+  }
 
   Future<void> _confirm(String title, String message, Future<void> Function() action) async {
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: Text(title), content: Text(message), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('تأكيد'))]));
