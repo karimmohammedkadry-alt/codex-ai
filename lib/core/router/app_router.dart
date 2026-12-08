@@ -17,6 +17,7 @@ import '../../features/crm/presentation/crm_activity_form_page.dart';
 import '../../features/tasks/presentation/task_form_page.dart';
 import '../../features/projects/presentation/projects_unavailable_page.dart';
 import '../../features/users/presentation/users_page.dart';
+import '../../features/workspaces/presentation/module_workspace_page.dart';
 import '../providers/core_providers.dart';
 import '../security/access_policy.dart';
 import '../session/session_refresh_listenable.dart';
@@ -60,6 +61,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/tasks', name: 'tasks', builder: (context, state) => const TasksPage()),
         GoRoute(path: '/tasks/new', name: 'task-new', builder: (context, state) => const TaskFormPage()),
         GoRoute(path: '/projects', name: 'projects', builder: (context, state) => const ProjectsUnavailablePage()),
+        GoRoute(path: '/finance', name: 'finance', builder: (context, state) => const ModuleWorkspacePage(title: 'المالية', subtitle: 'إدارة الإيرادات والمصروفات والفواتير والتدفقات النقدية.', icon: Icons.account_balance_wallet_outlined, capabilities: ['لوحة المؤشرات المالية', 'الإيرادات والمصروفات', 'الفواتير والتحصيل', 'الميزانيات ومراكز التكلفة', 'التقارير المالية والتصدير'], backendNote: 'لا توجد حاليًا جداول مالية مخصصة مؤكدة في قاعدة البيانات؛ الواجهة تعرض نطاق الوحدة فقط ولا تنفذ عمليات مالية.')),
+        GoRoute(path: '/hr', name: 'hr', builder: (context, state) => const ModuleWorkspacePage(title: 'الموارد البشرية', subtitle: 'إدارة الموظفين والحضور والإجازات والورديات والرواتب.', icon: Icons.badge_outlined, capabilities: ['ملفات الموظفين', 'الحضور والانصراف', 'الورديات وساعات العمل', 'طلبات الإجازات', 'الرواتب والاستحقاقات', 'سجل التعديلات والموافقات'], backendNote: 'لا توجد جداول HR متخصصة للحضور والإجازات والورديات والرواتب مؤكدة حاليًا؛ لا يتم عرض بيانات موظفين افتراضية.')),
+        GoRoute(path: '/chat', name: 'chat', builder: (context, state) => const ModuleWorkspacePage(title: 'التواصل الداخلي', subtitle: 'محادثات الفريق والقنوات ومشاركة الملفات.', icon: Icons.forum_outlined, capabilities: ['المحادثات الفردية', 'مجموعات الأقسام', 'مشاركة الملفات', 'الردود والإشارات', 'حالة القراءة والاتصال', 'البحث في المحادثات'], backendNote: 'جدول الرسائل موجود في قاعدة البيانات، لكن واجهة المحادثات الفعلية واشتراك Realtime وإدارة الملفات لم تُنفذ أو تُختبر بعد.')),
+        GoRoute(path: '/ai', name: 'ai', builder: (context, state) => const ModuleWorkspacePage(title: 'مساعد CODEX الذكي', subtitle: 'مساعد وتحليلات وأتمتة إجراءات العمل مع مراجعة بشرية.', icon: Icons.auto_awesome_outlined, capabilities: ['مساعد داخل النظام', 'تلخيص التقارير', 'تحليل مؤشرات الأداء', 'اقتراح مهام ومتابعات', 'منشئ مسارات الأتمتة', 'الموافقات وسجل التنفيذ'], backendNote: 'لا يوجد تكامل AI أو محرك أتمتة موثق ومختبر حاليًا؛ لن يتم توليد نتائج أو تنفيذ إجراءات تلقائيًا.')),
         GoRoute(path: '/notifications', name: 'notifications', builder: (context, state) => const NotificationsPage()),
         GoRoute(path: '/reports', name: 'reports', builder: (context, state) => const ReportsPage()),
         GoRoute(path: '/settings', name: 'settings', builder: (context, state) => const SettingsPage()),
