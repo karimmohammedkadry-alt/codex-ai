@@ -42,11 +42,11 @@ function secretKey(): string {
   throw new Error("Supabase server secret key is not configured");
 }
 
-async function createPdf(report: Record<string, any>): Promise<Uint8Array> {
+async function createPdf(report: Record<string, any>, employeeOnly?: Record<string, any>): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle("CODEX Weekly Performance Report");
+  pdf.setTitle(employeeOnly ? "CODEX Employee Performance Report" : "CODEX Owner Weekly Summary");
   pdf.setAuthor("CODEX System");
-  pdf.setSubject("Confidential owner-only team performance report");
+  pdf.setSubject(employeeOnly ? "Confidential employee performance details for Owner" : "Confidential owner-only team performance report");
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const navy = rgb(0.04, 0.10, 0.20);
@@ -78,7 +78,7 @@ async function createPdf(report: Record<string, any>): Promise<Uint8Array> {
 
   page.drawRectangle({ x: 0, y: 740, width: 595.28, height: 101.89, color: navy });
   page.drawText("CODEX", { x: 48, y: 795, size: 25, font: bold, color: rgb(1, 1, 1) });
-  page.drawText("WEEKLY PERFORMANCE REPORT", { x: 48, y: 770, size: 11, font: bold, color: rgb(0.76, 0.86, 1) });
+  page.drawText(employeeOnly ? "EMPLOYEE PERFORMANCE REPORT" : "OWNER WEEKLY SUMMARY", { x: 48, y: 770, size: 11, font: bold, color: rgb(0.76, 0.86, 1) });
   page.drawText("OWNER CONFIDENTIAL", { x: 395, y: 798, size: 8, font: bold, color: rgb(0.76, 0.86, 1) });
   y = 715;
 
@@ -93,7 +93,7 @@ async function createPdf(report: Record<string, any>): Promise<Uint8Array> {
   metric("Open overdue tasks", summary.overdue_open_tasks ?? 0);
 
   heading("EMPLOYEE PERFORMANCE");
-  const employees = Array.isArray(report.report_payload?.employees) ? report.report_payload.employees : [];
+  const employees = employeeOnly ? [employeeOnly] : (Array.isArray(report.report_payload?.employees) ? report.report_payload.employees : []);
   if (!employees.length) text("No employee activity data was available for this period.");
   for (const employee of employees) {
     if (y < 150) newPage();
@@ -167,15 +167,43 @@ Deno.serve(async (req: Request) => {
     const report = reports?.[0];
     if (!report) return new Response(JSON.stringify({ message: "No pending report found" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-    const bytes = await createPdf(report);
-    const path = report.period_start + "_" + report.period_end + "/" + report.id + ".pdf";
-    const { error: uploadError } = await admin.storage.from("owner-weekly-reports").upload(path, bytes, {
+    const basePath = report.period_start + "_" + report.period_end + "/" + report.id;
+    const employees = Array.isArray(report.report_payload?.employees) ? report.report_payload.employees : [];
+    const { error: clearFilesError } = await admin.from("weekly_owner_report_files").delete().eq("report_id", report.id);
+    if (clearFilesError) throw clearFilesError;
+
+    const fileRows: Record<string, unknown>[] = [];
+    for (const employee of employees) {
+      const uid = String(employee.employee_uid ?? "");
+      if (!uid) continue;
+      const employeeBytes = await createPdf(report, employee);
+      const employeePath = basePath + "/employees/" + uid + ".pdf";
+      const { error: employeeUploadError } = await admin.storage.from("owner-weekly-reports").upload(employeePath, employeeBytes, {
+        contentType: "application/pdf", cacheControl: "3600", upsert: true,
+      });
+      if (employeeUploadError) throw employeeUploadError;
+      fileRows.push({
+        report_id: report.id, employee_uid: uid, file_type: "employee",
+        storage_path: employeePath, pdf_status: "generated", generated_at: new Date().toISOString(),
+      });
+    }
+
+    const ownerBytes = await createPdf(report);
+    const ownerPath = basePath + "/owner-summary.pdf";
+    const { error: ownerUploadError } = await admin.storage.from("owner-weekly-reports").upload(ownerPath, ownerBytes, {
       contentType: "application/pdf", cacheControl: "3600", upsert: true,
     });
-    if (uploadError) throw uploadError;
+    if (ownerUploadError) throw ownerUploadError;
+    fileRows.push({
+      report_id: report.id, employee_uid: null, file_type: "aggregate",
+      storage_path: ownerPath, pdf_status: "generated", generated_at: new Date().toISOString(),
+    });
+
+    const { error: fileInsertError } = await admin.from("weekly_owner_report_files").insert(fileRows);
+    if (fileInsertError) throw fileInsertError;
 
     const { error: updateError } = await admin.from("weekly_owner_reports")
-      .update({ pdf_storage_path: path, pdf_status: "generated", generated_at: new Date().toISOString() })
+      .update({ pdf_storage_path: ownerPath, pdf_status: "generated", generated_at: new Date().toISOString() })
       .eq("id", report.id);
     if (updateError) throw updateError;
 
