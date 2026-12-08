@@ -130,19 +130,29 @@ The social-media manual additionally calls for daily activity reporting, weekly 
 - [x] Job-title choices added to the user-creation frontend for the three roles in the Sales & Marketing plan and the Social Media role.
 - [x] User-creation UI labels technical system role separately from job title.
 - [x] User directory displays job title and system role separately.
-- [x] Employee task-list presentation filters to tasks assigned to the signed-in account; users with team-task permission can view team tasks.
+- [x] Task visibility presentation logic filters by signed-in account or team-task permission.
 - [x] Unit tests cover employee, manager, and missing-identity task visibility.
+- [x] Removed the in-memory/demo repository implementations for Clients, CRM activities, and Tasks.
+- [x] Disabled temporary task/CRM creation actions and temporary settings controls where no durable backend exists.
+
+### Production integrity rule
+- The app must never silently fall back to sample, mock, seeded, or in-memory business records.
+- Until a persistent Supabase repository is implemented and verified for a module, that module must show a clear unavailable/not-connected state and must not accept writes that appear to have been saved.
+- The Home dashboard currently uses unavailable placeholders rather than fabricated KPIs.
+- Unit/widget tests are retained as quality checks; test fixtures are not production data.
 
 ### Important limitations
-- The task provider still uses `DemoTasksRepository`; task data is in-memory demo data and is not durable or shared across accounts/devices.
-- The task visibility helper is a client-side display filter only. It is not authorization and does not protect database records.
-- The current task-creation dialog assigns a task to the signed-in user. A manager-to-employee assignment workflow is not implemented yet.
-- Do not treat the task UI as production-ready until a real repository, trusted assignment rules, Supabase RLS, and integration tests are implemented.
+- Clients, CRM activities, and Tasks currently have repository contracts but no persistent Supabase implementation. Their providers fail closed; these modules are intentionally unavailable rather than pretending to save records.
+- The task visibility helper is client-side presentation logic only. It is not authorization and does not protect database records.
+- Manager-to-employee task assignment is not implemented.
+- Settings controls are disabled until durable preference storage is implemented.
+- Do not treat these modules as production-ready until persistent repositories, trusted authorization, Supabase RLS, and integration tests are implemented.
 
 ### Remaining work
-- [ ] Add role-aware navigation for each employee job and individual permission overrides.
-- [ ] Implement and test backend/RLS enforcement for the permission matrix.
-- [ ] Replace the demo task repository with an approved persistent backend repository.
+- [ ] Implement and test Supabase repositories for Clients, CRM activities, and Tasks using the reconciled live schema.
+- [ ] Add role-aware navigation and individual permission overrides.
+- [ ] Implement backend/RLS enforcement for the permission matrix.
 - [ ] Add manager task assignment with validated employee selection and backend authorization.
 - [ ] Add daily and Thursday weekly report workflows.
+- [ ] Add durable settings storage.
 - [ ] Add approval workflows for prices, discounts, contracts, and paid-ad budgets.
