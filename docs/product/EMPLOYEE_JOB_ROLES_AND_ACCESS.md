@@ -129,7 +129,7 @@ The social-media manual additionally calls for daily activity reporting, weekly 
 - [x] Job-title choices added to the user-creation frontend for the three roles in the Sales & Marketing plan and the Social Media role.
 - [x] User-creation UI now labels technical system role separately from job title.
 - [x] Display job title and system role as separate chips in the user directory.
-- [ ] Add role-aware navigation and task views for each employee job.
+- [ ] Add role-aware navigation for each employee job.\n- [x] Filter the employee task list to tasks assigned to the signed-in account; managers with team-task permission can view team tasks.\n- [x] Add unit tests for employee, manager, and missing-identity task visibility.
 - [ ] Implement and test backend/RLS enforcement for the permission matrix.
 - [ ] Add daily and Thursday weekly report workflows.
 - [ ] Add approval workflows for prices, discounts, contracts, and paid-ad budgets.
