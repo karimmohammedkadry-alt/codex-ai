@@ -357,6 +357,7 @@ Replaced the generic workspace overview routes with dedicated module layouts:
 - Reviewed the user-management screen, repository, access-policy model, and policy tests.
 - The screen already limits role choices to Admin and Member; Owner is not offered as a creatable/promotable role. The route is guarded by `users.manage`, which the client policy grants only to Owner by default.
 - Added defensive UI guards that hide role changes for the signed-in account and all Owner accounts, and prevent deactivation of the signed-in account or any Owner account. This reduces accidental lockout and prevents the screen from presenting Owner account changes as ordinary operations.
+- Marked `users.manage` as a non-delegable Owner-only capability in the client policy and disabled its override control. This matches the inspected SQL RPC contract, which requires the caller's actual role to be Owner rather than relying on a permission override.
 - Added unit-test source for these target-account constraints. Tests have not been executed.
 - Critical limitation: these are client-side safeguards only. The existing role/active/permission RPC functions must independently enforce actor-is-Owner, target-is-not-Owner, no self-lockout, and audit logging in PostgreSQL. Their live definitions and grants have not been re-verified in this pass, so no backend security guarantee is claimed.
 - No Supabase schema, RLS, RPC, Auth, user records, production branch, or Vercel settings were changed. Flutter analyze/tests and authenticated role tests remain outstanding.
