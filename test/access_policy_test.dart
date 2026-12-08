@@ -37,7 +37,9 @@ void main() {
       expect(policy.allows(CodexPermission.manageSettings), isFalse);
       expect(policy.allows(CodexPermission.manageAttendance), isTrue);
       expect(policy.allows(CodexPermission.manageTickets), isTrue);
+      expect(policy.allows(CodexPermission.viewContracts), isTrue);
       expect(policy.allows(CodexPermission.manageContracts), isTrue);
+      expect(policy.allowsLocation('/contracts'), isTrue);
       expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
       expect(policy.allows(CodexPermission.manageAutomation), isFalse);
       expect(policy.allows(CodexPermission.manageAi), isFalse);
