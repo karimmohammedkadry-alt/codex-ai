@@ -9,74 +9,76 @@ class SettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const locale = 'ar';
-    const theme = 'light';
-    const notifications = false;
-    final user = ref.watch(sessionUserProvider).valueOrNull;
-    final username = user?.userMetadata?['username']?.toString() ?? 'غير متاح';
+    final session = ref.watch(sessionUserProvider);
+    final supabaseReady = ref.watch(supabaseReadyProvider);
     return Directionality(
-      textDirection: locale == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: Text(locale == 'ar' ? 'الإعدادات' : 'Settings')),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
-          Card(child: ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-            title: Text(locale == 'ar' ? 'الحساب' : 'Account'),
-            subtitle: Text('اسم المستخدم: $username'),
-            trailing: const Icon(Icons.verified_user_outlined),
-          )),
-          const SizedBox(height: 12),
-          Card(child: ListTile(
-            leading: const Icon(Icons.manage_accounts_outlined, color: CodexColors.primary),
-            title: Text(locale == 'ar' ? 'الملف الشخصي' : 'User profile'),
-            subtitle: Text(locale == 'ar' ? 'تعديل الاسم وكلمة المرور' : 'Edit display name and password'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/profile'),
-          )),
-          const SizedBox(height: 12),
-          _SectionTitle(locale == 'ar' ? 'التفضيلات' : 'Preferences'),
-          Card(child: Column(children: [
-            ListTile(
-              leading: const Icon(Icons.language, color: CodexColors.primary),
-              title: Text(locale == 'ar' ? 'لغة التطبيق' : 'App language'),
-              subtitle: Text(locale == 'ar' ? 'العربية' : 'English'),
-              trailing: DropdownButton<String>(value: locale, underline: const SizedBox(), items: const [
-                DropdownMenuItem(value: 'ar', child: Text('العربية')),
-                DropdownMenuItem(value: 'en', child: Text('English')),
-              ], onChanged: null),
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.palette_outlined, color: CodexColors.primary),
-              title: Text(locale == 'ar' ? 'المظهر' : 'Appearance'),
-              subtitle: Text(theme == 'dark' ? (locale == 'ar' ? 'داكن' : 'Dark') : (locale == 'ar' ? 'فاتح' : 'Light')),
-              trailing: DropdownButton<String>(value: theme, underline: const SizedBox(), items: [
-                DropdownMenuItem(value: 'light', child: Text(locale == 'ar' ? 'فاتح' : 'Light')),
-                DropdownMenuItem(value: 'dark', child: Text(locale == 'ar' ? 'داكن' : 'Dark')),
-              ], onChanged: null),
-            ),
-            const Divider(height: 1),
-            SwitchListTile(
-              secondary: const Icon(Icons.notifications_active_outlined, color: CodexColors.primary),
-              title: Text(locale == 'ar' ? 'الإشعارات داخل التطبيق' : 'In-app notifications'),
-              value: notifications,
-              onChanged: null,
-            ),
-          ])),
-          const SizedBox(height: 18),
-          _SectionTitle(locale == 'ar' ? 'عن التطبيق' : 'About'),
-          Card(child: Column(children: [
-            ListTile(leading: const Icon(Icons.apps), title: const Text('C O ᗪ Ξ X System'), subtitle: Text(locale == 'ar' ? 'منصة إدارة الأعمال' : 'Business management platform')),
-            const Divider(height: 1),
-            ListTile(leading: const Icon(Icons.info_outline), title: Text(locale == 'ar' ? 'الإصدار' : 'Version'), trailing: const Text('2.0.0')),
-            const Divider(height: 1),
-            ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: Text(locale == 'ar' ? 'حالة الاتصال' : 'Connection status'), subtitle: Text(user == null ? (locale == 'ar' ? 'لا توجد جلسة مستخدم نشطة' : 'No active user session') : (locale == 'ar' ? 'تم تسجيل الدخول' : 'Signed in'))),
-          ])),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(locale == 'ar' ? 'رجوع' : 'Back')),
-          const SizedBox(height: 8),
-          const Text('تعديل التفضيلات غير متاح حاليًا حتى ربط التخزين الدائم؛ لن يتم حفظ إعدادات مؤقتة.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
-        ]),
+        appBar: AppBar(title: const Text('الإعدادات')),
+        body: session.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, __) => const Center(child: Text('تعذر التحقق من جلسة الحساب.')),
+          data: (user) => ListView(padding: const EdgeInsets.all(16), children: [
+            Card(child: ListTile(
+              leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+              title: const Text('الحساب الحالي'),
+              subtitle: Text(user?.email ?? 'لا يوجد حساب مسجل الدخول'),
+              trailing: Icon(user == null ? Icons.person_off_outlined : Icons.verified_user_outlined),
+            )),
+            const SizedBox(height: 12),
+            Card(child: ListTile(
+              leading: const Icon(Icons.manage_accounts_outlined, color: CodexColors.primary),
+              title: const Text('الملف الشخصي'),
+              subtitle: const Text('عرض بيانات الحساب وتغيير كلمة المرور'),
+              trailing: const Icon(Icons.chevron_left),
+              onTap: () => context.push('/profile'),
+            )),
+            const SizedBox(height: 18),
+            const _SectionTitle('تفضيلات التطبيق'),
+            const Card(child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [Icon(Icons.language, color: CodexColors.primary), SizedBox(width: 10), Text('اللغة: العربية')]),
+                SizedBox(height: 8),
+                Text('اختيار العربية أو الإنجليزية غير مفعّل بعد؛ واجهات التطبيق الحالية مضبوطة على العربية.'),
+                Divider(height: 24),
+                Row(children: [Icon(Icons.palette_outlined, color: CodexColors.primary), SizedBox(width: 10), Text('المظهر: فاتح')]),
+                SizedBox(height: 8),
+                Text('التبديل بين الفاتح والداكن ووضع النظام يحتاج إلى تخزين تفضيل المستخدم وربطه بإعدادات التطبيق.'),
+                Divider(height: 24),
+                Row(children: [Icon(Icons.notifications_active_outlined, color: CodexColors.primary), SizedBox(width: 10), Text('تفضيلات الإشعارات')]),
+                SizedBox(height: 8),
+                Text('إدارة الإشعارات الدائمة والتنبيهات الفورية غير متاحة بعد. التنبيهات الحالية مستخرجة مباشرة من مواعيد المهام.'),
+              ]),
+            )),
+            const SizedBox(height: 18),
+            const _SectionTitle('حالة النظام'),
+            Card(child: Column(children: [
+              ListTile(
+                leading: Icon(supabaseReady ? Icons.cloud_done_outlined : Icons.cloud_off_outlined, color: supabaseReady ? Colors.green : CodexColors.warning),
+                title: const Text('اتصال Supabase'),
+                subtitle: Text(supabaseReady ? 'عميل قاعدة البيانات مهيأ داخل التطبيق' : 'إعدادات الاتصال غير متاحة'),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.account_circle_outlined),
+                title: const Text('حالة تسجيل الدخول'),
+                subtitle: Text(user == null ? 'لا توجد جلسة مستخدم نشطة' : 'تم تسجيل الدخول'),
+              ),
+              const Divider(height: 1),
+              const ListTile(
+                leading: Icon(Icons.apps),
+                title: Text('C O ᗪ Ξ X System'),
+                subtitle: Text('منصة إدارة الأعمال'),
+                trailing: Text('2.0.0'),
+              ),
+            ])),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: const Text('رجوع')),
+            const SizedBox(height: 8),
+            const Text('لن نعرض عناصر تحكم شكلية لا تحفظ تغييراتك. سيتم تفعيل التفضيلات بعد تجهيز التخزين الدائم واختبار تطبيقها على جميع المنصات.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
+          ]),
+        ),
       ),
     );
   }
