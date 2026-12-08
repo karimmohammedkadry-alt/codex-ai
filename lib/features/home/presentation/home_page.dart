@@ -141,7 +141,7 @@ class _MetricsGrid extends ConsumerWidget {
     final dueToday = taskItems.where((task) => task.status != TaskStatus.done && task.status != TaskStatus.cancelled && task.dueAt.year == DateTime.now().year && task.dueAt.month == DateTime.now().month && task.dueAt.day == DateTime.now().day).length;
     return LayoutBuilder(builder: (context, constraints) {
       final width = constraints.maxWidth;
-      final columns = width >= 1100 ? 4 : width >= 620 ? 2 : 1;
+      final columns = width >= 1100 ? 4 : width >= 340 ? 2 : 1;
       final cardWidth = (width - (columns - 1) * 10) / columns;
     return Wrap(spacing: 10, runSpacing: 10, children: [
       _MetricCard(title: 'العملاء', value: '$clientCount', icon: Icons.people_alt_outlined, accent: CodexColors.primary),
