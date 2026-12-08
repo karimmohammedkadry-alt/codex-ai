@@ -455,3 +455,34 @@ Replaced the generic workspace overview routes with dedicated module layouts:
 - No GitHub Actions workflow runs or check runs were returned for the latest commit. The only commit status is Vercel failure: `Deployment rate limited — retry in 24 hours.`
 - Flutter Analyze, Flutter tests, authenticated CRUD/RLS tests, and visual device QA remain unexecuted. The source changes are not a QA or release sign-off.
 - No merge, pull request, production deployment, Supabase DDL, Auth configuration, RLS, grants, secrets, or live data changes were performed.
+
+
+## 27. Phase 1 security hardening (2026-12-08)
+
+### Live security posture verified
+- Supabase project remains ACTIVE_HEALTHY on PostgreSQL 17.12.
+- All 21 public base tables have RLS enabled.
+- The inspected database session negotiated TLS 1.3 using TLS_AES_256_GCM_SHA384 (256-bit); PostgreSQL reports ssl=on and password_encryption=scram-sha-256.
+- This session-level observation does not prove the project-wide SSL Enforcement setting is enabled for every inbound PostgreSQL connection. The Dashboard setting remains to be confirmed.
+- Security Advisor reports 13 authenticated-executable SECURITY DEFINER functions and Leaked Password Protection disabled.
+- The live app_users table has two permissive SELECT policies. PostgreSQL combines permissive policies with OR; the two policies have overlapping but non-identical access rules.
+- The live set_codex_user_permission function still accepts users.manage as a permission override key. The authorization gap remains open pending a safe migration baseline.
+
+### Source hardening committed to feature branch
+- Android main manifest now declares INTERNET permission for release builds and sets android:usesCleartextTraffic=false.
+- Vercel config now adds HSTS (max-age=31536000), X-Content-Type-Options, X-Frame-Options, Referrer-Policy, and a restrictive Permissions-Policy.
+- Added docs/security/PHASE_01_SECURITY_HARDENING.md with verified findings, encryption/protocol policy, remediation steps, and release gates.
+- Added supabase/tests/phase45_security_regression.sql to verify RLS coverage, prevent users.manage delegation, and preserve normal delegated permissions. It is intended for a disposable/staging database after the reviewed migration; it has not been run against production.
+
+### Remaining blockers
+- Repository contains five SQL migration files but the live project reports no migration records and no supabase_migrations schema. No DDL or migration was applied.
+- Leaked Password Protection remains disabled.
+- SSL Enforcement setting for incoming PostgreSQL connections is not confirmed.
+- codex-create-user Edge Function currently uses wildcard CORS. Replace it with an explicit CODEX_ALLOWED_ORIGINS allowlist after the exact production and preview origins are confirmed. Its current active-Owner authorization check remains in place.
+- Vercel headers are source configuration only and are not live until a successful deployment. The Vercel deployment was not triggered or verified.
+- Android merged release manifest, release APK network behavior, web headers, and full Flutter tests have not been verified in a build/runtime.
+
+### Scope and safety
+- No Supabase schema, RLS, grants, Auth settings, SSL Enforcement, network restrictions, secrets, or live data were changed.
+- No production deployment, PR, or merge to main was performed.
+- Work remains on codex/phase-01-frontend-foundation.
