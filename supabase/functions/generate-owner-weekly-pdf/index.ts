@@ -211,7 +211,7 @@ Deno.serve(async (req: Request) => {
       body: "تم إنشاء تقرير CODEX الأسبوعي بصيغة PDF. افتح صفحة التقارير داخل حساب Owner لتنزيله."
     }).eq("related_entity_type", "weekly_owner_report").eq("related_entity_id", report.id);
 
-    return new Response(JSON.stringify({ success: true, report_id: report.id, pdf_storage_path: path, pdf_status: "generated" }), {
+    return new Response(JSON.stringify({ success: true, report_id: report.id, pdf_storage_path: ownerPath, pdf_status: "generated" }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
