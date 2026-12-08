@@ -7,7 +7,7 @@ enum CodexPermission {
   manageCrm, deleteCrmActivities, viewTasks, manageTasks, manageTeamTasks,
   viewProjects, manageProjects, viewTeam, manageUsers, viewReports,
   viewAllReports, viewSettings, manageSettings, viewNotifications, viewAuditLogs,
-  announceTeam, viewChat, viewErp, manageTargets,
+  announceTeam, viewChat, viewErp, manageTargets, viewSocial, manageSocial,
 }
 
 String permissionKey(CodexPermission permission) {
@@ -41,6 +41,8 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.viewChat: return 'chat.view';
     case CodexPermission.viewErp: return 'erp.view';
     case CodexPermission.manageTargets: return 'targets.manage';
+    case CodexPermission.viewSocial: return 'social.view';
+    case CodexPermission.manageSocial: return 'social.manage';
   }
 }
 
@@ -83,6 +85,7 @@ class AccessPolicy {
       case CodexPermission.viewSettings:
       case CodexPermission.viewNotifications:
       case CodexPermission.viewChat:
+      case CodexPermission.viewSocial:
       case CodexPermission.viewErp:
         return true;
       case CodexPermission.updateAssignedClients:
@@ -97,6 +100,7 @@ class AccessPolicy {
       case CodexPermission.deleteCrmActivities:
       case CodexPermission.manageTeamTasks:
       case CodexPermission.manageTargets:
+      case CodexPermission.manageSocial:
       case CodexPermission.manageProjects:
       case CodexPermission.viewTeam:
       case CodexPermission.viewAllReports:
@@ -123,6 +127,7 @@ class AccessPolicy {
     if (location.startsWith('/audit')) return allows(CodexPermission.viewAuditLogs);
     if (location.startsWith('/notifications')) return allows(CodexPermission.viewNotifications);
     if (location.startsWith('/chat')) return allows(CodexPermission.viewChat);
+    if (location.startsWith('/social')) return allows(CodexPermission.viewSocial);
     if (location.startsWith('/erp')) return allows(CodexPermission.viewErp);
     if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
     return false;
