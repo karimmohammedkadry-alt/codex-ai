@@ -56,7 +56,7 @@ The matching idempotent migration is stored at:
 - Flutter tests: passed.
 - Android APK build: failed in workflow 48180116624 at Java compilation. The generated plugin registrant could not find `com.mr.flutter.plugin.filepicker.FilePickerPlugin` from `file_picker 11.0.3` under AGP 9.1.1. No APK artifact was produced.
 - First fix: pin `file_picker` to 13.5.0 and migrate XLSX import to the v13 `FilePicker.pickFile()` / `PlatformFile.readAsBytes()` API. The next CI run then exposed a dependency solver conflict: `share_plus 10.1.4` required `win32 ^5.5.3`, while `file_picker 13.5.0` requires `windows_file_picker` with `win32 ^6.3.0`.
-- Second fix applied: upgrade `share_plus` to 13.3.1 and migrate export to `SharePlus.instance.share(ShareParams(...))`. A fresh CI run is required to validate both package resolution and Android compilation.
+- Second fix applied: upgrade `share_plus` to 13.3.1 and migrate export to `SharePlus.instance.share(ShareParams(...))`. The next analyze run found one more v11 file-picker API use in task attachments; migrated that flow to `FilePicker.pickFile()` and `readAsBytes()`, retaining the 25 MB limit and storage rollback behavior. A fresh CI run is required to validate all changes.
 - Live acceptance testing with Member credentials and real project/client records remains outstanding.
 
 
