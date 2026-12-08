@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/uuid.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../clients/presentation/clients_providers.dart';
@@ -76,7 +77,7 @@ class _CrmActivityFormPageState extends ConsumerState<CrmActivityFormPage> {
     final clients = ref.watch(clientsProvider);
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('إضافة نشاط CRM')),
-      body: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ResponsiveContent(maxWidth: 760, child: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
         clients.when(
           loading: () => const LinearProgressIndicator(),
           error: (_, __) => const Text('تعذر تحميل العملاء. أعد المحاولة بعد التأكد من الاتصال.'),
@@ -111,7 +112,7 @@ class _CrmActivityFormPageState extends ConsumerState<CrmActivityFormPage> {
         if (_followUpAt != null) Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => setState(() => _followUpAt = null), child: const Text('إزالة موعد المتابعة'))),
         const SizedBox(height: 24),
         FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save_outlined), label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ النشاط')),
-      ])),
+      ]))),
     ));
   }
 }
