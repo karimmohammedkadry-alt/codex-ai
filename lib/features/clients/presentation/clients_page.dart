@@ -25,7 +25,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
     final clientsAsync = ref.watch(clientsProvider);
     final policy = ref.watch(accessPolicyProvider);
     final canCreate = policy.valueOrNull?.allows(CodexPermission.manageClients) == true;
-    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+    return Directionality(textDirection: Directionality.of(context), child: Scaffold(
       appBar: AppBar(title: const Text('العملاء', style: TextStyle(fontWeight: FontWeight.w800)), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home'))),
       body: clientsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -42,7 +42,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
               CircleAvatar(backgroundColor: Colors.white.withOpacity(.15), child: const Icon(Icons.groups_2_outlined, color: Colors.white)),
             ]))),
             const SizedBox(height: 12),
-            TextField(controller: _search, onChanged: (_) => setState(() {}), textDirection: TextDirection.rtl, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث بالاسم أو الشركة أو الهاتف', suffixIcon: Icon(Icons.tune))),
+            TextField(controller: _search, onChanged: (_) => setState(() {}), textDirection: Directionality.of(context), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث بالاسم أو الشركة أو الهاتف', suffixIcon: Icon(Icons.tune))),
             const SizedBox(height: 10),
             DropdownButtonFormField<ClientStatus?>(value: _status, decoration: const InputDecoration(labelText: 'تصفية حسب الحالة'), items: const [DropdownMenuItem(value: null, child: Text('كل الحالات')), DropdownMenuItem(value: ClientStatus.newLead, child: Text('جديد')), DropdownMenuItem(value: ClientStatus.contacted, child: Text('تم التواصل')), DropdownMenuItem(value: ClientStatus.interested, child: Text('مهتم')), DropdownMenuItem(value: ClientStatus.notInterested, child: Text('غير مهتم')), DropdownMenuItem(value: ClientStatus.qualified, child: Text('مؤهل')), DropdownMenuItem(value: ClientStatus.converted, child: Text('تم التحويل')), DropdownMenuItem(value: ClientStatus.inactive, child: Text('غير نشط'))], onChanged: (value) => setState(() => _status = value)),
             const SizedBox(height: 14),
