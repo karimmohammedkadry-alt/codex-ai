@@ -84,15 +84,17 @@ async function createPdf(report: Record<string, any>, employeeOnly?: Record<stri
 
   text("Reporting period: " + ascii(report.period_start) + " to " + ascii(report.period_end), 48, 11, bold);
   text("Generated: " + new Date().toISOString(), 48, 8, regular, muted);
-  const summary = report.report_payload?.summary ?? {};
-  heading("COMPANY OVERVIEW");
-  metric("Active non-owner accounts", summary.active_employees ?? 0);
-  metric("New clients created", summary.new_clients ?? 0);
-  metric("CRM activities logged", summary.client_activities ?? 0);
-  metric("Tasks completed", summary.completed_tasks ?? 0);
-  metric("Open overdue tasks", summary.overdue_open_tasks ?? 0);
+  if (!employeeOnly) {
+    const summary = report.report_payload?.summary ?? {};
+    heading("COMPANY OVERVIEW");
+    metric("Active non-owner accounts", summary.active_employees ?? 0);
+    metric("New clients created", summary.new_clients ?? 0);
+    metric("CRM activities logged", summary.client_activities ?? 0);
+    metric("Tasks completed", summary.completed_tasks ?? 0);
+    metric("Open overdue tasks", summary.overdue_open_tasks ?? 0);
+  }
 
-  heading("EMPLOYEE PERFORMANCE");
+  heading(employeeOnly ? "INDIVIDUAL PERFORMANCE" : "EMPLOYEE PERFORMANCE");
   const employees = employeeOnly ? [employeeOnly] : (Array.isArray(report.report_payload?.employees) ? report.report_payload.employees : []);
   if (!employees.length) text("No employee activity data was available for this period.");
   for (const employee of employees) {
