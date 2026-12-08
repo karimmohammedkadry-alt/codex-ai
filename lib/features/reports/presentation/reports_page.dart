@@ -58,7 +58,7 @@ class ReportsPage extends ConsumerWidget {
                 Icon(Icons.query_stats_rounded, color: Colors.white, size: 36),
               ])),
               const SizedBox(height: 10),
-              const Text('البيانات المعروضة حالياً من المستودعات المحلية التجريبية، وليست تقارير إنتاجية نهائية.', style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
+              const Text('البيانات المعروضة تُقرأ مباشرة من جداول العملاء والمهام وأنشطة CRM في Supabase، وفق صلاحيات حسابك.', style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
               const SizedBox(height: 14),
               LayoutBuilder(builder: (context, box) {
                 final columns = box.maxWidth >= 900 ? 3 : box.maxWidth >= 520 ? 2 : 1;
