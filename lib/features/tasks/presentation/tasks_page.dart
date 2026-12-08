@@ -22,7 +22,7 @@ class TasksPage extends ConsumerWidget {
         floatingActionButton: null,
         body: tasks.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('إدارة المهام غير مفعّلة بعد. لن يتم عرض أو حفظ مهام تجريبية. يجب ربط قاعدة البيانات أولًا.', textAlign: TextAlign.center))),
+          error: (error, _) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('تعذر تحميل المهام من قاعدة البيانات. تحقق من اتصالك وصلاحيات الوصول ثم أعد المحاولة.', textAlign: TextAlign.center))),
           data: (items) {
             final visibleItems = tasksVisibleToUser(
               tasks: items,
