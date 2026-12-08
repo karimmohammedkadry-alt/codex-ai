@@ -165,11 +165,13 @@ Deno.serve(async (req) => {
           last_checked_at: checkedAt, last_status: result.status,
           last_response_ms: result.response_ms, last_error: null,
         }).eq("id", monitor.id);
-        if (monitor.last_status !== result.status) {
+        const shouldNotifyFailure = result.status !== "up" && monitor.last_status !== result.status;
+        const shouldNotifyRecovery = result.status === "up" && ["down", "error"].includes(monitor.last_status ?? "");
+        if (shouldNotifyFailure || shouldNotifyRecovery) {
           const { data: owners } = await admin.from("app_users")
             .select("firebase_uid").eq("role", "owner").eq("is_active", true);
           if (owners?.length) {
-            const isFailure = result.status !== "up";
+            const isFailure = shouldNotifyFailure;
             await admin.from("notifications").insert(owners.map((owner) => ({
               recipient_uid: owner.firebase_uid,
               title: isFailure ? "تنبيه: خدمة غير متاحة" : "تمت استعادة الخدمة",
