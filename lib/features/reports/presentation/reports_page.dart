@@ -149,7 +149,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
     for (final row in fileRows) {
       final file = Map<String, dynamic>.from(row);
       final uid = file['employee_uid'] as String?;
-      fileItem['employee_name'] = uid == null ? 'ملخص الفريق' : names[uid] ?? 'موظف';
+      file['employee_name'] = uid == null ? 'ملخص الفريق' : names[uid] ?? 'موظف';
       grouped.putIfAbsent(file['report_id'] as String, () => []).add(file);
     }
     return reports.map((report) => {
@@ -264,8 +264,11 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                             border: Border.all(color: Theme.of(context).dividerColor),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              Row(
+                                children: [
                               const Icon(Icons.picture_as_pdf_outlined, size: 26),
                               const SizedBox(width: 10),
                               Expanded(
@@ -288,15 +291,15 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                                   ],
                                 ),
                               ),
-                              if (report['pdf_status'] != 'generated')
-                                IconButton(
-                                  tooltip: 'إنشاء ملفات PDF',
-                                  onPressed: () => _generate(report),
-                                  icon: const Icon(Icons.picture_as_pdf_rounded),
-                                ),
-                            ],
-                          ),
-                          const Divider(height: 18),
+                                  if (report['pdf_status'] != 'generated')
+                                    IconButton(
+                                      tooltip: 'إنشاء ملفات PDF',
+                                      onPressed: () => _generate(report),
+                                      icon: const Icon(Icons.picture_as_pdf_rounded),
+                                    ),
+                                ],
+                              ),
+                              const Divider(height: 18),
                           for (final fileItem in (report['files'] as List? ?? const []))
                             ListTile(
                               dense: true,
@@ -315,7 +318,9 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                                     : null,
                                 icon: const Icon(Icons.download_rounded),
                               ),
-                            ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                   ],
