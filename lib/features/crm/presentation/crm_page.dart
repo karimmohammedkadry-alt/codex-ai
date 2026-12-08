@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../domain/crm_activity.dart';
@@ -12,8 +13,8 @@ class CrmPage extends ConsumerWidget {
     final activities = ref.watch(crmActivitiesProvider);
     final policy = ref.watch(accessPolicyProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('سجل العملاء والمتابعات'), actions: []),
-      floatingActionButton: null,
+      appBar: AppBar(title: const Text('سجل العملاء والمتابعات'), actions: [IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(crmActivitiesProvider), icon: const Icon(Icons.refresh))]),
+      floatingActionButton: policy.valueOrNull?.allows(CodexPermission.manageCrm) == true ? FloatingActionButton.extended(onPressed: () => context.push('/crm/new'), icon: const Icon(Icons.add), label: const Text('إضافة نشاط')) : null,
       body: activities.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('تعذر تحميل سجل CRM من قاعدة البيانات. تحقق من اتصالك وصلاحيات الوصول ثم أعد المحاولة.', textAlign: TextAlign.center))),
