@@ -1,0 +1,30 @@
+drop policy if exists sales_opportunities_manage on public.sales_opportunities;
+drop policy if exists sales_opportunities_insert on public.sales_opportunities;
+drop policy if exists sales_opportunities_update on public.sales_opportunities;
+drop policy if exists sales_opportunities_delete on public.sales_opportunities;
+create policy sales_opportunities_insert on public.sales_opportunities for insert to authenticated with check (public.is_active_codex_user() and public.has_codex_permission('sales.manage') and created_by_uid=public.current_firebase_uid());
+create policy sales_opportunities_update on public.sales_opportunities for update to authenticated using (public.is_active_codex_user() and public.has_codex_permission('sales.manage')) with check (public.is_active_codex_user() and public.has_codex_permission('sales.manage'));
+create policy sales_opportunities_delete on public.sales_opportunities for delete to authenticated using (public.is_active_codex_user() and public.has_codex_permission('sales.manage'));
+drop policy if exists sales_quotations_manage on public.sales_quotations;
+drop policy if exists sales_quotations_insert on public.sales_quotations;
+drop policy if exists sales_quotations_update on public.sales_quotations;
+drop policy if exists sales_quotations_delete on public.sales_quotations;
+create policy sales_quotations_insert on public.sales_quotations for insert to authenticated with check (public.is_active_codex_user() and public.has_codex_permission('sales.manage') and created_by_uid=public.current_firebase_uid());
+create policy sales_quotations_update on public.sales_quotations for update to authenticated using (public.is_active_codex_user() and public.has_codex_permission('sales.manage')) with check (public.is_active_codex_user() and public.has_codex_permission('sales.manage'));
+create policy sales_quotations_delete on public.sales_quotations for delete to authenticated using (public.is_active_codex_user() and public.has_codex_permission('sales.manage'));
+drop policy if exists infrastructure_monitors_manage on public.infrastructure_monitors;
+drop policy if exists infrastructure_monitors_insert on public.infrastructure_monitors;
+drop policy if exists infrastructure_monitors_update on public.infrastructure_monitors;
+drop policy if exists infrastructure_monitors_delete on public.infrastructure_monitors;
+create policy infrastructure_monitors_insert on public.infrastructure_monitors for insert to authenticated with check (public.is_active_codex_user() and public.has_codex_permission('infrastructure.manage') and created_by_uid=public.current_firebase_uid());
+create policy infrastructure_monitors_update on public.infrastructure_monitors for update to authenticated using (public.is_active_codex_user() and public.has_codex_permission('infrastructure.manage')) with check (public.is_active_codex_user() and public.has_codex_permission('infrastructure.manage'));
+create policy infrastructure_monitors_delete on public.infrastructure_monitors for delete to authenticated using (public.is_active_codex_user() and public.has_codex_permission('infrastructure.manage'));
+create or replace function public.capture_codex_audit_log() returns trigger language plpgsql security definer set search_path=public as $$
+declare v_before jsonb; v_after jsonb; v_id text;
+begin
+ if tg_op='INSERT' then v_after:=to_jsonb(new); v_id:=v_after->>'id';
+ elsif tg_op='UPDATE' then v_before:=to_jsonb(old); v_after:=to_jsonb(new); v_id:=coalesce(v_after->>'id',v_before->>'id');
+ else v_before:=to_jsonb(old); v_id:=v_before->>'id'; end if;
+ insert into public.audit_logs(actor_uid,action,entity_type,entity_id,before_data,after_data) values(public.current_firebase_uid(),lower(tg_op),tg_table_name,v_id,v_before,v_after);
+ if tg_op='DELETE' then return old; end if; return new;
+end; $$;
