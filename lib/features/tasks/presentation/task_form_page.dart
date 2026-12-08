@@ -82,7 +82,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canAssignTeam = policy?.allows(CodexPermission.manageTeamTasks) == true;
     final clients = ref.watch(clientsProvider);
-    final users = ref.watch(taskAssigneesProvider);
+    final users = canAssignTeam ? ref.watch(taskAssigneesProvider) : const AsyncData<List<ManagedUser>>([]);
     final currentUid = ref.watch(sessionUserProvider).valueOrNull?.id;
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('إنشاء مهمة')),
