@@ -16,6 +16,7 @@ class TasksPage extends ConsumerWidget {
     final policy = ref.watch(accessPolicyProvider);
     final currentUserId = ref.watch(sessionUserProvider).valueOrNull?.id;
     final canViewTeamTasks = policy.valueOrNull?.allows(CodexPermission.manageTeamTasks) == true;
+    final canUpdateTasks = policy.valueOrNull?.allows(CodexPermission.manageTasks) == true;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -59,13 +60,13 @@ class TasksPage extends ConsumerWidget {
                     child: ListTile(
                       leading: Checkbox(
                         value: task.status == TaskStatus.done,
-                        onChanged: (checked) async {
+                        onChanged: canUpdateTasks ? (checked) async {
                           try {
                             await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
                           } catch (e) {
                             if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المهمة: $e')));
                           }
-                        },
+                        } : null,
                       ),
                       title: Text(task.title, style: TextStyle(
                         fontWeight: FontWeight.w700,
