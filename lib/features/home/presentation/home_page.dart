@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../clients/presentation/clients_providers.dart';
+import '../../crm/presentation/crm_providers.dart';
+import '../../tasks/presentation/tasks_providers.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -113,25 +116,44 @@ class _SectionTitle extends StatelessWidget {
 }
 
 
-class _MetricsGrid extends StatelessWidget {
+class _MetricsGrid extends ConsumerWidget {
   const _MetricsGrid();
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
-    final width = constraints.maxWidth;
-    final columns = width >= 620 ? 4 : 2;
-    final cardWidth = (width - (columns - 1) * 10) / columns;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final clients = ref.watch(clientsProvider);
+    final activities = ref.watch(crmActivitiesProvider);
+    final tasks = ref.watch(tasksProvider);
+    if (clients.isLoading || activities.isLoading || tasks.isLoading) {
+      return const Card(child: Padding(padding: EdgeInsets.all(22), child: Center(child: CircularProgressIndicator())));
+    }
+    if (clients.hasError || activities.hasError || tasks.hasError) {
+      return Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [
+        const Icon(Icons.cloud_off_outlined, color: CodexColors.warning),
+        const SizedBox(width: 10),
+        const Expanded(child: Text('تعذر تحميل مؤشرات الأداء من قاعدة البيانات.')),
+        IconButton(tooltip: 'إعادة المحاولة', onPressed: () { ref.invalidate(clientsProvider); ref.invalidate(crmActivitiesProvider); ref.invalidate(tasksProvider); }, icon: const Icon(Icons.refresh)),
+      ])));
+    }
+    final clientCount = clients.valueOrNull?.length ?? 0;
+    final activityCount = activities.valueOrNull?.length ?? 0;
+    final taskItems = tasks.valueOrNull ?? const [];
+    final dueToday = taskItems.where((task) => task.status != TaskStatus.done && task.status != TaskStatus.cancelled && task.dueAt.year == DateTime.now().year && task.dueAt.month == DateTime.now().month && task.dueAt.day == DateTime.now().day).length;
+    final width = MediaQuery.sizeOf(context).width;
+    final columns = width >= 900 ? 4 : 2;
+    final cardWidth = (width - (columns - 1) * 10 - (width >= 900 ? 300 : 36)) / columns;
     return Wrap(spacing: 10, runSpacing: 10, children: [
-      const _MetricCard(title: 'العملاء', icon: Icons.people_alt_outlined, accent: CodexColors.primary),
-      const _MetricCard(title: 'Leads جديدة', icon: Icons.person_search_outlined, accent: Color(0xFF0D9488)),
-      const _MetricCard(title: 'متابعات العملاء', icon: Icons.handshake_outlined, accent: Color(0xFF7C3AED)),
-      const _MetricCard(title: 'مهام اليوم', icon: Icons.task_alt_outlined, accent: CodexColors.warning),
-    ].map((card) => SizedBox(width: cardWidth, child: card)).toList());
-  });
+      _MetricCard(title: 'العملاء', value: '$clientCount', icon: Icons.people_alt_outlined, accent: CodexColors.primary),
+      _MetricCard(title: 'أنشطة CRM', value: '$activityCount', icon: Icons.forum_outlined, accent: const Color(0xFF0D9488)),
+      _MetricCard(title: 'إجمالي المهام', value: '${taskItems.length}', icon: Icons.task_alt_outlined, accent: const Color(0xFF7C3AED)),
+      _MetricCard(title: 'مهام اليوم', value: '$dueToday', icon: Icons.today_outlined, accent: CodexColors.warning),
+    ].map((card) => SizedBox(width: cardWidth.clamp(130.0, 420.0), child: card)).toList());
+  }
 }
 
 class _MetricCard extends StatelessWidget {
-  const _MetricCard({required this.title, required this.icon, required this.accent});
+  const _MetricCard({required this.title, required this.value, required this.icon, required this.accent});
   final String title;
+  final String value;
   final IconData icon;
   final Color accent;
   @override
@@ -139,15 +161,12 @@ class _MetricCard extends StatelessWidget {
     child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Container(width: 38, height: 38, decoration: BoxDecoration(color: accent.withOpacity(.10), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: accent, size: 21)),
       const SizedBox(height: 14),
-      const Text('—', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: CodexColors.text)),
+      Text(value, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: CodexColors.text)),
       const SizedBox(height: 4),
       Text(title, style: const TextStyle(fontSize: 12, color: CodexColors.secondary), maxLines: 2),
-      const SizedBox(height: 4),
-      const Text('بانتظار ربط البيانات', style: TextStyle(fontSize: 10, color: CodexColors.secondary)),
     ])),
   );
 }
-
 
 class _QuickActionsGrid extends StatelessWidget {
   const _QuickActionsGrid();
