@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.codex_system"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
