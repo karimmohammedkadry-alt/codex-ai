@@ -58,6 +58,13 @@ The matching idempotent migration is stored at:
 - Live acceptance testing with Member credentials and real project/client records remains outstanding.
 
 
+
+## Role permission inventory
+- Registered role-permission rows: Owner 59/59 allowed, Admin 48 allowed and 9 denied, Member 20 allowed and 28 denied.
+- Confirmed Admin and Member have no `finance.view`, `finance.manage`, `subscriptions.view`, or `subscriptions.manage` access; Owner has full access.
+- Admin can manage attendance, view all attendance, manage project phases/QA/bugs/deployments, and manage contracts, consistent with the operational role model.
+- Legacy `tickets.*` permission rows remain for the retired support-ticket database objects. No tickets route/page is present; removal of legacy DB permissions/table is deferred until dependency review.
+
 ## Application route inventory
 The current GoRouter configuration exposes these main routes: login, home, clients, CRM, tasks, chat, social, attendance, contracts, projects, project lifecycle, ERP, notifications, reports, settings, profile, and user management.
 
