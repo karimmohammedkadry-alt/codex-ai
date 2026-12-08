@@ -139,6 +139,32 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الهدف: $error')));
     }
   }
+
+  Future<void> _updateActual(Map<String, dynamic> target) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    final controller = TextEditingController(text: (target['actual_value'] ?? 0).toString());
+    try {
+      final value = await showDialog<double>(context: context, builder: (dialogContext) => AlertDialog(
+        title: Text('تحديث إنجاز ${target['metric_label']}'),
+        content: TextField(controller: controller, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'القيمة المحققة')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+          FilledButton(onPressed: () {
+            final parsed = double.tryParse(controller.text.trim());
+            if (parsed != null && parsed >= 0) Navigator.pop(dialogContext, parsed);
+          }, child: const Text('حفظ')),
+        ],
+      ));
+      if (value == null) return;
+      await client.from('employee_targets').update({'actual_value': value, 'updated_at': DateTime.now().toUtc().toIso8601String()}).eq('id', target['id']);
+      if (mounted) setState(() => _future = _load());
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الإنجاز: $error')));
+    } finally {
+      controller.dispose();
+    }
+  }
   @override
   Widget build(BuildContext context) {
     final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageTargets) ?? false;
@@ -165,6 +191,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
               Row(children: [
                 Expanded(child: Text('${row['metric_label']} • ${row['employee_name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
                 Text(period, style: Theme.of(context).textTheme.bodySmall),
+                if (canManage) IconButton(onPressed: () => _updateActual(row), icon: const Icon(Icons.edit_outlined, size: 18), tooltip: 'تحديث الإنجاز'),
               ]),
               const SizedBox(height: 6),
               LinearProgressIndicator(value: ratio, minHeight: 7, borderRadius: BorderRadius.circular(8)),
