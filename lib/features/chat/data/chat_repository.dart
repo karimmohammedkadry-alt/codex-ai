@@ -90,6 +90,14 @@ class ChatRepository {
     return rows.map((row) => ChatMessage.fromMap(row)).toList();
   }
 
+  Future<void> markAsRead(String messageId) async {
+    final uid = _currentUid;
+    if (uid == null) throw StateError('يجب تسجيل الدخول أولاً.');
+    await _client.from('internal_messages').update({
+      'read_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', messageId).eq('recipient_uid', uid);
+  }
+
   Future<void> sendDirectMessage({
     required String recipientUid,
     required String body,
