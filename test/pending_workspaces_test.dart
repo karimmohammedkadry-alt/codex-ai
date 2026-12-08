@@ -2,6 +2,9 @@ import 'package:codex_system/features/ai/presentation/ai_workspace_page.dart';
 import 'package:codex_system/features/chat/presentation/chat_workspace_page.dart';
 import 'package:codex_system/features/chat/presentation/chat_providers.dart';
 import 'package:codex_system/features/chat/data/chat_repository.dart';
+import 'package:codex_system/features/projects/data/projects_repository.dart';
+import 'package:codex_system/features/projects/presentation/projects_page.dart';
+import 'package:codex_system/features/projects/presentation/projects_providers.dart';
 import 'package:codex_system/core/providers/core_providers.dart';
 import 'package:codex_system/core/security/access_policy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,6 +36,32 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('التواصل الداخلي'), findsOneWidget);
       expect(find.text('لا توجد رسائل حتى الآن'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('projects workspace shows real empty state across viewport sizes', (tester) async {
+    for (final size in <Size>[
+      const Size(320, 720),
+      const Size(390, 844),
+      const Size(768, 1024),
+      const Size(1366, 768),
+    ]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            projectsProvider.overrideWith((ref) async => <CodexProject>[]),
+            accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.admin)),
+          ],
+          child: const MaterialApp(home: ProjectsPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('لا توجد مشاريع مسجلة'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
     addTearDown(tester.view.resetPhysicalSize);
