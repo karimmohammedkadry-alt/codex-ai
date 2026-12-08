@@ -347,6 +347,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                   if(v=='create_contract') {
                     if(row['status']=='accepted') _createContractFromQuote(row);
                     else _message('يجب قبول عرض السعر قبل إنشاء العقد.');
+                  } else if(v=='create_invoice') {
+                    if(row['status']=='accepted' && canManageFinance) _createInvoiceFromQuote(row);
                   } else {
                     _changeQuoteStatus(row,v);
                   }
