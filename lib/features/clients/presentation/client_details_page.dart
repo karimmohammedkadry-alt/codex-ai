@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -9,6 +10,65 @@ import 'clients_providers.dart';
 class ClientDetailsPage extends ConsumerWidget {
   const ClientDetailsPage({super.key, required this.clientId});
   final String clientId;
+
+  Future<void> _openWhatsApp(BuildContext context, WidgetRef ref, dynamic client) async {
+    final rawPhone = client.phone.toString().replaceAll(RegExp(r'[^0-9+]'), '');
+    var phone = rawPhone.replaceAll('+', '');
+    if (phone.startsWith('00')) phone = phone.substring(2);
+    if (phone.startsWith('0')) phone = '20${phone.substring(1)}';
+    if (phone.length < 10) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('رقم العميل غير صالح لفتح واتساب.')));
+      return;
+    }
+    var message = 'أهلاً ${client.name}، معك فريق CODEX. يسعدنا نتابع مع حضرتك بخصوص خدماتنا البرمجية.';
+    final supabase = ref.read(supabaseClientProvider);
+    if (supabase != null) {
+      try {
+        final rows = await supabase.from('whatsapp_templates').select('id,name,body').eq('is_active', true).order('name');
+        if (rows.isNotEmpty && context.mounted) {
+          final selected = await showModalBottomSheet<Map<String,dynamic>>(
+            context: context,
+            showDragHandle: true,
+            builder: (sheetContext) => SafeArea(child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(16),
+              children: [
+                const Text('اختيار قالب الرسالة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+                const SizedBox(height: 10),
+                ...rows.map((row) {
+                  final item = Map<String,dynamic>.from(row);
+                  return ListTile(
+                    leading: const Icon(Icons.message_outlined),
+                    title: Text(item['name'] as String),
+                    subtitle: Text(item['body'] as String, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    onTap: () => Navigator.pop(sheetContext, item),
+                  );
+                }),
+                ListTile(
+                  leading: const Icon(Icons.edit_note),
+                  title: const Text('رسالة ترحيب افتراضية'),
+                  onTap: () => Navigator.pop(sheetContext, {'body': message}),
+                ),
+              ],
+            )),
+          );
+          if (selected == null) return;
+          message = (selected['body'] as String? ?? message)
+              .replaceAll('{{client_name}}', client.name)
+              .replaceAll('{{company}}', client.company)
+              .replaceAll('{{phone}}', client.phone);
+        }
+      } catch (_) {
+        // WhatsApp remains available with a safe default message if templates cannot load.
+      }
+    }
+    final uri = Uri.https('wa.me', '/$phone', {'text': message});
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح واتساب على هذا الجهاز.')));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final clients = ref.watch(clientsProvider);
@@ -27,6 +87,8 @@ class ClientDetailsPage extends ConsumerWidget {
           _DetailTile(icon: Icons.email_outlined, label: 'البريد الإلكتروني', value: client.email),
           _DetailTile(icon: Icons.notes_outlined, label: 'ملاحظات', value: client.notes),
           const SizedBox(height: 16),
+          FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16845B)), onPressed: () => _openWhatsApp(context, ref, client), icon: const Icon(Icons.chat), label: const Text('فتح محادثة واتساب')),
+          const SizedBox(height: 8),
           FilledButton.icon(onPressed: () => context.push('/clients/${client.id}/edit', extra: client), icon: const Icon(Icons.edit_outlined), label: const Text('تعديل بيانات العميل')),
           const SizedBox(height: 8),
           if (policy.valueOrNull?.allows(CodexPermission.deleteClients) == true) OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.red), onPressed: () async { final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('حذف العميل؟'), content: const Text('لن تتمكن من استرجاع البيانات بعد الحذف.'), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف'))])); if (confirmed == true && context.mounted) { try { await ref.read(clientsActionsProvider).delete(client.id); if (context.mounted) context.go('/clients'); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر الحذف: $e'))); } } }, icon: const Icon(Icons.delete_outline), label: const Text('حذف العميل')),
