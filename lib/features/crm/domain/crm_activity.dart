@@ -1,6 +1,26 @@
 enum CrmActivityType { call, whatsapp, email, meeting, note, followUp }
+
+extension CrmActivityTypeLabel on CrmActivityType {
+  String get typeLabel => switch (this) {
+    CrmActivityType.call => 'مكالمة',
+    CrmActivityType.whatsapp => 'واتساب',
+    CrmActivityType.email => 'بريد إلكتروني',
+    CrmActivityType.meeting => 'اجتماع',
+    CrmActivityType.note => 'ملاحظة',
+    CrmActivityType.followUp => 'متابعة',
+  };
+}
+
 enum CrmFollowUpStatus { pending, completed, cancelled }
 enum CrmPriority { low, medium, high }
+
+extension CrmPriorityLabel on CrmPriority {
+  String get priorityLabel => switch (this) {
+    CrmPriority.low => 'منخفضة',
+    CrmPriority.medium => 'متوسطة',
+    CrmPriority.high => 'عالية',
+  };
+}
 
 class CrmActivity {
   const CrmActivity({required this.id, required this.clientId, required this.clientName, required this.title, required this.description, required this.type, required this.createdAt, this.followUpAt, this.status = CrmFollowUpStatus.pending, this.priority = CrmPriority.medium, this.performedByUid, this.outcome});
