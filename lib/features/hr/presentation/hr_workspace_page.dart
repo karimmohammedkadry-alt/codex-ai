@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/layout/responsive.dart';
 
 class HrWorkspacePage extends StatelessWidget {
   const HrWorkspacePage({super.key});
@@ -15,7 +16,7 @@ class HrWorkspacePage extends StatelessWidget {
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('الموارد البشرية')),
-      body: ListView(padding: const EdgeInsets.all(20), children: [
+      body: ResponsiveContent(child: ListView(padding: const EdgeInsets.all(20), children: [
         Text('إدارة فريق العمل', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         Text('ملفات الموارد البشرية وسجلات الدوام ستظهر بعد اعتماد مصادر البيانات.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
@@ -44,7 +45,7 @@ class HrWorkspacePage extends StatelessWidget {
           decoration: BoxDecoration(color: colors.surfaceContainer, borderRadius: BorderRadius.circular(14)),
           child: const Text('لا توجد جداول مخصصة للحضور أو الإجازات أو الورديات أو الرواتب مؤكدة حاليًا. جميع عمليات الإضافة والتعديل والموافقات متوقفة لحين تجهيز Backend وصلاحياته.'),
         ),
-      ]),
+      ])),
     );
   }
 }
