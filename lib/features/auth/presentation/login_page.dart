@@ -17,6 +17,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _passwordController = TextEditingController();
   bool _submitting = false;
   bool _hidePassword = true;
+  bool _english = false;
+  bool _darkPanel = false;
   String? _errorMessage;
 
   @override
@@ -28,16 +30,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   Future<void> _signIn() async {
     if (!ref.read(supabaseReadyProvider)) {
-      setState(() => _errorMessage = 'النظام غير متصل بخدمة Supabase. راجع إعدادات التشغيل.');
+      setState(() => _errorMessage = _english
+          ? 'The connection to the authentication service is unavailable.'
+          : 'النظام غير متصل بخدمة تسجيل الدخول.');
       return;
     }
     if (!_formKey.currentState!.validate()) return;
-
-    setState(() {
-      _submitting = true;
-      _errorMessage = null;
-    });
-
+    setState(() { _submitting = true; _errorMessage = null; });
     try {
       await ref.read(sessionRepositoryProvider).signIn(
         username: _usernameController.text.trim(),
@@ -45,9 +44,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       );
       if (mounted) context.go('/home');
     } catch (_) {
-      if (mounted) {
-        setState(() => _errorMessage = 'اسم المستخدم أو كلمة المرور غير صحيحة، أو الحساب موقوف.');
-      }
+      if (mounted) setState(() => _errorMessage = _english
+          ? 'Incorrect username or password, or this account is disabled.'
+          : 'اسم المستخدم أو كلمة المرور غير صحيحة، أو الحساب موقوف.');
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -56,144 +55,104 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final configured = ref.watch(supabaseReadyProvider);
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    return Scaffold(
+      backgroundColor: _darkPanel ? const Color(0xFF0A1425) : const Color(0xFFF2F6FC),
+      body: SafeArea(
+        child: LayoutBuilder(builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 980 && constraints.maxHeight >= 560;
+          final hero = _HeroPanel();
+          final form = _LoginPanel(
+            formKey: _formKey,
+            usernameController: _usernameController,
+            passwordController: _passwordController,
+            hidePassword: _hidePassword,
+            submitting: _submitting,
+            configured: configured,
+            errorMessage: _errorMessage,
+            english: _english,
+            dark: _darkPanel,
+            onTogglePassword: () => setState(() => _hidePassword = !_hidePassword),
+            onSignIn: _signIn,
+            onToggleLanguage: () => setState(() => _english = !_english),
+            onToggleTheme: () => setState(() => _darkPanel = !_darkPanel),
+          );
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: isDark ? const Color(0xFF0B1220) : const Color(0xFFF1F5FB),
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 900;
-              final compact = constraints.maxWidth < 520;
-
-              final hero = _HeroPanel(compact: !wide, isDark: isDark);
-              final login = _LoginPanel(
-                formKey: _formKey,
-                usernameController: _usernameController,
-                passwordController: _passwordController,
-                hidePassword: _hidePassword,
-                submitting: _submitting,
-                configured: configured,
-                errorMessage: _errorMessage,
-                onTogglePassword: () => setState(() => _hidePassword = !_hidePassword),
-                onSignIn: _signIn,
-                compact: compact,
-                isDark: isDark,
-              );
-
-              if (wide) {
-                return Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1480, maxHeight: 860),
-                    child: Padding(
-                      padding: const EdgeInsets.all(22),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(32),
-                        child: Row(
-                          textDirection: TextDirection.ltr,
-                          children: [
-                            Expanded(flex: 12, child: hero),
-                            Expanded(flex: 9, child: login),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }
-
-              return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(compact ? 16 : 28, 18, compact ? 16 : 28, 24),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: Column(
+          if (wide) {
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1560, maxHeight: 920),
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(28),
+                    child: Row(
+                      textDirection: TextDirection.ltr,
                       children: [
-                        SizedBox(height: compact ? 220 : 285, child: hero),
-                        const SizedBox(height: 18),
-                        login,
-                        const SizedBox(height: 16),
-                        Text(
-                          '© 2026 CODEX SYSTEM',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: isDark ? Colors.white54 : CodexColors.secondary,
-                          ),
-                        ),
+                        Expanded(flex: 11, child: hero),
+                        Expanded(flex: 10, child: form),
                       ],
                     ),
                   ),
                 ),
-              );
-            },
-          ),
-        ),
+              ),
+            );
+          }
+
+          final compact = constraints.maxWidth < 600;
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(compact ? 12 : 24, 12, compact ? 12 : 24, 18),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 620),
+                child: Column(
+                  children: [
+                    SizedBox(height: compact ? 190 : 260, child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22), child: hero,
+                    )),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: form,
+                    ),
+                    const SizedBox(height: 14),
+                    Text('© 2026 CODEX SYSTEM',
+                      style: TextStyle(color: _darkPanel ? Colors.white54 : CodexColors.secondary, fontSize: 11)),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
       ),
     );
   }
 }
 
 class _HeroPanel extends StatelessWidget {
-  const _HeroPanel({required this.compact, required this.isDark});
-  final bool compact;
-  final bool isDark;
+  const _HeroPanel();
 
   @override
   Widget build(BuildContext context) => Container(
-    width: double.infinity,
     color: const Color(0xFF061326),
     child: Stack(fit: StackFit.expand, children: [
       Image.asset(
         'assets/images/codex-login-hero.jpg',
         fit: BoxFit.cover,
         alignment: Alignment.center,
-        errorBuilder: (context, error, stack) => const DecoratedBox(
-          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF071426), Color(0xFF0B3B78), Color(0xFF06101F)])),
-          child: Center(child: Icon(Icons.code_rounded, color: Color(0xFF168BFF), size: 72)),
+        errorBuilder: (_, __, ___) => const DecoratedBox(
+          decoration: BoxDecoration(gradient: LinearGradient(
+            begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [Color(0xFF061326), Color(0xFF0B3B78), Color(0xFF06101F)],
+          )),
+          child: Center(child: Icon(Icons.code_rounded, color: Color(0xFF168BFF), size: 76)),
         ),
       ),
-      DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black.withOpacity(.04), Colors.transparent, Colors.black.withOpacity(compact ? .08 : .22)]))),
+      const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+        begin: Alignment.topCenter, end: Alignment.bottomCenter,
+        colors: [Color(0x16000000), Colors.transparent, Color(0x33000000)],
+      ))),
     ]),
   );
-}
-
-class _FeatureTile extends StatelessWidget {
-  const _FeatureTile({required this.icon, required this.title, required this.subtitle});
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: const Color(0xFF168BFF).withOpacity(.13),
-            borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: const Color(0xFF168BFF).withOpacity(.3)),
-          ),
-          child: Icon(icon, color: const Color(0xFF3EA0FF), size: 23),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
-              const SizedBox(height: 3),
-              Text(subtitle, style: TextStyle(color: Colors.white.withOpacity(.62), fontSize: 12)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 class _LoginPanel extends StatelessWidget {
@@ -205,177 +164,189 @@ class _LoginPanel extends StatelessWidget {
     required this.submitting,
     required this.configured,
     required this.errorMessage,
+    required this.english,
+    required this.dark,
     required this.onTogglePassword,
     required this.onSignIn,
-    required this.compact,
-    required this.isDark,
+    required this.onToggleLanguage,
+    required this.onToggleTheme,
   });
 
   final GlobalKey<FormState> formKey;
   final TextEditingController usernameController;
   final TextEditingController passwordController;
-  final bool hidePassword;
-  final bool submitting;
-  final bool configured;
+  final bool hidePassword, submitting, configured, english, dark;
   final String? errorMessage;
-  final VoidCallback onTogglePassword;
-  final VoidCallback onSignIn;
-  final bool compact;
-  final bool isDark;
+  final VoidCallback onTogglePassword, onSignIn, onToggleLanguage, onToggleTheme;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final foreground = isDark ? Colors.white : CodexColors.text;
-    final muted = isDark ? Colors.white60 : CodexColors.secondary;
+    final foreground = dark ? Colors.white : const Color(0xFF111C31);
+    final muted = dark ? const Color(0xFFB6C3D7) : const Color(0xFF64748B);
+    final surface = dark ? const Color(0xFF111E32) : Colors.white;
+    final direction = english ? TextDirection.ltr : TextDirection.rtl;
+    final fieldFill = dark ? const Color(0xFF17263D) : const Color(0xFFF7F9FD);
 
-    return Container(
-      width: double.infinity,
-      color: isDark ? const Color(0xFF111D30) : const Color(0xFFFCFDFF),
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 20 : 42,
-        vertical: compact ? 26 : 48,
-      ),
-      child: SingleChildScrollView(child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 430),
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!compact) const SizedBox(height: 12),
-                Icon(Icons.lock_person_outlined, size: 42, color: CodexColors.primary),
-                const SizedBox(height: 17),
-                Text(
-                  'مرحبًا بعودتك',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'سجّل الدخول للمتابعة إلى حسابك',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                ),
-                const SizedBox(height: 34),
-                TextFormField(
-                  controller: usernameController,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.username],
-                  decoration: const InputDecoration(
-                    labelText: 'اسم المستخدم',
-                    prefixIcon: Icon(Icons.person_outline),
-                  ),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'اكتب اسم المستخدم'
-                      : null,
-                ),
-                const SizedBox(height: 17),
-                TextFormField(
-                  controller: passwordController,
-                  obscureText: hidePassword,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.password],
-                  onFieldSubmitted: (_) => onSignIn(),
-                  decoration: InputDecoration(
-                    labelText: 'كلمة المرور',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      tooltip: hidePassword ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
-                      onPressed: onTogglePassword,
-                      icon: Icon(hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                    ),
-                  ),
-                  validator: (value) => value == null || value.isEmpty
-                      ? 'اكتب كلمة المرور'
-                      : null,
-                ),
-                if (!configured) ...[
-                  const SizedBox(height: 14),
-                  const Text(
-                    'أدخل إعدادات Supabase لتفعيل تسجيل الدخول.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: CodexColors.warning, fontSize: 12),
-                  ),
-                ],
-                if (errorMessage != null) ...[
-                  const SizedBox(height: 14),
-                  Text(
-                    errorMessage!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: CodexColors.danger),
-                  ),
-                ],
-                const SizedBox(height: 25),
-                SizedBox(
-                  height: 54,
-                  child: FilledButton(
-                    onPressed: (submitting || !configured) ? null : onSignIn,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: CodexColors.primary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    child: submitting
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.login_rounded, size: 21),
-                              SizedBox(width: 10),
-                              Text('تسجيل الدخول', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                            ],
+    return Directionality(
+      textDirection: direction,
+      child: Container(
+        color: surface,
+        padding: const EdgeInsets.fromLTRB(30, 22, 30, 22),
+        child: LayoutBuilder(builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(children: [
+                        TextButton.icon(
+                          onPressed: onToggleLanguage,
+                          icon: Icon(Icons.language_rounded, size: 19, color: muted),
+                          label: Text(english ? 'العربية' : 'English', style: TextStyle(color: foreground, fontWeight: FontWeight.w600)),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          onPressed: onToggleTheme,
+                          tooltip: english ? 'Toggle theme' : 'تغيير المظهر',
+                          icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, color: foreground),
+                        ),
+                      ]),
+                      const SizedBox(height: 12),
+                      Column(children: [
+                        Container(
+                          width: 66, height: 66,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                              colors: [Color(0xFF19B8FF), Color(0xFF0868E8), Color(0xFF0646A8)]),
+                            borderRadius: BorderRadius.circular(19),
+                            boxShadow: [BoxShadow(color: const Color(0xFF087BFF).withOpacity(.22), blurRadius: 22, offset: const Offset(0, 8))],
                           ),
+                          child: const Icon(Icons.code_rounded, color: Colors.white, size: 37),
+                        ),
+                        const SizedBox(height: 9),
+                        RichText(text: const TextSpan(
+                          style: TextStyle(fontSize: 31, fontWeight: FontWeight.w900, letterSpacing: 1.2),
+                          children: [
+                            TextSpan(text: 'CODE', style: TextStyle(color: Color(0xFF12213A))),
+                            TextSpan(text: 'X', style: TextStyle(color: Color(0xFF087BFF))),
+                          ],
+                        )),
+                      ]),
+                      const SizedBox(height: 24),
+                      Text(english ? 'Welcome Back!' : 'مرحبًا بعودتك!',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: foreground, fontSize: 27, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+                      const SizedBox(height: 7),
+                      Text(
+                        english ? 'Sign in to your account to continue' : 'سجّل الدخول إلى حسابك للمتابعة',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: muted, fontSize: 14),
+                      ),
+                      const SizedBox(height: 30),
+                      Text(english ? 'Username' : 'اسم المستخدم',
+                        style: TextStyle(color: foreground, fontSize: 13, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: usernameController,
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.left,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.username],
+                        decoration: InputDecoration(
+                          hintText: english ? 'Enter your username' : 'اكتب اسم المستخدم',
+                          hintStyle: TextStyle(color: muted, fontSize: 14),
+                          prefixIcon: const Icon(Icons.person_outline_rounded, color: Color(0xFF3984D8)),
+                          filled: true, fillColor: fieldFill,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide(color: dark ? const Color(0xFF2B3D58) : const Color(0xFFD9E1ED))),
+                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: Color(0xFF087BFF), width: 1.6)),
+                          errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: Colors.red)),
+                          focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: Colors.red)),
+                        ),
+                        validator: (value) => value == null || value.trim().isEmpty
+                          ? (english ? 'Enter your username' : 'اكتب اسم المستخدم') : null,
+                      ),
+                      const SizedBox(height: 17),
+                      Text(english ? 'Password' : 'كلمة المرور',
+                        style: TextStyle(color: foreground, fontSize: 13, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: passwordController,
+                        obscureText: hidePassword,
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.left,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.password],
+                        onFieldSubmitted: (_) => onSignIn(),
+                        decoration: InputDecoration(
+                          hintText: english ? 'Enter your password' : 'اكتب كلمة المرور',
+                          hintStyle: TextStyle(color: muted, fontSize: 14),
+                          prefixIcon: const Icon(Icons.lock_outline_rounded, color: Color(0xFF3984D8)),
+                          suffixIcon: IconButton(
+                            tooltip: hidePassword ? (english ? 'Show password' : 'إظهار كلمة المرور') : (english ? 'Hide password' : 'إخفاء كلمة المرور'),
+                            onPressed: onTogglePassword,
+                            icon: Icon(hidePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: muted),
+                          ),
+                          filled: true, fillColor: fieldFill,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide(color: dark ? const Color(0xFF2B3D58) : const Color(0xFFD9E1ED))),
+                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: Color(0xFF087BFF), width: 1.6)),
+                          errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: Colors.red)),
+                          focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: Colors.red)),
+                        ),
+                        validator: (value) => value == null || value.isEmpty
+                          ? (english ? 'Enter your password' : 'اكتب كلمة المرور') : null,
+                      ),
+                      if (!configured || errorMessage != null) ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          errorMessage ?? (english ? 'Authentication service is not configured.' : 'خدمة تسجيل الدخول غير متصلة.'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Color(0xFFDC3545), fontSize: 12),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        height: 55,
+                        child: FilledButton(
+                          onPressed: submitting || !configured ? null : onSignIn,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF087BFF),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                            elevation: 2,
+                          ),
+                          child: submitting
+                            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                const Icon(Icons.login_rounded, size: 21),
+                                const SizedBox(width: 10),
+                                Text(english ? 'Login' : 'تسجيل الدخول', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                              ]),
+                        ),
+                      ),
+                      const SizedBox(height: 26),
+                      Text('© 2026 CODEX SYSTEM. All rights reserved.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: muted, fontSize: 10.5)),
+                      const SizedBox(height: 7),
+                      Text(english ? 'Innovate  •  Automate  •  Grow' : 'ابتكر • أتمت • انطلق',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w600)),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 22),
-                Text(
-                  'نظام داخلي آمن — الحسابات يديرها المدير الرئيسي',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: muted, fontSize: 11),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+        )),
       ),
-    ),
-  );
+    );
   }
-}
-
-class _FeatureCard extends StatelessWidget {
-  const _FeatureCard({required this.icon, required this.title, required this.subtitle});
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 138,
-    constraints: const BoxConstraints(minHeight: 112),
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: const Color(0xFF0D2B50).withOpacity(.72),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFF168BFF).withOpacity(.32)),
-      boxShadow: [BoxShadow(color: const Color(0xFF168BFF).withOpacity(.07), blurRadius: 16)],
-    ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, color: const Color(0xFF32A5FF), size: 25),
-      const SizedBox(height: 10),
-      Text(title, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 4),
-      Text(subtitle, maxLines: 2, style: TextStyle(color: Colors.white.withOpacity(.68), fontSize: 10, height: 1.35)),
-    ]),
-  );
 }
