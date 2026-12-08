@@ -295,16 +295,18 @@ class _MessageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final outgoing = message.senderUid == currentUid;
-    final sender = outgoing
-        ? 'أنت'
-        : recipients.where((user) => user.uid == message.senderUid).firstOrNull?.fullName ??
-            'عضو في الفريق';
+    String nameFor(String? uid, String fallback) {
+      for (final user in recipients) {
+        if (user.uid == uid) return user.fullName;
+      }
+      return fallback;
+    }
+    final sender = outgoing ? 'أنت' : nameFor(message.senderUid, 'عضو في الفريق');
     final recipient = message.teamWide
         ? 'إعلان للفريق'
         : message.recipientUid == currentUid
             ? 'إليك'
-            : recipients.where((user) => user.uid == message.recipientUid).firstOrNull?.fullName ??
-                'مستلم الرسالة';
+            : nameFor(message.recipientUid, 'مستلم الرسالة');
     final colors = Theme.of(context).colorScheme;
 
     return Card(
