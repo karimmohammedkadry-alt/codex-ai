@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
@@ -83,12 +86,143 @@ class ReportsPage extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text('${(completion * 100).toStringAsFixed(0)}%'),
               ]))),
+              const SizedBox(height: 18),
+              const EmployeeTargetsPanel(),
             ]);
           },
         ),
       ),
     );
   }
+}
+
+
+class EmployeeTargetsPanel extends ConsumerStatefulWidget {
+  const EmployeeTargetsPanel({super.key});
+  @override
+  ConsumerState<EmployeeTargetsPanel> createState() => _EmployeeTargetsPanelState();
+}
+class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
+  Future<List<Map<String, dynamic>>>? _future;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _future ??= _load();
+  }
+  Future<List<Map<String, dynamic>>> _load() async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) throw StateError('Supabase غير متصل');
+    final rows = await client.from('employee_targets').select('id,employee_uid,metric_label,period_type,period_start,period_end,target_value,actual_value,unit').order('period_start', ascending: false).limit(100);
+    final contacts = await client.rpc('get_chat_contacts') as List;
+    final names = <String,String>{};
+    for (final item in contacts) {
+      final row = Map<String,dynamic>.from(item as Map);
+      names[row['firebase_uid'] as String] = (row['full_name'] as String?) ?? (row['username'] as String?) ?? 'موظف';
+    }
+    return rows.map((row) => <String,dynamic>{...Map<String,dynamic>.from(row), 'employee_name': names[row['employee_uid']] ?? 'موظف'}).toList();
+  }
+  Future<void> _addTarget() async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    try {
+      final contacts = await client.rpc('get_chat_contacts') as List;
+      final employees = contacts.map((e) => Map<String,dynamic>.from(e as Map)).toList();
+      if (!mounted) return;
+      final data = await showDialog<Map<String,dynamic>>(context: context, builder: (_) => _TargetDialog(employees: employees));
+      if (data == null) return;
+      await client.from('employee_targets').insert({
+        ...data,
+        'created_by_uid': client.auth.currentUser!.id,
+      });
+      setState(() => _future = _load());
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الهدف: $error')));
+    }
+  }
+  @override
+  Widget build(BuildContext context) {
+    final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageTargets) ?? false;
+    return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        const Expanded(child: Text('الأهداف الأسبوعية والشهرية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+        if (canManage) IconButton(onPressed: _addTarget, icon: const Icon(Icons.add_circle_outline), tooltip: 'إضافة هدف'),
+        IconButton(onPressed: () => setState(() => _future = _load()), icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+      ]),
+      const SizedBox(height: 8),
+      FutureBuilder<List<Map<String,dynamic>>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const Padding(padding: EdgeInsets.all(18), child: Center(child: CircularProgressIndicator()));
+          if (snapshot.hasError) return Text('تعذر تحميل الأهداف: ${snapshot.error}');
+          final rows = snapshot.data ?? [];
+          if (rows.isEmpty) return const Text('لم يتم تحديد أهداف للفريق بعد.');
+          return Column(children: rows.map((row) {
+            final target = (row['target_value'] as num?)?.toDouble() ?? 0;
+            final actual = (row['actual_value'] as num?)?.toDouble() ?? 0;
+            final ratio = target <= 0 ? 0.0 : (actual / target).clamp(0.0, 1.0);
+            final period = row['period_type'] == 'weekly' ? 'أسبوعي' : 'شهري';
+            return Padding(padding: const EdgeInsets.only(top: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text('${row['metric_label']} • ${row['employee_name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
+                Text(period, style: Theme.of(context).textTheme.bodySmall),
+              ]),
+              const SizedBox(height: 6),
+              LinearProgressIndicator(value: ratio, minHeight: 7, borderRadius: BorderRadius.circular(8)),
+              const SizedBox(height: 4),
+              Text('${actual.toStringAsFixed(0)} / ${target.toStringAsFixed(0)} ${row['unit']}', style: Theme.of(context).textTheme.bodySmall),
+            ]));
+          }).toList());
+        },
+      ),
+    ])));
+  }
+}
+
+class _TargetDialog extends StatefulWidget {
+  const _TargetDialog({required this.employees});
+  final List<Map<String,dynamic>> employees;
+  @override
+  State<_TargetDialog> createState() => _TargetDialogState();
+}
+class _TargetDialogState extends State<_TargetDialog> {
+  final _label = TextEditingController();
+  final _value = TextEditingController();
+  String _period = 'weekly';
+  String? _employee;
+  @override
+  void dispose() { _label.dispose(); _value.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
+    title: const Text('تحديد هدف للموظف'),
+    content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      TextField(controller: _label, decoration: const InputDecoration(labelText: 'اسم المؤشر (مثل عدد العملاء الجدد)')),
+      const SizedBox(height: 10),
+      TextField(controller: _value, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'القيمة المستهدفة')),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<String>(initialValue: _period, decoration: const InputDecoration(labelText: 'الفترة'), items: const [
+        DropdownMenuItem(value: 'weekly', child: Text('أسبوعي')),
+        DropdownMenuItem(value: 'monthly', child: Text('شهري')),
+      ], onChanged: (v) => setState(() => _period = v ?? 'weekly')),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<String>(initialValue: _employee, decoration: const InputDecoration(labelText: 'الموظف'), items: widget.employees.map((e) => DropdownMenuItem(value: e['firebase_uid'] as String, child: Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف'))).toList(), onChanged: (v) => setState(() => _employee = v)),
+    ]))),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+      FilledButton(onPressed: () {
+        final value = double.tryParse(_value.text.trim());
+        if (_label.text.trim().isEmpty || value == null || value <= 0 || _employee == null) return;
+        final now = DateTime.now();
+        final start = _period == 'weekly' ? DateTime(now.year, now.month, now.day - (now.weekday - 1)) : DateTime(now.year, now.month, 1);
+        final end = _period == 'weekly' ? start.add(const Duration(days: 6)) : DateTime(now.year, now.month + 1, 0);
+        Navigator.pop(context, {
+          'employee_uid': _employee, 'metric_key': _label.text.trim().toLowerCase().replaceAll(' ', '_'),
+          'metric_label': _label.text.trim(), 'period_type': _period,
+          'period_start': start.toIso8601String().substring(0,10), 'period_end': end.toIso8601String().substring(0,10),
+          'target_value': value, 'unit': 'count',
+        });
+      }, child: const Text('حفظ الهدف')),
+    ],
+  ));
 }
 
 class _Metric extends StatelessWidget {
