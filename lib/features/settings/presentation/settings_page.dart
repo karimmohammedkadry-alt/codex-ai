@@ -19,7 +19,7 @@ class SettingsPage extends ConsumerWidget {
       textDirection: locale == 'ar' ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         appBar: AppBar(title: Text(locale == 'ar' ? 'الإعدادات' : 'Settings')),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
+        body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920), child: ListView(padding: const EdgeInsets.fromLTRB(18, 18, 18, 36), children: [
           Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
@@ -93,7 +93,7 @@ class SettingsPage extends ConsumerWidget {
           OutlinedButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(locale == 'ar' ? 'رجوع' : 'Back')),
           const SizedBox(height: 8),
           const Text('ملاحظة: التفضيلات الحالية مؤقتة وتُعاد للقيم الافتراضية عند إعادة تشغيل التطبيق.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
-        ]),
+        ]))),
       ),
     );
   }

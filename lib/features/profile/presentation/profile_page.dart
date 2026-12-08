@@ -35,7 +35,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final fullName = user?.userMetadata?['full_name']?.toString() ?? username;
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('الملف الشخصي')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920), child: ListView(padding: const EdgeInsets.fromLTRB(18, 18, 18, 36), children: [
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
@@ -64,7 +64,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         const SizedBox(height: 10), FilledButton(onPressed: _changing ? null : _changePassword, child: Text(_changing ? 'جارٍ التغيير...' : 'تحديث كلمة المرور')),
         const SizedBox(height: 24), const Card(child: ListTile(leading: Icon(Icons.shield_outlined), title: Text('حساب مُدار مركزيًا'), subtitle: Text('لا يوجد تسجيل ذاتي. المدير الرئيسي هو المسؤول عن إنشاء الحسابات وإيقافها وتحديد صلاحياتها.'))),
         const SizedBox(height: 8), TextButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: const Text('رجوع')),
-      ]),
+      ]))),
     ));
   }
 }

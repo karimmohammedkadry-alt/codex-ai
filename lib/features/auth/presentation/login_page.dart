@@ -137,143 +137,26 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
 class _HeroPanel extends StatelessWidget {
   const _HeroPanel({required this.compact, required this.isDark});
-
   final bool compact;
   final bool isDark;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF071426), Color(0xFF102B50), Color(0xFF06101F)],
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    color: const Color(0xFF061326),
+    child: Stack(fit: StackFit.expand, children: [
+      Image.asset(
+        'assets/images/codex-login-hero.jpg',
+        fit: BoxFit.cover,
+        alignment: Alignment.center,
+        errorBuilder: (context, error, stack) => const DecoratedBox(
+          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF071426), Color(0xFF0B3B78), Color(0xFF06101F)])),
+          child: Center(child: Icon(Icons.code_rounded, color: Color(0xFF168BFF), size: 72)),
         ),
       ),
-      child: Stack(
-        clipBehavior: Clip.hardEdge,
-        children: [
-          Positioned(
-            top: -110,
-            right: -80,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: CodexColors.primary.withOpacity(.22),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF168BFF).withOpacity(.28),
-                    blurRadius: 90,
-                    spreadRadius: 25,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -170,
-            left: -90,
-            child: Container(
-              width: 360,
-              height: 360,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withOpacity(.08), width: 1.5),
-              ),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.all(compact ? 20 : 42),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: compact ? 42 : 58,
-                      height: compact ? 42 : 58,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(.08),
-                        borderRadius: BorderRadius.circular(17),
-                        border: Border.all(color: Colors.white.withOpacity(.17)),
-                      ),
-                      child: Icon(Icons.code_rounded,
-                        color: const Color(0xFF168BFF), size: compact ? 27 : 38),
-                    ),
-                    const SizedBox(width: 14),
-                    RichText(
-                      text: TextSpan(
-                        style: TextStyle(
-                          fontSize: compact ? 27 : 43,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.4,
-                        ),
-                        children: const [
-                          TextSpan(text: 'CODE', style: TextStyle(color: Colors.white)),
-                          TextSpan(text: 'X', style: TextStyle(color: Color(0xFF168BFF))),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: compact ? 8 : 18),
-                Text(
-                  'نظام واحد لإدارة أعمالك',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: compact ? 17 : 27,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (!compact) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    'Software built to help your business grow.',
-                    style: TextStyle(color: Colors.white.withOpacity(.72), fontSize: 15),
-                  ),
-                  const SizedBox(height: 30),
-                  const Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      _FeatureCard(icon: Icons.rocket_launch_outlined, title: 'إنتاجية أعلى', subtitle: 'أنجز أعمالك بذكاء'),
-                      _FeatureCard(icon: Icons.insights_outlined, title: 'إدارة أوضح', subtitle: 'تابع أعمالك بسهولة'),
-                      _FeatureCard(icon: Icons.cloud_sync_outlined, title: 'مزامنة آمنة', subtitle: 'وصول من أي مكان'),
-                      _FeatureCard(icon: Icons.verified_user_outlined, title: 'حماية موثوقة', subtitle: 'صلاحيات لكل مستخدم'),
-                    ],
-                  ),
-                  const Spacer(),
-                  Text(
-                    'INNOVATE  •  AUTOMATE  •  GROW',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(.62),
-                      fontSize: 11,
-                      letterSpacing: 1.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ] else ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    'Software built to help your business grow.',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.white.withOpacity(.7), fontSize: 11),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+      DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black.withOpacity(.04), Colors.transparent, Colors.black.withOpacity(compact ? .08 : .22)]))),
+    ]),
+  );
 }
 
 class _FeatureTile extends StatelessWidget {
