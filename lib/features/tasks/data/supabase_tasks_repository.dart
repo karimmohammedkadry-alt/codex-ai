@@ -44,13 +44,19 @@ class SupabaseTasksRepository implements TasksRepository {
       values['created_by_uid'] = uid;
       await _client.from('tasks').insert(values);
     } else {
-      await _client.from('tasks').update(values).eq('id', task.id);
+      final updated = await _client.from('tasks').update(values).eq('id', task.id).select('id').maybeSingle();
+      if (updated == null) {
+        throw StateError('المهمة غير متاحة أو لا تملك صلاحية تعديلها.');
+      }
     }
   }
 
   @override
   Future<void> deleteTask(String id) async {
-    await _client.from('tasks').delete().eq('id', id);
+    final deleted = await _client.from('tasks').delete().eq('id', id).select('id').maybeSingle();
+    if (deleted == null) {
+      throw StateError('المهمة غير متاحة أو لا تملك صلاحية حذفها.');
+    }
   }
 
   TaskItem _fromRow(Map<String, dynamic> row, String clientName) => TaskItem(
