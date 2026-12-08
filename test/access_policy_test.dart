@@ -29,8 +29,17 @@ void main() {
     test('admin manages operational team but not users or system settings', () {
       final policy = AccessPolicy(CodexRole.admin);
       expect(policy.allows(CodexPermission.manageClients), isTrue);
+      expect(policy.allows(CodexPermission.viewPhases), isTrue);
+      expect(policy.allows(CodexPermission.viewQa), isTrue);
+      expect(policy.allows(CodexPermission.createBugs), isTrue);
+      expect(policy.allows(CodexPermission.manageBugs), isTrue);
+      expect(policy.allows(CodexPermission.manageDeployments), isTrue);
       expect(policy.allows(CodexPermission.assignClients), isTrue);
       expect(policy.allows(CodexPermission.manageProjects), isTrue);
+      expect(policy.allows(CodexPermission.managePhases), isTrue);
+      expect(policy.allows(CodexPermission.manageQa), isTrue);
+      expect(policy.allows(CodexPermission.manageBugs), isTrue);
+      expect(policy.allows(CodexPermission.manageDeployments), isTrue);
       expect(policy.allows(CodexPermission.deleteCrmActivities), isTrue);
       expect(policy.allows(CodexPermission.viewAllClients), isTrue);
       expect(policy.allows(CodexPermission.manageUsers), isFalse);
@@ -40,6 +49,10 @@ void main() {
       expect(policy.allows(CodexPermission.viewContracts), isTrue);
       expect(policy.allows(CodexPermission.manageContracts), isTrue);
       expect(policy.allowsLocation('/contracts'), isTrue);
+      expect(policy.allows(CodexPermission.managePhases), isTrue);
+      expect(policy.allows(CodexPermission.manageQa), isTrue);
+      expect(policy.allows(CodexPermission.manageBugs), isTrue);
+      expect(policy.allows(CodexPermission.manageDeployments), isTrue);
       expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
       expect(policy.allows(CodexPermission.manageAutomation), isFalse);
       expect(policy.allows(CodexPermission.manageAi), isFalse);
