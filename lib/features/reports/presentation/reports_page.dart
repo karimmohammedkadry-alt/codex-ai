@@ -39,10 +39,7 @@ class ReportsPage extends ConsumerWidget {
         ]),
         body: snapshot.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('تعذر تحميل مؤشرات الأداء'),
-            TextButton(onPressed: () => ref.invalidate(operationsSnapshotProvider), child: const Text('إعادة المحاولة')),
-          ])),
+          error: (_, __) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('التقارير غير متاحة بعد. لن يتم احتساب مؤشرات من بيانات تجريبية أو مؤقتة. يجب ربط مصادر البيانات الدائمة أولًا.', textAlign: TextAlign.center))),
           data: (data) {
             final now = DateTime.now();
             final completed = data.tasks.where((t) => t.status == TaskStatus.done).length;
@@ -52,7 +49,7 @@ class ReportsPage extends ConsumerWidget {
             return ListView(padding: const EdgeInsets.all(16), children: [
               Text('مؤشرات تشغيل CODEX', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
-              const Text('ملخص العملاء والمهام ونشاط التواصل. ستُستبدل البيانات التجريبية بمؤشرات مباشرة بعد ربط قاعدة البيانات.', style: TextStyle(color: CodexColors.secondary)),
+              const Text('ملخص العملاء والمهام ونشاط التواصل من البيانات الفعلية فقط.', style: TextStyle(color: CodexColors.secondary)),
               const SizedBox(height: 16),
               _Metric(label: 'العملاء الظاهرون للمستخدم', value: '${data.clients}', icon: Icons.people_outline),
               _Metric(label: 'إجمالي المهام', value: '${data.tasks.length}', icon: Icons.task_alt),
