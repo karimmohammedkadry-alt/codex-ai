@@ -61,6 +61,12 @@ The matching idempotent migration is stored at:
 
 
 
+
+## Storage inventory
+- All three Storage buckets are private: `codex-private` (20 MB), `codex-task-files` (25 MB), and `owner-weekly-reports` (10 MB).
+- Task-file upload/read policies are tied to active users, task permissions, and task assignment/creator or team-management scope. The attachment UI's 25 MB limit matches the bucket limit and its accepted Word/PDF MIME types.
+- Owner weekly report storage policies are Owner-only for insert, select, and update.
+
 ## Role permission inventory
 - Registered role-permission rows: Owner 59/59 allowed, Admin 48 allowed and 9 denied, Member 20 allowed and 28 denied.
 - Confirmed Admin and Member have no `finance.view`, `finance.manage`, `subscriptions.view`, or `subscriptions.manage` access; Owner has full access.
