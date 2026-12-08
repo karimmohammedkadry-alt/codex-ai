@@ -25,3 +25,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/codex-login-hero.jpg
+    - android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
