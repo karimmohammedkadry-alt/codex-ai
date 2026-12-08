@@ -192,13 +192,11 @@ class _LoginPanel extends StatelessWidget {
       child: Container(
         color: surface,
         padding: const EdgeInsets.fromLTRB(30, 22, 30, 22),
-        child: LayoutBuilder(builder: (context, constraints) => SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: Form(
+        child: SingleChildScrollView(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Form(
                   key: formKey,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -345,11 +343,10 @@ class _LoginPanel extends StatelessWidget {
                         style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w600)),
                     ],
                   ),
-                ),
               ),
             ),
           ),
-        )),
+        ),
       ),
     );
   }
