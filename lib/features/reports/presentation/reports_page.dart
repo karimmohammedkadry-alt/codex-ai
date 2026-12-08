@@ -159,7 +159,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
           return Column(children: rows.map((row) {
             final target = (row['target_value'] as num?)?.toDouble() ?? 0;
             final actual = (row['actual_value'] as num?)?.toDouble() ?? 0;
-            final ratio = target <= 0 ? 0.0 : (actual / target).clamp(0.0, 1.0);
+            final ratio = target <= 0 ? 0.0 : (actual / target).clamp(0.0, 1.0).toDouble();
             final period = row['period_type'] == 'weekly' ? 'أسبوعي' : 'شهري';
             return Padding(padding: const EdgeInsets.only(top: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
