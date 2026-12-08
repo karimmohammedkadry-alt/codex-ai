@@ -39,7 +39,7 @@ final userPreferencesRepositoryProvider = Provider<UserPreferencesRepository>((r
 });
 
 final userPreferencesProvider = FutureProvider<CodexUserPreferences>((ref) async {
-  final user = await ref.watch(sessionUserProvider.future);
+  final user = ref.watch(sessionUserProvider).valueOrNull;
   if (user == null) return CodexUserPreferences.defaults;
   return ref.watch(userPreferencesRepositoryProvider).load(user.id);
 });
