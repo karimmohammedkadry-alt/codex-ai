@@ -8,8 +8,9 @@ import '../domain/client.dart';
 import 'clients_providers.dart';
 
 class ClientFormPage extends ConsumerStatefulWidget {
-  const ClientFormPage({super.key, this.client});
+  const ClientFormPage({super.key, this.client, this.isEditRoute = false});
   final Client? client;
+  final bool isEditRoute;
   @override
   ConsumerState<ClientFormPage> createState() => _ClientFormPageState();
 }
@@ -83,7 +84,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
         (policy?.allows(CodexPermission.manageClients) == true ||
          (policy?.allows(CodexPermission.updateAssignedClients) == true &&
           widget.client!.assignedToUserId == userId && userId != null));
-    final canCreate = widget.client == null &&
+    final canCreate = !widget.isEditRoute && widget.client == null &&
         policy?.allows(CodexPermission.manageClients) == true;
     if (!canEdit && !canCreate) {
       return const Scaffold(
