@@ -22,14 +22,10 @@ class TasksPage extends ConsumerWidget {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(title: const Text('المهام والأنشطة')),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => _createTask(context, ref),
-          icon: const Icon(Icons.add_task),
-          label: const Text('مهمة جديدة'),
-        ),
+        floatingActionButton: null,
         body: tasks.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(child: Text('تعذر تحميل المهام: $error')),
+          error: (error, _) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('إدارة المهام غير مفعّلة بعد. لن يتم عرض أو حفظ مهام تجريبية. يجب ربط قاعدة البيانات أولًا.', textAlign: TextAlign.center))),
           data: (items) {
             final visibleItems = tasksVisibleToUser(
               tasks: items,
