@@ -335,3 +335,18 @@ Added responsive, routed frontend workspace entry points for Finance, HR, Intern
 - This is a frontend-only board. The current inspected schema has no verified sales-deals/pipeline stage data contract, so moving deals, creating opportunities, amounts, forecasting, and win/loss analytics remain unavailable until backend schema/RLS and repository integration are approved and tested.
 - No database, Auth, RLS, live records, production branch, or deployment settings were changed.
 - Flutter Analyze, Flutter tests, and visual browser/device checks remain unrun.
+
+
+## 21. Dedicated Finance, HR, Chat, and AI frontend screens (2026-12-08)
+
+Replaced the generic workspace overview routes with dedicated module layouts:
+
+- `/finance`: finance overview, unavailable KPI values, and sections for revenue, expenses, invoices, budgets, and financial reports.
+- `/hr`: team directory empty state and sections for employee files, attendance, shifts, leave, and payroll.
+- `/chat`: responsive conversation-list/conversation layout with explicit no-conversations and messaging-unavailable states. Composer and search are disabled while messaging infrastructure is incomplete.
+- `/ai`: assistant landing workspace with capability cards for report summaries, performance analysis, follow-up suggestions, and automation. It explicitly states no AI provider or execution tools are connected.
+- Added widget test source for all four screens. Tests were not executed.
+- No mock financial balances, employees, conversations, messages, AI responses, or automation runs are displayed.
+- No persistence, messaging, realtime, AI-provider, HR, or finance writes are available. Backend contracts and authorization must be implemented and verified before enabling controls.
+- No Supabase schema, RLS, Auth, live data, production branch, or Vercel configuration was changed.
+- Flutter Analyze, Flutter tests, and browser/device visual QA remain unrun.
