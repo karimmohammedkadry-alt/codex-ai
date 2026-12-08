@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../core/layout/responsive.dart';
 
 /// Single navigation shell. Feature pages must not add their own app-wide navigation bars.
 class AppShell extends StatelessWidget {
