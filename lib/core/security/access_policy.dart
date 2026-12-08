@@ -84,6 +84,30 @@ CodexRole roleFromClaims(Map<String, dynamic> claims) {
   }
 }
 
+/// UI safety guard for user-management actions. Database RPC authorization is
+/// still required; this only prevents unsafe controls from being exposed.
+bool canChangeManagedUserRole({
+  required String actorUid,
+  required String targetUid,
+  required String targetRole,
+}) {
+  return actorUid.isNotEmpty &&
+      targetUid.isNotEmpty &&
+      actorUid != targetUid &&
+      targetRole.toLowerCase() != 'owner';
+}
+
+bool canDeactivateManagedUser({
+  required String actorUid,
+  required String targetUid,
+  required String targetRole,
+}) {
+  return actorUid.isNotEmpty &&
+      targetUid.isNotEmpty &&
+      actorUid != targetUid &&
+      targetRole.toLowerCase() != 'owner';
+}
+
 class AccessPolicy {
   AccessPolicy(this.role, {Map<CodexPermission, bool> overrides = const {}})
       : _overrides = Map.unmodifiable(overrides);
