@@ -203,7 +203,7 @@ class _HeroPanel extends StatelessWidget {
                         borderRadius: BorderRadius.circular(17),
                         border: Border.all(color: Colors.white.withOpacity(.17)),
                       ),
-                      child: Icon(Icons.change_history_rounded,
+                      child: Icon(Icons.code_rounded,
                         color: const Color(0xFF168BFF), size: compact ? 27 : 38),
                     ),
                     const SizedBox(width: 14),
@@ -237,12 +237,17 @@ class _HeroPanel extends StatelessWidget {
                     'Software built to help your business grow.',
                     style: TextStyle(color: Colors.white.withOpacity(.72), fontSize: 15),
                   ),
-                  const SizedBox(height: 34),
-                  const _FeatureTile(icon: Icons.rocket_launch_outlined, title: 'إنتاجية أعلى', subtitle: 'أنجز أعمالك بذكاء'),
-                  const SizedBox(height: 13),
-                  const _FeatureTile(icon: Icons.insights_outlined, title: 'إدارة أوضح', subtitle: 'تابع أعمالك من مكان واحد'),
-                  const SizedBox(height: 13),
-                  const _FeatureTile(icon: Icons.cloud_sync_outlined, title: 'مزامنة آمنة', subtitle: 'بياناتك متاحة عند الحاجة'),
+                  const SizedBox(height: 30),
+                  const Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      _FeatureCard(icon: Icons.rocket_launch_outlined, title: 'إنتاجية أعلى', subtitle: 'أنجز أعمالك بذكاء'),
+                      _FeatureCard(icon: Icons.insights_outlined, title: 'إدارة أوضح', subtitle: 'تابع أعمالك بسهولة'),
+                      _FeatureCard(icon: Icons.cloud_sync_outlined, title: 'مزامنة آمنة', subtitle: 'وصول من أي مكان'),
+                      _FeatureCard(icon: Icons.verified_user_outlined, title: 'حماية موثوقة', subtitle: 'صلاحيات لكل مستخدم'),
+                    ],
+                  ),
                   const Spacer(),
                   Text(
                     'INNOVATE  •  AUTOMATE  •  GROW',
@@ -462,4 +467,31 @@ class _LoginPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+class _FeatureCard extends StatelessWidget {
+  const _FeatureCard({required this.icon, required this.title, required this.subtitle});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 138,
+    constraints: const BoxConstraints(minHeight: 112),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: const Color(0xFF0D2B50).withOpacity(.72),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xFF168BFF).withOpacity(.32)),
+      boxShadow: [BoxShadow(color: const Color(0xFF168BFF).withOpacity(.07), blurRadius: 16)],
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: const Color(0xFF32A5FF), size: 25),
+      const SizedBox(height: 10),
+      Text(title, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 4),
+      Text(subtitle, maxLines: 2, style: TextStyle(color: Colors.white.withOpacity(.68), fontSize: 10, height: 1.35)),
+    ]),
+  );
 }
