@@ -13,7 +13,7 @@ class CrmPage extends ConsumerWidget {
     final activities = ref.watch(crmActivitiesProvider);
     final policy = ref.watch(accessPolicyProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('سجل العملاء والمتابعات'), actions: [IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(crmActivitiesProvider), icon: const Icon(Icons.refresh))]),
+      appBar: AppBar(title: const Text('سجل العملاء والمتابعات'), actions: [IconButton(tooltip: 'مسار المبيعات', onPressed: () => context.push('/crm/pipeline'), icon: const Icon(Icons.view_kanban_outlined)), IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(crmActivitiesProvider), icon: const Icon(Icons.refresh))]),
       floatingActionButton: policy.valueOrNull?.allows(CodexPermission.manageCrm) == true ? FloatingActionButton.extended(onPressed: () => context.push('/crm/new'), icon: const Icon(Icons.add), label: const Text('إضافة نشاط')) : null,
       body: activities.when(
         loading: () => const Center(child: CircularProgressIndicator()),
