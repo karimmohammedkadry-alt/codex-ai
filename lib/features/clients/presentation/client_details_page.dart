@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import 'clients_providers.dart';
@@ -29,7 +30,7 @@ class ClientDetailsPage extends ConsumerWidget {
             (access?.allows(CodexPermission.updateAssignedClients) == true &&
              userId != null && client.assignedToUserId == userId);
           final canDelete = access?.allows(CodexPermission.deleteClients) == true;
-          return ListView(padding: const EdgeInsets.all(16), children: [
+          return ResponsiveContent(maxWidth: 900, child: ListView(padding: const EdgeInsets.all(16), children: [
             Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
               CircleAvatar(radius: 32, backgroundColor: CodexColors.primary.withOpacity(.10),
                 child: const Icon(Icons.person_outline, size: 34, color: CodexColors.primary)),
@@ -74,7 +75,7 @@ class ClientDetailsPage extends ConsumerWidget {
                 },
                 icon: const Icon(Icons.delete_outline), label: const Text('حذف العميل')),
             ],
-          ]);
+          ]));
         },
       ),
     ));
