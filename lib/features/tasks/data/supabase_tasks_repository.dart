@@ -34,6 +34,7 @@ class SupabaseTasksRepository implements TasksRepository {
       'assigned_to_uid': task.assignedToUid,
       'estimated_minutes': task.estimatedMinutes,
       'actual_minutes': task.actualMinutes,
+      'completed_at': task.status == TaskStatus.done ? DateTime.now().toUtc().toIso8601String() : null,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     };
     if (existing == null) {
