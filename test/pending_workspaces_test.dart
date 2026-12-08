@@ -1,18 +1,42 @@
 import 'package:codex_system/features/ai/presentation/ai_workspace_page.dart';
 import 'package:codex_system/features/chat/presentation/chat_workspace_page.dart';
+import 'package:codex_system/features/chat/presentation/chat_providers.dart';
+import 'package:codex_system/features/chat/data/chat_repository.dart';
+import 'package:codex_system/core/providers/core_providers.dart';
+import 'package:codex_system/core/security/access_policy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:codex_system/features/finance/presentation/finance_workspace_page.dart';
 import 'package:codex_system/features/hr/presentation/hr_workspace_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('chat workspace shows an honest unavailable state', (tester) async {
-    tester.view.physicalSize = const Size(1000, 900);
+  testWidgets('chat workspace stays usable across phone, tablet and desktop widths', (tester) async {
+    for (final size in <Size>[
+      const Size(320, 720),
+      const Size(390, 844),
+      const Size(768, 1024),
+      const Size(1366, 768),
+    ]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            chatMessagesProvider.overrideWith((ref) async => <ChatMessage>[]),
+            chatRecipientsProvider.overrideWith((ref) async => <ChatRecipient>[]),
+            accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
+          ],
+          child: const MaterialApp(home: ChatWorkspacePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('التواصل الداخلي'), findsOneWidget);
+      expect(find.text('لا توجد رسائل حتى الآن'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
     addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWidget(const MaterialApp(home: ChatWorkspacePage()));
-    expect(find.text('المحادثات'), findsOneWidget);
-    expect(find.text('لا توجد محادثات متاحة'), findsOneWidget);
-    expect(find.textContaining('الإرسال والاستقبال متوقفان'), findsOneWidget);
+    addTearDown(tester.view.resetDevicePixelRatio);
   });
 
   testWidgets('AI workspace does not pretend the assistant is connected', (tester) async {
