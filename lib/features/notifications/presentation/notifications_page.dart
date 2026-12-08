@@ -19,12 +19,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('مركز الإشعارات'), actions: [
-          TextButton(onPressed: () => setState(() => _dismissed.addAll(_notificationIds(tasks.valueOrNull ?? const []))), child: const Text('قراءة الكل')),
-        ]),
+        appBar: AppBar(title: const Text('مركز الإشعارات'), actions: []),
         body: tasks.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Text('تعذر تحميل التنبيهات'), TextButton(onPressed: () => ref.invalidate(tasksProvider), child: const Text('إعادة المحاولة'))])),
+          error: (_, __) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('التنبيهات متوقفة حتى ربط مصدر المهام الدائم. لن يتم توليد تنبيهات من بيانات تجريبية.', textAlign: TextAlign.center))),
           data: (items) {
             final now = DateTime.now();
             final notifications = <_TaskNotice>[];
