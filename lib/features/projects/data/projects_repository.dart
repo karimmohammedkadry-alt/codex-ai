@@ -128,10 +128,13 @@ class ProjectsRepository {
   }
 
   Future<void> updateStatus(String projectId, CodexProjectStatus status) async {
-    await _client.from('projects').update({
+    final updated = await _client.from('projects').update({
       'status': status.databaseValue,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
-    }).eq('id', projectId);
+    }).eq('id', projectId).select('id').maybeSingle();
+    if (updated == null) {
+      throw StateError('المشروع غير متاح أو لا تملك صلاحية تعديله.');
+    }
   }
 
   static String? _dateOnly(DateTime? value) => value == null
