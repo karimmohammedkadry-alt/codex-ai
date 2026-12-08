@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../domain/client.dart';
@@ -35,7 +36,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             final matchesSearch = query.isEmpty || c.name.toLowerCase().contains(query) || c.company.toLowerCase().contains(query) || c.phone.contains(query) || c.email.toLowerCase().contains(query);
             return matchesSearch && (_status == null || c.status == _status);
           }).toList();
-          return ListView(padding: const EdgeInsets.all(16), children: [
+          return ResponsiveContent(child: ListView(padding: const EdgeInsets.all(16), children: [
             Card(color: CodexColors.primary, child: Padding(padding: const EdgeInsets.all(18), child: Row(children: [
               const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Clients Overview', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)), SizedBox(height: 8), Text('إدارة ومتابعة العملاء من مكان واحد', style: TextStyle(color: Colors.white70))])),
               CircleAvatar(backgroundColor: Colors.white.withOpacity(.15), child: const Icon(Icons.groups_2_outlined, color: Colors.white)),
@@ -49,7 +50,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             const SizedBox(height: 8),
             if (filtered.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(children: [const Icon(Icons.search_off, size: 36, color: CodexColors.secondary), const SizedBox(height: 8), const Text('لا توجد نتائج مطابقة'), TextButton(onPressed: () { _search.clear(); setState(() => _status = null); }, child: const Text('مسح البحث والفلاتر'))])))
             else ...filtered.map((client) => _ClientCard(client: client, onTap: () => context.push('/clients/${client.id}'))),
-          ]);
+          ]));
         },
       ),
       floatingActionButton: canCreate ? FloatingActionButton.extended(onPressed: () => context.push('/clients/new'), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عميل')) : null,
