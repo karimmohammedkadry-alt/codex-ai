@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_config.dart';
 import '../repositories/session_repository.dart';
+import '../repositories/user_preferences_repository.dart';
 import '../services/auth_service.dart';
 import '../security/access_control_service.dart';
 import '../security/access_policy.dart';
@@ -30,3 +31,15 @@ final accessControlServiceProvider = Provider<AccessControlService>((ref) {
 });
 final accessPolicyProvider = FutureProvider<AccessPolicy>((ref) async =>
     ref.watch(accessControlServiceProvider).currentPolicy());
+
+final userPreferencesRepositoryProvider = Provider<UserPreferencesRepository>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) throw StateError('Supabase is not configured.');
+  return UserPreferencesRepository(client);
+});
+
+final userPreferencesProvider = FutureProvider<CodexUserPreferences>((ref) async {
+  final user = await ref.watch(sessionUserProvider.future);
+  if (user == null) return CodexUserPreferences.defaults;
+  return ref.watch(userPreferencesRepositoryProvider).load(user.id);
+});
