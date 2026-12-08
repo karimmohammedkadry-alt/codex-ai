@@ -11,6 +11,7 @@ enum CodexPermission {
   viewAttendance, viewAllAttendance, manageAttendance, viewTickets, viewAllTickets, createTickets, manageTickets,
   viewContracts, manageContracts, viewSignatures, manageSignatures, viewKnowledge, manageKnowledge,
   viewAutomation, manageAutomation, viewAi, manageAi, viewIntegrations, manageIntegrations,
+  viewPhases, managePhases, viewQa, manageQa, viewBugs, createBugs, manageBugs, viewDeployments, manageDeployments,
 }
 
 String permissionKey(CodexPermission permission) {
@@ -69,6 +70,15 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.manageAi: return 'ai.manage';
     case CodexPermission.viewIntegrations: return 'integrations.view';
     case CodexPermission.manageIntegrations: return 'integrations.manage';
+    case CodexPermission.viewPhases: return 'phases.view';
+    case CodexPermission.managePhases: return 'phases.manage';
+    case CodexPermission.viewQa: return 'qa.view';
+    case CodexPermission.manageQa: return 'qa.manage';
+    case CodexPermission.viewBugs: return 'bugs.view';
+    case CodexPermission.createBugs: return 'bugs.create';
+    case CodexPermission.manageBugs: return 'bugs.manage';
+    case CodexPermission.viewDeployments: return 'deployments.view';
+    case CodexPermission.manageDeployments: return 'deployments.manage';
   }
 }
 
@@ -117,6 +127,11 @@ class AccessPolicy {
       case CodexPermission.viewTickets:
       case CodexPermission.createTickets:
       case CodexPermission.viewKnowledge:
+      case CodexPermission.viewPhases:
+      case CodexPermission.viewQa:
+      case CodexPermission.viewBugs:
+      case CodexPermission.createBugs:
+      case CodexPermission.viewDeployments:
         return true;
       case CodexPermission.updateAssignedClients:
       case CodexPermission.manageCrm:
@@ -144,6 +159,10 @@ class AccessPolicy {
       case CodexPermission.viewSignatures:
       case CodexPermission.manageKnowledge:
       case CodexPermission.viewAutomation:
+      case CodexPermission.managePhases:
+      case CodexPermission.manageQa:
+      case CodexPermission.manageBugs:
+      case CodexPermission.manageDeployments:
         return role == CodexRole.admin;
       case CodexPermission.viewFinance:
       case CodexPermission.manageFinance:
