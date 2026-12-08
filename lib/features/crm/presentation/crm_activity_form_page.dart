@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/uuid.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../domain/crm_activity.dart';
 import 'crm_providers.dart';
@@ -36,6 +38,13 @@ class _CrmActivityFormPageState extends ConsumerState<CrmActivityFormPage> {
   }
 
   Future<void> _save() async {
+    final currentPolicy = await ref.read(accessPolicyProvider.future);
+    if (!currentPolicy.allows(CodexPermission.manageCrm)) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ليس لديك صلاحية إضافة أنشطة CRM.')),
+      );
+      return;
+    }
     if (!_formKey.currentState!.validate() || _clientId == null) return;
     setState(() => _saving = true);
     try {
@@ -57,6 +66,13 @@ class _CrmActivityFormPageState extends ConsumerState<CrmActivityFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.manageCrm) != true) {
+      return const Scaffold(body: Center(child: Padding(
+        padding: EdgeInsets.all(24),
+        child: Text('ليس لديك صلاحية إضافة أنشطة CRM.'),
+      )));
+    }
     final clients = ref.watch(clientsProvider);
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('إضافة نشاط CRM')),
