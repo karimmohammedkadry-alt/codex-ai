@@ -41,7 +41,8 @@ class AttendancePage extends ConsumerWidget {
     final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     final today = DateTime.now();
     final todayKey = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-    final ownToday = records.valueOrNull?.where((r) => r['employee_uid'] == uid && r['work_date'] == todayKey).firstOrNull;
+    final todayMatches = records.valueOrNull?.where((r) => r['employee_uid'] == uid && r['work_date'] == todayKey).toList() ?? <Map<String, dynamic>>[];
+    final ownToday = todayMatches.isEmpty ? null : todayMatches.first;
     final canManage = policy?.allows(CodexPermission.manageAttendance) ?? false;
     final canSeeAll = policy?.allows(CodexPermission.viewAllAttendance) ?? false;
 
