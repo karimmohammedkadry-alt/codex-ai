@@ -26,6 +26,36 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   );
  }
  void _refresh()=>setState(()=>_future=_load());
+ Future<void> _ask() async{
+  final prompt=_prompt.text.trim();
+  if(prompt.length<3||_asking)return;
+  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  setState(()=>_asking=true);
+  try{
+   final result=await db.functions.invoke('codex-ai-assistant',body:{'prompt':prompt});
+   if(result.status<200||result.status>=300)throw StateError('HTTP ${result.status}: ${result.data}');
+   final data=Map<String,dynamic>.from(result.data as Map);
+   if(mounted){
+    setState(()=>_lastAnswer=data['response'] as String? ?? 'لم يصل رد من المساعد.');
+    _prompt.clear();
+    _refresh();
+   }
+  }catch(e){
+   if(mounted)setState(()=>_lastAnswer='تعذر تشغيل المساعد: $e');
+  }finally{
+   if(mounted)setState(()=>_asking=false);
+  }
+ }
+ Future<void> _execute(Map<String,dynamic> item) async{
+  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  try{
+   await db.rpc('execute_codex_ai_actions',params:{'p_log_id':item['id']});
+   _refresh();
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تنفيذ الإجراء المعتمد.')));
+  }catch(e){
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الإجراء: $e')));
+  }
+ }
  Future<void> _review(Map<String,dynamic> item,String status)async{
   final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;if(db==null||uid==null)return;
   try{await db.from('ai_action_logs').update({'approval_status':status,'reviewed_by_uid':uid,'reviewed_at':DateTime.now().toUtc().toIso8601String()}).eq('id',item['id']);_refresh();}
@@ -45,12 +75,21 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     final lateProjects=d.projects.where((p)=>!['completed','cancelled'].contains(p['status'])&&(DateTime.tryParse(p['due_date']?.toString()??'')?.isBefore(now)??false)).length;
     final open=d.opportunities.where((o)=>!['won','lost'].contains(o['stage']));
     final weighted=open.fold<double>(0,(sum,o)=>sum+((o['amount'] as num?)?.toDouble()??0)*((o['probability'] as num?)?.toDouble()??0)/100);
-    final pending=d.actions.where((a)=>a['approval_status']=='pending').toList();
+    final pending=d.actions.where((a)=>['pending','approved'].contains(a['approval_status'])).toList();
     return ListView(padding:const EdgeInsets.all(16),children:[
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Row(children:[Icon(Icons.auto_awesome,size:28),SizedBox(width:10),Expanded(child:Text('مركز الرؤى واتخاذ القرار',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)))]),
       const SizedBox(height:8),
       const Text('الملخصات الحالية محسوبة من بيانات CODEX الفعلية بقواعد واضحة. لا يوجد اتصال بنموذج ذكاء اصطناعي توليدي مؤكد حتى الآن؛ يلزم إعداد مزود AI ومفتاحه الآمن قبل تفعيل المحادثة التوليدية.'),
+     ]))),
+     const SizedBox(height:12),
+     Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      const Text('اسأل مساعد CODEX',style:TextStyle(fontWeight:FontWeight.w900)),
+      const SizedBox(height:8),
+      TextField(controller:_prompt,minLines:2,maxLines:5,maxLength:3000,decoration:const InputDecoration(hintText:'مثال: حلل أسباب تأخر المهام واقترح خطوات عملية...',border:OutlineInputBorder())),
+      const SizedBox(height:8),
+      Align(alignment:AlignmentDirectional.centerEnd,child:FilledButton.icon(onPressed:_asking?null:_ask,icon:_asking?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send),label:Text(_asking?'جاري التحليل':'إرسال السؤال'))),
+      if(_lastAnswer!=null)Padding(padding:const EdgeInsets.only(top:12),child:Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(12)),child:SelectableText(_lastAnswer!))),
      ]))),
      const SizedBox(height:10),
      Wrap(spacing:8,runSpacing:8,children:[
@@ -75,10 +114,12 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
       Text(item['request_text'] as String? ?? 'طلب بدون عنوان',style:const TextStyle(fontWeight:FontWeight.w800)),
       if(item['response_summary']!=null)Padding(padding:const EdgeInsets.only(top:6),child:Text(item['response_summary'] as String)),
       const SizedBox(height:8),
-      if(canManage)Wrap(spacing:8,children:[
+      if(item['approval_status']=='pending' && canManage)Wrap(spacing:8,children:[
        OutlinedButton.icon(onPressed:()=>_review(item,'rejected'),icon:const Icon(Icons.close),label:const Text('رفض')),
        FilledButton.icon(onPressed:()=>_review(item,'approved'),icon:const Icon(Icons.check),label:const Text('موافقة على المقترح')),
       ]),
+      if(item['approval_status']=='approved' && canManage)FilledButton.tonalIcon(onPressed:()=>_execute(item),icon:const Icon(Icons.play_arrow),label:const Text('تنفيذ الإجراء المعتمد')),
+      Text('الحالة: ${item['approval_status']}',style:Theme.of(context).textTheme.bodySmall),
      ]))),
      const SizedBox(height:20),
      Text('سجل الإجراءات: ${d.actions.length}',style:Theme.of(context).textTheme.bodySmall),
