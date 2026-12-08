@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
@@ -18,8 +19,8 @@ class TasksPage extends ConsumerWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('المهام والأنشطة')),
-        floatingActionButton: null,
+        appBar: AppBar(title: const Text('المهام والأنشطة'), actions: [IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(tasksProvider), icon: const Icon(Icons.refresh))]),
+        floatingActionButton: policy.valueOrNull?.allows(CodexPermission.manageTasks) == true ? FloatingActionButton.extended(onPressed: () => context.push('/tasks/new'), icon: const Icon(Icons.add_task), label: const Text('إنشاء مهمة')) : null,
         body: tasks.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('تعذر تحميل المهام من قاعدة البيانات. تحقق من اتصالك وصلاحيات الوصول ثم أعد المحاولة.', textAlign: TextAlign.center))),
