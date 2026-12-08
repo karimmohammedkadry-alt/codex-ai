@@ -69,6 +69,31 @@ void main() {
       expect(policy.allows(CodexPermission.manageUsers), isTrue);
     });
 
+
+    test('user management UI protects owner and current account', () {
+      expect(canChangeManagedUserRole(
+        actorUid: 'owner-1', targetUid: 'member-1', targetRole: 'member',
+      ), isTrue);
+      expect(canChangeManagedUserRole(
+        actorUid: 'owner-1', targetUid: 'owner-2', targetRole: 'owner',
+      ), isFalse);
+      expect(canChangeManagedUserRole(
+        actorUid: 'owner-1', targetUid: 'owner-1', targetRole: 'owner',
+      ), isFalse);
+      expect(canDeactivateManagedUser(
+        actorUid: 'owner-1', targetUid: 'member-1', targetRole: 'member',
+      ), isTrue);
+      expect(canDeactivateManagedUser(
+        actorUid: 'owner-1', targetUid: 'owner-2', targetRole: 'owner',
+      ), isFalse);
+      expect(canDeactivateManagedUser(
+        actorUid: 'owner-1', targetUid: 'owner-1', targetRole: 'owner',
+      ), isFalse);
+      expect(canDeactivateManagedUser(
+        actorUid: '', targetUid: 'member-1', targetRole: 'member',
+      ), isFalse);
+    });
+
     test('unknown future routes are denied by default', () {
       expect(AccessPolicy(CodexRole.owner).allowsLocation('/future-module'), isFalse);
     });
