@@ -51,7 +51,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     if (db == null || uid == null) return;
     final values = await showDialog<Map<String,dynamic>>(
       context: context,
-      builder: (_) => _ContractDialog(clients: data.clients, projects: data.projects),
+      builder: (_) => _ContractDialog(clients: data.clients),
     );
     if (values == null || !mounted) return;
     try {
