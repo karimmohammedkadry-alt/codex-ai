@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/layout/responsive.dart';
 
 /// Visual sales-pipeline board. No deal records or write actions are fabricated.
 class CrmPipelinePage extends StatelessWidget {
@@ -35,7 +36,7 @@ class CrmPipelinePage extends StatelessWidget {
         ],
       ),
       body: SafeArea(
-        child: Column(
+        child: ResponsiveContent(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
@@ -67,13 +68,13 @@ class CrmPipelinePage extends StatelessWidget {
                 itemCount: _stages.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 12),
                 itemBuilder: (context, index) => SizedBox(
-                  width: 270,
+                  width: MediaQuery.sizeOf(context).width < 380 ? 250 : 270,
                   child: _StageColumn(stage: _stages[index], index: index),
                 ),
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }
