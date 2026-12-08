@@ -159,17 +159,17 @@ class _SystemHealthCardState extends ConsumerState<_SystemHealthCard> {
       catch (_) { return 'غير متاح أو لا توجد صلاحية'; }
     }
     final results = await Future.wait([
-      table('clients'), table('tasks'), table('client_activities'),
+      table('app_users'), table('clients'), table('tasks'), table('client_activities'),
       table('internal_messages'), table('employee_targets'), table('task_attachments'),
     ]);
     return {
       'قاعدة البيانات': results[0],
-      'العملاء CRM': results[0],
-      'المهام': results[1],
-      'أنشطة CRM': results[2],
-      'محادثات الفريق': results[3],
-      'الأهداف الأسبوعية والشهرية': results[4],
-      'مرفقات Word وPDF': results[5],
+      'العملاء CRM': results[1],
+      'المهام': results[2],
+      'أنشطة CRM': results[3],
+      'محادثات الفريق': results[4],
+      'الأهداف الأسبوعية والشهرية': results[5],
+      'مرفقات Word وPDF': results[6],
       'ERP التشغيلي': 'غير مكتمل — الوحدات المالية والمخزون والمشتريات لم تُفعّل بعد',
       'الإرسال الآلي عبر WhatsApp': 'بانتظار إعداد WhatsApp Business Cloud API',
     };
