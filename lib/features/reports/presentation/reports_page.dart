@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../../core/layout/responsive.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
 import '../../tasks/domain/task_item.dart';
@@ -46,7 +47,7 @@ class ReportsPage extends ConsumerWidget {
             final overdue = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt.isBefore(now)).length;
             final dueToday = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt.year == now.year && t.dueAt.month == now.month && t.dueAt.day == now.day).length;
             final completion = data.tasks.isEmpty ? 0.0 : completed / data.tasks.length;
-            return ListView(padding: const EdgeInsets.all(16), children: [
+            return ResponsiveContent(child: ListView(padding: const EdgeInsets.all(16), children: [
               Text('مؤشرات تشغيل CODEX', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               const Text('ملخص العملاء والمهام ونشاط التواصل من البيانات الفعلية فقط.', style: TextStyle(color: CodexColors.secondary)),
@@ -65,7 +66,7 @@ class ReportsPage extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text('${(completion * 100).toStringAsFixed(0)}%'),
               ]))),
-            ]);
+            ]));
           },
         ),
       ),
