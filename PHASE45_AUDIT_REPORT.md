@@ -52,7 +52,8 @@ The matching idempotent migration is stored at:
 - Latest Android workflow run: `48180116624`.
 - Flutter analyze: passed.
 - Flutter tests: passed.
-- Android APK build: still in progress when this report was prepared; no APK artifact was available yet.
+- Android APK build: failed in workflow 48180116624 at Java compilation. The generated plugin registrant could not find `com.mr.flutter.plugin.filepicker.FilePickerPlugin` from `file_picker 11.0.3` under AGP 9.1.1. No APK artifact was produced.
+- Fix prepared on this branch: pin `file_picker` to 13.5.0 and migrate XLSX import to the v13 `FilePicker.pickFile()` / `PlatformFile.readAsBytes()` API. This fix is pending a fresh CI build; it is not yet claimed as successful.
 - Live acceptance testing with Member credentials and real project/client records remains outstanding.
 
 ## Next work
