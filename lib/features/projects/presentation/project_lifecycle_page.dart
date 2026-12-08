@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 
@@ -147,7 +146,6 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
               TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
             ]));
             final data = snapshot.data!;
-            final canAdd = [canManagePhases, canManageQa, canCreateBug, canManageDeployments];
             return TabBarView(controller: _tabs, children: [
               _RecordList(rows: data.phases, empty: 'لم تتم إضافة مراحل بعد', title: (r) => _phaseLabels[r['phase_key']] ?? r['name']?.toString() ?? 'مرحلة', subtitle: (r) => r['description']?.toString() ?? '—', statusLabels: _phaseStatuses, canChange: canManagePhases, onStatus: (r,s) => _changeStatus(0,r,s)),
               _RecordList(rows: data.qa, empty: 'لا توجد حالات اختبار بعد', title: (r) => r['title']?.toString() ?? 'اختبار', subtitle: (r) => 'المتوقع: ${r['expected_result'] ?? 'غير محدد'}', statusLabels: _qaStatuses, canChange: canManageQa, onStatus: (r,s) => _changeStatus(1,r,s)),
