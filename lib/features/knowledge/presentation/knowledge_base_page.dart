@@ -38,10 +38,6 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
 
   void _refresh() => setState(() => _future = _load());
 
-  String _slug(String value) => value.trim().toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9\u0600-\u06FF]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
-
   Future<void> _edit([Map<String, dynamic>? article]) async {
     final canManage = ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageKnowledge) ?? false;
     if (!canManage) return;
