@@ -2,6 +2,10 @@ name: Build CODEX Android APK
 
 on:
   workflow_dispatch:
+
+concurrency:
+  group: codex-system-android-${{ github.ref }}
+  cancel-in-progress: true
   push:
     branches:
       - main
