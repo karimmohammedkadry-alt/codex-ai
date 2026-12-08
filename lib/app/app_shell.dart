@@ -29,7 +29,7 @@ class AppShell extends StatelessWidget {
       isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
         child: Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(sheetContext),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * .8),
             child: ListView(
