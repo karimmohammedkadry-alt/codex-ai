@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -71,6 +73,7 @@ class TasksPage extends ConsumerWidget {
                           await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
                         },
                       ),
+                      onTap: () => _manageAttachments(context, ref, task),
                       title: Text(task.title, style: TextStyle(
                         fontWeight: FontWeight.w700,
                         decoration: task.status == TaskStatus.done ? TextDecoration.lineThrough : null,
@@ -114,6 +117,82 @@ class TasksPage extends ConsumerWidget {
           },
         ),
       ),
+    );
+  }
+
+
+  Future<void> _manageAttachments(BuildContext context, WidgetRef ref, TaskItem task) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    Future<List<Map<String, dynamic>>> loadFiles() async {
+      final rows = await client.from('task_attachments').select('id,file_name,storage_path,mime_type,file_size_bytes,created_at').eq('task_id', task.id).order('created_at');
+      return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    }
+    var filesFuture = loadFiles();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(builder: (context, setSheetState) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 22),
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).height * .58,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('ملفات المهمة: ${task.title}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900), maxLines: 2, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () async {
+                  try {
+                    final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf','doc','docx'], withData: true);
+                    if (picked == null || picked.files.single.bytes == null) return;
+                    final file = picked.files.single;
+                    final ext = (file.extension ?? '').toLowerCase();
+                    final mime = ext == 'pdf' ? 'application/pdf' : ext == 'doc' ? 'application/msword' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+                    final path = '${task.id}/${generateUuidV4()}_${file.name.replaceAll('/', '_')}';
+                    await client.storage.from('codex-task-files').uploadBinary(path, file.bytes!, fileOptions: FileOptions(contentType: mime, upsert: false));
+                    await client.from('task_attachments').insert({
+                      'task_id': task.id, 'uploaded_by_uid': client.auth.currentUser!.id,
+                      'file_name': file.name, 'storage_path': path, 'mime_type': mime,
+                      'file_size_bytes': file.size,
+                    });
+                    setSheetState(() => filesFuture = loadFiles());
+                  } catch (error) {
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر رفع الملف: $error')));
+                  }
+                },
+                icon: const Icon(Icons.upload_file_rounded),
+                label: const Text('رفع ملف Word أو PDF'),
+              ),
+              const SizedBox(height: 12),
+              Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(
+                future: filesFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+                  if (snapshot.hasError) return Center(child: Text('تعذر تحميل المرفقات: ${snapshot.error}'));
+                  final files = snapshot.data ?? [];
+                  if (files.isEmpty) return const Center(child: Text('لا توجد ملفات مرفقة بهذه المهمة.'));
+                  return ListView(children: files.map((file) => ListTile(
+                    leading: const Icon(Icons.description_outlined),
+                    title: Text(file['file_name'] as String? ?? 'ملف'),
+                    subtitle: Text('${((file['file_size_bytes'] as num?) ?? 0) ~/ 1024} KB'),
+                    trailing: const Icon(Icons.open_in_new_rounded),
+                    onTap: () async {
+                      try {
+                        final url = await client.storage.from('codex-task-files').createSignedUrl(file['storage_path'] as String, 300);
+                        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                      } catch (error) {
+                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر فتح الملف: $error')));
+                      }
+                    },
+                  )).toList());
+                },
+              )),
+            ]),
+          ),
+        )),
+      )),
     );
   }
 
