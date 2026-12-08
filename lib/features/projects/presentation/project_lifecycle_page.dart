@@ -89,6 +89,9 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     final table = ['project_phases', 'project_qa_cases', 'project_bugs', 'project_deployments'][tab];
     final column = ['status', 'status', 'status', 'status'][tab];
     final patch = <String, dynamic>{column: status, 'updated_at': DateTime.now().toUtc().toIso8601String()};
+    if (tab == 0) {
+      patch['completed_at'] = status == 'completed' ? DateTime.now().toUtc().toIso8601String() : null;
+    }
     if (tab == 1 && status != 'not_run') {
       patch['tested_at'] = DateTime.now().toUtc().toIso8601String();
       patch['tested_by_uid'] = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
