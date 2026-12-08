@@ -69,6 +69,7 @@ class _TaskNotice {
 }
 
 class _EmptyNotifications extends StatelessWidget {
+  const _EmptyNotifications();
   @override
   Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisSize: MainAxisSize.min, children: [
     Icon(Icons.notifications_none, size: 54, color: Theme.of(context).colorScheme.primary),
