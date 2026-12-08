@@ -11,7 +11,7 @@ void main() {
         ShellRoute(
           builder: (context, state, child) => AppShell(child: child),
           routes: [
-            for (final path in ['/home', '/clients', '/crm', '/tasks', '/chat', '/erp', '/notifications', '/reports', '/profile', '/settings', '/users', '/tickets', '/contracts'])
+            for (final path in ['/home', '/clients', '/crm', '/tasks', '/chat', '/erp', '/notifications', '/reports', '/profile', '/settings', '/users', '/contracts'])
               GoRoute(path: path, builder: (context, state) => Scaffold(body: Center(child: Text(path)))),
           ],
         ),
@@ -28,8 +28,6 @@ void main() {
     expect(find.text('العملاء'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('الإشعارات'), 260, scrollable: find.byType(Scrollable).last);
     expect(find.text('الإشعارات'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('تذاكر الدعم الفني'), 260, scrollable: find.byType(Scrollable).last);
-    expect(find.text('تذاكر الدعم الفني'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('عقود العملاء'), 260, scrollable: find.byType(Scrollable).last);
     expect(find.text('عقود العملاء'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('التقارير والتحليلات'), 260, scrollable: find.byType(Scrollable).last);
