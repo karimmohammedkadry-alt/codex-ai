@@ -155,7 +155,7 @@ class TasksPage extends ConsumerWidget {
                     }
                     final ext = (file.extension ?? '').toLowerCase();
                     final mime = ext == 'pdf' ? 'application/pdf' : ext == 'doc' ? 'application/msword' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-                    final safeName = file.name.split('/').last.split('\\\\').last.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+                    final safeName = file.name.split('/').last.split(String.fromCharCode(92)).last.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
                     final path = '${task.id}/${generateUuidV4()}_$safeName';
                     await client.storage.from('codex-task-files').uploadBinary(
                       path,
