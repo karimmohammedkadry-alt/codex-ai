@@ -221,7 +221,6 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
         FilledButton(
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
-            final now = DateTime.now();
             Navigator.pop(context, TaskItem(
               id: generateUuidV4(),
               title: _title.text.trim(),
