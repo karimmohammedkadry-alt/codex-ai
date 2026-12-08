@@ -36,6 +36,7 @@ Verification:
 - Ran rollback-only SQL tests using two temporary projects created inside a transaction.
 - Confirmed cross-project QA-to-phase, bug-to-phase, bug-to-QA-case, and deployment-to-phase references are rejected by PostgreSQL.
 - Transaction was rolled back; no test projects, phases, QA cases, or bugs were retained.
+- Verified delete behavior too: deleting a phase clears only the optional phase reference on QA/Bug/Deployment rows while preserving each record's project_id; deleting a QA case clears only a linked bug's qa_case_id.
 - PostgreSQL server version: 17.12.
 - Verified the project-insert trigger creates exactly eight distinct default phases in a separate rollback-only transaction; no test project or phases were retained.
 
