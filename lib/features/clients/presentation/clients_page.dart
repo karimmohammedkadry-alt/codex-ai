@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/providers/core_providers.dart';
-import '../../../core/security/access_policy.dart';
 import '../domain/client.dart';
 import 'clients_providers.dart';
 
@@ -22,12 +21,11 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
   @override
   Widget build(BuildContext context) {
     final clientsAsync = ref.watch(clientsProvider);
-    final policy = ref.watch(accessPolicyProvider);
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('العملاء', style: TextStyle(fontWeight: FontWeight.w800)), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home'))),
       body: clientsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(child: Text('تعذر تحميل العملاء: $error')),
+        error: (error, stack) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('إدارة العملاء غير مفعّلة بعد. لن يتم عرض بيانات تجريبية. يجب ربط مصدر البيانات الدائم أولًا.', textAlign: TextAlign.center))),
         data: (clients) {
           final query = _search.text.trim().toLowerCase();
           final filtered = clients.where((c) {
@@ -51,7 +49,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           ]);
         },
       ),
-      floatingActionButton: policy.maybeWhen(data: (p) => p.allows(CodexPermission.manageClients) ? FloatingActionButton.extended(onPressed: () => context.push('/clients/new'), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عميل')) : null, orElse: () => null),
+      floatingActionButton: null,
     ));
   }
 }
