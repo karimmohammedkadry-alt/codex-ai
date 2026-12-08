@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/layout/responsive.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 
@@ -32,7 +33,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             }
             notifications.sort((a,b) => a.task.dueAt.compareTo(b.task.dueAt));
             if (notifications.isEmpty) return const _EmptyNotifications();
-            return ListView.separated(
+            return ResponsiveContent(child: ListView.separated(
               padding: const EdgeInsets.all(16), itemCount: notifications.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
@@ -45,7 +46,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                   onTap: () => context.push('/tasks'),
                 ));
               },
-            );
+            ));
           },
         ),
       ),
