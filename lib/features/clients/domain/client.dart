@@ -12,6 +12,7 @@ class Client {
     this.assignedToUserId,
     this.createdByUserId,
     this.source,
+    this.address = '',
   });
 
   final String id;
@@ -24,6 +25,7 @@ class Client {
   final String? assignedToUserId;
   final String? createdByUserId;
   final String? source;
+  final String address;
 
   String get statusLabel => switch (status) {
     ClientStatus.newLead => 'جديد',

@@ -15,7 +15,7 @@ class SupabaseClientsRepository implements ClientsRepository {
   @override
   Future<List<Client>> getClients() async {
     final rows = await _client.from('clients').select(
-      'id,full_name,company_name,phone,email,status,notes,assigned_to_user_id,created_by_user_id,source',
+      'id,full_name,company_name,phone,email,address,status,notes,assigned_to_user_id,created_by_user_id,source',
     ).eq('is_archived', false).order('created_at', ascending: false);
     return rows.map((row) => Client(
       id: row['id'] as String,
@@ -28,6 +28,7 @@ class SupabaseClientsRepository implements ClientsRepository {
       assignedToUserId: row['assigned_to_user_id'] as String?,
       createdByUserId: row['created_by_user_id'] as String?,
       source: row['source'] as String?,
+      address: row['address'] as String? ?? '',
     )).toList();
   }
 
@@ -38,8 +39,9 @@ class SupabaseClientsRepository implements ClientsRepository {
     final values = <String, dynamic>{
       'full_name': client.name.trim(),
       'company_name': client.company.trim().isEmpty ? null : client.company.trim(),
-      'phone': client.phone.trim().isEmpty ? null : client.phone.trim(),
+      'phone': client.phone.trim(),
       'email': client.email.trim().isEmpty ? null : client.email.trim(),
+      'address': client.address.trim().isEmpty ? null : client.address.trim(),
       'status': client.status.databaseValue,
       'notes': client.notes.trim().isEmpty ? null : client.notes.trim(),
       'assigned_to_user_id': client.assignedToUserId,

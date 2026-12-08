@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -119,9 +120,19 @@ class TasksPage extends ConsumerWidget {
 
   Future<void> _createTask(BuildContext context, WidgetRef ref) async {
     final clients = ref.read(clientsProvider).valueOrNull ?? const <Client>[];
+    final supabase = ref.read(supabaseClientProvider);
+    if (supabase == null) return;
+    List<Map<String, dynamic>> employees = [];
+    try {
+      final response = await supabase.rpc('get_chat_contacts');
+      employees = (response as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحميل قائمة الموظفين: $error')));
+      return;
+    }
     final task = await showDialog<TaskItem>(
       context: context,
-      builder: (_) => _TaskFormDialog(clients: clients),
+      builder: (_) => _TaskFormDialog(clients: clients, employees: employees, currentUid: supabase.auth.currentUser?.id),
     );
     if (task == null) return;
     try {
@@ -135,8 +146,10 @@ class TasksPage extends ConsumerWidget {
 }
 
 class _TaskFormDialog extends StatefulWidget {
-  const _TaskFormDialog({required this.clients});
+  const _TaskFormDialog({required this.clients, required this.employees, required this.currentUid});
   final List<Client> clients;
+  final List<Map<String, dynamic>> employees;
+  final String? currentUid;
   @override
   State<_TaskFormDialog> createState() => _TaskFormDialogState();
 }
@@ -149,6 +162,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
   DateTime _due = DateTime.now().add(const Duration(days: 1));
   String _clientId = '';
   String _clientName = '';
+  String? _assignedToUid;
 
   @override
   void dispose() {
@@ -181,6 +195,16 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                 decoration: const InputDecoration(labelText: 'الأولوية'),
                 items: TaskPriority.values.map((value) => DropdownMenuItem(value: value, child: Text(_priorityLabel(value)))).toList(),
                 onChanged: (value) { if (value != null) setState(() => _priority = value); },
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                value: _assignedToUid ?? widget.currentUid,
+                decoration: const InputDecoration(labelText: 'الموظف المسؤول عن المهمة *'),
+                items: widget.employees.map((employee) => DropdownMenuItem<String>(
+                  value: employee['firebase_uid'] as String,
+                  child: Text((employee['full_name'] as String?) ?? (employee['username'] as String?) ?? 'موظف'),
+                )).toList(),
+                onChanged: (value) => setState(() => _assignedToUid = value),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
@@ -230,6 +254,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
               dueAt: _due,
               clientId: _clientId,
               clientName: _clientName,
+              assignedToUid: _assignedToUid ?? widget.currentUid,
             ));
           },
           child: const Text('حفظ'),
