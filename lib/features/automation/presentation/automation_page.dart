@@ -75,7 +75,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
               Card(child:SwitchListTile(
                 value:rule['is_active']==true,
                 onChanged:canManage?(v)=>_toggle(rule,v):null,
-                title:Text(rule['name'] as String???'قاعدة بدون اسم',style:const TextStyle(fontWeight:FontWeight.w800)),
+                title:Text(rule['name'] as String? ?? 'قاعدة بدون اسم',style:const TextStyle(fontWeight:FontWeight.w800)),
                 subtitle:Text('${triggers[rule['trigger_event']]??rule['trigger_event']} • ${(rule['actions'] as List? ?? []).length} إجراء'),
                 secondary:const Icon(Icons.bolt_outlined),
               )),
@@ -85,7 +85,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
             for(final run in data.runs)
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(run['status']){'succeeded'=>Icons.check,'failed'=>Icons.error_outline,'running'=>Icons.sync,'awaiting_approval'=>Icons.pending_outlined,_=>Icons.history})),
-                title:Text(triggers[run['trigger_event']]??run['trigger_event'] as String? ?? 'حدث'),
+                title:Text(_AutomationPageState.triggers[run['trigger_event']] ?? (run['trigger_event'] as String? ?? 'حدث')),
                 subtitle:Text('${run['status']} • ${run['started_at']}\n${run['error_message']??''}'),
                 isThreeLine:true,
               )),
