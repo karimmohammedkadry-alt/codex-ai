@@ -16,7 +16,7 @@ class CrmPage extends ConsumerWidget {
       floatingActionButton: null,
       body: activities.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('سجل CRM غير مفعّل بعد. لن يتم حفظ أنشطة في الذاكرة أو عرض بيانات تجريبية. يجب ربط قاعدة البيانات أولًا.', textAlign: TextAlign.center))),
+        error: (e, _) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('تعذر تحميل سجل CRM من قاعدة البيانات. تحقق من اتصالك وصلاحيات الوصول ثم أعد المحاولة.', textAlign: TextAlign.center))),
         data: (items) {
           final pending = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending).length;
           final overdue = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending && e.followUpAt != null && e.followUpAt!.isBefore(DateTime.now())).length;
