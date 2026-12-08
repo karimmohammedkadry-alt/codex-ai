@@ -11,7 +11,7 @@ void main() {
         ShellRoute(
           builder: (context, state, child) => AppShell(child: child),
           routes: [
-            for (final path in ['/home', '/clients', '/crm', '/tasks', '/chat', '/erp', '/notifications', '/reports', '/profile', '/settings', '/users', '/contracts', '/projects', '/knowledge', '/sales', '/automation', '/ai', '/integrations', '/infrastructure', '/audit'])
+            for (final path in ['/home', '/clients', '/crm', '/tasks', '/chat', '/erp', '/notifications', '/reports', '/profile', '/settings', '/users', '/contracts', '/projects', '/knowledge', '/sales', '/automation', '/ai', '/integrations', '/infrastructure', '/audit', '/invoices'])
               GoRoute(path: path, builder: (context, state) => Scaffold(body: Center(child: Text(path)))),
           ],
         ),
@@ -36,7 +36,7 @@ void main() {
     expect(find.text('قاعدة المعرفة'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('المبيعات وعروض الأسعار'), 260, scrollable: find.byType(Scrollable).last);
     expect(find.text('المبيعات وعروض الأسعار'), findsOneWidget);
-    for (final label in ['الأتمتة','مساعد CODEX','تكاملات API','مراقبة البنية التحتية','سجل المراجعة']) {
+    for (final label in ['الأتمتة','مساعد CODEX','تكاملات API','مراقبة البنية التحتية','سجل المراجعة','فواتير العملاء']) {
       await tester.scrollUntilVisible(find.text(label), 260, scrollable: find.byType(Scrollable).last);
       expect(find.text(label), findsOneWidget);
     }
