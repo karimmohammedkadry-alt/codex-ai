@@ -1,97 +1,290 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
 
-/// Messaging is intentionally read-only until the secured messages backend is ready.
-class ChatPage extends StatelessWidget {
+class ChatPage extends ConsumerStatefulWidget {
   const ChatPage({super.key});
+  @override
+  ConsumerState<ChatPage> createState() => _ChatPageState();
+}
+
+class _ChatPageState extends ConsumerState<ChatPage> {
+  final _composer = TextEditingController();
+  List<Map<String, dynamic>> _contacts = [];
+  List<Map<String, dynamic>> _messages = [];
+  String? _uid;
+  String? _recipient;
+  bool _loading = true;
+  bool _sending = false;
+  bool _teamMode = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_load);
+  }
+
+  @override
+  void dispose() {
+    _composer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final client = ref.read(supabaseClientProvider);
+    final uid = client?.auth.currentUser?.id;
+    if (client == null || uid == null) {
+      if (mounted) setState(() { _loading = false; _error = 'يجب تسجيل الدخول أولاً.'; });
+      return;
+    }
+    setState(() { _loading = true; _error = null; });
+    try {
+      final raw = await client.rpc('get_chat_contacts');
+      final contacts = (raw as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .where((e) => e['firebase_uid'] != uid)
+          .toList();
+      final recipient = _recipient != null &&
+              contacts.any((e) => e['firebase_uid'] == _recipient)
+          ? _recipient
+          : (contacts.isEmpty ? null : contacts.first['firebase_uid'] as String);
+      final rows = await client.from('internal_messages')
+          .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
+          .order('created_at', ascending: false)
+          .limit(150);
+      final messages = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+
+      final unread = messages.where((m) =>
+        m['team_wide'] != true &&
+        m['sender_uid'] == recipient &&
+        m['recipient_uid'] == uid &&
+        m['read_at'] == null,
+      ).map((m) => m['id'] as String).toList();
+      if (unread.isNotEmpty) {
+        try {
+          await client.from('internal_messages')
+              .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+              .inFilter('id', unread);
+        } catch (_) {}
+      }
+      if (!mounted) return;
+      setState(() {
+        _uid = uid;
+        _contacts = contacts;
+        _recipient = recipient;
+        _messages = messages;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() {
+        _loading = false;
+        _error = 'تعذر تحميل الرسائل أو قائمة الفريق. تحقق من صلاحيات الحساب.';
+      });
+    }
+  }
+
+  List<Map<String, dynamic>> get _visibleMessages {
+    final values = _messages.where((m) {
+      if (m['team_wide'] == true) return _teamMode;
+      if (_teamMode || _uid == null || _recipient == null) return false;
+      return (m['sender_uid'] == _uid && m['recipient_uid'] == _recipient) ||
+          (m['sender_uid'] == _recipient && m['recipient_uid'] == _uid);
+    }).toList();
+    values.sort((a, b) => DateTime.parse(a['created_at'] as String)
+        .compareTo(DateTime.parse(b['created_at'] as String)));
+    return values;
+  }
+
+  Future<void> _send() async {
+    final body = _composer.text.trim();
+    if (body.isEmpty || _sending) return;
+    if (!_teamMode && _recipient == null) return;
+    final client = ref.read(supabaseClientProvider);
+    if (client == null || _uid == null) return;
+    setState(() => _sending = true);
+    try {
+      await client.from('internal_messages').insert({
+        'sender_uid': _uid,
+        'recipient_uid': _teamMode ? null : _recipient,
+        'team_wide': _teamMode,
+        'body': body,
+      });
+      _composer.clear();
+      await _load();
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر إرسال الرسالة. راجع صلاحيات حسابك.')),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  String get _conversationName {
+    if (_teamMode) return 'إعلانات الفريق';
+    for (final c in _contacts) {
+      if (c['firebase_uid'] == _recipient) {
+        return (c['full_name'] as String?) ?? (c['username'] as String?) ?? 'عضو الفريق';
+      }
+    }
+    return 'اختر عضو الفريق';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final canAnnounce = ref.watch(accessPolicyProvider).maybeWhen(
+      data: (p) => p.allows(CodexPermission.announceTeam),
+      orElse: () => false,
+    );
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
+    final messages = _visibleMessages;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
           title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('مركز المحادثات', style: TextStyle(fontWeight: FontWeight.w900)),
-            Text('تواصل الفريق', style: TextStyle(fontSize: 11, fontWeight: FontWeight.normal)),
+            Text('رسائل الفريق المباشرة', style: TextStyle(fontSize: 11)),
           ]),
-          actions: [IconButton(onPressed: null, tooltip: 'البحث سيتاح بعد ربط المحادثات', icon: const Icon(Icons.search_rounded)), const SizedBox(width: 8)],
+          actions: [IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded), tooltip: 'تحديث'), const SizedBox(width: 8)],
         ),
-        body: LayoutBuilder(builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 850;
-          return ListView(
-            padding: EdgeInsets.all(wide ? 28 : 16),
-            children: [
-              Container(
-                padding: EdgeInsets.all(wide ? 26 : 20),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF12458D), Color(0xFF078ACB)]),
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [BoxShadow(color: const Color(0xFF1767D8).withOpacity(.14), blurRadius: 24, offset: const Offset(0, 10))],
-                ),
-                child: Row(children: [
-                  Container(width: 54, height: 54, decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(17)), child: const Icon(Icons.forum_rounded, color: Colors.white, size: 28)),
-                  const SizedBox(width: 15),
-                  const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('تواصل أسرع. فريق أكثر ترابطًا.', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                    SizedBox(height: 6),
-                    Text('محادثات مباشرة، مجموعات الأقسام، ومشاركة الملفات داخل مساحة CODEX.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12, height: 1.6)),
-                  ])),
-                  if (wide) const SizedBox(width: 12),
-                  if (wide) const Icon(Icons.mark_chat_unread_rounded, color: Colors.white70, size: 42),
-                ]),
-              ),
-              const SizedBox(height: 20),
-              Wrap(spacing: 10, runSpacing: 10, children: const [
-                _ChatCapability(icon: Icons.person_outline, title: 'محادثات فردية', subtitle: 'بين أعضاء الفريق'),
-                _ChatCapability(icon: Icons.groups_outlined, title: 'مجموعات الأقسام', subtitle: 'مساحات حسب الفريق'),
-                _ChatCapability(icon: Icons.attach_file_rounded, title: 'مشاركة الملفات', subtitle: 'مرفقات مرتبطة بالعمل'),
-              ]),
-              const SizedBox(height: 22),
-              Container(
-                constraints: const BoxConstraints(minHeight: 340),
-                padding: EdgeInsets.all(wide ? 30 : 20),
-                decoration: BoxDecoration(color: theme.colorScheme.surface.withOpacity(dark ? .92 : .96), borderRadius: BorderRadius.circular(26), border: Border.all(color: theme.dividerColor.withOpacity(.6)), boxShadow: [BoxShadow(color: Colors.black.withOpacity(dark ? .12 : .035), blurRadius: 24, offset: const Offset(0, 10))]),
-                child: Center(child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Container(width: 88, height: 88, decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.09), shape: BoxShape.circle), child: Icon(Icons.forum_outlined, size: 42, color: theme.colorScheme.primary)),
-                    const SizedBox(height: 16),
-                    const Text('مساحة المحادثات', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 8),
-                    Text('واجهة المحادثات لم يتم توصيلها بعد. جدول الرسائل موجود في قاعدة البيانات، لكن إرسال واستقبال الرسائل داخل التطبيق لم يُفعّل بعد.', textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.65)),
-                    const SizedBox(height: 16),
-                    Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9), decoration: BoxDecoration(color: Colors.orange.withOpacity(.10), borderRadius: BorderRadius.circular(30)), child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.construction_outlined, size: 16, color: Color(0xFFB7791F)), SizedBox(width: 7),
-                      Text('واجهة المحادثات غير مفعّلة', style: TextStyle(color: Color(0xFF9A6700), fontSize: 11, fontWeight: FontWeight.w800)),
-                    ])),
-                  ]),
-                )),
-              ),
-            ],
-          );
-        }),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+                ? Center(child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.cloud_off_rounded, size: 44, color: Colors.orange),
+                      const SizedBox(height: 12),
+                      Text(_error!, textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
+                    ]),
+                  ))
+                : Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(children: [
+                      if (canAnnounce)
+                        SwitchListTile(
+                          value: _teamMode,
+                          onChanged: (v) => setState(() => _teamMode = v),
+                          title: const Text('إعلان للفريق كله', style: TextStyle(fontWeight: FontWeight.w800)),
+                          subtitle: const Text('متاح لأصحاب صلاحية الإعلان'),
+                          secondary: const Icon(Icons.campaign_outlined),
+                        ),
+                      if (!_teamMode)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _recipient,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              labelText: 'المحادثة مع',
+                              prefixIcon: const Icon(Icons.person_outline_rounded),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                            items: _contacts.map((c) => DropdownMenuItem<String>(
+                              value: c['firebase_uid'] as String,
+                              child: Text((c['full_name'] as String?) ?? (c['username'] as String?) ?? 'عضو الفريق'),
+                            )).toList(),
+                            onChanged: (v) => setState(() => _recipient = v),
+                          ),
+                        ),
+                      Expanded(
+                        child: Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surface,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: theme.dividerColor.withOpacity(.5)),
+                          ),
+                          child: Column(children: [
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.surfaceContainerHighest.withOpacity(.5),
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+                              ),
+                              child: Row(children: [
+                                Icon(_teamMode ? Icons.groups_rounded : Icons.person_rounded, color: theme.colorScheme.primary),
+                                const SizedBox(width: 9),
+                                Expanded(child: Text(_conversationName, style: const TextStyle(fontWeight: FontWeight.w900))),
+                                Text(messages.length.toString() + ' رسالة', style: theme.textTheme.bodySmall),
+                              ]),
+                            ),
+                            Expanded(
+                              child: messages.isEmpty
+                                  ? Center(child: Text('لا توجد رسائل بعد. ابدأ المحادثة الآن.', style: theme.textTheme.bodyMedium))
+                                  : ListView.builder(
+                                      padding: const EdgeInsets.all(12),
+                                      itemCount: messages.length,
+                                      itemBuilder: (context, index) {
+                                        final m = messages[index];
+                                        final mine = m['sender_uid'] == _uid;
+                                        final dt = DateTime.tryParse(m['created_at'] as String? ?? '')?.toLocal();
+                                        final time = dt == null ? '' :
+                                            dt.hour.toString().padLeft(2, '0') + ':' + dt.minute.toString().padLeft(2, '0');
+                                        return Align(
+                                          alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
+                                          child: Container(
+                                            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
+                                            margin: const EdgeInsets.only(bottom: 9),
+                                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                            decoration: BoxDecoration(
+                                              color: mine ? theme.colorScheme.primary : theme.colorScheme.surfaceContainerHighest,
+                                              borderRadius: BorderRadius.circular(15),
+                                            ),
+                                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                              if (_teamMode)
+                                                Text(mine ? 'أنت' : 'عضو الفريق', style: TextStyle(fontSize: 10, color: mine ? Colors.white70 : theme.colorScheme.primary)),
+                                              Text(m['body'] as String? ?? '', style: TextStyle(color: mine ? Colors.white : theme.colorScheme.onSurface, height: 1.5)),
+                                              const SizedBox(height: 4),
+                                              Text(time, style: TextStyle(fontSize: 9, color: mine ? Colors.white70 : theme.colorScheme.onSurfaceVariant)),
+                                            ]),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                            ),
+                            const Divider(height: 1),
+                            Padding(
+                              padding: const EdgeInsets.all(11),
+                              child: Row(children: [
+                                Expanded(child: TextField(
+                                  controller: _composer,
+                                  minLines: 1,
+                                  maxLines: 4,
+                                  decoration: InputDecoration(
+                                    hintText: _teamMode ? 'اكتب إعلان الفريق...' : 'اكتب رسالتك...',
+                                    filled: true,
+                                    fillColor: theme.colorScheme.surfaceContainerHighest.withOpacity(.45),
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide.none),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+                                  ),
+                                )),
+                                const SizedBox(width: 8),
+                                SizedBox(
+                                  width: 48,
+                                  height: 48,
+                                  child: FilledButton(
+                                    onPressed: _sending || (!_teamMode && _recipient == null) ? null : _send,
+                                    style: FilledButton.styleFrom(padding: EdgeInsets.zero),
+                                    child: _sending
+                                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                        : const Icon(Icons.send_rounded),
+                                  ),
+                                ),
+                              ]),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ]),
+                  ),
       ),
     );
   }
-}
-
-class _ChatCapability extends StatelessWidget {
-  const _ChatCapability({required this.icon, required this.title, required this.subtitle});
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 205, padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface.withOpacity(.92), borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).dividerColor.withOpacity(.6))),
-    child: Row(children: [
-      Container(width: 38, height: 38, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withOpacity(.09), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 20)),
-      const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 3), Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
-      ])),
-    ]),
-  );
 }
