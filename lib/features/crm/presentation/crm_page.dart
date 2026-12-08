@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../clients/presentation/clients_providers.dart';
 import '../../../core/providers/core_providers.dart';
-import '../../../core/utils/uuid.dart';
 import '../../../core/security/access_policy.dart';
 import '../domain/crm_activity.dart';
 import 'crm_providers.dart';
@@ -35,30 +33,6 @@ class CrmPage extends ConsumerWidget {
         },
       ),
     );
-  }
-
-  Future<void> _showCreateDialog(BuildContext context, WidgetRef ref) async {
-    final clients = await ref.read(clientsProvider.future);
-    if (!context.mounted) return;
-    if (clients.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أضف عميلًا أولًا حتى تتمكن من ربط النشاط به.'))); return; }
-    final formKey = GlobalKey<FormState>();
-    final title = TextEditingController(); final description = TextEditingController();
-    var client = clients.first; var type = CrmActivityType.call; var priority = CrmPriority.medium; var due = DateTime.now().add(const Duration(days: 1));
-    await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
-      title: const Text('إضافة نشاط للعميل'),
-      content: SizedBox(width: 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        DropdownButtonFormField(items: clients.map((c) => DropdownMenuItem(value: c, child: Text(c.name))).toList(), value: client, decoration: const InputDecoration(labelText: 'العميل'), onChanged: (v) { if (v != null) setState(() => client = v); }),
-        const SizedBox(height: 10), DropdownButtonFormField<CrmActivityType>(value: type, decoration: const InputDecoration(labelText: 'نوع النشاط'), items: CrmActivityType.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmActivityType.call => 'مكالمة', CrmActivityType.whatsapp => 'واتساب', CrmActivityType.email => 'بريد إلكتروني', CrmActivityType.meeting => 'اجتماع', CrmActivityType.note => 'ملاحظة', CrmActivityType.followUp => 'متابعة' }))).toList(), onChanged: (v) { if(v != null) setState(() => type = v); }),
-        const SizedBox(height: 10), TextFormField(controller: title, decoration: const InputDecoration(labelText: 'عنوان النشاط'), validator: (v) => v == null || v.trim().isEmpty ? 'أدخل عنوان النشاط' : null),
-        const SizedBox(height: 10), TextFormField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'التفاصيل / الملاحظات')),
-        if (type == CrmActivityType.followUp) ...[
-          const SizedBox(height: 10), DropdownButtonFormField<CrmPriority>(value: priority, decoration: const InputDecoration(labelText: 'الأولوية'), items: CrmPriority.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmPriority.low => 'منخفضة', CrmPriority.medium => 'متوسطة', CrmPriority.high => 'عالية' }))).toList(), onChanged: (v) { if(v != null) setState(() => priority = v); }),
-          const SizedBox(height: 8), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event), title: const Text('موعد المتابعة'), subtitle: Text(_date(due)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now().add(const Duration(days: 3650))); if (picked != null) setState(() => due = picked); }, child: const Text('تغيير'))),
-        ],
-      ])))),
-      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')), FilledButton(onPressed: () async { if (!formKey.currentState!.validate()) return; final now = DateTime.now(); await ref.read(crmActionsProvider).save(CrmActivity(id: generateUuidV4(), clientId: client.id, clientName: client.name, title: title.text.trim(), description: description.text.trim(), type: type, createdAt: now, followUpAt: type == CrmActivityType.followUp ? due : null, priority: priority)); if (dialogContext.mounted) Navigator.pop(dialogContext); }, child: const Text('حفظ النشاط'))],
-    )));
-    title.dispose(); description.dispose();
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref, CrmActivity item) async {
