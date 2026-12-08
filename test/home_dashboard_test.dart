@@ -31,6 +31,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('قاعدة بيانات CODEX عبر Supabase'), findsOneWidget);
     expect(find.text('نظرة عامة'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('الوصول السريع'), 350, scrollable: find.byType(Scrollable).first);
     expect(find.text('الوصول السريع'), findsOneWidget);
     expect(find.text('العملاء'), findsWidgets);
     expect(find.text('كل المهام'), findsWidgets);
