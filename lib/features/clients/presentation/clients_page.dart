@@ -36,7 +36,6 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           }).toList();
           final activeCount = clients.where((c) => c.status != ClientStatus.inactive && c.status != ClientStatus.notInterested).length;
           final convertedCount = clients.where((c) => c.status == ClientStatus.converted).length;
-          final newCount = clients.where((c) => c.status == ClientStatus.newLead).length;
           return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 100), children: [
             Container(
               padding: const EdgeInsets.all(22),
