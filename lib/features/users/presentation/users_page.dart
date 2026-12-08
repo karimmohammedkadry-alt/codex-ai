@@ -138,16 +138,17 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                   _PermissionTile(
                     permission: permission,
                     current: overrides[permissionKey(permission)],
-                    onChanged: permission == CodexPermission.manageUsers ? null : (value) async {
+                    onChanged: permission == CodexPermission.manageUsers ? null : (value) {
                       Navigator.of(dialogContext).pop();
-                      await _run(() async {
+                      _run(() async {
                         if (value == null) {
                           await repository.clearOverride(user.uid, permissionKey(permission));
                         } else {
                           await repository.setOverride(user.uid, permissionKey(permission), value);
                         }
+                      }).then((_) {
+                        if (mounted) _managePermissions(user);
                       });
-                      if (mounted) await _managePermissions(user);
                     },
                   ),
               ],
