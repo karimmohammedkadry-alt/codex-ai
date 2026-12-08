@@ -25,7 +25,7 @@ void main() {
       canViewTeamTasks: false,
     );
 
-    expect(visible.map((task) => task.id), ['assigned-to-a']);
+    expect(visible.map((task) => task.id).toList(), ['assigned-to-a']);
   });
 
   test('manager with team permission sees all team tasks', () {
@@ -35,7 +35,7 @@ void main() {
       canViewTeamTasks: true,
     );
 
-    expect(visible.map((task) => task.id), [
+    expect(visible.map((task) => task.id).toList(), [
       'assigned-to-a',
       'assigned-to-b',
       'unassigned',
