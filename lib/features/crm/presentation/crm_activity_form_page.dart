@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/uuid.dart';
-import '../../clients/domain/client.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../domain/crm_activity.dart';
 import 'crm_providers.dart';
