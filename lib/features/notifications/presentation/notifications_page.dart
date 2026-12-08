@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../tasks/presentation/tasks_providers.dart';
-import '../settings/presentation/settings_providers.dart';
+import '../../settings/presentation/settings_providers.dart';
 
 class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
