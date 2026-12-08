@@ -3,12 +3,20 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:codex_system/features/home/presentation/home_page.dart';
+import 'package:codex_system/features/clients/presentation/clients_providers.dart';
+import 'package:codex_system/features/tasks/presentation/tasks_providers.dart';
+import 'package:codex_system/features/crm/presentation/crm_providers.dart';
 
 void main() {
-  testWidgets('dashboard renders core sections without fabricated metrics', (tester) async {
+  testWidgets('dashboard shows database source and live module totals without seeded demo values', (tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
+      ProviderScope(
+        overrides: [
+          clientsProvider.overrideWith((ref) async => []),
+          tasksProvider.overrideWith((ref) async => []),
+          crmActivitiesProvider.overrideWith((ref) async => []),
+        ],
+        child: const MaterialApp(
           locale: Locale('ar'),
           supportedLocales: [Locale('ar'), Locale('en')],
           localizationsDelegates: [
@@ -21,22 +29,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-
-    // Metric cards are in the lazily-built ListView's first viewport.
-    expect(find.text('بانتظار ربط البيانات'), findsWidgets);
-    expect(find.text('ملخص الأداء'), findsOneWidget);
-    expect(find.text('إجراءات سريعة'), findsOneWidget);
-    expect(find.text('مهام اليوم'), findsOneWidget);
-
-    final scrollable = find.descendant(
-      of: find.byType(Scaffold),
-      matching: find.byType(Scrollable),
-    ).first;
-    await tester.scrollUntilVisible(find.text('إدارة الفريق'), 300, scrollable: scrollable);
-    expect(find.text('إدارة الفريق'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('تنبيهات ذكية'), 300, scrollable: scrollable);
-    expect(find.text('تنبيهات ذكية'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('آخر النشاطات'), 300, scrollable: scrollable);
-    expect(find.text('آخر النشاطات'), findsOneWidget);
+    expect(find.textContaining('قاعدة بيانات CODEX عبر Supabase'), findsOneWidget);
+    expect(find.text('نظرة عامة'), findsOneWidget);
+    expect(find.text('الوصول السريع'), findsOneWidget);
+    expect(find.text('العملاء'), findsWidgets);
+    expect(find.text('كل المهام'), findsWidgets);
   });
 }
