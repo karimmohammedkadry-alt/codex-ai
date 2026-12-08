@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/theme/codex_theme.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -18,7 +19,7 @@ class SettingsPage extends ConsumerWidget {
         body: session.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => const Center(child: Text('تعذر التحقق من جلسة الحساب.')),
-          data: (user) => ListView(padding: const EdgeInsets.all(16), children: [
+          data: (user) => ResponsiveContent(maxWidth: 900, child: ListView(padding: const EdgeInsets.all(16), children: [
             Card(child: ListTile(
               leading: const CircleAvatar(child: Icon(Icons.person_outline)),
               title: const Text('الحساب الحالي'),
@@ -77,7 +78,7 @@ class SettingsPage extends ConsumerWidget {
             OutlinedButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: const Text('رجوع')),
             const SizedBox(height: 8),
             const Text('لن نعرض عناصر تحكم شكلية لا تحفظ تغييراتك. سيتم تفعيل التفضيلات بعد تجهيز التخزين الدائم واختبار تطبيقها على جميع المنصات.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
-          ]),
+          ])),
         ),
       ),
     );
