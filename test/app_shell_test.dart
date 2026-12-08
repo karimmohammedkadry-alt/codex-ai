@@ -26,6 +26,14 @@ void main() {
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
     expect(find.text('العملاء'), findsOneWidget);
+    Future<void> scrollToLabel(String label) async {
+      for (var attempt = 0; attempt < 12; attempt++) {
+        if (find.text(label).evaluate().isNotEmpty) return;
+        await tester.drag(find.byType(ListView).last, const Offset(0, -280));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text(label), findsOneWidget);
+    }
     for (final label in [
       'المشروعات',
       'عقود العملاء',
@@ -41,10 +49,12 @@ void main() {
       'التقارير والتحليلات',
       'الإعدادات',
     ]) {
-      await tester.scrollUntilVisible(find.text(label), 260, scrollable: find.byType(Scrollable).last);
+      await scrollToLabel(label);
       expect(find.text(label), findsOneWidget);
     }
-    await tester.ensureVisible(find.text('قاعدة المعرفة'));
+    await tester.drag(find.byType(ListView).last, const Offset(0, 2400));
+    await tester.pumpAndSettle();
+    await scrollToLabel('قاعدة المعرفة');
     await tester.tap(find.text('قاعدة المعرفة'));
     await tester.pumpAndSettle();
     expect(find.text('/knowledge'), findsOneWidget);
