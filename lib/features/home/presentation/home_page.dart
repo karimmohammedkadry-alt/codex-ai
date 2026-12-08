@@ -7,6 +7,7 @@ import '../../../core/theme/codex_theme.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
 import '../../tasks/presentation/tasks_providers.dart';
+import '../../tasks/domain/task_item.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
