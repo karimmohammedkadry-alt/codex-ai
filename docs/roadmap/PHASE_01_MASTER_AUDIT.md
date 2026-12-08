@@ -251,3 +251,20 @@ Implemented on the feature branch:
 - The repository has no .github/workflows files, and no GitHub Actions run is available for this branch.
 - Flutter Analyze, Flutter tests, and authenticated end-to-end form submission were not run in this environment. The UI and repository wiring therefore remain pending compile/runtime verification.
 - No live Supabase rows were inserted or modified.
+
+
+## 14. Dashboard, projects, and navigation follow-up (2026-12-08)
+
+- Replaced dashboard KPI placeholders with live counts from the Supabase-backed clients, CRM activities, and tasks providers. Loading and error states are explicit and provide a retry action.
+- Added a Projects route and navigation entry, but the screen is intentionally an unavailable state. The `projects` table exists, but no applicable RLS policies were returned by the read-only policy inspection. No project query or write is issued by this screen.
+- Added refresh to the task-derived notifications screen.
+- Added error feedback for CRM follow-up completion and activity deletion.
+- No live records, schema, RLS policies, migrations, or production deployment were changed.
+
+### Remaining UI/backend limitations
+
+- Dashboard task/client/CRM figures are live counts, not a full analytical dashboard or historical trend report.
+- Notifications are derived from current task due dates; a persistent notification inbox, read/unread state, push delivery, and notification preferences are not implemented.
+- Settings preference controls remain disabled until persistent preference storage and localization/theme switching are implemented.
+- Projects remain unavailable until project access policies are designed, approved, and verified with authenticated roles.
+- Flutter Analyze, tests, and authenticated UI/CRUD checks remain unrun; no compile-success claim is made.
