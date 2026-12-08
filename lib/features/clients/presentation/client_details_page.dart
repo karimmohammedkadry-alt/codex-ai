@@ -15,7 +15,7 @@ class ClientDetailsPage extends ConsumerWidget {
     final clients = ref.watch(clientsProvider);
     final policy = ref.watch(accessPolicyProvider);
     final userId = ref.watch(sessionUserProvider).valueOrNull?.id;
-    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+    return Directionality(textDirection: Directionality.of(context), child: Scaffold(
       appBar: AppBar(title: const Text('تفاصيل العميل'),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())),
       body: clients.when(
