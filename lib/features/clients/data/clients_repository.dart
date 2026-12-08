@@ -1,3 +1,4 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/client.dart';
 
 abstract interface class ClientsRepository {
@@ -6,9 +7,62 @@ abstract interface class ClientsRepository {
   Future<void> deleteClient(String id);
 }
 
-/// In-memory fallback for development when Supabase is not configured.
+/// Supabase-backed repository. RLS remains the source of truth for visibility and writes.
+class SupabaseClientsRepository implements ClientsRepository {
+  SupabaseClientsRepository(this._client);
+  final SupabaseClient _client;
+
+  @override
+  Future<List<Client>> getClients() async {
+    final rows = await _client.from('clients').select(
+      'id,full_name,company_name,phone,email,status,notes,assigned_to_user_id,created_by_user_id,source',
+    ).eq('is_archived', false).order('created_at', ascending: false);
+    return rows.map((row) => Client(
+      id: row['id'] as String,
+      name: row['full_name'] as String? ?? '',
+      company: row['company_name'] as String? ?? '',
+      phone: row['phone'] as String? ?? '',
+      email: row['email'] as String? ?? '',
+      status: _statusFromDb(row['status'] as String?),
+      notes: row['notes'] as String? ?? '',
+      assignedToUserId: row['assigned_to_user_id'] as String?,
+      createdByUserId: row['created_by_user_id'] as String?,
+      source: row['source'] as String?,
+    )).toList();
+  }
+
+  @override
+  Future<void> saveClient(Client client) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
+    final values = <String, dynamic>{
+      'full_name': client.name.trim(),
+      'company_name': client.company.trim().isEmpty ? null : client.company.trim(),
+      'phone': client.phone.trim().isEmpty ? null : client.phone.trim(),
+      'email': client.email.trim().isEmpty ? null : client.email.trim(),
+      'status': client.status.databaseValue,
+      'notes': client.notes.trim().isEmpty ? null : client.notes.trim(),
+      'assigned_to_user_id': client.assignedToUserId,
+      'source': client.source,
+    };
+    if (client.createdByUserId == null) {
+      await _client.from('clients').insert({
+        'id': client.id,
+        ...values,
+        'created_by_user_id': uid,
+      });
+    } else {
+      await _client.from('clients').update(values).eq('id', client.id);
+    }
+  }
+
+  @override
+  Future<void> deleteClient(String id) async {
+    await _client.from('clients').delete().eq('id', id);
+  }
+}
+
 class DemoClientsRepository implements ClientsRepository {
-  // Intentionally empty: sample customer identities must never appear in a production build.
   final List<Client> _clients = [];
   @override
   Future<List<Client>> getClients() async => List.unmodifiable(_clients);
@@ -20,3 +74,13 @@ class DemoClientsRepository implements ClientsRepository {
   @override
   Future<void> deleteClient(String id) async => _clients.removeWhere((c) => c.id == id);
 }
+
+ClientStatus _statusFromDb(String? value) => switch (value) {
+  'contacted' => ClientStatus.contacted,
+  'interested' => ClientStatus.interested,
+  'not_interested' => ClientStatus.notInterested,
+  'qualified' => ClientStatus.qualified,
+  'converted' => ClientStatus.converted,
+  'inactive' => ClientStatus.inactive,
+  _ => ClientStatus.newLead,
+};
