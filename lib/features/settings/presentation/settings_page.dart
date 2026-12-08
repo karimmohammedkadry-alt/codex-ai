@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../../core/config/app_config.dart';
 import 'settings_providers.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -132,6 +133,8 @@ class SettingsPage extends ConsumerWidget {
             ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: Text(locale == 'ar' ? 'حالة الاتصال' : 'Connection status'), subtitle: Text(user == null ? (locale == 'ar' ? 'لا توجد جلسة مستخدم نشطة' : 'No active user session') : (locale == 'ar' ? 'تم تسجيل الدخول' : 'Signed in'))),
           ])),
           const SizedBox(height: 16),
+          const _SystemHealthCard(),
+          const SizedBox(height: 16),
           OutlinedButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(locale == 'ar' ? 'رجوع' : 'Back')),
           const SizedBox(height: 8),
           const Text('تُحفظ تفضيلات اللغة والمظهر والإشعارات في قاعدة بيانات حسابك على Supabase.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
@@ -139,6 +142,60 @@ class SettingsPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+
+class _SystemHealthCard extends ConsumerStatefulWidget {
+  const _SystemHealthCard();
+  @override
+  ConsumerState<_SystemHealthCard> createState() => _SystemHealthCardState();
+}
+class _SystemHealthCardState extends ConsumerState<_SystemHealthCard> {
+  Future<Map<String,String>> _check() async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return {'الاتصال':'غير مهيأ'};
+    Future<String> table(String name) async {
+      try { await client.from(name).select('*').limit(1); return 'متصل'; }
+      catch (_) { return 'غير متاح أو لا توجد صلاحية'; }
+    }
+    final results = await Future.wait([
+      table('clients'), table('tasks'), table('client_activities'),
+      table('internal_messages'), table('employee_targets'), table('task_attachments'),
+    ]);
+    return {
+      'قاعدة البيانات': results[0],
+      'العملاء CRM': results[0],
+      'المهام': results[1],
+      'أنشطة CRM': results[2],
+      'محادثات الفريق': results[3],
+      'الأهداف الأسبوعية والشهرية': results[4],
+      'مرفقات Word وPDF': results[5],
+      'ERP التشغيلي': 'غير مكتمل — الوحدات المالية والمخزون والمشتريات لم تُفعّل بعد',
+      'الإرسال الآلي عبر WhatsApp': 'بانتظار إعداد WhatsApp Business Cloud API',
+    };
+  }
+  @override
+  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    Row(children: [
+      const Expanded(child: Text('حالة النظام التفصيلية', style: TextStyle(fontWeight: FontWeight.w900))),
+      IconButton(onPressed: () => setState(() {}), icon: const Icon(Icons.refresh), tooltip: 'فحص الحالة'),
+    ]),
+    Text('CODEX System • الإصدار ${AppConfig.appVersion} • ${AppConfig.environment}', style: Theme.of(context).textTheme.bodySmall),
+    const SizedBox(height: 10),
+    FutureBuilder<Map<String,String>>(future: _check(), builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+      if (snapshot.hasError) return const Text('تعذر فحص حالة الخدمات.');
+      final values = snapshot.data ?? {};
+      return Column(children: values.entries.map((entry) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Text(entry.key, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+          const SizedBox(width: 8),
+          Flexible(child: Text(entry.value, textAlign: TextAlign.start, style: TextStyle(fontSize: 11, color: entry.value == 'متصل' ? Colors.green.shade700 : Theme.of(context).colorScheme.onSurfaceVariant))),
+        ]),
+      )).toList());
+    }),
+  ])));
 }
 
 class _SectionTitle extends StatelessWidget {
