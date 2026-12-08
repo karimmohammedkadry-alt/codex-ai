@@ -35,8 +35,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   Future<void> _load() async {
     final client = ref.read(supabaseClientProvider);
     final uid = client?.auth.currentUser?.id;
+    if (!mounted) return;
     if (client == null || uid == null) {
-      if (mounted) setState(() { _loading = false; _error = 'يجب تسجيل الدخول أولاً.'; });
+      setState(() { _loading = false; _error = 'يجب تسجيل الدخول أولاً.'; });
       return;
     }
     setState(() { _loading = true; _error = null; });
