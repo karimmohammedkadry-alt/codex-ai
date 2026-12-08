@@ -81,7 +81,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     );
     if (confirmed != true || !mounted) return;
     try {
-      final result = await ref.read(supabaseClientProvider)!.rpc(
+      await ref.read(supabaseClientProvider)!.rpc(
         'create_project_from_contract',
         params: {'p_contract_id': contract['id']},
       );
