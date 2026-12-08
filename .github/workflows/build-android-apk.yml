@@ -38,9 +38,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build production APK
+      - name: Build internal test APK
         run: >-
-          flutter build apk --release
+          flutter build apk --debug
           --dart-define=APP_ENV=production
           --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co
           --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
@@ -48,7 +48,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CODEX-System-Android-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: CODEX-System-Android-Test-APK
+          path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14
