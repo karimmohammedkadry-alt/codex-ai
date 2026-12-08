@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/codex_theme.dart';
-import '../../../core/providers/core_providers.dart';
 import '../domain/client.dart';
 import 'clients_providers.dart';
 
