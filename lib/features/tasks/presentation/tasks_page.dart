@@ -60,7 +60,11 @@ class TasksPage extends ConsumerWidget {
                       leading: Checkbox(
                         value: task.status == TaskStatus.done,
                         onChanged: (checked) async {
-                          await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
+                          try {
+                            await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
+                          } catch (e) {
+                            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المهمة: $e')));
+                          }
                         },
                       ),
                       title: Text(task.title, style: TextStyle(
@@ -87,10 +91,10 @@ class TasksPage extends ConsumerWidget {
                                       ],
                                     ),
                                   );
-                                  if (confirmed == true) await ref.read(tasksActionsProvider).delete(task.id);
+                                  if (confirmed == true) { try { await ref.read(tasksActionsProvider).delete(task.id); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حذف المهمة: $e'))); } }
                                 } else {
                                   final next = TaskStatus.values[(task.status.index + 1) % TaskStatus.values.length];
-                                  await ref.read(tasksActionsProvider).save(_copyTask(task, status: next));
+                                  try { await ref.read(tasksActionsProvider).save(_copyTask(task, status: next)); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المهمة: $e'))); }
                                 }
                               },
                               itemBuilder: (_) => const [
