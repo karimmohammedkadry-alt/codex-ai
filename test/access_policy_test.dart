@@ -21,7 +21,7 @@ void main() {
       for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects']) {
         expect(policy.allowsLocation(route), isTrue, reason: 'Member should access $route');
       }
-      for (final route in ['/clients/new', '/team', '/users', '/audit', '/unknown']) {
+      for (final route in ['/clients/new', '/team', '/hr', '/chat', '/finance', '/ai', '/users', '/audit', '/unknown']) {
         expect(policy.allowsLocation(route), isFalse, reason: 'Member must not access $route');
       }
     });
@@ -33,6 +33,9 @@ void main() {
       expect(policy.allows(CodexPermission.manageProjects), isTrue);
       expect(policy.allows(CodexPermission.deleteCrmActivities), isTrue);
       expect(policy.allows(CodexPermission.viewAllClients), isTrue);
+      for (final route in ['/hr', '/chat', '/finance', '/ai']) {
+        expect(policy.allowsLocation(route), isTrue, reason: 'Admin should access $route');
+      }
       expect(policy.allows(CodexPermission.manageUsers), isFalse);
       expect(policy.allows(CodexPermission.manageSettings), isFalse);
     });
