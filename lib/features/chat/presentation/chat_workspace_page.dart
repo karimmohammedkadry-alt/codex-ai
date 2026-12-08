@@ -37,6 +37,19 @@ class _ChatWorkspacePageState extends ConsumerState<ChatWorkspacePage> {
     }
   }
 
+  Future<void> _markRead(ChatMessage message) async {
+    try {
+      await ref.read(chatRepositoryProvider).markAsRead(message.id);
+      ref.invalidate(chatMessagesProvider);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تحديث حالة الرسالة: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _send({required bool canBroadcast}) async {
     if (_sending) return;
     setState(() => _sending = true);
@@ -142,6 +155,9 @@ class _ChatWorkspacePageState extends ConsumerState<ChatWorkspacePage> {
                             message: items[index],
                             currentUid: currentUid,
                             recipients: recipientItems,
+                            onMarkRead: items[index].recipientUid == currentUid && items[index].readAt == null
+                                ? () => _markRead(items[index])
+                                : null,
                           ),
                         ),
                       ),
@@ -286,11 +302,13 @@ class _MessageCard extends StatelessWidget {
     required this.message,
     required this.currentUid,
     required this.recipients,
+    required this.onMarkRead,
   });
 
   final ChatMessage message;
   final String? currentUid;
   final List<ChatRecipient> recipients;
+  final VoidCallback? onMarkRead;
 
   @override
   Widget build(BuildContext context) {
@@ -338,13 +356,23 @@ class _MessageCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(message.body),
             const SizedBox(height: 8),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Chip(
-                visualDensity: VisualDensity.compact,
-                label: Text(recipient),
-                backgroundColor: colors.surfaceContainerHighest,
-              ),
+            Row(
+              children: [
+                Chip(
+                  visualDensity: VisualDensity.compact,
+                  label: Text(recipient),
+                  backgroundColor: colors.surfaceContainerHighest,
+                ),
+                const Spacer(),
+                if (onMarkRead != null)
+                  TextButton.icon(
+                    onPressed: onMarkRead,
+                    icon: const Icon(Icons.mark_email_read_outlined, size: 17),
+                    label: const Text('تحديد كمقروءة'),
+                  )
+                else if (message.readAt != null && !outgoing)
+                  const Icon(Icons.done_all, size: 18),
+              ],
             ),
           ],
         ),
