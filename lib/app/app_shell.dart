@@ -89,6 +89,8 @@ class AppShell extends StatelessWidget {
         return Scaffold(
           body: child,
           bottomNavigationBar: NavigationBar(
+            height: constraints.maxWidth < 360 ? 64 : 80,
+            labelBehavior: constraints.maxWidth < 360 ? NavigationDestinationLabelBehavior.alwaysHide : NavigationDestinationLabelBehavior.alwaysShow,
             selectedIndex: selectedIndex,
             onDestinationSelected: (index) => index == 4 ? _openMore(context) : context.go(_destinations[index].location),
             destinations: [
