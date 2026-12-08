@@ -368,9 +368,9 @@ class _QuotationDialogState extends State<_QuotationDialog>{
       content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         TextField(controller:_number,decoration:const InputDecoration(labelText:'رقم العرض')),
         const SizedBox(height:8),
-        DropdownButtonFormField<String>(initialValue:_client,decoration:const InputDecoration(labelText:'العميل'),items:widget.clients.map((c)=>DropdownMenuItem(value:c['id'] as String,child:Text((c['company_name'] as String?)?.trim().isNotEmpty==true?c['company_name'] as String:c['full_name'] as String???'عميل'))).toList(),onChanged:(v)=>setState(()=>_client=v??_client)),
+        DropdownButtonFormField<String>(initialValue:_client,decoration:const InputDecoration(labelText:'العميل'),items:widget.clients.map((c)=>DropdownMenuItem(value:c['id'] as String,child:Text((c['company_name'] as String?)?.trim().isNotEmpty==true?c['company_name'] as String:c['full_name'] as String? ?? 'عميل'))).toList(),onChanged:(v)=>setState(()=>_client=v??_client)),
         const SizedBox(height:8),
-        DropdownButtonFormField<String>(initialValue:_opportunity,decoration:const InputDecoration(labelText:'فرصة البيع (اختياري)'),items:[const DropdownMenuItem<String>(value:null,child:Text('بدون ربط')), ...widget.opportunities.where((o)=>o['client_id']==_client).map((o)=>DropdownMenuItem(value:o['id'] as String,child:Text(o['title'] as String???'فرصة')))],onChanged:(v)=>setState(()=>_opportunity=v)),
+        DropdownButtonFormField<String>(initialValue:_opportunity,decoration:const InputDecoration(labelText:'فرصة البيع (اختياري)'),items:[const DropdownMenuItem<String>(value:null,child:Text('بدون ربط')), ...widget.opportunities.where((o)=>o['client_id']==_client).map((o)=>DropdownMenuItem(value:o['id'] as String,child:Text(o['title'] as String? ?? 'فرصة')))],onChanged:(v)=>setState(()=>_opportunity=v)),
         const SizedBox(height:8),
         TextField(controller:_description,decoration:const InputDecoration(labelText:'وصف الخدمة أو المنتج')),
         const SizedBox(height:8),
