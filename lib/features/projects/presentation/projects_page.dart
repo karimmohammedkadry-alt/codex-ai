@@ -174,16 +174,13 @@ class _ProjectCard extends StatelessWidget {
             ),
             if ((project.description ?? '').isNotEmpty) ...[
               const SizedBox(height: 10),
-              Expanded(
-                child: Text(
-                  project.description!,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
+              Text(
+                project.description!,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium,
               ),
-            ] else
-              const Spacer(),
+            ],
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
@@ -235,14 +232,7 @@ class _EmptyProjects extends StatelessWidget {
                           : 'ستظهر هنا المشاريع التي تملكها أو تمت إضافتك إليها.',
                       textAlign: TextAlign.center,
                     ),
-                    if (canManage) ...[
-                      const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: () => context.push('/projects/new'),
-                        icon: const Icon(Icons.add),
-                        label: const Text('إنشاء أول مشروع'),
-                      ),
-                    ],
+
                   ],
                 ),
               ),
