@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/layout/responsive.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 
@@ -15,6 +16,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   @override
   Widget build(BuildContext context) {
     final tasks = ref.watch(tasksProvider);
+    final preferences = ref.watch(userPreferencesProvider);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -23,6 +25,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('تعذر تحميل تنبيهات المهام من قاعدة البيانات. تحقق من اتصالك وصلاحيات الوصول ثم أعد المحاولة.', textAlign: TextAlign.center))),
           data: (items) {
+            if (preferences.valueOrNull?.notificationsEnabled == false) {
+              return const _NotificationsDisabled();
+            }
             final now = DateTime.now();
             final notifications = <_TaskNotice>[];
             for (final task in items.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled)) {
@@ -70,4 +75,25 @@ class _EmptyNotifications extends StatelessWidget {
     const SizedBox(height: 12), const Text('لا توجد تنبيهات حالياً', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
     const SizedBox(height: 6), const Text('ستظهر هنا تنبيهات المهام المتأخرة ومواعيد التسليم القريبة.'),
   ])));
+}
+
+class _NotificationsDisabled extends StatelessWidget {
+  const _NotificationsDisabled();
+
+  @override
+  Widget build(BuildContext context) => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.notifications_off_outlined, size: 52),
+              SizedBox(height: 12),
+              Text('تنبيهات المهام متوقفة من الإعدادات.'),
+              SizedBox(height: 6),
+              Text('يمكنك إعادة تفعيلها في أي وقت من تفضيلات التطبيق.', textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      );
 }
