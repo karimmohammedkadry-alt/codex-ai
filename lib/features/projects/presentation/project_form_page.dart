@@ -53,19 +53,13 @@ class _ProjectFormPageState extends ConsumerState<ProjectFormPage> {
   }
 
   Future<void> _save() async {
-    final policy = await ref.read(accessPolicyProvider.future);
-    if (!policy.allows(CodexPermission.manageProjects)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('ليس لديك صلاحية إنشاء المشاريع.')),
-        );
-      }
-      return;
-    }
     if (!_formKey.currentState!.validate()) return;
-
     setState(() => _saving = true);
     try {
+      final policy = await ref.read(accessPolicyProvider.future);
+      if (!policy.allows(CodexPermission.manageProjects)) {
+        throw StateError('ليس لديك صلاحية إنشاء المشاريع.');
+      }
       await ref.read(projectsActionsProvider).createProject(
             id: generateUuidV4(),
             name: _nameController.text,
