@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../tasks/presentation/tasks_providers.dart';
+import '../settings/presentation/settings_providers.dart';
 
 class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
@@ -16,13 +17,16 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   @override
   Widget build(BuildContext context) {
     final tasks = ref.watch(tasksProvider);
+    final enabled = ref.watch(notificationsEnabledProvider);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(title: const Text('مركز الإشعارات'), actions: [
           TextButton(onPressed: () => setState(() => _dismissed.addAll(_notificationIds(tasks.valueOrNull ?? const []))), child: const Text('قراءة الكل')),
         ]),
-        body: tasks.when(
+        body: !enabled
+            ? const Center(child: Text('الإشعارات داخل التطبيق متوقفة من الإعدادات.'))
+            : tasks.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Text('تعذر تحميل التنبيهات'), TextButton(onPressed: () => ref.invalidate(tasksProvider), child: const Text('إعادة المحاولة'))])),
           data: (items) {
