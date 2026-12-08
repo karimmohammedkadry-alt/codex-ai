@@ -11,6 +11,20 @@ class CodexApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(userPreferencesProvider, (_, next) {
+      next.whenData((preferences) {
+        if (ref.read(preferredLocaleProvider) != preferences.locale) {
+          ref.read(preferredLocaleProvider.notifier).state = preferences.locale;
+        }
+        if (ref.read(preferredThemeProvider) != preferences.themeMode) {
+          ref.read(preferredThemeProvider.notifier).state = preferences.themeMode;
+        }
+        if (ref.read(notificationsEnabledProvider) != preferences.notificationsEnabled) {
+          ref.read(notificationsEnabledProvider.notifier).state = preferences.notificationsEnabled;
+        }
+      });
+    });
+    ref.watch(userPreferencesProvider);
     final themePreference = ref.watch(preferredThemeProvider);
     final localePreference = ref.watch(preferredLocaleProvider);
     return MaterialApp.router(
@@ -18,7 +32,7 @@ class CodexApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: CodexTheme.light,
       darkTheme: CodexTheme.dark,
-      themeMode: themePreference == 'dark' ? ThemeMode.dark : ThemeMode.light,
+      themeMode: themePreference == 'dark' ? ThemeMode.dark : themePreference == 'system' ? ThemeMode.system : ThemeMode.light,
       routerConfig: ref.watch(appRouterProvider),
       locale: Locale(localePreference),
       supportedLocales: const [Locale('ar'), Locale('en')],
