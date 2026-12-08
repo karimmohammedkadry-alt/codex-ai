@@ -16,7 +16,8 @@ import '../../features/crm/presentation/crm_page.dart';
 import '../../features/crm/presentation/crm_pipeline_page.dart';
 import '../../features/crm/presentation/crm_activity_form_page.dart';
 import '../../features/tasks/presentation/task_form_page.dart';
-import '../../features/projects/presentation/projects_unavailable_page.dart';
+import '../../features/projects/presentation/projects_page.dart';
+import '../../features/projects/presentation/project_form_page.dart';
 import '../../features/users/presentation/users_page.dart';
 import '../../features/finance/presentation/finance_workspace_page.dart';
 import '../../features/hr/presentation/hr_workspace_page.dart';
@@ -45,6 +46,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         try {
           final policy = await accessControl.currentPolicy();
           if (state.matchedLocation == '/crm/new' && !policy.allows(CodexPermission.manageCrm)) return '/home';
+          if (state.matchedLocation == '/projects/new' && !policy.allows(CodexPermission.manageProjects)) return '/home';
           if (state.matchedLocation == '/tasks/new' && !policy.allows(CodexPermission.manageTasks)) return '/home';
           if (!policy.allowsLocation(state.matchedLocation)) return '/home';
         }
@@ -65,7 +67,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/crm/new', name: 'crm-new', builder: (context, state) => const CrmActivityFormPage()),
         GoRoute(path: '/tasks', name: 'tasks', builder: (context, state) => const TasksPage()),
         GoRoute(path: '/tasks/new', name: 'task-new', builder: (context, state) => const TaskFormPage()),
-        GoRoute(path: '/projects', name: 'projects', builder: (context, state) => const ProjectsUnavailablePage()),
+        GoRoute(path: '/projects', name: 'projects', builder: (context, state) => const ProjectsPage()),
+        GoRoute(path: '/projects/new', name: 'project-new', builder: (context, state) => const ProjectFormPage()),
         GoRoute(path: '/finance', name: 'finance', builder: (context, state) => const FinanceWorkspacePage()),
         GoRoute(path: '/hr', name: 'hr', builder: (context, state) => const HrWorkspacePage()),
         GoRoute(path: '/chat', name: 'chat', builder: (context, state) => const ChatWorkspacePage()),
