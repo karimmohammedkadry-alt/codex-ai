@@ -395,7 +395,7 @@ Replaced the generic workspace overview routes with dedicated module layouts:
 
 ### Internal messaging backend
 - Confirmed `public.internal_messages` exists with RLS for sender, recipient, and team-wide messages. Authenticated grants include the operations needed for message reads, inserts, and recipient updates.
-- Added a Supabase repository for active recipients, visible messages, direct messages, and team announcements. The chat screen now loads real rows and sends through Supabase; RLS remains authoritative for direct/team announcement permissions.
+- Added a Supabase repository for active recipients, visible messages, direct messages, team announcements, and recipient read receipts. The chat screen now loads real rows, sends through Supabase, and lets recipients mark direct messages as read; RLS remains authoritative for direct/team announcement permissions.
 - Checked `pg_publication_tables`: `internal_messages` is not currently included in `supabase_realtime`. Therefore this implementation uses explicit/manual refresh and does not claim live updates. Enabling Realtime requires a tracked, reviewed migration after migration-history reconciliation.
 - The current live message table is empty; no demo messages or recipient identities were inserted.
 
@@ -418,7 +418,7 @@ Replaced the generic workspace overview routes with dedicated module layouts:
 - Confirmed role matrix: Owner and Admin have `projects.view` and `projects.manage`; Member has `projects.view` but not `projects.manage`. The SELECT policy scopes Members to projects they own or are listed on in `project_members`.
 - Added a Supabase projects repository using the existing schema fields: name, description, status, priority, start date, due date, owner UID, and creator UID.
 - Replaced the unavailable Projects screen with a real RLS-scoped project list, empty/error/loading states, responsive cards/grid, status updates, and Owner/Admin-only project creation.
-- Added a project creation form with validation for name and date ordering. Project ownership and creator are always taken from the authenticated Supabase UID, not user-entered values.
+- Added a project creation form with validation for name and date ordering. Project ownership and creator are always taken from the authenticated Supabase UID, not user-entered values. Task creation can now optionally link to a project visible to the current user.
 - Connected the Task creation form to the RLS-filtered project list so a task can optionally reference a project the current user is allowed to see.
 - Updated navigation to show Projects as an active module. No sample projects or team members were inserted; the live project and project-member tables remain empty.
 - Added model test source for project row parsing and database enum values. No authenticated project create/update/read test was executed.
