@@ -20,7 +20,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         appBar: AppBar(title: const Text('مركز الإشعارات'), actions: []),
         body: tasks.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('التنبيهات متوقفة حتى ربط مصدر المهام الدائم. لن يتم توليد تنبيهات من بيانات تجريبية.', textAlign: TextAlign.center))),
+          error: (_, __) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('تعذر تحميل تنبيهات المهام من قاعدة البيانات. تحقق من اتصالك وصلاحيات الوصول ثم أعد المحاولة.', textAlign: TextAlign.center))),
           data: (items) {
             final now = DateTime.now();
             final notifications = <_TaskNotice>[];
