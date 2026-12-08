@@ -3,9 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
-import '../../../core/utils/uuid.dart';
-import '../../clients/domain/client.dart';
-import '../../clients/presentation/clients_providers.dart';
 import '../domain/task_item.dart';
 import 'tasks_providers.dart';
 
@@ -111,131 +108,7 @@ class TasksPage extends ConsumerWidget {
     );
   }
 
-  Future<void> _createTask(BuildContext context, WidgetRef ref) async {
-    final clients = ref.read(clientsProvider).valueOrNull ?? const <Client>[];
-    final currentUserId = ref.read(sessionUserProvider).valueOrNull?.id;
-    final task = await showDialog<TaskItem>(
-      context: context,
-      builder: (_) => _TaskFormDialog(clients: clients, assignedToUid: currentUserId),
-    );
-    if (task == null) return;
-    try {
-      await ref.read(tasksActionsProvider).save(task);
-    } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ المهمة: $error')));
-      }
-    }
-  }
-}
 
-class _TaskFormDialog extends StatefulWidget {
-  const _TaskFormDialog({required this.clients, this.assignedToUid});
-  final List<Client> clients;
-  final String? assignedToUid;
-  @override
-  State<_TaskFormDialog> createState() => _TaskFormDialogState();
-}
-
-class _TaskFormDialogState extends State<_TaskFormDialog> {
-  final _formKey = GlobalKey<FormState>();
-  final _title = TextEditingController();
-  final _description = TextEditingController();
-  TaskPriority _priority = TaskPriority.medium;
-  DateTime _due = DateTime.now().add(const Duration(days: 1));
-  String _clientId = '';
-  String _clientName = '';
-
-  @override
-  void dispose() {
-    _title.dispose();
-    _description.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: AlertDialog(
-      title: const Text('إنشاء مهمة'),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextFormField(
-                controller: _title,
-                decoration: const InputDecoration(labelText: 'عنوان المهمة'),
-                validator: (value) => value == null || value.trim().isEmpty ? 'اكتب عنوان المهمة' : null,
-              ),
-              const SizedBox(height: 10),
-              TextField(controller: _description, maxLines: 2, decoration: const InputDecoration(labelText: 'الوصف (اختياري)')),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<TaskPriority>(
-                value: _priority,
-                decoration: const InputDecoration(labelText: 'الأولوية'),
-                items: TaskPriority.values.map((value) => DropdownMenuItem(value: value, child: Text(_priorityLabel(value)))).toList(),
-                onChanged: (value) { if (value != null) setState(() => _priority = value); },
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                value: _clientId,
-                decoration: const InputDecoration(labelText: 'ربط بعميل (اختياري)'),
-                items: [
-                  const DropdownMenuItem(value: '', child: Text('بدون عميل')),
-                  ...widget.clients.map((client) => DropdownMenuItem(value: client.id, child: Text(client.name))),
-                ],
-                onChanged: (value) {
-                  setState(() {
-                    _clientId = value ?? '';
-                    final matches = widget.clients.where((client) => client.id == _clientId);
-                    _clientName = matches.isEmpty ? '' : matches.first.name;
-                  });
-                },
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                    lastDate: DateTime.now().add(const Duration(days: 3650)),
-                    initialDate: _due,
-                  );
-                  if (picked != null) setState(() => _due = picked);
-                },
-                icon: const Icon(Icons.calendar_month),
-                label: Text('موعد التسليم: ${_date(_due)}'),
-              ),
-            ]),
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-        FilledButton(
-          onPressed: () {
-            if (!_formKey.currentState!.validate()) return;
-            final now = DateTime.now();
-            Navigator.pop(context, TaskItem(
-              id: generateUuidV4(),
-              title: _title.text.trim(),
-              description: _description.text.trim(),
-              status: TaskStatus.todo,
-              priority: _priority,
-              dueAt: _due,
-              clientId: _clientId,
-              clientName: _clientName,
-              assignedToUid: widget.assignedToUid,
-            ));
-          },
-          child: const Text('حفظ'),
-        ),
-      ],
-    ),
-  );
-}
 
 String _priorityLabel(TaskPriority priority) => switch (priority) {
   TaskPriority.low => 'منخفضة',
