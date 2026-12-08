@@ -107,15 +107,8 @@ class TasksPage extends ConsumerWidget {
       ),
     );
   }
-
-
-
-String _priorityLabel(TaskPriority priority) => switch (priority) {
-  TaskPriority.low => 'منخفضة',
-  TaskPriority.medium => 'متوسطة',
-  TaskPriority.high => 'عالية',
-  TaskPriority.urgent => 'عاجلة',
-};
+  }
+}
 
 bool _isOpen(TaskItem task) => task.status != TaskStatus.done && task.status != TaskStatus.cancelled;
 TaskItem _copyTask(TaskItem task, {TaskStatus? status}) => TaskItem(
