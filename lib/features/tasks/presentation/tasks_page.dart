@@ -16,6 +16,8 @@ class TasksPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tasks = ref.watch(tasksProvider);
     final policy = ref.watch(accessPolicyProvider);
+    final currentUserId = ref.watch(sessionUserProvider).valueOrNull?.id;
+    final canViewTeamTasks = policy.valueOrNull?.allows(CodexPermission.manageTeamTasks) == true;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -29,31 +31,34 @@ class TasksPage extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => Center(child: Text('تعذر تحميل المهام: $error')),
           data: (items) {
-            final open = items.where((t) => _isOpen(t)).length;
-            final overdue = items.where((t) => _isOpen(t) && t.dueAt.isBefore(DateTime.now())).length;
+            final visibleItems = canViewTeamTasks
+                ? items
+                : items.where((task) => task.assignedToUid == currentUserId).toList();
+            final open = visibleItems.where((t) => _isOpen(t)).length;
+            final overdue = visibleItems.where((t) => _isOpen(t) && t.dueAt.isBefore(DateTime.now())).length;
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
               children: [
                 Row(children: [
-                  Expanded(child: _SummaryCard(label: 'كل المهام', value: '${items.length}', icon: Icons.checklist)),
+                  Expanded(child: _SummaryCard(label: 'كل المهام', value: '${visibleItems.length}', icon: Icons.checklist)),
                   const SizedBox(width: 10),
                   Expanded(child: _SummaryCard(label: 'مفتوحة', value: '$open', icon: Icons.pending_actions)),
                   const SizedBox(width: 10),
                   Expanded(child: _SummaryCard(label: 'متأخرة', value: '$overdue', icon: Icons.warning_amber_rounded)),
                 ]),
                 const SizedBox(height: 16),
-                if (items.isEmpty)
+                if (visibleItems.isEmpty)
                   const Card(child: Padding(
                     padding: EdgeInsets.all(28),
                     child: Column(children: [
                       Icon(Icons.task_alt, size: 44, color: CodexColors.secondary),
                       SizedBox(height: 10),
-                      Text('لا توجد مهام حتى الآن', style: TextStyle(fontWeight: FontWeight.w700)),
-                      Text('أنشئ أول مهمة لتنظيم يومك', style: TextStyle(color: CodexColors.secondary)),
+                      Text('لا توجد مهام معروضة', style: TextStyle(fontWeight: FontWeight.w700)),
+                      Text('ستظهر هنا المهام المسندة إليك بعد توزيعها من المدير.', style: TextStyle(color: CodexColors.secondary), textAlign: TextAlign.center),
                     ]),
                   ))
                 else
-                  ...items.map((task) => Card(
+                  ...visibleItems.map((task) => Card(
                     margin: const EdgeInsets.only(bottom: 9),
                     child: ListTile(
                       leading: Checkbox(
@@ -110,9 +115,10 @@ class TasksPage extends ConsumerWidget {
 
   Future<void> _createTask(BuildContext context, WidgetRef ref) async {
     final clients = ref.read(clientsProvider).valueOrNull ?? const <Client>[];
+    final currentUserId = ref.read(sessionUserProvider).valueOrNull?.id;
     final task = await showDialog<TaskItem>(
       context: context,
-      builder: (_) => _TaskFormDialog(clients: clients),
+      builder: (_) => _TaskFormDialog(clients: clients, assignedToUid: currentUserId),
     );
     if (task == null) return;
     try {
@@ -126,8 +132,9 @@ class TasksPage extends ConsumerWidget {
 }
 
 class _TaskFormDialog extends StatefulWidget {
-  const _TaskFormDialog({required this.clients});
+  const _TaskFormDialog({required this.clients, this.assignedToUid});
   final List<Client> clients;
+  final String? assignedToUid;
   @override
   State<_TaskFormDialog> createState() => _TaskFormDialogState();
 }
@@ -222,6 +229,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
               dueAt: _due,
               clientId: _clientId,
               clientName: _clientName,
+              assignedToUid: widget.assignedToUid,
             ));
           },
           child: const Text('حفظ'),
