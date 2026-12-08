@@ -40,6 +40,7 @@ class AppShell extends StatelessWidget {
             _MoreItem(icon: Icons.account_tree_outlined, title: 'إدارة CODEX', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
             const Divider(height: 18),
             _MoreItem(icon: Icons.campaign_outlined, title: 'إدارة السوشيال', selected: current.startsWith('/social'), onTap: () => _navigate(sheetContext, '/social')),
+            _MoreItem(icon: Icons.access_time_rounded, title: 'الحضور والانصراف', selected: current.startsWith('/attendance'), onTap: () => _navigate(sheetContext, '/attendance')),
             _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _navigate(sheetContext, '/notifications')),
             _MoreItem(icon: Icons.assessment_outlined, title: 'التقارير والتحليلات', selected: current.startsWith('/reports'), onTap: () => _navigate(sheetContext, '/reports')),
             _MoreItem(icon: Icons.groups_2_outlined, title: 'إدارة المستخدمين', selected: current.startsWith('/users'), onTap: () => _navigate(sheetContext, '/users')),
@@ -81,7 +82,7 @@ class AppShell extends StatelessWidget {
         ]));
       }
       final phoneIndex = switch (location) {
-        '/home' => 0, '/crm' => 1, '/chat' => 2, '/erp' => 3, '/social' => 4, _ => 5,
+        '/home' => 0, '/crm' => 1, '/chat' => 2, '/erp' => 3, '/social' => 4, _ => 4,
       };
       return Scaffold(
         body: CodexWorkspaceBackground(child: child),
@@ -126,6 +127,7 @@ class _DesktopSidebar extends StatelessWidget {
         const Padding(padding: EdgeInsets.fromLTRB(8, 18, 8, 9), child: Divider()),
         const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text('الإدارة والإعدادات', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF8A96A8)))),
         _SidebarUtility(icon: Icons.campaign_outlined, label: 'إدارة السوشيال', onTap: () => onSelect('/social')),
+        _SidebarUtility(icon: Icons.access_time_rounded, label: 'الحضور والانصراف', onTap: () => onSelect('/attendance')),
         _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => onSelect('/notifications')),
         _SidebarUtility(icon: Icons.analytics_outlined, label: 'التقارير والتحليلات', onTap: () => onSelect('/reports')),
         _SidebarUtility(icon: Icons.groups_2_outlined, label: 'إدارة المستخدمين', onTap: () => onSelect('/users')),
