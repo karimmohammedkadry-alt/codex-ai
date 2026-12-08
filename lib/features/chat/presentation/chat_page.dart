@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 
@@ -19,6 +20,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   bool _sending = false;
   bool _teamMode = false;
   String? _error;
+  RealtimeChannel? _channel;
 
   @override
   void initState() {
@@ -29,6 +31,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   @override
   void dispose() {
     _composer.dispose();
+    _channel?.unsubscribe();
     super.dispose();
   }
 
@@ -42,6 +45,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     }
     setState(() { _loading = true; _error = null; });
     try {
+      _channel ??= client.channel('codex-internal-chat-$uid')
+          .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'internal_messages', callback: (_) { if (mounted) _load(); })
+          .subscribe();
       final raw = await client.rpc('get_chat_contacts');
       final contacts = (raw as List)
           .map((e) => Map<String, dynamic>.from(e as Map))
