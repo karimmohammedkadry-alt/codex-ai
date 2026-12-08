@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../domain/task_item.dart';
@@ -33,16 +34,10 @@ class TasksPage extends ConsumerWidget {
             );
             final open = visibleItems.where((t) => _isOpen(t)).length;
             final overdue = visibleItems.where((t) => _isOpen(t) && t.dueAt.isBefore(DateTime.now())).length;
-            return ListView(
+            return ResponsiveContent(child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
               children: [
-                Row(children: [
-                  Expanded(child: _SummaryCard(label: 'كل المهام', value: '${visibleItems.length}', icon: Icons.checklist)),
-                  const SizedBox(width: 10),
-                  Expanded(child: _SummaryCard(label: 'مفتوحة', value: '$open', icon: Icons.pending_actions)),
-                  const SizedBox(width: 10),
-                  Expanded(child: _SummaryCard(label: 'متأخرة', value: '$overdue', icon: Icons.warning_amber_rounded)),
-                ]),
+                LayoutBuilder(builder: (context, constraints) { final columns = constraints.maxWidth >= 760 ? 3 : constraints.maxWidth >= 420 ? 2 : 1; final width = (constraints.maxWidth - (columns - 1) * 10) / columns; return Wrap(spacing: 10, runSpacing: 10, children: [ _SummaryCard(label: 'كل المهام', value: '${visibleItems.length}', icon: Icons.checklist), _SummaryCard(label: 'مفتوحة', value: '$open', icon: Icons.pending_actions), _SummaryCard(label: 'متأخرة', value: '$overdue', icon: Icons.warning_amber_rounded), ].map((card) => SizedBox(width: width, child: card)).toList()); }),
                 const SizedBox(height: 16),
                 if (visibleItems.isEmpty)
                   const Card(child: Padding(
@@ -107,7 +102,7 @@ class TasksPage extends ConsumerWidget {
                     ),
                   )),
               ],
-            );
+            ));
           },
         ),
       ),
