@@ -107,7 +107,6 @@ class TasksPage extends ConsumerWidget {
       ),
     );
   }
-  }
 }
 
 bool _isOpen(TaskItem task) => task.status != TaskStatus.done && task.status != TaskStatus.cancelled;
