@@ -21,7 +21,7 @@ void main() {
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('CRM'), findsOneWidget);
     expect(find.text('Chat'), findsOneWidget);
-    expect(find.text('ERP'), findsOneWidget);
+    expect(find.text('إدارة'), findsOneWidget);
     expect(find.text('المزيد'), findsOneWidget);
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
