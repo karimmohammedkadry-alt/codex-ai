@@ -17,7 +17,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _passwordController = TextEditingController();
   bool _submitting = false;
   bool _hidePassword = true;
-  bool _english = false;
+  bool _english = true;
   bool _darkPanel = false;
   String? _errorMessage;
 
@@ -220,20 +220,24 @@ class _LoginPanel extends StatelessWidget {
                       const SizedBox(height: 12),
                       Column(children: [
                         Container(
-                          width: 66, height: 66,
+                          width: 74, height: 74,
+                          padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                              colors: [Color(0xFF19B8FF), Color(0xFF0868E8), Color(0xFF0646A8)]),
+                            color: dark ? const Color(0xFF17263D) : Colors.white,
                             borderRadius: BorderRadius.circular(19),
-                            boxShadow: [BoxShadow(color: const Color(0xFF087BFF).withOpacity(.22), blurRadius: 22, offset: const Offset(0, 8))],
+                            boxShadow: [BoxShadow(color: const Color(0xFF087BFF).withOpacity(.14), blurRadius: 22, offset: const Offset(0, 8))],
                           ),
-                          child: const Icon(Icons.code_rounded, color: Colors.white, size: 37),
+                          child: Image.asset(
+                            'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Icon(Icons.code_rounded, color: Color(0xFF087BFF), size: 38),
+                          ),
                         ),
                         const SizedBox(height: 9),
-                        RichText(text: const TextSpan(
-                          style: TextStyle(fontSize: 31, fontWeight: FontWeight.w900, letterSpacing: 1.2),
-                          children: [
-                            TextSpan(text: 'CODE', style: TextStyle(color: Color(0xFF12213A))),
+                        Text.rich(TextSpan(
+                          style: TextStyle(fontSize: 31, fontWeight: FontWeight.w900, letterSpacing: 1.2, color: foreground),
+                          children: const [
+                            TextSpan(text: 'CODE'),
                             TextSpan(text: 'X', style: TextStyle(color: Color(0xFF087BFF))),
                           ],
                         )),
