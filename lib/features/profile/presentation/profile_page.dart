@@ -3,6 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 
+final currentProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
+  final client = ref.watch(supabaseClientProvider);
+  final uid = client?.auth.currentUser?.id;
+  if (client == null || uid == null) return null;
+  return await client.from('app_users')
+      .select('full_name,username,role,job_title,department,is_active')
+      .eq('firebase_uid', uid)
+      .maybeSingle();
+});
+
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
   @override
@@ -31,8 +41,18 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(sessionUserProvider).valueOrNull;
-    final username = user?.userMetadata?['username']?.toString() ?? '—';
-    final fullName = user?.userMetadata?['full_name']?.toString() ?? username;
+    final profile = ref.watch(currentProfileProvider).valueOrNull;
+    final username = profile?['username']?.toString() ?? '—';
+    final fullName = profile?['full_name']?.toString() ??
+        user?.userMetadata?['full_name']?.toString() ?? username;
+    final role = switch (profile?['role']?.toString()) {
+      'owner' => 'مالك النظام',
+      'admin' => 'مدير',
+      'member' => 'موظف',
+      _ => 'عضو فريق',
+    };
+    final jobTitle = profile?['job_title']?.toString() ?? '';
+    final department = profile?['department']?.toString() ?? '';
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('الملف الشخصي')),
       body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920), child: ListView(padding: const EdgeInsets.fromLTRB(18, 18, 18, 36), children: [
@@ -56,7 +76,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           const CircleAvatar(radius: 34, child: Icon(Icons.person_outline, size: 34)),
           const SizedBox(height: 12), Text(fullName, style: Theme.of(context).textTheme.titleLarge),
           Text('@$username', textDirection: TextDirection.ltr),
-          const SizedBox(height: 6), const Text('حساب داخلي تابع لشركة CODEX'),
+          const SizedBox(height: 6),
+          Text(role, style: const TextStyle(fontWeight: FontWeight.w700)),
+          if (jobTitle.isNotEmpty || department.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text([jobTitle, department].where((v) => v.isNotEmpty).join(' • ')),
+          ],
+          const SizedBox(height: 6),
+          const Text('بيانات الحساب تُقرأ من قاعدة بيانات CODEX.'),
         ]))),
         const SizedBox(height: 24), Text('تغيير كلمة المرور', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
