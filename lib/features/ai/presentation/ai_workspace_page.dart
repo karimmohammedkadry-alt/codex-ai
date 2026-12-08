@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/layout/responsive.dart';
 
 class AiWorkspacePage extends StatelessWidget {
   const AiWorkspacePage({super.key});
@@ -15,7 +16,7 @@ class AiWorkspacePage extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('مساعد CODEX الذكي')),
-      body: ListView(
+      body: ResponsiveContent(child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Container(
@@ -56,7 +57,7 @@ class AiWorkspacePage extends StatelessWidget {
             ]),
           ),
         ],
-      ),
+      )),
     );
   }
 }
