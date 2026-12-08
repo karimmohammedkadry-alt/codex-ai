@@ -56,6 +56,12 @@ The matching idempotent migration is stored at:
 - Fix prepared on this branch: pin `file_picker` to 13.5.0 and migrate XLSX import to the v13 `FilePicker.pickFile()` / `PlatformFile.readAsBytes()` API. This fix is pending a fresh CI build; it is not yet claimed as successful.
 - Live acceptance testing with Member credentials and real project/client records remains outstanding.
 
+
+## Application route inventory
+The current GoRouter configuration exposes these main routes: login, home, clients, CRM, tasks, chat, social, attendance, contracts, projects, project lifecycle, ERP, notifications, reports, settings, profile, and user management.
+
+No dedicated routed page currently exists for Knowledge Base, Automation, AI Assistant, API Integrations, Infrastructure Monitoring/DevOps, Audit Log review, or Employee Target management. Related database tables/permissions do not mean those product screens or workflows are implemented. Finance and subscriptions are currently embedded in the ERP page rather than separate top-level routes. Sales pipeline and quotations also need a dedicated workflow review rather than being assumed complete from the CRM page.
+
 ## Next work
 1. Finish Phase 45 source and database inventory, reconcile migration history safely.
 2. Fix the remaining project/ERP duplication and dashboard accuracy after review.
