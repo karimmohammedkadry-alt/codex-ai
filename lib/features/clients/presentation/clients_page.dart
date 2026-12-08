@@ -40,7 +40,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
 
   Future<void> _importClients(BuildContext context, WidgetRef ref) async {
     try {
-      final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['xlsx'], withData: true);
+      final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['xlsx'], withData: true);
       if (picked == null || picked.files.single.bytes == null) return;
       final workbook = Excel.decodeBytes(picked.files.single.bytes!);
       if (workbook.tables.isEmpty) throw Exception('ملف Excel لا يحتوي على ورقة بيانات.');
