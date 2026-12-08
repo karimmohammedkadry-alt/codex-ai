@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../settings/presentation/settings_providers.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -42,6 +43,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         username: _usernameController.text.trim(),
         password: _passwordController.text,
       );
+      try {
+        await ref.read(settingsRepositoryProvider).save(
+          locale: _english ? 'en' : 'ar',
+          themeMode: _darkPanel ? 'dark' : 'light',
+          notificationsEnabled: ref.read(notificationsEnabledProvider),
+        );
+      } catch (_) {
+        // Authentication must not fail if a preference write is temporarily unavailable.
+      }
       if (mounted) context.go('/home');
     } catch (_) {
       if (mounted) setState(() => _errorMessage = _english
@@ -73,8 +83,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             dark: _darkPanel,
             onTogglePassword: () => setState(() => _hidePassword = !_hidePassword),
             onSignIn: _signIn,
-            onToggleLanguage: () => setState(() => _english = !_english),
-            onToggleTheme: () => setState(() => _darkPanel = !_darkPanel),
+            onToggleLanguage: () => setState(() {
+              _english = !_english;
+              ref.read(preferredLocaleProvider.notifier).state = _english ? 'en' : 'ar';
+            }),
+            onToggleTheme: () => setState(() {
+              _darkPanel = !_darkPanel;
+              ref.read(preferredThemeProvider.notifier).state = _darkPanel ? 'dark' : 'light';
+            }),
           );
 
           if (wide) {
