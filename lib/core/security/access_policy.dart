@@ -136,6 +136,8 @@ class AccessPolicy {
     if (location.startsWith('/crm')) return allows(CodexPermission.viewCrm);
     if (location.startsWith('/tasks')) return allows(CodexPermission.viewTasks);
     if (location.startsWith('/projects')) return allows(CodexPermission.viewProjects);
+    if (location.startsWith('/finance') || location.startsWith('/ai')) return allows(CodexPermission.viewReports);
+    if (location.startsWith('/hr') || location.startsWith('/chat')) return allows(CodexPermission.viewTeam);
     if (location.startsWith('/team')) return allows(CodexPermission.viewTeam);
     if (location.startsWith('/users')) return allows(CodexPermission.manageUsers);
     if (location.startsWith('/reports')) return allows(CodexPermission.viewReports);
