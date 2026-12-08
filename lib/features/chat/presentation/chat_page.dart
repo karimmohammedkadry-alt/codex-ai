@@ -60,11 +60,11 @@ class ChatPage extends StatelessWidget {
                     const SizedBox(height: 16),
                     const Text('مساحة المحادثات', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 8),
-                    Text('تصميم المحادثات جاهز. عند اكتمال ربط قاعدة البيانات ستظهر هنا محادثات الفريق والرسائل والملفات المحفوظة.', textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.65)),
+                    Text('واجهة المحادثات لم يتم توصيلها بعد. جدول الرسائل موجود في قاعدة البيانات، لكن إرسال واستقبال الرسائل داخل التطبيق لم يُفعّل بعد.', textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.65)),
                     const SizedBox(height: 16),
                     Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9), decoration: BoxDecoration(color: Colors.orange.withOpacity(.10), borderRadius: BorderRadius.circular(30)), child: const Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.construction_outlined, size: 16, color: Color(0xFFB7791F)), SizedBox(width: 7),
-                      Text('ربط قاعدة البيانات قيد التنفيذ', style: TextStyle(color: Color(0xFF9A6700), fontSize: 11, fontWeight: FontWeight.w800)),
+                      Text('واجهة المحادثات غير مفعّلة', style: TextStyle(color: Color(0xFF9A6700), fontSize: 11, fontWeight: FontWeight.w800)),
                     ])),
                   ]),
                 )),
