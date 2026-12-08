@@ -11,7 +11,6 @@ class CrmPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activities = ref.watch(crmActivitiesProvider);
     final policy = ref.watch(accessPolicyProvider);
-    final clients = ref.watch(clientsProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('سجل العملاء والمتابعات'), actions: []),
       floatingActionButton: null,
@@ -28,7 +27,6 @@ class CrmPage extends ConsumerWidget {
             const SizedBox(height: 10),
             if (items.isEmpty) const _EmptyState() else ...items.map((item) => _ActivityCard(item: item, onComplete: () async { await ref.read(crmActionsProvider).save(CrmActivity(id: item.id, clientId: item.clientId, clientName: item.clientName, title: item.title, description: item.description, type: item.type, createdAt: item.createdAt, followUpAt: item.followUpAt, priority: item.priority, status: CrmFollowUpStatus.completed, performedByUid: item.performedByUid, outcome: item.outcome)); }, onDelete: () => _confirmDelete(context, ref, item), canDelete: policy.valueOrNull?.allows(CodexPermission.deleteCrmActivities) == true)),
             const SizedBox(height: 14),
-            clients.when(data: (list) => Text('العملاء المرتبطون بالسجل: ${list.length}', style: Theme.of(context).textTheme.bodySmall), loading: () => const SizedBox.shrink(), error: (_, __) => const SizedBox.shrink()),
           ]));
         },
       ),
