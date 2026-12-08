@@ -80,7 +80,7 @@ class SettingsPage extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.palette_outlined, color: CodexColors.primary),
               title: Text(locale == 'ar' ? 'المظهر' : 'Appearance'),
-              subtitle: Text(theme == 'dark' ? (locale == 'ar' ? 'داكن' : 'Dark') : (locale == 'ar' ? 'فاتح' : 'Light')),
+              subtitle: Text(theme == 'dark' ? (locale == 'ar' ? 'داكن' : 'Dark') : theme == 'system' ? (locale == 'ar' ? 'حسب الجهاز' : 'System') : (locale == 'ar' ? 'فاتح' : 'Light')),
               trailing: DropdownButton<String>(value: theme, underline: const SizedBox(), items: [
                 DropdownMenuItem(value: 'light', child: Text(locale == 'ar' ? 'فاتح' : 'Light')),
                 DropdownMenuItem(value: 'dark', child: Text(locale == 'ar' ? 'داكن' : 'Dark')),
