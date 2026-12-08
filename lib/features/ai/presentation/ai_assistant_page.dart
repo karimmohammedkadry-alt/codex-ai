@@ -9,7 +9,11 @@ class AiAssistantPage extends ConsumerStatefulWidget{
 }
 class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
  late Future<_AiSnapshot> _future;
+ final _prompt = TextEditingController();
+ bool _asking = false;
+ String? _lastAnswer;
  @override void initState(){super.initState();_future=_load();}
+ @override void dispose(){_prompt.dispose();super.dispose();}
  Future<_AiSnapshot> _load()async{
   final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('Supabase غير متصل');
   final r=await Future.wait([
