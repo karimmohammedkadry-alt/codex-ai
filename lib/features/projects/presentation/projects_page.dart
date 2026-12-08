@@ -362,6 +362,16 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     );
     if (values == null || !mounted) return;
     try {
+      final assignee = values['assigned_to_uid'] as String?;
+      final projectOwner = widget.project['owner_uid']?.toString();
+      final knownMembers = data.members.map((m) => m['employee_uid']?.toString()).toSet();
+      if (assignee != null && assignee != projectOwner && !knownMembers.contains(assignee)) {
+        await db.from('project_members').insert({
+          'project_id': widget.project['id'],
+          'employee_uid': assignee,
+          'added_by_uid': uid,
+        });
+      }
       await db.from('tasks').insert({
         ...values,
         'project_id': widget.project['id'],
