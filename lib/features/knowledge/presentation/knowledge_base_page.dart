@@ -81,11 +81,16 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
-      await db.from('knowledge_articles').update({
+      final update = <String, dynamic>{
         'status': status,
-        'published_at': status == 'published' ? DateTime.now().toUtc().toIso8601String() : null,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', article['id']);
+      };
+      if (status == 'published') {
+        update['published_at'] = DateTime.now().toUtc().toIso8601String();
+      } else if (status == 'draft') {
+        update['published_at'] = null;
+      }
+      await db.from('knowledge_articles').update(update).eq('id', article['id']);
       _refresh();
     } catch (error) {
       if (mounted) {
