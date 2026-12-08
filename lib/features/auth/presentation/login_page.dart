@@ -63,7 +63,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               autofillHints: const [AutofillHints.password], onFieldSubmitted: (_) => _signIn(),
               decoration: InputDecoration(labelText: 'كلمة المرور', prefixIcon: const Icon(Icons.lock_outline), suffixIcon: IconButton(onPressed: () => setState(() => _hidePassword = !_hidePassword), icon: Icon(_hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined))),
               validator: (v) => v == null || v.isEmpty ? 'اكتب كلمة المرور' : null),
-            if (!configured) ...[const SizedBox(height: 14), const Text('أدخل إعدادات Supabase لتفعيل تسجيل الدخول.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.warning, fontSize: 12))],
+            if (!configured) ...[const SizedBox(height: 14), const Text('تعذر تهيئة اتصال Supabase. تسجيل الدخول متوقف حتى نجاح الاتصال.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.warning, fontSize: 12))],
             if (_errorMessage != null) ...[const SizedBox(height: 14), Text(_errorMessage!, textAlign: TextAlign.center, style: const TextStyle(color: CodexColors.danger))],
             const SizedBox(height: 24),
             SizedBox(height: 52, child: FilledButton(onPressed: (_submitting || !configured) ? null : _signIn,
