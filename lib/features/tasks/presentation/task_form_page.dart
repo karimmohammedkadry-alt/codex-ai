@@ -47,17 +47,17 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    final currentUid = ref.read(sessionUserProvider).valueOrNull?.id;
-    final policy = await ref.read(accessPolicyProvider.future);
-    final canAssignTeam = policy.allows(CodexPermission.manageTeamTasks);
-    final availableAssignees = canAssignTeam ? await ref.read(taskAssigneesProvider.future) : const <ManagedUser>[];
-    final assignee = canAssignTeam ? (_assignee ?? (availableAssignees.any((u) => u.uid == currentUid) ? currentUid : null)) : currentUid;
-    if (assignee == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اختر الموظف المسؤول عن المهمة.')));
-      return;
-    }
     setState(() => _saving = true);
     try {
+      final currentUid = ref.read(sessionUserProvider).valueOrNull?.id;
+      final policy = await ref.read(accessPolicyProvider.future);
+      final canAssignTeam = policy.allows(CodexPermission.manageTeamTasks);
+      String? assignee = currentUid;
+      if (canAssignTeam) {
+        final availableAssignees = await ref.read(taskAssigneesProvider.future);
+        assignee = _assignee ?? (availableAssignees.any((u) => u.uid == currentUid) ? currentUid : null);
+      }
+      if (assignee == null) throw StateError('اختر الموظف المسؤول عن المهمة.');
       String clientName = '';
       if (_clientId != null) {
         final clients = await ref.read(clientsProvider.future);
