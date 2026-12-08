@@ -96,7 +96,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
       );
     }
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(title: Text(widget.client == null ? 'إضافة عميل' : 'تعديل العميل')),
         body: ResponsiveContent(maxWidth: 760, child: Form(
