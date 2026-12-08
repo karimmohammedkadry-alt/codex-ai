@@ -136,7 +136,7 @@ class _HeroPanel extends StatelessWidget {
     color: const Color(0xFF061326),
     child: Stack(fit: StackFit.expand, children: [
       Image.asset(
-        'assets/images/codex-login-hero.jpg',
+        'assets/images/codex-login-hero-vertical.jpg',
         fit: BoxFit.cover,
         alignment: Alignment.center,
         errorBuilder: (_, __, ___) => const DecoratedBox(
