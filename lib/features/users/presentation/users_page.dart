@@ -55,6 +55,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     final department = TextEditingController();
     final jobTitle = TextEditingController();
     String role = 'member';
+    String jobTitlePreset = 'custom';
     final formKey = GlobalKey<FormState>();
     final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
@@ -64,9 +65,44 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           TextFormField(controller: username, decoration: const InputDecoration(labelText: 'اسم المستخدم'), validator: (v) => v == null || !RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(v.trim()) ? '3 إلى 40 حرفًا إنجليزيًا أو رقمًا' : null),
           TextFormField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة المرور (10 أحرف على الأقل)'), validator: (v) => v == null || v.length < 10 ? 'استخدم 10 أحرف على الأقل' : null),
           TextFormField(controller: department, decoration: const InputDecoration(labelText: 'القسم (اختياري)')),
-          TextFormField(controller: jobTitle, decoration: const InputDecoration(labelText: 'المسمى الوظيفي (اختياري)')),
+          DropdownButtonFormField<String>(
+            value: jobTitlePreset,
+            decoration: const InputDecoration(labelText: 'المسمى الوظيفي'),
+            items: const [
+              DropdownMenuItem(value: 'sales_manager', child: Text('مدير المبيعات والتسويق')),
+              DropdownMenuItem(value: 'lead_research', child: Text('مسؤول البحث وتجهيز العملاء المحتملين')),
+              DropdownMenuItem(value: 'sales_conversion', child: Text('مسؤول التواصل وتحويل العملاء إلى صفقات')),
+              DropdownMenuItem(value: 'social_media', child: Text('مسؤول السوشيال ميديا والتسويق الرقمي')),
+              DropdownMenuItem(value: 'custom', child: Text('مسمى وظيفي آخر')),
+            ],
+            onChanged: (value) => setDialogState(() {
+              jobTitlePreset = value ?? 'custom';
+              jobTitle.text = switch (jobTitlePreset) {
+                'sales_manager' => 'مدير المبيعات والتسويق',
+                'lead_research' => 'مسؤول البحث وتجهيز العملاء المحتملين',
+                'sales_conversion' => 'مسؤول التواصل وتحويل العملاء إلى صفقات',
+                'social_media' => 'مسؤول السوشيال ميديا والتسويق الرقمي',
+                _ => '',
+              };
+            }),
+          ),
+          if (jobTitlePreset == 'custom')
+            TextFormField(controller: jobTitle, decoration: const InputDecoration(labelText: 'اكتب المسمى الوظيفي')),
           const SizedBox(height: 10),
-          DropdownButtonFormField<String>(value: role, decoration: const InputDecoration(labelText: 'الدور'), items: const [DropdownMenuItem(value: 'admin', child: Text('مدير')), DropdownMenuItem(value: 'member', child: Text('موظف'))], onChanged: (v) => setDialogState(() => role = v ?? 'member')),
+          DropdownButtonFormField<String>(
+            value: role,
+            decoration: const InputDecoration(labelText: 'صلاحية النظام'),
+            items: const [
+              DropdownMenuItem(value: 'admin', child: Text('مدير تشغيلي (Admin)')),
+              DropdownMenuItem(value: 'member', child: Text('موظف (Member)')),
+            ],
+            onChanged: (v) => setDialogState(() => role = v ?? 'member'),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'المسمى الوظيفي يحدد طبيعة العمل، أما صلاحية النظام فتحدد ما يستطيع الحساب الوصول إليه. يمكن للـ Owner ضبط صلاحيات كل موظف بشكل مستقل.',
+            style: TextStyle(fontSize: 12),
+          ),
           const SizedBox(height: 8), const Text('لا يمكن إنشاء حساب Owner من هذه الشاشة؛ حسابات المالكين تُجهّز بإجراء إداري موثوق.', style: TextStyle(fontSize: 12)),
         ])))),
         actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, formKey.currentState?.validate() == true), child: const Text('إنشاء الحساب'))],
