@@ -72,7 +72,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
               DropdownMenuItem(value: 'sales_manager', child: Text('مدير المبيعات والتسويق')),
               DropdownMenuItem(value: 'lead_research', child: Text('مسؤول البحث وتجهيز العملاء المحتملين')),
               DropdownMenuItem(value: 'sales_conversion', child: Text('مسؤول التواصل وتحويل العملاء إلى صفقات')),
-              DropdownMenuItem(value: 'social_media', child: Text('مسؤول السوشيال ميديا والتسويق الرقمي')),
+              DropdownMenuItem(value: 'social_media', child: Text('مسؤول إدارة السوشيال ميديا والتسويق الرقمي')),
               DropdownMenuItem(value: 'custom', child: Text('مسمى وظيفي آخر')),
             ],
             onChanged: (value) => setDialogState(() {
