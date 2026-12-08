@@ -368,9 +368,9 @@ Replaced the generic workspace overview routes with dedicated module layouts:
 ## 23. Responsive layout foundation (2026-12-08)
 
 - Added shared responsive breakpoints in `lib/core/layout/responsive.dart` and a reusable `ResponsiveContent` width constraint to prevent oversized desktop content while preserving narrow viewport width.
-- Updated the application shell: compact navigation rail begins at 700 logical pixels; extended rail begins at 1200; desktop content is centered and capped at 1680 logical pixels. Smaller screens retain bottom navigation.
+- Updated the application shell: compact navigation rail begins at 700 logical pixels; extended rail begins at 1200; desktop content is centered and capped at 1680 logical pixels. Smaller screens retain bottom navigation; labels are hidden on very narrow screens below 360 logical pixels to preserve touch target space.
 - Applied responsive content constraints to the dashboard, clients, client details/forms, CRM activity and pipeline, tasks/forms, reports, settings, profile, user management, notifications, Finance, HR, AI, Chat, and Projects.
 - Reworked dashboard KPI and quick-action sizing to use available content width instead of the full device width. CRM and task summary cards now wrap to multiple rows on narrow devices. Finance KPI columns adapt between phone, tablet, and desktop widths. Chat's split pane and pipeline stage widths adapt for compact screens.
-- Added viewport regression test source for 320, 390, 768, 1024, 1366, and 1920 logical-pixel widths, plus breakpoint classification tests.
+- Added viewport regression test source for 320, 390, 768, 1024, 1366, and 1920 logical-pixel widths, plus breakpoint classification tests. The tests use Flutter's test viewport API.
 - Validation status: source changes and test files are committed to the feature branch. Flutter SDK is not available in this execution environment, so `flutter analyze`, `flutter test`, and visual QA on real Android, tablet, and desktop devices have not been run. Treat this as an implemented responsive pass, not a verified release-ready result.
 - No backend, Supabase, database, Auth, RLS, main branch, or production deployment changes were made.
