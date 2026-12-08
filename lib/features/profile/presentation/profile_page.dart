@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/layout/responsive.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -35,7 +36,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final fullName = user?.userMetadata?['full_name']?.toString() ?? username;
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('الملف الشخصي')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ResponsiveContent(maxWidth: 760, child: ListView(padding: const EdgeInsets.all(16), children: [
         Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
           const CircleAvatar(radius: 34, child: Icon(Icons.person_outline, size: 34)),
           const SizedBox(height: 12), Text(fullName, style: Theme.of(context).textTheme.titleLarge),
@@ -48,7 +49,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         const SizedBox(height: 10), FilledButton(onPressed: _changing ? null : _changePassword, child: Text(_changing ? 'جارٍ التغيير...' : 'تحديث كلمة المرور')),
         const SizedBox(height: 24), const Card(child: ListTile(leading: Icon(Icons.shield_outlined), title: Text('حساب مُدار مركزيًا'), subtitle: Text('لا يوجد تسجيل ذاتي. المدير الرئيسي هو المسؤول عن إنشاء الحسابات وإيقافها وتحديد صلاحياتها.'))),
         const SizedBox(height: 8), TextButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: const Text('رجوع')),
-      ]),
+      ])),
     ));
   }
 }
