@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/layout/responsive.dart';
 
 class ProjectsUnavailablePage extends StatelessWidget {
   const ProjectsUnavailablePage({super.key});
@@ -8,7 +9,7 @@ class ProjectsUnavailablePage extends StatelessWidget {
     textDirection: TextDirection.rtl,
     child: Scaffold(
       appBar: AppBar(title: const Text('إدارة المشاريع')),
-      body: Center(
+      body: ResponsiveContent(child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Padding(
@@ -35,7 +36,7 @@ class ProjectsUnavailablePage extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     ),
   );
 }
