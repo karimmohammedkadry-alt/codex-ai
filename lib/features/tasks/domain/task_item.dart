@@ -65,3 +65,16 @@ extension TaskPriorityDatabaseValue on TaskPriority {
     TaskPriority.urgent => 'urgent',
   };
 }
+
+
+/// Limits task visibility in the client UI. Backend RLS must enforce the same
+/// boundary; this helper is not an authorization substitute.
+List<TaskItem> tasksVisibleToUser({
+  required Iterable<TaskItem> tasks,
+  required String? userId,
+  required bool canViewTeamTasks,
+}) {
+  if (canViewTeamTasks) return tasks.toList(growable: false);
+  if (userId == null || userId.isEmpty) return const <TaskItem>[];
+  return tasks.where((task) => task.assignedToUid == userId).toList(growable: false);
+}
