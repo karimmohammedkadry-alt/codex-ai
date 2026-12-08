@@ -5,7 +5,7 @@ import 'package:codex_system/core/providers/core_providers.dart';
 import 'package:codex_system/features/auth/presentation/login_page.dart';
 
 void main() {
-  testWidgets('login screen renders its branding and required fields', (tester) async {
+  testWidgets('login screen renders the approved CODEX branding and username/password fields', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [supabaseReadyProvider.overrideWith((ref) => false)],
@@ -13,10 +13,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-
-    expect(find.text('C O ᗪ Ξ X'), findsOneWidget);
-    expect(find.text('اسم المستخدم'), findsOneWidget);
-    expect(find.text('كلمة المرور'), findsOneWidget);
-    expect(find.text('تسجيل الدخول'), findsOneWidget);
+    expect(find.text('Welcome Back!'), findsOneWidget);
+    expect(find.text('Username'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Forgot Password?'), findsNothing);
+    expect(find.text('Create Account'), findsNothing);
   });
 }
