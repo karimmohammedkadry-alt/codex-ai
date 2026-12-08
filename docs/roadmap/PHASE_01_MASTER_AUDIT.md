@@ -369,8 +369,44 @@ Replaced the generic workspace overview routes with dedicated module layouts:
 
 - Added shared responsive breakpoints in `lib/core/layout/responsive.dart` and a reusable `ResponsiveContent` width constraint to prevent oversized desktop content while preserving narrow viewport width.
 - Updated the application shell: compact navigation rail begins at 700 logical pixels; extended rail begins at 1200; desktop content is centered and capped at 1680 logical pixels. Smaller screens retain bottom navigation; labels are hidden on very narrow screens below 360 logical pixels to preserve touch target space.
-- Applied responsive content constraints to the dashboard, clients, client details/forms, CRM activity and pipeline, tasks/forms, reports, settings, profile, user management, notifications, Finance, HR, AI, Chat, and Projects.
+- Applied responsive content constraints to the dashboard, clients, client details/forms, CRM activity and pipeline, tasks/forms, reports, settings, profile, user management, notifications, Finance, HR, AI, Chat, and Projects. Page-level direction wrappers now inherit the app locale instead of forcing RTL; the app currently remains Arabic because full English translations are not complete.
 - Reworked dashboard KPI and quick-action sizing to use available content width instead of the full device width. CRM and task summary cards now wrap to multiple rows on narrow devices. Finance KPI columns adapt between phone, tablet, and desktop widths. Chat's split pane and pipeline stage widths adapt for compact screens.
 - Added viewport regression test source for 320, 390, 768, 1024, 1366, and 1920 logical-pixel widths, plus breakpoint classification tests. The tests use Flutter's test viewport API.
 - Validation status: source changes and test files are committed to the feature branch. Flutter SDK is not available in this execution environment, so `flutter analyze`, `flutter test`, and visual QA on real Android, tablet, and desktop devices have not been run. Treat this as an implemented responsive pass, not a verified release-ready result.
 - No backend, Supabase, database, Auth, RLS, main branch, or production deployment changes were made.
+
+
+## 24. Backend integration pass (2026-12-08)
+
+### Live Supabase inventory
+- Confirmed project `CODEX SYSTEM` (`oogqvkespiaevnmuvozb`) is `ACTIVE_HEALTHY` on PostgreSQL 17.12.
+- Live public schema currently exposes 21 application tables. RLS is enabled on every listed application table.
+- Live counts: 3 active app users; 0 clients, CRM activities, tasks, projects, internal messages, user preference rows, and most operational records; 1 audit log row.
+- One active Edge Function exists: `codex-create-user`, with JWT verification enabled.
+- Supabase reports no applied migration records, and `to_regclass('supabase_migrations.schema_migrations')` returns NULL. The repository has five SQL migration files, but the live database has no migration-history table to prove which ordered migration set produced the current schema. This is a deployment/reproducibility blocker for further DDL. No migration or schema change was applied during this pass.
+- Supabase's October 30, 2026 Data API exposure change is relevant to future new tables: new tables are not automatically exposed. Any future table must be explicitly granted to the intended roles and protected with RLS.
+
+### Preferences backend
+- Confirmed `public.user_preferences` exists, authenticated users have table privileges, and its RLS policy scopes reads/writes to `current_firebase_uid()`.
+- Added `UserPreferencesRepository` and Riverpod providers to load/save the authenticated user's existing preferences.
+- App theme now follows the persisted `light`, `dark`, or `system` value. Settings can save theme mode and in-app task-notification preference only after the Supabase upsert succeeds.
+- The Notifications screen now respects the saved in-app notification preference.
+- English language selection remains intentionally unavailable: the database field supports `en`, but feature copy is still Arabic. The application remains Arabic to avoid presenting Arabic text under an LTR English locale.
+
+### Internal messaging backend
+- Confirmed `public.internal_messages` exists with RLS for sender, recipient, and team-wide messages. Authenticated grants include the operations needed for message reads, inserts, and recipient updates.
+- Added a Supabase repository for active recipients, visible messages, direct messages, and team announcements. The chat screen now loads real rows and sends through Supabase; RLS remains authoritative for direct/team announcement permissions.
+- Checked `pg_publication_tables`: `internal_messages` is not currently included in `supabase_realtime`. Therefore this implementation uses explicit/manual refresh and does not claim live updates. Enabling Realtime requires a tracked, reviewed migration after migration-history reconciliation.
+- The current live message table is empty; no demo messages or recipient identities were inserted.
+
+### Security and operational findings
+- Found duplicate permissive SELECT policies on `app_users`. One policy includes `has_codex_permission('users.manage')`; the live `has_codex_permission` function applies per-user overrides to all permission keys. The Owner-only UI now prevents exposing this override, but the database RPC still accepts `users.manage` as an override key. A future migration should make this capability non-delegable at the database layer and consolidate the overlapping read policies.
+- The live `guard_client_assignment_fields` trigger maps the new roles through a compatibility function (Owner→admin, Admin→manager, Member→employee). It prevents Member archiving through the legacy employee check. The direct assignment update path and bulk assignment RPC should be reviewed together so assignment history cannot be bypassed by privileged table updates.
+- Security advisor currently reports 13 authenticated-executable SECURITY DEFINER functions and leaked-password protection disabled. Many SECURITY DEFINER helpers are called by RLS policies, so blanket revocation would break authorization; each function needs a call-site review. Enable leaked-password protection in Supabase Auth Password Security settings before production.
+- Performance advisor reports 19 foreign keys without covering indexes and 7 unused indexes. No indexes were added or removed; each candidate requires query-plan and usage review.
+- No authenticated end-to-end CRUD/RLS tests were run because no test account credentials/session were supplied to this execution. Metadata inspection was read-only.
+
+### Validation and scope
+- Added unit-test source for preference and chat data-model parsing, and updated chat viewport tests for 320, 390, 768, and 1366 logical-pixel widths.
+- Flutter Analyze and Flutter tests remain unexecuted in this environment; no CI workflow run was returned for the latest feature commits.
+- No live schema, RLS, Auth settings, user data, production branch, or deployment configuration was changed.
