@@ -44,7 +44,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       if (picked == null || picked.files.single.bytes == null) return;
       final workbook = Excel.decodeBytes(picked.files.single.bytes!);
       if (workbook.tables.isEmpty) throw Exception('ملف Excel لا يحتوي على ورقة بيانات.');
-      final rows = workbook.tables.values.first?.rows ?? [];
+      final rows = workbook.tables.values.first.rows;
       if (rows.length < 2) throw Exception('الملف لا يحتوي على سجلات.');
       final headers = rows.first.map((cell) => (cell?.value?.toString() ?? '').trim().toLowerCase()).toList();
       int col(List<String> names) => headers.indexWhere(names.contains);
