@@ -27,6 +27,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('العملاء'), findsOneWidget);
     expect(find.text('الإشعارات'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('التقارير والتحليلات'), 260, scrollable: find.byType(Scrollable).last);
     expect(find.text('التقارير والتحليلات'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('الإعدادات'), 260, scrollable: find.byType(Scrollable).last);
     expect(find.text('الإعدادات'), findsOneWidget);
