@@ -63,7 +63,7 @@ class SupabaseCrmRepository implements CrmRepository {
     title: row['title'] as String? ?? '',
     description: row['description'] as String? ?? '',
     type: _type(row['activity_type'] as String?),
-    createdAt: DateTime.tryParse(row['occurred_at'] as String? ?? '')?.toLocal() ?? DateTime.now(),
+    createdAt: DateTime.parse(row['occurred_at'] as String).toLocal(),
     followUpAt: DateTime.tryParse(row['follow_up_at'] as String? ?? '')?.toLocal(),
     status: _followUpStatus(row['follow_up_status'] as String?),
     priority: _priority(row['priority'] as String?),
