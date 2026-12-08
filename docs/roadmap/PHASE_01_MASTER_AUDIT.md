@@ -363,3 +363,14 @@ Replaced the generic workspace overview routes with dedicated module layouts:
 - Important distinction: the SQL role RPC can promote another account to Owner, and the activation RPC can deactivate another Owner when at least one active Owner remains. The Flutter screen intentionally does not expose either operation. Any future Owner lifecycle UI needs a separate explicit product/security decision.
 - Backend permission mismatch identified: `has_codex_permission()` applies per-user overrides to `users.manage`, and the `app_users` SELECT policy accepts that permission, while mutation RPCs still require the caller's actual Owner role. The frontend now prevents granting this override, but any pre-existing `users.manage = true` override could still broaden user-directory reads at the database layer. This needs a new, reviewed migration that makes `users.manage` strictly Owner-only and reconciles existing overrides before production; no migration was created or applied in this frontend pass.
 - No Supabase schema, RLS, RPC, Auth, user records, production branch, or Vercel settings were changed. Flutter analyze/tests and authenticated role tests remain outstanding.
+
+
+## 23. Responsive layout foundation (2026-12-08)
+
+- Added shared responsive breakpoints in `lib/core/layout/responsive.dart` and a reusable `ResponsiveContent` width constraint to prevent oversized desktop content while preserving narrow viewport width.
+- Updated the application shell: compact navigation rail begins at 700 logical pixels; extended rail begins at 1200; desktop content is centered and capped at 1680 logical pixels. Smaller screens retain bottom navigation.
+- Applied responsive content constraints to the dashboard, clients, client details/forms, CRM activity and pipeline, tasks/forms, reports, settings, profile, user management, notifications, Finance, HR, AI, Chat, and Projects.
+- Reworked dashboard KPI and quick-action sizing to use available content width instead of the full device width. CRM and task summary cards now wrap to multiple rows on narrow devices. Finance KPI columns adapt between phone, tablet, and desktop widths. Chat's split pane and pipeline stage widths adapt for compact screens.
+- Added viewport regression test source for 320, 390, 768, 1024, 1366, and 1920 logical-pixel widths, plus breakpoint classification tests.
+- Validation status: source changes and test files are committed to the feature branch. Flutter SDK is not available in this execution environment, so `flutter analyze`, `flutter test`, and visual QA on real Android, tablet, and desktop devices have not been run. Treat this as an implemented responsive pass, not a verified release-ready result.
+- No backend, Supabase, database, Auth, RLS, main branch, or production deployment changes were made.
