@@ -299,3 +299,11 @@ Implemented on the feature branch:
 - Existing task status controls remain available for tasks returned by the user's RLS-scoped query; team-wide assignment/status/delete controls remain limited to team-task managers.
 - These checks improve client-side behavior only. Supabase RLS remains the actual security boundary; no database policies or live data were modified.
 - Tests were added but not executed. Flutter Analyze, Flutter tests, and authenticated tests against Owner/Admin/Member sessions remain unverified. No build-success claim is made.
+
+
+## 18. Task status action permission follow-up (2026-12-08)
+
+- Task status checkboxes are now disabled when the loaded policy does not grant `tasks.manage`; direct task creation is independently guarded in the form and router.
+- Team-level task menu actions remain available only with `tasks.manage_team`.
+- This avoids exposing an interactive status mutation control to a user whose individual override explicitly revokes task management.
+- No database/RLS changes or live task writes were performed. The test suite and Flutter analyzer remain unexecuted, so compilation and runtime behavior are not yet verified.
