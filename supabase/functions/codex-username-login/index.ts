@@ -1,6 +1,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const allowedOrigins = new Set(['https://codex-system-three.vercel.app']);
+const allowedOrigins = new Set([
+  'https://codex-system-three.vercel.app',
+  'https://codex-system-codex-7d26.vercel.app',
+  'https://codex-system-git-main-codex-7d26.vercel.app',
+]);
 const corsHeaders = (origin: string | null) => {
   const headers = new Headers({
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
