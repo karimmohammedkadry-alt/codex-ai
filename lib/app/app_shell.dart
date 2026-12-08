@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../core/layout/responsive.dart';
 
 /// Single navigation shell. Feature pages must not add their own app-wide navigation bars.
 class AppShell extends StatelessWidget {
@@ -67,7 +68,7 @@ class AppShell extends StatelessWidget {
     return Directionality(
       textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
       child: LayoutBuilder(builder: (context, constraints) {
-        if (constraints.maxWidth >= 900) {
+        if (constraints.maxWidth >= 700) {
           return Scaffold(
             body: Row(children: [
               NavigationRail(
@@ -81,7 +82,7 @@ class AppShell extends StatelessWidget {
                 ],
               ),
               const VerticalDivider(width: 1),
-              Expanded(child: child),
+              Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1680), child: child))),
             ]),
           );
         }
