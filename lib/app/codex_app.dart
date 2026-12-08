@@ -3,7 +3,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/router/app_router.dart';
 import '../core/theme/codex_theme.dart';
-import '../features/settings/presentation/settings_providers.dart';
 
 
 class CodexApp extends ConsumerWidget {
@@ -11,8 +10,8 @@ class CodexApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themePreference = ref.watch(preferredThemeProvider);
-    final localePreference = ref.watch(preferredLocaleProvider);
+    const themePreference = 'light';
+    const localePreference = 'ar';
     return MaterialApp.router(
       title: 'C O ᗪ Ξ X System',
       debugShowCheckedModeBanner: false,
