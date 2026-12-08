@@ -40,6 +40,7 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.announceTeam: return 'messages.team_announce';
     case CodexPermission.viewChat: return 'chat.view';
     case CodexPermission.viewErp: return 'erp.view';
+    case CodexPermission.manageTargets: return 'targets.manage';
   }
 }
 
@@ -102,6 +103,7 @@ class AccessPolicy {
         return role == CodexRole.admin;
       case CodexPermission.deleteClients:
       case CodexPermission.manageUsers:
+      case CodexPermission.manageTargets:
       case CodexPermission.manageSettings:
       case CodexPermission.viewAuditLogs:
         return false;
