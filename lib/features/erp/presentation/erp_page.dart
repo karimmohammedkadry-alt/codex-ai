@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import 'finance_panels.dart';
 
 final erpProjectsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
@@ -15,18 +16,7 @@ final erpProjectsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) asy
 class ErpPage extends ConsumerWidget {
   const ErpPage({super.key});
 
-  static const _modules = <_ErpModule>[
-    _ErpModule('المبيعات', 'عروض الأسعار والطلبات والفواتير', Icons.point_of_sale_outlined, Color(0xFF2563EB)),
-    _ErpModule('المشتريات', 'طلبات الشراء والموردون', Icons.shopping_cart_checkout_outlined, Color(0xFF0D9488)),
-    _ErpModule('المخزون', 'الأصناف والمستودعات وحركة المخزون', Icons.inventory_2_outlined, Color(0xFF7C3AED)),
-    _ErpModule('الحسابات والمالية', 'الخزينة والمصروفات والإيرادات', Icons.account_balance_wallet_outlined, Color(0xFFD97706)),
-    _ErpModule('الموارد البشرية', 'الموظفون والحضور والإجازات', Icons.badge_outlined, Color(0xFFDB2777)),
-    _ErpModule('الأصول', 'الأصول الثابتة والصيانة', Icons.precision_manufacturing_outlined, Color(0xFF0891B2)),
-    _ErpModule('المشروعات', 'المراحل والتكاليف والتسليم', Icons.account_tree_outlined, Color(0xFF4F46E5), connected: true),
-    _ErpModule('التقارير', 'تقارير تشغيلية ومالية موحدة', Icons.query_stats_outlined, Color(0xFF475569)),
-  ];
-
-  Future<void> _createProject(BuildContext context, WidgetRef ref) async {
+    Future<void> _createProject(BuildContext context, WidgetRef ref) async {
     final name = TextEditingController();
     final description = TextEditingController();
     final accepted = await showDialog<bool>(
@@ -81,15 +71,22 @@ class ErpPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final projects = ref.watch(erpProjectsProvider);
-    final canManage = ref.watch(accessPolicyProvider).maybeWhen(
-      data: (policy) => policy.allows(CodexPermission.manageProjects),
-      orElse: () => false,
-    );
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canManage = policy?.allows(CodexPermission.manageProjects) ?? false;
+    final canFinance = (policy?.allows(CodexPermission.viewFinance) ?? false) ||
+        (policy?.allows(CodexPermission.manageFinance) ?? false);
+    final canSubscriptions = (policy?.allows(CodexPermission.viewSubscriptions) ?? false) ||
+        (policy?.allows(CodexPermission.manageSubscriptions) ?? false);
+    final modules = <_ErpModule>[
+      _ErpModule('المشروعات', 'إدارة التنفيذ والمهام والتسليم', Icons.account_tree_outlined, const Color(0xFF4F46E5), connected: true),
+      if (canFinance) _ErpModule('المالية التشغيلية', 'المدفوعات والتكاليف والمصروفات', Icons.account_balance_wallet_outlined, const Color(0xFFD97706), connected: true),
+      if (canSubscriptions) _ErpModule('اشتراكات العملاء', 'الخدمات المتكررة ومواعيد التجديد', Icons.autorenew_rounded, const Color(0xFF0D9488), connected: true),
+    ];
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('نظام ERP', style: TextStyle(fontWeight: FontWeight.w900)),
+          title: const Text('إدارة أعمال CODEX', style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
             if (canManage) Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
@@ -120,19 +117,19 @@ class ErpPage extends ConsumerWidget {
                   Container(width: 54, height: 54, decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(17)), child: const Icon(Icons.account_tree_rounded, color: Colors.white, size: 28)),
                   const SizedBox(width: 14),
                   const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('إدارة موارد المؤسسة', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+                    Text('إدارة أعمال CODEX', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
                     SizedBox(height: 6),
-                    Text('منظومة واحدة تربط المال والموارد والعمليات اليومية.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12, height: 1.5)),
+                    Text('إدارة مشروعات العملاء والمدفوعات والتكاليف والاشتراكات من مكان واحد.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12, height: 1.5)),
                   ])),
                 ]),
               ),
               const SizedBox(height: 16),
               Row(children: [
-                const Expanded(child: _ErpSummary(value: '8', label: 'وحدات مخططة', icon: Icons.widgets_outlined)),
+                Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات متاحة', icon: Icons.widgets_outlined)),
                 const SizedBox(width: 10),
-                const Expanded(child: _ErpSummary(value: '1', label: 'وحدة متصلة', icon: Icons.cloud_done_outlined)),
+                Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات متصلة', icon: Icons.cloud_done_outlined)),
                 const SizedBox(width: 10),
-                const Expanded(child: _ErpSummary(value: '7', label: 'غير متصلة', icon: Icons.pending_outlined)),
+                const Expanded(child: _ErpSummary(value: '0', label: 'غير متصلة', icon: Icons.check_circle_outline)),
               ]),
               const SizedBox(height: 24),
               Row(children: [
@@ -140,15 +137,15 @@ class ErpPage extends ConsumerWidget {
                 Text('المشروعات: ' + (projectCount?.toString() ?? '…'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ]),
               const SizedBox(height: 5),
-              Text('وحدة المشروعات متصلة بقاعدة البيانات. الوحدات الأخرى لن تعرض أرقامًا حتى يتم بناؤها وربطها.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text('المشروعات والمالية والاشتراكات متصلة بقاعدة البيانات. تظهر البيانات المالية فقط لمن لديه صلاحية صريحة.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 14),
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: _modules.length,
+                itemCount: modules.length,
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: width < 520 ? 158 : 174),
                 itemBuilder: (context, index) {
-                  final module = _modules[index];
+                  final module = modules[index];
                   return Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(color: theme.colorScheme.surface.withOpacity(.96), borderRadius: BorderRadius.circular(21), border: Border.all(color: theme.dividerColor.withOpacity(.65)), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.025), blurRadius: 18, offset: const Offset(0, 7))]),
@@ -192,6 +189,16 @@ class ErpPage extends ConsumerWidget {
                       for (final item in items) _ProjectCard(project: item),
                     ]),
               ),
+              if (canFinance) ...[
+                const SizedBox(height: 20),
+                const ProjectFinancialsPanel(),
+                const SizedBox(height: 12),
+                const FinanceOperationsPanel(),
+              ],
+              if (canSubscriptions) ...[
+                const SizedBox(height: 12),
+                const SubscriptionsPanel(),
+              ],
               const SizedBox(height: 18),
               Container(
                 padding: const EdgeInsets.all(15),
@@ -199,7 +206,7 @@ class ErpPage extends ConsumerWidget {
                 child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.info_outline_rounded, color: Color(0xFF2563EB), size: 20),
                   SizedBox(width: 10),
-                  Expanded(child: Text('المبيعات والمشتريات والمخزون والمالية والموارد البشرية والأصول والتقارير ما زالت غير متصلة. لن نعرض بيانات تجريبية على أنها بيانات حقيقية.', style: TextStyle(fontSize: 12, height: 1.6))),
+                  Expanded(child: Text('تم تصميم مساحة العمل لطبيعة CODEX كشركة برمجيات: مشروعات، تحصيل، تكاليف، مصروفات، واشتراكات. لا تتضمن إدارة مخازن أو موردين أو مشتريات تقليدية.', style: TextStyle(fontSize: 12, height: 1.6))),
                 ]),
               ),
             ],

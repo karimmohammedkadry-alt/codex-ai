@@ -43,6 +43,10 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.manageTargets: return 'targets.manage';
     case CodexPermission.viewSocial: return 'social.view';
     case CodexPermission.manageSocial: return 'social.manage';
+    case CodexPermission.viewFinance: return 'finance.view';
+    case CodexPermission.manageFinance: return 'finance.manage';
+    case CodexPermission.viewSubscriptions: return 'subscriptions.view';
+    case CodexPermission.manageSubscriptions: return 'subscriptions.manage';
   }
 }
 
@@ -106,6 +110,10 @@ class AccessPolicy {
       case CodexPermission.viewAllReports:
       case CodexPermission.announceTeam:
         return role == CodexRole.admin;
+      case CodexPermission.viewFinance:
+      case CodexPermission.manageFinance:
+      case CodexPermission.viewSubscriptions:
+      case CodexPermission.manageSubscriptions:
       case CodexPermission.deleteClients:
       case CodexPermission.manageUsers:
       case CodexPermission.manageSettings:
