@@ -56,14 +56,14 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Text('سجل المواقع والخدمات',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
       const SizedBox(height:6),
-      const Text('يمكنك تسجيل المواقع وواجهات API والدومينات وقواعد البيانات. الفحص اليدوي متاح للمالك لنقاط HTTPS العامة. الفحص الدوري والتنبيهات التلقائية يحتاجان جدولة مستقلة، ولا نعرض حالة UP/DOWN قبل تسجيل نتيجة حقيقية.'),
+      const Text('يمكنك تسجيل المواقع وواجهات API والدومينات وقواعد البيانات. يتم فحص نقاط HTTPS العامة تلقائيًا كل 5 دقائق وفق الفترة المحددة لكل نقطة، مع إشعار المالك عند تغير الحالة. الفحص يقيس الاستجابة ونجاح TLS، ولا يتحقق حاليًا من تاريخ انتهاء الدومين أو شهادة SSL.'),
       const SizedBox(height:8),Text('نقاط المراقبة: ${data.monitors.length} • فحوصات مسجلة: ${data.checks.length}',style:Theme.of(context).textTheme.bodySmall),
      ]))),
      if(data.monitors.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لم تتم إضافة نقاط مراقبة بعد.'))),
      for(final m in data.monitors)Card(child:ListTile(
       leading:const Icon(Icons.monitor_heart_outlined),
       title:Text(m['name'] as String? ?? 'خدمة',style:const TextStyle(fontWeight:FontWeight.w800)),
-      subtitle:Text('${types[m['monitor_type']]??m['monitor_type']} • ${m['target_url']}\nالحالة: ${m['last_status']??'لم يتم الفحص'} • آخر فحص: ${m['last_checked_at']??'—'}'),
+      subtitle:Text('${types[m['monitor_type']]??m['monitor_type']} • ${m['target_url']}\nالحالة: ${m['last_status']??'لم يتم الفحص'} • الاستجابة: ${m['last_response_ms']??'—'} ms • آخر فحص: ${m['last_checked_at']??'—'}'),
       trailing:canManage?Wrap(mainAxisSize:MainAxisSize.min,children:[
        IconButton(tooltip:'فحص الآن',onPressed:()=>_runCheck(m),icon:const Icon(Icons.play_circle_outline)),
        Switch(value:m['is_active']==true,onChanged:(v)=>_toggle(m,v)),
