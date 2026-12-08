@@ -18,7 +18,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final tasks = ref.watch(tasksProvider);
     final preferences = ref.watch(userPreferencesProvider);
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(title: const Text('مركز الإشعارات'), actions: [IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(tasksProvider), icon: const Icon(Icons.refresh))]),
         body: tasks.when(
