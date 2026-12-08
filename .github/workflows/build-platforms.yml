@@ -1,0 +1,87 @@
+name: Build CODEX Web and Windows
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'web/**'
+      - 'windows/**'
+      - 'build_windows.bat'
+      - 'build_web.bat'
+      - '.github/workflows/build-platforms.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'web/**'
+      - 'windows/**'
+      - 'build_windows.bat'
+      - 'build_web.bat'
+      - '.github/workflows/build-platforms.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-web:
+    name: Build Flutter Web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Enable Web and generate platform files
+        run: |
+          flutter config --enable-web
+          if [ ! -f web/index.html ]; then flutter create --platforms=web .; fi
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build Web release
+        run: |
+          flutter build web --release --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CODEX-System-Web
+          path: build/web
+          if-no-files-found: error
+          retention-days: 14
+
+  build-windows:
+    name: Build Windows Desktop
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Enable Windows and generate platform files
+        shell: pwsh
+        run: |
+          flutter config --enable-windows-desktop
+          if (!(Test-Path 'windows/CMakeLists.txt')) {
+            flutter create --platforms=windows .
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build Windows release
+        run: flutter build windows --release --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
+      - name: Package Windows release
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath CODEX-System-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CODEX-System-Windows
+          path: CODEX-System-Windows.zip
+          if-no-files-found: error
+          retention-days: 14
