@@ -75,6 +75,13 @@ The employee job descriptions supplied by the Owner are captured in `docs/produc
 - Consolidated weekly report due Thursday before the work period ends.
 - Role-specific time allocation and report contents follow the source documents.
 
+## Production data integrity — mandatory across all phases
+
+- No demo mode, mock repositories, sample business records, seeded customer identities, or in-memory fallbacks may ship in the application.
+- If a module has no verified persistent backend, show an explicit unavailable state and keep write actions disabled.
+- Never show a success state for a write unless the persistent backend confirms it.
+- Automated test fixtures are allowed only inside test code and must never be wired into production providers.
+
 ## Change control
 - Build on a dedicated feature branch and review diffs before merging.
 - Keep `main`, Production, and live Supabase data/schema untouched until explicitly authorized.
