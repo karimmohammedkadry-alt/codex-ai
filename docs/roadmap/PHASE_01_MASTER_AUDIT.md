@@ -177,3 +177,11 @@ The architecture baseline is documented separately in `docs/roadmap/PHASE_02_ARC
 - Keep Owner / Admin / Member with Owner-controlled per-user permission overrides.
 - PostgreSQL RLS remains the source of authorization truth.
 - Design offline storage and synchronization as a first-class capability; do not claim offline support until conflict and retry behavior are tested.
+
+## 10. No-demo integrity pass (December 2026)
+
+The frontend previously had in-memory fallback repositories for Clients, CRM activities, and Tasks. These were removed from the active feature branch. The providers now fail closed until persistent Supabase repositories are implemented; the UI displays explicit unavailable states instead of presenting temporary records as saved business data. Temporary task/CRM creation controls were disabled, and in-memory settings controls were removed/disabled. Home KPI cards remain unavailable placeholders and do not display fabricated counts.
+
+This is an intentional safety state, not a claim that those modules are complete. The next implementation work is to build and verify real Supabase repositories against the reconciled schema, add RLS-backed authorization, and only then re-enable create/update/delete actions. Existing Flutter tests remain quality checks and are not production/demo business data.
+
+**Verification limitation:** source changes were committed to the feature branch, but Flutter analyze/tests have not been executed in a local Flutter environment during this pass. No Supabase schema/data or Production deployment was changed.
