@@ -8,11 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   testWidgets('chat workspace shows an honest unavailable state', (tester) async {
     tester.view.physicalSize = const Size(1000, 900);
+    addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(const MaterialApp(home: ChatWorkspacePage()));
     expect(find.text('المحادثات'), findsOneWidget);
     expect(find.text('لا توجد محادثات متاحة'), findsOneWidget);
     expect(find.textContaining('الإرسال والاستقبال متوقفان'), findsOneWidget);
-    addTearDown(tester.view.resetPhysicalSize);
   });
 
   testWidgets('AI workspace does not pretend the assistant is connected', (tester) async {
