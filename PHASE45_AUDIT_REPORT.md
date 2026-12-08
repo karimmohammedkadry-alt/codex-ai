@@ -37,6 +37,7 @@ Verification:
 - Confirmed cross-project QA-to-phase, bug-to-phase, bug-to-QA-case, and deployment-to-phase references are rejected by PostgreSQL.
 - Transaction was rolled back; no test projects, phases, QA cases, or bugs were retained.
 - PostgreSQL server version: 17.12.
+- Verified the project-insert trigger creates exactly eight distinct default phases in a separate rollback-only transaction; no test project or phases were retained.
 
 The matching idempotent migration is stored at:
 `supabase/migrations/20261209000200_project_lifecycle_same_project_integrity.sql`
