@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/utils/uuid.dart';
 import '../domain/client.dart';
@@ -98,7 +99,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(title: Text(widget.client == null ? 'إضافة عميل' : 'تعديل العميل')),
-        body: Form(
+        body: ResponsiveContent(maxWidth: 760, child: Form(
           key: _formKey,
           child: ListView(padding: const EdgeInsets.all(16), children: [
             TextFormField(controller: _name, validator: _required,
@@ -133,7 +134,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
               icon: const Icon(Icons.save_outlined),
               label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ العميل')),
           ]),
-        ),
+        )),
       ),
     );
   }
