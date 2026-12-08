@@ -60,7 +60,21 @@ class SettingsPage extends ConsumerWidget {
               trailing: DropdownButton<String>(value: locale, underline: const SizedBox(), items: const [
                 DropdownMenuItem(value: 'ar', child: Text('العربية')),
                 DropdownMenuItem(value: 'en', child: Text('English')),
-              ], onChanged: (value) { if (value != null) ref.read(preferredLocaleProvider.notifier).state = value; }),
+              ], onChanged: (value) async {
+                if (value == null) return;
+                ref.read(preferredLocaleProvider.notifier).state = value;
+                try {
+                  await ref.read(settingsRepositoryProvider).save(
+                    locale: value,
+                    themeMode: ref.read(preferredThemeProvider),
+                    notificationsEnabled: ref.read(notificationsEnabledProvider),
+                  );
+                } catch (_) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('تعذر حفظ اللغة في قاعدة البيانات.')),
+                  );
+                }
+              }),
             ),
             const Divider(height: 1),
             ListTile(
@@ -70,14 +84,42 @@ class SettingsPage extends ConsumerWidget {
               trailing: DropdownButton<String>(value: theme, underline: const SizedBox(), items: [
                 DropdownMenuItem(value: 'light', child: Text(locale == 'ar' ? 'فاتح' : 'Light')),
                 DropdownMenuItem(value: 'dark', child: Text(locale == 'ar' ? 'داكن' : 'Dark')),
-              ], onChanged: (value) { if (value != null) ref.read(preferredThemeProvider.notifier).state = value; }),
+                DropdownMenuItem(value: 'system', child: Text(locale == 'ar' ? 'حسب الجهاز' : 'System')),
+              ], onChanged: (value) async {
+                if (value == null) return;
+                ref.read(preferredThemeProvider.notifier).state = value;
+                try {
+                  await ref.read(settingsRepositoryProvider).save(
+                    locale: ref.read(preferredLocaleProvider),
+                    themeMode: value,
+                    notificationsEnabled: ref.read(notificationsEnabledProvider),
+                  );
+                } catch (_) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('تعذر حفظ المظهر في قاعدة البيانات.')),
+                  );
+                }
+              }),
             ),
             const Divider(height: 1),
             SwitchListTile(
               secondary: const Icon(Icons.notifications_active_outlined, color: CodexColors.primary),
               title: Text(locale == 'ar' ? 'الإشعارات داخل التطبيق' : 'In-app notifications'),
               value: notifications,
-              onChanged: (value) => ref.read(notificationsEnabledProvider.notifier).state = value,
+              onChanged: (value) async {
+                ref.read(notificationsEnabledProvider.notifier).state = value;
+                try {
+                  await ref.read(settingsRepositoryProvider).save(
+                    locale: ref.read(preferredLocaleProvider),
+                    themeMode: ref.read(preferredThemeProvider),
+                    notificationsEnabled: value,
+                  );
+                } catch (_) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('تعذر حفظ إعداد الإشعارات في قاعدة البيانات.')),
+                  );
+                }
+              },
             ),
           ])),
           const SizedBox(height: 18),
@@ -92,7 +134,7 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: 16),
           OutlinedButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(locale == 'ar' ? 'رجوع' : 'Back')),
           const SizedBox(height: 8),
-          const Text('ملاحظة: التفضيلات الحالية مؤقتة وتُعاد للقيم الافتراضية عند إعادة تشغيل التطبيق.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
+          const Text('تُحفظ تفضيلات اللغة والمظهر والإشعارات في قاعدة بيانات حسابك على Supabase.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
         ]))),
       ),
     );
