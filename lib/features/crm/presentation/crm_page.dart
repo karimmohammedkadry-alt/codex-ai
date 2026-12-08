@@ -15,11 +15,11 @@ class CrmPage extends ConsumerWidget {
     final policy = ref.watch(accessPolicyProvider);
     final clients = ref.watch(clientsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('سجل العملاء والمتابعات'), actions: [IconButton(tooltip: 'إضافة نشاط', onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add_circle_outline))]),
-      floatingActionButton: FloatingActionButton.extended(onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add), label: const Text('إضافة نشاط')),
+      appBar: AppBar(title: const Text('سجل العملاء والمتابعات'), actions: []),
+      floatingActionButton: null,
       body: activities.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('تعذر تحميل سجل العملاء: $e')),
+        error: (e, _) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('سجل CRM غير مفعّل بعد. لن يتم حفظ أنشطة في الذاكرة أو عرض بيانات تجريبية. يجب ربط قاعدة البيانات أولًا.', textAlign: TextAlign.center))),
         data: (items) {
           final pending = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending).length;
           final overdue = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending && e.followUpAt != null && e.followUpAt!.isBefore(DateTime.now())).length;
