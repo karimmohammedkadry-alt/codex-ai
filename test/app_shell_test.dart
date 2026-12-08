@@ -27,7 +27,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('العملاء'), findsOneWidget);
     expect(find.text('الإشعارات'), findsOneWidget);
-    expect(find.text('تقارير الأداء'), findsOneWidget);
+    expect(find.text('التقارير والتحليلات'), findsOneWidget);
     expect(find.text('الإعدادات'), findsOneWidget);
     router.dispose();
   });
