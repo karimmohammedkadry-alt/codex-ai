@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/layout/responsive.dart';
 
 class FinanceWorkspacePage extends StatelessWidget {
   const FinanceWorkspacePage({super.key});
@@ -15,18 +16,18 @@ class FinanceWorkspacePage extends StatelessWidget {
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('الإدارة المالية')),
-      body: ListView(padding: const EdgeInsets.all(20), children: [
+      body: ResponsiveContent(child: ListView(padding: const EdgeInsets.all(20), children: [
         Text('نظرة عامة مالية', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         Text('ستظهر المؤشرات بعد ربط دفتر مالي موثوق.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
         const SizedBox(height: 16),
         GridView.count(
-          crossAxisCount: MediaQuery.sizeOf(context).width >= 850 ? 4 : 2,
+          crossAxisCount: MediaQuery.sizeOf(context).width >= 1200 ? 4 : MediaQuery.sizeOf(context).width >= 800 ? 3 : 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          childAspectRatio: 1.55,
+          childAspectRatio: MediaQuery.sizeOf(context).width < 380 ? 1.2 : 1.45,
           children: const [
             _FinanceMetric(title: 'إجمالي الإيرادات'),
             _FinanceMetric(title: 'إجمالي المصروفات'),
@@ -49,7 +50,7 @@ class FinanceWorkspacePage extends StatelessWidget {
           ),
         const SizedBox(height: 10),
         const _FinanceNotice(),
-      ]),
+      ])),
     );
   }
 }
