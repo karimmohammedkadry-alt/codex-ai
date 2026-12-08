@@ -89,7 +89,6 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       _refresh();
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء المشروع وربطه بالعقد.')));
       context.go('/projects');
-      debugPrint('Created project from contract: $result');
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحويل العقد إلى مشروع: $error')));
     }
