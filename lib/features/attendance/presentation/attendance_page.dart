@@ -1,0 +1,186 @@
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
+
+final attendanceRecordsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) throw StateError('Supabase is not configured.');
+  final rows = await client.from('employee_attendance')
+      .select('id,employee_uid,work_date,check_in_at,check_out_at,status,notes')
+      .order('work_date', ascending: false)
+      .order('check_in_at', ascending: false)
+      .limit(60);
+  return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+});
+
+final attendanceUsersProvider = FutureProvider.autoDispose<Map<String, String>>((ref) async {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) throw StateError('Supabase is not configured.');
+  final rows = await client.from('app_users').select('firebase_uid,full_name').eq('is_active', true);
+  return {for (final row in rows) row['firebase_uid'] as String: row['full_name'] as String? ?? 'موظف'};
+});
+
+class AttendancePage extends ConsumerWidget {
+  const AttendancePage({super.key});
+
+  String _date(DateTime value) => '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
+  String _time(dynamic value) {
+    if (value == null) return '—';
+    final date = DateTime.tryParse(value.toString())?.toLocal();
+    if (date == null) return '—';
+    return '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final records = ref.watch(attendanceRecordsProvider);
+    final users = ref.watch(attendanceUsersProvider);
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
+    final today = DateTime.now();
+    final todayKey = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+    final ownToday = records.valueOrNull?.where((r) => r['employee_uid'] == uid && r['work_date'] == todayKey).firstOrNull;
+    final canManage = policy?.allows(CodexPermission.manageAttendance) ?? false;
+    final canSeeAll = policy?.allows(CodexPermission.viewAllAttendance) ?? false;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('الحضور والانصراف', style: TextStyle(fontWeight: FontWeight.w900)),
+          actions: [IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(attendanceRecordsProvider), icon: const Icon(Icons.refresh))],
+        ),
+        body: records.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('تعذر تحميل سجل الحضور: $error', textAlign: TextAlign.center))),
+          data: (items) {
+            final presentToday = items.where((r) => r['work_date'] == todayKey && r['status'] != 'absent').length;
+            final completedToday = items.where((r) => r['work_date'] == todayKey && r['check_out_at'] != null).length;
+            return RefreshIndicator(
+              onRefresh: () async { ref.invalidate(attendanceRecordsProvider); await ref.read(attendanceRecordsProvider.future); },
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF174987), Color(0xFF087FC3)]),
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('سجل الدوام اليومي', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 5),
+                      Text(_date(today), style: const TextStyle(color: Color(0xFFDCEBFF))),
+                      const SizedBox(height: 18),
+                      Row(children: [
+                        Expanded(child: _Stat(value: '$presentToday', label: 'حضور اليوم')),
+                        Expanded(child: _Stat(value: '$completedToday', label: 'انصرفوا')),
+                        Expanded(child: _Stat(value: '${items.length}', label: 'سجل معروض')),
+                      ]),
+                    ]),
+                  ),
+                  const SizedBox(height: 14),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        const Text('تسجيل حضورك', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                        const SizedBox(height: 6),
+                        Text(
+                          ownToday == null ? 'لم يتم تسجيل حضورك اليوم بعد.' : ownToday['check_out_at'] == null ? 'تم تسجيل حضورك الساعة ${_time(ownToday['check_in_at'])}.' : 'تم تسجيل حضورك وانصرافك لهذا اليوم.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 12),
+                        if (ownToday == null)
+                          FilledButton.icon(
+                            onPressed: uid == null ? null : () => _checkIn(context, ref, uid, todayKey),
+                            icon: const Icon(Icons.login_rounded),
+                            label: const Text('تسجيل الحضور'),
+                          )
+                        else if (ownToday['check_out_at'] == null)
+                          FilledButton.icon(
+                            onPressed: uid == null ? null : () => _checkOut(context, ref, ownToday['id'] as String),
+                            icon: const Icon(Icons.logout_rounded),
+                            label: const Text('تسجيل الانصراف'),
+                          )
+                        else
+                          const Chip(avatar: Icon(Icons.check_circle, color: Colors.green), label: Text('تم تسجيل اليوم')),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(children: [
+                    Expanded(child: Text(canSeeAll ? 'سجل الفريق' : 'سجلك', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
+                    Text('${items.length} سجل', style: Theme.of(context).textTheme.bodySmall),
+                  ]),
+                  const SizedBox(height: 8),
+                  if (items.isEmpty)
+                    const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('لا توجد سجلات حضور حتى الآن.')))
+                  else
+                    ...items.map((row) {
+                      final name = users.valueOrNull?[row['employee_uid']] ?? (row['employee_uid'] == uid ? 'أنت' : 'موظف');
+                      final checkedOut = row['check_out_at'] != null;
+                      final status = row['status'] == 'late' ? 'متأخر' : row['status'] == 'absent' ? 'غائب' : row['status'] == 'excused' ? 'إذن' : 'حاضر';
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          leading: CircleAvatar(child: Icon(checkedOut ? Icons.check_circle_outline : Icons.access_time)),
+                          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                          subtitle: Text('${row['work_date']} • حضور ${_time(row['check_in_at'])} • انصراف ${_time(row['check_out_at'])}'),
+                          trailing: Chip(label: Text(status), visualDensity: VisualDensity.compact),
+                        ),
+                      );
+                    }),
+                  if (!canManage && !canSeeAll)
+                    const Padding(padding: EdgeInsets.only(top: 8), child: Text('يمكنك تسجيل حضورك وانصرافك، ولا يمكنك الاطلاع على سجلات باقي الفريق.', style: TextStyle(fontSize: 11, color: Colors.grey))),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _checkIn(BuildContext context, WidgetRef ref, String uid, String workDate) async {
+    try {
+      final client = ref.read(supabaseClientProvider)!;
+      await client.from('employee_attendance').insert({
+        'employee_uid': uid,
+        'work_date': workDate,
+        'check_in_at': DateTime.now().toUtc().toIso8601String(),
+        'status': 'present',
+        'source': 'self',
+        'created_by_uid': uid,
+      });
+      ref.invalidate(attendanceRecordsProvider);
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل حضورك بنجاح.')));
+    } catch (_) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تسجيل الحضور. ربما يوجد سجل لهذا اليوم بالفعل.')));
+    }
+  }
+
+  Future<void> _checkOut(BuildContext context, WidgetRef ref, String id) async {
+    try {
+      final client = ref.read(supabaseClientProvider)!;
+      await client.from('employee_attendance').update({'check_out_at': DateTime.now().toUtc().toIso8601String()}).eq('id', id);
+      ref.invalidate(attendanceRecordsProvider);
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل الانصراف بنجاح.')));
+    } catch (_) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تسجيل الانصراف. حاول مرة أخرى.')));
+    }
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.value, required this.label});
+  final String value;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(value, style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
+    Text(label, style: const TextStyle(color: Color(0xFFDCEBFF), fontSize: 11)),
+  ]);
+}
