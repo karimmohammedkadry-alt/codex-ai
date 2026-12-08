@@ -18,6 +18,7 @@ import '../../features/tasks/presentation/task_form_page.dart';
 import '../../features/projects/presentation/projects_unavailable_page.dart';
 import '../../features/users/presentation/users_page.dart';
 import '../providers/core_providers.dart';
+import '../security/access_policy.dart';
 import '../session/session_refresh_listenable.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -36,7 +37,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (signedIn && goingToLogin) return '/home';
       if (state.matchedLocation == '/') return signedIn ? '/home' : '/login';
       if (signedIn && accessControl != null) {
-        try { final policy = await accessControl.currentPolicy(); if (!policy.allowsLocation(state.matchedLocation)) return '/home'; }
+        try {
+          final policy = await accessControl.currentPolicy();
+          if (state.matchedLocation == '/crm/new' && !policy.allows(CodexPermission.manageCrm)) return '/home';
+          if (state.matchedLocation == '/tasks/new' && !policy.allows(CodexPermission.manageTasks)) return '/home';
+          if (!policy.allowsLocation(state.matchedLocation)) return '/home';
+        }
         catch (_) { if (state.matchedLocation != '/home') return '/home'; }
       }
       return null;
