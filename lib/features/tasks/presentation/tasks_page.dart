@@ -19,7 +19,7 @@ class TasksPage extends ConsumerWidget {
     final canViewTeamTasks = policy.valueOrNull?.allows(CodexPermission.manageTeamTasks) == true;
     final canUpdateTasks = policy.valueOrNull?.allows(CodexPermission.manageTasks) == true;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(title: const Text('المهام والأنشطة'), actions: [IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(tasksProvider), icon: const Icon(Icons.refresh))]),
         floatingActionButton: policy.valueOrNull?.allows(CodexPermission.manageTasks) == true ? FloatingActionButton.extended(onPressed: () => context.push('/tasks/new'), icon: const Icon(Icons.add_task), label: const Text('إنشاء مهمة')) : null,
