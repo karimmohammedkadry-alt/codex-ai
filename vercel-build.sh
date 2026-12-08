@@ -15,7 +15,16 @@ if [ ! -f web/index.html ]; then
 fi
 
 flutter pub get
+
+# Production must never silently ship without its Supabase connection settings.
+# Preview builds may compile without production credentials; the app then keeps
+# database writes disabled until a dedicated staging backend is configured.
+if [ "${VERCEL_ENV:-}" = "production" ]; then
+  : "${SUPABASE_URL:?Missing production SUPABASE_URL}"
+  : "${SUPABASE_PUBLISHABLE_KEY:?Missing production SUPABASE_PUBLISHABLE_KEY}"
+fi
+
 flutter build web --release \
-  --dart-define=APP_ENV=production \
-  --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co \
-  --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
+  --dart-define=APP_ENV="${APP_ENV:-${VERCEL_ENV:-development}}" \
+  --dart-define=SUPABASE_URL="${SUPABASE_URL:-}" \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY:-}"
