@@ -40,6 +40,13 @@ void main() {
       expect(policy.allows(CodexPermission.manageSettings), isFalse);
     });
 
+    test('user management remains Owner-only even if an override attempts to grant it', () {
+      final admin = AccessPolicy(CodexRole.admin, overrides: {
+        CodexPermission.manageUsers: true,
+      });
+      expect(admin.allows(CodexPermission.manageUsers), isFalse);
+    });
+
     test('owner has every declared permission', () {
       final policy = AccessPolicy(CodexRole.owner);
       for (final permission in CodexPermission.values) {
