@@ -189,7 +189,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             contentPadding: EdgeInsets.zero,
                             leading: CircleAvatar(child: Text(user.fullName.isEmpty ? '?' : user.fullName.substring(0, 1))),
                             title: Text(user.fullName),
-                            subtitle: Text(['@${user.username ?? '—'}', if (user.department?.isNotEmpty == true) user.department!, if (user.jobTitle?.isNotEmpty == true) user.jobTitle!].join('\n')),
+                            subtitle: Text(['@${user.username ?? '—'}', 'صلاحية النظام: ${user.role == 'owner' ? 'Owner' : user.role == 'admin' ? 'Admin' : 'Member'}', if (user.department?.isNotEmpty == true) user.department!, if (user.jobTitle?.isNotEmpty == true) 'المسمى الوظيفي: ${user.jobTitle!}'].join('\n')),
                             isThreeLine: true,
                           ),
                           Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
