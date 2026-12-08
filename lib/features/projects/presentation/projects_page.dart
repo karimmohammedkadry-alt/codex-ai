@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -478,6 +479,12 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                 ),
                 Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(18, 0, 18, 24), children: [
                   Text(widget.project['description']?.toString() ?? 'لا يوجد وصف للمشروع'),
+                  const SizedBox(height: 10),
+                  Align(alignment: AlignmentDirectional.centerStart, child: FilledButton.tonalIcon(
+                    onPressed: () => context.push('/projects/\u0024{widget.project['id']}/lifecycle'),
+                    icon: const Icon(Icons.alt_route_rounded),
+                    label: const Text('مراحل التنفيذ و QA والعيوب والنشر'),
+                  )),
                   const SizedBox(height: 12),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     _Tag(widget.statuses[projectStatus] ?? projectStatus),
