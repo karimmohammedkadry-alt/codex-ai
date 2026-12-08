@@ -99,7 +99,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
     final clients = ref.watch(clientsProvider);
     final users = canAssignTeam ? ref.watch(taskAssigneesProvider) : const AsyncData<List<ManagedUser>>([]);
     final currentUid = ref.watch(sessionUserProvider).valueOrNull?.id;
-    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+    return Directionality(textDirection: Directionality.of(context), child: Scaffold(
       appBar: AppBar(title: const Text('إنشاء مهمة')),
       body: ResponsiveContent(maxWidth: 760, child: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
         TextFormField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان المهمة *'), validator: (v) => v == null || v.trim().isEmpty ? 'اكتب عنوان المهمة' : null),
