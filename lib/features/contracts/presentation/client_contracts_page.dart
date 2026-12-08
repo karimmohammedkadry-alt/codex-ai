@@ -26,12 +26,10 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     final result = await Future.wait([
       db.from('client_contracts').select().order('created_at', ascending: false).limit(200),
       db.from('clients').select('id,full_name,company_name').order('full_name'),
-      db.from('projects').select('id,name,client_id').order('name'),
     ]);
     return _ContractsData(
       result[0].map((e) => Map<String,dynamic>.from(e)).toList(),
       result[1].map((e) => Map<String,dynamic>.from(e)).toList(),
-      result[2].map((e) => Map<String,dynamic>.from(e)).toList(),
     );
   }
 
@@ -197,8 +195,8 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
 }
 
 class _ContractsData {
-  const _ContractsData(this.contracts,this.clients,this.projects);
-  final List<Map<String,dynamic>> contracts,clients,projects;
+  const _ContractsData(this.contracts,this.clients);
+  final List<Map<String,dynamic>> contracts,clients;
 }
 class _Metric extends StatelessWidget {
   const _Metric(this.label,this.value);
@@ -213,20 +211,19 @@ class _Metric extends StatelessWidget {
 }
 
 class _ContractDialog extends StatefulWidget {
-  const _ContractDialog({required this.clients,required this.projects});
-  final List<Map<String,dynamic>> clients,projects;
+  const _ContractDialog({required this.clients});
+  final List<Map<String,dynamic>> clients;
   @override State<_ContractDialog> createState() => _ContractDialogState();
 }
 class _ContractDialogState extends State<_ContractDialog> {
   final _form = GlobalKey<FormState>();
   final _title = TextEditingController(), _number = TextEditingController(),
     _description = TextEditingController(), _value = TextEditingController();
-  String? _clientId,_projectId;
+  String? _clientId;
   String _currency = 'EGP';
   @override void dispose() { _title.dispose();_number.dispose();_description.dispose();_value.dispose();super.dispose(); }
 
   @override Widget build(BuildContext context) {
-    final projects = widget.projects.where((p) => p['client_id'] == _clientId).toList();
     return Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
       title: const Text('إنشاء عقد عميل'),
       content: SizedBox(width:460,child:SingleChildScrollView(child:Form(
@@ -241,13 +238,8 @@ class _ContractDialogState extends State<_ContractDialog> {
               final name=company?.isNotEmpty == true ? company! : c['full_name'] as String;
               return DropdownMenuItem(value:c['id'] as String,child:Text(name,overflow:TextOverflow.ellipsis));
             }).toList(),
-            onChanged:(v)=>setState(() { _clientId=v; _projectId=null; }),
+            onChanged:(v)=>setState(() { _clientId=v; }),
             validator:(v)=>v == null ? 'اختر العميل' : null),
-          const SizedBox(height:10),
-          DropdownButtonFormField<String>(initialValue:_projectId,isExpanded:true,
-            decoration:const InputDecoration(labelText:'المشروع (اختياري)'),
-            items:projects.map((p)=>DropdownMenuItem(value:p['id'] as String,child:Text(p['name'] as String,overflow:TextOverflow.ellipsis))).toList(),
-            onChanged:(v)=>setState(()=>_projectId=v)),
           const SizedBox(height:10),
           TextFormField(controller:_number,decoration:const InputDecoration(labelText:'رقم العقد (اختياري)')),
           const SizedBox(height:10),
@@ -267,7 +259,7 @@ class _ContractDialogState extends State<_ContractDialog> {
         FilledButton(onPressed:(){
           if(!_form.currentState!.validate())return;
           Navigator.pop(context,{
-            'title':_title.text.trim(),'client_id':_clientId,'project_id':_projectId,
+            'title':_title.text.trim(),'client_id':_clientId,
             'contract_number':_number.text.trim().isEmpty ? null : _number.text.trim(),
             'description':_description.text.trim().isEmpty ? null : _description.text.trim(),
             'contract_value':_value.text.trim().isEmpty ? null : num.parse(_value.text.trim()),
