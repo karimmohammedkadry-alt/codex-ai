@@ -124,15 +124,45 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
         .select('id,period_start,period_end,pdf_status,pdf_storage_path,generated_at')
         .order('generated_at', ascending: false)
         .limit(12);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final reports = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    if (reports.isEmpty) return reports;
+    final reportIds = reports.map((row) => row['id'] as String).toList();
+    final fileRows = await client
+        .from('weekly_owner_report_files')
+        .select('id,report_id,employee_uid,file_type,storage_path,pdf_status')
+        .inFilter('report_id', reportIds);
+    final employeeIds = fileRows
+        .where((row) => row['employee_uid'] != null)
+        .map((row) => row['employee_uid'] as String)
+        .toSet()
+        .toList();
+    final userRows = employeeIds.isEmpty
+        ? <Map<String, dynamic>>[]
+        : (await client.from('app_users').select('firebase_uid,full_name,job_title')
+            .inFilter('firebase_uid', employeeIds))
+            .map((row) => Map<String, dynamic>.from(row)).toList();
+    final names = {
+      for (final user in userRows)
+        user['firebase_uid'] as String: user['full_name'] as String? ?? 'موظف',
+    };
+    final grouped = <String, List<Map<String, dynamic>>>{};
+    for (final row in fileRows) {
+      final file = Map<String, dynamic>.from(row);
+      final uid = file['employee_uid'] as String?;
+      file['employee_name'] = uid == null ? 'ملخص الفريق' : names[uid] ?? 'موظف';
+      grouped.putIfAbsent(file['report_id'] as String, () => []).add(file);
+    }
+    return reports.map((report) => {
+      ...report,
+      'files': grouped[report['id']] ?? <Map<String, dynamic>>[],
+    }).toList();
   }
 
   void _refresh() => setState(() => _future = _load());
 
-  Future<void> _download(Map<String, dynamic> report) async {
+  Future<void> _downloadPath(String path) async {
     final client = ref.read(supabaseClientProvider);
-    final path = report['pdf_storage_path'] as String?;
-    if (client == null || path == null || path.isEmpty) return;
+    if (client == null || path.isEmpty) return;
     try {
       final signedUrl = await client.storage
           .from('owner-weekly-reports')
@@ -258,20 +288,34 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                                   ],
                                 ),
                               ),
-                              if (report['pdf_status'] == 'generated')
+                              if (report['pdf_status'] != 'generated')
                                 IconButton(
-                                  tooltip: 'تنزيل التقرير',
-                                  onPressed: () => _download(report),
-                                  icon: const Icon(Icons.download_rounded),
-                                )
-                              else
-                                IconButton(
-                                  tooltip: 'إنشاء PDF',
+                                  tooltip: 'إنشاء ملفات PDF',
                                   onPressed: () => _generate(report),
                                   icon: const Icon(Icons.picture_as_pdf_rounded),
                                 ),
                             ],
                           ),
+                          const Divider(height: 18),
+                          for (final file in (report['files'] as List? ?? const []))
+                            ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(file['file_type'] == 'aggregate'
+                                  ? Icons.summarize_outlined
+                                  : Icons.person_outline_rounded),
+                              title: Text(file['file_type'] == 'aggregate'
+                                  ? 'التقرير التجميعي للفريق'
+                                  : 'تقرير الموظف: ${file['employee_name']}'),
+                              subtitle: Text(file['pdf_status'] == 'generated' ? 'PDF جاهز' : 'غير جاهز'),
+                              trailing: IconButton(
+                                tooltip: 'تنزيل PDF',
+                                onPressed: file['pdf_status'] == 'generated'
+                                    ? () => _downloadPath(file['storage_path'] as String)
+                                    : null,
+                                icon: const Icon(Icons.download_rounded),
+                              ),
+                            ),
                         ),
                       ),
                   ],
