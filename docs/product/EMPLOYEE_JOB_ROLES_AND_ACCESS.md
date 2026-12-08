@@ -126,10 +126,23 @@ The social-media manual additionally calls for daily activity reporting, weekly 
 
 ## 6. Implementation status
 
+### Completed frontend work
 - [x] Job-title choices added to the user-creation frontend for the three roles in the Sales & Marketing plan and the Social Media role.
-- [x] User-creation UI now labels technical system role separately from job title.
-- [x] Display job title and system role as separate chips in the user directory.
-- [ ] Add role-aware navigation for each employee job.\n- [x] Filter the employee task list to tasks assigned to the signed-in account; managers with team-task permission can view team tasks.\n- [x] Add unit tests for employee, manager, and missing-identity task visibility.
+- [x] User-creation UI labels technical system role separately from job title.
+- [x] User directory displays job title and system role separately.
+- [x] Employee task-list presentation filters to tasks assigned to the signed-in account; users with team-task permission can view team tasks.
+- [x] Unit tests cover employee, manager, and missing-identity task visibility.
+
+### Important limitations
+- The task provider still uses `DemoTasksRepository`; task data is in-memory demo data and is not durable or shared across accounts/devices.
+- The task visibility helper is a client-side display filter only. It is not authorization and does not protect database records.
+- The current task-creation dialog assigns a task to the signed-in user. A manager-to-employee assignment workflow is not implemented yet.
+- Do not treat the task UI as production-ready until a real repository, trusted assignment rules, Supabase RLS, and integration tests are implemented.
+
+### Remaining work
+- [ ] Add role-aware navigation for each employee job and individual permission overrides.
 - [ ] Implement and test backend/RLS enforcement for the permission matrix.
+- [ ] Replace the demo task repository with an approved persistent backend repository.
+- [ ] Add manager task assignment with validated employee selection and backend authorization.
 - [ ] Add daily and Thursday weekly report workflows.
 - [ ] Add approval workflows for prices, discounts, contracts, and paid-ad budgets.
