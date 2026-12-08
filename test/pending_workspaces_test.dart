@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('chat workspace shows an honest unavailable state', (tester) async {
-    await tester.view.setPhysicalSize(const Size(1000, 900));
+    tester.view.physicalSize = const Size(1000, 900);
     await tester.pumpWidget(const MaterialApp(home: ChatWorkspacePage()));
     expect(find.text('المحادثات'), findsOneWidget);
     expect(find.text('لا توجد محادثات متاحة'), findsOneWidget);
