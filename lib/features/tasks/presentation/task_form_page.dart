@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/utils/uuid.dart';
 import '../../clients/presentation/clients_providers.dart';
@@ -100,7 +101,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
     final currentUid = ref.watch(sessionUserProvider).valueOrNull?.id;
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('إنشاء مهمة')),
-      body: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ResponsiveContent(maxWidth: 760, child: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
         TextFormField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان المهمة *'), validator: (v) => v == null || v.trim().isEmpty ? 'اكتب عنوان المهمة' : null),
         const SizedBox(height: 12),
         TextFormField(controller: _description, maxLines: 3, decoration: const InputDecoration(labelText: 'وصف وتعليمات المهمة')),
@@ -127,7 +128,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
         TextFormField(controller: _estimate, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الوقت المتوقع بالدقائق (اختياري)'), validator: (v) => v != null && v.trim().isNotEmpty && int.tryParse(v.trim()) == null ? 'أدخل عدد دقائق صحيح' : null),
         const SizedBox(height: 24),
         FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save_outlined), label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ المهمة')),
-      ])),
+      ]))),
     ));
   }
 }
