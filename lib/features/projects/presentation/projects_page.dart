@@ -637,7 +637,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
-              onPressed: () async => setState(() async { _start = await _pick(_start); }),
+              onPressed: () async { final value = await _pick(_start); if (value != null) setState(() => _start = value); },
               icon: const Icon(Icons.calendar_today),
               label: Text(_start == null ? 'تاريخ البداية' : 'البداية: ${_date(_start!)}'),
             ),
