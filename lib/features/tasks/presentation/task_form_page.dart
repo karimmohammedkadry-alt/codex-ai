@@ -55,7 +55,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
     setState(() => _saving = true);
     try {
       final clients = await ref.read(clientsProvider.future);
-      final selectedClient = _clientId == null ? null : clients.where((c) => c.id == _clientId).firstOrNull;
+      final selectedClient = _clientId == null ? null : clients.where((c) => c.id == _clientId).isEmpty ? null : clients.firstWhere((c) => c.id == _clientId);
       final estimate = int.tryParse(_estimate.text.trim());
       final task = TaskItem(
         id: generateUuidV4(), title: _title.text.trim(), description: _description.text.trim(),
