@@ -8,6 +8,9 @@ enum CodexPermission {
   viewProjects, manageProjects, viewTeam, manageUsers, viewReports,
   viewAllReports, viewSettings, manageSettings, viewNotifications, viewAuditLogs,
   announceTeam, viewChat, viewErp, manageTargets, viewSocial, manageSocial, viewFinance, manageFinance, viewSubscriptions, manageSubscriptions,
+  viewAttendance, viewAllAttendance, manageAttendance, viewTickets, viewAllTickets, createTickets, manageTickets,
+  viewContracts, manageContracts, viewSignatures, manageSignatures, viewKnowledge, manageKnowledge,
+  viewAutomation, manageAutomation, viewAi, manageAi, viewIntegrations, manageIntegrations,
 }
 
 String permissionKey(CodexPermission permission) {
@@ -47,6 +50,25 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.manageFinance: return 'finance.manage';
     case CodexPermission.viewSubscriptions: return 'subscriptions.view';
     case CodexPermission.manageSubscriptions: return 'subscriptions.manage';
+    case CodexPermission.viewAttendance: return 'attendance.view';
+    case CodexPermission.viewAllAttendance: return 'attendance.view_all';
+    case CodexPermission.manageAttendance: return 'attendance.manage';
+    case CodexPermission.viewTickets: return 'tickets.view';
+    case CodexPermission.viewAllTickets: return 'tickets.view_all';
+    case CodexPermission.createTickets: return 'tickets.create';
+    case CodexPermission.manageTickets: return 'tickets.manage';
+    case CodexPermission.viewContracts: return 'contracts.view';
+    case CodexPermission.manageContracts: return 'contracts.manage';
+    case CodexPermission.viewSignatures: return 'signatures.view';
+    case CodexPermission.manageSignatures: return 'signatures.manage';
+    case CodexPermission.viewKnowledge: return 'knowledge.view';
+    case CodexPermission.manageKnowledge: return 'knowledge.manage';
+    case CodexPermission.viewAutomation: return 'automation.view';
+    case CodexPermission.manageAutomation: return 'automation.manage';
+    case CodexPermission.viewAi: return 'ai.view';
+    case CodexPermission.manageAi: return 'ai.manage';
+    case CodexPermission.viewIntegrations: return 'integrations.view';
+    case CodexPermission.manageIntegrations: return 'integrations.manage';
   }
 }
 
@@ -91,6 +113,10 @@ class AccessPolicy {
       case CodexPermission.viewChat:
       case CodexPermission.viewSocial:
       case CodexPermission.viewErp:
+      case CodexPermission.viewAttendance:
+      case CodexPermission.viewTickets:
+      case CodexPermission.createTickets:
+      case CodexPermission.viewKnowledge:
         return true;
       case CodexPermission.updateAssignedClients:
       case CodexPermission.manageCrm:
@@ -109,6 +135,15 @@ class AccessPolicy {
       case CodexPermission.viewTeam:
       case CodexPermission.viewAllReports:
       case CodexPermission.announceTeam:
+      case CodexPermission.viewAllAttendance:
+      case CodexPermission.manageAttendance:
+      case CodexPermission.viewAllTickets:
+      case CodexPermission.manageTickets:
+      case CodexPermission.viewContracts:
+      case CodexPermission.manageContracts:
+      case CodexPermission.viewSignatures:
+      case CodexPermission.manageKnowledge:
+      case CodexPermission.viewAutomation:
         return role == CodexRole.admin;
       case CodexPermission.viewFinance:
       case CodexPermission.manageFinance:
@@ -118,6 +153,12 @@ class AccessPolicy {
       case CodexPermission.manageUsers:
       case CodexPermission.manageSettings:
       case CodexPermission.viewAuditLogs:
+      case CodexPermission.manageSignatures:
+      case CodexPermission.manageAutomation:
+      case CodexPermission.viewAi:
+      case CodexPermission.manageAi:
+      case CodexPermission.viewIntegrations:
+      case CodexPermission.manageIntegrations:
         return false;
     }
   }
@@ -138,6 +179,13 @@ class AccessPolicy {
     if (location.startsWith('/social')) return allows(CodexPermission.viewSocial);
     if (location.startsWith('/erp')) return allows(CodexPermission.viewErp);
     if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
+    if (location.startsWith('/attendance')) return allows(CodexPermission.viewAttendance);
+    if (location.startsWith('/tickets')) return allows(CodexPermission.viewTickets);
+    if (location.startsWith('/contracts')) return allows(CodexPermission.viewContracts);
+    if (location.startsWith('/knowledge')) return allows(CodexPermission.viewKnowledge);
+    if (location.startsWith('/automation')) return allows(CodexPermission.viewAutomation);
+    if (location.startsWith('/ai')) return allows(CodexPermission.viewAi);
+    if (location.startsWith('/integrations')) return allows(CodexPermission.viewIntegrations);
     return false;
   }
 
