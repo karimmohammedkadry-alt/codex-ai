@@ -481,7 +481,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   Text(widget.project['description']?.toString() ?? 'لا يوجد وصف للمشروع'),
                   const SizedBox(height: 10),
                   Align(alignment: AlignmentDirectional.centerStart, child: FilledButton.tonalIcon(
-                    onPressed: () => context.push('/projects/\u0024{widget.project['id']}/lifecycle'),
+                    onPressed: () => context.push('/projects/${widget.project['id']}/lifecycle'),
                     icon: const Icon(Icons.alt_route_rounded),
                     label: const Text('مراحل التنفيذ و QA والعيوب والنشر'),
                   )),
