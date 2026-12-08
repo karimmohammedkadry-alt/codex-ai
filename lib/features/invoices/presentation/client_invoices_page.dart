@@ -9,7 +9,7 @@ class ClientInvoicesPage extends ConsumerStatefulWidget{
 }
 class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  late Future<_InvoiceData> _future;
- static const _statuses={'draft':'مسودة','sent':'مرسورة','partially_paid':'مدفوعة جزئيًا','paid':'مدفوعة','overdue':'متأخرة','cancelled':'ملغاة'};
+ static const _statuses={'draft':'مسودة','sent':'مرسلة','partially_paid':'مدفوعة جزئيًا','paid':'مدفوعة','overdue':'متأخرة','cancelled':'ملغاة'};
  @override void initState(){super.initState();_future=_load();}
  Future<_InvoiceData> _load()async{
   final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('Supabase غير متصل');
