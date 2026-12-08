@@ -146,7 +146,7 @@ class TasksPage extends ConsumerWidget {
               FilledButton.icon(
                 onPressed: () async {
                   try {
-                    final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf','doc','docx'], withData: true);
+                    final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['pdf','doc','docx'], withData: true);
                     if (picked == null || picked.files.single.bytes == null) return;
                     final file = picked.files.single;
                     if (file.size > 25 * 1024 * 1024) {
