@@ -23,17 +23,17 @@ begin
 end $$;
 
 insert into public.app_users(firebase_uid,full_name,role,is_active) values
- ('p1sec000-0000-4000-8000-000000000001','Phase 1 Security Owner','owner',true),
- ('p1sec000-0000-4000-8000-000000000002','Phase 1 Security Member','member',true)
+ ('45000000-0000-4000-8000-000000000001','Phase 1 Security Owner','owner',true),
+ ('45000000-0000-4000-8000-000000000002','Phase 1 Security Member','member',true)
 on conflict(firebase_uid) do update set role=excluded.role,is_active=true;
 
 do $$
 begin
-  perform set_config('request.jwt.claims','{"sub":"p1sec000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+  perform set_config('request.jwt.claims','{"sub":"45000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 
   begin
     perform public.set_codex_user_permission(
-      'p1sec000-0000-4000-8000-000000000002','users.manage',true
+      '45000000-0000-4000-8000-000000000002','users.manage',true
     );
     raise exception 'Owner unexpectedly delegated users.manage';
   exception when insufficient_privilege then
@@ -41,10 +41,10 @@ begin
   end;
 
   perform public.set_codex_user_permission(
-    'p1sec000-0000-4000-8000-000000000002','clients.manage',true
+    '45000000-0000-4000-8000-000000000002','clients.manage',true
   );
 
-  perform set_config('request.jwt.claims','{"sub":"p1sec000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+  perform set_config('request.jwt.claims','{"sub":"45000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
   if public.has_codex_permission('users.manage') then
     raise exception 'Member must never inherit users.manage from an override';
   end if;
