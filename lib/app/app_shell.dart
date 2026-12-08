@@ -11,6 +11,7 @@ class AppShell extends StatelessWidget {
     _ShellDestination(label: 'العملاء', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/clients'),
     _ShellDestination(label: 'CRM والمتابعات', icon: Icons.hub_outlined, selectedIcon: Icons.hub_rounded, location: '/crm'),
     _ShellDestination(label: 'المهام', icon: Icons.task_alt_outlined, selectedIcon: Icons.task_alt_rounded, location: '/tasks'),
+    _ShellDestination(label: 'السوشيال', icon: Icons.campaign_outlined, selectedIcon: Icons.campaign, location: '/social'),
     _ShellDestination(label: 'مركز المحادثات', icon: Icons.forum_outlined, selectedIcon: Icons.forum_rounded, location: '/chat'),
     _ShellDestination(label: 'ERP', icon: Icons.account_tree_outlined, selectedIcon: Icons.account_tree_rounded, location: '/erp'),
   ];
@@ -38,6 +39,7 @@ class AppShell extends StatelessWidget {
             _MoreItem(icon: Icons.forum_outlined, title: 'مركز المحادثات', selected: current.startsWith('/chat'), onTap: () => _navigate(sheetContext, '/chat')),
             _MoreItem(icon: Icons.account_tree_outlined, title: 'ERP', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
             const Divider(height: 18),
+            _MoreItem(icon: Icons.campaign_outlined, title: 'إدارة السوشيال', selected: current.startsWith('/social'), onTap: () => _navigate(sheetContext, '/social')),
             _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _navigate(sheetContext, '/notifications')),
             _MoreItem(icon: Icons.assessment_outlined, title: 'التقارير والتحليلات', selected: current.startsWith('/reports'), onTap: () => _navigate(sheetContext, '/reports')),
             _MoreItem(icon: Icons.groups_2_outlined, title: 'إدارة المستخدمين', selected: current.startsWith('/users'), onTap: () => _navigate(sheetContext, '/users')),
@@ -79,7 +81,7 @@ class AppShell extends StatelessWidget {
         ]));
       }
       final phoneIndex = switch (location) {
-        '/home' => 0, '/crm' => 1, '/chat' => 2, '/erp' => 3, _ => 4,
+        '/home' => 0, '/crm' => 1, '/chat' => 2, '/erp' => 3, '/social' => 4, _ => 5,
       };
       return Scaffold(
         body: CodexWorkspaceBackground(child: child),
@@ -123,6 +125,7 @@ class _DesktopSidebar extends StatelessWidget {
           _SidebarItem(destination: AppShell.destinations[i], selected: selected == i, onTap: () => onSelect(AppShell.destinations[i].location)),
         const Padding(padding: EdgeInsets.fromLTRB(8, 18, 8, 9), child: Divider()),
         const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text('الإدارة والإعدادات', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF8A96A8)))),
+        _SidebarUtility(icon: Icons.campaign_outlined, label: 'إدارة السوشيال', onTap: () => onSelect('/social')),
         _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => onSelect('/notifications')),
         _SidebarUtility(icon: Icons.analytics_outlined, label: 'التقارير والتحليلات', onTap: () => onSelect('/reports')),
         _SidebarUtility(icon: Icons.groups_2_outlined, label: 'إدارة المستخدمين', onTap: () => onSelect('/users')),
