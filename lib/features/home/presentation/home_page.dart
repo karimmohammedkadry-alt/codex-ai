@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
@@ -41,7 +42,7 @@ class HomePage extends ConsumerWidget {
           ],
         ),
         body: SafeArea(
-          child: ListView(
+          child: ResponsiveContent(child: ListView(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
             children: [
               _GreetingHeader(greeting: greeting),
@@ -66,7 +67,7 @@ class HomePage extends ConsumerWidget {
               const SizedBox(height: 24),
               const _ActivitySection(),
             ],
-          ),
+          )),
         ),
       ),
     );
@@ -138,15 +139,17 @@ class _MetricsGrid extends ConsumerWidget {
     final activityCount = activities.valueOrNull?.length ?? 0;
     final taskItems = tasks.valueOrNull ?? const [];
     final dueToday = taskItems.where((task) => task.status != TaskStatus.done && task.status != TaskStatus.cancelled && task.dueAt.year == DateTime.now().year && task.dueAt.month == DateTime.now().month && task.dueAt.day == DateTime.now().day).length;
-    final width = MediaQuery.sizeOf(context).width;
-    final columns = width >= 900 ? 4 : 2;
-    final cardWidth = (width - (columns - 1) * 10 - (width >= 900 ? 300 : 36)) / columns;
+    return LayoutBuilder(builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final columns = width >= 1100 ? 4 : width >= 620 ? 2 : 1;
+      final cardWidth = (width - (columns - 1) * 10) / columns;
     return Wrap(spacing: 10, runSpacing: 10, children: [
       _MetricCard(title: 'العملاء', value: '$clientCount', icon: Icons.people_alt_outlined, accent: CodexColors.primary),
       _MetricCard(title: 'أنشطة CRM', value: '$activityCount', icon: Icons.forum_outlined, accent: const Color(0xFF0D9488)),
       _MetricCard(title: 'إجمالي المهام', value: '${taskItems.length}', icon: Icons.task_alt_outlined, accent: const Color(0xFF7C3AED)),
       _MetricCard(title: 'مهام اليوم', value: '$dueToday', icon: Icons.today_outlined, accent: CodexColors.warning),
-    ].map((card) => SizedBox(width: cardWidth.clamp(130.0, 420.0), child: card)).toList());
+    ].map((card) => SizedBox(width: cardWidth, child: card)).toList());
+    });
   }
 }
 
@@ -199,8 +202,8 @@ class _QuickAction extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: (MediaQuery.sizeOf(context).width - 46) / 2,
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) => SizedBox(
+    width: constraints.maxWidth >= 700 ? (constraints.maxWidth - 30) / 4 : (constraints.maxWidth - 10) / 2,
     child: OutlinedButton.icon(
       onPressed: () => context.push(_location),
       icon: Icon(icon, size: 19),
@@ -211,7 +214,7 @@ class _QuickAction extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
       ),
     ),
-  );
+  ));
 }
 
 
