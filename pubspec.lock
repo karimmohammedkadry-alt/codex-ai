@@ -491,7 +491,7 @@ packages:
     source: hosted
     version: "1.0.0"
   storage_client:
-    dependency: transitive
+    dependency: 'direct main'
     description:
       name: storage_client
       sha256: b951281b8e2b293460f0e6cc4e866f2546681390f0e37d24fbbd7b4a0deb27a3
