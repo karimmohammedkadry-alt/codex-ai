@@ -1,0 +1,800 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
+
+class ProjectsPage extends ConsumerStatefulWidget {
+  const ProjectsPage({super.key});
+  @override
+  ConsumerState<ProjectsPage> createState() => _ProjectsPageState();
+}
+
+class _ProjectsPageState extends ConsumerState<ProjectsPage> {
+  late Future<List<Map<String, dynamic>>> _future;
+  String _filter = 'all';
+
+  static const _statuses = {
+    'planned': 'مخطط',
+    'active': 'قيد التنفيذ',
+    'on_hold': 'متوقف مؤقتًا',
+    'completed': 'مكتمل',
+    'cancelled': 'ملغي',
+  };
+  static const _priorities = {
+    'low': 'منخفض',
+    'medium': 'متوسط',
+    'high': 'مرتفع',
+    'urgent': 'عاجل',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('اتصال قاعدة البيانات غير متاح');
+    final rows = await db.from('projects')
+        .select('id,name,description,status,priority,start_date,due_date,owner_uid,created_at')
+        .order('created_at', ascending: false)
+        .limit(300);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  void _refresh() => setState(() => _future = _load());
+
+  Future<void> _createProject() async {
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null) return;
+    final values = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => const _ProjectFormDialog(),
+    );
+    if (values == null || !mounted) return;
+    try {
+      await db.from('projects').insert({
+        ...values,
+        'owner_uid': uid,
+        'created_by_uid': uid,
+      });
+      _refresh();
+      if (mounted) _message('تم إنشاء المشروع');
+    } catch (error) {
+      if (mounted) _message('تعذر إنشاء المشروع: $error');
+    }
+  }
+
+  Future<void> _openProject(Map<String, dynamic> project, bool canManage) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _ProjectWorkspace(
+        project: project,
+        canManage: canManage,
+        statuses: _statuses,
+        priorities: _priorities,
+      ),
+    );
+    if (mounted) _refresh();
+  }
+
+  void _message(String value) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canManage = policy?.allows(CodexPermission.manageProjects) ?? false;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('إدارة المشروعات'),
+          actions: [
+            IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
+          ],
+        ),
+        floatingActionButton: canManage
+            ? FloatingActionButton.extended(
+                onPressed: _createProject,
+                icon: const Icon(Icons.add),
+                label: const Text('مشروع جديد'),
+              )
+            : null,
+        body: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.account_tree_outlined, size: 44),
+                    const SizedBox(height: 10),
+                    const Text('تعذر تحميل المشروعات'),
+                    Text('${snapshot.error}', textAlign: TextAlign.center),
+                    TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                  ]),
+                ),
+              );
+            }
+            final projects = snapshot.data ?? [];
+            final visible = _filter == 'all'
+                ? projects
+                : projects.where((p) => p['status'] == _filter).toList();
+            final active = projects.where((p) => p['status'] == 'active').length;
+            final completed = projects.where((p) => p['status'] == 'completed').length;
+            final overdue = projects.where((p) {
+              final due = DateTime.tryParse(p['due_date']?.toString() ?? '');
+              return due != null && due.isBefore(DateTime.now()) &&
+                  !['completed', 'cancelled'].contains(p['status']);
+            }).length;
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [Color(0xFF08172E), Color(0xFF174987), Color(0xFF087FC3)],
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(children: [
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('مركز تنفيذ المشروعات', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                      SizedBox(height: 6),
+                      Text('تابع حالة كل مشروع، المسؤولين، المهام ومواعيد التسليم.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 11, height: 1.5)),
+                    ])),
+                    Icon(Icons.account_tree_rounded, color: Colors.white, size: 38),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(child: _ProjectMetric('كل المشروعات', projects.length)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _ProjectMetric('قيد التنفيذ', active)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _ProjectMetric('مكتملة', completed)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _ProjectMetric('متأخرة', overdue)),
+                ]),
+                const SizedBox(height: 14),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: [
+                    _filterChip('all', 'الكل'),
+                    for (final entry in _statuses.entries) _filterChip(entry.key, entry.value),
+                  ]),
+                ),
+                const SizedBox(height: 10),
+                if (visible.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 42),
+                    child: Center(child: Text('لا توجد مشروعات في هذا التصنيف')),
+                  ),
+                for (final project in visible)
+                  _ProjectCard(
+                    project: project,
+                    statuses: _statuses,
+                    priorities: _priorities,
+                    onTap: () => _openProject(project, canManage),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _filterChip(String value, String label) => Padding(
+    padding: const EdgeInsetsDirectional.only(end: 7),
+    child: ChoiceChip(
+      label: Text(label),
+      selected: _filter == value,
+      onSelected: (_) => setState(() => _filter = value),
+    ),
+  );
+}
+
+class _ProjectCard extends StatelessWidget {
+  const _ProjectCard({
+    required this.project,
+    required this.statuses,
+    required this.priorities,
+    required this.onTap,
+  });
+  final Map<String, dynamic> project;
+  final Map<String, String> statuses;
+  final Map<String, String> priorities;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = project['status']?.toString() ?? 'planned';
+    final color = switch (status) {
+      'active' => Colors.blue,
+      'completed' => Colors.green,
+      'on_hold' => Colors.orange,
+      'cancelled' => Colors.red,
+      _ => Colors.blueGrey,
+    };
+    final due = project['due_date']?.toString();
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: Text(
+                project['name']?.toString() ?? 'مشروع بدون اسم',
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+              )),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(color: color.withValues(alpha: .10), borderRadius: BorderRadius.circular(20)),
+                child: Text(statuses[status] ?? status, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800)),
+              ),
+            ]),
+            if ((project['description']?.toString() ?? '').isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(project['description'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
+            ],
+            const SizedBox(height: 10),
+            Wrap(spacing: 7, runSpacing: 7, children: [
+              _Tag('الأولوية: ${priorities[project['priority']] ?? 'متوسط'}'),
+              if (due != null) _Tag('التسليم: $due'),
+            ]),
+            const SizedBox(height: 7),
+            const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('فتح مساحة المشروع', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                SizedBox(width: 4),
+                Icon(Icons.arrow_back_ios_new, size: 11),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProjectWorkspace extends ConsumerStatefulWidget {
+  const _ProjectWorkspace({
+    required this.project,
+    required this.canManage,
+    required this.statuses,
+    required this.priorities,
+  });
+  final Map<String, dynamic> project;
+  final bool canManage;
+  final Map<String, String> statuses;
+  final Map<String, String> priorities;
+
+  @override
+  ConsumerState<_ProjectWorkspace> createState() => _ProjectWorkspaceState();
+}
+
+class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
+  late Future<_WorkspaceData> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<_WorkspaceData> _load() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('Supabase غير متصل');
+    final results = await Future.wait([
+      db.from('tasks')
+          .select('id,title,description,status,priority,assigned_to_uid,due_at,created_by_uid')
+          .eq('project_id', widget.project['id'])
+          .order('due_at'),
+      db.from('project_members')
+          .select('employee_uid')
+          .eq('project_id', widget.project['id']),
+      db.rpc('get_chat_contacts'),
+    ]);
+    final employees = (results[2] as List)
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+    return _WorkspaceData(
+      (results[0] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      (results[1] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      employees,
+    );
+  }
+
+  void _refresh() => setState(() => _future = _load());
+
+  String _employeeName(_WorkspaceData data, String? uid) {
+    for (final employee in data.employees) {
+      if (employee['firebase_uid'] == uid) {
+        return employee['full_name']?.toString() ?? employee['username']?.toString() ?? 'عضو فريق';
+      }
+    }
+    return 'غير محدد';
+  }
+
+  Future<void> _changeProject() async {
+    final values = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _ProjectFormDialog(existing: widget.project),
+    );
+    if (values == null || !mounted) return;
+    try {
+      await ref.read(supabaseClientProvider)!.from('projects')
+          .update({...values, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('id', widget.project['id']);
+      widget.project.addAll(values);
+      _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث بيانات المشروع')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المشروع: $error')));
+    }
+  }
+
+  Future<void> _addTask(_WorkspaceData data) async {
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null) return;
+    final values = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _ProjectTaskDialog(employees: data.employees, currentUid: uid),
+    );
+    if (values == null || !mounted) return;
+    try {
+      await db.from('tasks').insert({
+        ...values,
+        'project_id': widget.project['id'],
+        'created_by_uid': uid,
+      });
+      _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إضافة المهمة للمشروع')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة المهمة: $error')));
+    }
+  }
+
+  Future<void> _addMember(_WorkspaceData data) async {
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null) return;
+    final current = data.members.map((m) => m['employee_uid']).toSet();
+    final available = data.employees.where((e) => !current.contains(e['firebase_uid'])).toList();
+    if (available.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('كل أعضاء الفريق مضافون بالفعل')));
+      return;
+    }
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('إضافة عضو للمشروع'),
+          content: SizedBox(
+            width: 380,
+            child: DropdownButtonFormField<String>(
+              isExpanded: true,
+              items: available.map((e) => DropdownMenuItem(
+                value: e['firebase_uid'] as String,
+                child: Text(e['full_name']?.toString() ?? e['username']?.toString() ?? 'عضو'),
+              )).toList(),
+              onChanged: (value) => Navigator.pop(ctx, value),
+              decoration: const InputDecoration(labelText: 'عضو الفريق'),
+            ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء'))],
+        ),
+      ),
+    );
+    if (selected == null) return;
+    try {
+      await db.from('project_members').insert({
+        'project_id': widget.project['id'],
+        'employee_uid': selected,
+        'added_by_uid': uid,
+      });
+      _refresh();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذرت إضافة العضو: $error')));
+    }
+  }
+
+  Future<void> _changeTaskStatus(Map<String, dynamic> task, String status) async {
+    try {
+      await ref.read(supabaseClientProvider)!.from('tasks')
+          .update({'status': status})
+          .eq('id', task['id']);
+      _refresh();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة المهمة: $error')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final projectStatus = widget.project['status']?.toString() ?? 'planned';
+    final tasks = _future;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(context).height * .88,
+          child: FutureBuilder<_WorkspaceData>(
+            future: tasks,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Center(child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Text('تعذر تحميل تفاصيل المشروع'),
+                    Text('${snapshot.error}', textAlign: TextAlign.center),
+                    TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                  ]),
+                ));
+              }
+              final data = snapshot.data!;
+              final items = data.tasks;
+              final done = items.where((t) => t['status'] == 'done').length;
+              final progress = items.isEmpty ? 0.0 : done / items.length;
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
+                  child: Row(children: [
+                    Expanded(child: Text(widget.project['name']?.toString() ?? 'المشروع', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
+                    IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
+                    if (widget.canManage) IconButton(onPressed: _changeProject, icon: const Icon(Icons.edit_outlined)),
+                  ]),
+                ),
+                Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(18, 0, 18, 24), children: [
+                  Text(widget.project['description']?.toString() ?? 'لا يوجد وصف للمشروع'),
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    _Tag(widget.statuses[projectStatus] ?? projectStatus),
+                    _Tag('الأولوية: ${widget.priorities[widget.project['priority']] ?? 'متوسط'}'),
+                    if (widget.project['due_date'] != null) _Tag('التسليم: ${widget.project['due_date']}'),
+                  ]),
+                  const SizedBox(height: 18),
+                  Row(children: [
+                    const Expanded(child: Text('تقدم المهام', style: TextStyle(fontWeight: FontWeight.w900))),
+                    Text('${(progress * 100).round()}% • $done من ${items.length}'),
+                  ]),
+                  const SizedBox(height: 8),
+                  ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: progress, minHeight: 9)),
+                  const SizedBox(height: 20),
+                  Row(children: [
+                    const Expanded(child: Text('فريق المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+                    if (widget.canManage) TextButton.icon(onPressed: () => _addMember(data), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عضو')),
+                  ]),
+                  if (data.members.isEmpty)
+                    const Text('لم يتم تعيين أعضاء إضافيين للمشروع.'),
+                  Wrap(spacing: 7, runSpacing: 7, children: [
+                    for (final member in data.members)
+                      Chip(
+                        avatar: const Icon(Icons.person_outline, size: 17),
+                        label: Text(_employeeName(data, member['employee_uid']?.toString())),
+                      ),
+                  ]),
+                  const SizedBox(height: 18),
+                  Row(children: [
+                    const Expanded(child: Text('مهام المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+                    if (widget.canManage) FilledButton.tonalIcon(onPressed: () => _addTask(data), icon: const Icon(Icons.add, size: 17), label: const Text('مهمة')),
+                  ]),
+                  const SizedBox(height: 8),
+                  if (items.isEmpty)
+                    const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Center(child: Text('لا توجد مهام مرتبطة بالمشروع'))),
+                  for (final task in items)
+                    Card(
+                      child: ListTile(
+                        title: Text(task['title']?.toString() ?? 'مهمة'),
+                        subtitle: Text('${_employeeName(data, task['assigned_to_uid']?.toString())} • ${task['due_at']?.toString().substring(0, 10) ?? 'بدون موعد'}'),
+                        trailing: PopupMenuButton<String>(
+                          tooltip: 'حالة المهمة',
+                          onSelected: (value) => _changeTaskStatus(task, value),
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(value: 'todo', child: Text('لم تبدأ')),
+                            PopupMenuItem(value: 'in_progress', child: Text('قيد التنفيذ')),
+                            PopupMenuItem(value: 'blocked', child: Text('متوقفة')),
+                            PopupMenuItem(value: 'done', child: Text('مكتملة')),
+                          ],
+                          child: Chip(label: Text(switch (task['status']) {
+                            'in_progress' => 'قيد التنفيذ',
+                            'blocked' => 'متوقفة',
+                            'done' => 'مكتملة',
+                            'cancelled' => 'ملغاة',
+                            _ => 'لم تبدأ',
+                          })),
+                        ),
+                      ),
+                    ),
+                ])),
+              ]);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WorkspaceData {
+  const _WorkspaceData(this.tasks, this.members, this.employees);
+  final List<Map<String, dynamic>> tasks;
+  final List<Map<String, dynamic>> members;
+  final List<Map<String, dynamic>> employees;
+}
+
+class _ProjectFormDialog extends StatefulWidget {
+  const _ProjectFormDialog({this.existing});
+  final Map<String, dynamic>? existing;
+  @override
+  State<_ProjectFormDialog> createState() => _ProjectFormDialogState();
+}
+
+class _ProjectFormDialogState extends State<_ProjectFormDialog> {
+  final _form = GlobalKey<FormState>();
+  late final TextEditingController _name;
+  late final TextEditingController _description;
+  late String _status;
+  late String _priority;
+  DateTime? _start;
+  DateTime? _due;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.existing;
+    _name = TextEditingController(text: p?['name']?.toString() ?? '');
+    _description = TextEditingController(text: p?['description']?.toString() ?? '');
+    _status = p?['status']?.toString() ?? 'planned';
+    _priority = p?['priority']?.toString() ?? 'medium';
+    _start = DateTime.tryParse(p?['start_date']?.toString() ?? '');
+    _due = DateTime.tryParse(p?['due_date']?.toString() ?? '');
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  Future<DateTime?> _pick(DateTime? value) => showDatePicker(
+    context: context,
+    firstDate: DateTime(2020),
+    lastDate: DateTime(2100),
+    initialDate: value ?? DateTime.now(),
+  );
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: AlertDialog(
+      title: Text(widget.existing == null ? 'مشروع جديد' : 'تعديل المشروع'),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(child: Form(
+          key: _form,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextFormField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'اسم المشروع'),
+              validator: (v) => v == null || v.trim().isEmpty ? 'اسم المشروع مطلوب' : null,
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _description,
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(labelText: 'وصف ونطاق المشروع'),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: _status,
+              decoration: const InputDecoration(labelText: 'حالة المشروع'),
+              items: const [
+                DropdownMenuItem(value: 'planned', child: Text('مخطط')),
+                DropdownMenuItem(value: 'active', child: Text('قيد التنفيذ')),
+                DropdownMenuItem(value: 'on_hold', child: Text('متوقف مؤقتًا')),
+                DropdownMenuItem(value: 'completed', child: Text('مكتمل')),
+                DropdownMenuItem(value: 'cancelled', child: Text('ملغي')),
+              ],
+              onChanged: (v) => setState(() => _status = v ?? 'planned'),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: _priority,
+              decoration: const InputDecoration(labelText: 'الأولوية'),
+              items: const [
+                DropdownMenuItem(value: 'low', child: Text('منخفض')),
+                DropdownMenuItem(value: 'medium', child: Text('متوسط')),
+                DropdownMenuItem(value: 'high', child: Text('مرتفع')),
+                DropdownMenuItem(value: 'urgent', child: Text('عاجل')),
+              ],
+              onChanged: (v) => setState(() => _priority = v ?? 'medium'),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () async => setState(() async { _start = await _pick(_start); }),
+              icon: const Icon(Icons.calendar_today),
+              label: Text(_start == null ? 'تاريخ البداية' : 'البداية: ${_date(_start!)}'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final value = await _pick(_due);
+                if (value != null) setState(() => _due = value);
+              },
+              icon: const Icon(Icons.event),
+              label: Text(_due == null ? 'موعد التسليم' : 'التسليم: ${_date(_due!)}'),
+            ),
+          ]),
+        )),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+          onPressed: () {
+            if (!_form.currentState!.validate()) return;
+            if (_start != null && _due != null && _due!.isBefore(_start!)) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('موعد التسليم يجب أن يكون بعد البداية')));
+              return;
+            }
+            Navigator.pop(context, {
+              'name': _name.text.trim(),
+              'description': _description.text.trim().isEmpty ? null : _description.text.trim(),
+              'status': _status,
+              'priority': _priority,
+              'start_date': _start == null ? null : _dateIso(_start!),
+              'due_date': _due == null ? null : _dateIso(_due!),
+            });
+          },
+          child: Text(widget.existing == null ? 'إنشاء' : 'حفظ التعديلات'),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ProjectTaskDialog extends StatefulWidget {
+  const _ProjectTaskDialog({required this.employees, required this.currentUid});
+  final List<Map<String, dynamic>> employees;
+  final String currentUid;
+  @override
+  State<_ProjectTaskDialog> createState() => _ProjectTaskDialogState();
+}
+
+class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
+  final _form = GlobalKey<FormState>();
+  final _title = TextEditingController();
+  final _description = TextEditingController();
+  String _priority = 'medium';
+  String? _assigned;
+  DateTime? _due;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: AlertDialog(
+      title: const Text('إضافة مهمة للمشروع'),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(child: Form(
+          key: _form,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextFormField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان المهمة'), validator: (v) => v == null || v.trim().isEmpty ? 'عنوان المهمة مطلوب' : null),
+            const SizedBox(height: 10),
+            TextField(controller: _description, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'الوصف')),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: _assigned ?? widget.currentUid,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'المسؤول'),
+              items: widget.employees.map((e) => DropdownMenuItem(
+                value: e['firebase_uid'] as String,
+                child: Text(e['full_name']?.toString() ?? e['username']?.toString() ?? 'عضو'),
+              )).toList(),
+              onChanged: (v) => setState(() => _assigned = v),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: _priority,
+              decoration: const InputDecoration(labelText: 'الأولوية'),
+              items: const [
+                DropdownMenuItem(value: 'low', child: Text('منخفض')),
+                DropdownMenuItem(value: 'medium', child: Text('متوسط')),
+                DropdownMenuItem(value: 'high', child: Text('مرتفع')),
+                DropdownMenuItem(value: 'urgent', child: Text('عاجل')),
+              ],
+              onChanged: (v) => setState(() => _priority = v ?? 'medium'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final value = await showDatePicker(context: context, firstDate: DateTime.now().subtract(const Duration(days: 1)), lastDate: DateTime(2100), initialDate: _due ?? DateTime.now().add(const Duration(days: 1)));
+                if (value != null) setState(() => _due = value);
+              },
+              icon: const Icon(Icons.event),
+              label: Text(_due == null ? 'موعد التسليم (اختياري)' : 'التسليم: ${_date(_due!)}'),
+            ),
+          ]),
+        )),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+          onPressed: () {
+            if (!_form.currentState!.validate()) return;
+            Navigator.pop(context, {
+              'title': _title.text.trim(),
+              'description': _description.text.trim().isEmpty ? null : _description.text.trim(),
+              'status': 'todo',
+              'priority': _priority,
+              'assigned_to_uid': _assigned ?? widget.currentUid,
+              'due_at': _due?.toUtc().toIso8601String(),
+            });
+          },
+          child: const Text('إضافة المهمة'),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ProjectMetric extends StatelessWidget {
+  const _ProjectMetric(this.label, this.value);
+  final String label;
+  final int value;
+  @override
+  Widget build(BuildContext context) => Expanded(child: Card(child: Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 5),
+    child: Column(children: [
+      Text('$value', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+      Text(label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 9)),
+    ]),
+  )));
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.label);
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10, fontWeight: FontWeight.w700)),
+  );
+}
+
+String _date(DateTime value) => '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
+String _dateIso(DateTime value) => '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
