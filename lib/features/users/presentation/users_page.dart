@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/security/access_policy.dart';
 import '../data/user_management_repository.dart';
 
@@ -60,7 +61,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
         title: const Text('إنشاء حساب موظف / مدير'),
-        content: SizedBox(width: 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        content: ConstrainedBox(constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width >= 600 ? 460 : MediaQuery.sizeOf(context).width * .82), child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextFormField(controller: fullName, decoration: const InputDecoration(labelText: 'الاسم الكامل'), validator: (v) => v == null || v.trim().length < 2 ? 'اكتب الاسم الكامل' : null),
           TextFormField(controller: username, decoration: const InputDecoration(labelText: 'اسم المستخدم'), validator: (v) => v == null || !RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(v.trim()) ? '3 إلى 40 حرفًا إنجليزيًا أو رقمًا' : null),
           TextFormField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة المرور (10 أحرف على الأقل)'), validator: (v) => v == null || v.length < 10 ? 'استخدم 10 أحرف على الأقل' : null),
@@ -127,7 +128,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         builder: (dialogContext) => AlertDialog(
           title: Text('صلاحيات ${user.fullName}'),
           content: SizedBox(
-            width: 520,
+            width: MediaQuery.sizeOf(context).width >= 600 ? 520 : MediaQuery.sizeOf(context).width * .82,
             child: ListView(
               shrinkWrap: true,
               children: [
@@ -176,7 +177,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
             final users = snapshot.data ?? const <ManagedUser>[];
             return RefreshIndicator(
               onRefresh: _refresh,
-              child: ListView(
+              child: ResponsiveContent(child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
                   Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [const Icon(Icons.groups_outlined), const SizedBox(width: 12), Expanded(child: Text('إجمالي المستخدمين: ${users.length}', style: Theme.of(context).textTheme.titleMedium))]))),
@@ -211,7 +212,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                       ),
                     ),
                 ],
-              ),
+              )),
             );
           },
         ),
