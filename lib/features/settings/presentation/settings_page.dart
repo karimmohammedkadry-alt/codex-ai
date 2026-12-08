@@ -20,6 +20,22 @@ class SettingsPage extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(title: Text(locale == 'ar' ? 'الإعدادات' : 'Settings')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF071426), Color(0xFF123C82), Color(0xFF0879C9)]),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(locale == 'ar' ? 'تخصيص CODEX' : 'Customize CODEX', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 6),
+                Text(locale == 'ar' ? 'اضبط اللغة والمظهر والتنبيهات حسب طريقة عملك.' : 'Set language, appearance and notifications for your workflow.', style: const TextStyle(color: Color(0xFFDCEBFF), fontSize: 12, height: 1.5)),
+              ])),
+              const Icon(Icons.tune_rounded, color: Colors.white, size: 36),
+            ]),
+          ),
+          const SizedBox(height: 14),
           Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person_outline)),
             title: Text(locale == 'ar' ? 'الحساب' : 'Account'),

@@ -42,7 +42,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
                 final item = visible[index];
-                return Card(child: ListTile(
+                return Card(
+                  child: ListTile(
                   leading: CircleAvatar(backgroundColor: item.color.withOpacity(.12), child: Icon(item.icon, color: item.color)),
                   title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text('${item.message}\n${item.task.dueAt.day}/${item.task.dueAt.month}/${item.task.dueAt.year}'),

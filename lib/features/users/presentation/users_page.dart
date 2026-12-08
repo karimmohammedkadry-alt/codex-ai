@@ -141,6 +141,22 @@ class _UsersPageState extends ConsumerState<UsersPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF071426), Color(0xFF123C82), Color(0xFF0879C9)]),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Row(children: [
+                      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('إدارة فريق CODEX', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+                        SizedBox(height: 6),
+                        Text('الحسابات والأدوار وصلاحيات الوصول في مكان واحد.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12, height: 1.5)),
+                      ])),
+                      Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.admin_panel_settings_outlined, color: Colors.white, size: 27)),
+                    ]),
+                  ),
+                  const SizedBox(height: 14),
                   Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [const Icon(Icons.groups_outlined), const SizedBox(width: 12), Expanded(child: Text('إجمالي المستخدمين: ${users.length}', style: Theme.of(context).textTheme.titleMedium))]))),
                   if (_error != null) ...[const SizedBox(height: 8), _ErrorPanel(message: _error!, onRetry: () => setState(() => _error = null))],
                   const SizedBox(height: 8),

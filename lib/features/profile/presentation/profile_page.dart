@@ -36,6 +36,22 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('الملف الشخصي')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF071426), Color(0xFF123C82), Color(0xFF0879C9)]),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: const Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('ملفك الشخصي', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+              SizedBox(height: 6),
+              Text('إدارة بيانات الحساب وأمان كلمة المرور.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12)),
+            ])),
+            Icon(Icons.manage_accounts_outlined, color: Colors.white, size: 36),
+          ]),
+        ),
+        const SizedBox(height: 14),
         Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
           const CircleAvatar(radius: 34, child: Icon(Icons.person_outline, size: 34)),
           const SizedBox(height: 12), Text(fullName, style: Theme.of(context).textTheme.titleLarge),

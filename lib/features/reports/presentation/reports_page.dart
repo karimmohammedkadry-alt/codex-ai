@@ -97,5 +97,16 @@ class _Metric extends StatelessWidget {
   final String value;
   final IconData icon;
   @override
-  Widget build(BuildContext context) => Card(child: ListTile(leading: Icon(icon, color: CodexColors.primary), title: Text(label), trailing: Text(value, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))));
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: 38, height: 38, decoration: BoxDecoration(color: CodexColors.primary.withOpacity(.09), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: CodexColors.primary, size: 20)),
+        const SizedBox(height: 13),
+        Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.35)),
+      ]),
+    ),
+  );
 }
