@@ -26,7 +26,7 @@ class CrmPage extends ConsumerWidget {
             const SizedBox(height: 20),
             Row(children: [Text('الخط الزمني', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const Spacer(), Text('${items.length} سجل', style: Theme.of(context).textTheme.bodySmall)]),
             const SizedBox(height: 10),
-            if (items.isEmpty) const _EmptyState() else ...items.map((item) => _ActivityCard(item: item, onComplete: () async { await ref.read(crmActionsProvider).save(CrmActivity(id: item.id, clientId: item.clientId, clientName: item.clientName, title: item.title, description: item.description, type: item.type, createdAt: item.createdAt, followUpAt: item.followUpAt, priority: item.priority, status: CrmFollowUpStatus.completed, performedByUid: item.performedByUid, outcome: item.outcome)); }, onDelete: () => _confirmDelete(context, ref, item), canDelete: policy.valueOrNull?.allows(CodexPermission.deleteCrmActivities) == true)),
+            if (items.isEmpty) const _EmptyState() else ...items.map((item) => _ActivityCard(item: item, onComplete: () async { try { await ref.read(crmActionsProvider).save(CrmActivity(id: item.id, clientId: item.clientId, clientName: item.clientName, title: item.title, description: item.description, type: item.type, createdAt: item.createdAt, followUpAt: item.followUpAt, priority: item.priority, status: CrmFollowUpStatus.completed, performedByUid: item.performedByUid, outcome: item.outcome)); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المتابعة: $e'))); } }, onDelete: () => _confirmDelete(context, ref, item), canDelete: policy.valueOrNull?.allows(CodexPermission.deleteCrmActivities) == true)),
             const SizedBox(height: 14),
           ]));
         },
@@ -36,7 +36,7 @@ class CrmPage extends ConsumerWidget {
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref, CrmActivity item) async {
     final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: const Text('حذف النشاط؟'), content: Text('سيتم حذف «${item.title}» من سجل العميل.'), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حذف'))]));
-    if (ok == true) await ref.read(crmActionsProvider).delete(item.id);
+    if (ok == true) { try { await ref.read(crmActionsProvider).delete(item.id); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حذف النشاط: $e'))); } }
   }
   static String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
 }
