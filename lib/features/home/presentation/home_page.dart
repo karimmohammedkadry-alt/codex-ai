@@ -202,7 +202,7 @@ class _TasksSection extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const _SectionTitle(title: 'مهام اليوم', subtitle: 'المهام المستحقة والمتأخرة'),
     const SizedBox(height: 10),
-    Card(child: ListTile(leading: const Icon(Icons.task_alt, color: CodexColors.primary), title: const Text('إدارة المهام والأنشطة'), subtitle: const Text('افتح قائمة المهام وأنشئ متابعة جديدة'), trailing: const Icon(Icons.arrow_forward_ios, size: 16), onTap: () => context.go('/tasks'))),
+    Card(child: ListTile(leading: const Icon(Icons.task_alt, color: CodexColors.primary), title: const Text('إدارة المهام والأنشطة'), subtitle: const Text('استعرض المهام المسندة وحالة التنفيذ'), trailing: const Icon(Icons.arrow_forward_ios, size: 16), onTap: () => context.go('/tasks'))),
   ]);
 }
 class _TeamSection extends StatelessWidget {
