@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
 import '../domain/client.dart';
 import 'clients_providers.dart';
 
@@ -20,11 +22,13 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
   @override
   Widget build(BuildContext context) {
     final clientsAsync = ref.watch(clientsProvider);
+    final policy = ref.watch(accessPolicyProvider);
+    final canCreate = policy.valueOrNull?.allows(CodexPermission.manageClients) == true;
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('العملاء', style: TextStyle(fontWeight: FontWeight.w800)), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home'))),
       body: clientsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('إدارة العملاء غير مفعّلة بعد. لن يتم عرض بيانات تجريبية. يجب ربط مصدر البيانات الدائم أولًا.', textAlign: TextAlign.center))),
+        error: (error, stack) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('تعذر تحميل العملاء من قاعدة البيانات. تحقق من الاتصال وصلاحيات حسابك ثم أعد المحاولة.', textAlign: TextAlign.center))),
         data: (clients) {
           final query = _search.text.trim().toLowerCase();
           final filtered = clients.where((c) {
@@ -41,14 +45,14 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             const SizedBox(height: 10),
             DropdownButtonFormField<ClientStatus?>(value: _status, decoration: const InputDecoration(labelText: 'تصفية حسب الحالة'), items: const [DropdownMenuItem(value: null, child: Text('كل الحالات')), DropdownMenuItem(value: ClientStatus.newLead, child: Text('جديد')), DropdownMenuItem(value: ClientStatus.contacted, child: Text('تم التواصل')), DropdownMenuItem(value: ClientStatus.interested, child: Text('مهتم')), DropdownMenuItem(value: ClientStatus.notInterested, child: Text('غير مهتم')), DropdownMenuItem(value: ClientStatus.qualified, child: Text('مؤهل')), DropdownMenuItem(value: ClientStatus.converted, child: Text('تم التحويل')), DropdownMenuItem(value: ClientStatus.inactive, child: Text('غير نشط'))], onChanged: (value) => setState(() => _status = value)),
             const SizedBox(height: 14),
-            Row(children: [Text('النتائج (${filtered.length})', style: const TextStyle(fontWeight: FontWeight.w800)), const Spacer(), const Text('بانتظار ربط قاعدة البيانات', style: TextStyle(color: CodexColors.warning, fontSize: 12))]),
+            Row(children: [Text('النتائج (${filtered.length})', style: const TextStyle(fontWeight: FontWeight.w800)), const Spacer(), IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(clientsProvider), icon: const Icon(Icons.refresh))]),
             const SizedBox(height: 8),
             if (filtered.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(children: [const Icon(Icons.search_off, size: 36, color: CodexColors.secondary), const SizedBox(height: 8), const Text('لا توجد نتائج مطابقة'), TextButton(onPressed: () { _search.clear(); setState(() => _status = null); }, child: const Text('مسح البحث والفلاتر'))])))
             else ...filtered.map((client) => _ClientCard(client: client, onTap: () => context.push('/clients/${client.id}'))),
           ]);
         },
       ),
-      floatingActionButton: null,
+      floatingActionButton: canCreate ? FloatingActionButton.extended(onPressed: () => context.push('/clients/new'), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عميل')) : null,
     ));
   }
 }
