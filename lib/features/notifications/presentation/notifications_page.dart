@@ -11,8 +11,6 @@ class NotificationsPage extends ConsumerStatefulWidget {
 }
 
 class _NotificationsPageState extends ConsumerState<NotificationsPage> {
-  final Set<String> _dismissed = <String>{};
-
   @override
   Widget build(BuildContext context) {
     final tasks = ref.watch(tasksProvider);
@@ -33,19 +31,17 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               else if (dueSoon) notifications.add(_TaskNotice(id: 'soon-${task.id}', title: 'موعد تسليم قريب', message: 'مهمة «${task.title}» موعدها خلال 24 ساعة', task: task, icon: Icons.schedule, color: Colors.orange));
             }
             notifications.sort((a,b) => a.task.dueAt.compareTo(b.task.dueAt));
-            final visible = notifications.where((n) => !_dismissed.contains(n.id)).toList();
-            if (visible.isEmpty) return _EmptyNotifications(hasAny: notifications.isNotEmpty);
+            if (notifications.isEmpty) return const _EmptyNotifications(hasAny: false);
             return ListView.separated(
-              padding: const EdgeInsets.all(16), itemCount: visible.length,
+              padding: const EdgeInsets.all(16), itemCount: notifications.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
-                final item = visible[index];
+                final item = notifications[index];
                 return Card(child: ListTile(
                   leading: CircleAvatar(backgroundColor: item.color.withOpacity(.12), child: Icon(item.icon, color: item.color)),
                   title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text('${item.message}\n${item.task.dueAt.day}/${item.task.dueAt.month}/${item.task.dueAt.year}'),
                   isThreeLine: true,
-                  trailing: IconButton(tooltip: 'تمييز كمقروء', icon: const Icon(Icons.done), onPressed: () => setState(() => _dismissed.add(item.id))),
                   onTap: () => context.push('/tasks'),
                 ));
               },
@@ -56,16 +52,6 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     );
   }
 
-  List<String> _notificationIds(List<TaskItem> tasks) {
-    final now = DateTime.now();
-    return tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).expand((t) {
-      final overdue = t.dueAt.isBefore(DateTime(now.year, now.month, now.day));
-      final soon = !overdue && t.dueAt.difference(now).inHours <= 24;
-      if (overdue) return ['overdue-${t.id}'];
-      if (soon) return ['soon-${t.id}'];
-      return <String>[];
-    }).toList();
-  }
 }
 
 class _TaskNotice {
