@@ -69,5 +69,26 @@ void main() {
     test('unknown future routes are denied by default', () {
       expect(AccessPolicy(CodexRole.owner).allowsLocation('/future-module'), isFalse);
     });
+
+    test('task and CRM create permissions respect individual overrides', () {
+      final member = AccessPolicy(CodexRole.member);
+      expect(member.allows(CodexPermission.manageTasks), isTrue);
+      expect(member.allows(CodexPermission.manageCrm), isTrue);
+      expect(member.allows(CodexPermission.manageTeamTasks), isFalse);
+
+      final restricted = AccessPolicy(CodexRole.member, overrides: {
+        CodexPermission.manageTasks: false,
+        CodexPermission.manageCrm: false,
+      });
+      expect(restricted.allows(CodexPermission.manageTasks), isFalse);
+      expect(restricted.allows(CodexPermission.manageCrm), isFalse);
+    });
+
+    test('team-task permission can be explicitly granted to a member', () {
+      final policy = AccessPolicy(CodexRole.member, overrides: {
+        CodexPermission.manageTeamTasks: true,
+      });
+      expect(policy.allows(CodexPermission.manageTeamTasks), isTrue);
+    });
   });
 }
