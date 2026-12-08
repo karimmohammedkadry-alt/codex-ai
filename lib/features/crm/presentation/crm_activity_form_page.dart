@@ -75,7 +75,7 @@ class _CrmActivityFormPageState extends ConsumerState<CrmActivityFormPage> {
       )));
     }
     final clients = ref.watch(clientsProvider);
-    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+    return Directionality(textDirection: Directionality.of(context), child: Scaffold(
       appBar: AppBar(title: const Text('إضافة نشاط CRM')),
       body: ResponsiveContent(maxWidth: 760, child: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
         clients.when(
