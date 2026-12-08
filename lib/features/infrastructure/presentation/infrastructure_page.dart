@@ -20,6 +20,17 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
   return _InfraData((r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
  }
  void _refresh()=>setState(()=>_future=_load());
+ Future<void> _runCheck(Map<String,dynamic> monitor) async{
+  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  try{
+   final result=await db.functions.invoke('check-infrastructure',body:{'monitor_id':monitor['id']});
+   if(result.status<200||result.status>=300)throw StateError('HTTP ${result.status}: ${result.data}');
+   _refresh();
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('انتهى الفحص. راجع آخر نتيجة.')));
+  }catch(e){
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الفحص: $e')));
+  }
+ }
  Future<void> _add()async{
   final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;if(db==null||uid==null)return;
   final v=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _MonitorDialog());
@@ -45,15 +56,18 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Text('سجل المواقع والخدمات',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
       const SizedBox(height:6),
-      const Text('يمكنك تسجيل المواقع وواجهات API والدومينات وقواعد البيانات. الفحص الدوري الفعلي والتنبيهات يحتاجان ربط مزود مراقبة أو عامل فحص آمن؛ لا نعرض حالة UP/DOWN قبل وجود فحص حقيقي.'),
+      const Text('يمكنك تسجيل المواقع وواجهات API والدومينات وقواعد البيانات. الفحص اليدوي متاح للمالك لنقاط HTTPS العامة. الفحص الدوري والتنبيهات التلقائية يحتاجان جدولة مستقلة، ولا نعرض حالة UP/DOWN قبل تسجيل نتيجة حقيقية.'),
       const SizedBox(height:8),Text('نقاط المراقبة: ${data.monitors.length} • فحوصات مسجلة: ${data.checks.length}',style:Theme.of(context).textTheme.bodySmall),
      ]))),
      if(data.monitors.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لم تتم إضافة نقاط مراقبة بعد.'))),
-     for(final m in data.monitors)Card(child:SwitchListTile(
-      value:m['is_active']==true,onChanged:canManage?(v)=>_toggle(m,v):null,
+     for(final m in data.monitors)Card(child:ListTile(
+      leading:const Icon(Icons.monitor_heart_outlined),
       title:Text(m['name'] as String? ?? 'خدمة',style:const TextStyle(fontWeight:FontWeight.w800)),
       subtitle:Text('${types[m['monitor_type']]??m['monitor_type']} • ${m['target_url']}\nالحالة: ${m['last_status']??'لم يتم الفحص'} • آخر فحص: ${m['last_checked_at']??'—'}'),
-      secondary:const Icon(Icons.monitor_heart_outlined),
+      trailing:canManage?Wrap(mainAxisSize:MainAxisSize.min,children:[
+       IconButton(tooltip:'فحص الآن',onPressed:()=>_runCheck(m),icon:const Icon(Icons.play_circle_outline)),
+       Switch(value:m['is_active']==true,onChanged:(v)=>_toggle(m,v)),
+      ]):null,
      )),
      const Divider(height:28),
      const Text('آخر الفحوصات المسجلة',style:TextStyle(fontWeight:FontWeight.w900)),
@@ -85,7 +99,7 @@ class _MonitorDialogState extends State<_MonitorDialog>{
    TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
    FilledButton(onPressed:(){
     final uri=Uri.tryParse(_url.text.trim());
-    if(_name.text.trim().length<2||uri==null||!{'http','https'}.contains(uri.scheme))return;
+    if(_name.text.trim().length<2||uri==null||uri.scheme!='https')return;
     Navigator.pop(context,{'name':_name.text.trim(),'monitor_type':_type,'target_url':_url.text.trim(),'interval_minutes':_interval,'is_active':true});
    },child:const Text('حفظ')),
   ],
