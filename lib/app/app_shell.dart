@@ -36,6 +36,10 @@ class AppShell extends StatelessWidget {
               children: [
                 const ListTile(title: Text('المزيد', style: TextStyle(fontWeight: FontWeight.w800))),
                 _MoreItem(icon: Icons.folder_outlined, title: 'المشاريع (غير مفعّلة)', onTap: () => _navigate(sheetContext, router, '/projects')),
+                _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية', onTap: () => _navigate(sheetContext, router, '/finance')),
+                _MoreItem(icon: Icons.badge_outlined, title: 'الموارد البشرية', onTap: () => _navigate(sheetContext, router, '/hr')),
+                _MoreItem(icon: Icons.forum_outlined, title: 'التواصل الداخلي', onTap: () => _navigate(sheetContext, router, '/chat')),
+                _MoreItem(icon: Icons.auto_awesome_outlined, title: 'مساعد CODEX الذكي', onTap: () => _navigate(sheetContext, router, '/ai')),
                 _MoreItem(icon: Icons.notifications_outlined, title: 'الإشعارات', onTap: () => _navigate(sheetContext, router, '/notifications')),
                 _MoreItem(icon: Icons.assessment_outlined, title: 'تقارير الأداء', onTap: () => _navigate(sheetContext, router, '/reports')),
                 _MoreItem(icon: Icons.person_outline, title: 'الملف الشخصي', onTap: () => _navigate(sheetContext, router, '/profile')),
