@@ -241,7 +241,7 @@ class _ContractDialogState extends State<_ContractDialog> {
               final name=company?.isNotEmpty == true ? company! : c['full_name'] as String;
               return DropdownMenuItem(value:c['id'] as String,child:Text(name,overflow:TextOverflow.ellipsis));
             }).toList(),
-            onChanged:(v)=>setState(()=>{_clientId=v,_projectId=null}),
+            onChanged:(v)=>setState(() { _clientId=v; _projectId=null; }),
             validator:(v)=>v == null ? 'اختر العميل' : null),
           const SizedBox(height:10),
           DropdownButtonFormField<String>(initialValue:_projectId,isExpanded:true,
