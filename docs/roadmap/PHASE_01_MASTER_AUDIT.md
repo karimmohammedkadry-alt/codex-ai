@@ -494,3 +494,16 @@ Replaced the generic workspace overview routes with dedicated module layouts:
 - Re-fetched Android main manifest and confirmed the INTERNET permission and cleartext-traffic prohibition are present in the main (release-merged) manifest source.
 - Re-fetched the new SQL regression test and confirmed it uses UUID-shaped test identities and contains the non-delegable `users.manage` assertion.
 - No GitHub Actions push workflow runs were returned for this head. These source checks do not replace an Android release build, Flutter tests, database regression execution, or a live Vercel header check.
+
+
+## 28. Vercel production database wiring (2026-12-08)
+
+- Confirmed the Vercel project `codex-system` is linked to this repository and the verified default domain is `https://codex-system-three.vercel.app`.
+- Added production-only Vercel environment variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `APP_ENV=production`. The publishable key is intentionally public/client-side; no service-role or secret key was added to Vercel client build variables.
+- Updated `vercel-build.sh` to consume Vercel environment variables. Production builds now fail fast if Supabase URL or publishable key is absent. Preview builds without a dedicated staging backend compile without Supabase config, so they do not silently point at production data.
+- Restricted the live `codex-create-user` Edge Function CORS allowlist to the verified default Vercel origin. JWT verification remains enabled and the active-Owner authorization check remains in place. Supabase confirms function version 2 is ACTIVE.
+- Updated Vercel SSO protection to apply to Preview deployments only, leaving the default production domain accessible publicly while previews remain protected.
+- Fixed six Dart compile issues surfaced by the latest Vercel build: missing TaskStatus import, non-const empty notification constructor, CRM enum labels, missing project access-policy provider import, and async callback type mismatch in user permission controls.
+- Latest inspected Vercel build failed at Dart compilation before these fixes. A new build could not be triggered: Vercel returned HTTP 402 `api-deployments-free-per-day`, with retry-after 24 hours. No CLI deployment path was available in this environment.
+- Therefore production deployment, post-deploy HTTPS headers, browser login, and authenticated CRUD are not yet verified. The production domain still references the previously deployed state until a successful deployment occurs.
+- Database remains active with 21/21 public tables under RLS and three active app users. No database schema, RLS policy, or live user data was changed in this wiring pass.
