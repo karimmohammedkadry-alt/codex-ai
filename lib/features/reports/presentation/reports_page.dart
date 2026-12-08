@@ -377,6 +377,39 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
     }
   }
 
+  Future<void> _addTemplate() async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    try {
+      final contacts = await client.rpc('get_chat_contacts') as List;
+      final employees = contacts.map((e) => Map<String,dynamic>.from(e as Map)).toList();
+      if (!mounted) return;
+      if (employees.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا يوجد موظفون نشطون لإسناد الأهداف إليهم.')));
+        return;
+      }
+      final data = await showDialog<Map<String,dynamic>>(
+        context: context,
+        builder: (_) => _TargetTemplateDialog(employees: employees),
+      );
+      if (data == null || !mounted) return;
+      final count = await client.rpc('create_employee_target_template', params: {
+        'p_employee_uid': data['employee_uid'],
+        'p_template_key': data['template_key'],
+        'p_period_start': data['period_start'],
+        'p_period_end': data['period_end'],
+      });
+      if (mounted) {
+        setState(() => _future = _load());
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(count == 0 ? 'الأهداف موجودة بالفعل لهذا الموظف وهذا الأسبوع.' : 'تم إنشاء $count هدفًا أسبوعيًا.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنشاء مجموعة الأهداف: $error')));
+    }
+  }
+
   Future<void> _updateActual(Map<String, dynamic> target) async {
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
@@ -408,7 +441,8 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
     return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         const Expanded(child: Text('الأهداف الأسبوعية والشهرية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-        if (canManage) IconButton(onPressed: _addTarget, icon: const Icon(Icons.add_circle_outline), tooltip: 'إضافة هدف'),
+        if (canManage) IconButton(onPressed: _addTemplate, icon: const Icon(Icons.playlist_add_check_circle_outlined), tooltip: 'إنشاء أهداف حسب الدور'),
+        if (canManage) IconButton(onPressed: _addTarget, icon: const Icon(Icons.add_circle_outline), tooltip: 'إضافة هدف منفرد'),
         IconButton(onPressed: () => setState(() => _future = _load()), icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
       ]),
       const SizedBox(height: 8),
@@ -440,6 +474,72 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
       ),
     ])));
   }
+}
+
+class _TargetTemplateDialog extends StatefulWidget {
+  const _TargetTemplateDialog({required this.employees});
+  final List<Map<String,dynamic>> employees;
+  @override
+  State<_TargetTemplateDialog> createState() => _TargetTemplateDialogState();
+}
+class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
+  String? _employee;
+  String _template = 'marketing';
+  late final DateTime _start;
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _start = DateTime(now.year, now.month, now.day - ((now.weekday + 1) % 7));
+    _employee = widget.employees.first['firebase_uid'] as String?;
+  }
+  String _employeeName(Map<String,dynamic> e) =>
+      (e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف';
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: AlertDialog(
+      title: const Text('إنشاء مجموعة أهداف أسبوعية'),
+      content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        DropdownButtonFormField<String>(
+          initialValue: _employee,
+          decoration: const InputDecoration(labelText: 'الموظف'),
+          items: widget.employees.map((e) => DropdownMenuItem(
+            value: e['firebase_uid'] as String,
+            child: Text(_employeeName(e)),
+          )).toList(),
+          onChanged: (v) => setState(() => _employee = v),
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          initialValue: _template,
+          decoration: const InputDecoration(labelText: 'قالب الدور'),
+          items: const [
+            DropdownMenuItem(value: 'marketing', child: Text('Marketing')),
+            DropdownMenuItem(value: 'sales', child: Text('Sales')),
+            DropdownMenuItem(value: 'page_manager', child: Text('Page Manager')),
+          ],
+          onChanged: (v) => setState(() => _template = v ?? 'marketing'),
+        ),
+        const SizedBox(height: 12),
+        Text('الفترة: السبت ${_start.day}/${_start.month} إلى الخميس ${_start.add(const Duration(days: 5)).day}/${_start.add(const Duration(days: 5)).month}'),
+        const SizedBox(height: 4),
+        const Text('سيتم تجاهل المؤشرات الموجودة بالفعل لهذا الموظف ولن يتم تصفير إنجازاتها.', style: TextStyle(fontSize: 11)),
+      ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+          onPressed: _employee == null ? null : () => Navigator.pop(context, {
+            'employee_uid': _employee,
+            'template_key': _template,
+            'period_start': _start.toIso8601String().substring(0,10),
+            'period_end': _start.add(const Duration(days:5)).toIso8601String().substring(0,10),
+          }),
+          child: const Text('إنشاء الأهداف'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _TargetDialog extends StatefulWidget {
@@ -476,8 +576,8 @@ class _TargetDialogState extends State<_TargetDialog> {
         final value = double.tryParse(_value.text.trim());
         if (_label.text.trim().isEmpty || value == null || value <= 0 || _employee == null) return;
         final now = DateTime.now();
-        final start = _period == 'weekly' ? DateTime(now.year, now.month, now.day - (now.weekday - 1)) : DateTime(now.year, now.month, 1);
-        final end = _period == 'weekly' ? start.add(const Duration(days: 6)) : DateTime(now.year, now.month + 1, 0);
+        final start = _period == 'weekly' ? DateTime(now.year, now.month, now.day - ((now.weekday + 1) % 7)) : DateTime(now.year, now.month, 1);
+        final end = _period == 'weekly' ? start.add(const Duration(days: 5)) : DateTime(now.year, now.month + 1, 0);
         Navigator.pop(context, {
           'employee_uid': _employee, 'metric_key': _label.text.trim().toLowerCase().replaceAll(' ', '_'),
           'metric_label': _label.text.trim(), 'period_type': _period,
