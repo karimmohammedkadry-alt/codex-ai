@@ -3,16 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
-import 'settings_providers.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final locale = ref.watch(preferredLocaleProvider);
-    final theme = ref.watch(preferredThemeProvider);
-    final notifications = ref.watch(notificationsEnabledProvider);
+    const locale = 'ar';
+    const theme = 'light';
+    const notifications = false;
     final user = ref.watch(sessionUserProvider).valueOrNull;
     final username = user?.userMetadata?['username']?.toString() ?? 'غير متاح';
     return Directionality(
@@ -44,7 +43,7 @@ class SettingsPage extends ConsumerWidget {
               trailing: DropdownButton<String>(value: locale, underline: const SizedBox(), items: const [
                 DropdownMenuItem(value: 'ar', child: Text('العربية')),
                 DropdownMenuItem(value: 'en', child: Text('English')),
-              ], onChanged: (value) { if (value != null) ref.read(preferredLocaleProvider.notifier).state = value; }),
+              ], onChanged: null),
             ),
             const Divider(height: 1),
             ListTile(
@@ -54,14 +53,14 @@ class SettingsPage extends ConsumerWidget {
               trailing: DropdownButton<String>(value: theme, underline: const SizedBox(), items: [
                 DropdownMenuItem(value: 'light', child: Text(locale == 'ar' ? 'فاتح' : 'Light')),
                 DropdownMenuItem(value: 'dark', child: Text(locale == 'ar' ? 'داكن' : 'Dark')),
-              ], onChanged: (value) { if (value != null) ref.read(preferredThemeProvider.notifier).state = value; }),
+              ], onChanged: null),
             ),
             const Divider(height: 1),
             SwitchListTile(
               secondary: const Icon(Icons.notifications_active_outlined, color: CodexColors.primary),
               title: Text(locale == 'ar' ? 'الإشعارات داخل التطبيق' : 'In-app notifications'),
               value: notifications,
-              onChanged: (value) => ref.read(notificationsEnabledProvider.notifier).state = value,
+              onChanged: null,
             ),
           ])),
           const SizedBox(height: 18),
@@ -76,7 +75,7 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: 16),
           OutlinedButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(locale == 'ar' ? 'رجوع' : 'Back')),
           const SizedBox(height: 8),
-          const Text('ملاحظة: التفضيلات الحالية مؤقتة وتُعاد للقيم الافتراضية عند إعادة تشغيل التطبيق.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
+          const Text('تعديل التفضيلات غير متاح حاليًا حتى ربط التخزين الدائم؛ لن يتم حفظ إعدادات مؤقتة.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
         ]),
       ),
     );
