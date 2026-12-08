@@ -149,7 +149,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
     for (final row in fileRows) {
       final file = Map<String, dynamic>.from(row);
       final uid = file['employee_uid'] as String?;
-      file['employee_name'] = uid == null ? 'ملخص الفريق' : names[uid] ?? 'موظف';
+      fileItem['employee_name'] = uid == null ? 'ملخص الفريق' : names[uid] ?? 'موظف';
       grouped.putIfAbsent(file['report_id'] as String, () => []).add(file);
     }
     return reports.map((report) => {
@@ -297,21 +297,21 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                             ],
                           ),
                           const Divider(height: 18),
-                          for (final file in (report['files'] as List? ?? const []))
+                          for (final fileItem in (report['files'] as List? ?? const []))
                             ListTile(
                               dense: true,
                               contentPadding: EdgeInsets.zero,
-                              leading: Icon(file['file_type'] == 'aggregate'
+                              leading: Icon(fileItem['file_type'] == 'aggregate'
                                   ? Icons.summarize_outlined
                                   : Icons.person_outline_rounded),
-                              title: Text(file['file_type'] == 'aggregate'
+                              title: Text(fileItem['file_type'] == 'aggregate'
                                   ? 'التقرير التجميعي للفريق'
-                                  : 'تقرير الموظف: ${file['employee_name']}'),
-                              subtitle: Text(file['pdf_status'] == 'generated' ? 'PDF جاهز' : 'غير جاهز'),
+                                  : 'تقرير الموظف: ${fileItem['employee_name']}'),
+                              subtitle: Text(fileItem['pdf_status'] == 'generated' ? 'PDF جاهز' : 'غير جاهز'),
                               trailing: IconButton(
                                 tooltip: 'تنزيل PDF',
-                                onPressed: file['pdf_status'] == 'generated'
-                                    ? () => _downloadPath(file['storage_path'] as String)
+                                onPressed: fileItem['pdf_status'] == 'generated'
+                                    ? () => _downloadPath(fileItem['storage_path'] as String)
                                     : null,
                                 icon: const Icon(Icons.download_rounded),
                               ),
