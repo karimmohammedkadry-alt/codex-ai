@@ -11,7 +11,7 @@ enum CodexPermission {
   viewAttendance, viewAllAttendance, manageAttendance, viewTickets, viewAllTickets, createTickets, manageTickets,
   viewContracts, manageContracts, viewSignatures, manageSignatures, viewKnowledge, manageKnowledge,
   viewAutomation, manageAutomation, viewAi, manageAi, viewIntegrations, manageIntegrations,
-  viewPhases, managePhases, viewQa, manageQa, viewBugs, createBugs, manageBugs, viewDeployments, manageDeployments,
+  viewPhases, managePhases, viewQa, manageQa, viewBugs, createBugs, manageBugs, viewDeployments, manageDeployments, viewSales, manageSales, viewInfrastructure, manageInfrastructure,
 }
 
 String permissionKey(CodexPermission permission) {
@@ -79,6 +79,10 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.manageBugs: return 'bugs.manage';
     case CodexPermission.viewDeployments: return 'deployments.view';
     case CodexPermission.manageDeployments: return 'deployments.manage';
+    case CodexPermission.viewSales: return 'sales.view';
+    case CodexPermission.manageSales: return 'sales.manage';
+    case CodexPermission.viewInfrastructure: return 'infrastructure.view';
+    case CodexPermission.manageInfrastructure: return 'infrastructure.manage';
   }
 }
 
@@ -132,6 +136,7 @@ class AccessPolicy {
       case CodexPermission.viewBugs:
       case CodexPermission.createBugs:
       case CodexPermission.viewDeployments:
+      case CodexPermission.viewSales:
         return true;
       case CodexPermission.updateAssignedClients:
       case CodexPermission.manageCrm:
@@ -163,6 +168,8 @@ class AccessPolicy {
       case CodexPermission.manageQa:
       case CodexPermission.manageBugs:
       case CodexPermission.manageDeployments:
+      case CodexPermission.manageSales:
+      case CodexPermission.viewInfrastructure:
         return role == CodexRole.admin;
       case CodexPermission.viewFinance:
       case CodexPermission.manageFinance:
@@ -178,6 +185,7 @@ class AccessPolicy {
       case CodexPermission.manageAi:
       case CodexPermission.viewIntegrations:
       case CodexPermission.manageIntegrations:
+      case CodexPermission.manageInfrastructure:
         return false;
     }
   }
@@ -205,6 +213,8 @@ class AccessPolicy {
     if (location.startsWith('/automation')) return allows(CodexPermission.viewAutomation);
     if (location.startsWith('/ai')) return allows(CodexPermission.viewAi);
     if (location.startsWith('/integrations')) return allows(CodexPermission.viewIntegrations);
+    if (location.startsWith('/sales')) return allows(CodexPermission.viewSales);
+    if (location.startsWith('/infrastructure')) return allows(CodexPermission.viewInfrastructure);
     return false;
   }
 
