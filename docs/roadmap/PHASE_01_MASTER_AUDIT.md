@@ -198,3 +198,29 @@ Reviewed the active feature-branch sources for authentication readiness, home da
 - This is a targeted source review, not proof that every file in the repository is free of demo/sample data. A full repository-wide scan and Flutter validation remain outstanding.
 
 The feature branch currently compares as 47 commits ahead and 0 behind the recorded main base SHA. The latest Vercel status check is pending. No PR was created, no merge or production deployment was performed, and no Supabase data/schema was changed.
+
+
+## 12. Supabase repository integration pass (2026-12-08)
+
+Implemented on the feature branch, without changing the live database schema or records:
+
+- Added Supabase-backed repository implementations for `clients`, `client_activities` (CRM), and `tasks`.
+- Connected the three Riverpod repository providers to the initialized Supabase client. There is no in-memory or demo fallback.
+- Implemented reads and create/update/delete operations using the existing table/column names. Existing rows are updated separately from inserts so the client does not rely on an UPSERT path that could bypass the intended insert/update policy distinction.
+- Client deletion is an archive update (`is_archived = true`) rather than a destructive delete.
+- Task and CRM display names are resolved from the existing clients table; user-scoped RLS remains enforced by PostgreSQL.
+- Restored the Clients create action only when the loaded access policy grants `clients.manage`; refreshed the list from Supabase after actions.
+- Removed the stale deleted-settings-provider import from app startup and retained explicit fixed defaults while settings persistence is not implemented.
+- Updated connection/error copy so it no longer claims these modules are still waiting for initial database wiring.
+
+### Live database checks (read-only)
+
+- Project `oogqvkespiaevnmuvozb` reports `ACTIVE_HEALTHY` on PostgreSQL 17.12.
+- Existing `clients`, `client_activities`, and `tasks` tables and expected columns were confirmed; RLS is enabled on all three.
+- Existing policies were inspected: client creation requires `clients.manage`; CRM insert/update require the corresponding CRM permissions and assigned-client scope; task inserts/updates are scoped to the assigned user or team-management permission.
+- Live row counts at inspection time: clients 0, client_activities 0, tasks 0. No records were inserted or modified as part of this pass.
+- Supabase migration history still reports no recorded migrations although the schema is present. This was not changed; reconcile history before any future DDL/migration work.
+
+### Verification limits and remaining work
+
+The repository code is now wired to the live Supabase client, but no authenticated app session was available to perform an end-to-end CRUD test under real Owner/Admin/Member accounts. Flutter Analyze and Flutter tests have not been run in this environment. Therefore this is an implementation pass, not a verified production release. The CRM activity creation UI and task creation/assignment UI remain incomplete; their repository contracts now have persistent implementations, but write actions should remain unavailable until the forms and role-specific UX are completed and tested. No Production deploy, PR merge, schema change, or live data write was performed.
