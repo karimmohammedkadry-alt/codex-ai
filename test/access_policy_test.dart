@@ -20,6 +20,9 @@ void main() {
       final policy = AccessPolicy(CodexRole.member);
       expect(policy.allows(CodexPermission.viewKnowledge), isTrue);
       expect(policy.allows(CodexPermission.manageKnowledge), isFalse);
+      expect(policy.allows(CodexPermission.viewSales), isTrue);
+      expect(policy.allows(CodexPermission.manageSales), isFalse);
+      expect(policy.allows(CodexPermission.viewInfrastructure), isFalse);
       for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/tickets', '/knowledge']) {
         expect(policy.allowsLocation(route), isTrue, reason: 'Member should access $route');
       }
@@ -56,7 +59,11 @@ void main() {
       expect(policy.allows(CodexPermission.manageBugs), isTrue);
       expect(policy.allows(CodexPermission.manageDeployments), isTrue);
       expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
+      expect(policy.allows(CodexPermission.manageSales), isTrue);
+      expect(policy.allows(CodexPermission.viewInfrastructure), isTrue);
       expect(policy.allowsLocation('/knowledge'), isTrue);
+      expect(policy.allowsLocation('/sales'), isTrue);
+      expect(policy.allows(CodexPermission.manageSales), isTrue);
       expect(policy.allows(CodexPermission.manageAutomation), isFalse);
       expect(policy.allows(CodexPermission.manageAi), isFalse);
       expect(policy.allows(CodexPermission.manageIntegrations), isFalse);
