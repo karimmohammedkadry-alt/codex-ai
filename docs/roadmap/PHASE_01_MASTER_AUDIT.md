@@ -288,3 +288,14 @@ Implemented on the feature branch:
 - These are client-side UX guards only. PostgreSQL RLS remains authoritative; no RLS policy, database schema, live record, Auth setting, or production setting was changed.
 - CRM activity deletion is guarded by `crm.delete`; CRM creation and follow-up updates are guarded by the existing CRM management flow. Task list visibility is filtered to assigned tasks unless team-task access is granted; team-wide task controls remain restricted to `tasks.manage_team`.
 - Flutter Analyze, Flutter tests, and authenticated Owner/Admin/Member permission tests have not been run. These changes are source-reviewed but not compile/runtime verified.
+
+
+## 17. CRM and task action-level permission pass (2026-12-08)
+
+- Added independent permission checks inside the task creation and CRM activity creation screens, not only on their navigation buttons.
+- Added router guards for direct navigation to `/tasks/new` and `/crm/new`; these require `tasks.manage` and `crm.manage` respectively. The general module routes continue to require their view permissions.
+- CRM follow-up completion is now hidden unless `crm.manage` is granted. CRM activity deletion remains gated by `crm.delete`.
+- Extended the existing access-policy unit test file to cover member defaults and explicit per-user grants/revocations for task and CRM permissions, plus team-task access.
+- Existing task status controls remain available for tasks returned by the user's RLS-scoped query; team-wide assignment/status/delete controls remain limited to team-task managers.
+- These checks improve client-side behavior only. Supabase RLS remains the actual security boundary; no database policies or live data were modified.
+- Tests were added but not executed. Flutter Analyze, Flutter tests, and authenticated tests against Owner/Admin/Member sessions remain unverified. No build-success claim is made.
