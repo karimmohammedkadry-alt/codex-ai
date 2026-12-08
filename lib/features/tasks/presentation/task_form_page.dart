@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/utils/uuid.dart';
@@ -50,17 +49,24 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
     if (!_formKey.currentState!.validate()) return;
     final currentUid = ref.read(sessionUserProvider).valueOrNull?.id;
     final policy = await ref.read(accessPolicyProvider.future);
-    final assignee = policy.allows(CodexPermission.manageTeamTasks) ? (_assignee ?? currentUid) : currentUid;
-    if (assignee == null) return;
+    final canAssignTeam = policy.allows(CodexPermission.manageTeamTasks);
+    final assignee = canAssignTeam ? _assignee : currentUid;
+    if (assignee == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اختر الموظف المسؤول عن المهمة.')));
+      return;
+    }
     setState(() => _saving = true);
     try {
-      final clients = await ref.read(clientsProvider.future);
-      final selectedClient = _clientId == null ? null : clients.where((c) => c.id == _clientId).isEmpty ? null : clients.firstWhere((c) => c.id == _clientId);
+      String clientName = '';
+      if (_clientId != null) {
+        final clients = await ref.read(clientsProvider.future);
+        clientName = clients.firstWhere((c) => c.id == _clientId).name;
+      }
       final estimate = int.tryParse(_estimate.text.trim());
       final task = TaskItem(
         id: generateUuidV4(), title: _title.text.trim(), description: _description.text.trim(),
         status: TaskStatus.todo, priority: _priority, dueAt: _dueAt,
-        clientId: _clientId ?? '', clientName: selectedClient?.name ?? '',
+        clientId: _clientId ?? '', clientName: clientName,
         assignedToUid: assignee, estimatedMinutes: estimate,
       );
       await ref.read(tasksActionsProvider).save(task);
@@ -98,7 +104,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
           users.when(
             loading: () => const LinearProgressIndicator(),
             error: (_, __) => const Text('تعذر تحميل الموظفين؛ لا يمكن اختيار موظف حتى تتوفر قائمة موثوقة.'),
-            data: (items) => DropdownButtonFormField<String>(value: _assignee ?? currentUid, isExpanded: true, decoration: const InputDecoration(labelText: 'إسناد المهمة إلى *'), items: items.map((u) => DropdownMenuItem(value: u.uid, child: Text('${u.fullName} • ${u.role}', overflow: TextOverflow.ellipsis))).toList(), onChanged: (v) => setState(() => _assignee = v), validator: (v) => v == null ? 'اختر الموظف' : null),
+            data: (items) { final selected = items.any((u) => u.uid == _assignee) ? _assignee : (items.any((u) => u.uid == currentUid) ? currentUid : null); return DropdownButtonFormField<String>(value: selected, isExpanded: true, decoration: const InputDecoration(labelText: 'إسناد المهمة إلى *'), items: items.map((u) => DropdownMenuItem(value: u.uid, child: Text('${u.fullName} • ${u.role}', overflow: TextOverflow.ellipsis))).toList(), onChanged: (v) => setState(() => _assignee = v), validator: (v) => v == null ? 'اختر الموظف' : null); },
           )
         else
           const ListTile(leading: Icon(Icons.person_outline), title: Text('سيتم إسناد المهمة إلى حسابك الحالي')),
