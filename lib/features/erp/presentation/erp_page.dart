@@ -16,13 +16,7 @@ final erpProjectsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) asy
 class ErpPage extends ConsumerWidget {
   const ErpPage({super.key});
 
-  static const _modules = <_ErpModule>[
-    _ErpModule('المشروعات', 'إدارة التنفيذ والمهام والتسليم', Icons.account_tree_outlined, Color(0xFF4F46E5), connected: true),
-    _ErpModule('المالية التشغيلية', 'المدفوعات والتكاليف والمصروفات', Icons.account_balance_wallet_outlined, Color(0xFFD97706), connected: true),
-    _ErpModule('اشتراكات العملاء', 'الخدمات المتكررة ومواعيد التجديد', Icons.autorenew_rounded, Color(0xFF0D9488), connected: true),
-  ];
-
-  Future<void> _createProject(BuildContext context, WidgetRef ref) async {
+    Future<void> _createProject(BuildContext context, WidgetRef ref) async {
     final name = TextEditingController();
     final description = TextEditingController();
     final accepted = await showDialog<bool>(
@@ -77,10 +71,17 @@ class ErpPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final projects = ref.watch(erpProjectsProvider);
-    final canManage = ref.watch(accessPolicyProvider).maybeWhen(
-      data: (policy) => policy.allows(CodexPermission.manageProjects),
-      orElse: () => false,
-    );
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canManage = policy?.allows(CodexPermission.manageProjects) ?? false;
+    final canFinance = (policy?.allows(CodexPermission.viewFinance) ?? false) ||
+        (policy?.allows(CodexPermission.manageFinance) ?? false);
+    final canSubscriptions = (policy?.allows(CodexPermission.viewSubscriptions) ?? false) ||
+        (policy?.allows(CodexPermission.manageSubscriptions) ?? false);
+    final modules = <_ErpModule>[
+      _ErpModule('المشروعات', 'إدارة التنفيذ والمهام والتسليم', Icons.account_tree_outlined, const Color(0xFF4F46E5), connected: true),
+      if (canFinance) _ErpModule('المالية التشغيلية', 'المدفوعات والتكاليف والمصروفات', Icons.account_balance_wallet_outlined, const Color(0xFFD97706), connected: true),
+      if (canSubscriptions) _ErpModule('اشتراكات العملاء', 'الخدمات المتكررة ومواعيد التجديد', Icons.autorenew_rounded, const Color(0xFF0D9488), connected: true),
+    ];
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -124,11 +125,11 @@ class ErpPage extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Row(children: [
-                const Expanded(child: _ErpSummary(value: '3', label: 'وحدات تشغيلية', icon: Icons.widgets_outlined)),
+                const Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات متاحة', icon: Icons.widgets_outlined)),
                 const SizedBox(width: 10),
-                const Expanded(child: _ErpSummary(value: '3', label: 'وحدات متصلة', icon: Icons.cloud_done_outlined)),
+                const Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات متصلة', icon: Icons.cloud_done_outlined)),
                 const SizedBox(width: 10),
-                const Expanded(child: _ErpSummary(value: '0', label: 'وحدات غير مستخدمة', icon: Icons.check_circle_outline)),
+                const Expanded(child: _ErpSummary(value: '0', label: 'غير متصلة', icon: Icons.check_circle_outline)),
               ]),
               const SizedBox(height: 24),
               Row(children: [
@@ -141,10 +142,10 @@ class ErpPage extends ConsumerWidget {
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: _modules.length,
+                itemCount: modules.length,
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: width < 520 ? 158 : 174),
                 itemBuilder: (context, index) {
-                  final module = _modules[index];
+                  final module = modules[index];
                   return Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(color: theme.colorScheme.surface.withOpacity(.96), borderRadius: BorderRadius.circular(21), border: Border.all(color: theme.dividerColor.withOpacity(.65)), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.025), blurRadius: 18, offset: const Offset(0, 7))]),
@@ -188,15 +189,13 @@ class ErpPage extends ConsumerWidget {
                       for (final item in items) _ProjectCard(project: item),
                     ]),
               ),
-              if ((ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.viewFinance) ?? false) ||
-                  (ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageFinance) ?? false)) ...[
+              if (canFinance) ...[
                 const SizedBox(height: 20),
                 const ProjectFinancialsPanel(),
                 const SizedBox(height: 12),
                 const FinanceOperationsPanel(),
               ],
-              if ((ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.viewSubscriptions) ?? false) ||
-                  (ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageSubscriptions) ?? false)) ...[
+              if (canSubscriptions) ...[
                 const SizedBox(height: 12),
                 const SubscriptionsPanel(),
               ],
