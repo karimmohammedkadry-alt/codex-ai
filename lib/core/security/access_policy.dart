@@ -7,7 +7,7 @@ enum CodexPermission {
   manageCrm, deleteCrmActivities, viewTasks, manageTasks, manageTeamTasks,
   viewProjects, manageProjects, viewTeam, manageUsers, viewReports,
   viewAllReports, viewSettings, manageSettings, viewNotifications, viewAuditLogs,
-  announceTeam, viewChat, viewErp, manageTargets, viewSocial, manageSocial,
+  announceTeam, viewChat, viewErp, manageTargets, viewSocial, manageSocial, viewFinance, manageFinance, viewSubscriptions, manageSubscriptions,
 }
 
 String permissionKey(CodexPermission permission) {
