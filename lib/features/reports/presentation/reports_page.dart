@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
@@ -86,6 +87,8 @@ class ReportsPage extends ConsumerWidget {
                 Text('${(completion * 100).toStringAsFixed(0)}%'),
               ]))),
               const SizedBox(height: 18),
+              if (ref.watch(accessPolicyProvider).valueOrNull?.role == CodexRole.owner)
+                const OwnerWeeklyReportsPanel(),
               const EmployeeTargetsPanel(),
             ]);
           },
@@ -95,6 +98,192 @@ class ReportsPage extends ConsumerWidget {
   }
 }
 
+
+
+class OwnerWeeklyReportsPanel extends ConsumerStatefulWidget {
+  const OwnerWeeklyReportsPanel({super.key});
+
+  @override
+  ConsumerState<OwnerWeeklyReportsPanel> createState() => _OwnerWeeklyReportsPanelState();
+}
+
+class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPanel> {
+  late Future<List<Map<String, dynamic>>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) throw StateError('Supabase غير متصل');
+    final rows = await client
+        .from('weekly_owner_reports')
+        .select('id,period_start,period_end,pdf_status,pdf_storage_path,generated_at')
+        .order('generated_at', ascending: false)
+        .limit(12);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  void _refresh() => setState(() => _future = _load());
+
+  Future<void> _download(Map<String, dynamic> report) async {
+    final client = ref.read(supabaseClientProvider);
+    final path = report['pdf_storage_path'] as String?;
+    if (client == null || path == null || path.isEmpty) return;
+    try {
+      final signedUrl = await client.storage
+          .from('owner-weekly-reports')
+          .createSignedUrl(path, 3600);
+      final uri = Uri.tryParse(signedUrl);
+      if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        throw StateError('تعذر فتح رابط التقرير');
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تنزيل التقرير: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _generate(Map<String, dynamic> report) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    try {
+      final response = await client.functions.invoke(
+        'generate-owner-weekly-pdf',
+        body: {'report_id': report['id']},
+      );
+      if (response.status < 200 || response.status >= 300) {
+        throw StateError('خدمة PDF أعادت الحالة ${response.status}');
+      }
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم إنشاء ملف PDF بنجاح.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر إنشاء التقرير: $error')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'التقارير الأسبوعية للـOwner',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                  ),
+                ),
+                IconButton(
+                  onPressed: _refresh,
+                  tooltip: 'تحديث التقارير',
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            const Text(
+              'تقارير تشغيلية سرية تظهر لحسابات Owner النشطة فقط.',
+              style: TextStyle(fontSize: 11, color: CodexColors.secondary),
+            ),
+            const SizedBox(height: 10),
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: _future,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return Text('تعذر تحميل تقارير المالك: ${snapshot.error}');
+                }
+                final reports = snapshot.data ?? [];
+                if (reports.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Text('لم يُنشأ تقرير أسبوعي بعد. موعد الإنشاء التلقائي كل يوم خميس.'),
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final report in reports)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Theme.of(context).dividerColor),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.picture_as_pdf_outlined, size: 26),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${report['period_start']} — ${report['period_end']}',
+                                      style: const TextStyle(fontWeight: FontWeight.w800),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      report['pdf_status'] == 'generated'
+                                          ? 'ملف PDF جاهز'
+                                          : report['pdf_status'] == 'failed'
+                                              ? 'فشل إنشاء PDF'
+                                              : 'بانتظار إنشاء PDF',
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (report['pdf_status'] == 'generated')
+                                IconButton(
+                                  tooltip: 'تنزيل التقرير',
+                                  onPressed: () => _download(report),
+                                  icon: const Icon(Icons.download_rounded),
+                                )
+                              else
+                                IconButton(
+                                  tooltip: 'إنشاء PDF',
+                                  onPressed: () => _generate(report),
+                                  icon: const Icon(Icons.picture_as_pdf_rounded),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class EmployeeTargetsPanel extends ConsumerStatefulWidget {
   const EmployeeTargetsPanel({super.key});
