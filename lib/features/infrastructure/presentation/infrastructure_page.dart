@@ -64,7 +64,7 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
       leading:const Icon(Icons.monitor_heart_outlined),
       title:Text(m['name'] as String? ?? 'خدمة',style:const TextStyle(fontWeight:FontWeight.w800)),
       subtitle:Text('${types[m['monitor_type']]??m['monitor_type']} • ${m['target_url']}\nالحالة: ${m['last_status']??'لم يتم الفحص'} • الاستجابة: ${m['last_response_ms']??'—'} ms • آخر فحص: ${m['last_checked_at']??'—'}'),
-      trailing:canManage?Wrap(mainAxisSize:MainAxisSize.min,children:[
+      trailing:canManage?Wrap(alignment:WrapAlignment.end,spacing:0,children:[
        IconButton(tooltip:'فحص الآن',onPressed:()=>_runCheck(m),icon:const Icon(Icons.play_circle_outline)),
        Switch(value:m['is_active']==true,onChanged:(v)=>_toggle(m,v)),
       ]):null,
