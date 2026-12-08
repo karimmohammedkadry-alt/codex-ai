@@ -185,3 +185,16 @@ The frontend previously had in-memory fallback repositories for Clients, CRM act
 This is an intentional safety state, not a claim that those modules are complete. The next implementation work is to build and verify real Supabase repositories against the reconciled schema, add RLS-backed authorization, and only then re-enable create/update/delete actions. Existing Flutter tests remain quality checks and are not production/demo business data.
 
 **Verification limitation:** source changes were committed to the feature branch, but Flutter analyze/tests have not been executed in a local Flutter environment during this pass. No Supabase schema/data or Production deployment was changed.
+
+
+## 11. Follow-up no-demo audit (2026-12-08)
+
+Reviewed the active feature-branch sources for authentication readiness, home dashboard placeholders, notifications, and the checked Supabase SQL/bootstrap files.
+
+- Supabase readiness now requires an initialized client, not merely non-empty compile-time configuration. If initialization fails, the login action remains disabled and the screen reports that the connection could not be initialized instead of presenting the failure as incorrect credentials.
+- The home task shortcut now describes viewing assigned tasks; it no longer claims that a new follow-up can be created while task creation is disabled.
+- Notifications no longer expose a local-only “mark as read” action. Read state must be backed by persistent notification storage before such an action is reintroduced.
+- The checked initial SQL migration inserts only system role/permission catalog entries. The Owner bootstrap SQL contains an explicit placeholder UID and is a trusted setup template, not a seeded business user. No sample clients, tasks, CRM activities, projects, or notification records were found in the inspected portions.
+- This is a targeted source review, not proof that every file in the repository is free of demo/sample data. A full repository-wide scan and Flutter validation remain outstanding.
+
+The feature branch currently compares as 47 commits ahead and 0 behind the recorded main base SHA. The latest Vercel status check is pending. No PR was created, no merge or production deployment was performed, and no Supabase data/schema was changed.
