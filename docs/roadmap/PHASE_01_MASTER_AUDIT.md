@@ -153,7 +153,7 @@ Production was not changed.
 | P0 | Review SECURITY DEFINER RPC grants and RLS policies | Phase 09 |
 | P0 | Restore/enable authorized Vercel preview deployments | Phase 05 / 20 |
 | P1 | Replace demo Clients, Tasks, and CRM repositories with secured backend repositories | Phases 11–12 |
-| P1 | Implement real Projects UI and repository | Phase 12 |
+| P1 | Implement real Projects UI and repository | Implemented in backend integration pass; authenticated CRUD validation remains outstanding |
 | P1 | Add Finance schema and workflows | Phase 13 |
 | P1 | Add HR, shifts, attendance, leave, and correction audit trail | Phase 14 |
 | P1 | Implement real-time messaging and notifications | Phase 16 |
@@ -243,7 +243,7 @@ Implemented on the feature branch:
 - app_users SELECT policy permits self, team-view, or user-management access; manager-only assignee lookup is consistent with the existing team-management UX.
 - Task INSERT policy requires creator UID to match the authenticated user and either team-management permission or self-assignment. The task form applies this boundary.
 - CRM INSERT policy requires CRM management permission, performer UID to match the authenticated user, and access to the linked client. The CRM form selects from the same scoped client provider.
-- Projects has a database table, but the read-only policy inspection returned no project policies. Do not enable project reads/writes in the UI until an authorized RLS design is confirmed and approved.
+- Initial inspection did not return project policies. A later live inspection on 2026-12-08 found `projects_select_permission`, `projects_manage_permission`, and matching `project_members` policies; see section 25 for the implementation and remaining authenticated-test requirement.
 
 ### Verification status
 
@@ -256,7 +256,7 @@ Implemented on the feature branch:
 ## 14. Dashboard, projects, and navigation follow-up (2026-12-08)
 
 - Replaced dashboard KPI placeholders with live counts from the Supabase-backed clients, CRM activities, and tasks providers. Loading and error states are explicit and provide a retry action.
-- Added a Projects route and navigation entry, but the screen is intentionally an unavailable state. The `projects` table exists, but no applicable RLS policies were returned by the read-only policy inspection. No project query or write is issued by this screen.
+- Added a Projects route and navigation entry. At the time, the screen was intentionally unavailable because the initial policy inspection returned no project policies. This was superseded after the later live inspection found the policies; see section 25.
 - Added refresh to the task-derived notifications screen.
 - Added error feedback for CRM follow-up completion and activity deletion.
 - No live records, schema, RLS policies, migrations, or production deployment were changed.
@@ -266,7 +266,7 @@ Implemented on the feature branch:
 - Dashboard task/client/CRM figures are live counts, not a full analytical dashboard or historical trend report.
 - Notifications are derived from current task due dates; a persistent notification inbox, read/unread state, push delivery, and notification preferences are not implemented.
 - Settings preference controls remain disabled until persistent preference storage and localization/theme switching are implemented.
-- Projects remain unavailable until project access policies are designed, approved, and verified with authenticated roles.
+- Projects remained unavailable at this stage; superseded by the live policy discovery and repository implementation in section 25. Authenticated role testing remains outstanding.
 - Flutter Analyze, tests, and authenticated UI/CRUD checks remain unrun; no compile-success claim is made.
 
 
@@ -318,7 +318,7 @@ Added responsive, routed frontend workspace entry points for Finance, HR, Intern
 - The shared navigation exposes the four new workspaces on mobile and wide layouts.
 - Added access-policy tests for member denial and Admin access to these workspaces; tests were added but not executed.
 - Finance and HR remain frontend scope shells only: the inspected schema has no dedicated finance ledger/payroll tables or HR attendance/leave/shift tables.
-- Chat has an existing internal-messages table, but no verified conversation repository, realtime subscription, attachment workflow, or end-to-end messaging UI.
+- Chat initially had only an internal-messages table. The repository and manual-refresh messaging UI were added in section 24; Realtime and attachments remain unavailable.
 - AI/automation has no verified model integration, tool authorization, approval workflow, or execution audit implementation.
 - No Supabase schema, RLS, Auth, live records, Vercel settings, production branch, or deployment was changed.
 
@@ -343,11 +343,11 @@ Replaced the generic workspace overview routes with dedicated module layouts:
 
 - `/finance`: finance overview, unavailable KPI values, and sections for revenue, expenses, invoices, budgets, and financial reports.
 - `/hr`: team directory empty state and sections for employee files, attendance, shifts, leave, and payroll.
-- `/chat`: responsive conversation-list/conversation layout with explicit no-conversations and messaging-unavailable states. Composer and search are disabled while messaging infrastructure is incomplete.
+- `/chat`: initially rendered an unavailable conversation shell. This was superseded by the Supabase-backed manual-refresh messaging workflow in section 24.
 - `/ai`: assistant landing workspace with capability cards for report summaries, performance analysis, follow-up suggestions, and automation. It explicitly states no AI provider or execution tools are connected.
 - Added widget test source for all four screens. Tests were not executed.
 - No mock financial balances, employees, conversations, messages, AI responses, or automation runs are displayed.
-- No persistence, messaging, realtime, AI-provider, HR, or finance writes are available. Backend contracts and authorization must be implemented and verified before enabling controls.
+- Finance, HR, and AI remain unavailable because their dedicated backends are absent. Chat now writes through the existing RLS-protected messages table; Realtime and authenticated end-to-end validation remain pending.
 - No Supabase schema, RLS, Auth, live data, production branch, or Vercel configuration was changed.
 - Flutter Analyze, Flutter tests, and browser/device visual QA remain unrun.
 
@@ -410,3 +410,16 @@ Replaced the generic workspace overview routes with dedicated module layouts:
 - Added unit-test source for preference and chat data-model parsing, and updated chat viewport tests for 320, 390, 768, and 1366 logical-pixel widths.
 - Flutter Analyze and Flutter tests remain unexecuted in this environment; no CI workflow run was returned for the latest feature commits.
 - No live schema, RLS, Auth settings, user data, production branch, or deployment configuration was changed.
+
+
+## 25. Projects backend integration (2026-12-08)
+
+- Re-inspected live `projects` and `project_members` policies after discovering that the earlier audit result was stale. Live RLS includes `projects_select_permission`, `projects_manage_permission`, and corresponding membership policies.
+- Confirmed role matrix: Owner and Admin have `projects.view` and `projects.manage`; Member has `projects.view` but not `projects.manage`. The SELECT policy scopes Members to projects they own or are listed on in `project_members`.
+- Added a Supabase projects repository using the existing schema fields: name, description, status, priority, start date, due date, owner UID, and creator UID.
+- Replaced the unavailable Projects screen with a real RLS-scoped project list, empty/error/loading states, responsive cards/grid, status updates, and Owner/Admin-only project creation.
+- Added a project creation form with validation for name and date ordering. Project ownership and creator are always taken from the authenticated Supabase UID, not user-entered values.
+- Connected the Task creation form to the RLS-filtered project list so a task can optionally reference a project the current user is allowed to see.
+- Updated navigation to show Projects as an active module. No sample projects or team members were inserted; the live project and project-member tables remain empty.
+- Added model test source for project row parsing and database enum values. No authenticated project create/update/read test was executed.
+- No schema or RLS changes were made. The missing migration-history table remains a blocker for future DDL and Realtime publication setup.
