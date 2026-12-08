@@ -18,7 +18,7 @@ void main() {
       const Size(1366, 768),
       const Size(1920, 1080),
     ]) {
-      test('content stays within viewport width', () async {
+      testWidgets('content stays within viewport width', (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
