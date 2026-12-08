@@ -323,3 +323,15 @@ Added responsive, routed frontend workspace entry points for Finance, HR, Intern
 - No Supabase schema, RLS, Auth, live records, Vercel settings, production branch, or deployment was changed.
 
 **Verification limitation:** Flutter Analyze, Flutter tests, browser/mobile visual checks, and authenticated role-based navigation checks were not run. The new screens are implementation scaffolds with explicit unavailable boundaries, not complete operational modules or a Phase 01 acceptance claim.
+
+
+## 20. CRM sales pipeline frontend (2026-12-08)
+
+- Added a dedicated CRM sales-pipeline board at `/crm/pipeline`, reachable from the CRM activity page.
+- The board lays out five stages: New, Qualified, Quotation, Negotiation, and Won. It adapts to narrow screens with horizontal scrolling.
+- Each stage explicitly shows an empty/unconnected state. No sample deals, fabricated counts, or write actions are present.
+- The route inherits the existing CRM view permission guard.
+- Added a widget test covering stage labels and empty-state messaging. Test source was added but not executed.
+- This is a frontend-only board. The current inspected schema has no verified sales-deals/pipeline stage data contract, so moving deals, creating opportunities, amounts, forecasting, and win/loss analytics remain unavailable until backend schema/RLS and repository integration are approved and tested.
+- No database, Auth, RLS, live records, production branch, or deployment settings were changed.
+- Flutter Analyze, Flutter tests, and visual browser/device checks remain unrun.
