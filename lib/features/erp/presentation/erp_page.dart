@@ -86,7 +86,7 @@ class ErpPage extends ConsumerWidget {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('نظام ERP', style: TextStyle(fontWeight: FontWeight.w900)),
+          title: const Text('إدارة أعمال CODEX', style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
             if (canManage) Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
@@ -125,9 +125,9 @@ class ErpPage extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Row(children: [
-                const Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات متاحة', icon: Icons.widgets_outlined)),
+                Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات متاحة', icon: Icons.widgets_outlined)),
                 const SizedBox(width: 10),
-                const Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات متصلة', icon: Icons.cloud_done_outlined)),
+                Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات متصلة', icon: Icons.cloud_done_outlined)),
                 const SizedBox(width: 10),
                 const Expanded(child: _ErpSummary(value: '0', label: 'غير متصلة', icon: Icons.check_circle_outline)),
               ]),
