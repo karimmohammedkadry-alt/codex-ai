@@ -353,7 +353,7 @@ class _LoginPanel extends StatelessWidget {
         horizontal: compact ? 20 : 42,
         vertical: compact ? 26 : 48,
       ),
-      child: Center(
+      child: SingleChildScrollView(child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 430),
           child: Form(
