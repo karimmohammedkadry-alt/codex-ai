@@ -26,26 +26,25 @@ void main() {
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
     expect(find.text('العملاء'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('الإشعارات'), 260, scrollable: find.byType(Scrollable).last);
-    expect(find.text('الإشعارات'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('المشروعات'), 260, scrollable: find.byType(Scrollable).last);
-    expect(find.text('المشروعات'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('عقود العملاء'), 260, scrollable: find.byType(Scrollable).last);
-    expect(find.text('عقود العملاء'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('قاعدة المعرفة'), 260, scrollable: find.byType(Scrollable).last);
-    expect(find.text('قاعدة المعرفة'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('المبيعات وعروض الأسعار'), 260, scrollable: find.byType(Scrollable).last);
-    expect(find.text('المبيعات وعروض الأسعار'), findsOneWidget);
-    for (final label in ['الأتمتة','مساعد CODEX','تكاملات API','مراقبة البنية التحتية','سجل المراجعة','فواتير العملاء']) {
+    for (final label in [
+      'المشروعات',
+      'عقود العملاء',
+      'قاعدة المعرفة',
+      'المبيعات وعروض الأسعار',
+      'الأتمتة',
+      'مساعد CODEX',
+      'تكاملات API',
+      'مراقبة البنية التحتية',
+      'سجل المراجعة',
+      'فواتير العملاء',
+      'الإشعارات',
+      'التقارير والتحليلات',
+      'الإعدادات',
+    ]) {
       await tester.scrollUntilVisible(find.text(label), 260, scrollable: find.byType(Scrollable).last);
       expect(find.text(label), findsOneWidget);
     }
-    expect(find.text('قاعدة المعرفة'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('التقارير والتحليلات'), 260, scrollable: find.byType(Scrollable).last);
-    expect(find.text('التقارير والتحليلات'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('الإعدادات'), 260, scrollable: find.byType(Scrollable).last);
-    expect(find.text('الإعدادات'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('قاعدة المعرفة'), 260, scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(find.text('قاعدة المعرفة'));
     await tester.tap(find.text('قاعدة المعرفة'));
     await tester.pumpAndSettle();
     expect(find.text('/knowledge'), findsOneWidget);
