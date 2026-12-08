@@ -154,6 +154,50 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     }
   }
 
+  Future<void> _createInvoiceFromQuote(Map<String,dynamic> quote) async {
+    final db=ref.read(supabaseClientProvider);
+    final uid=db?.auth.currentUser?.id;
+    if(db==null||uid==null)return;
+    try{
+      final items=await db.from('sales_quotation_items').select('description,quantity,unit_price').eq('quotation_id',quote['id']);
+      if(items.isEmpty){_message('عرض السعر لا يحتوي على بنود.');return;}
+      final invoiceNumber='INV-${DateTime.now().millisecondsSinceEpoch}';
+      final now=DateTime.now();
+      final inserted=await db.from('client_invoices').insert({
+        'client_id':quote['client_id'],
+        'quotation_id':quote['id'],
+        'invoice_number':invoiceNumber,
+        'status':'draft',
+        'currency':quote['currency']??'EGP',
+        'issue_date':now.toIso8601String().substring(0,10),
+        'due_date':now.add(const Duration(days:14)).toIso8601String().substring(0,10),
+        'subtotal':quote['subtotal'],
+        'discount_amount':quote['discount_amount'],
+        'tax_amount':quote['tax_amount'],
+        'total_amount':quote['total_amount'],
+        'paid_amount':0,
+        'notes':'تم إنشاء الفاتورة من عرض السعر ${quote['quote_number']}.',
+        'created_by_uid':uid,
+      }).select('id').single();
+      final invoiceId=inserted['id'] as String;
+      try{
+        await db.from('client_invoice_items').insert(items.map((item)=>{
+          'invoice_id':invoiceId,
+          'description':item['description'],
+          'quantity':item['quantity'],
+          'unit_price':item['unit_price'],
+        }).toList());
+      }catch(_){
+        await db.from('client_invoices').delete().eq('id',invoiceId);
+        rethrow;
+      }
+      _refresh();
+      if(mounted)_message('تم إنشاء مسودة فاتورة من عرض السعر.');
+    }catch(e){
+      if(mounted)_message('تعذر إنشاء الفاتورة: $e');
+    }
+  }
+
   Future<void> _changeQuoteStatus(Map<String,dynamic> quote, String status) async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
@@ -181,6 +225,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageSales) ?? false;
+    final canManageFinance = policy?.allows(CodexPermission.manageFinance) ?? false;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -223,7 +268,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
               ),
               Expanded(child: TabBarView(controller: _tabs, children: [
                 _opportunities(data, canManage),
-                _quotations(data, canManage),
+                _quotations(data, canManage, canManageFinance),
               ])),
             ]);
           },
@@ -285,7 +330,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     );
   }
 
-  Widget _quotations(_SalesSnapshot data, bool canManage) {
+  Widget _quotations(_SalesSnapshot data, bool canManage, bool canManageFinance) {
     if (data.quotations.isEmpty) return const Center(child: Text('لا توجد عروض أسعار حتى الآن.'));
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
@@ -309,6 +354,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                 itemBuilder: (_) => [
                   ..._quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))),
                   if(row['status']=='accepted') const PopupMenuItem(value:'create_contract',child:Text('إنشاء مسودة عقد')),
+                  if(row['status']=='accepted' && canManageFinance) const PopupMenuItem(value:'create_invoice',child:Text('إنشاء مسودة فاتورة')),
                 ],
               ) : Text('${_money((row['total_amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
             ),
