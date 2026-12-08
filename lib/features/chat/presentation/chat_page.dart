@@ -1,66 +1,97 @@
 import 'package:flutter/material.dart';
 
-/// Chat workspace shell. Live messaging is intentionally not simulated:
-/// it needs a secured messages/conversations backend before messages are shown.
+/// Messaging is intentionally read-only until the secured messages backend is ready.
 class ChatPage extends StatelessWidget {
   const ChatPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('مركز المحادثات'), actions: [
-          IconButton(onPressed: () {}, tooltip: 'بحث', icon: const Icon(Icons.search_rounded)),
-          const SizedBox(width: 8),
-        ]),
+        appBar: AppBar(
+          title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('مركز المحادثات', style: TextStyle(fontWeight: FontWeight.w900)),
+            Text('تواصل الفريق', style: TextStyle(fontSize: 11, fontWeight: FontWeight.normal)),
+          ]),
+          actions: [IconButton(onPressed: null, tooltip: 'البحث سيتاح بعد ربط المحادثات', icon: const Icon(Icons.search_rounded)), const SizedBox(width: 8)],
+        ),
         body: LayoutBuilder(builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 760;
-          return Padding(
-            padding: EdgeInsets.all(wide ? 24 : 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          final wide = constraints.maxWidth >= 850;
+          return ListView(
+            padding: EdgeInsets.all(wide ? 28 : 16),
+            children: [
               Container(
-                padding: const EdgeInsets.all(22),
+                padding: EdgeInsets.all(wide ? 26 : 20),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF102A56), Color(0xFF1767D8), Color(0xFF12A4D8)]),
-                  borderRadius: BorderRadius.circular(22),
+                  gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF12458D), Color(0xFF078ACB)]),
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [BoxShadow(color: const Color(0xFF1767D8).withOpacity(.14), blurRadius: 24, offset: const Offset(0, 10))],
                 ),
                 child: Row(children: [
-                  Container(width: 52, height: 52, decoration: BoxDecoration(color: Colors.white.withOpacity(.16), borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.forum_rounded, color: Colors.white, size: 27)),
-                  const SizedBox(width: 14),
+                  Container(width: 54, height: 54, decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(17)), child: const Icon(Icons.forum_rounded, color: Colors.white, size: 28)),
+                  const SizedBox(width: 15),
                   const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('كل تواصل فريقك في مكان واحد', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
-                    SizedBox(height: 5),
-                    Text('محادثات داخلية، مجموعات عمل، ومتابعة مرتبطة بالمهام والعملاء.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12, height: 1.5)),
+                    Text('تواصل أسرع. فريق أكثر ترابطًا.', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                    SizedBox(height: 6),
+                    Text('محادثات مباشرة، مجموعات الأقسام، ومشاركة الملفات داخل مساحة CODEX.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12, height: 1.6)),
                   ])),
+                  if (wide) const SizedBox(width: 12),
+                  if (wide) const Icon(Icons.mark_chat_unread_rounded, color: Colors.white70, size: 42),
                 ]),
               ),
-              const SizedBox(height: 18),
-              Row(children: [
-                Expanded(child: Text('المحادثات', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
-                Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7), decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.08), borderRadius: BorderRadius.circular(20)), child: const Text('CHAT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1))),
+              const SizedBox(height: 20),
+              Wrap(spacing: 10, runSpacing: 10, children: const [
+                _ChatCapability(icon: Icons.person_outline, title: 'محادثات فردية', subtitle: 'بين أعضاء الفريق'),
+                _ChatCapability(icon: Icons.groups_outlined, title: 'مجموعات الأقسام', subtitle: 'مساحات حسب الفريق'),
+                _ChatCapability(icon: Icons.attach_file_rounded, title: 'مشاركة الملفات', subtitle: 'مرفقات مرتبطة بالعمل'),
               ]),
-              const SizedBox(height: 12),
-              Expanded(child: Container(
-                decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: theme.dividerColor.withOpacity(.65))),
+              const SizedBox(height: 22),
+              Container(
+                constraints: const BoxConstraints(minHeight: 280),
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(color: theme.colorScheme.surface.withOpacity(dark ? .92 : .96), borderRadius: BorderRadius.circular(22), border: Border.all(color: theme.dividerColor.withOpacity(.6))),
                 child: Center(child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 430),
-                  child: Padding(padding: const EdgeInsets.all(26), child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Container(width: 76, height: 76, decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.09), shape: BoxShape.circle), child: Icon(Icons.chat_bubble_outline_rounded, size: 36, color: theme.colorScheme.primary)),
-                    const SizedBox(height: 18),
-                    const Text('مساحة المحادثات جاهزة للتوصيل', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Container(width: 78, height: 78, decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.09), shape: BoxShape.circle), child: Icon(Icons.forum_outlined, size: 38, color: theme.colorScheme.primary)),
+                    const SizedBox(height: 16),
+                    const Text('مساحة المحادثات جاهزة للربط', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 8),
-                    Text('لم يتم توصيل خدمة الرسائل بقاعدة البيانات بعد. لن نعرض محادثات وهمية أو نرسل رسائل غير محفوظة.', textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.6)),
-                    const SizedBox(height: 18),
-                    OutlinedButton.icon(onPressed: null, icon: const Icon(Icons.lock_outline), label: const Text('بانتظار تفعيل خدمة المحادثات')),
-                  ])),
+                    Text('لم يتم توصيل الرسائل بقاعدة البيانات بعد. لن نعرض محادثات وهمية أو نسمح بإرسال رسائل لا يتم حفظها.', textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.65)),
+                    const SizedBox(height: 16),
+                    Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9), decoration: BoxDecoration(color: Colors.orange.withOpacity(.10), borderRadius: BorderRadius.circular(30)), child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.construction_outlined, size: 16, color: Color(0xFFB7791F)), SizedBox(width: 7),
+                      Text('ربط قاعدة البيانات قيد التنفيذ', style: TextStyle(color: Color(0xFF9A6700), fontSize: 11, fontWeight: FontWeight.w800)),
+                    ])),
+                  ]),
                 )),
-              )),
-            ]),
+              ),
+            ],
           );
         }),
       ),
     );
   }
+}
+
+class _ChatCapability extends StatelessWidget {
+  const _ChatCapability({required this.icon, required this.title, required this.subtitle});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 205, padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface.withOpacity(.92), borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).dividerColor.withOpacity(.6))),
+    child: Row(children: [
+      Container(width: 38, height: 38, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withOpacity(.09), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 20)),
+      const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 3), Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
+      ])),
+    ]),
+  );
 }

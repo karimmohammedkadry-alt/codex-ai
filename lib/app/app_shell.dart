@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../core/widgets/codex_workspace_background.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({required this.child, super.key});
@@ -59,7 +60,7 @@ class AppShell extends StatelessWidget {
       if (constraints.maxWidth >= 1200) {
         return Scaffold(body: Row(children: [
           _DesktopSidebar(selected: selected, onSelect: (path) => context.go(path)),
-          Expanded(child: child),
+          Expanded(child: CodexWorkspaceBackground(child: child)),
         ]));
       }
       if (constraints.maxWidth >= 850) {
@@ -71,14 +72,14 @@ class AppShell extends StatelessWidget {
             labelType: NavigationRailLabelType.all, groupAlignment: -.85,
             destinations: [for (final d in destinations) NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label))],
           ),
-          const VerticalDivider(width: 1), Expanded(child: child),
+          const VerticalDivider(width: 1), Expanded(child: CodexWorkspaceBackground(child: child)),
         ]));
       }
       final phoneIndex = switch (location) {
         '/home' => 0, '/crm' => 1, '/chat' => 2, '/erp' => 3, _ => 4,
       };
       return Scaffold(
-        body: child,
+        body: CodexWorkspaceBackground(child: child),
         bottomNavigationBar: NavigationBar(
           height: 68, selectedIndex: phoneIndex,
           onDestinationSelected: (i) {
