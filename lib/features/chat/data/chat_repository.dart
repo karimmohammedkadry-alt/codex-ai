@@ -85,17 +85,21 @@ class ChatRepository {
     final rows = await _client
         .from('internal_messages')
         .select('id,sender_uid,recipient_uid,team_wide,subject,body,created_at,read_at')
-        .order('created_at', ascending: true);
+        .order('created_at', ascending: false)
+        .limit(100);
 
-    return rows.map((row) => ChatMessage.fromMap(row)).toList();
+    return rows.reversed.map((row) => ChatMessage.fromMap(row)).toList(growable: false);
   }
 
   Future<void> markAsRead(String messageId) async {
     final uid = _currentUid;
     if (uid == null) throw StateError('يجب تسجيل الدخول أولاً.');
-    await _client.from('internal_messages').update({
+    final updated = await _client.from('internal_messages').update({
       'read_at': DateTime.now().toUtc().toIso8601String(),
-    }).eq('id', messageId).eq('recipient_uid', uid);
+    }).eq('id', messageId).eq('recipient_uid', uid).select('id').maybeSingle();
+    if (updated == null) {
+      throw StateError('الرسالة غير متاحة أو لا تملك صلاحية تحديثها.');
+    }
   }
 
   Future<void> sendDirectMessage({
