@@ -6,7 +6,7 @@ class ProjectsUnavailablePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: Scaffold(
       appBar: AppBar(title: const Text('إدارة المشاريع')),
       body: ResponsiveContent(child: Center(
