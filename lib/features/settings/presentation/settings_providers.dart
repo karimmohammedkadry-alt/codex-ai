@@ -19,7 +19,8 @@ class UserPreferences {
 
 final userPreferencesProvider = FutureProvider<UserPreferences>((ref) async {
   final client = ref.watch(supabaseClientProvider);
-  final uid = client?.auth.currentUser?.id;
+  final session = ref.watch(sessionUserProvider).valueOrNull;
+  final uid = session?.id ?? client?.auth.currentUser?.id;
   if (client == null || uid == null) return const UserPreferences();
   final row = await client.from('user_preferences')
       .select('locale,theme_mode,notifications_enabled')
