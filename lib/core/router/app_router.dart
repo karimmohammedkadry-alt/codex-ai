@@ -14,6 +14,8 @@ import '../../features/settings/presentation/settings_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../../features/crm/presentation/crm_page.dart';
 import '../../features/users/presentation/users_page.dart';
+import '../../features/chat/presentation/chat_page.dart';
+import '../../features/erp/presentation/erp_page.dart';
 import '../providers/core_providers.dart';
 import '../session/session_refresh_listenable.dart';
 
@@ -48,6 +50,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/clients/:clientId', name: 'client-details', builder: (context, state) => ClientDetailsPage(clientId: state.pathParameters['clientId']!)),
         GoRoute(path: '/crm', name: 'crm', builder: (context, state) => const CrmPage()),
         GoRoute(path: '/tasks', name: 'tasks', builder: (context, state) => const TasksPage()),
+        GoRoute(path: '/chat', name: 'chat', builder: (context, state) => const ChatPage()),
+        GoRoute(path: '/erp', name: 'erp', builder: (context, state) => const ErpPage()),
         GoRoute(path: '/notifications', name: 'notifications', builder: (context, state) => const NotificationsPage()),
         GoRoute(path: '/reports', name: 'reports', builder: (context, state) => const ReportsPage()),
         GoRoute(path: '/settings', name: 'settings', builder: (context, state) => const SettingsPage()),

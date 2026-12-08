@@ -1,27 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// Single navigation shell. Feature pages must not add their own app-wide navigation bars.
+/// Responsive navigation: full sidebar on desktop, compact rail on tablet,
+/// and bottom navigation with a More sheet on phones.
 class AppShell extends StatelessWidget {
   const AppShell({required this.child, super.key});
   final Widget child;
 
   static const _destinations = <_ShellDestination>[
-    _ShellDestination(label: 'الرئيسية', icon: Icons.home_outlined, selectedIcon: Icons.home, location: '/home'),
-    _ShellDestination(label: 'العملاء', icon: Icons.people_outline, selectedIcon: Icons.people, location: '/clients'),
-    _ShellDestination(label: 'CRM', icon: Icons.forum_outlined, selectedIcon: Icons.forum, location: '/crm'),
-    _ShellDestination(label: 'المهام', icon: Icons.task_alt_outlined, selectedIcon: Icons.task_alt, location: '/tasks'),
+    _ShellDestination(label: 'الرئيسية', icon: Icons.space_dashboard_outlined, selectedIcon: Icons.space_dashboard_rounded, location: '/home'),
+    _ShellDestination(label: 'العملاء', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/clients'),
+    _ShellDestination(label: 'CRM والمتابعات', icon: Icons.hub_outlined, selectedIcon: Icons.hub_rounded, location: '/crm'),
+    _ShellDestination(label: 'المهام', icon: Icons.task_alt_outlined, selectedIcon: Icons.task_alt_rounded, location: '/tasks'),
+    _ShellDestination(label: 'مركز المحادثات', icon: Icons.forum_outlined, selectedIcon: Icons.forum_rounded, location: '/chat'),
+    _ShellDestination(label: 'ERP', icon: Icons.account_tree_outlined, selectedIcon: Icons.account_tree_rounded, location: '/erp'),
   ];
 
   int _selectedIndex(String location) {
     for (var i = 0; i < _destinations.length; i++) {
       if (location == _destinations[i].location || location.startsWith('${_destinations[i].location}/')) return i;
     }
-    return 4;
+    return -1;
+  }
+
+  void _go(BuildContext context, String location) {
+    Navigator.maybePop(context);
+    context.go(location);
   }
 
   void _openMore(BuildContext context) {
-    final router = GoRouter.of(context);
+    final current = GoRouterState.of(context).matchedLocation;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -30,50 +38,50 @@ class AppShell extends StatelessWidget {
         child: Directionality(
           textDirection: TextDirection.rtl,
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * .8),
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                const ListTile(title: Text('المزيد', style: TextStyle(fontWeight: FontWeight.w800))),
-                _MoreItem(icon: Icons.notifications_outlined, title: 'الإشعارات', onTap: () => _navigate(sheetContext, router, '/notifications')),
-                _MoreItem(icon: Icons.assessment_outlined, title: 'تقارير الأداء', onTap: () => _navigate(sheetContext, router, '/reports')),
-                _MoreItem(icon: Icons.person_outline, title: 'الملف الشخصي', onTap: () => _navigate(sheetContext, router, '/profile')),
-                _MoreItem(icon: Icons.manage_accounts_outlined, title: 'إدارة المستخدمين', onTap: () => _navigate(sheetContext, router, '/users')),
-                _MoreItem(icon: Icons.settings_outlined, title: 'الإعدادات', onTap: () => _navigate(sheetContext, router, '/settings')),
-                const SizedBox(height: 8),
-              ],
-            ),
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * .82),
+            child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 12), children: [
+              const Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, 12), child: Text('مساحة العمل', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+              _MoreItem(icon: Icons.people_alt_outlined, title: 'العملاء', selected: current.startsWith('/clients'), onTap: () => _go(sheetContext, '/clients')),
+              _MoreItem(icon: Icons.task_alt_outlined, title: 'المهام', selected: current.startsWith('/tasks'), onTap: () => _go(sheetContext, '/tasks')),
+              const Divider(height: 18),
+              _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _go(sheetContext, '/notifications')),
+              _MoreItem(icon: Icons.assessment_outlined, title: 'التقارير والتحليلات', selected: current.startsWith('/reports'), onTap: () => _go(sheetContext, '/reports')),
+              _MoreItem(icon: Icons.groups_2_outlined, title: 'إدارة المستخدمين', selected: current.startsWith('/users'), onTap: () => _go(sheetContext, '/users')),
+              _MoreItem(icon: Icons.person_outline_rounded, title: 'الملف الشخصي', selected: current.startsWith('/profile'), onTap: () => _go(sheetContext, '/profile')),
+              _MoreItem(icon: Icons.settings_outlined, title: 'الإعدادات', selected: current.startsWith('/settings'), onTap: () => _go(sheetContext, '/settings')),
+            ]),
           ),
         ),
       ),
     );
   }
 
-  void _navigate(BuildContext sheetContext, GoRouter router, String location) {
-    Navigator.of(sheetContext).pop();
-    router.go(location);
-  }
-
   @override
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
-    final selectedIndex = _selectedIndex(location);
-    final isRtl = Localizations.localeOf(context).languageCode == 'ar';
+    final selected = _selectedIndex(location);
+    final rtl = Localizations.localeOf(context).languageCode == 'ar';
     return Directionality(
-      textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
       child: LayoutBuilder(builder: (context, constraints) {
-        if (constraints.maxWidth >= 900) {
+        if (constraints.maxWidth >= 1200) {
+          return Scaffold(
+            body: Row(children: [
+              _DesktopSidebar(selected: selected, onSelect: (path) => context.go(path)),
+              Expanded(child: child),
+            ]),
+          );
+        }
+        if (constraints.maxWidth >= 850) {
           return Scaffold(
             body: Row(children: [
               NavigationRail(
-                extended: constraints.maxWidth >= 1200,
-                selectedIndex: selectedIndex,
-                onDestinationSelected: (index) => index == 4 ? _openMore(context) : context.go(_destinations[index].location),
-                destinations: [
-                  for (final destination in _destinations)
-                    NavigationRailDestination(icon: Icon(destination.icon), selectedIcon: Icon(destination.selectedIcon), label: Text(destination.label)),
-                  const NavigationRailDestination(icon: Icon(Icons.grid_view_outlined), label: Text('المزيد')),
-                ],
+                backgroundColor: Theme.of(context).colorScheme.surface,
+                selectedIndex: selected < 0 ? 0 : selected,
+                onDestinationSelected: (i) => context.go(_destinations[i].location),
+                labelType: NavigationRailLabelType.all,
+                groupAlignment: -.85,
+                destinations: [for (final d in _destinations) NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label))],
               ),
               const VerticalDivider(width: 1),
               Expanded(child: child),
@@ -83,33 +91,118 @@ class AppShell extends StatelessWidget {
         return Scaffold(
           body: child,
           bottomNavigationBar: NavigationBar(
-            selectedIndex: selectedIndex,
-            onDestinationSelected: (index) => index == 4 ? _openMore(context) : context.go(_destinations[index].location),
-            destinations: [
-              for (final destination in _destinations)
-                NavigationDestination(icon: Icon(destination.icon), selectedIcon: Icon(destination.selectedIcon), label: destination.label),
-              const NavigationDestination(icon: Icon(Icons.grid_view_outlined), label: 'المزيد'),
+            height: 68,
+            selectedIndex: selected >= 0 && selected <= 3 ? selected : 4,
+            onDestinationSelected: (i) {
+              if (i == 4) { _openMore(context); return; }
+              context.go(_phoneDestinations[i].location);
+            },
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.space_dashboard_outlined), selectedIcon: Icon(Icons.space_dashboard_rounded), label: 'الرئيسية'),
+              NavigationDestination(icon: Icon(Icons.hub_outlined), selectedIcon: Icon(Icons.hub_rounded), label: 'CRM'),
+              NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum_rounded), label: 'Chat'),
+              NavigationDestination(icon: Icon(Icons.account_tree_outlined), selectedIcon: Icon(Icons.account_tree_rounded), label: 'ERP'),
+              NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'المزيد'),
             ],
           ),
         );
       }),
     );
   }
+
+  static const _phoneDestinations = <_ShellDestination>[
+    _ShellDestination(label: 'الرئيسية', icon: Icons.home_outlined, selectedIcon: Icons.home, location: '/home'),
+    _ShellDestination(label: 'CRM', icon: Icons.hub_outlined, selectedIcon: Icons.hub, location: '/crm'),
+    _ShellDestination(label: 'Chat', icon: Icons.forum_outlined, selectedIcon: Icons.forum, location: '/chat'),
+    _ShellDestination(label: 'ERP', icon: Icons.account_tree_outlined, selectedIcon: Icons.account_tree, location: '/erp'),
+  ];
+}
+
+class _DesktopSidebar extends StatelessWidget {
+  const _DesktopSidebar({required this.selected, required this.onSelect});
+  final int selected;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: 252,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(left: BorderSide(color: theme.dividerColor.withOpacity(.65))),
+      ),
+      child: SafeArea(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+            child: Row(children: [
+              Container(width: 42, height: 42, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF168BFF), Color(0xFF1646C7)]), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.code_rounded, color: Colors.white, size: 25)),
+              const SizedBox(width: 11),
+              const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('CODEX', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                Text('BUSINESS SYSTEM', style: TextStyle(fontSize: 9, letterSpacing: 1.3, color: Color(0xFF718096))),
+              ]),
+            ]),
+          ),
+          const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 9), child: Text('WORKSPACE', style: TextStyle(fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: Color(0xFF8A96A8)))),
+          Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+            for (var i = 0; i < AppShell._destinations.length; i++)
+              _SidebarItem(destination: AppShell._destinations[i], selected: selected == i, onTap: () => onSelect(AppShell._destinations[i].location)),
+            const Padding(padding: EdgeInsets.fromLTRB(8, 18, 8, 9), child: Divider()),
+            const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text('MANAGEMENT', style: TextStyle(fontSize: 10, letterSpacing: 1.3, fontWeight: FontWeight.w800, color: Color(0xFF8A96A8)))),
+            _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', selected: false, onTap: () => onSelect('/notifications')),
+            _SidebarUtility(icon: Icons.analytics_outlined, label: 'التقارير والتحليلات', selected: false, onTap: () => onSelect('/reports')),
+            _SidebarUtility(icon: Icons.groups_2_outlined, label: 'إدارة المستخدمين', selected: false, onTap: () => onSelect('/users')),
+            _SidebarUtility(icon: Icons.settings_outlined, label: 'الإعدادات', selected: false, onTap: () => onSelect('/settings')),
+          ])),
+          Padding(padding: const EdgeInsets.all(14), child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.07), borderRadius: BorderRadius.circular(15)),
+            child: const Row(children: [Icon(Icons.shield_outlined, color: Color(0xFF2563EB)), SizedBox(width: 9), Expanded(child: Text('مساحة عمل CODEX الآمنة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)))]),
+          )),
+        ]),
+      ),
+    );
+  }
+}
+
+class _SidebarItem extends StatelessWidget {
+  const _SidebarItem({required this.destination, required this.selected, required this.onTap});
+  final _ShellDestination destination;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(color: selected ? primary.withOpacity(.10) : Colors.transparent, borderRadius: BorderRadius.circular(12), child: InkWell(
+        borderRadius: BorderRadius.circular(12), onTap: onTap,
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12), child: Row(children: [
+          Icon(selected ? destination.selectedIcon : destination.icon, size: 20, color: selected ? primary : Theme.of(context).colorScheme.onSurfaceVariant),
+          const SizedBox(width: 12),
+          Expanded(child: Text(destination.label, style: TextStyle(fontSize: 13, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: selected ? primary : null))),
+          if (selected) Container(width: 6, height: 6, decoration: BoxDecoration(color: primary, shape: BoxShape.circle)),
+        ])),
+      )),
+    );
+  }
+}
+
+class _SidebarUtility extends StatelessWidget {
+  const _SidebarUtility({required this.icon, required this.label, required this.selected, required this.onTap});
+  final IconData icon; final String label; final bool selected; final VoidCallback onTap;
+  @override Widget build(BuildContext context) => ListTile(dense: true, minLeadingWidth: 22, leading: Icon(icon, size: 19), title: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)), onTap: onTap, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)));
+}
+
+class _MoreItem extends StatelessWidget {
+  const _MoreItem({required this.icon, required this.title, required this.selected, required this.onTap});
+  final IconData icon; final String title; final bool selected; final VoidCallback onTap;
+  @override Widget build(BuildContext context) => ListTile(selected: selected, leading: Icon(icon), title: Text(title), trailing: const Icon(Icons.chevron_left), onTap: onTap);
 }
 
 class _ShellDestination {
   const _ShellDestination({required this.label, required this.icon, required this.selectedIcon, required this.location});
-  final String label;
-  final IconData icon;
-  final IconData selectedIcon;
-  final String location;
-}
-
-class _MoreItem extends StatelessWidget {
-  const _MoreItem({required this.icon, required this.title, required this.onTap});
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => ListTile(leading: Icon(icon), title: Text(title), trailing: const Icon(Icons.chevron_left), onTap: onTap);
+  final String label; final IconData icon; final IconData selectedIcon; final String location;
 }

@@ -2,32 +2,12 @@
 enum CodexRole { owner, admin, member }
 
 enum CodexPermission {
-  viewHome,
-  viewClients,
-  viewAllClients,
-  updateAssignedClients,
-  manageClients,
-  deleteClients,
-  exportAllClients,
-  importClients,
-  assignClients,
-  viewCrm,
-  manageCrm,
-  deleteCrmActivities,
-  viewTasks,
-  manageTasks,
-  manageTeamTasks,
-  viewProjects,
-  manageProjects,
-  viewTeam,
-  manageUsers,
-  viewReports,
-  viewAllReports,
-  viewSettings,
-  manageSettings,
-  viewNotifications,
-  viewAuditLogs,
-  announceTeam,
+  viewHome, viewClients, viewAllClients, updateAssignedClients, manageClients,
+  deleteClients, exportAllClients, importClients, assignClients, viewCrm,
+  manageCrm, deleteCrmActivities, viewTasks, manageTasks, manageTeamTasks,
+  viewProjects, manageProjects, viewTeam, manageUsers, viewReports,
+  viewAllReports, viewSettings, manageSettings, viewNotifications, viewAuditLogs,
+  announceTeam, viewChat, viewErp,
 }
 
 String permissionKey(CodexPermission permission) {
@@ -58,12 +38,12 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.viewNotifications: return 'notifications.view';
     case CodexPermission.viewAuditLogs: return 'audit.view';
     case CodexPermission.announceTeam: return 'messages.team_announce';
+    case CodexPermission.viewChat: return 'chat.view';
+    case CodexPermission.viewErp: return 'erp.view';
   }
 }
 
 CodexRole roleFromClaims(Map<String, dynamic> claims) {
-  // Legacy manager/employee claims are accepted only during staged migration.
-  // JWT `role` is reserved for Supabase/Postgres and is never trusted here.
   final claim = (claims['codex_role'] as String?)?.toLowerCase();
   final version = claims['codex_role_version'];
   if (version == 2 || version == '2') {
@@ -74,8 +54,6 @@ CodexRole roleFromClaims(Map<String, dynamic> claims) {
       default: return CodexRole.member;
     }
   }
-  // Before role schema v2, `admin` meant full system owner and `manager`
-  // meant the operational administrator. Keep this bridge until claims are refreshed.
   switch (claim) {
     case 'admin': return CodexRole.owner;
     case 'manager': return CodexRole.admin;
@@ -87,7 +65,6 @@ CodexRole roleFromClaims(Map<String, dynamic> claims) {
 class AccessPolicy {
   AccessPolicy(this.role, {Map<CodexPermission, bool> overrides = const {}})
       : _overrides = Map.unmodifiable(overrides);
-
   final CodexRole role;
   final Map<CodexPermission, bool> _overrides;
 
@@ -104,6 +81,8 @@ class AccessPolicy {
       case CodexPermission.viewReports:
       case CodexPermission.viewSettings:
       case CodexPermission.viewNotifications:
+      case CodexPermission.viewChat:
+      case CodexPermission.viewErp:
         return true;
       case CodexPermission.updateAssignedClients:
       case CodexPermission.manageCrm:
@@ -141,11 +120,12 @@ class AccessPolicy {
     if (location.startsWith('/reports')) return allows(CodexPermission.viewReports);
     if (location.startsWith('/audit')) return allows(CodexPermission.viewAuditLogs);
     if (location.startsWith('/notifications')) return allows(CodexPermission.viewNotifications);
+    if (location.startsWith('/chat')) return allows(CodexPermission.viewChat);
+    if (location.startsWith('/erp')) return allows(CodexPermission.viewErp);
     if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
     return false;
   }
 
-  /// Parses trusted application role data. Database RLS remains authoritative.
   factory AccessPolicy.fromClaims(Map<String, dynamic> claims) {
     final role = roleFromClaims(claims);
     final raw = claims['codex_permission_overrides'];
