@@ -19,6 +19,7 @@ import '../../features/erp/presentation/erp_page.dart';
 import '../../features/social/presentation/social_hub_page.dart';
 import '../../features/attendance/presentation/attendance_page.dart';
 import '../../features/contracts/presentation/client_contracts_page.dart';
+import '../../features/projects/presentation/projects_page.dart';
 import '../providers/core_providers.dart';
 import '../session/session_refresh_listenable.dart';
 
@@ -57,6 +58,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/social', name: 'social', builder: (context, state) => const SocialHubPage()),
         GoRoute(path: '/attendance', name: 'attendance', builder: (context, state) => const AttendancePage()),
         GoRoute(path: '/contracts', name: 'contracts', builder: (context, state) => const ClientContractsPage()),
+        GoRoute(path: '/projects', name: 'projects', builder: (context, state) => const ProjectsPage()),
         GoRoute(path: '/erp', name: 'erp', builder: (context, state) => const ErpPage()),
         GoRoute(path: '/notifications', name: 'notifications', builder: (context, state) => const NotificationsPage()),
         GoRoute(path: '/reports', name: 'reports', builder: (context, state) => const ReportsPage()),
