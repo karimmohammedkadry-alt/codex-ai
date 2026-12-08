@@ -423,3 +423,35 @@ Replaced the generic workspace overview routes with dedicated module layouts:
 - Updated navigation to show Projects as an active module. No sample projects or team members were inserted; the live project and project-member tables remain empty.
 - Added model test source for project row parsing and database enum values. No authenticated project create/update/read test was executed.
 - No schema or RLS changes were made. The missing migration-history table remains a blocker for future DDL and Realtime publication setup.
+
+
+
+## 26. Backend reliability and permission-boundary review (2026-12-08)
+
+### Client-side write confirmation
+- Chat inbox now requests only the latest 100 messages, newest-first from PostgreSQL and then reverses the returned page for chronological display. This avoids loading an unbounded message history while keeping the newest activity visible.
+- Chat read receipts now require the RLS-scoped update to return the target row. A zero-row update is surfaced as an error instead of being reported as a successful read receipt.
+- Project status updates now require a returned updated row. A missing/hidden row is surfaced as a failure rather than a false success.
+- Task updates and deletes now require a returned affected row. RLS-filtered zero-row operations are surfaced to the UI as failures.
+- These are source-level changes only. No live rows were changed.
+
+### RLS review
+- Re-read live policies for `projects`, `project_members`, `internal_messages`, and `tasks`.
+- Project SELECT is permission-gated and scopes non-managers to projects they own or are listed on. Project writes require `projects.manage`.
+- Task SELECT is permission-gated and scopes non-team managers to tasks assigned to them or created by them. Task INSERT requires the current UID as creator and either team-task management or self-assignment. UPDATE requires task-management permission plus team-management or current assignee scope. DELETE requires team-task management.
+- Internal-message SELECT is scoped to sender, recipient, or team-wide visibility with `team.view`. INSERT requires the current user as sender; team-wide inserts additionally require `messages.team_announce`. Read-receipt UPDATE is recipient-scoped.
+- No policy, grant, table, or row was modified.
+
+### Confirmed authorization gap requiring a tracked database migration
+- Read the live definitions of `has_codex_permission(text)` and `set_codex_user_permission(text,text,boolean)`.
+- `set_codex_user_permission` verifies that the caller is Owner and the target is an active non-Owner, but it accepts any key present in `public.permissions`. It does not reject the critical `users.manage` key at the database layer.
+- `has_codex_permission` applies an existing per-user override before role defaults for non-Owner roles. Therefore, a direct call to the Owner-only RPC can create a `users.manage` override even though the UI hides that capability. The current override table was previously observed empty; this is a latent authorization gap, not evidence that it has been exploited.
+- Required remediation: make `users.manage` non-delegable inside the database RPC and authorization path, then add authenticated SQL tests proving that Owner cannot delegate it and that ordinary delegable overrides still work.
+- This change was deliberately NOT applied because the live project has no migration-history table while the repository contains SQL migration files. Establish a verified schema baseline and migration-history strategy before any DDL.
+
+### Latest branch and validation state
+- Latest feature-branch commit after this review: `2b2b60ec0abf8b9c1f33b3260feb61df3f75ae6d`.
+- The branch compares 209 commits ahead and 0 behind the recorded `main` base SHA `40d3d5b7754dd7b37c564aa234788d22799070a5`.
+- No GitHub Actions workflow runs or check runs were returned for the latest commit. The only commit status is Vercel failure: `Deployment rate limited — retry in 24 hours.`
+- Flutter Analyze, Flutter tests, authenticated CRUD/RLS tests, and visual device QA remain unexecuted. The source changes are not a QA or release sign-off.
+- No merge, pull request, production deployment, Supabase DDL, Auth configuration, RLS, grants, secrets, or live data changes were performed.
