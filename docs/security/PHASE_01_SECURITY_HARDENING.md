@@ -86,3 +86,15 @@ Scope: security review and safe source-level hardening. No production DB DDL, Au
 ## 6. Current scope statement
 
 No live database schema, RLS policy, database grant, Auth configuration, password policy, network restriction, SSL Enforcement setting, secret, user row, or production deployment was changed. Changes in this pass are committed only to the existing feature branch.
+
+
+## Vercel and Supabase connection update (2026-12-08)
+
+- Verified default production domain: `https://codex-system-three.vercel.app`.
+- Added production-only Vercel build configuration for the Supabase project URL, publishable key, and production app environment. No service-role secret was placed in client variables.
+- Build script now reads environment values from Vercel and fails closed for missing production Supabase configuration. Preview builds do not inherit production database credentials.
+- Deployed `codex-create-user` Edge Function version 2 with exact-origin CORS allowlisting for the default Vercel domain; JWT verification remains enabled.
+- Vercel SSO protection now applies to previews only; production default domain is not blocked by team SSO.
+- Fixed six Dart compilation issues found in the previous failed build.
+- Vercel deployment API currently rejects new deployments with a 24-hour daily deployment limit. The corrected build has not yet been compiled/deployed, so live-site behavior is not certified.
+- No production database schema, RLS, live data, or secrets were changed.
