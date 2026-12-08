@@ -23,8 +23,8 @@ class ErpPage extends StatelessWidget {
         appBar: AppBar(title: const Text('نظام ERP', style: TextStyle(fontWeight: FontWeight.w900))),
         body: LayoutBuilder(builder: (context, constraints) {
           final width = constraints.maxWidth;
-          final columns = width >= 1250 ? 4 : width >= 850 ? 3 : width >= 560 ? 2 : 1;
-          final padding = width >= 1000 ? 28.0 : 16.0;
+          final columns = width >= 1250 ? 4 : width >= 850 ? 3 : width >= 520 ? 2 : 1;
+          final padding = width >= 1000 ? 30.0 : width >= 560 ? 20.0 : 14.0;
           return ListView(
             padding: EdgeInsets.fromLTRB(padding, 18, padding, 32),
             children: [
@@ -32,7 +32,7 @@ class ErpPage extends StatelessWidget {
                 padding: EdgeInsets.all(width >= 600 ? 26 : 20),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF123E7D), Color(0xFF087FC3)]),
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(26),
                   boxShadow: [BoxShadow(color: const Color(0xFF1646C7).withOpacity(.15), blurRadius: 24, offset: const Offset(0, 10))],
                 ),
                 child: Row(children: [
@@ -62,12 +62,12 @@ class ErpPage extends StatelessWidget {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: _modules.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 174),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: width < 520 ? 158 : 174),
                 itemBuilder: (context, index) {
                   final module = _modules[index];
                   return Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: theme.colorScheme.surface.withOpacity(.96), borderRadius: BorderRadius.circular(19), border: Border.all(color: theme.dividerColor.withOpacity(.65))),
+                    decoration: BoxDecoration(color: theme.colorScheme.surface.withOpacity(.96), borderRadius: BorderRadius.circular(21), border: Border.all(color: theme.dividerColor.withOpacity(.65)), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.025), blurRadius: 18, offset: const Offset(0, 7))]),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         Container(width: 43, height: 43, decoration: BoxDecoration(color: module.color.withOpacity(.10), borderRadius: BorderRadius.circular(13)), child: Icon(module.icon, color: module.color)),

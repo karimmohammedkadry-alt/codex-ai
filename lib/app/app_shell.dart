@@ -33,7 +33,10 @@ class AppShell extends StatelessWidget {
           child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 12), children: [
             const Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, 12), child: Text('مساحة العمل', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
             _MoreItem(icon: Icons.people_alt_outlined, title: 'العملاء', selected: current.startsWith('/clients'), onTap: () => _navigate(sheetContext, '/clients')),
+            _MoreItem(icon: Icons.hub_outlined, title: 'CRM والمتابعات', selected: current.startsWith('/crm'), onTap: () => _navigate(sheetContext, '/crm')),
             _MoreItem(icon: Icons.task_alt_outlined, title: 'المهام', selected: current.startsWith('/tasks'), onTap: () => _navigate(sheetContext, '/tasks')),
+            _MoreItem(icon: Icons.forum_outlined, title: 'مركز المحادثات', selected: current.startsWith('/chat'), onTap: () => _navigate(sheetContext, '/chat')),
+            _MoreItem(icon: Icons.account_tree_outlined, title: 'ERP', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
             const Divider(height: 18),
             _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _navigate(sheetContext, '/notifications')),
             _MoreItem(icon: Icons.assessment_outlined, title: 'التقارير والتحليلات', selected: current.startsWith('/reports'), onTap: () => _navigate(sheetContext, '/reports')),
@@ -57,7 +60,7 @@ class AppShell extends StatelessWidget {
     final selected = _selectedIndex(location);
     final rtl = Localizations.localeOf(context).languageCode == 'ar';
     return Directionality(textDirection: rtl ? TextDirection.rtl : TextDirection.ltr, child: LayoutBuilder(builder: (context, constraints) {
-      if (constraints.maxWidth >= 1200) {
+      if (constraints.maxWidth >= 1120) {
         return Scaffold(body: Row(children: [
           _DesktopSidebar(selected: selected, onSelect: (path) => context.go(path)),
           Expanded(child: CodexWorkspaceBackground(child: child)),
@@ -106,7 +109,7 @@ class _DesktopSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(width: 252, decoration: BoxDecoration(color: theme.colorScheme.surface, border: Border(left: BorderSide(color: theme.dividerColor.withOpacity(.65)))), child: SafeArea(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Container(width: 264, decoration: BoxDecoration(color: theme.colorScheme.surface, border: Border(left: BorderSide(color: theme.dividerColor.withOpacity(.65)))), child: SafeArea(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(padding: const EdgeInsets.fromLTRB(20, 22, 20, 24), child: Row(children: [
         Container(width: 42, height: 42, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF168BFF), Color(0xFF1646C7)]), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.code_rounded, color: Colors.white, size: 25)),
         const SizedBox(width: 11), const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -123,11 +126,21 @@ class _DesktopSidebar extends StatelessWidget {
         _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => onSelect('/notifications')),
         _SidebarUtility(icon: Icons.analytics_outlined, label: 'التقارير والتحليلات', onTap: () => onSelect('/reports')),
         _SidebarUtility(icon: Icons.groups_2_outlined, label: 'إدارة المستخدمين', onTap: () => onSelect('/users')),
+        _SidebarUtility(icon: Icons.person_outline_rounded, label: 'الملف الشخصي', onTap: () => onSelect('/profile')),
         _SidebarUtility(icon: Icons.settings_outlined, label: 'الإعدادات', onTap: () => onSelect('/settings')),
       ])),
-      Padding(padding: const EdgeInsets.all(14), child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.07), borderRadius: BorderRadius.circular(15)), child: const Row(children: [
-        Icon(Icons.shield_outlined, color: Color(0xFF2563EB)), SizedBox(width: 9), Expanded(child: Text('مساحة عمل CODEX الآمنة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700))),
-      ]))),
+      Padding(padding: const EdgeInsets.all(14), child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [theme.colorScheme.primary.withOpacity(.12), theme.colorScheme.primary.withOpacity(.035)]),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: theme.colorScheme.primary.withOpacity(.12)),
+        ),
+        child: const Row(children: [
+          Icon(Icons.shield_outlined, color: Color(0xFF2563EB)), SizedBox(width: 9),
+          Expanded(child: Text('مساحة عمل CODEX الآمنة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800))),
+        ]),
+      )),
     ])));
   }
 }

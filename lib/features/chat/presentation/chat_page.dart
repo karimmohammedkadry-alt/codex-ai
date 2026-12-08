@@ -50,17 +50,17 @@ class ChatPage extends StatelessWidget {
               ]),
               const SizedBox(height: 22),
               Container(
-                constraints: const BoxConstraints(minHeight: 280),
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(color: theme.colorScheme.surface.withOpacity(dark ? .92 : .96), borderRadius: BorderRadius.circular(22), border: Border.all(color: theme.dividerColor.withOpacity(.6))),
+                constraints: const BoxConstraints(minHeight: 340),
+                padding: EdgeInsets.all(wide ? 30 : 20),
+                decoration: BoxDecoration(color: theme.colorScheme.surface.withOpacity(dark ? .92 : .96), borderRadius: BorderRadius.circular(26), border: Border.all(color: theme.dividerColor.withOpacity(.6)), boxShadow: [BoxShadow(color: Colors.black.withOpacity(dark ? .12 : .035), blurRadius: 24, offset: const Offset(0, 10))]),
                 child: Center(child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Container(width: 78, height: 78, decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.09), shape: BoxShape.circle), child: Icon(Icons.forum_outlined, size: 38, color: theme.colorScheme.primary)),
+                    Container(width: 88, height: 88, decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.09), shape: BoxShape.circle), child: Icon(Icons.forum_outlined, size: 42, color: theme.colorScheme.primary)),
                     const SizedBox(height: 16),
-                    const Text('مساحة المحادثات جاهزة للربط', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                    const Text('مساحة المحادثات', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 8),
-                    Text('لم يتم توصيل الرسائل بقاعدة البيانات بعد. لن نعرض محادثات وهمية أو نسمح بإرسال رسائل لا يتم حفظها.', textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.65)),
+                    Text('تصميم المحادثات جاهز. عند اكتمال ربط قاعدة البيانات ستظهر هنا محادثات الفريق والرسائل والملفات المحفوظة.', textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.65)),
                     const SizedBox(height: 16),
                     Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9), decoration: BoxDecoration(color: Colors.orange.withOpacity(.10), borderRadius: BorderRadius.circular(30)), child: const Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.construction_outlined, size: 16, color: Color(0xFFB7791F)), SizedBox(width: 7),

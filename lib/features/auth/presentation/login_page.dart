@@ -87,16 +87,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               if (wide) {
                 return Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1380, maxHeight: 820),
+                    constraints: const BoxConstraints(maxWidth: 1480, maxHeight: 860),
                     child: Padding(
-                      padding: const EdgeInsets.all(28),
+                      padding: const EdgeInsets.all(22),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(30),
+                        borderRadius: BorderRadius.circular(32),
                         child: Row(
                           textDirection: TextDirection.ltr,
                           children: [
-                            Expanded(flex: 11, child: hero),
-                            Expanded(flex: 10, child: login),
+                            Expanded(flex: 12, child: hero),
+                            Expanded(flex: 9, child: login),
                           ],
                         ),
                       ),
@@ -112,7 +112,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     constraints: const BoxConstraints(maxWidth: 560),
                     child: Column(
                       children: [
-                        SizedBox(height: compact ? 190 : 245, child: hero),
+                        SizedBox(height: compact ? 220 : 285, child: hero),
                         const SizedBox(height: 18),
                         login,
                         const SizedBox(height: 16),
@@ -348,7 +348,7 @@ class _LoginPanel extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      color: isDark ? const Color(0xFF111D30) : Colors.white,
+      color: isDark ? const Color(0xFF111D30) : const Color(0xFFFCFDFF),
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 20 : 42,
         vertical: compact ? 26 : 48,
@@ -463,7 +463,7 @@ class _LoginPanel extends StatelessWidget {
               ],
             ),
           ),
-        ),
+        )),
       ),
     );
   }
