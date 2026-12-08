@@ -268,3 +268,12 @@ Implemented on the feature branch:
 - Settings preference controls remain disabled until persistent preference storage and localization/theme switching are implemented.
 - Projects remain unavailable until project access policies are designed, approved, and verified with authenticated roles.
 - Flutter Analyze, tests, and authenticated UI/CRUD checks remain unrun; no compile-success claim is made.
+
+
+## 15. Settings and notification correctness pass (2026-12-08)
+
+- Reworked Settings to display the authenticated account email and actual Supabase client readiness instead of a placeholder username.
+- Removed inert language/theme dropdowns and the nonfunctional notification switch. The screen now explains which preference capabilities are not yet backed by persistent storage; no misleading controls are presented.
+- Corrected task notification time classification: overdue means due before the current moment, and upcoming means due within the next 24 hours.
+- No database schema, RLS, live records, Auth configuration, or production deployment were changed.
+- Flutter Analyze, tests, and authenticated runtime checks remain outstanding.
