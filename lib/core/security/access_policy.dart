@@ -117,6 +117,8 @@ class AccessPolicy {
 
   bool allows(CodexPermission permission) {
     if (role == CodexRole.owner) return true;
+    // User administration is a protected Owner-only capability, not delegable.
+    if (permission == CodexPermission.manageUsers) return false;
     final override = _overrides[permission];
     if (override != null) return override;
     switch (permission) {
