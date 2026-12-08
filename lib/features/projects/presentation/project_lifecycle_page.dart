@@ -162,7 +162,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
               animation: _tabs,
               builder: (context, _) {
                 final index = _tabs.index;
-                final canAdd = [canManagePhases, canManageQa, canCreateBug, canManageDeployments][index];
+                final canAdd = [false, canManageQa, canCreateBug, canManageDeployments][index];
                 if (!canAdd) return const SizedBox.shrink();
                 return FloatingActionButton.extended(
                   onPressed: () => _addRecord(index, snapshot.data!),
@@ -237,6 +237,7 @@ class _LifecycleFormState extends State<_LifecycleForm> {
   String _phase = 'planning';
   String _severity = 'medium';
   String _environment = 'staging';
+  String? _phaseId;
 
   @override
   void dispose() {
@@ -247,11 +248,14 @@ class _LifecycleFormState extends State<_LifecycleForm> {
   @override
   Widget build(BuildContext context) {
     const phases = {'planning':'التخطيط','analysis':'التحليل','design':'التصميم','development':'التطوير','qa':'اختبار الجودة','bug_fixing':'إصلاح العيوب','deployment':'النشر','delivery':'التسليم'};
+    final phaseOptions = widget.phases.map((p) => MapEntry(p['id'].toString(), p['name']?.toString() ?? 'مرحلة')).toList();
     return Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
         title: Text(['إضافة مرحلة','إضافة حالة اختبار','تسجيل عيب','تسجيل عملية نشر'][widget.tab]),
         content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (widget.tab > 0 && phaseOptions.isNotEmpty)
+            DropdownButtonFormField<String>(value: _phaseId, decoration: const InputDecoration(labelText: 'المرحلة المرتبطة (اختياري)'), items: phaseOptions.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(), onChanged: (v) => setState(() => _phaseId = v)),
           if (widget.tab == 0) ...[
             DropdownButtonFormField<String>(value: _phase, decoration: const InputDecoration(labelText: 'المرحلة'), items: phases.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(), onChanged: (v) => setState(() => _phase = v ?? 'planning')),
             TextField(controller: _title, decoration: const InputDecoration(labelText: 'اسم مخصص (اختياري)')),
@@ -277,13 +281,13 @@ class _LifecycleFormState extends State<_LifecycleForm> {
                 result = {'phase_key':_phase,'name':_title.text.trim().isEmpty ? phases[_phase] : _title.text.trim(),'description':_description.text.trim().isEmpty ? null : _description.text.trim(),'status':'planned','sort_order':widget.phases.length};
                 break;
               case 1:
-                result = {'title':_title.text.trim(),'test_steps':_description.text.trim(),'expected_result':_expected.text.trim(),'status':'not_run'};
+                result = {'title':_title.text.trim(),'phase_id':_phaseId,'test_steps':_description.text.trim(),'expected_result':_expected.text.trim(),'status':'not_run'};
                 break;
               case 2:
-                result = {'title':_title.text.trim(),'description':_description.text.trim(),'severity':_severity,'status':'open'};
+                result = {'title':_title.text.trim(),'phase_id':_phaseId,'description':_description.text.trim(),'severity':_severity,'status':'open'};
                 break;
               default:
-                result = {'environment':_environment,'version_label':_title.text.trim(),'deployment_url':_url.text.trim().isEmpty ? null : _url.text.trim(),'notes':_description.text.trim(),'status':'planned'};
+                result = {'environment':_environment,'phase_id':_phaseId,'version_label':_title.text.trim(),'deployment_url':_url.text.trim().isEmpty ? null : _url.text.trim(),'notes':_description.text.trim(),'status':'planned'};
             }
             Navigator.pop(context,result);
           }, child: const Text('حفظ')),
