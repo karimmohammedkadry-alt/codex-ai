@@ -10,6 +10,7 @@ on:
       - 'android/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
+      - 'test/**'
       - '.github/workflows/build-android-apk.yml'
 
 concurrency:
