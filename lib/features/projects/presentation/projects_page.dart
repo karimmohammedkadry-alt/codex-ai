@@ -701,6 +701,21 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
   String? _assigned;
   DateTime? _due;
 
+  List<Map<String, dynamic>> get _employeeOptions {
+    final byUid = <String, Map<String, dynamic>>{};
+    for (final employee in widget.employees) {
+      final uid = employee['firebase_uid']?.toString();
+      if (uid != null && uid.isNotEmpty) {
+        byUid.putIfAbsent(uid, () => employee);
+      }
+    }
+    byUid.putIfAbsent(widget.currentUid, () => {
+      'firebase_uid': widget.currentUid,
+      'full_name': 'أنا',
+    });
+    return byUid.values.toList();
+  }
+
   @override
   void dispose() {
     _title.dispose();
@@ -726,8 +741,8 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
               value: _assigned ?? widget.currentUid,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'المسؤول'),
-              items: widget.employees.map((e) => DropdownMenuItem(
-                value: e['firebase_uid'] as String,
+              items: _employeeOptions.map((e) => DropdownMenuItem(
+                value: e['firebase_uid']!.toString(),
                 child: Text(e['full_name']?.toString() ?? e['username']?.toString() ?? 'عضو'),
               )).toList(),
               onChanged: (v) => setState(() => _assigned = v),
