@@ -13,7 +13,7 @@ class AppShell extends StatelessWidget {
     _ShellDestination(label: 'المهام', icon: Icons.task_alt_outlined, selectedIcon: Icons.task_alt_rounded, location: '/tasks'),
     _ShellDestination(label: 'السوشيال', icon: Icons.campaign_outlined, selectedIcon: Icons.campaign, location: '/social'),
     _ShellDestination(label: 'مركز المحادثات', icon: Icons.forum_outlined, selectedIcon: Icons.forum_rounded, location: '/chat'),
-    _ShellDestination(label: 'ERP', icon: Icons.account_tree_outlined, selectedIcon: Icons.account_tree_rounded, location: '/erp'),
+    _ShellDestination(label: 'إدارة CODEX', icon: Icons.account_tree_outlined, selectedIcon: Icons.account_tree_rounded, location: '/erp'),
   ];
 
   int _selectedIndex(String location) {
@@ -37,7 +37,7 @@ class AppShell extends StatelessWidget {
             _MoreItem(icon: Icons.hub_outlined, title: 'CRM والمتابعات', selected: current.startsWith('/crm'), onTap: () => _navigate(sheetContext, '/crm')),
             _MoreItem(icon: Icons.task_alt_outlined, title: 'المهام', selected: current.startsWith('/tasks'), onTap: () => _navigate(sheetContext, '/tasks')),
             _MoreItem(icon: Icons.forum_outlined, title: 'مركز المحادثات', selected: current.startsWith('/chat'), onTap: () => _navigate(sheetContext, '/chat')),
-            _MoreItem(icon: Icons.account_tree_outlined, title: 'ERP', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
+            _MoreItem(icon: Icons.account_tree_outlined, title: 'إدارة CODEX', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
             const Divider(height: 18),
             _MoreItem(icon: Icons.campaign_outlined, title: 'إدارة السوشيال', selected: current.startsWith('/social'), onTap: () => _navigate(sheetContext, '/social')),
             _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _navigate(sheetContext, '/notifications')),
@@ -96,7 +96,7 @@ class AppShell extends StatelessWidget {
             NavigationDestination(icon: Icon(Icons.space_dashboard_outlined), selectedIcon: Icon(Icons.space_dashboard_rounded), label: 'الرئيسية'),
             NavigationDestination(icon: Icon(Icons.hub_outlined), selectedIcon: Icon(Icons.hub_rounded), label: 'CRM'),
             NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum_rounded), label: 'Chat'),
-            NavigationDestination(icon: Icon(Icons.account_tree_outlined), selectedIcon: Icon(Icons.account_tree_rounded), label: 'ERP'),
+            NavigationDestination(icon: Icon(Icons.account_tree_outlined), selectedIcon: Icon(Icons.account_tree_rounded), label: 'إدارة'),
             NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'المزيد'),
           ],
         ),
