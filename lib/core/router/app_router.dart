@@ -13,6 +13,7 @@ import '../../features/reports/presentation/reports_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../../features/crm/presentation/crm_page.dart';
+import '../../features/crm/presentation/crm_pipeline_page.dart';
 import '../../features/crm/presentation/crm_activity_form_page.dart';
 import '../../features/tasks/presentation/task_form_page.dart';
 import '../../features/projects/presentation/projects_unavailable_page.dart';
@@ -57,6 +58,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/clients/:clientId/edit', name: 'client-edit', builder: (context, state) => ClientFormPage(client: state.extra is Client ? state.extra as Client : null, isEditRoute: true)),
         GoRoute(path: '/clients/:clientId', name: 'client-details', builder: (context, state) => ClientDetailsPage(clientId: state.pathParameters['clientId']!)),
         GoRoute(path: '/crm', name: 'crm', builder: (context, state) => const CrmPage()),
+        GoRoute(path: '/crm/pipeline', name: 'crm-pipeline', builder: (context, state) => const CrmPipelinePage()),
         GoRoute(path: '/crm/new', name: 'crm-new', builder: (context, state) => const CrmActivityFormPage()),
         GoRoute(path: '/tasks', name: 'tasks', builder: (context, state) => const TasksPage()),
         GoRoute(path: '/tasks/new', name: 'task-new', builder: (context, state) => const TaskFormPage()),
