@@ -35,7 +35,16 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
     }
     final bytes = book.encode();
     if (bytes == null) return;
-    await Share.shareXFiles([XFile.fromData(Uint8List.fromList(bytes), name: 'CODEX_Clients.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')], text: 'بيانات عملاء CODEX');
+    await SharePlus.instance.share(ShareParams(
+      files: [
+        XFile.fromData(
+          Uint8List.fromList(bytes),
+          name: 'CODEX_Clients.xlsx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ),
+      ],
+      text: 'بيانات عملاء CODEX',
+    ));
   }
 
   Future<void> _importClients(BuildContext context, WidgetRef ref) async {
