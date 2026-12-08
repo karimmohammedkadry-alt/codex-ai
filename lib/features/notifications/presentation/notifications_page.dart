@@ -17,7 +17,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('مركز الإشعارات'), actions: []),
+        appBar: AppBar(title: const Text('مركز الإشعارات'), actions: [IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(tasksProvider), icon: const Icon(Icons.refresh))]),
         body: tasks.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('تعذر تحميل تنبيهات المهام من قاعدة البيانات. تحقق من اتصالك وصلاحيات الوصول ثم أعد المحاولة.', textAlign: TextAlign.center))),
