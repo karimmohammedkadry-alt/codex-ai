@@ -146,10 +146,13 @@ class TasksPage extends ConsumerWidget {
               FilledButton.icon(
                 onPressed: () async {
                   try {
-                    final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['pdf','doc','docx'], withData: true);
-                    if (picked == null || picked.files.single.bytes == null) return;
-                    final file = picked.files.single;
-                    if (file.size > 25 * 1024 * 1024) {
+                    final file = await FilePicker.pickFile(
+                      type: FileType.custom,
+                      allowedExtensions: ['pdf', 'doc', 'docx'],
+                    );
+                    if (file == null) return;
+                    final bytes = await file.readAsBytes();
+                    if (bytes.length > 25 * 1024 * 1024) {
                       throw Exception('الحد الأقصى لحجم الملف 25 ميجابايت.');
                     }
                     final ext = (file.extension ?? '').toLowerCase();
@@ -158,19 +161,20 @@ class TasksPage extends ConsumerWidget {
                     final path = '${task.id}/${generateUuidV4()}_$safeName';
                     await client.storage.from('codex-task-files').uploadBinary(
                       path,
-                      file.bytes!,
+                      bytes,
                       fileOptions: FileOptions(contentType: mime, upsert: false),
                     );
                     try {
                       await client.from('task_attachments').insert({
                         'task_id': task.id, 'uploaded_by_uid': client.auth.currentUser!.id,
                         'file_name': file.name, 'storage_path': path, 'mime_type': mime,
-                        'file_size_bytes': file.size,
+                        'file_size_bytes': bytes.length,
                       });
                     } catch (_) {
                       await client.storage.from('codex-task-files').remove([path]);
                       rethrow;
                     }
+                    if (!context.mounted) return;
                     setSheetState(() => filesFuture = loadFiles());
                   } catch (error) {
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر رفع الملف: $error')));
