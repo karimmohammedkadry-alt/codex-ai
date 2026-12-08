@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
 import '../../../core/utils/uuid.dart';
 import '../domain/client.dart';
 import 'clients_providers.dart';
@@ -8,7 +10,6 @@ import 'clients_providers.dart';
 class ClientFormPage extends ConsumerStatefulWidget {
   const ClientFormPage({super.key, this.client});
   final Client? client;
-
   @override
   ConsumerState<ClientFormPage> createState() => _ClientFormPageState();
 }
@@ -26,12 +27,8 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
 
   @override
   void dispose() {
-    _name.dispose();
-    _company.dispose();
-    _phone.dispose();
-    _email.dispose();
-    _source.dispose();
-    _notes.dispose();
+    _name.dispose(); _company.dispose(); _phone.dispose();
+    _email.dispose(); _source.dispose(); _notes.dispose();
     super.dispose();
   }
 
@@ -42,8 +39,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
     final email = value?.trim() ?? '';
     if (email.isEmpty) return null;
     return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
-        ? null
-        : 'اكتب بريدًا إلكترونيًا صحيحًا';
+        ? null : 'اكتب بريدًا إلكترونيًا صحيحًا';
   }
 
   Future<void> _save() async {
@@ -52,13 +48,9 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
     final old = widget.client;
     final client = Client(
       id: old?.id ?? generateUuidV4(),
-      name: _name.text.trim(),
-      company: _company.text.trim(),
-      phone: _phone.text.trim(),
-      email: _email.text.trim(),
-      source: _source.text.trim(),
-      status: _status,
-      notes: _notes.text.trim(),
+      name: _name.text.trim(), company: _company.text.trim(),
+      phone: _phone.text.trim(), email: _email.text.trim(),
+      source: _source.text.trim(), status: _status, notes: _notes.text.trim(),
       assignedToUserId: old?.assignedToUserId,
       createdByUserId: old?.createdByUserId,
     );
@@ -66,11 +58,8 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
       await ref.read(clientsActionsProvider).save(client);
       if (mounted) context.pop();
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر حفظ العميل: $e')),
-        );
-      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ العميل: $e')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -87,77 +76,64 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
   };
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
-      appBar: AppBar(
-        title: Text(widget.client == null ? 'إضافة عميل' : 'تعديل العميل'),
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _name,
-              validator: _required,
-              decoration: const InputDecoration(labelText: 'اسم العميل *'),
-            ),
+  Widget build(BuildContext context) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final userId = ref.watch(sessionUserProvider).valueOrNull?.id;
+    final canEdit = widget.client != null &&
+        (policy?.allows(CodexPermission.manageClients) == true ||
+         (policy?.allows(CodexPermission.updateAssignedClients) == true &&
+          widget.client!.assignedToUserId == userId && userId != null));
+    final canCreate = widget.client == null &&
+        policy?.allows(CodexPermission.manageClients) == true;
+    if (!canEdit && !canCreate) {
+      return const Scaffold(
+        body: Center(child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('ليس لديك صلاحية لتنفيذ هذا الإجراء.'),
+        )),
+      );
+    }
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: Text(widget.client == null ? 'إضافة عميل' : 'تعديل العميل')),
+        body: Form(
+          key: _formKey,
+          child: ListView(padding: const EdgeInsets.all(16), children: [
+            TextFormField(controller: _name, validator: _required,
+              decoration: const InputDecoration(labelText: 'اسم العميل *')),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _company,
-              decoration: const InputDecoration(labelText: 'الشركة'),
-            ),
+            TextFormField(controller: _company,
+              decoration: const InputDecoration(labelText: 'الشركة')),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _phone,
-              validator: _required,
+            TextFormField(controller: _phone, validator: _required,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'رقم الهاتف *'),
-            ),
+              decoration: const InputDecoration(labelText: 'رقم الهاتف *')),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
+            TextFormField(controller: _email, keyboardType: TextInputType.emailAddress,
               validator: _validateEmail,
-              decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
-            ),
+              decoration: const InputDecoration(labelText: 'البريد الإلكتروني')),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _source,
-              decoration: const InputDecoration(
-                labelText: 'مصدر العميل (إعلان، ترشيح، سوشيال ميديا...)',
-              ),
-            ),
+            TextFormField(controller: _source,
+              decoration: const InputDecoration(labelText: 'مصدر العميل (إعلان، ترشيح، سوشيال ميديا...)')),
             const SizedBox(height: 12),
             DropdownButtonFormField<ClientStatus>(
               value: _status,
               decoration: const InputDecoration(labelText: 'حالة العميل'),
-              items: ClientStatus.values
-                  .map((status) => DropdownMenuItem(
-                    value: status,
-                    child: Text(_statusLabel(status)),
-                  ))
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) setState(() => _status = value);
-              },
+              items: ClientStatus.values.map((status) => DropdownMenuItem(
+                value: status, child: Text(_statusLabel(status)))).toList(),
+              onChanged: (value) { if (value != null) setState(() => _status = value); },
             ),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _notes,
-              maxLines: 4,
-              decoration: const InputDecoration(labelText: 'ملاحظات'),
-            ),
+            TextFormField(controller: _notes, maxLines: 4,
+              decoration: const InputDecoration(labelText: 'ملاحظات')),
             const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: _saving ? null : _save,
+            FilledButton.icon(onPressed: _saving ? null : _save,
               icon: const Icon(Icons.save_outlined),
-              label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ العميل'),
-            ),
-          ],
+              label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ العميل')),
+          ]),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
