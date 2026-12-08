@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -107,35 +107,54 @@ Deno.serve(async (req) => {
       status: 500, headers: { ...cors, "Content-Type": "application/json" },
     });
   }
-  const authorization = req.headers.get("Authorization");
-  if (!authorization?.startsWith("Bearer ")) {
-    return new Response(JSON.stringify({ error: "Authentication required." }), {
-      status: 401, headers: { ...cors, "Content-Type": "application/json" },
-    });
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  let isScheduled = false;
+  const cronSecret = req.headers.get("x-cron-secret");
+  if (cronSecret) {
+    const { data: validCronSecret, error: cronError } = await admin.rpc(
+      "verify_codex_infrastructure_cron_secret",
+      { p_secret: cronSecret },
+    );
+    isScheduled = !cronError && validCronSecret === true;
   }
-  const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
-  const { data: canManage, error: permissionError } = await userClient.rpc(
-    "has_codex_permission",
-    { p_permission_key: "infrastructure.manage" },
-  );
-  if (permissionError || canManage !== true) {
-    return new Response(JSON.stringify({ error: "You do not have permission to run infrastructure checks." }), {
-      status: 403, headers: { ...cors, "Content-Type": "application/json" },
-    });
+  if (!isScheduled) {
+    const authorization = req.headers.get("Authorization");
+    if (!authorization?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Authentication required." }), {
+        status: 401, headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
+    const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
+    const { data: canManage, error: permissionError } = await userClient.rpc(
+      "has_codex_permission",
+      { p_permission_key: "infrastructure.manage" },
+    );
+    if (permissionError || canManage !== true) {
+      return new Response(JSON.stringify({ error: "You do not have permission to run infrastructure checks." }), {
+        status: 403, headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
   }
 
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   try {
     const body = await req.json().catch(() => ({}));
     let query = admin.from("infrastructure_monitors")
-      .select("id,name,target_url,expected_status,is_active")
+      .select("id,name,target_url,expected_status,is_active,interval_minutes,last_checked_at")
       .eq("is_active", true)
-      .limit(10);
+      .limit(200);
     if (typeof body.monitor_id === "string") query = query.eq("id", body.monitor_id);
-    const { data: monitors, error } = await query;
+    const { data: loadedMonitors, error } = await query;
     if (error) throw error;
+    const now = Date.now();
+    const monitors = (loadedMonitors ?? []).filter((monitor) => {
+      if (typeof body.monitor_id === "string") return true;
+      if (body.scheduled !== true) return true;
+      const last = monitor.last_checked_at ? new Date(monitor.last_checked_at).getTime() : 0;
+      const intervalMs = Math.max(1, Number(monitor.interval_minutes) || 5) * 60_000;
+      return now - last >= intervalMs;
+    }).slice(0, 20);
     const results = [];
-    for (const monitor of monitors ?? []) {
+    for (const monitor of monitors) {
       const checkedAt = new Date().toISOString();
       try {
         const result = await checkTarget(monitor.target_url, monitor.expected_status);
