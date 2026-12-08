@@ -34,17 +34,41 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             final matchesSearch = query.isEmpty || c.name.toLowerCase().contains(query) || c.company.toLowerCase().contains(query) || c.phone.contains(query) || c.email.toLowerCase().contains(query);
             return matchesSearch && (_status == null || c.status == _status);
           }).toList();
-          return ListView(padding: const EdgeInsets.all(16), children: [
-            Card(color: CodexColors.primary, child: Padding(padding: const EdgeInsets.all(18), child: Row(children: [
-              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Clients Overview', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)), SizedBox(height: 8), Text('إدارة ومتابعة العملاء من مكان واحد', style: TextStyle(color: Colors.white70))])),
-              CircleAvatar(backgroundColor: Colors.white.withOpacity(.15), child: const Icon(Icons.groups_2_outlined, color: Colors.white)),
-            ]))),
-            const SizedBox(height: 12),
+          final activeCount = clients.where((c) => c.status != ClientStatus.inactive && c.status != ClientStatus.notInterested).length;
+          final convertedCount = clients.where((c) => c.status == ClientStatus.converted).length;
+          final newCount = clients.where((c) => c.status == ClientStatus.newLead).length;
+          return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 100), children: [
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF164A91), Color(0xFF087FC3)]),
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: [BoxShadow(color: CodexColors.primary.withOpacity(.13), blurRadius: 22, offset: const Offset(0, 9))],
+              ),
+              child: Row(children: [
+                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('إدارة علاقات العملاء', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+                  SizedBox(height: 7),
+                  Text('كل بيانات العملاء وفرص البيع في مكان واحد.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12)),
+                ])),
+                Container(width: 50, height: 50, decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.groups_2_outlined, color: Colors.white, size: 27)),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            LayoutBuilder(builder: (context, box) {
+              final width = (box.maxWidth - 20) / 3;
+              return Wrap(spacing: 10, runSpacing: 10, children: [
+                SizedBox(width: width, child: _ClientStat(label: 'إجمالي العملاء', value: '${clients.length}', icon: Icons.people_alt_outlined)),
+                SizedBox(width: width, child: _ClientStat(label: 'عملاء نشطون', value: '$activeCount', icon: Icons.trending_up_rounded)),
+                SizedBox(width: width, child: _ClientStat(label: 'تم التحويل', value: '$convertedCount', icon: Icons.verified_outlined)),
+              ]);
+            }),
+            const SizedBox(height: 16),
             TextField(controller: _search, onChanged: (_) => setState(() {}), textDirection: TextDirection.rtl, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث بالاسم أو الشركة أو الهاتف', suffixIcon: Icon(Icons.tune))),
             const SizedBox(height: 10),
             DropdownButtonFormField<ClientStatus?>(value: _status, decoration: const InputDecoration(labelText: 'تصفية حسب الحالة'), items: const [DropdownMenuItem(value: null, child: Text('كل الحالات')), DropdownMenuItem(value: ClientStatus.newLead, child: Text('جديد')), DropdownMenuItem(value: ClientStatus.contacted, child: Text('تم التواصل')), DropdownMenuItem(value: ClientStatus.interested, child: Text('مهتم')), DropdownMenuItem(value: ClientStatus.notInterested, child: Text('غير مهتم')), DropdownMenuItem(value: ClientStatus.qualified, child: Text('مؤهل')), DropdownMenuItem(value: ClientStatus.converted, child: Text('تم التحويل')), DropdownMenuItem(value: ClientStatus.inactive, child: Text('غير نشط'))], onChanged: (value) => setState(() => _status = value)),
             const SizedBox(height: 14),
-            Row(children: [Text('النتائج (${filtered.length})', style: const TextStyle(fontWeight: FontWeight.w800)), const Spacer(), const Text('بانتظار ربط قاعدة البيانات', style: TextStyle(color: CodexColors.warning, fontSize: 12))]),
+            Row(children: [Text('قائمة العملاء', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)), const Spacer(), Text('${filtered.length} نتيجة', style: Theme.of(context).textTheme.bodySmall)]),
             const SizedBox(height: 8),
             if (filtered.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(children: [const Icon(Icons.search_off, size: 36, color: CodexColors.secondary), const SizedBox(height: 8), const Text('لا توجد نتائج مطابقة'), TextButton(onPressed: () { _search.clear(); setState(() => _status = null); }, child: const Text('مسح البحث والفلاتر'))])))
             else ...filtered.map((client) => _ClientCard(client: client, onTap: () => context.push('/clients/${client.id}'))),
@@ -56,6 +80,16 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
   }
 }
 
+
+class _ClientStat extends StatelessWidget {
+  const _ClientStat({required this.label, required this.value, required this.icon});
+  final String label, value; final IconData icon;
+  @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Icon(icon, color: CodexColors.primary, size: 19), const SizedBox(height: 8),
+    Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
+  ])));
+}
 
 class _ClientCard extends StatelessWidget {
   const _ClientCard({required this.client, required this.onTap});

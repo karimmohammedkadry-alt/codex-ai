@@ -14,8 +14,8 @@ class CrmPage extends ConsumerWidget {
     final activities = ref.watch(crmActivitiesProvider);
     final policy = ref.watch(accessPolicyProvider);
     final clients = ref.watch(clientsProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('سجل العملاء والمتابعات'), actions: [IconButton(tooltip: 'إضافة نشاط', onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add_circle_outline))]),
+    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+      appBar: AppBar(title: const Text('CRM والمتابعات', style: TextStyle(fontWeight: FontWeight.w900)), actions: [IconButton(tooltip: 'إضافة نشاط', onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add_circle_outline))]),
       floatingActionButton: FloatingActionButton.extended(onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add), label: const Text('إضافة نشاط')),
       body: activities.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -23,8 +23,23 @@ class CrmPage extends ConsumerWidget {
         data: (items) {
           final pending = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending).length;
           final overdue = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending && e.followUpAt != null && e.followUpAt!.isBefore(DateTime.now())).length;
-          return RefreshIndicator(onRefresh: () async => ref.invalidate(crmActivitiesProvider), child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
-            Row(children: [Expanded(child: _Metric(title: 'إجمالي الأنشطة', value: '${items.length}', icon: Icons.timeline)), const SizedBox(width: 10), Expanded(child: _Metric(title: 'متابعات معلقة', value: '$pending', icon: Icons.notifications_active_outlined)), const SizedBox(width: 10), Expanded(child: _Metric(title: 'متأخرة', value: '$overdue', icon: Icons.alarm, danger: overdue > 0))]),
+          return RefreshIndicator(onRefresh: () async => ref.invalidate(crmActivitiesProvider), child: ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 100), children: [
+            Container(padding: const EdgeInsets.all(21), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF174987), Color(0xFF087FC3)]), borderRadius: BorderRadius.circular(22)), child: const Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('إدارة علاقات العملاء', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                SizedBox(height: 6), Text('تابع كل مكالمة واجتماع وفرصة بيع بخط زمني واضح.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 11, height: 1.5)),
+              ])),
+              Icon(Icons.hub_rounded, color: Colors.white, size: 36),
+            ])),
+            const SizedBox(height: 14),
+            LayoutBuilder(builder: (context, box) {
+              final width = (box.maxWidth - 20) / 3;
+              return Wrap(spacing: 10, runSpacing: 10, children: [
+                SizedBox(width: width, child: _Metric(title: 'إجمالي الأنشطة', value: '${items.length}', icon: Icons.timeline)),
+                SizedBox(width: width, child: _Metric(title: 'متابعات معلقة', value: '$pending', icon: Icons.notifications_active_outlined)),
+                SizedBox(width: width, child: _Metric(title: 'متأخرة', value: '$overdue', icon: Icons.alarm, danger: overdue > 0)),
+              ]);
+            }),
             const SizedBox(height: 20),
             Row(children: [Text('الخط الزمني', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const Spacer(), Text('${items.length} سجل', style: Theme.of(context).textTheme.bodySmall)]),
             const SizedBox(height: 10),
@@ -34,7 +49,7 @@ class CrmPage extends ConsumerWidget {
           ]));
         },
       ),
-    );
+    ));
   }
 
   Future<void> _showCreateDialog(BuildContext context, WidgetRef ref) async {

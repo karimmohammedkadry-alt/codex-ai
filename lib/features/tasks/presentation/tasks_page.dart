@@ -32,15 +32,24 @@ class TasksPage extends ConsumerWidget {
             final open = items.where((t) => _isOpen(t)).length;
             final overdue = items.where((t) => _isOpen(t) && t.dueAt.isBefore(DateTime.now())).length;
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
               children: [
-                Row(children: [
-                  Expanded(child: _SummaryCard(label: 'كل المهام', value: '${items.length}', icon: Icons.checklist)),
-                  const SizedBox(width: 10),
-                  Expanded(child: _SummaryCard(label: 'مفتوحة', value: '$open', icon: Icons.pending_actions)),
-                  const SizedBox(width: 10),
-                  Expanded(child: _SummaryCard(label: 'متأخرة', value: '$overdue', icon: Icons.warning_amber_rounded)),
-                ]),
+                Container(padding: const EdgeInsets.all(21), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF164A91), Color(0xFF087FC3)]), borderRadius: BorderRadius.circular(22)), child: const Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('مركز إدارة المهام', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                    SizedBox(height: 6), Text('خطط، وزّع، وتابع إنجاز العمل ومواعيد التسليم.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 11, height: 1.5)),
+                  ])),
+                  Icon(Icons.task_alt_rounded, color: Colors.white, size: 36),
+                ])),
+                const SizedBox(height: 14),
+                LayoutBuilder(builder: (context, box) {
+                  final width = (box.maxWidth - 20) / 3;
+                  return Wrap(spacing: 10, runSpacing: 10, children: [
+                    SizedBox(width: width, child: _SummaryCard(label: 'كل المهام', value: '${items.length}', icon: Icons.checklist)),
+                    SizedBox(width: width, child: _SummaryCard(label: 'مفتوحة', value: '$open', icon: Icons.pending_actions)),
+                    SizedBox(width: width, child: _SummaryCard(label: 'متأخرة', value: '$overdue', icon: Icons.warning_amber_rounded)),
+                  ]);
+                }),
                 const SizedBox(height: 16),
                 if (items.isEmpty)
                   const Card(child: Padding(

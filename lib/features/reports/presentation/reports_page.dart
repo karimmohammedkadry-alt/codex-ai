@@ -49,17 +49,32 @@ class ReportsPage extends ConsumerWidget {
             final overdue = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt.isBefore(now)).length;
             final dueToday = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt.year == now.year && t.dueAt.month == now.month && t.dueAt.day == now.day).length;
             final completion = data.tasks.isEmpty ? 0.0 : completed / data.tasks.length;
-            return ListView(padding: const EdgeInsets.all(16), children: [
-              Text('مؤشرات تشغيل CODEX', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 6),
-              const Text('ملخص العملاء والمهام ونشاط التواصل. ستُستبدل البيانات التجريبية بمؤشرات مباشرة بعد ربط قاعدة البيانات.', style: TextStyle(color: CodexColors.secondary)),
-              const SizedBox(height: 16),
-              _Metric(label: 'العملاء الظاهرون للمستخدم', value: '${data.clients}', icon: Icons.people_outline),
-              _Metric(label: 'إجمالي المهام', value: '${data.tasks.length}', icon: Icons.task_alt),
-              _Metric(label: 'مهام مكتملة', value: '$completed', icon: Icons.check_circle_outline),
-              _Metric(label: 'مهام متأخرة', value: '$overdue', icon: Icons.warning_amber_outlined),
-              _Metric(label: 'مهام مستحقة اليوم', value: '$dueToday', icon: Icons.today_outlined),
-              _Metric(label: 'أنشطة CRM', value: '${data.activities}', icon: Icons.forum_outlined),
+            return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 32), children: [
+              Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF164A91), Color(0xFF087FC3)]), borderRadius: BorderRadius.circular(22)), child: const Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('مركز التقارير والتحليلات', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                  SizedBox(height: 6), Text('قراءة سريعة لمؤشرات التشغيل والأداء.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 11)),
+                ])),
+                Icon(Icons.query_stats_rounded, color: Colors.white, size: 36),
+              ])),
+              const SizedBox(height: 10),
+              const Text('البيانات المعروضة حالياً من المستودعات المحلية التجريبية، وليست تقارير إنتاجية نهائية.', style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
+              const SizedBox(height: 14),
+              LayoutBuilder(builder: (context, box) {
+                final columns = box.maxWidth >= 900 ? 3 : box.maxWidth >= 520 ? 2 : 1;
+                final itemWidth = (box.maxWidth - (columns - 1) * 10) / columns;
+                final metrics = [
+                  _Metric(label: 'العملاء الظاهرون للمستخدم', value: '${data.clients}', icon: Icons.people_outline),
+                  _Metric(label: 'إجمالي المهام', value: '${data.tasks.length}', icon: Icons.task_alt),
+                  _Metric(label: 'مهام مكتملة', value: '$completed', icon: Icons.check_circle_outline),
+                  _Metric(label: 'مهام متأخرة', value: '$overdue', icon: Icons.warning_amber_outlined),
+                  _Metric(label: 'مهام مستحقة اليوم', value: '$dueToday', icon: Icons.today_outlined),
+                  _Metric(label: 'أنشطة CRM', value: '${data.activities}', icon: Icons.forum_outlined),
+                ];
+                return Wrap(spacing: 10, runSpacing: 10, children: [
+                  for (final metric in metrics) SizedBox(width: itemWidth, child: metric),
+                ]);
+              }),
               const SizedBox(height: 16),
               Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('معدل إنجاز المهام', style: TextStyle(fontWeight: FontWeight.w800)),
