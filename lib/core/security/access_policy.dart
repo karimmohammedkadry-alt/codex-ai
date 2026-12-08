@@ -7,7 +7,7 @@ enum CodexPermission {
   manageCrm, deleteCrmActivities, viewTasks, manageTasks, manageTeamTasks,
   viewProjects, manageProjects, viewTeam, manageUsers, viewReports,
   viewAllReports, viewSettings, manageSettings, viewNotifications, viewAuditLogs,
-  announceTeam, viewChat, viewErp,
+  announceTeam, viewChat, viewErp, manageTargets,
 }
 
 String permissionKey(CodexPermission permission) {
@@ -96,6 +96,7 @@ class AccessPolicy {
       case CodexPermission.exportAllClients:
       case CodexPermission.deleteCrmActivities:
       case CodexPermission.manageTeamTasks:
+      case CodexPermission.manageTargets:
       case CodexPermission.manageProjects:
       case CodexPermission.viewTeam:
       case CodexPermission.viewAllReports:
@@ -103,7 +104,6 @@ class AccessPolicy {
         return role == CodexRole.admin;
       case CodexPermission.deleteClients:
       case CodexPermission.manageUsers:
-      case CodexPermission.manageTargets:
       case CodexPermission.manageSettings:
       case CodexPermission.viewAuditLogs:
         return false;
