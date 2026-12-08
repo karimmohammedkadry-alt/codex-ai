@@ -486,3 +486,11 @@ Replaced the generic workspace overview routes with dedicated module layouts:
 - No Supabase schema, RLS, grants, Auth settings, SSL Enforcement, network restrictions, secrets, or live data were changed.
 - No production deployment, PR, or merge to main was performed.
 - Work remains on codex/phase-01-frontend-foundation.
+
+
+### Post-change source verification (2026-12-08)
+- Latest branch head after Phase 1 source updates: `3d942697dbef31d0d86a84c6d4732f3b17953217`.
+- Re-fetched `vercel.json` from the branch and parsed it as valid JSON.
+- Re-fetched Android main manifest and confirmed the INTERNET permission and cleartext-traffic prohibition are present in the main (release-merged) manifest source.
+- Re-fetched the new SQL regression test and confirmed it uses UUID-shaped test identities and contains the non-delegable `users.manage` assertion.
+- No GitHub Actions push workflow runs were returned for this head. These source checks do not replace an Android release build, Flutter tests, database regression execution, or a live Vercel header check.
