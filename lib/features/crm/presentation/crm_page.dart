@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/security/access_policy.dart';
 import '../domain/crm_activity.dart';
 import 'crm_providers.dart';
@@ -21,14 +22,14 @@ class CrmPage extends ConsumerWidget {
         data: (items) {
           final pending = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending).length;
           final overdue = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending && e.followUpAt != null && e.followUpAt!.isBefore(DateTime.now())).length;
-          return RefreshIndicator(onRefresh: () async => ref.invalidate(crmActivitiesProvider), child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
-            Row(children: [Expanded(child: _Metric(title: 'إجمالي الأنشطة', value: '${items.length}', icon: Icons.timeline)), const SizedBox(width: 10), Expanded(child: _Metric(title: 'متابعات معلقة', value: '$pending', icon: Icons.notifications_active_outlined)), const SizedBox(width: 10), Expanded(child: _Metric(title: 'متأخرة', value: '$overdue', icon: Icons.alarm, danger: overdue > 0))]),
+          return RefreshIndicator(onRefresh: () async => ref.invalidate(crmActivitiesProvider), child: ResponsiveContent(child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
+            LayoutBuilder(builder: (context, constraints) { final columns = constraints.maxWidth >= 760 ? 3 : constraints.maxWidth >= 420 ? 2 : 1; final width = (constraints.maxWidth - (columns - 1) * 10) / columns; return Wrap(spacing: 10, runSpacing: 10, children: [ _Metric(title: 'إجمالي الأنشطة', value: '${items.length}', icon: Icons.timeline), _Metric(title: 'متابعات معلقة', value: '$pending', icon: Icons.notifications_active_outlined), _Metric(title: 'متأخرة', value: '$overdue', icon: Icons.alarm, danger: overdue > 0), ].map((item) => SizedBox(width: width, child: item)).toList()); }),
             const SizedBox(height: 20),
             Row(children: [Text('الخط الزمني', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const Spacer(), Text('${items.length} سجل', style: Theme.of(context).textTheme.bodySmall)]),
             const SizedBox(height: 10),
             if (items.isEmpty) const _EmptyState() else ...items.map((item) => _ActivityCard(item: item, onComplete: () async { try { await ref.read(crmActionsProvider).save(CrmActivity(id: item.id, clientId: item.clientId, clientName: item.clientName, title: item.title, description: item.description, type: item.type, createdAt: item.createdAt, followUpAt: item.followUpAt, priority: item.priority, status: CrmFollowUpStatus.completed, performedByUid: item.performedByUid, outcome: item.outcome)); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المتابعة: $e'))); } }, onDelete: () => _confirmDelete(context, ref, item), canDelete: policy.valueOrNull?.allows(CodexPermission.deleteCrmActivities) == true, canUpdateFollowUp: policy.valueOrNull?.allows(CodexPermission.manageCrm) == true)),
             const SizedBox(height: 14),
-          ]));
+          ])));
         },
       ),
     );
