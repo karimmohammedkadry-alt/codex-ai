@@ -277,3 +277,14 @@ Implemented on the feature branch:
 - Corrected task notification time classification: overdue means due before the current moment, and upcoming means due within the next 24 hours.
 - No database schema, RLS, live records, Auth configuration, or production deployment were changed.
 - Flutter Analyze, tests, and authenticated runtime checks remain outstanding.
+
+
+## 16. Client permission enforcement follow-up (2026-12-08)
+
+- Client detail screens now show the edit action only when the loaded access policy grants client management or assigned-client updates for the signed-in user.
+- The client form independently checks the same permissions before rendering editable controls. Creating a client requires `clients.manage`; editing requires `clients.manage` or `clients.update_assigned` plus a matching assigned-user ID.
+- The edit route no longer treats a missing route payload as a new-client form, preventing an invalid edit URL from falling through into create mode.
+- Client deletion remains hidden unless `clients.delete` is granted. The existing repository performs archival rather than a destructive delete.
+- These are client-side UX guards only. PostgreSQL RLS remains authoritative; no RLS policy, database schema, live record, Auth setting, or production setting was changed.
+- CRM activity deletion is guarded by `crm.delete`; CRM creation and follow-up updates are guarded by the existing CRM management flow. Task list visibility is filtered to assigned tasks unless team-task access is granted; team-wide task controls remain restricted to `tasks.manage_team`.
+- Flutter Analyze, Flutter tests, and authenticated Owner/Admin/Member permission tests have not been run. These changes are source-reviewed but not compile/runtime verified.
