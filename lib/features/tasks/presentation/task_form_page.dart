@@ -7,6 +7,7 @@ import '../../../core/security/access_policy.dart';
 import '../../../core/utils/uuid.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../users/data/user_management_repository.dart';
+import '../../projects/presentation/projects_providers.dart';
 import '../domain/task_item.dart';
 import 'tasks_providers.dart';
 
@@ -31,6 +32,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
   TaskPriority _priority = TaskPriority.medium;
   DateTime _dueAt = DateTime.now().add(const Duration(days: 1));
   String? _clientId;
+  String? _projectId;
   String? _assignee;
   bool _saving = false;
 
@@ -76,6 +78,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
         id: generateUuidV4(), title: _title.text.trim(), description: _description.text.trim(),
         status: TaskStatus.todo, priority: _priority, dueAt: _dueAt,
         clientId: _clientId ?? '', clientName: clientName,
+        projectId: _projectId,
         assignedToUid: assignee, estimatedMinutes: estimate,
       );
       await ref.read(tasksActionsProvider).save(task);
@@ -97,6 +100,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
       )));
     }
     final clients = ref.watch(clientsProvider);
+    final projects = ref.watch(projectsProvider);
     final users = canAssignTeam ? ref.watch(taskAssigneesProvider) : const AsyncData<List<ManagedUser>>([]);
     final currentUid = ref.watch(sessionUserProvider).valueOrNull?.id;
     return Directionality(textDirection: Directionality.of(context), child: Scaffold(
@@ -114,6 +118,24 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
           loading: () => const LinearProgressIndicator(),
           error: (_, __) => const Text('تعذر تحميل قائمة العملاء. يمكنك حفظ المهمة دون ربط عميل.'),
           data: (items) => DropdownButtonFormField<String>(value: _clientId, isExpanded: true, decoration: const InputDecoration(labelText: 'ربط بعميل (اختياري)'), items: [const DropdownMenuItem(value: null, child: Text('بدون عميل')), ...items.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name, overflow: TextOverflow.ellipsis)))], onChanged: (v) => setState(() => _clientId = v)),
+        ),
+        const SizedBox(height: 12),
+        projects.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (_, __) => const Text('تعذر تحميل المشاريع؛ يمكنك حفظ المهمة دون ربط مشروع.'),
+          data: (items) => DropdownButtonFormField<String>(
+            value: items.any((project) => project.id == _projectId) ? _projectId : null,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'ربط بمشروع (اختياري)'),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('بدون مشروع')),
+              ...items.map((project) => DropdownMenuItem(
+                value: project.id,
+                child: Text(project.name, overflow: TextOverflow.ellipsis),
+              )),
+            ],
+            onChanged: (value) => setState(() => _projectId = value),
+          ),
         ),
         const SizedBox(height: 12),
         if (canAssignTeam)
