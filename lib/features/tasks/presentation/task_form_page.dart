@@ -46,6 +46,13 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
   }
 
   Future<void> _save() async {
+    final currentPolicy = await ref.read(accessPolicyProvider.future);
+    if (!currentPolicy.allows(CodexPermission.manageTasks)) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ليس لديك صلاحية إنشاء المهام.')),
+      );
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
@@ -80,7 +87,14 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
   @override
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canCreateTasks = policy?.allows(CodexPermission.manageTasks) == true;
     final canAssignTeam = policy?.allows(CodexPermission.manageTeamTasks) == true;
+    if (!canCreateTasks) {
+      return const Scaffold(body: Center(child: Padding(
+        padding: EdgeInsets.all(24),
+        child: Text('ليس لديك صلاحية إنشاء المهام.'),
+      )));
+    }
     final clients = ref.watch(clientsProvider);
     final users = canAssignTeam ? ref.watch(taskAssigneesProvider) : const AsyncData<List<ManagedUser>>([]);
     final currentUid = ref.watch(sessionUserProvider).valueOrNull?.id;
