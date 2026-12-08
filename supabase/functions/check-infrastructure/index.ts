@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     let query = admin.from("infrastructure_monitors")
-      .select("id,name,target_url,expected_status,is_active,interval_minutes,last_checked_at")
+      .select("id,name,target_url,expected_status,is_active,interval_minutes,last_checked_at,last_status")
       .eq("is_active", true)
       .limit(200);
     if (typeof body.monitor_id === "string") query = query.eq("id", body.monitor_id);
@@ -165,6 +165,23 @@ Deno.serve(async (req) => {
           last_checked_at: checkedAt, last_status: result.status,
           last_response_ms: result.response_ms, last_error: null,
         }).eq("id", monitor.id);
+        if (monitor.last_status !== result.status) {
+          const { data: owners } = await admin.from("app_users")
+            .select("firebase_uid").eq("role", "owner").eq("is_active", true);
+          if (owners?.length) {
+            const isFailure = result.status !== "up";
+            await admin.from("notifications").insert(owners.map((owner) => ({
+              recipient_uid: owner.firebase_uid,
+              title: isFailure ? "تنبيه: خدمة غير متاحة" : "تمت استعادة الخدمة",
+              body: isFailure
+                ? `${monitor.name} أصبحت ${result.status} (HTTP ${result.status_code}).`
+                : `${monitor.name} عادت للعمل بشكل طبيعي.`,
+              category: "infrastructure",
+              related_entity_type: "infrastructure_monitor",
+              related_entity_id: monitor.id,
+            })));
+          }
+        }
         results.push({ id: monitor.id, name: monitor.name, ...result });
       } catch (error) {
         const message = String(error).slice(0, 800);
@@ -174,6 +191,20 @@ Deno.serve(async (req) => {
         await admin.from("infrastructure_monitors").update({
           last_checked_at: checkedAt, last_status: "error", last_error: message,
         }).eq("id", monitor.id);
+        if (monitor.last_status !== "error") {
+          const { data: owners } = await admin.from("app_users")
+            .select("firebase_uid").eq("role", "owner").eq("is_active", true);
+          if (owners?.length) {
+            await admin.from("notifications").insert(owners.map((owner) => ({
+              recipient_uid: owner.firebase_uid,
+              title: "تعذر فحص خدمة",
+              body: `${monitor.name}: ${message.slice(0, 220)}`,
+              category: "infrastructure",
+              related_entity_type: "infrastructure_monitor",
+              related_entity_id: monitor.id,
+            })));
+          }
+        }
         results.push({ id: monitor.id, name: monitor.name, status: "error", error: message });
       }
     }
