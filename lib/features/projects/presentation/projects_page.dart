@@ -303,22 +303,20 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   Future<_WorkspaceData> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
-    final results = await Future.wait([
-      db.from('tasks')
-          .select('id,title,description,status,priority,assigned_to_uid,due_at,created_by_uid')
-          .eq('project_id', widget.project['id'])
-          .order('due_at'),
-      db.from('project_members')
-          .select('employee_uid')
-          .eq('project_id', widget.project['id']),
-      db.rpc('get_chat_contacts'),
-    ]);
-    final employees = (results[2] as List)
+    final tasks = await db.from('tasks')
+        .select('id,title,description,status,priority,assigned_to_uid,due_at,created_by_uid')
+        .eq('project_id', widget.project['id'])
+        .order('due_at');
+    final members = await db.from('project_members')
+        .select('employee_uid')
+        .eq('project_id', widget.project['id']);
+    final contacts = await db.rpc('get_chat_contacts');
+    final employees = (contacts as List)
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
     return _WorkspaceData(
-      (results[0] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
-      (results[1] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      tasks.map((e) => Map<String, dynamic>.from(e)).toList(),
+      members.map((e) => Map<String, dynamic>.from(e)).toList(),
       employees,
     );
   }
