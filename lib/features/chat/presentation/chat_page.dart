@@ -35,7 +35,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool showLoading = true}) async {
     final client = ref.read(supabaseClientProvider);
     final uid = client?.auth.currentUser?.id;
     if (!mounted) return;
@@ -43,10 +43,14 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       setState(() { _loading = false; _error = 'يجب تسجيل الدخول أولاً.'; });
       return;
     }
-    setState(() { _loading = true; _error = null; });
+    if (showLoading) {
+      setState(() { _loading = true; _error = null; });
+    } else {
+      setState(() => _error = null);
+    }
     try {
       _channel ??= client.channel('codex-internal-chat-$uid')
-          .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'internal_messages', callback: (_) { if (mounted) _load(); })
+          .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'internal_messages', callback: (_) { if (mounted) _load(showLoading: false); })
           .subscribe();
       final raw = await client.rpc('get_chat_contacts');
       final contacts = (raw as List)
