@@ -28,6 +28,7 @@ void main() {
     expect(find.text('العملاء'), findsOneWidget);
     expect(find.text('الإشعارات'), findsOneWidget);
     expect(find.text('التقارير والتحليلات'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('الإعدادات'), 260, scrollable: find.byType(Scrollable).last);
     expect(find.text('الإعدادات'), findsOneWidget);
     router.dispose();
   });
