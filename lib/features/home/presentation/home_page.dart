@@ -94,21 +94,56 @@ class HomePage extends ConsumerWidget {
 class _WelcomeBanner extends StatelessWidget {
   const _WelcomeBanner({required this.greeting});
   final String greeting;
-  @override Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(24),
-    decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF0B1730), Color(0xFF123C82), Color(0xFF0879C9)]), borderRadius: BorderRadius.circular(22), boxShadow: [BoxShadow(color: const Color(0xFF1646C7).withOpacity(.14), blurRadius: 22, offset: const Offset(0, 10))]),
-    child: Row(children: [
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(greeting, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 7),
-        const Text('كل أعمالك وفريقك في مساحة واحدة.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 13)),
-        const SizedBox(height: 17),
-        const Text('SOFTWARE BUILT TO HELP YOUR BUSINESS GROW', style: TextStyle(color: Color(0xFFB9D8FF), fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w800)),
-      ])),
-      const SizedBox(width: 14),
-      Container(width: 58, height: 58, decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(18)), child: const Icon(Icons.code_rounded, color: Colors.white, size: 34)),
-    ]),
-  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
+    final compact = constraints.maxWidth < 520;
+    return Container(
+      padding: EdgeInsets.all(compact ? 20 : 27),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF06152B), Color(0xFF0D3470), Color(0xFF087BCE)],
+        ),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: const Color(0xFF58B8FF).withOpacity(.24)),
+        boxShadow: [BoxShadow(color: const Color(0xFF1264C8).withOpacity(.18), blurRadius: 28, offset: const Offset(0, 12))],
+      ),
+      child: Stack(children: [
+        Positioned(top: -52, left: compact ? -42 : 8, child: Container(
+          width: compact ? 120 : 180, height: compact ? 120 : 180,
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withOpacity(.08), width: 1.5)),
+        )),
+        Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white.withOpacity(.14))),
+              child: const Text('CODEX WORKSPACE', style: TextStyle(color: Color(0xFFB9DDFF), fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
+            ),
+            const SizedBox(height: 13),
+            Text(greeting, style: TextStyle(color: Colors.white, fontSize: compact ? 21 : 27, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 7),
+            Text('كل أعمالك وفريقك في مساحة واحدة.', style: TextStyle(color: Colors.white.withOpacity(.88), fontSize: compact ? 12 : 14, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 7),
+            Text('Software built to help your business grow.', style: TextStyle(color: const Color(0xFFDCEBFF).withOpacity(.78), fontSize: compact ? 10 : 12)),
+          ])),
+          SizedBox(width: compact ? 10 : 22),
+          Container(
+            width: compact ? 54 : 76, height: compact ? 54 : 76,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF35B9FF), Color(0xFF0756D9)]),
+              borderRadius: BorderRadius.circular(compact ? 17 : 23),
+              border: Border.all(color: Colors.white.withOpacity(.35), width: 1.2),
+              boxShadow: [BoxShadow(color: const Color(0xFF26A8FF).withOpacity(.28), blurRadius: 22, spreadRadius: 1)],
+            ),
+            child: Icon(Icons.code_rounded, color: Colors.white, size: compact ? 30 : 43),
+          ),
+        ]),
+      ]),
+    );
+  });
 }
 class _MetricCard extends StatelessWidget {
   const _MetricCard({required this.title, required this.value, required this.icon, required this.color, required this.foot});

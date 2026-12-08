@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 class CodexColors {
   CodexColors._();
-  static const primary = Color(0xFF2563EB);
-  static const background = Color(0xFFF3F6FC);
+  static const primary = Color(0xFF087BFF);
+  static const background = Color(0xFFF5F8FE);
   static const surface = Colors.white;
   static const text = Color(0xFF172033);
   static const secondary = Color(0xFF64748B);
@@ -31,7 +31,7 @@ class CodexTheme {
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(19),
+        borderRadius: BorderRadius.circular(22),
         side: const BorderSide(color: Color(0xFF2A3B54)),
       ),
     ),
@@ -72,8 +72,9 @@ class CodexTheme {
       foregroundColor: CodexColors.text,
       elevation: 0,
       scrolledUnderElevation: 0,
-      toolbarHeight: 70,
+      toolbarHeight: 72,
       centerTitle: false,
+      surfaceTintColor: Colors.transparent,
     ),
     cardTheme: CardThemeData(
       color: CodexColors.surface,

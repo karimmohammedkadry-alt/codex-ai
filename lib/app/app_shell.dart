@@ -109,20 +109,20 @@ class _DesktopSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(width: 264, decoration: BoxDecoration(color: theme.colorScheme.surface, border: Border(left: BorderSide(color: theme.dividerColor.withOpacity(.65)))), child: SafeArea(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Container(width: 276, decoration: BoxDecoration(color: theme.colorScheme.surface, border: Border(left: BorderSide(color: theme.dividerColor.withOpacity(.65)))), child: SafeArea(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(padding: const EdgeInsets.fromLTRB(20, 22, 20, 24), child: Row(children: [
         Container(width: 42, height: 42, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF168BFF), Color(0xFF1646C7)]), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.code_rounded, color: Colors.white, size: 25)),
         const SizedBox(width: 11), const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('CODEX', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-          Text('BUSINESS SYSTEM', style: TextStyle(fontSize: 9, letterSpacing: 1.3, color: Color(0xFF718096))),
+          Text('نظام إدارة الأعمال', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF718096))),
         ]),
       ])),
-      const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 9), child: Text('WORKSPACE', style: TextStyle(fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: Color(0xFF8A96A8)))),
+      const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 9), child: Text('مساحة العمل', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF8A96A8)))),
       Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
         for (var i = 0; i < AppShell.destinations.length; i++)
           _SidebarItem(destination: AppShell.destinations[i], selected: selected == i, onTap: () => onSelect(AppShell.destinations[i].location)),
         const Padding(padding: EdgeInsets.fromLTRB(8, 18, 8, 9), child: Divider()),
-        const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text('MANAGEMENT', style: TextStyle(fontSize: 10, letterSpacing: 1.3, fontWeight: FontWeight.w800, color: Color(0xFF8A96A8)))),
+        const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text('الإدارة والإعدادات', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF8A96A8)))),
         _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => onSelect('/notifications')),
         _SidebarUtility(icon: Icons.analytics_outlined, label: 'التقارير والتحليلات', onTap: () => onSelect('/reports')),
         _SidebarUtility(icon: Icons.groups_2_outlined, label: 'إدارة المستخدمين', onTap: () => onSelect('/users')),
