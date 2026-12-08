@@ -24,6 +24,7 @@ void main() {
       expect(policy.allows(CodexPermission.manageSales), isFalse);
       expect(policy.allows(CodexPermission.viewInfrastructure), isFalse);
       expect(policy.allowsLocation('/infrastructure'), isFalse);
+      expect(policy.allowsLocation('/invoices'), isFalse);
       expect(policy.allowsLocation('/ai'), isFalse);
       expect(policy.allowsLocation('/integrations'), isFalse);
       for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/tickets', '/knowledge']) {
@@ -64,6 +65,7 @@ void main() {
       expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
       expect(policy.allows(CodexPermission.manageSales), isTrue);
       expect(policy.allowsLocation('/infrastructure'), isTrue);
+      expect(policy.allowsLocation('/invoices'), isFalse);
       expect(policy.allowsLocation('/automation'), isTrue);
       expect(policy.allows(CodexPermission.viewInfrastructure), isTrue);
       expect(policy.allows(CodexPermission.manageInfrastructure), isFalse);
