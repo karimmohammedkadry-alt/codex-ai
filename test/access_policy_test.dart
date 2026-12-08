@@ -18,10 +18,10 @@ void main() {
 
     test('member gets operational baseline only', () {
       final policy = AccessPolicy(CodexRole.member);
-      for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects']) {
+      for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/tickets', '/knowledge']) {
         expect(policy.allowsLocation(route), isTrue, reason: 'Member should access $route');
       }
-      for (final route in ['/clients/new', '/team', '/users', '/audit', '/unknown']) {
+      for (final route in ['/clients/new', '/team', '/users', '/audit', '/contracts', '/automation', '/ai', '/integrations', '/unknown']) {
         expect(policy.allowsLocation(route), isFalse, reason: 'Member must not access $route');
       }
     });
@@ -35,6 +35,13 @@ void main() {
       expect(policy.allows(CodexPermission.viewAllClients), isTrue);
       expect(policy.allows(CodexPermission.manageUsers), isFalse);
       expect(policy.allows(CodexPermission.manageSettings), isFalse);
+      expect(policy.allows(CodexPermission.manageAttendance), isTrue);
+      expect(policy.allows(CodexPermission.manageTickets), isTrue);
+      expect(policy.allows(CodexPermission.manageContracts), isTrue);
+      expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
+      expect(policy.allows(CodexPermission.manageAutomation), isFalse);
+      expect(policy.allows(CodexPermission.manageAi), isFalse);
+      expect(policy.allows(CodexPermission.manageIntegrations), isFalse);
     });
 
     test('owner has every declared permission', () {
