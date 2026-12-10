@@ -54,7 +54,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         .select('id,full_name,company_name')
         .order('full_name')
         .limit(1000);
-    final employees = await db.rpc('get_chat_contacts') as List;
+    final employees = await db.from('chat_contacts')
+        .select('firebase_uid,full_name,username,role,job_title,department');
 
     return _SalesSnapshot(
       opportunities.map((e) => Map<String,dynamic>.from(e)).toList(),
