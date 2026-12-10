@@ -118,7 +118,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
   int _unreadCount(String senderUid) => _unreadCounts[senderUid] ?? 0;
 
-  int get _totalUnread => _unreadCounts.values.fold<int>(0, (sum, count) => sum + count);
+  int get _totalUnread => _contacts.fold<int>(0, (sum, contact) => sum + _unreadCount(contact['firebase_uid'] as String));
 
   Future<void> _selectRecipient(String? value) async {
     setState(() => _recipient = value);
