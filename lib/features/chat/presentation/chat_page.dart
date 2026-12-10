@@ -52,7 +52,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       _channel ??= client.channel('codex-internal-chat-$uid')
           .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'internal_messages', callback: (_) { if (mounted) _load(showLoading: false); })
           .subscribe();
-      final raw = await client.rpc('get_chat_contacts');
+      final raw = await client.from('chat_contacts').select('firebase_uid,full_name,username,role,job_title,department');
       final contacts = (raw as List)
           .map((e) => Map<String, dynamic>.from(e as Map))
           .where((e) => e['firebase_uid'] != uid)
