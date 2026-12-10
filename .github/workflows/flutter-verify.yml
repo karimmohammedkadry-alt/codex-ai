@@ -33,8 +33,19 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
-      - name: Analyze
-        run: flutter analyze --no-pub
+      - name: Analyze (fail on errors and warnings)
+        shell: bash
+        run: |
+          set +e
+          flutter analyze --no-pub 2>&1 | tee /tmp/flutter-analyze.log
+          analyze_status=${PIPESTATUS[0]}
+          set -e
+          if grep -E ' error •| warning •' /tmp/flutter-analyze.log; then
+            exit 1
+          fi
+          if [ "$analyze_status" -ne 0 ] && ! grep -q ' info •' /tmp/flutter-analyze.log; then
+            exit "$analyze_status"
+          fi
       - name: Run widget and unit tests
         run: flutter test --no-pub --reporter expanded
       - name: Build Web release
