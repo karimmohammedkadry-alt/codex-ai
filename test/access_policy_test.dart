@@ -36,6 +36,7 @@ void main() {
         'codex_permission_overrides': {'clients.update_assigned': false},
       });
       expect(restrictedMember.allowsLocation('/clients/123/edit'), isFalse);
+      expect(policy.allowsLocation('/settings/excel-training'), isFalse);
       for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/knowledge', '/targets']) {
         expect(policy.allowsLocation(route), isTrue, reason: 'Member should access $route');
       }
@@ -48,6 +49,8 @@ void main() {
       final policy = AccessPolicy(CodexRole.admin);
       expect(policy.allows(CodexPermission.manageClients), isTrue);
       expect(policy.allowsLocation('/clients/123/edit'), isTrue);
+      expect(policy.allows(CodexPermission.importClients), isTrue);
+      expect(policy.allowsLocation('/settings/excel-training'), isTrue);
       expect(policy.allows(CodexPermission.viewPhases), isTrue);
       expect(policy.allows(CodexPermission.viewQa), isTrue);
       expect(policy.allows(CodexPermission.createBugs), isTrue);

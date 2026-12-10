@@ -13,6 +13,7 @@ class AppShell extends StatelessWidget {
     _ShellDestination(label: 'إدارة العمل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/tasks'),
     _ShellDestination(label: 'السوشيال', icon: Icons.campaign_outlined, selectedIcon: Icons.campaign_rounded, location: '/social'),
     _ShellDestination(label: 'الفريق', icon: Icons.groups_2_outlined, selectedIcon: Icons.groups_2_rounded, location: '/chat'),
+    _ShellDestination(label: 'الإدارة', icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings_rounded, location: '/settings'),
   ];
 
   int _selectedIndex(String location) {
@@ -25,6 +26,11 @@ class AppShell extends StatelessWidget {
     if (location.startsWith('/social')) return 3;
     if (location.startsWith('/chat') || location.startsWith('/attendance') ||
         location.startsWith('/targets') || location.startsWith('/users')) return 4;
+    if (location.startsWith('/settings') || location.startsWith('/profile') ||
+        location.startsWith('/reports') || location.startsWith('/erp') ||
+        location.startsWith('/notifications') || location.startsWith('/ai') ||
+        location.startsWith('/integrations') || location.startsWith('/infrastructure') ||
+        location.startsWith('/audit')) return 5;
     return -1;
   }
 
@@ -212,31 +218,32 @@ class _DesktopSidebar extends StatelessWidget {
             Text('نظام إدارة الأعمال', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF718096))),
           ]),
         ])),
-        const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 9), child: Text('الأقسام الرئيسية', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF8A96A8)))),
         Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-          for (var i = 0; i < AppShell.destinations.length; i++)
-            _SidebarItem(destination: AppShell.destinations[i], selected: selected == i, onTap: () => onSelect(AppShell.destinations[i].location)),
-          const Padding(padding: EdgeInsets.fromLTRB(8, 16, 8, 8), child: Divider()),
-          const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 7), child: Text('أقسام إضافية', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF8A96A8)))),
+          _SidebarItem(destination: AppShell.destinations[0], selected: selected == 0, onTap: () => onSelect('/home')),
           _SidebarGroup(title: 'العملاء والمبيعات', icon: Icons.handshake_outlined, children: [
+            _SidebarUtility(icon: Icons.people_alt_outlined, label: 'العملاء', onTap: () => onSelect('/clients')),
             _SidebarUtility(icon: Icons.hub_outlined, label: 'CRM والمتابعات', onTap: () => onSelect('/crm')),
             _SidebarUtility(icon: Icons.point_of_sale_outlined, label: 'المبيعات والعروض', onTap: () => onSelect('/sales')),
             _SidebarUtility(icon: Icons.description_outlined, label: 'العقود', onTap: () => onSelect('/contracts')),
             _SidebarUtility(icon: Icons.receipt_long_outlined, label: 'الفواتير', onTap: () => onSelect('/invoices')),
           ]),
-          _SidebarGroup(title: 'التنفيذ والتشغيل', icon: Icons.settings_suggest_outlined, children: [
+          _SidebarGroup(title: 'التشغيل والمشروعات', icon: Icons.work_outline_rounded, children: [
+            _SidebarUtility(icon: Icons.task_alt_outlined, label: 'المهام', onTap: () => onSelect('/tasks')),
             _SidebarUtility(icon: Icons.account_tree_outlined, label: 'المشروعات', onTap: () => onSelect('/projects')),
             _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => onSelect('/knowledge')),
             _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => onSelect('/automation')),
             _SidebarUtility(icon: Icons.account_tree_outlined, label: 'إدارة CODEX / ERP', onTap: () => onSelect('/erp')),
           ]),
-          _SidebarGroup(title: 'الفريق', icon: Icons.groups_2_outlined, children: [
+          _SidebarGroup(title: 'الفريق والموارد البشرية', icon: Icons.groups_2_outlined, children: [
             _SidebarUtility(icon: Icons.forum_outlined, label: 'مركز المحادثات', onTap: () => onSelect('/chat')),
             _SidebarUtility(icon: Icons.track_changes_outlined, label: 'الأهداف والأداء', onTap: () => onSelect('/targets')),
             _SidebarUtility(icon: Icons.access_time_rounded, label: 'الحضور والانصراف', onTap: () => onSelect('/attendance')),
             _SidebarUtility(icon: Icons.manage_accounts_outlined, label: 'المستخدمون', onTap: () => onSelect('/users')),
           ]),
-          _SidebarGroup(title: 'الإدارة والتقارير', icon: Icons.admin_panel_settings_outlined, children: [
+          _SidebarGroup(title: 'التسويق والسوشيال', icon: Icons.campaign_outlined, children: [
+            _SidebarUtility(icon: Icons.campaign_outlined, label: 'مركز السوشيال', onTap: () => onSelect('/social')),
+          ]),
+          _SidebarGroup(title: 'الإدارة والتحليلات', icon: Icons.admin_panel_settings_outlined, children: [
             _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => onSelect('/reports')),
             _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => onSelect('/notifications')),
             _SidebarUtility(icon: Icons.auto_awesome_outlined, label: 'مساعد CODEX', onTap: () => onSelect('/ai')),

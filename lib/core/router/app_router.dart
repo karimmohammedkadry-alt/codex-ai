@@ -11,6 +11,7 @@ import '../../features/tasks/presentation/tasks_page.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
 import '../../features/reports/presentation/reports_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
+import '../../features/settings/presentation/excel_import_training_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../../features/crm/presentation/crm_page.dart';
 import '../../features/users/presentation/users_page.dart';
@@ -84,6 +85,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/erp', name: 'erp', builder: (context, state) => const ErpPage()),
         GoRoute(path: '/notifications', name: 'notifications', builder: (context, state) => const NotificationsPage()),
         GoRoute(path: '/reports', name: 'reports', builder: (context, state) => const ReportsPage()),
+        GoRoute(path: '/settings/excel-training', name: 'excel-import-training', builder: (context, state) => const ExcelImportTrainingPage()),
         GoRoute(path: '/settings', name: 'settings', builder: (context, state) => const SettingsPage()),
         GoRoute(path: '/profile', name: 'profile', builder: (context, state) => const ProfilePage()),
         GoRoute(path: '/users', name: 'users', builder: (context, state) => const UsersPage()),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/security/access_policy.dart';
 import 'settings_providers.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -14,6 +15,7 @@ class SettingsPage extends ConsumerWidget {
     final locale = ref.watch(preferredLocaleProvider);
     final theme = ref.watch(preferredThemeProvider);
     final notifications = ref.watch(notificationsEnabledProvider);
+    final access = ref.watch(accessPolicyProvider);
     final user = ref.watch(sessionUserProvider).valueOrNull;
     final username = user?.userMetadata?['username']?.toString() ?? 'غير متاح';
     return Directionality(
@@ -51,6 +53,15 @@ class SettingsPage extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/profile'),
           )),
+          const SizedBox(height: 12),
+          if (access.maybeWhen(data: (p) => p.allows(CodexPermission.manageSettings), orElse: () => false))
+            Card(child: ListTile(
+              leading: const Icon(Icons.model_training_outlined, color: CodexColors.primary),
+              title: Text(locale == 'ar' ? 'تدريب استيراد Excel' : 'Excel import training'),
+              subtitle: Text(locale == 'ar' ? 'ارفع نموذجًا واحفظ طريقة مطابقة أعمدته لاستخدامها لاحقًا.' : 'Save a reusable column mapping from a sample workbook.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/settings/excel-training'),
+            )),
           const SizedBox(height: 12),
           _SectionTitle(locale == 'ar' ? 'التفضيلات' : 'Preferences'),
           Card(child: Column(children: [

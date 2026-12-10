@@ -220,7 +220,7 @@ class TasksPage extends ConsumerWidget {
     if (supabase == null) return;
     List<Map<String, dynamic>> employees = [];
     try {
-      final response = await supabase.rpc('get_chat_contacts');
+      final response = await supabase.from('chat_contacts').select('firebase_uid,full_name,username,role,job_title,department');
       employees = (response as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     } catch (error) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحميل قائمة الموظفين: $error')));

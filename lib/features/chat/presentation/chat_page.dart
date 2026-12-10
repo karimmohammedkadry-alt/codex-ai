@@ -38,6 +38,23 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     super.dispose();
   }
 
+  String _chatError(Object error) {
+    if (error is PostgrestException) {
+      switch (error.code) {
+        case '42501':
+          return 'قاعدة البيانات رفضت العملية بسبب الصلاحيات (42501). اطلب مراجعة chat.view أو team.view حسب نوع المحادثة.';
+        case '42P01':
+          return 'جدول المحادثات المطلوب غير موجود في قاعدة البيانات (42P01).';
+        case '42703':
+          return 'هناك عمود ناقص أو اسمه مختلف في قاعدة البيانات (42703).';
+        default:
+          return 'خطأ قاعدة بيانات ${error.code ?? 'غير معروف'}: ${error.message}';
+      }
+    }
+    if (error is AuthException) return 'مشكلة في جلسة الدخول: ${error.message}';
+    return 'تعذر إكمال العملية: $error';
+  }
+
   Future<void> _load({bool showLoading = true}) async {
     final client = ref.read(supabaseClientProvider);
     final uid = client?.auth.currentUser?.id;
@@ -108,10 +125,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         _unreadCounts = unreadCounts;
         _loading = false;
       });
-    } catch (_) {
+    } catch (error) {
       if (mounted) setState(() {
         _loading = false;
-        _error = 'تعذر تحميل الرسائل أو قائمة الفريق. تحقق من صلاحيات الحساب.';
+        _error = _chatError(error);
       });
     }
   }
@@ -162,9 +179,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       });
       _composer.clear();
       await _load();
-    } catch (_) {
+    } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر إرسال الرسالة. راجع صلاحيات حسابك.')),
+        SnackBar(content: Text(_chatError(error))),
       );
     } finally {
       if (mounted) setState(() => _sending = false);
