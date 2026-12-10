@@ -5,6 +5,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
+import '../../crm/domain/crm_activity.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../erp/presentation/finance_panels.dart';
 import '../../../core/security/access_policy.dart';
@@ -59,12 +60,58 @@ class HomePage extends ConsumerWidget {
                 SizedBox(width: width, child: _MetricCard(title: 'كل المهام', icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'مهام قاعدة البيانات')),
                 SizedBox(width: width, child: _MetricCard(title: 'مهام مفتوحة', icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج متابعة')),
                 SizedBox(width: width, child: _MetricCard(title: 'أنشطة CRM', icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'أنشطة قاعدة البيانات')),
+                SizedBox(width: width, child: _MetricCard(title: 'مهام متأخرة', icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.dueAt.isBefore(DateTime.now()) && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج تدخل')),
+                SizedBox(width: width, child: _MetricCard(title: 'متابعات معلقة', icon: Icons.event_repeat_outlined, color: const Color(0xFF0891B2), value: activities.when(data: (v) => '${v.where((a) => a.isFollowUp && a.status == CrmFollowUpStatus.pending).length}', loading: () => '…', error: (_,__) => '—'), foot: 'فرص لا تفقدها')),
               ]);
             }),
             if (access.maybeWhen(data: (p) => p.allows(CodexPermission.viewFinance) || p.allows(CodexPermission.manageFinance), orElse: () => false)) ...[
               const SizedBox(height: 18),
               const FinanceOperationsPanel(),
             ],
+            const SizedBox(height: 22),
+            Text('المهام والمتابعات التي تحتاج انتباهك', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+            const SizedBox(height: 10),
+            Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [const Expanded(child: Text('أقرب المهام المفتوحة', style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/tasks'), child: const Text('عرض الكل'))]),
+              tasks.when(
+                loading: () => const LinearProgressIndicator(),
+                error: (_,__) => const Text('تعذر تحميل المهام.'),
+                data: (items) {
+                  final open = items.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).toList()
+                    ..sort((a,b) => a.dueAt.compareTo(b.dueAt));
+                  if (open.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('لا توجد مهام مفتوحة حاليًا.'));
+                  return Column(children: open.take(4).map((task) => ListTile(
+                    dense: true, contentPadding: EdgeInsets.zero,
+                    leading: Icon(task.dueAt.isBefore(DateTime.now()) ? Icons.warning_amber_rounded : Icons.task_alt_rounded,
+                      color: task.dueAt.isBefore(DateTime.now()) ? Colors.red : theme.colorScheme.primary),
+                    title: Text(task.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text('${task.statusLabel} • ${task.dueAt.toLocal().toString().substring(0,16)}'),
+                    trailing: Text(task.priorityLabel, style: const TextStyle(fontSize: 10)),
+                    onTap: () => context.go('/tasks'),
+                  )).toList());
+                },
+              ),
+            ]))),
+            const SizedBox(height: 10),
+            Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [const Expanded(child: Text('آخر نشاطات CRM', style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/crm'), child: const Text('عرض الكل'))]),
+              activities.when(
+                loading: () => const LinearProgressIndicator(),
+                error: (_,__) => const Text('تعذر تحميل نشاطات CRM.'),
+                data: (items) {
+                  final recent = items.toList()..sort((a,b) => b.createdAt.compareTo(a.createdAt));
+                  if (recent.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('لا توجد نشاطات مسجلة بعد.'));
+                  return Column(children: recent.take(4).map((activity) => ListTile(
+                    dense: true, contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.history_rounded),
+                    title: Text(activity.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text('${activity.clientName} • ${activity.typeLabel}'),
+                    trailing: Text(activity.createdAt.toLocal().toString().substring(0,10), style: const TextStyle(fontSize: 10)),
+                    onTap: () => context.go('/crm'),
+                  )).toList());
+                },
+              ),
+            ]))),
             const SizedBox(height: 26),
             Text('الوصول السريع', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
             const SizedBox(height: 12),
