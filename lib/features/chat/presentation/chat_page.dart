@@ -15,6 +15,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   final _contactSearch = TextEditingController();
   List<Map<String, dynamic>> _contacts = [];
   List<Map<String, dynamic>> _messages = [];
+  Map<String, int> _unreadCounts = {};
   String? _uid;
   String? _recipient;
   bool _loading = true;
@@ -70,22 +71,33 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           .limit(150);
       final messages = rows.map((e) => Map<String, dynamic>.from(e)).toList();
 
-      final unread = messages.where((m) =>
-        m['team_wide'] != true &&
-        m['sender_uid'] == recipient &&
-        m['recipient_uid'] == uid &&
-        m['read_at'] == null,
-      ).map((m) => m['id'] as String).toList();
-      if (unread.isNotEmpty) {
+      if (recipient != null) {
         final readAt = DateTime.now().toUtc().toIso8601String();
         try {
           await client.from('internal_messages')
               .update({'read_at': readAt})
-              .inFilter('id', unread);
+              .eq('recipient_uid', uid)
+              .eq('sender_uid', recipient)
+              .eq('team_wide', false)
+              .isFilter('read_at', null);
           for (final message in messages) {
-            if (unread.contains(message['id'])) message['read_at'] = readAt;
+            if (message['sender_uid'] == recipient && message['recipient_uid'] == uid &&
+                message['team_wide'] != true && message['read_at'] == null) {
+              message['read_at'] = readAt;
+            }
           }
         } catch (_) {}
+      }
+      final unreadRows = await client.from('internal_messages')
+          .select('sender_uid')
+          .eq('recipient_uid', uid)
+          .eq('team_wide', false)
+          .isFilter('read_at', null)
+          .limit(5000);
+      final unreadCounts = <String, int>{};
+      for (final row in unreadRows as List) {
+        final sender = row['sender_uid'] as String?;
+        if (sender != null) unreadCounts[sender] = (unreadCounts[sender] ?? 0) + 1;
       }
       if (!mounted) return;
       setState(() {
@@ -93,6 +105,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         _contacts = contacts;
         _recipient = recipient;
         _messages = messages;
+        _unreadCounts = unreadCounts;
         _loading = false;
       });
     } catch (_) {
@@ -103,16 +116,14 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     }
   }
 
-  int _unreadCount(String senderUid) {
-    return _messages.where((m) =>
-      m['team_wide'] != true &&
-      m['sender_uid'] == senderUid &&
-      m['recipient_uid'] == _uid &&
-      m['read_at'] == null,
-    ).length;
-  }
+  int _unreadCount(String senderUid) => _unreadCounts[senderUid] ?? 0;
 
-  int get _totalUnread => _contacts.fold<int>(0, (sum, c) => sum + _unreadCount(c['firebase_uid'] as String));
+  int get _totalUnread => _unreadCounts.values.fold<int>(0, (sum, count) => sum + count);
+
+  Future<void> _selectRecipient(String? value) async {
+    setState(() => _recipient = value);
+    await _load(showLoading: false);
+  }
 
   String _senderName(String? uid) {
     for (final contact in _contacts) {
@@ -272,7 +283,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                     ]),
                                   );
                                 }).toList(),
-                                onChanged: (v) => setState(() => _recipient = v),
+                                onChanged: _selectRecipient,
                               );
                             }),
                           ]),
