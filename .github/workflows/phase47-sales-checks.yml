@@ -1,0 +1,43 @@
+name: Phase 47 Sales Activity Checks
+
+on:
+  push:
+    branches:
+      - phase47-sales-activity-timeline
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/phase47-sales-checks.yml'
+  pull_request:
+    branches:
+      - main
+      - phase46-knowledge-base
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/phase47-sales-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-pub --no-fatal-infos --fatal-warnings
+      - name: Automated tests
+        run: flutter test --no-pub
