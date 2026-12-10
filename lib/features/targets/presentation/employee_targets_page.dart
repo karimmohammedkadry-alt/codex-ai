@@ -85,7 +85,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
             .order('created_at', ascending: false);
         updates = rows.map((e) => Map<String, dynamic>.from(e)).toList();
       }
-      final policy = ref.read(accessPolicyProvider).valueOrNull;
+      final policy = await ref.read(accessPolicyProvider.future);
       List<Map<String, dynamic>> employees = [];
       if (policy?.allows(CodexPermission.manageTargets) ?? false) {
         final rows = await db.from('app_users')
