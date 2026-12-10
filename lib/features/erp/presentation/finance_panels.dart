@@ -300,7 +300,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     final client = ref.read(supabaseClientProvider);
     if (client == null) throw StateError('Supabase غير متصل');
     final rows = await client.from('client_subscriptions')
-      .select('id,client_id,service_name,amount,currency,billing_interval,next_billing_date,status,clients(full_name)')
+      .select('id,client_id,service_name,amount,currency,billing_interval,start_date,next_billing_date,status,clients(full_name)')
       .order('next_billing_date');
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
@@ -354,7 +354,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     final values = <String, dynamic>{
       'status': nextStatus,
       'updated_at': now.toIso8601String(),
-      if (nextStatus == 'cancelled') 'end_date': now.toIso8601String().substring(0, 10),
+      if (nextStatus == 'cancelled') 'end_date': _cancellationDate(row, now),
     };
     try {
       final updated = await client.from('client_subscriptions')
@@ -749,6 +749,14 @@ String _expenseCategory(dynamic value) => switch (value) {
   'office' => 'مكتب',
   _ => 'أخرى',
 };
+
+String _cancellationDate(Map<String, dynamic> row, DateTime now) {
+  final startDate = DateTime.tryParse(row['start_date']?.toString() ?? '');
+  final cancellationDate = startDate != null && now.isBefore(startDate)
+      ? startDate
+      : now;
+  return cancellationDate.toIso8601String().substring(0, 10);
+}
 
 String _subscriptionStatusLabel(dynamic value) => switch (value) {
   'active' => 'نشط',
