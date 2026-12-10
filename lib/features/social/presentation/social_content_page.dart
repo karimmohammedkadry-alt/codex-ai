@@ -101,6 +101,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   const Expanded(child: Text('خطة المحتوى والنشر', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+                  IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
                   if (widget.canManage) FilledButton.icon(onPressed: () => _add(data), icon: const Icon(Icons.add), label: const Text('إضافة محتوى')),
                 ]),
                 const SizedBox(height: 8),
