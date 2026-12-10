@@ -124,7 +124,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
               if (policy.maybeWhen(data: (p) => p.allows(CodexPermission.exportAllClients), orElse: () => false))
                 OutlinedButton.icon(onPressed: () => _exportClients(clients), icon: const Icon(Icons.file_download_outlined), label: const Text('تصدير Excel')),
               if (policy.maybeWhen(data: (p) => p.allows(CodexPermission.importClients), orElse: () => false))
-                OutlinedButton.icon(onPressed: () => _importClients(context, ref), icon: const Icon(Icons.file_upload_outlined), label: const Text('استيراد Excel')),
+                OutlinedButton.icon(onPressed: () => context.push('/settings/excel-training'), icon: const Icon(Icons.file_upload_outlined), label: const Text('استيراد Excel')),
             ]),
             const SizedBox(height: 14),
             LayoutBuilder(builder: (context, box) {
