@@ -11,8 +11,12 @@ class AuditLogsPage extends ConsumerStatefulWidget {
 class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
   late Future<List<Map<String,dynamic>>> _future;
   String _filter='all';
+  String _entityFilter='all';
+  final TextEditingController _search=TextEditingController();
   @override
   void initState(){super.initState();_future=_load();}
+  @override
+  void dispose(){_search.dispose();super.dispose();}
   Future<List<Map<String,dynamic>>> _load() async {
     final db=ref.read(supabaseClientProvider);
     if(db==null) throw StateError('Supabase غير متصل');
@@ -20,6 +24,21 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
     return rows.map((e)=>Map<String,dynamic>.from(e)).toList();
   }
   void _refresh()=>setState(()=>_future=_load());
+  dynamic _redact(dynamic value){
+    const sensitive=['password','secret','token','authorization','api_key','apikey','refresh_token','access_token'];
+    if(value is Map){
+      final result=<String,dynamic>{};
+      for(final entry in value.entries){
+        final key=entry.key.toString();
+        result[key]=sensitive.any((word)=>key.toLowerCase().contains(word))
+          ? '[REDACTED]'
+          : _redact(entry.value);
+      }
+      return result;
+    }
+    if(value is List)return value.map(_redact).toList();
+    return value;
+  }
   Future<void> _details(Map<String,dynamic> row) async {
     final before=row['before_data'];
     final after=row['after_data'];
@@ -33,10 +52,10 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
           Text('المنفذ: ${row['actor_uid']??'غير محدد'}'),
           const SizedBox(height:12),
           const Text('قبل التعديل',style:TextStyle(fontWeight:FontWeight.w900)),
-          SelectableText(before==null?'—':const JsonEncoder.withIndent('  ').convert(before)),
+          SelectableText(before==null?'—':const JsonEncoder.withIndent('  ').convert(_redact(before))),
           const SizedBox(height:12),
           const Text('بعد التعديل',style:TextStyle(fontWeight:FontWeight.w900)),
-          SelectableText(after==null?'—':const JsonEncoder.withIndent('  ').convert(after)),
+          SelectableText(after==null?'—':const JsonEncoder.withIndent('  ').convert(_redact(after))),
         ]))),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إغلاق'))],
       ),
@@ -53,23 +72,52 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
           if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
           if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.shield_outlined,size:42),const Text('تعذر تحميل سجل المراجعة'),Text('${snap.error}',textAlign:TextAlign.center),TextButton(onPressed:_refresh,child:const Text('إعادة المحاولة'))])));
           final all=snap.data??[];
-          final rows=_filter=='all'?all:all.where((e)=>e['action']==_filter).toList();
+          final query=_search.text.trim().toLowerCase();
+          final rows=all.where((e){
+            final actionOk=_filter=='all'||e['action']==_filter;
+            final entityOk=_entityFilter=='all'||e['entity_type']==_entityFilter;
+            final haystack='${e['actor_uid']??''} ${e['entity_id']??''} ${e['entity_type']} ${e['action']}'.toLowerCase();
+            return actionOk&&entityOk&&(query.isEmpty||haystack.contains(query));
+          }).toList();
+          final entityTypes=<String>{'all',...all.map((e)=>e['entity_type'] as String? ?? 'unknown')}.toList()..sort();
           return ListView(padding:const EdgeInsets.all(16),children:[
             Card(child:Padding(padding:const EdgeInsets.all(16),child:Row(children:[
               const Icon(Icons.security_outlined,size:30),
               const SizedBox(width:12),
               Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 const Text('سجل مركزي للعمليات الحساسة',style:TextStyle(fontWeight:FontWeight.w900)),
-                Text('آخر ${all.length} عملية مسجلة • العرض متاح للمالك فقط',style:Theme.of(context).textTheme.bodySmall),
+                Text('آخر ${all.length} عملية مسجلة • العرض يتطلب صلاحية audit.view',style:Theme.of(context).textTheme.bodySmall),
               ])),
             ]))),
             const SizedBox(height:10),
+            TextField(
+              controller:_search,
+              onChanged:(_)=>setState(()=>{}),
+              decoration:const InputDecoration(
+                prefixIcon:Icon(Icons.search),
+                hintText:'بحث بالمنفذ أو نوع السجل أو المعرف أو الإجراء',
+                border:OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height:8),
+            DropdownButtonFormField<String>(
+              value:_entityFilter,
+              decoration:const InputDecoration(labelText:'نوع السجل',border:OutlineInputBorder()),
+              items:entityTypes.map((e)=>DropdownMenuItem(
+                value:e,
+                child:Text(e=='all'?'كل أنواع السجلات':e),
+              )).toList(),
+              onChanged:(v)=>setState(()=>_entityFilter=v??'all'),
+            ),
+            const SizedBox(height:8),
             Wrap(spacing:6,children:[
-              _chip('all','الكل'),
+              _chip('all','كل الإجراءات'),
               _chip('insert','إضافة'),
               _chip('update','تعديل'),
               _chip('delete','حذف'),
             ]),
+            const SizedBox(height:6),
+            Text('نتائج البحث: ${rows.length} من ${all.length}',style:Theme.of(context).textTheme.bodySmall),
             const SizedBox(height:10),
             if(rows.isEmpty) const Padding(padding:EdgeInsets.all(30),child:Center(child:Text('لا توجد عمليات مسجلة في هذا النطاق.'))),
             for(final row in rows)
