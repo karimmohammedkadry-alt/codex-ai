@@ -19,7 +19,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   final r=await Future.wait([
    db.from('tasks').select('id,status,due_at,priority').limit(1000),
    db.from('projects').select('id,status,due_date').limit(500),
-   db.from('sales_opportunities').select('id,stage,amount,probability').limit(500),
+   db.from('sales_opportunities').select('id,stage,amount,currency,probability,expected_close_date').limit(500),
    db.from('ai_action_logs').select().order('created_at',ascending:false).limit(100),
    db.from('client_payments').select('id,amount,currency,status,paid_at,due_date').limit(2000),
    db.from('operational_expenses').select('id,amount,currency,expense_date').limit(2000),
@@ -87,6 +87,10 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     final lateProjects=d.projects.where((p)=>!['completed','cancelled'].contains(p['status'])&&(DateTime.tryParse(p['due_date']?.toString()??'')?.isBefore(now)??false)).length;
     final open=d.opportunities.where((o)=>!['won','lost'].contains(o['stage']));
     final weightedByCurrency=_sumByCurrency(open.toList(),(o)=>((o['amount'] as num?)?.toDouble()??0)*((o['probability'] as num?)?.toDouble()??0)/100);
+    final forecast90ByCurrency=_sumByCurrency(open.where((o){
+      final close=DateTime.tryParse(o['expected_close_date']?.toString()??'');
+      return close!=null&&!close.isBefore(now)&&close.isBefore(now.add(const Duration(days:90)));
+    }).toList(),(o)=>((o['amount'] as num?)?.toDouble()??0)*((o['probability'] as num?)?.toDouble()??0)/100);
     final since30=now.subtract(const Duration(days:30));
     final cashReceived=_sumByCurrency(d.payments.where((p)=>p['status']=='paid'&&(DateTime.tryParse(p['paid_at']?.toString()??'')?.isAfter(since30)??false)).toList(),(p)=>(p['amount'] as num?)?.toDouble()??0);
     final expenses30=_sumByCurrency(d.expenses.where((e)=>DateTime.tryParse(e['expense_date']?.toString()??'')?.isAfter(since30)??false).toList(),(e)=>(e['amount'] as num?)?.toDouble()??0);
@@ -137,6 +141,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
       _FinanceLine('صافي الحركة النقدية المسجلة',_formatMoneyMap(netCash)),
       _FinanceLine('الاشتراكات الشهرية المكافئة',_formatMoneyMap(recurring)),
       _FinanceLine('القيمة المرجحة لفرص البيع المفتوحة',_formatMoneyMap(weightedByCurrency)),
+      _FinanceLine('توقع الفرص المرجحة خلال 90 يومًا',_formatMoneyMap(forecast90ByCurrency)),
       _FinanceLine('مدفوعات متأخرة',_formatMoneyMap(overduePaymentAmounts)),
       const SizedBox(height:5),
       const Text('كل عملة منفصلة؛ لا نجمع عملات مختلفة. صافي الحركة النقدية ليس صافي ربح محاسبي.',style:TextStyle(fontSize:11,color:Colors.grey)),
