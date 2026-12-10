@@ -17,28 +17,32 @@ const json = (body: unknown, status = 200, origin: string | null = null) => new 
 });
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
-  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  const origin = req.headers.get('Origin');
+  if (origin && !allowedOrigins.has(origin)) {
+    return new Response('Origin not allowed', { status: 403, headers: corsHeaders(null) });
+  }
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(origin) });
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405, origin);
 
   const url = Deno.env.get('SUPABASE_URL')!;
   const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const authHeader = req.headers.get('Authorization');
-  if (!authHeader) return json({ error: 'Unauthorized' }, 401);
+  if (!authHeader) return json({ error: 'Unauthorized' }, 401, origin);
 
   const callerClient = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
   const { data: { user: caller }, error: authError } = await callerClient.auth.getUser();
-  if (authError || !caller) return json({ error: 'Unauthorized' }, 401);
+  if (authError || !caller) return json({ error: 'Unauthorized' }, 401, origin);
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data: callerRow, error: callerLookupError } = await admin
     .from('app_users').select('role,is_active').eq('firebase_uid', caller.id).maybeSingle();
   if (callerLookupError || callerRow?.role !== 'owner' || callerRow?.is_active !== true) {
-    return json({ error: 'Only an active Owner can create accounts' }, 403);
+    return json({ error: 'Only an active Owner can create accounts' }, 403, origin);
   }
 
   let input: Record<string, unknown>;
-  try { input = await req.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
+  try { input = await req.json(); } catch { return json({ error: 'Invalid JSON' }, 400, origin); }
   const username = String(input.username ?? '').trim().toLowerCase();
   const fullName = String(input.full_name ?? '').trim();
   const password = String(input.password ?? '');
@@ -46,10 +50,10 @@ Deno.serve(async (req) => {
   const department = input.department ? String(input.department).trim() : null;
   const jobTitle = input.job_title ? String(input.job_title).trim() : null;
 
-  if (!/^[a-z0-9._-]{3,40}$/.test(username)) return json({ error: 'Username must be 3-40 chars: a-z, 0-9, dot, underscore, hyphen' }, 400);
-  if (fullName.length < 2 || fullName.length > 100) return json({ error: 'Full name is required' }, 400);
-  if (password.length < 10) return json({ error: 'Password must contain at least 10 characters' }, 400);
-  if (!['admin', 'member'].includes(role)) return json({ error: 'Only Admin or Member can be created; Owners are provisioned separately' }, 400);
+  if (!/^[a-z0-9._-]{3,40}$/.test(username)) return json({ error: 'Username must be 3-40 chars: a-z, 0-9, dot, underscore, hyphen' }, 400, origin);
+  if (fullName.length < 2 || fullName.length > 100) return json({ error: 'Full name is required' }, 400, origin);
+  if (password.length < 10) return json({ error: 'Password must contain at least 10 characters' }, 400, origin);
+  if (!['admin', 'member'].includes(role)) return json({ error: 'Only Admin or Member can be created; Owners are provisioned separately' }, 400, origin);
 
   const identityEmail = `${username}@codex.invalid`;
   const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -59,7 +63,7 @@ Deno.serve(async (req) => {
     user_metadata: { username, full_name: fullName },
     app_metadata: { provider: 'codex_username_password' },
   });
-  if (createError || !created.user) return json({ error: createError?.message ?? 'Could not create account' }, 400);
+  if (createError || !created.user) return json({ error: createError?.message ?? 'Could not create account' }, 400, origin);
 
   const { error: insertError } = await admin.from('app_users').insert({
     firebase_uid: created.user.id,
@@ -72,7 +76,7 @@ Deno.serve(async (req) => {
   });
   if (insertError) {
     await admin.auth.admin.deleteUser(created.user.id);
-    return json({ error: insertError.message }, 400);
+    return json({ error: insertError.message }, 400, origin);
   }
   const { error: auditError } = await admin.from('audit_logs').insert({
     actor_uid: caller.id,
@@ -84,7 +88,7 @@ Deno.serve(async (req) => {
   if (auditError) {
     await admin.from('app_users').delete().eq('firebase_uid', created.user.id);
     await admin.auth.admin.deleteUser(created.user.id);
-    return json({ error: 'Could not write the audit record; account creation was rolled back' }, 500);
+    return json({ error: 'Could not write the audit record; account creation was rolled back' }, 500, origin);
   }
-  return json({ id: created.user.id, username, role, is_active: true }, 201);
+  return json({ id: created.user.id, username, role, is_active: true }, 201, origin);
 });
