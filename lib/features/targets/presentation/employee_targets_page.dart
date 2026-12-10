@@ -357,7 +357,7 @@ class _CreateTargetDialogState extends State<_CreateTargetDialog> {
           ),
           const SizedBox(height: 12),
           TextField(controller: _value, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: 'المطلوب أسبوعيًا', helperText: 'القسم: ${_departments[selected['department']]}')),
+              decoration: InputDecoration(labelText: 'المطلوب أسبوعيًا', helperText: 'القسم: ${_EmployeeTargetsPageState._departments[selected['department']]}')),
           const SizedBox(height: 12),
           TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات (اختياري)')),
         ]))),
