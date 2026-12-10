@@ -83,7 +83,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       if(batch.isEmpty)throw Exception('لا توجد صفوف صالحة؛ الاسم والهاتف مطلوبان.');
       if(batch.length>500)throw Exception('الملف يحتوي على أكثر من 500 عميل. قسّمه إلى ملفات أصغر لتجنب الاستيراد الجزئي.');
       await db.from('clients').insert(batch);
-      notify('اكتمل الاستيراد: \${batch.length} عميل. تم تخطي \${skipped} صف ناقص.');
+      notify('اكتمل الاستيراد: ${batch.length} عميل. تم تخطي ${skipped} صف ناقص.');
     }catch(e){notify('فشل الاستيراد: $e',error:true);}finally{if(mounted)setState(()=>busy=false);}
   }
   @override Widget build(BuildContext context){
@@ -103,7 +103,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         if(p.allows(CodexPermission.importClients)) ...[const SizedBox(height:14),Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('القوالب المحفوظة',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),const SizedBox(height:8),
           if(loading)const LinearProgressIndicator()else if(templates.isEmpty)const Text('لا توجد قوالب محفوظة بعد.')
-          else ...templates.map((t)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.table_chart_outlined),title:Text(t['name']?.toString()??'قالب'),subtitle:Text('مطابقة \${(t['column_mapping'] as Map?)?.length ?? 0} أعمدة'),trailing:IconButton(onPressed:busy?null:()=>importUsing(t),tooltip:'استيراد بهذا القالب',icon:const Icon(Icons.file_upload_outlined))))
+          else ...templates.map((t)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.table_chart_outlined),title:Text(t['name']?.toString()??'قالب'),subtitle:Text('مطابقة ${(t['column_mapping'] as Map?)?.length ?? 0} أعمدة'),trailing:IconButton(onPressed:busy?null:()=>importUsing(t),tooltip:'استيراد بهذا القالب',icon:const Icon(Icons.file_upload_outlined))))
         ])))],
         if(busy)const Padding(padding:EdgeInsets.all(12),child:LinearProgressIndicator()),
         if(message!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(message!,style:TextStyle(color:failed?Theme.of(context).colorScheme.error:Colors.green.shade700,fontWeight:FontWeight.w600)))
