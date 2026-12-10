@@ -1,0 +1,1 @@
+alter table public.weekly_owner_report_files drop constraint if exists weekly_owner_report_files_employee_uid_fkey; alter table public.weekly_owner_report_files add constraint weekly_owner_report_files_employee_uid_fkey foreign key(employee_uid) references public.app_users(firebase_uid) on delete restrict;
