@@ -31,7 +31,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
     final rows = await db.from('knowledge_articles')
-        .select('id,title,slug,summary,content,category,visibility,status,author_uid,created_at,updated_at,published_at')
+        .select('id,title,slug,summary,content,category,visibility,status,author_uid,created_at,updated_at,published_at,article_type,tags,related_entity_type,related_entity_id,review_due_at,version')
         .order('updated_at', ascending: false).limit(300);
     return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
@@ -97,6 +97,48 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
     }
   }
 
+  Future<void> _showHistory(Map<String, dynamic> article) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final rows = await db.from('knowledge_article_revisions')
+        .select('version,title,summary,content,category,article_type,tags,changed_by_uid,changed_at')
+        .eq('article_id', article['id'])
+        .order('version', ascending: false)
+        .limit(20);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: Text('سجل إصدارات: ${article['title']}'),
+            content: SizedBox(
+              width: 620,
+              child: rows.isEmpty
+                ? const Text('لا توجد تعديلات سابقة محفوظة. الإصدار الحالي هو أول إصدار.')
+                : ListView(shrinkWrap: true, children: [
+                    for (final row in rows)
+                      ExpansionTile(
+                        title: Text('الإصدار ${row['version']} • ${row['changed_at']}'),
+                        subtitle: Text('${row['title']} • ${row['category']}'),
+                        children: [
+                          if ((row['summary'] as String? ?? '').isNotEmpty)
+                            Padding(padding: const EdgeInsets.all(8), child: Text(row['summary'] as String)),
+                          Padding(padding: const EdgeInsets.all(8), child: SelectableText(row['content'] as String? ?? '')),
+                        ],
+                      ),
+                  ]),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحميل سجل الإصدارات: $e')));
+    }
+  }
+
   void _openArticle(Map<String, dynamic> article, bool canManage) {
     showDialog<void>(
       context: context,
@@ -110,8 +152,15 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text('النوع: ${_articleTypeLabel(article['article_type'] as String?)} • الإصدار: ${article['version'] ?? 1}'),
+                  if ((article['tags'] as List? ?? []).isNotEmpty)
+                    Padding(padding: const EdgeInsets.only(top: 6), child: Text('الوسوم: ${(article['tags'] as List).join(', ')}')),
+                  if (article['related_entity_type'] != null)
+                    Padding(padding: const EdgeInsets.only(top: 6), child: Text('مرتبط بـ: ${article['related_entity_type']} • ${article['related_entity_id']}')),
+                  if (article['review_due_at'] != null)
+                    Padding(padding: const EdgeInsets.only(top: 6), child: Text('مراجعة مطلوبة قبل: ${article['review_due_at']}')),
                   if ((article['summary'] as String? ?? '').isNotEmpty)
-                    Text(article['summary'] as String, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Padding(padding: const EdgeInsets.only(top: 12), child: Text(article['summary'] as String, style: const TextStyle(fontWeight: FontWeight.w700))),
                   const SizedBox(height: 14),
                   SelectableText(article['content'] as String? ?? ''),
                 ],
@@ -119,6 +168,12 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
             ),
           ),
           actions: [
+            if (canManage)
+              TextButton.icon(
+                onPressed: () => _showHistory(article),
+                icon: const Icon(Icons.history),
+                label: const Text('سجل الإصدارات'),
+              ),
             if (canManage)
               TextButton.icon(
                 onPressed: () {
@@ -181,7 +236,9 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                   (article['title'] as String? ?? '').toLowerCase().contains(query) ||
                   (article['summary'] as String? ?? '').toLowerCase().contains(query) ||
                   (article['content'] as String? ?? '').toLowerCase().contains(query) ||
-                  (article['category'] as String? ?? '').toLowerCase().contains(query);
+                  (article['category'] as String? ?? '').toLowerCase().contains(query) ||
+                  (article['article_type'] as String? ?? '').toLowerCase().contains(query) ||
+                  ((article['tags'] as List? ?? []).join(' ')).toLowerCase().contains(query);
               return matchesFilter && matchesSearch;
             }).toList();
             return ListView(
@@ -248,6 +305,9 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                           child: Text(
                             [
                               if ((article['category'] as String? ?? '').isNotEmpty) article['category'] as String,
+                              _articleTypeLabel(article['article_type'] as String?),
+                              'الإصدار ${article['version'] ?? 1}',
+                              if ((article['tags'] as List? ?? []).isNotEmpty) (article['tags'] as List).join(', '),
                               _statusLabel(article['status'] as String?),
                               if (article['visibility'] == 'owner_admin') 'للمالك والمدير فقط',
                               if ((article['summary'] as String? ?? '').isNotEmpty) article['summary'] as String,
@@ -295,6 +355,11 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
     ),
   );
 
+  String _articleTypeLabel(String? type) => switch (type) {
+    'sop' => 'إجراء تشغيل', 'guide' => 'دليل', 'troubleshooting' => 'حل مشكلة',
+    'policy' => 'سياسة', 'reference' => 'مرجع', _ => 'دليل',
+  };
+
   String _statusLabel(String? status) => switch (status) {
     'published' => 'منشور',
     'archived' => 'مؤرشف',
@@ -324,7 +389,12 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
   late final TextEditingController _summary;
   late final TextEditingController _content;
   late final TextEditingController _category;
+  late final TextEditingController _tags;
+  late final TextEditingController _relatedId;
+  late final TextEditingController _reviewDue;
   late String _visibility;
+  late String _articleType;
+  late String _relatedType;
 
   @override
   void initState() {
@@ -334,7 +404,12 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
     _summary = TextEditingController(text: article?['summary'] as String? ?? '');
     _content = TextEditingController(text: article?['content'] as String? ?? '');
     _category = TextEditingController(text: article?['category'] as String? ?? 'عام');
+    _tags = TextEditingController(text: (article?['tags'] as List? ?? []).join(', '));
+    _relatedId = TextEditingController(text: article?['related_entity_id'] as String? ?? '');
+    _reviewDue = TextEditingController(text: article?['review_due_at'] as String? ?? '');
     _visibility = article?['visibility'] as String? ?? 'team';
+    _articleType = article?['article_type'] as String? ?? 'guide';
+    _relatedType = article?['related_entity_type'] as String? ?? 'none';
   }
 
   @override
@@ -343,6 +418,9 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
     _summary.dispose();
     _content.dispose();
     _category.dispose();
+    _tags.dispose();
+    _relatedId.dispose();
+    _reviewDue.dispose();
     super.dispose();
   }
 
@@ -360,6 +438,40 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
             TextField(controller: _summary, maxLines: 2, decoration: const InputDecoration(labelText: 'ملخص مختصر')),
             const SizedBox(height: 10),
             TextField(controller: _category, decoration: const InputDecoration(labelText: 'التصنيف')),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: _articleType,
+              decoration: const InputDecoration(labelText: 'نوع المقال'),
+              items: const [
+                DropdownMenuItem(value: 'sop', child: Text('إجراء تشغيل')),
+                DropdownMenuItem(value: 'guide', child: Text('دليل')),
+                DropdownMenuItem(value: 'troubleshooting', child: Text('حل مشكلة')),
+                DropdownMenuItem(value: 'policy', child: Text('سياسة')),
+                DropdownMenuItem(value: 'reference', child: Text('مرجع')),
+              ],
+              onChanged: (v) => setState(() => _articleType = v ?? _articleType),
+            ),
+            const SizedBox(height: 10),
+            TextField(controller: _tags, decoration: const InputDecoration(labelText: 'وسوم مفصولة بفاصلة')),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: _relatedType,
+              decoration: const InputDecoration(labelText: 'نوع العنصر المرتبط'),
+              items: const [
+                DropdownMenuItem(value: 'none', child: Text('بدون ربط')),
+                DropdownMenuItem(value: 'project', child: Text('مشروع')),
+                DropdownMenuItem(value: 'task', child: Text('مهمة')),
+                DropdownMenuItem(value: 'client', child: Text('عميل')),
+                DropdownMenuItem(value: 'social_campaign', child: Text('حملة سوشيال')),
+              ],
+              onChanged: (v) => setState(() => _relatedType = v ?? 'none'),
+            ),
+            if (_relatedType != 'none') ...[
+              const SizedBox(height: 8),
+              TextField(controller: _relatedId, decoration: const InputDecoration(labelText: 'معرف العنصر (UUID)')),
+            ],
+            const SizedBox(height: 8),
+            TextField(controller: _reviewDue, decoration: const InputDecoration(labelText: 'موعد المراجعة القادم (YYYY-MM-DD)')),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: _visibility,
@@ -391,16 +503,29 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
             final title = _title.text.trim();
             final content = _content.text.trim();
             if (title.isEmpty || content.isEmpty) return;
+            final reviewText = _reviewDue.text.trim();
+            final reviewDate = reviewText.isEmpty ? null : DateTime.tryParse(reviewText);
+            if (reviewText.isNotEmpty && reviewDate == null) return;
+            final relatedId = _relatedId.text.trim();
+            if (_relatedType != 'none' && relatedId.isNotEmpty &&
+                !RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(relatedId)) return;
+            if (_relatedType != 'none' && relatedId.isEmpty) return;
+            final tags = _tags.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList();
             final slug = title.toLowerCase()
                 .replaceAll(RegExp(r'[^a-z0-9\u0600-\u06FF]+'), '-')
                 .replaceAll(RegExp(r'^-+|-+$'), '');
             Navigator.pop(context, {
               'title': title,
-              'slug': slug.isEmpty ? 'article-${DateTime.now().microsecondsSinceEpoch}' : slug,
+              'slug': slug.isEmpty ? 'article-' + DateTime.now().microsecondsSinceEpoch.toString() : slug,
               'summary': _summary.text.trim().isEmpty ? null : _summary.text.trim(),
               'content': content,
               'category': _category.text.trim().isEmpty ? 'عام' : _category.text.trim(),
               'visibility': _visibility,
+              'article_type': _articleType,
+              'tags': tags,
+              'related_entity_type': _relatedType == 'none' ? null : _relatedType,
+              'related_entity_id': _relatedType == 'none' ? null : relatedId,
+              'review_due_at': reviewDate?.toIso8601String().substring(0, 10),
             });
           },
           child: const Text('حفظ كمسودة'),
