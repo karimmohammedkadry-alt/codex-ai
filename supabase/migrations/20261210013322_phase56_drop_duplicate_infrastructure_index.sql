@@ -1,0 +1,1 @@
+drop index if exists public.infrastructure_checks_monitor_checked_idx;
