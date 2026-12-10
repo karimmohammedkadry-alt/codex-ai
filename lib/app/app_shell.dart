@@ -118,9 +118,10 @@ class AppShell extends StatelessWidget {
   }
 
   void _navigate(BuildContext context, String path) {
+    final router = GoRouter.of(context);
     Navigator.of(context).pop();
     _CodexUiEffects.tap();
-    GoRouter.of(context).go(path);
+    router.go(path);
   }
 
   @override
