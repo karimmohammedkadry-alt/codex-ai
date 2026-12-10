@@ -254,7 +254,6 @@ class _DesktopSidebar extends StatelessWidget {
             _SidebarUtility(icon: Icons.settings_outlined, label: 'الإعدادات', onTap: () => onSelect('/settings')),
           ]),
         ])),
-        ])),
         Padding(padding: const EdgeInsets.all(14), child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
