@@ -21,12 +21,20 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    db.from('projects').select('id,status,due_date').limit(500),
    db.from('sales_opportunities').select('id,stage,amount,probability').limit(500),
    db.from('ai_action_logs').select().order('created_at',ascending:false).limit(100),
+   db.from('client_payments').select('id,amount,currency,status,paid_at,due_date').limit(2000),
+   db.from('operational_expenses').select('id,amount,currency,expense_date').limit(2000),
+   db.from('client_subscriptions').select('id,amount,currency,billing_interval,status,next_billing_date').limit(1000),
+   db.from('employee_targets').select('id,metric_label,target_value,actual_value,period_start,period_end,department_key').limit(1500),
   ]);
   return _AiSnapshot(
    (r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
    (r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
    (r[2] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
    (r[3] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
+   (r[4] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
+   (r[5] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
+   (r[6] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
+   (r[7] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
   );
  }
  void _refresh()=>setState(()=>_future=_load());
@@ -78,7 +86,24 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     final activeProjects=d.projects.where((p)=>p['status']=='active').length;
     final lateProjects=d.projects.where((p)=>!['completed','cancelled'].contains(p['status'])&&(DateTime.tryParse(p['due_date']?.toString()??'')?.isBefore(now)??false)).length;
     final open=d.opportunities.where((o)=>!['won','lost'].contains(o['stage']));
-    final weighted=open.fold<double>(0,(sum,o)=>sum+((o['amount'] as num?)?.toDouble()??0)*((o['probability'] as num?)?.toDouble()??0)/100);
+    final weightedByCurrency=_sumByCurrency(open.toList(),(o)=>((o['amount'] as num?)?.toDouble()??0)*((o['probability'] as num?)?.toDouble()??0)/100);
+    final since30=now.subtract(const Duration(days:30));
+    final cashReceived=_sumByCurrency(d.payments.where((p)=>p['status']=='paid'&&(DateTime.tryParse(p['paid_at']?.toString()??'')?.isAfter(since30)??false)).toList(),(p)=>(p['amount'] as num?)?.toDouble()??0);
+    final expenses30=_sumByCurrency(d.expenses.where((e)=>DateTime.tryParse(e['expense_date']?.toString()??'')?.isAfter(since30)??false).toList(),(e)=>(e['amount'] as num?)?.toDouble()??0);
+    final netCash=<String,double>{};
+    for(final currency in {...cashReceived.keys,...expenses30.keys}){netCash[currency]=(cashReceived[currency]??0)-(expenses30[currency]??0);}
+    final recurring=_sumByCurrency(d.subscriptions.where((s)=>s['status']=='active').toList(),(s){
+      final amount=(s['amount'] as num?)?.toDouble()??0;
+      return switch(s['billing_interval']){'quarterly'=>amount/3,'yearly'=>amount/12,_=>amount};
+    });
+    final overduePayments=d.payments.where((p)=>p['status']=='pending'&&(DateTime.tryParse(p['due_date']?.toString()??'')?.isBefore(now)??false)).toList();
+    final overduePaymentAmounts=_sumByCurrency(overduePayments,(p)=>(p['amount'] as num?)?.toDouble()??0);
+    final todayKey='${now.year}-${now.month.toString().padLeft(2,'0')}-${now.day.toString().padLeft(2,'0')}';
+    final currentTargets=d.targets.where((t)=>(t['period_start'] as String? ?? '9999-99-99').compareTo(todayKey)<=0&&(t['period_end'] as String? ?? '0000-00-00').compareTo(todayKey)>=0).toList();
+    final targetAverage=currentTargets.isEmpty?0.0:currentTargets.map((t){
+      final goal=(t['target_value'] as num?)?.toDouble()??0;final actual=(t['actual_value'] as num?)?.toDouble()??0;
+      return goal<=0?0.0:(actual/goal*100).clamp(0.0,100.0);
+    }).fold<double>(0,(sum,v)=>sum+v)/currentTargets.length;
     final pending=d.actions.where((a)=>a['approval_status']=='pending' || (a['approval_status']=='approved' && (a['proposed_actions'] as List? ?? []).isNotEmpty)).toList();
     return ListView(padding:const EdgeInsets.all(16),children:[
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -101,13 +126,36 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
       _Metric('مهام متوقفة',blocked,Icons.pause_circle_outline),
       _Metric('مشروعات نشطة',activeProjects,Icons.account_tree_outlined),
       _Metric('مشروعات متأخرة',lateProjects,Icons.event_busy_outlined),
+      _Metric('دفعات متأخرة',overduePayments.length,Icons.payment_outlined),
+      _Metric('أهداف الأسبوع',currentTargets.length,Icons.track_changes_outlined),
      ]),
+     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('المؤشرات المالية',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+      const SizedBox(height:10),
+      _FinanceLine('تحصيلات آخر 30 يوم',_formatMoneyMap(cashReceived)),
+      _FinanceLine('مصروفات آخر 30 يوم',_formatMoneyMap(expenses30)),
+      _FinanceLine('صافي الحركة النقدية المسجلة',_formatMoneyMap(netCash)),
+      _FinanceLine('الاشتراكات الشهرية المكافئة',_formatMoneyMap(recurring)),
+      _FinanceLine('القيمة المرجحة لفرص البيع المفتوحة',_formatMoneyMap(weightedByCurrency)),
+      _FinanceLine('مدفوعات متأخرة',_formatMoneyMap(overduePaymentAmounts)),
+      const SizedBox(height:5),
+      const Text('كل عملة منفصلة؛ لا نجمع عملات مختلفة. صافي الحركة النقدية ليس صافي ربح محاسبي.',style:TextStyle(fontSize:11,color:Colors.grey)),
+     ]))),
+     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('مؤشرات أداء الفريق',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+      const SizedBox(height:10),
+      _FinanceLine('أهداف الأسبوع الجاري','${currentTargets.length}'),
+      _FinanceLine('متوسط تحقيق الأهداف','${targetAverage.toStringAsFixed(1)}%'),
+      _FinanceLine('فرص البيع المفتوحة','${open.length}'),
+     ]))),
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Text('توصيات تشغيلية',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
       const SizedBox(height:10),
       _Insight(icon:Icons.task_alt,text:overdue>0?'يوجد $overdue مهمة متأخرة؛ راجع المسؤول وموعد التسليم لكل مهمة.':'لا توجد مهام متأخرة حسب البيانات الظاهرة.'),
       _Insight(icon:Icons.block,text:blocked>0?'يوجد $blocked مهمة متوقفة؛ حدد سبب التعطيل وخطوة الإزالة.':'لا توجد مهام بحالة متوقفة.'),
-      _Insight(icon:Icons.trending_up,text:'القيمة المرجحة لفرص البيع المفتوحة: ${weighted.toStringAsFixed(2)} (مجموع القيمة × احتمال الإغلاق).'),
+      _Insight(icon:Icons.trending_up,text:'القيمة المرجحة لفرص البيع المفتوحة حسب العملة: ${_formatMoneyMap(weightedByCurrency)}.'),
+      _Insight(icon:Icons.payments_outlined,text:overduePayments.isNotEmpty?'هناك ${overduePayments.length} دفعة متأخرة تحتاج متابعة.':'لا توجد دفعات متأخرة مسجلة.'),
+      _Insight(icon:Icons.track_changes_outlined,text:currentTargets.isEmpty?'لم يتم تعيين أهداف للأسبوع الجاري.':'متوسط تحقيق الأهداف الحالية ${targetAverage.toStringAsFixed(1)}%.'),
       _Insight(icon:Icons.account_tree,text:lateProjects>0?'يوجد $lateProjects مشروع متأخر من المشروعات غير المكتملة.':'لا توجد مشروعات متأخرة وفق المواعيد المسجلة.'),
      ]))),
      const SizedBox(height:14),
@@ -132,6 +180,20 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   ));
  }
 }
-class _AiSnapshot{const _AiSnapshot(this.tasks,this.projects,this.opportunities,this.actions);final List<Map<String,dynamic>> tasks,projects,opportunities,actions;}
+class _AiSnapshot{const _AiSnapshot(this.tasks,this.projects,this.opportunities,this.actions,this.payments,this.expenses,this.subscriptions,this.targets);final List<Map<String,dynamic>> tasks,projects,opportunities,actions,payments,expenses,subscriptions,targets;}
+Map<String,double> _sumByCurrency(List<Map<String,dynamic>> rows,double Function(Map<String,dynamic>) amount){
+ final totals=<String,double>{};
+ for(final row in rows){final currency=(row['currency'] as String? ?? 'غير محدد').toUpperCase();totals[currency]=(totals[currency]??0)+amount(row);}
+ return totals;
+}
+String _formatMoneyMap(Map<String,double> values){
+ if(values.isEmpty)return 'لا توجد بيانات';
+ final entries=values.entries.toList()..sort((a,b)=>a.key.compareTo(b.key));
+ return entries.map((e)=>'${e.key} ${e.value.toStringAsFixed(0)}').join(' • ');
+}
+class _FinanceLine extends StatelessWidget{
+ const _FinanceLine(this.label,this.value);final String label,value;
+ @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(flex:5,child:Text(label)),const SizedBox(width:10),Expanded(flex:6,child:Text(value,style:const TextStyle(fontWeight:FontWeight.w800)))]));
+}
 class _Metric extends StatelessWidget{const _Metric(this.label,this.value,this.icon);final String label;final int value;final IconData icon;@override Widget build(BuildContext context)=>SizedBox(width:MediaQuery.sizeOf(context).width>600?180:155,child:Card(child:Padding(padding:const EdgeInsets.all(13),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:Theme.of(context).colorScheme.primary),const SizedBox(height:8),Text('$value',style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),Text(label,style:Theme.of(context).textTheme.bodySmall)]))));}
 class _Insight extends StatelessWidget{const _Insight({required this.icon,required this.text});final IconData icon;final String text;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.only(top:9),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,size:18),const SizedBox(width:9),Expanded(child:Text(text))]));}
