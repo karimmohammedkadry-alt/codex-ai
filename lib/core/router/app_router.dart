@@ -23,6 +23,7 @@ import '../../features/projects/presentation/projects_page.dart';
 import '../../features/projects/presentation/project_lifecycle_page.dart';
 import '../../features/knowledge/presentation/knowledge_base_page.dart';
 import '../../features/sales/presentation/sales_pipeline_page.dart';
+import '../../features/targets/presentation/employee_targets_page.dart';
 import '../../features/audit/presentation/audit_logs_page.dart';
 import '../../features/automation/presentation/automation_page.dart';
 import '../../features/ai/presentation/ai_assistant_page.dart';
@@ -70,6 +71,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/projects', name: 'projects', builder: (context, state) => const ProjectsPage()),
         GoRoute(path: '/knowledge', name: 'knowledge', builder: (context, state) => const KnowledgeBasePage()),
         GoRoute(path: '/sales', name: 'sales', builder: (context, state) => const SalesPipelinePage()),
+        GoRoute(path: '/targets', name: 'targets', builder: (context, state) => const EmployeeTargetsPage()),
         GoRoute(path: '/audit', name: 'audit', builder: (context, state) => const AuditLogsPage()),
         GoRoute(path: '/automation', name: 'automation', builder: (context, state) => const AutomationPage()),
         GoRoute(path: '/ai', name: 'ai', builder: (context, state) => const AiAssistantPage()),
