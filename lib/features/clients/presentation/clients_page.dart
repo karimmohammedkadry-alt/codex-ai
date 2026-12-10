@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:excel/excel.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
 import 'dart:typed_data';
-import '../../../core/utils/uuid.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -45,44 +43,6 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       ],
       text: 'بيانات عملاء CODEX',
     ));
-  }
-
-  Future<void> _importClients(BuildContext context, WidgetRef ref) async {
-    try {
-      final picked = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ['xlsx'],
-      );
-      if (picked == null) return;
-      final workbook = Excel.decodeBytes(await picked.readAsBytes());
-      if (workbook.tables.isEmpty) throw Exception('ملف Excel لا يحتوي على ورقة بيانات.');
-      final rows = workbook.tables.values.first.rows;
-      if (rows.length < 2) throw Exception('الملف لا يحتوي على سجلات.');
-      final headers = rows.first.map((cell) => (cell?.value?.toString() ?? '').trim().toLowerCase()).toList();
-      int col(List<String> names) => headers.indexWhere(names.contains);
-      String val(List<dynamic> row, List<String> names) {
-        final i = col(names);
-        return i < 0 || i >= row.length ? '' : (row[i]?.value?.toString() ?? '').trim();
-      }
-      var imported = 0;
-      var skipped = 0;
-      for (final row in rows.skip(1)) {
-        final name = val(row, ['name','الاسم','اسم العميل']);
-        final phone = val(row, ['phone','الهاتف','رقم الهاتف','الموبايل']);
-        if (name.isEmpty || phone.isEmpty) { skipped++; continue; }
-        final statusText = val(row, ['status','الحالة']);
-        final status = ClientStatus.values.firstWhere((s) => s.databaseValue == statusText, orElse: () => ClientStatus.newLead);
-        await ref.read(clientsActionsProvider).save(Client(
-          id: generateUuidV4(), name: name, company: val(row, ['company','الشركة']), phone: phone,
-          email: val(row, ['email','البريد الإلكتروني','البريد الالكتروني']), address: val(row, ['address','العنوان']),
-          status: status, notes: val(row, ['notes','ملاحظات']),
-        ));
-        imported++;
-      }
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم استيراد $imported عميل، وتخطي $skipped صف لغياب الاسم أو الهاتف.')));
-    } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('فشل استيراد الملف: $error')));
-    }
   }
 
   @override
