@@ -213,12 +213,19 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                       'الحالة: ${account['connection_status'] == 'oauth_connected' ? 'ربط رسمي' : account['connection_status'] == 'needs_attention' ? 'يحتاج مراجعة' : 'رابط فقط / غير متصل'}',
                     ),
                     isThreeLine: false,
-                    trailing: Wrap(spacing: 0, children: [
-                      if (canManage) IconButton(tooltip: 'إضافة مؤشرات', onPressed: () => _addMetric(account), icon: const Icon(Icons.add_chart_outlined)),
-                      IconButton(tooltip: 'المؤشرات', onPressed: () => _showMetrics(account), icon: const Icon(Icons.insights_outlined)),
-                      IconButton(tooltip: 'فتح الصفحة', onPressed: () => _open(account['profile_url'] as String), icon: const Icon(Icons.open_in_new)),
-                      const Icon(Icons.chevron_left_rounded),
-                    ]),
+                    trailing: PopupMenuButton<String>(
+                      tooltip: 'إجراءات الصفحة',
+                      onSelected: (action) {
+                        if (action == 'metrics') _showMetrics(account);
+                        if (action == 'add_metric' && canManage) _addMetric(account);
+                        if (action == 'open') _open(account['profile_url'] as String);
+                      },
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(value: 'metrics', child: Text('عرض القياسات')),
+                        if (canManage) const PopupMenuItem(value: 'add_metric', child: Text('إضافة قياس')),
+                        const PopupMenuItem(value: 'open', child: Text('فتح الصفحة الأصلية')),
+                      ],
+                    ),
                   ),
                 ),
               ),
