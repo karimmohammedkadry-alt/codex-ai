@@ -112,7 +112,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
   @override
   Widget build(BuildContext context) {
     final canManage = ref.watch(accessPolicyProvider).maybeWhen(
-      data: (policy) => policy.allows(CodexPermission.manageSocial),
+      data: (policy) => policy?.allows(CodexPermission.manageSocial) ?? false,
       orElse: () => false,
     );
     return Directionality(
