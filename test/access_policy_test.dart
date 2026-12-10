@@ -27,7 +27,7 @@ void main() {
       expect(policy.allowsLocation('/invoices'), isFalse);
       expect(policy.allowsLocation('/ai'), isFalse);
       expect(policy.allowsLocation('/integrations'), isFalse);
-      for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/tickets', '/knowledge']) {
+      for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/knowledge']) {
         expect(policy.allowsLocation(route), isTrue, reason: 'Member should access $route');
       }
       for (final route in ['/clients/new', '/team', '/users', '/audit', '/contracts', '/automation', '/ai', '/integrations', '/unknown']) {
@@ -54,7 +54,6 @@ void main() {
       expect(policy.allows(CodexPermission.manageUsers), isFalse);
       expect(policy.allows(CodexPermission.manageSettings), isFalse);
       expect(policy.allows(CodexPermission.manageAttendance), isTrue);
-      expect(policy.allows(CodexPermission.manageTickets), isTrue);
       expect(policy.allows(CodexPermission.viewContracts), isTrue);
       expect(policy.allows(CodexPermission.manageContracts), isTrue);
       expect(policy.allowsLocation('/contracts'), isTrue);
@@ -112,6 +111,9 @@ void main() {
 
     test('unknown future routes are denied by default', () {
       expect(AccessPolicy(CodexRole.owner).allowsLocation('/future-module'), isFalse);
+      expect(AccessPolicy(CodexRole.owner).allowsLocation('/tickets'), isFalse);
+      expect(AccessPolicy(CodexRole.admin).allowsLocation('/tickets'), isFalse);
+      expect(AccessPolicy(CodexRole.member).allowsLocation('/tickets'), isFalse);
     });
   });
 }
