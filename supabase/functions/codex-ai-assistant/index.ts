@@ -236,12 +236,16 @@ Deno.serve(async (req) => {
           if (title.length < 2) return [];
           const priority = ["low", "medium", "high", "urgent"].includes(String(action.priority))
             ? String(action.priority) : "medium";
+          const dueDate = action.due_at ? new Date(String(action.due_at)) : null;
+          const dueAt = dueDate && !Number.isNaN(dueDate.getTime())
+            ? dueDate.toISOString()
+            : null;
           return [{
             type: "create_task",
             title: title.slice(0, 180),
             description: String(action.description ?? "").slice(0, 1000),
             priority,
-            ...(action.due_at ? { due_at: String(action.due_at).slice(0, 40) } : {}),
+            ...(dueAt ? { due_at: dueAt } : {}),
           }];
         }
         if (action?.type === "notify_owner") {
