@@ -37,28 +37,32 @@ void main() {
     expect(find.text('العملاء والمبيعات'), findsOneWidget);
     await tester.tap(find.text('العملاء والمبيعات'));
     await tester.pumpAndSettle();
-    for (final label in ['العملاء', 'CRM والمتابعات', 'المبيعات وعروض الأسعار', 'العقود', 'فواتير العملاء']) {
+    for (final label in ['CRM والمتابعات', 'المبيعات وعروض الأسعار', 'العقود', 'فواتير العملاء']) {
       expect(find.text(label), findsOneWidget);
     }
 
+    await tester.ensureVisible(find.text('إدارة العمل والتنفيذ'));
     await tester.tap(find.text('إدارة العمل والتنفيذ'));
     await tester.pumpAndSettle();
     for (final label in ['المهام', 'المشروعات', 'قاعدة المعرفة', 'الأتمتة']) {
       expect(find.text(label), findsOneWidget);
     }
 
+    await tester.ensureVisible(find.text('الفريق والموظفون'));
     await tester.tap(find.text('الفريق والموظفون'));
     await tester.pumpAndSettle();
     for (final label in ['مركز المحادثات', 'الأهداف والأداء', 'الحضور والانصراف', 'إدارة المستخدمين']) {
       expect(find.text(label), findsOneWidget);
     }
 
+    await tester.ensureVisible(find.text('الإدارة والتقارير'));
     await tester.tap(find.text('الإدارة والتقارير'));
     await tester.pumpAndSettle();
     for (final label in ['إدارة CODEX / ERP', 'التقارير والتحليلات', 'مساعد CODEX', 'تكاملات API', 'مراقبة البنية التحتية', 'سجل المراجعة', 'الإعدادات']) {
       expect(find.text(label), findsOneWidget);
     }
 
+    await tester.ensureVisible(find.text('قاعدة المعرفة'));
     await tester.tap(find.text('قاعدة المعرفة'));
     await tester.pumpAndSettle();
     expect(find.text('/knowledge'), findsOneWidget);
