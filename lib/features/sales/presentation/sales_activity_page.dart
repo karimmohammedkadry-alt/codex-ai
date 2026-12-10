@@ -1,0 +1,312 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
+
+class SalesActivityPage extends ConsumerStatefulWidget {
+  const SalesActivityPage({required this.opportunityId, super.key});
+  final String opportunityId;
+
+  @override
+  ConsumerState<SalesActivityPage> createState() => _SalesActivityPageState();
+}
+
+class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
+  late Future<_SalesActivityData> _future;
+
+  static const _types = {
+    'call': 'مكالمة',
+    'whatsapp': 'واتساب',
+    'email': 'بريد إلكتروني',
+    'meeting': 'اجتماع',
+    'note': 'ملاحظة',
+    'follow_up': 'متابعة',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<_SalesActivityData> _load() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('Supabase غير متصل');
+    final opportunity = await db
+        .from('sales_opportunities')
+        .select('id,title,client_id,stage,owner_uid,created_by_uid')
+        .eq('id', widget.opportunityId)
+        .single();
+    final rows = await db
+        .from('sales_activities')
+        .select('id,opportunity_id,client_id,performed_by_uid,activity_type,title,description,outcome,follow_up_at,follow_up_status,occurred_at,created_at')
+        .eq('opportunity_id', widget.opportunityId)
+        .order('occurred_at', ascending: false)
+        .limit(300);
+    return _SalesActivityData(
+      Map<String, dynamic>.from(opportunity),
+      rows.map((e) => Map<String, dynamic>.from(e)).toList(),
+    );
+  }
+
+  void _refresh() => setState(() => _future = _load());
+
+  Future<void> _add(Map<String, dynamic> opportunity) async {
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null) return;
+    final values = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => const _SalesActivityDialog(),
+    );
+    if (values == null || !mounted) return;
+    try {
+      await db.from('sales_activities').insert({
+        ...values,
+        'opportunity_id': opportunity['id'],
+        'client_id': opportunity['client_id'],
+        'performed_by_uid': uid,
+      });
+      _refresh();
+      if (mounted) _message('تم تسجيل النشاط في سجل الفرصة.');
+    } catch (e) {
+      if (mounted) _message('تعذر تسجيل النشاط: $e');
+    }
+  }
+
+  Future<void> _complete(Map<String, dynamic> activity) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      await db.from('sales_activities').update({
+        'follow_up_status': 'completed',
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', activity['id']);
+      _refresh();
+    } catch (e) {
+      if (mounted) _message('تعذر إكمال المتابعة: $e');
+    }
+  }
+
+  void _message(String value) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canView = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.viewSales) ?? false;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('سجل متابعة فرصة البيع'),
+          actions: [IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh))],
+        ),
+        body: FutureBuilder<_SalesActivityData>(
+          future: _future,
+          builder: (context, snap) {
+            if (snap.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snap.hasError) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.timeline_outlined, size: 42),
+                    const Text('تعذر تحميل سجل المتابعة'),
+                    Text('${snap.error}', textAlign: TextAlign.center),
+                    TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                  ]),
+                ),
+              );
+            }
+            final data = snap.data!;
+            final pending = data.activities.where((e) => e['follow_up_status'] == 'pending').length;
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(data.opportunity['title'] as String? ?? 'فرصة بيع',
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 6),
+                      Text('المرحلة: ${data.opportunity['stage']}'),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 8, children: [
+                        Chip(label: Text('إجمالي الأنشطة: ${data.activities.length}')),
+                        Chip(label: Text('متابعات معلقة: $pending')),
+                      ]),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (data.activities.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(28),
+                    child: Center(child: Text('لا يوجد سجل متابعة لهذه الفرصة حتى الآن.')),
+                  ),
+                for (final activity in data.activities)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          const Icon(Icons.history),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(activity['title'] as String? ?? 'نشاط',
+                              style: const TextStyle(fontWeight: FontWeight.w900))),
+                          Chip(label: Text(_types[activity['activity_type']] ?? 'نشاط')),
+                        ]),
+                        if ((activity['description'] as String? ?? '').trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(activity['description'] as String),
+                          ),
+                        if ((activity['outcome'] as String? ?? '').trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text('النتيجة: ${activity['outcome']}'),
+                          ),
+                        const SizedBox(height: 8),
+                        Text('التاريخ: ${activity['occurred_at']}',
+                            style: Theme.of(context).textTheme.bodySmall),
+                        if (activity['follow_up_at'] != null)
+                          Text('موعد المتابعة: ${activity['follow_up_at']}',
+                              style: Theme.of(context).textTheme.bodySmall),
+                        if (activity['follow_up_status'] == 'pending')
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: TextButton.icon(
+                              onPressed: () => _complete(activity),
+                              icon: const Icon(Icons.check_circle_outline),
+                              label: const Text('إكمال المتابعة'),
+                            ),
+                          ),
+                      ]),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        floatingActionButton: canView
+            ? FloatingActionButton.extended(
+                onPressed: () async {
+                  final data = await _future;
+                  if (mounted) _add(data.opportunity);
+                },
+                icon: const Icon(Icons.add),
+                label: const Text('تسجيل نشاط'),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+class _SalesActivityData {
+  const _SalesActivityData(this.opportunity, this.activities);
+  final Map<String, dynamic> opportunity;
+  final List<Map<String, dynamic>> activities;
+}
+
+class _SalesActivityDialog extends StatefulWidget {
+  const _SalesActivityDialog();
+
+  @override
+  State<_SalesActivityDialog> createState() => _SalesActivityDialogState();
+}
+
+class _SalesActivityDialogState extends State<_SalesActivityDialog> {
+  final _title = TextEditingController();
+  final _description = TextEditingController();
+  final _outcome = TextEditingController();
+  String _type = 'call';
+  bool _needsFollowUp = false;
+  DateTime _followUp = DateTime.now().add(const Duration(days: 1));
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    _outcome.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تسجيل نشاط مبيعات'),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                DropdownButtonFormField<String>(
+                  value: _type,
+                  decoration: const InputDecoration(labelText: 'نوع النشاط'),
+                  items: _SalesActivityPageState._types.entries
+                      .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+                      .toList(),
+                  onChanged: (v) => setState(() => _type = v ?? _type),
+                ),
+                const SizedBox(height: 10),
+                TextField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان النشاط *')),
+                const SizedBox(height: 10),
+                TextField(controller: _description, maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'التفاصيل')),
+                const SizedBox(height: 10),
+                TextField(controller: _outcome, maxLines: 2,
+                    decoration: const InputDecoration(labelText: 'النتيجة')),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _needsFollowUp,
+                  onChanged: (v) => setState(() => _needsFollowUp = v),
+                  title: const Text('تحديد متابعة لاحقة'),
+                ),
+                if (_needsFollowUp)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('موعد المتابعة'),
+                    subtitle: Text(_followUp.toLocal().toString().substring(0, 16)),
+                    trailing: const Icon(Icons.calendar_month_outlined),
+                    onTap: () async {
+                      final date = await showDatePicker(
+                        context: context,
+                        initialDate: _followUp,
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 365)),
+                      );
+                      if (date != null && mounted) {
+                        setState(() => _followUp = DateTime(date.year, date.month, date.day, 10));
+                      }
+                    },
+                  ),
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+            FilledButton(
+              onPressed: () {
+                final title = _title.text.trim();
+                if (title.length < 2) return;
+                Navigator.pop(context, {
+                  'activity_type': _type,
+                  'title': title,
+                  'description': _description.text.trim().isEmpty ? null : _description.text.trim(),
+                  'outcome': _outcome.text.trim().isEmpty ? null : _outcome.text.trim(),
+                  'follow_up_at': _needsFollowUp ? _followUp.toUtc().toIso8601String() : null,
+                  'follow_up_status': _needsFollowUp ? 'pending' : 'none',
+                  'occurred_at': DateTime.now().toUtc().toIso8601String(),
+                });
+              },
+              child: const Text('حفظ النشاط'),
+            ),
+          ],
+        ),
+      );
+}
