@@ -121,8 +121,10 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             ),
             const SizedBox(height: 12),
             Wrap(spacing: 9, runSpacing: 9, children: [
-              OutlinedButton.icon(onPressed: () => _exportClients(clients), icon: const Icon(Icons.file_download_outlined), label: const Text('تصدير Excel')),
-              OutlinedButton.icon(onPressed: () => _importClients(context, ref), icon: const Icon(Icons.file_upload_outlined), label: const Text('استيراد Excel')),
+              if (policy.maybeWhen(data: (p) => p.allows(CodexPermission.exportAllClients), orElse: () => false))
+                OutlinedButton.icon(onPressed: () => _exportClients(clients), icon: const Icon(Icons.file_download_outlined), label: const Text('تصدير Excel')),
+              if (policy.maybeWhen(data: (p) => p.allows(CodexPermission.importClients), orElse: () => false))
+                OutlinedButton.icon(onPressed: () => _importClients(context, ref), icon: const Icon(Icons.file_upload_outlined), label: const Text('استيراد Excel')),
             ]),
             const SizedBox(height: 14),
             LayoutBuilder(builder: (context, box) {
