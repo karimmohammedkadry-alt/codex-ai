@@ -71,7 +71,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           .limit(150);
       final messages = rows.map((e) => Map<String, dynamic>.from(e)).toList();
 
-      if (recipient != null) {
+      if (recipient != null && !_teamMode) {
         final readAt = DateTime.now().toUtc().toIso8601String();
         try {
           await client.from('internal_messages')
