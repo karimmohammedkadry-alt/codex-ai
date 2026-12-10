@@ -1,0 +1,227 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/core_providers.dart';
+
+class SocialCampaignsPage extends ConsumerStatefulWidget {
+  const SocialCampaignsPage({required this.canView, required this.canManage, super.key});
+  final bool canView;
+  final bool canManage;
+  @override
+  ConsumerState<SocialCampaignsPage> createState() => _SocialCampaignsPageState();
+}
+
+class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
+  late Future<_CampaignData> _future;
+  @override
+  void initState(){super.initState();_future=_load();}
+  Future<_CampaignData> _load() async {
+    final db=ref.read(supabaseClientProvider);
+    if(db==null)throw StateError('Supabase غير متصل');
+    final values=await Future.wait([
+      db.from('social_campaigns').select().order('created_at',ascending:false).limit(500),
+      db.from('social_campaign_metrics').select().order('metric_date',ascending:false).limit(3000),
+    ]);
+    return _CampaignData(
+      (values[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
+      (values[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
+    );
+  }
+  void _refresh()=>setState(()=>_future=_load());
+  String _status(String? v)=>switch(v){'draft'=>'مسودة','planned'=>'مخططة','active'=>'نشطة','paused'=>'متوقفة','completed'=>'مكتملة','cancelled'=>'ملغاة',_=>'غير محدد'};
+  String _platform(String? v)=>switch(v){'facebook'=>'Facebook','instagram'=>'Instagram','tiktok'=>'TikTok','linkedin'=>'LinkedIn','youtube'=>'YouTube',_=>'أخرى'};
+  String _objective(String? v)=>switch(v){'awareness'=>'وعي بالعلامة','engagement'=>'تفاعل','traffic'=>'زيارات','leads'=>'عملاء محتملون','sales'=>'مبيعات',_=>'غير محدد'};
+
+  List<Map<String,dynamic>> _metricsFor(_CampaignData d,String id)=>d.metrics.where((m)=>m['campaign_id']==id).toList();
+  double _sum(List<Map<String,dynamic>> rows,String key)=>rows.fold<double>(0,(s,r)=>s+((r[key] as num?)?.toDouble()??0));
+  Future<void> _addCampaign() async {
+    final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;
+    if(db==null||uid==null)return;
+    final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _CampaignDialog());
+    if(values==null)return;
+    try{await db.from('social_campaigns').insert({...values,'created_by_uid':uid});_refresh();_message('تم إنشاء الحملة.');}
+    catch(e){_message('تعذر إنشاء الحملة: $e');}
+  }
+  Future<void> _addMetric(Map<String,dynamic> campaign) async {
+    final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;
+    if(db==null||uid==null)return;
+    final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _CampaignMetricDialog());
+    if(values==null)return;
+    try{
+      await db.from('social_campaign_metrics').upsert({
+        ...values,'campaign_id':campaign['id'],'recorded_by_uid':uid,
+      },onConflict:'campaign_id,metric_date');
+      _refresh();_message('تم حفظ مؤشرات اليوم.');
+    }catch(e){_message('تعذر حفظ المؤشرات: $e');}
+  }
+  Future<void> _changeStatus(Map<String,dynamic> row,String status) async {
+    final db=ref.read(supabaseClientProvider);if(db==null)return;
+    try{await db.from('social_campaigns').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',row['id']);_refresh();}
+    catch(e){_message('تعذر تحديث حالة الحملة: $e');}
+  }
+  void _message(String v){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(v)));}
+
+  @override
+  Widget build(BuildContext context){
+    if(!widget.canView)return const Center(child:Text('ليس لديك صلاحية عرض الحملات.'));
+    return FutureBuilder<_CampaignData>(
+      future:_future,
+      builder:(context,snapshot){
+        if(snapshot.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+        if(snapshot.hasError)return Center(child:Text('تعذر تحميل الحملات: ${snapshot.error}'));
+        final data=snapshot.data!;final campaigns=data.campaigns;
+        return ListView(padding:const EdgeInsets.all(16),children:[
+          Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Row(children:[
+              const Expanded(child:Text('إدارة الحملات',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16))),
+              IconButton(onPressed:_refresh,tooltip:'تحديث',icon:const Icon(Icons.refresh)),
+              if(widget.canManage)FilledButton.icon(onPressed:_addCampaign,icon:const Icon(Icons.add),label:const Text('حملة جديدة')),
+            ]),
+            const SizedBox(height:8),
+            Text('الحملات: ${campaigns.length} • المؤشرات اليومية: ${data.metrics.length}'),
+            const Text('سجل الميزانية والإنفاق والنتائج يدويًا. لا يتم تشغيل إعلانات أو دفع ميزانيات من داخل CODEX.',style:TextStyle(fontSize:12,color:Colors.grey)),
+          ]))),
+          if(campaigns.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد حملات مسجلة.'))),
+          for(final campaign in campaigns)
+            Builder(builder:(context){
+              final metrics=_metricsFor(data,campaign['id'] as String);
+              final spend=_sum(metrics,'spend');final revenue=_sum(metrics,'revenue');
+              final leads=_sum(metrics,'leads');final clicks=_sum(metrics,'clicks');
+              final currency=campaign['currency'] as String? ?? 'EGP';
+              final roas=spend>0?revenue/spend:null;
+              final cpl=leads>0?spend/leads:null;
+              return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Row(children:[
+                  Expanded(child:Text(campaign['name'] as String,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16))),
+                  Chip(label:Text(_status(campaign['status'] as String?))),
+                  if(widget.canManage)PopupMenuButton<String>(
+                    onSelected:(v)=>_changeStatus(campaign,v),
+                    itemBuilder:(_)=>const [
+                      PopupMenuItem(value:'draft',child:Text('مسودة')),
+                      PopupMenuItem(value:'planned',child:Text('مخططة')),
+                      PopupMenuItem(value:'active',child:Text('نشطة')),
+                      PopupMenuItem(value:'paused',child:Text('إيقاف مؤقت')),
+                      PopupMenuItem(value:'completed',child:Text('مكتملة')),
+                      PopupMenuItem(value:'cancelled',child:Text('إلغاء')),
+                    ],
+                  ),
+                ]),
+                const SizedBox(height:4),
+                Text('${_platform(campaign['platform'] as String?)} • ${_objective(campaign['objective'] as String?)} • ${campaign['start_date']??'—'} → ${campaign['end_date']??'—'}'),
+                const SizedBox(height:8),
+                Wrap(spacing:8,runSpacing:6,children:[
+                  Chip(label:Text('الميزانية: $currency ${campaign['budget']}')),
+                  Chip(label:Text('الإنفاق: $currency ${spend.toStringAsFixed(2)}')),
+                  Chip(label:Text('Leads: ${leads.toStringAsFixed(0)}')),
+                  Chip(label:Text('Clicks: ${clicks.toStringAsFixed(0)}')),
+                  if(roas!=null)Chip(label:Text('ROAS: ${roas.toStringAsFixed(2)}x')),
+                  if(cpl!=null)Chip(label:Text('CPL: $currency ${cpl.toStringAsFixed(2)}')),
+                ]),
+                if((campaign['target_audience'] as String? ?? '').isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text('الجمهور: ${campaign['target_audience']}')),
+                if((campaign['notes'] as String? ?? '').isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(campaign['notes'] as String)),
+                if(widget.canManage)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:()=>_addMetric(campaign),icon:const Icon(Icons.add_chart),label:const Text('إضافة نتائج يومية'))),
+              ])));
+            }),
+        ]);
+      },
+    );
+  }
+}
+
+class _CampaignData{
+ const _CampaignData(this.campaigns,this.metrics);
+ final List<Map<String,dynamic>> campaigns,metrics;
+}
+
+class _CampaignDialog extends StatefulWidget{
+ const _CampaignDialog();
+ @override State<_CampaignDialog> createState()=>_CampaignDialogState();
+}
+class _CampaignDialogState extends State<_CampaignDialog>{
+ final _name=TextEditingController();final _budget=TextEditingController(text:'0');
+ final _audience=TextEditingController();final _notes=TextEditingController();
+ String _platform='instagram',_objective='leads',_currency='EGP';
+ DateTime? _start,_end;
+ @override void dispose(){_name.dispose();_budget.dispose();_audience.dispose();_notes.dispose();super.dispose();}
+ Future<DateTime?> _pick(DateTime? value) async=>showDatePicker(context:context,initialDate:value??DateTime.now(),firstDate:DateTime(2020),lastDate:DateTime.now().add(const Duration(days:730)));
+ @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+  title:const Text('إنشاء حملة'),
+  content:SizedBox(width:460,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+   TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم الحملة *')),
+   const SizedBox(height:8),
+   DropdownButtonFormField<String>(value:_platform,decoration:const InputDecoration(labelText:'المنصة'),items:const [
+    DropdownMenuItem(value:'facebook',child:Text('Facebook')),DropdownMenuItem(value:'instagram',child:Text('Instagram')),
+    DropdownMenuItem(value:'tiktok',child:Text('TikTok')),DropdownMenuItem(value:'linkedin',child:Text('LinkedIn')),
+    DropdownMenuItem(value:'youtube',child:Text('YouTube')),DropdownMenuItem(value:'other',child:Text('أخرى')),
+   ],onChanged:(v)=>setState(()=>_platform=v??_platform)),
+   const SizedBox(height:8),
+   DropdownButtonFormField<String>(value:_objective,decoration:const InputDecoration(labelText:'الهدف'),items:const [
+    DropdownMenuItem(value:'awareness',child:Text('وعي بالعلامة')),DropdownMenuItem(value:'engagement',child:Text('تفاعل')),
+    DropdownMenuItem(value:'traffic',child:Text('زيارات')),DropdownMenuItem(value:'leads',child:Text('عملاء محتملون')),
+    DropdownMenuItem(value:'sales',child:Text('مبيعات')),
+   ],onChanged:(v)=>setState(()=>_objective=v??_objective)),
+   const SizedBox(height:8),
+   Row(children:[
+    Expanded(child:TextField(controller:_budget,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الميزانية'))),
+    const SizedBox(width:8),
+    SizedBox(width:100,child:DropdownButtonFormField<String>(value:_currency,items:const [
+      DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR')),
+    ],onChanged:(v)=>setState(()=>_currency=v??_currency))),
+   ]),
+   ListTile(contentPadding:EdgeInsets.zero,title:const Text('تاريخ البداية'),subtitle:Text(_start?.toString().substring(0,10)??'غير محدد'),trailing:TextButton(onPressed:()async{final d=await _pick(_start);if(d!=null)setState(()=>_start=d);},child:const Text('تحديد'))),
+   ListTile(contentPadding:EdgeInsets.zero,title:const Text('تاريخ النهاية'),subtitle:Text(_end?.toString().substring(0,10)??'غير محدد'),trailing:TextButton(onPressed:()async{final d=await _pick(_end);if(d!=null)setState(()=>_end=d);},child:const Text('تحديد'))),
+   TextField(controller:_audience,decoration:const InputDecoration(labelText:'الجمهور المستهدف')),
+   const SizedBox(height:8),
+   TextField(controller:_notes,maxLines:2,decoration:const InputDecoration(labelText:'ملاحظات')),
+  ]))),
+  actions:[
+   TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+   FilledButton(onPressed:(){
+    final budget=double.tryParse(_budget.text.trim())??-1;
+    if(_name.text.trim().length<2||budget<0||(_start!=null&&_end!=null&&_end!.isBefore(_start!)))return;
+    Navigator.pop(context,{
+     'name':_name.text.trim(),'platform':_platform,'objective':_objective,'budget':budget,'currency':_currency,
+     'start_date':_start?.toIso8601String().substring(0,10),'end_date':_end?.toIso8601String().substring(0,10),
+     'status':'draft','target_audience':_audience.text.trim().isEmpty?null:_audience.text.trim(),
+     'notes':_notes.text.trim().isEmpty?null:_notes.text.trim(),
+    });
+   },child:const Text('حفظ الحملة')),
+  ],
+ ));
+}
+
+class _CampaignMetricDialog extends StatefulWidget{
+ const _CampaignMetricDialog();
+ @override State<_CampaignMetricDialog> createState()=>_CampaignMetricDialogState();
+}
+class _CampaignMetricDialogState extends State<_CampaignMetricDialog>{
+ final _spend=TextEditingController(text:'0'),_impressions=TextEditingController(text:'0'),_reach=TextEditingController(text:'0');
+ final _clicks=TextEditingController(text:'0'),_leads=TextEditingController(text:'0'),_conversions=TextEditingController(text:'0'),_revenue=TextEditingController(text:'0'),_notes=TextEditingController();
+ DateTime _date=DateTime.now();
+ @override void dispose(){for(final c in [_spend,_impressions,_reach,_clicks,_leads,_conversions,_revenue,_notes]){c.dispose();}super.dispose();}
+ int _int(TextEditingController c)=>int.tryParse(c.text.trim())??0;
+ double _double(TextEditingController c)=>double.tryParse(c.text.trim())??0;
+ Widget _field(TextEditingController c,String label,{bool decimal=false})=>Padding(padding:const EdgeInsets.only(top:7),child:TextField(controller:c,keyboardType:TextInputType.numberWithOptions(decimal:decimal),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+ @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+  title:const Text('إضافة نتائج الحملة لليوم'),
+  content:SizedBox(width:440,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+   ListTile(contentPadding:EdgeInsets.zero,title:const Text('التاريخ'),subtitle:Text(_date.toIso8601String().substring(0,10)),trailing:TextButton(onPressed:()async{final d=await showDatePicker(context:context,initialDate:_date,firstDate:DateTime(2020),lastDate:DateTime.now().add(const Duration(days:1)));if(d!=null)setState(()=>_date=d);},child:const Text('تغيير'))),
+   _field(_spend,'الإنفاق',decimal:true),_field(_impressions,'مرات الظهور'),_field(_reach,'الوصول'),
+   _field(_clicks,'النقرات'),_field(_leads,'Leads'),_field(_conversions,'Conversions'),
+   _field(_revenue,'الإيراد المنسوب للحملة',decimal:true),_field(_notes,'ملاحظات'),
+  ]))),
+  actions:[
+   TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+   FilledButton(onPressed:(){
+    final amounts=[_spend,_revenue];
+    final counts=[_impressions,_reach,_clicks,_leads,_conversions];
+    if(amounts.any((c)=>double.tryParse(c.text.trim())==null||double.parse(c.text.trim())<0))return;
+    if(counts.any((c)=>int.tryParse(c.text.trim())==null||int.parse(c.text.trim())<0))return;
+    Navigator.pop(context,{
+     'metric_date':_date.toIso8601String().substring(0,10),'spend':_double(_spend),
+     'impressions':_int(_impressions),'reach':_int(_reach),'clicks':_int(_clicks),
+     'leads':_int(_leads),'conversions':_int(_conversions),'revenue':_double(_revenue),
+     'notes':_notes.text.trim().isEmpty?null:_notes.text.trim(),
+    });
+   },child:const Text('حفظ النتائج')),
+  ],
+ ));

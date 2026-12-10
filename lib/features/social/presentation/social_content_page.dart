@@ -1,0 +1,274 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/core_providers.dart';
+
+class SocialContentPage extends ConsumerStatefulWidget {
+  const SocialContentPage({required this.canView, required this.canManage, super.key});
+  final bool canView;
+  final bool canManage;
+  @override
+  ConsumerState<SocialContentPage> createState() => _SocialContentPageState();
+}
+
+class _SocialContentPageState extends ConsumerState<SocialContentPage> {
+  late Future<_ContentData> _future;
+  @override
+  void initState() { super.initState(); _future = _load(); }
+
+  Future<_ContentData> _load() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('Supabase غير متصل');
+    final values = await Future.wait([
+      db.from('social_posts').select().order('scheduled_at', ascending: true).limit(500),
+      db.from('social_accounts').select('id,display_name,platform').eq('is_active', true).order('display_name'),
+      db.from('social_campaigns').select('id,name,platform').order('name'),
+    ]);
+    return _ContentData(
+      (values[0] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
+      (values[1] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
+      (values[2] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
+    );
+  }
+
+  void _refresh() => setState(() => _future = _load());
+  String _status(String? value) => switch(value) {
+    'idea' => 'فكرة', 'draft' => 'مسودة', 'approved' => 'معتمد',
+    'scheduled' => 'مجدول', 'published' => 'منشور', 'cancelled' => 'ملغي', _ => 'غير محدد',
+  };
+  String _type(String? value) => switch(value) {
+    'reel' => 'Reel', 'post' => 'Post', 'story' => 'Story', 'carousel' => 'Carousel',
+    'live' => 'Live', 'short' => 'Short', 'video' => 'Video', _ => 'محتوى',
+  };
+  String _platform(String? value) => switch(value) {
+    'facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok',
+    'linkedin' => 'LinkedIn', 'youtube' => 'YouTube', _ => 'أخرى',
+  };
+
+  Future<void> _add(_ContentData data) async {
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null) return;
+    final values = await showDialog<Map<String,dynamic>>(
+      context: context, builder: (_) => _SocialPostDialog(accounts: data.accounts, campaigns: data.campaigns),
+    );
+    if (values == null) return;
+    try {
+      await db.from('social_posts').insert({...values, 'created_by_uid': uid});
+      _refresh();
+      if (mounted) _message('تمت إضافة المحتوى إلى الخطة.');
+    } catch (e) {
+      _message('تعذر حفظ المحتوى: $e');
+    }
+  }
+
+  Future<void> _changeStatus(Map<String,dynamic> row, String status) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final update = <String,dynamic>{
+        'status': status,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
+      if (status == 'published') update['published_at'] = DateTime.now().toUtc().toIso8601String();
+      await db.from('social_posts').update(update).eq('id', row['id']);
+      _refresh();
+    } catch (e) {
+      _message('تعذر تحديث حالة المحتوى: $e');
+    }
+  }
+
+  void _message(String value) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.canView) return const Center(child: Text('ليس لديك صلاحية عرض خطة المحتوى.'));
+    return FutureBuilder<_ContentData>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) return Center(child: Text('تعذر تحميل خطة المحتوى: ${snapshot.error}'));
+        final data = snapshot.data!;
+        final rows = data.posts;
+        final planned = rows.where((e) => ['idea','draft','approved','scheduled'].contains(e['status'])).length;
+        final published = rows.where((e) => e['status'] == 'published').length;
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card(child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  const Expanded(child: Text('خطة المحتوى والنشر', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+                  IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
+                  if (widget.canManage) FilledButton.icon(onPressed: () => _add(data), icon: const Icon(Icons.add), label: const Text('إضافة محتوى')),
+                ]),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, children: [
+                  Chip(label: Text('قيد التخطيط: $planned')),
+                  Chip(label: Text('منشور: $published')),
+                  Chip(label: Text('إجمالي: ${rows.length}')),
+                ]),
+                const Text('هذه لوحة تخطيط ومتابعة فقط؛ CODEX لا ينشر تلقائيًا على المنصات في الوقت الحالي.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+              ]),
+            )),
+            if (rows.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('لا توجد منشورات مخططة بعد.'))),
+            for (final row in rows)
+              Card(child: ListTile(
+                leading: CircleAvatar(child: Icon(row['status'] == 'published' ? Icons.check : Icons.edit_calendar_outlined)),
+                title: Text(row['title'] as String? ?? 'محتوى بدون عنوان', style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text(
+                  '${_platform(row['platform'] as String?)} • ${_type(row['content_type'] as String?)} • ${_status(row['status'] as String?)}\n'
+                  'الموعد: ${row['scheduled_at'] ?? 'غير محدد'}\n'
+                  '${row['post_url'] ?? ''}',
+                ),
+                isThreeLine: true,
+                trailing: widget.canManage ? PopupMenuButton<String>(
+                  onSelected: (v) => _changeStatus(row, v),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'idea', child: Text('فكرة')),
+                    PopupMenuItem(value: 'draft', child: Text('مسودة')),
+                    PopupMenuItem(value: 'approved', child: Text('معتمد')),
+                    PopupMenuItem(value: 'scheduled', child: Text('مجدول')),
+                    PopupMenuItem(value: 'published', child: Text('تم النشر')),
+                    PopupMenuItem(value: 'cancelled', child: Text('إلغاء')),
+                  ],
+                ) : null,
+              )),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ContentData {
+  const _ContentData(this.posts, this.accounts, this.campaigns);
+  final List<Map<String,dynamic>> posts, accounts, campaigns;
+}
+
+class _SocialPostDialog extends StatefulWidget {
+  const _SocialPostDialog({required this.accounts, required this.campaigns});
+  final List<Map<String,dynamic>> accounts, campaigns;
+  @override
+  State<_SocialPostDialog> createState() => _SocialPostDialogState();
+}
+
+class _SocialPostDialogState extends State<_SocialPostDialog> {
+  final _title = TextEditingController();
+  final _caption = TextEditingController();
+  final _url = TextEditingController();
+  String _platform = 'instagram';
+  String _type = 'reel';
+  String _status = 'draft';
+  String? _accountId;
+  String? _campaignId;
+  DateTime? _scheduledAt;
+
+  @override
+  void dispose() { _title.dispose(); _caption.dispose(); _url.dispose(); super.dispose(); }
+
+  Future<void> _pickSchedule() async {
+    final date = await showDatePicker(
+      context: context, initialDate: _scheduledAt ?? DateTime.now(),
+      firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_scheduledAt ?? DateTime.now()));
+    if (time == null) return;
+    setState(() => _scheduledAt = DateTime(date.year,date.month,date.day,time.hour,time.minute));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final matchingAccounts = widget.accounts.where((a) => a['platform'] == _platform).toList();
+    final matchingCampaigns = widget.campaigns.where((a) => a['platform'] == _platform).toList();
+    return Directionality(
+    textDirection: TextDirection.rtl,
+    child: AlertDialog(
+      title: const Text('إضافة محتوى إلى الخطة'),
+      content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان المحتوى *')),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: _platform, decoration: const InputDecoration(labelText: 'المنصة'),
+          items: const [
+            DropdownMenuItem(value:'facebook',child:Text('Facebook')),
+            DropdownMenuItem(value:'instagram',child:Text('Instagram')),
+            DropdownMenuItem(value:'tiktok',child:Text('TikTok')),
+            DropdownMenuItem(value:'linkedin',child:Text('LinkedIn')),
+            DropdownMenuItem(value:'youtube',child:Text('YouTube')),
+            DropdownMenuItem(value:'other',child:Text('أخرى')),
+          ], onChanged:(v)=>setState((){_platform=v??_platform;_accountId=null;_campaignId=null;}),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value:_type, decoration:const InputDecoration(labelText:'نوع المحتوى'),
+          items:const [
+            DropdownMenuItem(value:'reel',child:Text('Reel')),
+            DropdownMenuItem(value:'post',child:Text('Post')),
+            DropdownMenuItem(value:'story',child:Text('Story')),
+            DropdownMenuItem(value:'carousel',child:Text('Carousel')),
+            DropdownMenuItem(value:'live',child:Text('Live')),
+            DropdownMenuItem(value:'short',child:Text('Short')),
+            DropdownMenuItem(value:'video',child:Text('Video')),
+          ], onChanged:(v)=>setState(()=>_type=v??_type),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String?>(
+          value:_accountId, decoration:const InputDecoration(labelText:'الحساب المرتبط (اختياري)'),
+          items:[
+            const DropdownMenuItem<String?>(value:null,child:Text('بدون حساب محدد')),
+            ...matchingAccounts.map((a)=>DropdownMenuItem<String?>(value:a['id'] as String,child:Text('${a['display_name']}'))),
+          ], onChanged:(v)=>setState(()=>_accountId=v),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String?>(
+          value:_campaignId, decoration:const InputDecoration(labelText:'الحملة (اختياري)'),
+          items:[
+            const DropdownMenuItem<String?>(value:null,child:Text('بدون حملة')),
+            ...matchingCampaigns.map((a)=>DropdownMenuItem<String?>(value:a['id'] as String,child:Text('${a['name']}'))),
+          ], onChanged:(v)=>setState(()=>_campaignId=v),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value:_status, decoration:const InputDecoration(labelText:'الحالة'),
+          items:const [
+            DropdownMenuItem(value:'idea',child:Text('فكرة')),
+            DropdownMenuItem(value:'draft',child:Text('مسودة')),
+            DropdownMenuItem(value:'approved',child:Text('معتمد')),
+            DropdownMenuItem(value:'scheduled',child:Text('مجدول')),
+          ], onChanged:(v)=>setState(()=>_status=v??_status),
+        ),
+        const SizedBox(height: 8),
+        TextField(controller:_caption,minLines:2,maxLines:5,decoration:const InputDecoration(labelText:'الكابشن / النص')),
+        const SizedBox(height: 8),
+        ListTile(
+          contentPadding:EdgeInsets.zero,
+          title:const Text('موعد النشر'),
+          subtitle:Text(_scheduledAt?.toLocal().toString().substring(0,16)??'غير محدد'),
+          trailing:TextButton(onPressed:_pickSchedule,child:const Text('تحديد')),
+        ),
+        TextField(controller:_url,decoration:const InputDecoration(labelText:'رابط المنشور بعد النشر (اختياري)')),
+      ]))),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+        FilledButton(onPressed:(){
+          if(_title.text.trim().length<2)return;
+          if(_status=='scheduled'&&_scheduledAt==null)return;
+          final uri=_url.text.trim().isEmpty?null:Uri.tryParse(_url.text.trim());
+          if(_url.text.trim().isNotEmpty&&(uri==null||!['https','http'].contains(uri.scheme)))return;
+          Navigator.pop(context,{
+            'social_account_id':_accountId,'campaign_id':_campaignId,'platform':_platform,
+            'title':_title.text.trim(),'caption':_caption.text.trim().isEmpty?null:_caption.text.trim(),
+            'content_type':_type,'status':_status,
+            'scheduled_at':_scheduledAt?.toUtc().toIso8601String(),
+            'published_at':_status=='published'?DateTime.now().toUtc().toIso8601String():null,
+            'post_url':_url.text.trim().isEmpty?null:_url.text.trim(),
+          });
+        },child:const Text('حفظ الخطة')),
+      ],
+    ),
+  );
+  }
