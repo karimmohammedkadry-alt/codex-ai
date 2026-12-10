@@ -38,4 +38,4 @@ jobs:
       - name: Run widget and unit tests
         run: flutter test --no-pub --reporter expanded
       - name: Build Web release
-        run: flutter build web --release --no-pub --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.CODEX_SUPABASE_PUBLISHABLE_KEY }}
+        run: flutter build web --release --no-pub --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
