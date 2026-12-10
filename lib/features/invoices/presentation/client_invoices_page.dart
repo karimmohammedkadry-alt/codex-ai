@@ -39,6 +39,10 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   }catch(e){_message('تعذر إنشاء الفاتورة: $e');}
  }
  Future<void> _recordPayment(Map<String,dynamic> invoice)async{
+  if(!['sent','partially_paid','overdue'].contains(invoice['status'])){
+   _message('لا يمكن تسجيل دفعة قبل إرسال الفاتورة.');
+   return;
+  }
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_PaymentDialog(balance:((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)));
   if(values==null||!mounted)return;
   final db=ref.read(supabaseClientProvider);if(db==null)return;
@@ -51,6 +55,10 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   }catch(e){_message('تعذر تسجيل الدفعة: $e');}
  }
  Future<void> _setStatus(Map<String,dynamic> invoice,String status)async{
+  final current=invoice['status'] as String? ?? 'draft';
+  final allowed=(status=='sent' && current=='draft') ||
+    (status=='cancelled' && ['draft','sent','partially_paid','overdue'].contains(current));
+  if(!allowed){_message('تغيير الحالة غير مسموح من الحالة الحالية.');return;}
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   try{await db.from('client_invoices').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',invoice['id']);_refresh();}
   catch(e){_message('تعذر تحديث حالة الفاتورة: $e');}
@@ -87,13 +95,17 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
        Text('الإجمالي: ${invoice['total_amount']} ${invoice['currency']} • المدفوع: ${invoice['paid_amount']} • المتبقي: ${(((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)).toStringAsFixed(2)}'),
        Text('تاريخ الاستحقاق: ${invoice['due_date']??'غير محدد'}',style:Theme.of(context).textTheme.bodySmall),
        if(canManage)Wrap(spacing:6,children:[
-        if(invoice['status']!='paid'&&invoice['status']!='cancelled')
+        if(['sent','partially_paid','overdue'].contains(invoice['status']))
          TextButton.icon(onPressed:()=>_recordPayment(invoice),icon:const Icon(Icons.payments_outlined),label:const Text('تسجيل دفعة')),
-        PopupMenuButton<String>(onSelected:(v)=>_setStatus(invoice,v),itemBuilder:(_)=>const[
-         PopupMenuItem(value:'sent',child:Text('إرسال الفاتورة')),
-         PopupMenuItem(value:'overdue',child:Text('تحديد متأخرة')),
-         PopupMenuItem(value:'cancelled',child:Text('إلغاء الفاتورة')),
-        ],child:const Padding(padding:EdgeInsets.all(8),child:Text('تغيير الحالة'))),
+        if(['draft','sent','partially_paid','overdue'].contains(invoice['status']))
+         PopupMenuButton<String>(
+          onSelected:(v)=>_setStatus(invoice,v),
+          itemBuilder:(_)=>[
+           if(invoice['status']=='draft') const PopupMenuItem(value:'sent',child:Text('إرسال الفاتورة')),
+           const PopupMenuItem(value:'cancelled',child:Text('إلغاء الفاتورة')),
+          ],
+          child:const Padding(padding:EdgeInsets.all(8),child:Text('تغيير الحالة')),
+         ),
        ]),
       ]))),
     ]);
