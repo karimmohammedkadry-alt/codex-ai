@@ -6,12 +6,18 @@ import '../../../core/security/access_policy.dart';
 String _money(num? value, String? currency) =>
     '${(value ?? 0).toStringAsFixed(2)} ${(currency ?? 'EGP').toUpperCase()}';
 
-Map<String, double> _sumByCurrency(Iterable<Map<String, dynamic>> rows) {
+Map<String, double> _totalsForMetric(
+  List<Map<String, dynamic>> rows,
+  String metricKey,
+) {
   final totals = <String, double>{};
-  for (final row in rows) {
+  for (final row in rows.where((row) => row['metric_key'] == metricKey)) {
     final currency = (row['currency'] as String? ?? 'EGP').toUpperCase();
-    totals[currency] = (totals[currency] ?? 0) +
-        ((row['amount'] as num?)?.toDouble() ?? 0);
+    final rawAmount = row['total_amount'];
+    final amount = rawAmount is num
+        ? rawAmount.toDouble()
+        : double.tryParse(rawAmount?.toString() ?? '') ?? 0;
+    totals[currency] = (totals[currency] ?? 0) + amount;
   }
   return totals;
 }
@@ -64,11 +70,16 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       client.from('clients').select('id,full_name').order('full_name').limit(500),
       client.from('projects').select('id,name').order('name').limit(200),
     ]);
+    final rawSummary = await client.rpc('codex_finance_dashboard_totals');
+    final summary = (rawSummary as List)
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList();
     return _FinanceSnapshot(
       payments: results[0].map((e) => Map<String, dynamic>.from(e)).toList(),
       expenses: results[1].map((e) => Map<String, dynamic>.from(e)).toList(),
       clients: results[2].map((e) => Map<String, dynamic>.from(e)).toList(),
       projects: results[3].map((e) => Map<String, dynamic>.from(e)).toList(),
+      summary: summary,
     );
   }
 
@@ -123,9 +134,9 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
         }
         if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: Text('تعذر تحميل البيانات المالية: ${snapshot.error}')));
         final data = snapshot.data!;
-        final paid = _sumByCurrency(data.payments.where((e) => e['status'] == 'paid'));
-        final pending = _sumByCurrency(data.payments.where((e) => e['status'] == 'pending'));
-        final expenses = _sumByCurrency(data.expenses);
+        final paid = _totalsForMetric(data.summary, 'paid_payments');
+        final pending = _totalsForMetric(data.summary, 'pending_payments');
+        final expenses = _totalsForMetric(data.summary, 'operational_expenses');
         final netMovement = _subtractCurrencyTotals(paid, expenses);
         final clientNames = {for (final row in data.clients) row['id'] as String: row['full_name'] as String? ?? 'عميل'};
         final projectNames = {for (final row in data.projects) row['id'] as String: row['name'] as String? ?? 'مشروع'};
@@ -138,10 +149,10 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                 IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
               ]),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                _FinanceMetric(label: 'المحصّل — آخر 50 دفعة', value: _currencySummary(paid), icon: Icons.payments_outlined),
-                _FinanceMetric(label: 'المستحق — آخر 50 دفعة', value: _currencySummary(pending), icon: Icons.hourglass_bottom_rounded),
-                _FinanceMetric(label: 'المصروفات — آخر 50 سجل', value: _currencySummary(expenses), icon: Icons.receipt_long_outlined),
-                _FinanceMetric(label: 'صافي الحركة — آخر السجلات', value: _currencySummary(netMovement), icon: Icons.account_balance_wallet_outlined),
+                _FinanceMetric(label: 'إجمالي التحصيلات المسجلة', value: _currencySummary(paid), icon: Icons.payments_outlined),
+                _FinanceMetric(label: 'إجمالي الدفعات المعلقة', value: _currencySummary(pending), icon: Icons.hourglass_bottom_rounded),
+                _FinanceMetric(label: 'إجمالي المصروفات المسجلة', value: _currencySummary(expenses), icon: Icons.receipt_long_outlined),
+                _FinanceMetric(label: 'صافي الحركة النقدية المسجلة', value: _currencySummary(netMovement), icon: Icons.account_balance_wallet_outlined),
               ]),
               if (canManage) ...[
                 const SizedBox(height: 12),
@@ -150,7 +161,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                   OutlinedButton.icon(onPressed: _addExpense, icon: const Icon(Icons.add), label: const Text('تسجيل مصروف')),
                 ]),
               ],
-              const Padding(padding: EdgeInsets.only(top: 8), child: Text('المؤشرات محسوبة من آخر 50 دفعة وآخر 50 مصروف محمّلة، وليست أرصدة محاسبية كاملة. كل عملة معروضة منفصلة.', style: TextStyle(fontSize: 11, color: Colors.grey))),
+              const Padding(padding: EdgeInsets.only(top: 8), child: Text('المؤشرات تجمع كل السجلات المسموح لك برؤيتها من قاعدة البيانات، وكل عملة معروضة منفصلة. القوائم التفصيلية أدناه تعرض آخر 50 سجل فقط.', style: TextStyle(fontSize: 11, color: Colors.grey))),
               const Divider(height: 26),
               const Text('آخر المدفوعات', style: TextStyle(fontWeight: FontWeight.w800)),
               if (data.payments.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text('لا توجد مدفوعات مسجلة بعد.')),
@@ -184,11 +195,18 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
 }
 
 class _FinanceSnapshot {
-  const _FinanceSnapshot({required this.payments, required this.expenses, required this.clients, required this.projects});
+  const _FinanceSnapshot({
+    required this.payments,
+    required this.expenses,
+    required this.clients,
+    required this.projects,
+    required this.summary,
+  });
   final List<Map<String, dynamic>> payments;
   final List<Map<String, dynamic>> expenses;
   final List<Map<String, dynamic>> clients;
   final List<Map<String, dynamic>> projects;
+  final List<Map<String, dynamic>> summary;
 }
 
 class ProjectFinancialsPanel extends ConsumerStatefulWidget {
