@@ -41,11 +41,13 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       db.from('sales_opportunities').select().order('updated_at', ascending: false).limit(300),
       db.from('sales_quotations').select().order('created_at', ascending: false).limit(300),
       db.from('clients').select('id,full_name,company_name').order('full_name').limit(1000),
+      db.rpc('get_chat_contacts'),
     ]);
     return _SalesSnapshot(
       (results[0] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
       (results[1] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
       (results[2] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
+      (results[3] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
     );
   }
 
@@ -61,21 +63,50 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     return 'عميل غير معروف';
   }
 
+  String _employeeName(_SalesSnapshot data, String? uid) {
+    for (final employee in data.employees) {
+      if (employee['firebase_uid'] == uid) {
+        return (employee['full_name'] as String?) ??
+            (employee['username'] as String?) ??
+            'موظف';
+      }
+    }
+    return 'غير محدد';
+  }
+
   Future<void> _addOpportunity(_SalesSnapshot data) async {
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null || data.clients.isEmpty) return;
     final values = await showDialog<Map<String,dynamic>>(
       context: context,
-      builder: (_) => _OpportunityDialog(clients: data.clients),
+      builder: (_) => _OpportunityDialog(
+        clients: data.clients,
+        employees: data.employees,
+        defaultOwnerUid: uid,
+      ),
     );
     if (values == null || !mounted) return;
     try {
-      await db.from('sales_opportunities').insert({...values, 'created_by_uid': uid, 'owner_uid': uid});
+      await db.from('sales_opportunities').insert({...values, 'created_by_uid': uid});
       _refresh();
       if (mounted) _message('تمت إضافة الفرصة البيعية');
     } catch (e) {
       if (mounted) _message('تعذر حفظ الفرصة: $e');
+    }
+  }
+
+  Future<void> _changeOwner(Map<String,dynamic> opportunity, String ownerUid) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null || ownerUid.isEmpty) return;
+    try {
+      await db.from('sales_opportunities').update({
+        'owner_uid': ownerUid,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', opportunity['id']);
+      _refresh();
+    } catch (e) {
+      if (mounted) _message('تعذر تغيير مسؤول الفرصة: $e');
     }
   }
 
@@ -308,20 +339,38 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                   Chip(label: Text(_stages[row['stage']] ?? 'غير محدد')),
                 ]),
                 Text(_clientName(data, row['client_id'] as String?)),
+                Text('المسؤول: ${_employeeName(data, row['owner_uid'] as String?)}',
+                  style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   _InfoPill('القيمة', '${_money((row['amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
                   _InfoPill('احتمال الإغلاق', '${row['probability']}%'),
                   if (row['expected_close_date'] != null) _InfoPill('الإغلاق المتوقع', row['expected_close_date'].toString()),
                 ]),
-                if (canManage) Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: DropdownButton<String>(
-                    value: _stages.containsKey(row['stage']) ? row['stage'] as String : 'lead',
-                    underline: const SizedBox.shrink(),
-                    items: _stages.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
-                    onChanged: (v) { if (v != null) _changeStage(row, v); },
-                  ),
+                if (canManage) Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 10,
+                  runSpacing: 6,
+                  children: [
+                    DropdownButton<String>(
+                      value: _stages.containsKey(row['stage']) ? row['stage'] as String : 'lead',
+                      underline: const SizedBox.shrink(),
+                      items: _stages.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+                      onChanged: (v) { if (v != null) _changeStage(row, v); },
+                    ),
+                    DropdownButton<String>(
+                      value: data.employees.any((e) => e['firebase_uid'] == row['owner_uid'])
+                          ? row['owner_uid'] as String
+                          : null,
+                      hint: const Text('تعيين المسؤول'),
+                      underline: const SizedBox.shrink(),
+                      items: data.employees.map((e) => DropdownMenuItem(
+                        value: e['firebase_uid'] as String,
+                        child: Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف'),
+                      )).toList(),
+                      onChanged: (v) { if (v != null) _changeOwner(row, v); },
+                    ),
+                  ],
                 ),
               ]),
             ),
@@ -369,15 +418,22 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
 }
 
 class _SalesSnapshot {
-  const _SalesSnapshot(this.opportunities, this.quotations, this.clients);
+  const _SalesSnapshot(this.opportunities, this.quotations, this.clients, this.employees);
   final List<Map<String,dynamic>> opportunities;
   final List<Map<String,dynamic>> quotations;
   final List<Map<String,dynamic>> clients;
+  final List<Map<String,dynamic>> employees;
 }
 
 class _OpportunityDialog extends StatefulWidget {
-  const _OpportunityDialog({required this.clients});
+  const _OpportunityDialog({
+    required this.clients,
+    required this.employees,
+    required this.defaultOwnerUid,
+  });
   final List<Map<String,dynamic>> clients;
+  final List<Map<String,dynamic>> employees;
+  final String defaultOwnerUid;
   @override
   State<_OpportunityDialog> createState() => _OpportunityDialogState();
 }
@@ -388,9 +444,16 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
   late String _client;
   String _currency = 'EGP';
   String _stage = 'lead';
+  String? _ownerUid;
   DateTime? _closeDate;
   @override
-  void initState() { super.initState(); _client = widget.clients.first['id'] as String; }
+  void initState() {
+    super.initState();
+    _client = widget.clients.first['id'] as String;
+    _ownerUid = widget.employees.any((e) => e['firebase_uid'] == widget.defaultOwnerUid)
+        ? widget.defaultOwnerUid
+        : (widget.employees.isNotEmpty ? widget.employees.first['firebase_uid'] as String? : widget.defaultOwnerUid);
+  }
   @override
   void dispose() { _title.dispose(); _amount.dispose(); _notes.dispose(); super.dispose(); }
   @override
@@ -407,7 +470,40 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(initialValue: _currency, decoration: const InputDecoration(labelText: 'العملة'), items: const [DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR'))], onChanged: (v)=>setState(()=>_currency=v??'EGP')),
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(initialValue: _stage, decoration: const InputDecoration(labelText: 'المرحلة'), items: _SalesPipelinePageState._stages.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(), onChanged:(v)=>setState(()=>_stage=v??'lead')),
+        DropdownButtonFormField<String>(
+          initialValue: _stage,
+          decoration: const InputDecoration(labelText: 'المرحلة'),
+          items: _SalesPipelinePageState._stages.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),
+          onChanged:(v)=>setState(()=>_stage=v??'lead'),
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          initialValue: _ownerUid,
+          decoration: const InputDecoration(labelText: 'مسؤول الفرصة'),
+          items: widget.employees.map((e)=>DropdownMenuItem(
+            value:e['firebase_uid'] as String,
+            child:Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف'),
+          )).toList(),
+          onChanged:(v)=>setState(()=>_ownerUid=v),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: () async {
+            final picked = await showDatePicker(
+              context: context,
+              initialDate: _closeDate ?? DateTime.now().add(const Duration(days: 14)),
+              firstDate: DateTime.now(),
+              lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
+            );
+            if (picked != null) setState(() => _closeDate = picked);
+          },
+          icon: const Icon(Icons.calendar_month_outlined),
+          label: Text(_closeDate == null
+              ? 'تحديد موعد الإغلاق المتوقع'
+              : 'الإغلاق المتوقع: ${_closeDate!.day}/${_closeDate!.month}/${_closeDate!.year}'),
+        ),
+        if (_closeDate != null)
+          TextButton(onPressed: () => setState(() => _closeDate = null), child: const Text('مسح التاريخ')),
         const SizedBox(height: 10),
         TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
       ]))),
@@ -420,6 +516,7 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
           Navigator.pop(context,{
             'client_id':_client,'title':_title.text.trim(),'stage':_stage,'amount':amount,
             'currency':_currency,'probability':probability,'notes':_notes.text.trim().isEmpty?null:_notes.text.trim(),
+            'owner_uid':_ownerUid,
             'expected_close_date':_closeDate?.toIso8601String().substring(0,10),
           });
         }, child: const Text('حفظ')),
