@@ -4,58 +4,61 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
-  testWidgets('mobile shell exposes core tabs and keeps secondary pages in More', (tester) async {
+  testWidgets('mobile shell groups navigation and preserves access to secondary routes', (tester) async {
     final router = GoRouter(
       initialLocation: '/home',
       routes: [
         ShellRoute(
           builder: (context, state, child) => AppShell(child: child),
           routes: [
-            for (final path in ['/home', '/clients', '/crm', '/tasks', '/chat', '/erp', '/notifications', '/reports', '/profile', '/settings', '/users', '/contracts', '/projects', '/knowledge', '/sales', '/automation', '/ai', '/integrations', '/infrastructure', '/audit', '/invoices', '/targets'])
+            for (final path in [
+              '/home', '/clients', '/crm', '/tasks', '/chat', '/erp',
+              '/notifications', '/reports', '/profile', '/settings', '/users',
+              '/contracts', '/projects', '/knowledge', '/sales', '/automation',
+              '/ai', '/integrations', '/infrastructure', '/audit', '/invoices',
+              '/targets', '/attendance', '/social',
+            ])
               GoRoute(path: path, builder: (context, state) => Scaffold(body: Center(child: Text(path)))),
           ],
         ),
       ],
     );
+
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     expect(find.text('الرئيسية'), findsOneWidget);
-    expect(find.text('CRM'), findsOneWidget);
-    expect(find.text('Chat'), findsOneWidget);
-    expect(find.text('إدارة'), findsOneWidget);
+    expect(find.text('العملاء'), findsOneWidget);
+    expect(find.text('العمل'), findsOneWidget);
+    expect(find.text('السوشيال'), findsOneWidget);
     expect(find.text('المزيد'), findsOneWidget);
+
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
-    expect(find.text('العملاء'), findsOneWidget);
-    Future<void> scrollToLabel(String label) async {
-      for (var attempt = 0; attempt < 12; attempt++) {
-        if (find.text(label).evaluate().isNotEmpty) return;
-        await tester.drag(find.byType(ListView).last, const Offset(0, -280));
-        await tester.pumpAndSettle();
-      }
-      expect(find.text(label), findsOneWidget);
-    }
-    for (final label in [
-      'المشروعات',
-      'عقود العملاء',
-      'قاعدة المعرفة',
-      'المبيعات وعروض الأسعار',
-      'أهداف الموظفين والأداء',
-      'الأتمتة',
-      'مساعد CODEX',
-      'تكاملات API',
-      'مراقبة البنية التحتية',
-      'سجل المراجعة',
-      'فواتير العملاء',
-      'الإشعارات',
-      'التقارير والتحليلات',
-      'الإعدادات',
-    ]) {
-      await scrollToLabel(label);
-      expect(find.text(label), findsOneWidget);
-    }
-    await tester.drag(find.byType(ListView).last, const Offset(0, 2400));
+
+    expect(find.text('العملاء والمبيعات'), findsOneWidget);
+    await tester.tap(find.text('العملاء والمبيعات'));
     await tester.pumpAndSettle();
-    await scrollToLabel('قاعدة المعرفة');
+    for (final label in ['العملاء', 'CRM والمتابعات', 'المبيعات وعروض الأسعار', 'العقود', 'فواتير العملاء']) {
+      expect(find.text(label), findsOneWidget);
+    }
+
+    await tester.tap(find.text('إدارة العمل والتنفيذ'));
+    await tester.pumpAndSettle();
+    for (final label in ['المهام', 'المشروعات', 'قاعدة المعرفة', 'الأتمتة']) {
+      expect(find.text(label), findsOneWidget);
+    }
+
+    await tester.tap(find.text('الفريق والموظفون'));
+    await tester.pumpAndSettle();
+    for (final label in ['مركز المحادثات', 'الأهداف والأداء', 'الحضور والانصراف', 'إدارة المستخدمين']) {
+      expect(find.text(label), findsOneWidget);
+    }
+
+    await tester.tap(find.text('الإدارة والتقارير'));
+    await tester.pumpAndSettle();
+    for (final label in ['إدارة CODEX / ERP', 'التقارير والتحليلات', 'مساعد CODEX', 'تكاملات API', 'مراقبة البنية التحتية', 'سجل المراجعة', 'الإعدادات']) {
+      expect(find.text(label), findsOneWidget);
+    }
+
     await tester.tap(find.text('قاعدة المعرفة'));
     await tester.pumpAndSettle();
     expect(find.text('/knowledge'), findsOneWidget);
