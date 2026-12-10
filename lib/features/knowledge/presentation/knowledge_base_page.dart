@@ -508,12 +508,15 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
             if (reviewText.isNotEmpty && reviewDate == null) return;
             final relatedId = _relatedId.text.trim();
             if (_relatedType != 'none' && relatedId.isNotEmpty &&
-                !RegExp(r'^[0-9a-fA-F-]{36}
+                !RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(relatedId)) return;
+            if (_relatedType != 'none' && relatedId.isEmpty) return;
+            final tags = _tags.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList();
+            final slug = title.toLowerCase()
                 .replaceAll(RegExp(r'[^a-z0-9\u0600-\u06FF]+'), '-')
                 .replaceAll(RegExp(r'^-+|-+$'), '');
             Navigator.pop(context, {
               'title': title,
-              'slug': slug.isEmpty ? 'article-${DateTime.now().microsecondsSinceEpoch}' : slug,
+              'slug': slug.isEmpty ? 'article-' + DateTime.now().microsecondsSinceEpoch.toString() : slug,
               'summary': _summary.text.trim().isEmpty ? null : _summary.text.trim(),
               'content': content,
               'category': _category.text.trim().isEmpty ? 'عام' : _category.text.trim(),
