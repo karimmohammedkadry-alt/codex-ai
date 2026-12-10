@@ -24,72 +24,88 @@ function isPrivateIp(ip: string): boolean {
     p[0] >= 224;
 }
 
-async function validatePublicHttps(raw: string): Promise<URL> {
+async function validatePublicHttps(raw: string): Promise<{ url: URL; host: string; addresses: string[] }> {
   const url = new URL(raw);
-  if (url.protocol !== "https:" || url.username || url.password ||
-      (url.port && url.port !== "443")) {
-    throw new Error("Only public HTTPS targets on port 443 are allowed.");
-  }
+  if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) throw new Error("Only public HTTPS targets on port 443 are allowed.");
   const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (!host.includes(".") || host === "localhost" ||
-      /\.(localhost|local|internal|test|invalid|example)$/.test(host) ||
-      /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) {
-    throw new Error("The monitor host is not an allowed public DNS hostname.");
-  }
+  if (!host.includes(".") || host === "localhost" || /\.(localhost|local|internal|test|invalid|example)$/.test(host) || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) throw new Error("The monitor host is not an allowed public DNS hostname.");
   const answers: string[] = [];
   for (const type of ["A", "AAAA"]) {
-    const response = await fetch(
-      `https://dns.google/resolve?name=${encodeURIComponent(host)}&type=${type}`,
-      { signal: AbortSignal.timeout(4000) },
-    );
+    const response = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(host)}&type=${type}`, { signal: AbortSignal.timeout(4000) });
     if (!response.ok) continue;
     const data = await response.json();
-    for (const answer of data.Answer ?? []) {
-      if (answer.type === (type === "A" ? 1 : 28)) answers.push(String(answer.data).replace(/^\[|\]$/g, ""));
-    }
+    for (const answer of data.Answer ?? []) if (answer.type === (type === "A" ? 1 : 28)) answers.push(String(answer.data).replace(/^\[|\]$/g, ""));
   }
-  if (answers.length === 0 || answers.some(isPrivateIp)) {
-    throw new Error("The monitor host does not resolve exclusively to public IP addresses.");
-  }
-  return url;
+  if (answers.length === 0 || answers.some(isPrivateIp)) throw new Error("The monitor host does not resolve exclusively to public IP addresses.");
+  return { url, host, addresses: [...new Set(answers)] };
 }
 
-async function checkTarget(raw: string, expectedStatus: number | null) {
-  let url = await validatePublicHttps(raw);
+async function getDomainRegistration(host: string) {
+  try {
+    const response = await fetch(`https://rdap.org/domain/${encodeURIComponent(host)}`, { signal: AbortSignal.timeout(6000), headers: { "Accept": "application/rdap+json, application/json" } });
+    if (!response.ok) return { status: "unknown", http_status: response.status };
+    const data = await response.json();
+    const expirations = (data.events ?? []).filter((event: any) => ["expiration", "registration expiration"].includes(String(event.eventAction).toLowerCase())).map((event: any) => Date.parse(event.eventDate)).filter((value: number) => Number.isFinite(value));
+    if (!expirations.length) return { status: "unknown", source: "RDAP", reason: "No expiration event returned" };
+    const expiresAt = new Date(Math.min(...expirations)).toISOString();
+    const daysRemaining = Math.ceil((Date.parse(expiresAt) - Date.now()) / 86400000);
+    return { status: "known", source: "RDAP", expires_at: expiresAt, days_remaining: daysRemaining };
+  } catch (error) { return { status: "unknown", source: "RDAP", reason: String(error).slice(0, 180) }; }
+}
+
+async function getCertificateTransparency(host: string) {
+  try {
+    const response = await fetch(`https://crt.sh/?q=${encodeURIComponent(host)}&output=json`, { signal: AbortSignal.timeout(8000), headers: { "Accept": "application/json" } });
+    if (!response.ok) return { status: "unknown", source: "crt.sh", http_status: response.status };
+    const raw = await response.text();
+    if (raw.length > 1500000) return { status: "unknown", source: "crt.sh", reason: "Response exceeded size limit", advisory_only: true };
+    const records = JSON.parse(raw);
+    if (!Array.isArray(records) || records.length === 0) return { status: "unknown", source: "crt.sh", reason: "No certificate records found", advisory_only: true };
+    const expirations = records.map((record: any) => Date.parse(record.not_after)).filter((value: number) => Number.isFinite(value));
+    if (!expirations.length) return { status: "unknown", source: "crt.sh", reason: "No valid expiry dates returned", advisory_only: true };
+    const expiresAt = new Date(Math.max(...expirations)).toISOString();
+    const daysRemaining = Math.ceil((Date.parse(expiresAt) - Date.now()) / 86400000);
+    return { status: "known", source: "Certificate Transparency (crt.sh)", expires_at: expiresAt, days_remaining: daysRemaining, records_found: records.length, advisory_only: true };
+  } catch (error) { return { status: "unknown", source: "crt.sh", reason: String(error).slice(0, 180), advisory_only: true }; }
+}
+
+async function checkTarget(raw: string, expectedStatus: number | null, monitorType: string) {
+  let validated = await validatePublicHttps(raw);
+  let url = validated.url, host = validated.host, addresses = validated.addresses;
   const started = Date.now();
+  if (monitorType === "domain") {
+    const registration = await getDomainRegistration(host);
+    const details = { monitor_type: monitorType, host, resolved_addresses: addresses, domain_registration: registration, domain_warning: registration.status === "known" && registration.days_remaining <= 30 };
+    return { status: "up", response_ms: Date.now() - started, status_code: null, details };
+  }
+  let certificate: any = null, registration: any = null;
+  if (monitorType === "ssl") [registration, certificate] = await Promise.all([getDomainRegistration(host), getCertificateTransparency(host)]);
   let response: Response | null = null;
   for (let redirects = 0; redirects <= 3; redirects++) {
-    response = await fetch(url, {
-      method: "HEAD",
-      redirect: "manual",
-      signal: AbortSignal.timeout(8000),
-      headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0" },
-    });
-    if ([301, 302, 303, 307, 308].includes(response.status)) {
-      const location = response.headers.get("location");
-      await response.body?.cancel();
+    response = await fetch(url, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0" } });
+    if ([301,302,303,307,308].includes(response.status)) {
+      const location = response.headers.get("location"); await response.body?.cancel();
       if (!location || redirects === 3) throw new Error("Too many or invalid redirects.");
-      url = await validatePublicHttps(new URL(location, url).toString());
-      continue;
+      validated = await validatePublicHttps(new URL(location, url).toString());
+      url = validated.url; host = validated.host; addresses = validated.addresses; continue;
     }
     if (response.status === 405) {
       await response.body?.cancel();
-      response = await fetch(url, {
-        method: "GET",
-        redirect: "manual",
-        signal: AbortSignal.timeout(8000),
-        headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0", "Range": "bytes=0-0" },
-      });
+      response = await fetch(url, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0", "Range": "bytes=0-0" } });
     }
     break;
   }
-  const elapsed = Date.now() - started;
-  const statusCode = response?.status ?? 0;
+  const elapsed = Date.now() - started, statusCode = response?.status ?? 0;
   await response?.body?.cancel();
-  const up = expectedStatus !== null
-    ? statusCode === expectedStatus
-    : statusCode >= 200 && statusCode < 400;
-  return { status: up ? "up" : "down", response_ms: elapsed, status_code: statusCode };
+  const up = expectedStatus !== null ? statusCode === expectedStatus : statusCode >= 200 && statusCode < 400;
+  const details: Record<string, unknown> = { monitor_type: monitorType, host, resolved_addresses: addresses };
+  if (monitorType === "ssl") {
+    details.domain_registration = registration; details.certificate_transparency = certificate;
+    details.domain_warning = registration?.status === "known" && registration.days_remaining <= 30;
+    details.ssl_warning = certificate?.status === "known" && certificate.days_remaining <= 14;
+    details.ssl_expiry_source_is_advisory = true;
+  }
+  return { status: up ? "up" : "down", response_ms: elapsed, status_code: statusCode, details };
 }
 
 Deno.serve(async (req) => {
@@ -139,7 +155,7 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     let query = admin.from("infrastructure_monitors")
-      .select("id,name,target_url,expected_status,is_active,interval_minutes,last_checked_at,last_status")
+      .select("id,name,monitor_type,target_url,expected_status,is_active,interval_minutes,last_checked_at,last_status,last_details")
       .eq("is_active", true)
       .limit(200);
     if (typeof body.monitor_id === "string") query = query.eq("id", body.monitor_id);
@@ -157,27 +173,38 @@ Deno.serve(async (req) => {
     for (const monitor of monitors) {
       const checkedAt = new Date().toISOString();
       try {
-        const result = await checkTarget(monitor.target_url, monitor.expected_status);
+        const result = await checkTarget(monitor.target_url, monitor.expected_status, monitor.monitor_type);
         await admin.from("infrastructure_checks").insert({
           monitor_id: monitor.id, checked_at: checkedAt, ...result,
         });
         await admin.from("infrastructure_monitors").update({
           last_checked_at: checkedAt, last_status: result.status,
-          last_response_ms: result.response_ms, last_error: null,
+          last_response_ms: result.response_ms, last_error: null, last_details: result.details,
         }).eq("id", monitor.id);
+        const details = result.details as Record<string, any>;
+        const previousDetails = (monitor.last_details ?? {}) as Record<string, any>;
         const shouldNotifyFailure = result.status !== "up" && monitor.last_status !== result.status;
         const shouldNotifyRecovery = result.status === "up" && ["down", "error"].includes(monitor.last_status ?? "");
-        if (shouldNotifyFailure || shouldNotifyRecovery) {
+        const shouldNotifyDomainWarning = details.domain_warning === true && previousDetails.domain_warning !== true;
+        const shouldNotifySslWarning = details.ssl_warning === true && previousDetails.ssl_warning !== true;
+        if (shouldNotifyFailure || shouldNotifyRecovery || shouldNotifyDomainWarning || shouldNotifySslWarning) {
           const { data: owners } = await admin.from("app_users")
             .select("firebase_uid").eq("role", "owner").eq("is_active", true);
           if (owners?.length) {
             const isFailure = shouldNotifyFailure;
             await admin.from("notifications").insert(owners.map((owner) => ({
               recipient_uid: owner.firebase_uid,
-              title: isFailure ? "تنبيه: خدمة غير متاحة" : "تمت استعادة الخدمة",
+              title: isFailure ? "تنبيه: خدمة غير متاحة"
+                : shouldNotifySslWarning ? "تنبيه: شهادة SSL تقترب من الانتهاء"
+                : shouldNotifyDomainWarning ? "تنبيه: الدومين يقترب من الانتهاء"
+                : "تمت استعادة الخدمة",
               body: isFailure
                 ? `${monitor.name} أصبحت ${result.status} (HTTP ${result.status_code}).`
-                : `${monitor.name} عادت للعمل بشكل طبيعي.`,
+                : shouldNotifySslWarning
+                  ? `${monitor.name}: سجل شهادة في Certificate Transparency يشير إلى انتهاء خلال ${details.certificate_transparency?.days_remaining} يومًا. هذا مؤشر إرشادي وليس قراءة مباشرة للشهادة الحالية.`
+                  : shouldNotifyDomainWarning
+                    ? `${monitor.name}: تاريخ انتهاء تسجيل الدومين ${details.domain_registration?.expires_at}.`
+                    : `${monitor.name} عادت للعمل بشكل طبيعي.`,
               category: "infrastructure",
               related_entity_type: "infrastructure_monitor",
               related_entity_id: monitor.id,
@@ -188,10 +215,10 @@ Deno.serve(async (req) => {
       } catch (error) {
         const message = String(error).slice(0, 800);
         await admin.from("infrastructure_checks").insert({
-          monitor_id: monitor.id, checked_at: checkedAt, status: "error", error_message: message,
+          monitor_id: monitor.id, checked_at: checkedAt, status: "error", error_message: message, details: { monitor_type: monitor.monitor_type, check_error: true },
         });
         await admin.from("infrastructure_monitors").update({
-          last_checked_at: checkedAt, last_status: "error", last_error: message,
+          last_checked_at: checkedAt, last_status: "error", last_error: message, last_details: { monitor_type: monitor.monitor_type, check_error: true },
         }).eq("id", monitor.id);
         if (monitor.last_status !== "error") {
           const { data: owners } = await admin.from("app_users")

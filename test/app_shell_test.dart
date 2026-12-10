@@ -11,7 +11,7 @@ void main() {
         ShellRoute(
           builder: (context, state, child) => AppShell(child: child),
           routes: [
-            for (final path in ['/home', '/clients', '/crm', '/tasks', '/chat', '/erp', '/notifications', '/reports', '/profile', '/settings', '/users', '/contracts', '/projects', '/knowledge', '/sales', '/automation', '/ai', '/integrations', '/infrastructure', '/audit', '/invoices'])
+            for (final path in ['/home', '/clients', '/crm', '/tasks', '/chat', '/erp', '/notifications', '/reports', '/profile', '/settings', '/users', '/contracts', '/projects', '/knowledge', '/sales', '/automation', '/ai', '/integrations', '/infrastructure', '/audit', '/invoices', '/targets'])
               GoRoute(path: path, builder: (context, state) => Scaffold(body: Center(child: Text(path)))),
           ],
         ),
@@ -39,6 +39,7 @@ void main() {
       'عقود العملاء',
       'قاعدة المعرفة',
       'المبيعات وعروض الأسعار',
+      'أهداف الموظفين والأداء',
       'الأتمتة',
       'مساعد CODEX',
       'تكاملات API',

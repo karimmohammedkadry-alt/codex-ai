@@ -12,8 +12,10 @@ class ChatPage extends ConsumerStatefulWidget {
 
 class _ChatPageState extends ConsumerState<ChatPage> {
   final _composer = TextEditingController();
+  final _contactSearch = TextEditingController();
   List<Map<String, dynamic>> _contacts = [];
   List<Map<String, dynamic>> _messages = [];
+  Map<String, int> _unreadCounts = {};
   String? _uid;
   String? _recipient;
   bool _loading = true;
@@ -31,6 +33,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   @override
   void dispose() {
     _composer.dispose();
+    _contactSearch.dispose();
     _channel?.unsubscribe();
     super.dispose();
   }
@@ -52,11 +55,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       _channel ??= client.channel('codex-internal-chat-$uid')
           .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'internal_messages', callback: (_) { if (mounted) _load(showLoading: false); })
           .subscribe();
-      final raw = await client.rpc('get_chat_contacts');
+      final raw = await client.from('chat_contacts').select('firebase_uid,full_name,username,role,job_title,department');
       final contacts = (raw as List)
           .map((e) => Map<String, dynamic>.from(e as Map))
           .where((e) => e['firebase_uid'] != uid)
-          .toList();
+          .toList()
+        ..sort((a,b) => ((a['full_name'] as String?) ?? '').compareTo((b['full_name'] as String?) ?? ''));
       final recipient = _recipient != null &&
               contacts.any((e) => e['firebase_uid'] == _recipient)
           ? _recipient
@@ -67,18 +71,33 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           .limit(150);
       final messages = rows.map((e) => Map<String, dynamic>.from(e)).toList();
 
-      final unread = messages.where((m) =>
-        m['team_wide'] != true &&
-        m['sender_uid'] == recipient &&
-        m['recipient_uid'] == uid &&
-        m['read_at'] == null,
-      ).map((m) => m['id'] as String).toList();
-      if (unread.isNotEmpty) {
+      if (recipient != null && !_teamMode) {
+        final readAt = DateTime.now().toUtc().toIso8601String();
         try {
           await client.from('internal_messages')
-              .update({'read_at': DateTime.now().toUtc().toIso8601String()})
-              .inFilter('id', unread);
+              .update({'read_at': readAt})
+              .eq('recipient_uid', uid)
+              .eq('sender_uid', recipient)
+              .eq('team_wide', false)
+              .isFilter('read_at', null);
+          for (final message in messages) {
+            if (message['sender_uid'] == recipient && message['recipient_uid'] == uid &&
+                message['team_wide'] != true && message['read_at'] == null) {
+              message['read_at'] = readAt;
+            }
+          }
         } catch (_) {}
+      }
+      final unreadRows = await client.from('internal_messages')
+          .select('sender_uid')
+          .eq('recipient_uid', uid)
+          .eq('team_wide', false)
+          .isFilter('read_at', null)
+          .limit(5000);
+      final unreadCounts = <String, int>{};
+      for (final row in unreadRows as List) {
+        final sender = row['sender_uid'] as String?;
+        if (sender != null) unreadCounts[sender] = (unreadCounts[sender] ?? 0) + 1;
       }
       if (!mounted) return;
       setState(() {
@@ -86,6 +105,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         _contacts = contacts;
         _recipient = recipient;
         _messages = messages;
+        _unreadCounts = unreadCounts;
         _loading = false;
       });
     } catch (_) {
@@ -94,6 +114,24 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         _error = 'تعذر تحميل الرسائل أو قائمة الفريق. تحقق من صلاحيات الحساب.';
       });
     }
+  }
+
+  int _unreadCount(String senderUid) => _unreadCounts[senderUid] ?? 0;
+
+  int get _totalUnread => _contacts.fold<int>(0, (sum, contact) => sum + _unreadCount(contact['firebase_uid'] as String));
+
+  Future<void> _selectRecipient(String? value) async {
+    setState(() => _recipient = value);
+    await _load(showLoading: false);
+  }
+
+  String _senderName(String? uid) {
+    for (final contact in _contacts) {
+      if (contact['firebase_uid'] == uid) {
+        return (contact['full_name'] as String?) ?? (contact['username'] as String?) ?? 'عضو الفريق';
+      }
+    }
+    return uid == _uid ? 'أنت' : 'عضو الفريق';
   }
 
   List<Map<String, dynamic>> get _visibleMessages {
@@ -159,7 +197,15 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             Text('مركز المحادثات', style: TextStyle(fontWeight: FontWeight.w900)),
             Text('رسائل الفريق المباشرة', style: TextStyle(fontSize: 11)),
           ]),
-          actions: [IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded), tooltip: 'تحديث'), const SizedBox(width: 8)],
+          actions: [
+            if (_totalUnread > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 4),
+                child: Text('غير مقروء: $_totalUnread', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+              ),
+            IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded), tooltip: 'تحديث'),
+            const SizedBox(width: 8),
+          ],
         ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -188,20 +234,59 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       if (!_teamMode)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: DropdownButtonFormField<String>(
-                            initialValue: _recipient,
-                            isExpanded: true,
-                            decoration: InputDecoration(
-                              labelText: 'المحادثة مع',
-                              prefixIcon: const Icon(Icons.person_outline_rounded),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                          child: Column(children: [
+                            TextField(
+                              controller: _contactSearch,
+                              decoration: InputDecoration(
+                                hintText: 'ابحث عن عضو الفريق',
+                                prefixIcon: const Icon(Icons.search),
+                                isDense: true,
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                              onChanged: (_) => setState(() {}),
                             ),
-                            items: _contacts.map((c) => DropdownMenuItem<String>(
-                              value: c['firebase_uid'] as String,
-                              child: Text((c['full_name'] as String?) ?? (c['username'] as String?) ?? 'عضو الفريق'),
-                            )).toList(),
-                            onChanged: (v) => setState(() => _recipient = v),
-                          ),
+                            const SizedBox(height: 8),
+                            Builder(builder: (context) {
+                              final query = _contactSearch.text.trim().toLowerCase();
+                              final filtered = _contacts.where((c) {
+                                final name = '${c['full_name'] ?? ''} ${c['username'] ?? ''} ${c['job_title'] ?? ''}'.toLowerCase();
+                                return query.isEmpty || name.contains(query) || c['firebase_uid'] == _recipient;
+                              }).toList();
+                              return DropdownButtonFormField<String>(
+                                initialValue: _recipient,
+                                isExpanded: true,
+                                decoration: InputDecoration(
+                                  labelText: 'المحادثة مع',
+                                  prefixIcon: const Icon(Icons.person_outline_rounded),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                                ),
+                                items: filtered.map((c) {
+                                  final unread = _unreadCount(c['firebase_uid'] as String);
+                                  return DropdownMenuItem<String>(
+                                    value: c['firebase_uid'] as String,
+                                    child: Row(children: [
+                                      Expanded(child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text((c['full_name'] as String?) ?? (c['username'] as String?) ?? 'عضو الفريق'),
+                                          if ((c['job_title'] as String? ?? '').isNotEmpty)
+                                            Text(c['job_title'] as String, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                                        ],
+                                      )),
+                                      if (unread > 0)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                          decoration: BoxDecoration(color: theme.colorScheme.primary, borderRadius: BorderRadius.circular(20)),
+                                          child: Text('$unread', style: TextStyle(color: theme.colorScheme.onPrimary, fontSize: 10, fontWeight: FontWeight.w800)),
+                                        ),
+                                    ]),
+                                  );
+                                }).toList(),
+                                onChanged: _selectRecipient,
+                              );
+                            }),
+                          ]),
                         ),
                       Expanded(
                         child: Container(
@@ -250,10 +335,17 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                             ),
                                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                               if (_teamMode)
-                                                Text(mine ? 'أنت' : 'عضو الفريق', style: TextStyle(fontSize: 10, color: mine ? Colors.white70 : theme.colorScheme.primary)),
+                                                Text(mine ? 'أنت' : _senderName(m['sender_uid'] as String?), style: TextStyle(fontSize: 10, color: mine ? Colors.white70 : theme.colorScheme.primary)),
                                               Text(m['body'] as String? ?? '', style: TextStyle(color: mine ? Colors.white : theme.colorScheme.onSurface, height: 1.5)),
                                               const SizedBox(height: 4),
-                                              Text(time, style: TextStyle(fontSize: 9, color: mine ? Colors.white70 : theme.colorScheme.onSurfaceVariant)),
+                                              Row(mainAxisSize: MainAxisSize.min, children: [
+                                                Text(time, style: TextStyle(fontSize: 9, color: mine ? Colors.white70 : theme.colorScheme.onSurfaceVariant)),
+                                                if (mine && !_teamMode) ...[
+                                                  const SizedBox(width: 6),
+                                                  Text(m['read_at'] == null ? 'تم الإرسال' : 'تمت القراءة',
+                                                    style: TextStyle(fontSize: 9, color: mine ? Colors.white70 : theme.colorScheme.onSurfaceVariant)),
+                                                ],
+                                              ]),
                                             ]),
                                           ),
                                         );
