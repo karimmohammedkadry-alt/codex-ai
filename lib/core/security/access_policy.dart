@@ -184,45 +184,10 @@ class AccessPolicy {
 
   bool allowsLocation(String location) {
     if (location == '/' || location == '/home') return allows(CodexPermission.viewHome);
-    if (location == '/clients/new' || RegExp(r'^/clients/[^/]+/edit
-    if (location.startsWith('/crm')) return allows(CodexPermission.viewCrm);
-    if (location.startsWith('/tasks')) return allows(CodexPermission.viewTasks);
-    if (location.startsWith('/projects')) return allows(CodexPermission.viewProjects);
-    if (location.startsWith('/team')) return allows(CodexPermission.viewTeam);
-    if (location.startsWith('/users')) return allows(CodexPermission.manageUsers);
-    if (location.startsWith('/reports') || location.startsWith('/targets')) return allows(CodexPermission.viewReports);
-    if (location.startsWith('/audit')) return allows(CodexPermission.viewAuditLogs);
-    if (location.startsWith('/notifications')) return allows(CodexPermission.viewNotifications);
-    if (location.startsWith('/chat')) return allows(CodexPermission.viewChat);
-    if (location.startsWith('/social')) return allows(CodexPermission.viewSocial);
-    if (location.startsWith('/erp')) return allows(CodexPermission.viewErp);
-    if (location.startsWith('/invoices')) return allows(CodexPermission.viewFinance);
-    if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
-    if (location.startsWith('/attendance')) return allows(CodexPermission.viewAttendance);
-    if (location.startsWith('/contracts')) return allows(CodexPermission.viewContracts);
-    if (location.startsWith('/knowledge')) return allows(CodexPermission.viewKnowledge);
-    if (location.startsWith('/automation')) return allows(CodexPermission.viewAutomation);
-    if (location.startsWith('/ai')) return allows(CodexPermission.viewAi);
-    if (location.startsWith('/integrations')) return allows(CodexPermission.viewIntegrations);
-    if (location.startsWith('/sales')) return allows(CodexPermission.viewSales);
-    if (location.startsWith('/infrastructure')) return allows(CodexPermission.viewInfrastructure);
-    return false;
-  }
-
-  factory AccessPolicy.fromClaims(Map<String, dynamic> claims) {
-    final role = roleFromClaims(claims);
-    final raw = claims['codex_permission_overrides'];
-    final overrides = <CodexPermission, bool>{};
-    if (raw is Map) {
-      for (final permission in CodexPermission.values) {
-        final value = raw[permissionKey(permission)];
-        if (value is bool) overrides[permission] = value;
-      }
-    }
-    return AccessPolicy(role, overrides: overrides);
-  }
-}
-).hasMatch(location)) {
+    final isClientEdit = location.startsWith('/clients/') &&
+        location.endsWith('/edit') &&
+        location.split('/').length == 4;
+    if (location == '/clients/new' || isClientEdit) {
       return allows(CodexPermission.manageClients);
     }
     if (location.startsWith('/clients')) return allows(CodexPermission.viewClients);
