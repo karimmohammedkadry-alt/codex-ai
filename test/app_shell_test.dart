@@ -5,6 +5,10 @@ import 'package:go_router/go_router.dart';
 
 void main() {
   testWidgets('mobile shell groups navigation and preserves access to secondary routes', (tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final router = GoRouter(
       initialLocation: '/home',
       routes: [
