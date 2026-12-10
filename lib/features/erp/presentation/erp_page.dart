@@ -59,8 +59,8 @@ class ErpPage extends ConsumerWidget {
       });
       ref.invalidate(erpProjectsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء المشروع وحفظه في قاعدة البيانات.')));
-    } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر إنشاء المشروع. تحقق من صلاحيات إدارة المشروعات.')));
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنشاء المشروع: $error')));
     } finally {
       name.dispose();
       description.dispose();
