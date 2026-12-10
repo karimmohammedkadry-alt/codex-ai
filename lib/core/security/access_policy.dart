@@ -8,7 +8,7 @@ enum CodexPermission {
   viewProjects, manageProjects, viewTeam, manageUsers, viewReports,
   viewAllReports, viewSettings, manageSettings, viewNotifications, viewAuditLogs,
   announceTeam, viewChat, viewErp, manageTargets, viewSocial, manageSocial, viewFinance, manageFinance, viewSubscriptions, manageSubscriptions,
-  viewAttendance, viewAllAttendance, manageAttendance, viewTickets, viewAllTickets, createTickets, manageTickets,
+  viewAttendance, viewAllAttendance, manageAttendance,
   viewContracts, manageContracts, viewSignatures, manageSignatures, viewKnowledge, manageKnowledge,
   viewAutomation, manageAutomation, viewAi, manageAi, viewIntegrations, manageIntegrations,
   viewPhases, managePhases, viewQa, manageQa, viewBugs, createBugs, manageBugs, viewDeployments, manageDeployments, viewSales, manageSales, viewInfrastructure, manageInfrastructure,
@@ -54,10 +54,6 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.viewAttendance: return 'attendance.view';
     case CodexPermission.viewAllAttendance: return 'attendance.view_all';
     case CodexPermission.manageAttendance: return 'attendance.manage';
-    case CodexPermission.viewTickets: return 'tickets.view';
-    case CodexPermission.viewAllTickets: return 'tickets.view_all';
-    case CodexPermission.createTickets: return 'tickets.create';
-    case CodexPermission.manageTickets: return 'tickets.manage';
     case CodexPermission.viewContracts: return 'contracts.view';
     case CodexPermission.manageContracts: return 'contracts.manage';
     case CodexPermission.viewSignatures: return 'signatures.view';
@@ -128,8 +124,6 @@ class AccessPolicy {
       case CodexPermission.viewSocial:
       case CodexPermission.viewErp:
       case CodexPermission.viewAttendance:
-      case CodexPermission.viewTickets:
-      case CodexPermission.createTickets:
       case CodexPermission.viewKnowledge:
       case CodexPermission.viewPhases:
       case CodexPermission.viewQa:
@@ -157,8 +151,6 @@ class AccessPolicy {
       case CodexPermission.announceTeam:
       case CodexPermission.viewAllAttendance:
       case CodexPermission.manageAttendance:
-      case CodexPermission.viewAllTickets:
-      case CodexPermission.manageTickets:
       case CodexPermission.viewContracts:
       case CodexPermission.manageContracts:
       case CodexPermission.viewSignatures:
@@ -208,7 +200,6 @@ class AccessPolicy {
     if (location.startsWith('/invoices')) return allows(CodexPermission.viewFinance);
     if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
     if (location.startsWith('/attendance')) return allows(CodexPermission.viewAttendance);
-    if (location.startsWith('/tickets')) return allows(CodexPermission.viewTickets);
     if (location.startsWith('/contracts')) return allows(CodexPermission.viewContracts);
     if (location.startsWith('/knowledge')) return allows(CodexPermission.viewKnowledge);
     if (location.startsWith('/automation')) return allows(CodexPermission.viewAutomation);
