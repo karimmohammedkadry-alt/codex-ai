@@ -1,0 +1,7 @@
+project_id = "oogqvkespiaevnmuvozb"
+
+# The function validates either a trusted cron secret or a signed-in user
+# with infrastructure.manage. Keep the gateway JWT check disabled so the
+# scheduled pg_net request can reach that in-function authentication.
+[functions.check-infrastructure]
+verify_jwt = false
