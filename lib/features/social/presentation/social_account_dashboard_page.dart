@@ -159,7 +159,9 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                           Text(account['display_name'] as String? ?? 'حساب سوشيال', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                           Text('${_platform(account['platform'] as String?)}  •  ${account['handle'] ?? 'اسم المستخدم غير معروف'}', style: Theme.of(context).textTheme.bodySmall),
                         ])),
-                        IconButton(tooltip: 'فتح الصفحة الأصلية', onPressed: () => _openProfile(account['profile_url'] as String), icon: const Icon(Icons.open_in_new_rounded)),
+                        IconButton(tooltip: 'فتح الصفحة الأصلية', onPressed: account['profile_url'] is String && (account['profile_url'] as String).isNotEmpty
+                            ? () => _openProfile(account['profile_url'] as String)
+                            : null, icon: const Icon(Icons.open_in_new_rounded)),
                       ]),
                       const SizedBox(height: 12),
                       Wrap(spacing: 8, runSpacing: 8, children: [
@@ -213,7 +215,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                       child: ListTile(
                         leading: CircleAvatar(child: Icon(post['status'] == 'published' ? Icons.check_rounded : Icons.edit_calendar_outlined)),
                         title: Text(post['title'] as String? ?? 'محتوى بدون عنوان', style: const TextStyle(fontWeight: FontWeight.w800)),
-                        subtitle: Text('${post['content_type'] ?? 'محتوى'} • ${_status(post['status'] as String?)}\\n${post['scheduled_at'] ?? post['published_at'] ?? 'بدون موعد مسجل'}'),
+                        subtitle: Text('${post['content_type'] ?? 'محتوى'} • ${_status(post['status'] as String?)}\n${post['scheduled_at'] ?? post['published_at'] ?? 'بدون موعد مسجل'}'),
                         isThreeLine: true,
                       ),
                     ),
