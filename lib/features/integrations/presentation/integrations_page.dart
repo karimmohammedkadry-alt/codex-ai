@@ -3,87 +3,365 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 
-class IntegrationsPage extends ConsumerStatefulWidget{
- const IntegrationsPage({super.key});
- @override ConsumerState<IntegrationsPage> createState()=>_IntegrationsPageState();
+class IntegrationsPage extends ConsumerStatefulWidget {
+  const IntegrationsPage({super.key});
+  @override
+  ConsumerState<IntegrationsPage> createState() => _IntegrationsPageState();
 }
-class _IntegrationsPageState extends ConsumerState<IntegrationsPage>{
- late Future<List<Map<String,dynamic>>> _future;
- @override void initState(){super.initState();_future=_load();}
- Future<List<Map<String,dynamic>>> _load()async{
-  final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('Supabase غير متصل');
-  final rows=await db.from('api_integrations').select('id,provider_key,display_name,connection_status,secret_reference,public_config,last_checked_at,last_error,updated_at').order('display_name');
-  return rows.map((e)=>Map<String,dynamic>.from(e)).toList();
- }
- void _refresh()=>setState(()=>_future=_load());
- Future<void> _add()async{
-  final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;if(db==null||uid==null)return;
-  final v=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _IntegrationDialog());
-  if(v==null||!mounted)return;
-  try{await db.from('api_integrations').insert({...v,'created_by_uid':uid});_refresh();}
-  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ التكامل: $e')));}
- }
- Future<void> _setStatus(Map<String,dynamic> row,String status)async{
-  final db=ref.read(supabaseClientProvider);if(db==null)return;
-  try{await db.from('api_integrations').update({'connection_status':status,'updated_at':DateTime.now().toUtc().toIso8601String(),'last_error':null}).eq('id',row['id']);_refresh();}
-  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث التكامل: $e')));}
- }
- @override Widget build(BuildContext context){
-  final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageIntegrations)??false;
-  return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
-   appBar:AppBar(title:const Text('تكاملات API والخدمات'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
-   floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_add,icon:const Icon(Icons.add),label:const Text('إضافة تكامل')):null,
-   body:FutureBuilder<List<Map<String,dynamic>>>(future:_future,builder:(context,snap){
-    if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
-    if(snap.hasError)return Center(child:Text('تعذر تحميل التكاملات: ${snap.error}'));
-    final rows=snap.data??[];
-    return ListView(padding:const EdgeInsets.all(16),children:[
-     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Text('سجل الخدمات الخارجية',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
-      const SizedBox(height:6),
-      const Text('سجّل مزودي الخدمة ومراجع الأسرار فقط. لا تحفظ API keys أو كلمات المرور داخل قاعدة البيانات. حالة الاتصال لا تُعتبر مؤكدة إلا بعد اختبار فعلي خاص بالمزود.'),
-      const SizedBox(height:8),
-      Text('عدد التكاملات: ${rows.length}',style:Theme.of(context).textTheme.bodySmall),
-     ]))),
-     if(rows.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لم تتم إضافة تكاملات بعد.'))),
-     for(final row in rows)Card(child:ListTile(
-      leading:const CircleAvatar(child:Icon(Icons.api_outlined)),
-      title:Text(row['display_name'] as String? ?? row['provider_key'],style:const TextStyle(fontWeight:FontWeight.w800)),
-      subtitle:Text('المعرف: ${row['provider_key']}\nالحالة: ${_status(row['connection_status'])}\nمرجع السر: ${row['secret_reference']??'غير محدد'}'),
-      isThreeLine:true,
-      trailing:canManage?PopupMenuButton<String>(onSelected:(v)=>_setStatus(row,v),itemBuilder:(_)=>const[
-       PopupMenuItem(value:'not_configured',child:Text('غير مُهيأ')),
-       PopupMenuItem(value:'pending',child:Text('قيد الإعداد')),
-       PopupMenuItem(value:'disabled',child:Text('معطل')),
-      ]):null,
-     )),
-    ]);
-   }),
-  ));
- }
- String _status(dynamic s)=>switch(s){'connected'=>'متصل (يحتاج اختبارًا موثقًا)','pending'=>'قيد الإعداد','error'=>'خطأ','disabled'=>'معطل',_=>'غير مُهيأ'};
+
+class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
+  late Future<List<Map<String, dynamic>>> _future;
+
+  @override
+  void initState() { super.initState(); _future = _load(); }
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('Supabase غير متصل');
+    final rows = await db.from('api_integrations')
+      .select('id,provider_key,display_name,connection_status,secret_reference,public_config,last_checked_at,last_error,last_response_ms,last_status_code,last_result_details,updated_at')
+      .order('display_name');
+    return rows.map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  void _refresh() => setState(() => _future = _load());
+
+  Future<void> _add() async {
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null) return;
+    final values = await showDialog<Map<String, dynamic>>(
+      context: context, builder: (_) => const _IntegrationDialog(),
+    );
+    if (values == null || !mounted) return;
+    final draft = Map<String, dynamic>.from(values);
+    final secret = (draft.remove('secret_value') as String?)?.trim();
+    try {
+      final inserted = await db.from('api_integrations')
+        .insert({...draft, 'created_by_uid': uid})
+        .select('id').single();
+      final integrationId = inserted['id'] as String;
+      final authMode = (draft['public_config'] as Map)['auth_mode'] as String? ?? 'none';
+      if (authMode != 'none' && (secret == null || secret.isEmpty)) {
+        _refresh();
+        _message('تم حفظ التكامل. أدخل بيانات المصادقة عند الضغط على اختبار الاتصال.');
+        return;
+      }
+      await _invokeCheck(integrationId, secret: secret);
+      _refresh();
+    } catch (e) {
+      _message('تعذر حفظ أو اختبار التكامل: $e');
+      _refresh();
+    }
+  }
+
+  Future<void> _testIntegration(Map<String, dynamic> row, {bool rotateSecret = false}) async {
+    final config = Map<String, dynamic>.from(row['public_config'] as Map? ?? {});
+    final authMode = config['auth_mode'] as String? ?? 'none';
+    String? secret;
+    final secretReference = row['secret_reference'] as String?;
+    final hasVaultSecret = secretReference?.startsWith('vault:') == true;
+    if (rotateSecret || (authMode != 'none' && !hasVaultSecret)) {
+      secret = await showDialog<String>(
+        context: context, builder: (_) => const _SecretDialog(),
+      );
+      if (secret == null || secret.trim().isEmpty) return;
+      secret = secret.trim();
+    }
+    await _invokeCheck(row['id'] as String, secret: secret);
+    _refresh();
+  }
+
+  Future<void> _invokeCheck(String integrationId, {String? secret}) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final body = <String, dynamic>{'integration_id': integrationId};
+      if (secret != null && secret.isNotEmpty) body['secret'] = secret;
+      final response = await db.functions.invoke('test-api-integration', body: body);
+      final data = response.data is Map ? Map<String, dynamic>.from(response.data as Map) : <String, dynamic>{};
+      if (response.status < 200 || response.status >= 300) {
+        throw StateError(data['message'] ?? data['error'] ?? 'HTTP ${response.status}');
+      }
+      if (data['connected'] == true) {
+        _message('الاتصال ناجح • HTTP ${data['http_status']} • ${data['response_ms']} ms');
+      } else {
+        _message('لم ينجح الاتصال: ${data['message'] ?? data['status'] ?? 'راجع إعدادات التكامل'}');
+      }
+    } catch (e) {
+      _message('تعذر اختبار الاتصال: $e');
+    }
+  }
+
+  Future<void> _showHistory(Map<String, dynamic> row) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final records = await db.from('api_integration_checks')
+        .select('checked_at,check_mode,status,http_status,response_ms,error_message')
+        .eq('integration_id', row['id'])
+        .order('checked_at', ascending: false)
+        .limit(10);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (_) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: Text('سجل اختبارات ${row['display_name']}'),
+            content: SizedBox(
+              width: 440,
+              child: records.isEmpty
+                ? const Text('لا توجد اختبارات مسجلة.')
+                : ListView(shrinkWrap: true, children: records.map((record) => ListTile(
+                    dense: true,
+                    leading: Icon(record['status'] == 'connected' ? Icons.check_circle_outline : Icons.error_outline),
+                    title: Text('${record['check_mode']} • ${record['status']} • HTTP ${record['http_status'] ?? '—'}'),
+                    subtitle: Text('${record['checked_at']} • ${record['response_ms'] ?? '—'} ms${record['error_message'] == null ? '' : '\\n${record['error_message']}'}'),
+                  )).toList()),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
+          ),
+        ),
+      );
+    } catch (e) {
+      _message('تعذر تحميل سجل الاختبارات: $e');
+    }
+  }
+
+  Future<void> _setStatus(Map<String, dynamic> row, String status) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      await db.from('api_integrations').update({
+        'connection_status': status,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+        'last_error': null,
+      }).eq('id', row['id']);
+      _refresh();
+    } catch (e) {
+      _message('تعذر تحديث التكامل: $e');
+    }
+  }
+
+  void _message(String value) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  String _status(dynamic status) => switch (status) {
+    'connected' => 'متصل بعد اختبار ناجح',
+    'pending' => 'قيد الإعداد',
+    'error' => 'فشل الاتصال',
+    'disabled' => 'معطل',
+    _ => 'غير مُهيأ',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageIntegrations) ?? false;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('تكاملات API والخدمات'),
+          actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh), tooltip: 'تحديث')],
+        ),
+        floatingActionButton: canManage
+          ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: const Text('إضافة تكامل'))
+          : null,
+        body: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _future,
+          builder: (context, snap) {
+            if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+            if (snap.hasError) return Center(child: Text('تعذر تحميل التكاملات: ${snap.error}'));
+            final rows = snap.data ?? [];
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Card(child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('سجل الخدمات الخارجية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    const SizedBox(height: 6),
+                    const Text('أضف رابط HTTPS عامًّا لاختبار Health Check أو Webhook تجريبي. مفاتيح API وكلمات المرور تُحفظ في Supabase Vault ولا تُعرض مرة أخرى. اختبار Webhook يرسل حدثًا تجريبيًا فقط؛ لا توجد بعد عمليات إرسال تلقائية لأحداث العمل.'),
+                    const SizedBox(height: 8),
+                    Text('عدد التكاملات: ${rows.length}', style: Theme.of(context).textTheme.bodySmall),
+                  ]),
+                )),
+                if (rows.isEmpty) const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: Text('لم تتم إضافة تكاملات بعد.')),
+                ),
+                for (final row in rows)
+                  Card(child: ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.api_outlined)),
+                    title: Text(row['display_name'] as String? ?? row['provider_key'], style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text(
+                      'المعرف: ${row['provider_key']}\nالحالة: ${_status(row['connection_status'])}\nHealth Check: ${(row['public_config'] as Map?)?['health_url'] ?? 'غير محدد'}\nالسر: ${(row['secret_reference'] as String?)?.startsWith('vault:') == true ? 'محفوظ في Vault' : 'غير محفوظ في Vault'}'
+                      '${row['last_checked_at'] == null ? '' : '\nآخر اختبار: ${row['last_checked_at']}'}'
+                      '${row['last_error'] == null ? '' : '\nالخطأ: ${row['last_error']}'}',
+                    ),
+                    isThreeLine: true,
+                    trailing: canManage ? Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 0,
+                      children: [
+                        IconButton(
+                          tooltip: 'اختبار الاتصال',
+                          onPressed: () => _testIntegration(row),
+                          icon: const Icon(Icons.play_circle_outline),
+                        ),
+                        IconButton(
+                          tooltip: 'سجل الاختبارات',
+                          onPressed: () => _showHistory(row),
+                          icon: const Icon(Icons.history),
+                        ),
+                        if (((row['public_config'] as Map?)?['auth_mode'] as String? ?? 'none') != 'none')
+                          IconButton(
+                            tooltip: 'تحديث المفتاح',
+                            onPressed: () => _testIntegration(row, rotateSecret: true),
+                            icon: const Icon(Icons.key_outlined),
+                          ),
+                        PopupMenuButton<String>(
+                          onSelected: (v) => _setStatus(row, v),
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(value: 'not_configured', child: Text('غير مُهيأ')),
+                            PopupMenuItem(value: 'pending', child: Text('قيد الإعداد')),
+                            PopupMenuItem(value: 'disabled', child: Text('معطل')),
+                          ],
+                        ),
+                      ],
+                    ) : null,
+                  )),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
-class _IntegrationDialog extends StatefulWidget{
- const _IntegrationDialog();
- @override State<_IntegrationDialog> createState()=>_IntegrationDialogState();
+
+class _IntegrationDialog extends StatefulWidget {
+  const _IntegrationDialog();
+  @override
+  State<_IntegrationDialog> createState() => _IntegrationDialogState();
 }
-class _IntegrationDialogState extends State<_IntegrationDialog>{
- final _key=TextEditingController();final _name=TextEditingController();final _secret=TextEditingController();
- @override void dispose(){_key.dispose();_name.dispose();_secret.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
-  title:const Text('إضافة تكامل API'),
-  content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
-   TextField(controller:_key,decoration:const InputDecoration(labelText:'معرف المزود (provider_key)')),
-   const SizedBox(height:8),TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم الخدمة')),
-   const SizedBox(height:8),TextField(controller:_secret,decoration:const InputDecoration(labelText:'مرجع السر / اسم متغير البيئة فقط')),
-  ])),
-  actions:[
-   TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
-   FilledButton(onPressed:(){
-    final key=_key.text.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9_-]'),'_');
-    if(key.isEmpty||_name.text.trim().isEmpty)return;
-    Navigator.pop(context,{'provider_key':key,'display_name':_name.text.trim(),'connection_status':'not_configured','secret_reference':_secret.text.trim().isEmpty?null:_secret.text.trim(),'public_config':<String,dynamic>{}});
-   },child:const Text('حفظ')),
-  ],
- ));
+
+class _IntegrationDialogState extends State<_IntegrationDialog> {
+  final _key = TextEditingController();
+  final _name = TextEditingController();
+  final _url = TextEditingController();
+  final _header = TextEditingController(text: 'x-api-key');
+  final _expected = TextEditingController();
+  final _secret = TextEditingController();
+  String _authMode = 'none';
+  String _checkMode = 'health';
+
+  @override
+  void dispose() {
+    _key.dispose(); _name.dispose(); _url.dispose(); _header.dispose(); _expected.dispose(); _secret.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: AlertDialog(
+      title: const Text('إضافة تكامل API'),
+      content: SizedBox(
+        width: 460,
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: _key, decoration: const InputDecoration(labelText: 'معرف المزود (provider_key)')),
+          const SizedBox(height: 8),
+          TextField(controller: _name, decoration: const InputDecoration(labelText: 'اسم الخدمة')),
+          const SizedBox(height: 8),
+          TextField(controller: _url, decoration: const InputDecoration(labelText: 'رابط Health Check (HTTPS)')),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: _checkMode,
+            decoration: const InputDecoration(labelText: 'نوع الاختبار'),
+            items: const [
+              DropdownMenuItem(value: 'health', child: Text('Health Check (HEAD/GET)')),
+              DropdownMenuItem(value: 'webhook', child: Text('Webhook Test (POST)')),
+            ],
+            onChanged: (v) => setState(() => _checkMode = v ?? _checkMode),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: _authMode,
+            decoration: const InputDecoration(labelText: 'طريقة المصادقة'),
+            items: const [
+              DropdownMenuItem(value: 'none', child: Text('بدون مفتاح')),
+              DropdownMenuItem(value: 'bearer', child: Text('Bearer Token')),
+              DropdownMenuItem(value: 'api_key_header', child: Text('API Key Header')),
+              DropdownMenuItem(value: 'basic', child: Text('Basic Auth (username:password)')),
+            ],
+            onChanged: (v) => setState(() => _authMode = v ?? _authMode),
+          ),
+          if (_authMode == 'api_key_header') ...[
+            const SizedBox(height: 8),
+            TextField(controller: _header, decoration: const InputDecoration(labelText: 'اسم Header')),
+          ],
+          const SizedBox(height: 8),
+          TextField(controller: _expected, keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'HTTP Status المتوقع (اختياري)')),
+          if (_authMode != 'none') ...[
+            const SizedBox(height: 8),
+            TextField(controller: _secret, obscureText: true, enableSuggestions: false, autocorrect: false,
+              decoration: const InputDecoration(labelText: 'مفتاح API / كلمة المرور', helperText: 'يُرسل مباشرة إلى الخادم ليُحفظ في Vault؛ لا يُحفظ داخل جدول التكاملات.')),
+          ],
+        ])),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(onPressed: () {
+          final key = _key.text.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9_-]'), '_');
+          final uri = Uri.tryParse(_url.text.trim());
+          final expected = int.tryParse(_expected.text.trim());
+          if (key.isEmpty || _name.text.trim().length < 2 || uri == null || uri.scheme != 'https') return;
+          if (_expected.text.trim().isNotEmpty && (expected == null || expected < 100 || expected > 599)) return;
+          if (_authMode != 'none' && _secret.text.trim().isEmpty) return;
+          Navigator.pop(context, {
+            'provider_key': key,
+            'display_name': _name.text.trim(),
+            'connection_status': 'pending',
+            'secret_reference': null,
+            'public_config': {
+              'health_url': _url.text.trim(),
+              'auth_mode': _authMode,
+              'check_mode': _checkMode,
+              'header_name': _header.text.trim().isEmpty ? 'x-api-key' : _header.text.trim(),
+              'expected_status': expected,
+            },
+            'secret_value': _secret.text,
+          });
+        }, child: const Text('حفظ واختبار')),
+      ],
+    ),
+  );
+}
+
+class _SecretDialog extends StatefulWidget {
+  const _SecretDialog();
+  @override
+  State<_SecretDialog> createState() => _SecretDialogState();
+}
+class _SecretDialogState extends State<_SecretDialog> {
+  final _secret = TextEditingController();
+  @override
+  void dispose() { _secret.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: AlertDialog(
+      title: const Text('إدخال بيانات المصادقة'),
+      content: TextField(controller: _secret, obscureText: true, enableSuggestions: false, autocorrect: false,
+        decoration: const InputDecoration(labelText: 'مفتاح API أو بيانات Basic Auth')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(onPressed: () => Navigator.pop(context, _secret.text), child: const Text('حفظ واختبار')),
+      ],
+    ),
+  );
 }
