@@ -158,8 +158,8 @@ class AttendancePage extends ConsumerWidget {
       });
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل حضورك بنجاح.')));
-    } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تسجيل الحضور. ربما يوجد سجل لهذا اليوم بالفعل.')));
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الحضور: $error')));
     }
   }
 
@@ -169,8 +169,8 @@ class AttendancePage extends ConsumerWidget {
       await client.from('employee_attendance').update({'check_out_at': DateTime.now().toUtc().toIso8601String()}).eq('id', id);
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل الانصراف بنجاح.')));
-    } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تسجيل الانصراف. حاول مرة أخرى.')));
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الانصراف: $error')));
     }
   }
 }
