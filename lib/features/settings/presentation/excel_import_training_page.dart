@@ -82,7 +82,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       final uid=db.auth.currentUser?.id;if(uid==null)throw const AuthException('انتهت جلسة الدخول.');
       final batch=<Map<String,dynamic>>[];final seenPhones=<String>{};var skipped=0;var duplicatePhones=0;
       for(final row in rows.skip(1)){final n=value(row,'full_name'),p=value(row,'phone');if(n.isEmpty||p.isEmpty){skipped++;continue;}
-        final phoneKey=p.replaceAll(RegExp(r'[^0-9+]'),'');if(!seenPhones.add(phoneKey)){duplicatePhones++;continue;}
+        final phoneKey=p.replaceAll(RegExp(r'[\\s\\-\\(\\)]'),'');if(!seenPhones.add(phoneKey)){duplicatePhones++;continue;}
         final s=value(row,'status');batch.add({'id':generateUuidV4(),'full_name':n,'phone':p,'company_name':value(row,'company_name').isEmpty?null:value(row,'company_name'),'email':value(row,'email').isEmpty?null:value(row,'email'),'address':value(row,'address').isEmpty?null:value(row,'address'),'status':s.isEmpty?'new':statusValue(s),'notes':value(row,'notes').isEmpty?null:value(row,'notes'),'created_by_user_id':uid});}
       if(batch.isEmpty)throw Exception('لا توجد صفوف صالحة؛ الاسم والهاتف مطلوبان.');
       if(batch.length>500)throw Exception('الملف يحتوي على أكثر من 500 عميل. قسّمه إلى ملفات أصغر لتجنب الاستيراد الجزئي.');
