@@ -363,8 +363,12 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
     if (client == null) return;
     try {
       final contacts = await client.rpc('get_chat_contacts') as List;
-      final employees = contacts.map((e) => Map<String,dynamic>.from(e as Map)).toList();
+      final employees = contacts.map((e) => Map<String,dynamic>.from(e as Map)).where((e) => e['role'] == 'member').toList();
       if (!mounted) return;
+      if (employees.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا يوجد حساب Member نشط. أضف حساب الموظف أولًا من إدارة المستخدمين.')));
+        return;
+      }
       final data = await showDialog<Map<String,dynamic>>(context: context, builder: (_) => _TargetDialog(employees: employees));
       if (data == null) return;
       await client.from('employee_targets').insert({
@@ -382,10 +386,10 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
     if (client == null) return;
     try {
       final contacts = await client.rpc('get_chat_contacts') as List;
-      final employees = contacts.map((e) => Map<String,dynamic>.from(e as Map)).toList();
+      final employees = contacts.map((e) => Map<String,dynamic>.from(e as Map)).where((e) => e['role'] == 'member').toList();
       if (!mounted) return;
       if (employees.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا يوجد موظفون نشطون لإسناد الأهداف إليهم.')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا يوجد حساب Member نشط. أضف حساب الموظف أولًا من إدارة المستخدمين.')));
         return;
       }
       final data = await showDialog<Map<String,dynamic>>(
