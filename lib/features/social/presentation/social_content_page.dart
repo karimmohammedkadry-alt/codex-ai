@@ -272,3 +272,4 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
     ),
   );
   }
+}
