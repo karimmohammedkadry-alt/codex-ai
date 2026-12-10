@@ -1,0 +1,12 @@
+create index if not exists employee_target_updates_reviewed_by_uid_idx on public.employee_target_updates (reviewed_by_uid);
+create index if not exists employee_target_updates_submitted_by_uid_idx on public.employee_target_updates (submitted_by_uid);
+create index if not exists sales_activities_performed_by_uid_idx on public.sales_activities (performed_by_uid);
+create index if not exists social_campaign_metrics_recorded_by_uid_idx on public.social_campaign_metrics (recorded_by_uid);
+create index if not exists social_campaigns_created_by_uid_idx on public.social_campaigns (created_by_uid);
+create index if not exists social_posts_assigned_to_uid_idx on public.social_posts (assigned_to_uid);
+create index if not exists social_posts_campaign_id_idx on public.social_posts (campaign_id);
+create index if not exists social_posts_created_by_uid_idx on public.social_posts (created_by_uid);
+create index if not exists support_tickets_client_id_idx on public.support_tickets (client_id);
+create index if not exists support_tickets_created_by_uid_idx on public.support_tickets (created_by_uid);
+create index if not exists support_tickets_project_id_idx on public.support_tickets (project_id);
+create index if not exists tasks_automation_run_id_idx on public.tasks (automation_run_id);
