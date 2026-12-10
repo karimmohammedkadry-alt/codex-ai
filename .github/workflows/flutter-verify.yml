@@ -1,0 +1,41 @@
+name: CODEX Flutter Verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/flutter-verify.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/flutter-verify.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Analyze and test Flutter app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-pub
+      - name: Run widget and unit tests
+        run: flutter test --no-pub --reporter expanded
+      - name: Build Web release
+        run: flutter build web --release --no-pub --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.CODEX_SUPABASE_PUBLISHABLE_KEY }}
