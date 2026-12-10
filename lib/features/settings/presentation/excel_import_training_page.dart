@@ -45,7 +45,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       final book=Excel.decodeBytes(await f.readAsBytes());if(book.tables.isEmpty||book.tables.values.first.rows.isEmpty)throw Exception('الملف لا يحتوي على صف عناوين.');
       final h=book.tables.values.first.rows.first.map((c)=>c?.value?.toString().trim()??'').toList();
       if(h.every((e)=>e.isEmpty))throw Exception('تعذر قراءة عناوين الأعمدة.');
-      setState(()=>{headers=h,sampleName=f.name});
+      setState(() { headers = h; sampleName = f.name; });
       for(final k in fields.keys){mapping[k]=h.cast<String?>().firstWhere((v)=>v!=null&&guess(v)==k,orElse:()=>null);}
       setState((){});notify('تمت قراءة الأعمدة. راجع المطابقة قبل الحفظ.');
     }catch(e){notify('تعذر قراءة الملف: $e',error:true);}
