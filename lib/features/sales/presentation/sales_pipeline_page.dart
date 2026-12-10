@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import 'sales_activity_page.dart';
 
 class SalesPipelinePage extends ConsumerStatefulWidget {
   const SalesPipelinePage({super.key});
@@ -359,6 +360,16 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                   _InfoPill('احتمال الإغلاق', '${row['probability']}%'),
                   if (row['expected_close_date'] != null) _InfoPill('الإغلاق المتوقع', row['expected_close_date'].toString()),
                 ]),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => SalesActivityPage(opportunityId: row['id'] as String),
+                    )),
+                    icon: const Icon(Icons.history),
+                    label: const Text('سجل المتابعة'),
+                  ),
+                ),
                 if (canManage) Wrap(
                   alignment: WrapAlignment.end,
                   spacing: 10,
