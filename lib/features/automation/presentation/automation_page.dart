@@ -45,25 +45,6 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ قاعدة الأتمتة.')));
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ القاعدة: $e')));}
   }
-  Future<void> _runQueue() async{
-    final db=ref.read(supabaseClientProvider);
-    if(db==null)return;
-    try{
-      final response=await db.functions.invoke('codex-automation-engine',body:{'limit':50});
-      if(response.status<200||response.status>=300){
-        throw StateError('HTTP ${response.status}: ${response.data}');
-      }
-      final result=Map<String,dynamic>.from(response.data as Map);
-      _refresh();
-      if(mounted){
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:Text('اكتمل تشغيل القائمة: ${result['succeeded']??0} ناجح • ${result['failed']??0} فشل • ${result['skipped']??0} تم تخطيه.'),
-        ));
-      }
-    }catch(e){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تشغيل الأتمتة: $e')));
-    }
-  }
   Future<void> _toggle(Map<String,dynamic> rule,bool active) async{
     final db=ref.read(supabaseClientProvider);if(db==null)return;
     try{await db.from('automation_rules').update({'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',rule['id']);_refresh();}
@@ -74,7 +55,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     final policy=ref.watch(accessPolicyProvider).valueOrNull;
     final canManage=policy?.allows(CodexPermission.manageAutomation)??false;
     return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
-      appBar:AppBar(title:const Text('الأتمتة وقواعد التشغيل'),actions:[if(canManage)IconButton(onPressed:_runQueue,icon:const Icon(Icons.play_circle_outline),tooltip:'تشغيل قائمة التنفيذ'),IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')],bottom:TabBar(controller:_tabs,tabs:const[Tab(text:'القواعد',icon:Icon(Icons.rule_folder_outlined)),Tab(text:'سجل التنفيذ',icon:Icon(Icons.history))])),
+      appBar:AppBar(title:const Text('الأتمتة وقواعد التشغيل'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')],bottom:TabBar(controller:_tabs,tabs:const[Tab(text:'القواعد',icon:Icon(Icons.rule_folder_outlined)),Tab(text:'سجل التنفيذ',icon:Icon(Icons.history))])),
       floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:const Text('قاعدة جديدة')):null,
       body:FutureBuilder<_AutomationData>(future:_future,builder:(context,snap){
         if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
