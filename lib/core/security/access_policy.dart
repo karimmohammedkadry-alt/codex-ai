@@ -188,7 +188,8 @@ class AccessPolicy {
         location.endsWith('/edit') &&
         location.split('/').length == 4;
     if (location == '/clients/new' || isClientEdit) {
-      return allows(CodexPermission.manageClients);
+      return allows(CodexPermission.manageClients) ||
+          allows(CodexPermission.updateAssignedClients);
     }
     if (location.startsWith('/clients')) return allows(CodexPermission.viewClients);
     if (location.startsWith('/crm')) return allows(CodexPermission.viewCrm);
