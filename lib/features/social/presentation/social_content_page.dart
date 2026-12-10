@@ -181,7 +181,10 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
+  Widget build(BuildContext context) {
+    final matchingAccounts = widget.accounts.where((a) => a['platform'] == _platform).toList();
+    final matchingCampaigns = widget.campaigns.where((a) => a['platform'] == _platform).toList();
+    return Directionality(
     textDirection: TextDirection.rtl,
     child: AlertDialog(
       title: const Text('إضافة محتوى إلى الخطة'),
@@ -197,7 +200,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
             DropdownMenuItem(value:'linkedin',child:Text('LinkedIn')),
             DropdownMenuItem(value:'youtube',child:Text('YouTube')),
             DropdownMenuItem(value:'other',child:Text('أخرى')),
-          ], onChanged:(v)=>setState(()=>_platform=v??_platform),
+          ], onChanged:(v)=>setState(()=>{_platform=v??_platform;_accountId=null;_campaignId=null;}),
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
@@ -217,7 +220,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
           value:_accountId, decoration:const InputDecoration(labelText:'الحساب المرتبط (اختياري)'),
           items:[
             const DropdownMenuItem<String?>(value:null,child:Text('بدون حساب محدد')),
-            ...widget.accounts.map((a)=>DropdownMenuItem<String?>(value:a['id'] as String,child:Text('${a['display_name']}'))),
+            ...matchingAccounts.map((a)=>DropdownMenuItem<String?>(value:a['id'] as String,child:Text('${a['display_name']}'))),
           ], onChanged:(v)=>setState(()=>_accountId=v),
         ),
         const SizedBox(height: 8),
@@ -225,7 +228,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
           value:_campaignId, decoration:const InputDecoration(labelText:'الحملة (اختياري)'),
           items:[
             const DropdownMenuItem<String?>(value:null,child:Text('بدون حملة')),
-            ...widget.campaigns.map((a)=>DropdownMenuItem<String?>(value:a['id'] as String,child:Text('${a['name']}'))),
+            ...matchingCampaigns.map((a)=>DropdownMenuItem<String?>(value:a['id'] as String,child:Text('${a['name']}'))),
           ], onChanged:(v)=>setState(()=>_campaignId=v),
         ),
         const SizedBox(height: 8),
@@ -268,4 +271,4 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
       ],
     ),
   );
-}
+  }
