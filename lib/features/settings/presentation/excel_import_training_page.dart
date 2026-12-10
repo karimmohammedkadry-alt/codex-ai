@@ -18,11 +18,19 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
   final mapping = <String,String?>{};
   List<String> headers = [];
   List<Map<String,dynamic>> templates = [];
+  List<Map<String,dynamic>> importHistory = [];
   String? sampleName, message;
   bool busy=false, loading=true, failed=false;
   SupabaseClient get db => ref.read(supabaseClientProvider)!;
   @override void initState(){super.initState(); for(final k in fields.keys){mapping[k]=null;} Future.microtask(loadTemplates);}
   @override void dispose(){name.dispose();super.dispose();}
+  String normalizePhone(String raw) {
+    final digits = raw.replaceAllMapped(RegExp(r'[٠-٩۰-۹]'), (match) {
+      final rune = match.group(0)!.runes.first;
+      return String.fromCharCode(rune >= 0x06F0 ? rune - 0x06F0 + 48 : rune - 0x0660 + 48);
+    });
+    return digits.replaceAll(RegExp(r'[^0-9]'), '');
+  }
   String norm(String s)=>s.trim().toLowerCase().replaceAll(RegExp(r'[\s_\-]+'),'').replaceAll('أ','ا').replaceAll('إ','ا').replaceAll('آ','ا').replaceAll('ة','ه');
   String? guess(String h){
     const aliases=<String,List<String>>{
@@ -36,8 +44,17 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
   void notify(String s,{bool error=false}){if(!mounted)return;setState((){message=s;failed=error;});}
   Future<void> loadTemplates() async {
     setState(()=>loading=true);
-    try{final rows=await db.from('excel_import_templates').select('id,name,column_mapping').eq('entity_type','clients').order('created_at',ascending:false);
-      if(!mounted)return;setState(()=>templates=rows.map((e)=>Map<String,dynamic>.from(e)).toList());}
+    try{
+      final rows=await db.from('excel_import_templates').select('id,name,column_mapping').eq('entity_type','clients').order('created_at',ascending:false);
+      final history=await db.from('client_import_batches')
+          .select('id,file_name,status,total_rows,imported_rows,skipped_rows,error_rows,created_at,summary')
+          .order('created_at',ascending:false).limit(10);
+      if(!mounted)return;
+      setState((){
+        templates=rows.map((e)=>Map<String,dynamic>.from(e)).toList();
+        importHistory=history.map((e)=>Map<String,dynamic>.from(e)).toList();
+      });
+    }
     catch(e){notify('تعذر تحميل القوالب: $e',error:true);} finally{if(mounted)setState(()=>loading=false);}
   }
   Future<void> chooseSample() async {
@@ -71,7 +88,9 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
     final access=await ref.read(accessPolicyProvider.future);
     if(!access.allows(CodexPermission.importClients))return notify('حسابك لا يملك صلاحية استيراد العملاء. اطلب تفعيل clients.import.',error:true);
     setState(()=>busy=true);
-    try{final f=await FilePicker.pickFile(type:FileType.custom,allowedExtensions:['xlsx']);if(f==null)return;
+    String? batchId;
+    try{
+      final f=await FilePicker.pickFile(type:FileType.custom,allowedExtensions:['xlsx']);if(f==null)return;
       final book=Excel.decodeBytes(await f.readAsBytes());if(book.tables.isEmpty)throw Exception('لا توجد ورقة بيانات.');
       final rows=book.tables.values.first.rows;if(rows.length<2)throw Exception('لا توجد سجلات للاستيراد.');
       final heads=rows.first.map((c)=>norm(c?.value?.toString()??'')).toList();
@@ -80,15 +99,73 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       if(!indexes.containsKey('full_name')||!indexes.containsKey('phone'))throw Exception('عناوين الأعمدة لا تطابق القالب المحفوظ. أعد تدريب القالب.');
       String value(List<Data?> row,String key){final i=indexes[key];return i==null||i>=row.length?'':(row[i]?.value?.toString().trim()??'');}
       final uid=db.auth.currentUser?.id;if(uid==null)throw const AuthException('انتهت جلسة الدخول.');
-      final batch=<Map<String,dynamic>>[];final seenPhones=<String>{};var skipped=0;var duplicatePhones=0;
-      for(final row in rows.skip(1)){final n=value(row,'full_name'),p=value(row,'phone');if(n.isEmpty||p.isEmpty){skipped++;continue;}
-        final phoneKey=p.trim().replaceAll(' ','').replaceAll('-','').replaceAll('(','').replaceAll(')','');if(!seenPhones.add(phoneKey)){duplicatePhones++;continue;}
-        final s=value(row,'status');batch.add({'id':generateUuidV4(),'full_name':n,'phone':p,'company_name':value(row,'company_name').isEmpty?null:value(row,'company_name'),'email':value(row,'email').isEmpty?null:value(row,'email'),'address':value(row,'address').isEmpty?null:value(row,'address'),'status':s.isEmpty?'new':statusValue(s),'notes':value(row,'notes').isEmpty?null:value(row,'notes'),'created_by_user_id':uid});}
-      if(batch.isEmpty)throw Exception('لا توجد صفوف صالحة؛ الاسم والهاتف مطلوبان.');
-      if(batch.length>500)throw Exception('الملف يحتوي على أكثر من 500 عميل. قسّمه إلى ملفات أصغر لتجنب الاستيراد الجزئي.');
-      await db.from('clients').insert(batch);
-      notify('اكتمل الاستيراد: ${batch.length} عميل. تم تخطي ${skipped} صف ناقص و${duplicatePhones} رقم مكرر داخل الملف.');
-    }catch(e){notify('فشل الاستيراد: $e',error:true);}finally{if(mounted)setState(()=>busy=false);}
+
+      // Read phone values through the caller's RLS scope; never bypass client visibility.
+      final existingPhoneKeys=<String>{};
+      var offset=0;
+      while(offset<50000){
+        final existing=await db.from('clients').select('phone').range(offset,offset+999);
+        for(final item in existing){
+          final key=normalizePhone(item['phone']?.toString()??'');
+          if(key.isNotEmpty)existingPhoneKeys.add(key);
+        }
+        if(existing.length<1000)break;
+        offset+=1000;
+      }
+
+      final batch=<Map<String,dynamic>>[];
+      final seenPhones=<String>{};
+      var skipped=0, duplicateInFile=0, duplicateInDatabase=0;
+      for(final row in rows.skip(1)){
+        final n=value(row,'full_name'),p=value(row,'phone');
+        if(n.isEmpty||p.isEmpty){skipped++;continue;}
+        final phoneKey=normalizePhone(p);
+        if(phoneKey.isEmpty){skipped++;continue;}
+        if(existingPhoneKeys.contains(phoneKey)){duplicateInDatabase++;continue;}
+        if(!seenPhones.add(phoneKey)){duplicateInFile++;continue;}
+        final s=value(row,'status');
+        batch.add({
+          'id':generateUuidV4(),'full_name':n,'phone':p,
+          'company_name':value(row,'company_name').isEmpty?null:value(row,'company_name'),
+          'email':value(row,'email').isEmpty?null:value(row,'email'),
+          'address':value(row,'address').isEmpty?null:value(row,'address'),
+          'status':s.isEmpty?'new':statusValue(s),
+          'notes':value(row,'notes').isEmpty?null:value(row,'notes'),
+          'created_by_user_id':uid,
+        });
+      }
+      if(batch.isEmpty)throw Exception('لا توجد صفوف جديدة صالحة بعد استبعاد الأرقام الناقصة والمكررة.');
+      if(batch.length>500)throw Exception('الملف يحتوي على أكثر من 500 عميل جديد. قسّمه إلى ملفات أصغر لتجنب الاستيراد الجزئي.');
+
+      batchId=generateUuidV4();
+      await db.from('client_import_batches').insert({
+        'id':batchId,'file_name':f.name,'uploaded_by':uid,'status':'processing',
+        'total_rows':rows.length-1,'imported_rows':0,
+        'skipped_rows':skipped+duplicateInFile+duplicateInDatabase,'error_rows':0,
+        'summary':{'duplicate_in_file':duplicateInFile,'duplicate_in_database':duplicateInDatabase},
+      });
+      await db.from('clients').insert(batch.map((item)=>({...item,'import_batch_id':batchId})).toList());
+      await db.from('client_import_batches').update({
+        'status':'completed','imported_rows':batch.length,
+        'skipped_rows':skipped+duplicateInFile+duplicateInDatabase,'error_rows':0,
+        'summary':{
+          'duplicate_in_file':duplicateInFile,
+          'duplicate_in_database':duplicateInDatabase,
+          'missing_required':skipped,
+        },
+        'completed_at':DateTime.now().toUtc().toIso8601String(),
+      }).eq('id',batchId);
+      await loadTemplates();
+      notify('اكتمل الاستيراد: ${batch.length} عميل. المكرر في قاعدة البيانات: ${duplicateInDatabase}، المكرر داخل الملف: ${duplicateInFile}، الصفوف الناقصة: ${skipped}.');
+    }catch(e){
+      if(batchId!=null){
+        try{await db.from('client_import_batches').update({
+          'status':'failed','error_rows':1,'completed_at':DateTime.now().toUtc().toIso8601String(),
+          'summary':{'error':e.toString()},
+        }).eq('id',batchId);}catch(_){}
+      }
+      notify('فشل الاستيراد: $e',error:true);
+    }finally{if(mounted)setState(()=>busy=false);}
   }
   @override Widget build(BuildContext context){
     final policy=ref.watch(accessPolicyProvider);
@@ -104,11 +181,26 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
             ...fields.entries.map((e)=>Padding(padding:const EdgeInsets.only(top:8),child:DropdownButtonFormField<String?>(initialValue:mapping[e.key],decoration:InputDecoration(labelText:e.value),items:[const DropdownMenuItem<String?>(value:null,child:Text('غير محدد')),...headers.map((h)=>DropdownMenuItem<String?>(value:h,child:Text(h.isEmpty?'(بدون عنوان)':h)))],onChanged:busy?null:(v)=>setState(()=>mapping[e.key]=v)))),
             const SizedBox(height:12),FilledButton.icon(onPressed:busy?null:saveTemplate,icon:const Icon(Icons.save),label:const Text('حفظ قالب التدريب'))]
         ]))),
-        if(p.allows(CodexPermission.importClients)) ...[const SizedBox(height:14),Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('القوالب المحفوظة',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),const SizedBox(height:8),
-          if(loading)const LinearProgressIndicator()else if(templates.isEmpty)const Text('لا توجد قوالب محفوظة بعد.')
-          else ...templates.map((t)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.table_chart_outlined),title:Text(t['name']?.toString()??'قالب'),subtitle:Text('مطابقة ${(t['column_mapping'] as Map?)?.length ?? 0} أعمدة'),trailing:IconButton(onPressed:busy?null:()=>importUsing(t),tooltip:'استيراد بهذا القالب',icon:const Icon(Icons.file_upload_outlined))))
-        ])))],
+        if(p.allows(CodexPermission.importClients)) ...[
+          const SizedBox(height:14),
+          Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('القوالب المحفوظة',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),const SizedBox(height:8),
+            if(loading)const LinearProgressIndicator()else if(templates.isEmpty)const Text('لا توجد قوالب محفوظة بعد.')
+            else ...templates.map((t)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.table_chart_outlined),title:Text(t['name']?.toString()??'قالب'),subtitle:Text('مطابقة ${(t['column_mapping'] as Map?)?.length ?? 0} أعمدة'),trailing:IconButton(onPressed:busy?null:()=>importUsing(t),tooltip:'استيراد بهذا القالب',icon:const Icon(Icons.file_upload_outlined))))
+          ]))),
+          const SizedBox(height:14),
+          Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('سجل عمليات الاستيراد',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+            if(importHistory.isEmpty)const Padding(padding:EdgeInsets.only(top:8),child:Text('لا توجد عمليات استيراد مسجلة بعد.'))
+            else ...importHistory.map((b)=>ListTile(
+              contentPadding:EdgeInsets.zero,
+              leading:Icon(b['status']=='completed'?Icons.check_circle_outline:Icons.error_outline,color:b['status']=='completed'?Colors.green:Theme.of(context).colorScheme.error),
+              title:Text(b['file_name']?.toString()??'ملف Excel'),
+              subtitle:Text('تم استيراد ${b['imported_rows']??0} من ${b['total_rows']??0} صف • تم تخطي ${b['skipped_rows']??0}'),
+              trailing:Text(b['status']=='completed'?'مكتمل':b['status']=='processing'?'جارٍ':'فشل',style:const TextStyle(fontSize:11)),
+            )),
+          ]))),
+        ],
         if(busy)const Padding(padding:EdgeInsets.all(12),child:LinearProgressIndicator()),
         if(message!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(message!,style:TextStyle(color:failed?Theme.of(context).colorScheme.error:Colors.green.shade700,fontWeight:FontWeight.w600)))
       ]))));
