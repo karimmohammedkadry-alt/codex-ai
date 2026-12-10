@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -190,31 +191,37 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                   if (canManage) FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: const Text('إضافة حساب')),
                 ]),
                 const SizedBox(height: 8),
-                const Text('المؤشرات تُسجل يدويًا حاليًا. لا يوجد ربط OAuth تلقائي مع المنصات، ولا تُحفظ كلمات مرور الحسابات داخل CODEX.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+                const Text('أضف رابط الصفحة فقط. يستخرج CODEX المنصة واسم المستخدم والاسم المبدئي من الرابط عند الإمكان. البيانات الحية تحتاج ربطًا رسميًا من المنصة.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey, height: 1.5)),
               ]),
             )),
             if (accounts.isEmpty) const Padding(
               padding: EdgeInsets.all(24),
-              child: Center(child: Text('لا توجد حسابات مضافة. أضف حسابات CODEX لبدء إدارتها.')),
+              child: Center(child: Text('لا توجد حسابات مضافة. أضف رابط الصفحة لبدء المتابعة.')),
             ),
             for (final account in accounts)
-              Card(child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                leading: CircleAvatar(child: Icon(_platformIcon(account['platform'] as String?))),
-                title: Text(account['display_name'] as String? ?? 'حساب سوشيال', style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text(
-                  '${account['platform']} • ${account['handle'] ?? ''}\n'
-                  'حالة الربط: ${account['connection_status'] == 'oauth_connected' ? 'OAuth متصل' : account['connection_status'] == 'needs_attention' ? 'يحتاج مراجعة' : 'رابط فقط / يدوي'}\n'
-                  '${account['contact_email'] ?? 'لا يوجد بريد مسجل'}',
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => context.push('/social/accounts/${account['id']}'),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    leading: CircleAvatar(child: Icon(_platformIcon(account['platform'] as String?))),
+                    title: Text(account['display_name'] as String? ?? 'حساب سوشيال', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text(
+                      '${account['platform']} • ${account['handle'] ?? 'اسم المستخدم غير متاح'}\n'
+                      'الحالة: ${account['connection_status'] == 'oauth_connected' ? 'ربط رسمي' : account['connection_status'] == 'needs_attention' ? 'يحتاج مراجعة' : 'رابط فقط / غير متصل'}',
+                    ),
+                    isThreeLine: false,
+                    trailing: Wrap(spacing: 0, children: [
+                      if (canManage) IconButton(tooltip: 'إضافة مؤشرات', onPressed: () => _addMetric(account), icon: const Icon(Icons.add_chart_outlined)),
+                      IconButton(tooltip: 'المؤشرات', onPressed: () => _showMetrics(account), icon: const Icon(Icons.insights_outlined)),
+                      IconButton(tooltip: 'فتح الصفحة', onPressed: () => _open(account['profile_url'] as String), icon: const Icon(Icons.open_in_new)),
+                      const Icon(Icons.chevron_left_rounded),
+                    ]),
+                  ),
                 ),
-                isThreeLine: true,
-                trailing: Wrap(spacing: 0, children: [
-                  if (canManage) IconButton(tooltip: 'إضافة مؤشرات', onPressed: () => _addMetric(account), icon: const Icon(Icons.add_chart_outlined)),
-                  IconButton(tooltip: 'المؤشرات', onPressed: () => _showMetrics(account), icon: const Icon(Icons.insights_outlined)),
-                  IconButton(tooltip: 'فتح الصفحة', onPressed: () => _open(account['profile_url'] as String), icon: const Icon(Icons.open_in_new)),
-                ]),
-              )),
+              ),
             const SizedBox(height: 20),
           ],
         );
@@ -224,133 +231,152 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
 
   IconData _platformIcon(String? platform) {
     switch (platform) {
-      case 'facebook':
-        return Icons.facebook;
-      case 'instagram':
-        return Icons.camera_alt_outlined;
-      case 'tiktok':
-        return Icons.music_note;
-      case 'youtube':
-        return Icons.play_circle_outline;
-      case 'linkedin':
-        return Icons.work_outline;
-      default:
-        return Icons.public;
+      case 'facebook': return Icons.facebook;
+      case 'instagram': return Icons.camera_alt_outlined;
+      case 'tiktok': return Icons.music_note;
+      case 'youtube': return Icons.play_circle_outline;
+      case 'linkedin': return Icons.work_outline;
+      default: return Icons.public;
     }
   }
 }
 
 class _SocialAccountDialog extends StatefulWidget {
   const _SocialAccountDialog();
-
   @override
   State<_SocialAccountDialog> createState() => _SocialAccountDialogState();
 }
 
 class _SocialAccountDialogState extends State<_SocialAccountDialog> {
-  final _name = TextEditingController();
-  final _handle = TextEditingController();
   final _url = TextEditingController();
-  final _email = TextEditingController();
-  final _phone = TextEditingController();
-  String _platform = 'facebook';
+  String? _error;
 
   @override
   void dispose() {
-    _name.dispose();
-    _handle.dispose();
     _url.dispose();
-    _email.dispose();
-    _phone.dispose();
     super.dispose();
   }
 
-  Widget _field(TextEditingController controller, String label, {bool required = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: TextField(
-        controller: controller,
-        decoration: InputDecoration(
-          labelText: required ? '$label *' : label,
-          border: const OutlineInputBorder(),
-        ),
-      ),
-    );
+  _ParsedSocialProfile? _parse(String raw) {
+    var value = raw.trim();
+    if (value.isEmpty) return null;
+    if (!value.contains('://')) value = 'https://$value';
+    final uri = Uri.tryParse(value);
+    if (uri == null || !{'https', 'http'}.contains(uri.scheme) || uri.host.isEmpty) return null;
+    final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
+    String platform = 'other';
+    if (host == 'facebook.com' || host == 'fb.com' || host.endsWith('.facebook.com')) platform = 'facebook';
+    else if (host == 'instagram.com' || host.endsWith('.instagram.com')) platform = 'instagram';
+    else if (host == 'tiktok.com' || host.endsWith('.tiktok.com')) platform = 'tiktok';
+    else if (host == 'linkedin.com' || host.endsWith('.linkedin.com')) platform = 'linkedin';
+    else if (host == 'youtube.com' || host == 'youtu.be' || host.endsWith('.youtube.com')) platform = 'youtube';
+
+    final segments = uri.pathSegments.where((s) => s.trim().isNotEmpty).toList();
+    String? handle;
+    if (platform == 'facebook') {
+      if (segments.isNotEmpty && segments.first.toLowerCase() == 'pages' && segments.length > 1) {
+        handle = segments[1];
+      } else if (segments.isNotEmpty && segments.first.toLowerCase() != 'profile.php') {
+        handle = segments.first;
+      } else {
+        handle = uri.queryParameters['id'];
+      }
+    } else if (platform == 'instagram') {
+      if (segments.isNotEmpty && !{'p','reel','reels','stories','explore','accounts'}.contains(segments.first.toLowerCase())) handle = segments.first;
+    } else if (platform == 'tiktok') {
+      if (segments.isNotEmpty) handle = segments.first.startsWith('@') ? segments.first : null;
+    } else if (platform == 'linkedin') {
+      if (segments.length > 1 && {'company','in','school','showcase'}.contains(segments.first.toLowerCase())) handle = segments[1];
+    } else if (platform == 'youtube') {
+      if (segments.isNotEmpty && segments.first.startsWith('@')) handle = segments.first;
+      else if (segments.length > 1 && {'channel','c','user'}.contains(segments.first.toLowerCase())) handle = segments[1];
+    } else if (segments.isNotEmpty) {
+      handle = segments.first;
+    }
+
+    final cleanHandle = handle?.replaceFirst(RegExp(r'^@'), '');
+    final label = cleanHandle == null || cleanHandle.isEmpty
+        ? '${_platformLabel(platform)} – صفحة'
+        : cleanHandle.replaceAll(RegExp(r'[-_.]+'), ' ');
+    final normalized = uri.replace(scheme: 'https').toString();
+    return _ParsedSocialProfile(platform: platform, handle: cleanHandle, displayName: label, url: normalized);
   }
+
+  static String _platformLabel(String value) => switch (value) {
+    'facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok',
+    'linkedin' => 'LinkedIn', 'youtube' => 'YouTube', _ => 'Social',
+  };
 
   @override
   Widget build(BuildContext context) {
+    final parsed = _parse(_url.text);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
-        title: const Text('إضافة حساب سوشيال'),
+        title: const Text('إضافة صفحة سوشيال'),
         content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<String>(
-                  initialValue: _platform,
-                  decoration: const InputDecoration(
-                    labelText: 'المنصة',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'facebook', child: Text('Facebook')),
-                    DropdownMenuItem(value: 'instagram', child: Text('Instagram')),
-                    DropdownMenuItem(value: 'tiktok', child: Text('TikTok')),
-                    DropdownMenuItem(value: 'linkedin', child: Text('LinkedIn')),
-                    DropdownMenuItem(value: 'youtube', child: Text('YouTube')),
-                    DropdownMenuItem(value: 'other', child: Text('أخرى')),
-                  ],
-                  onChanged: (value) => setState(() => _platform = value ?? 'facebook'),
-                ),
-                _field(_name, 'اسم الصفحة / الحساب', required: true),
-                _field(_handle, 'اسم المستخدم'),
-                _field(_url, 'رابط الصفحة', required: true),
-                _field(_email, 'البريد الإلكتروني (اختياري)'),
-                _field(_phone, 'رقم الهاتف (اختياري)'),
-                const SizedBox(height: 12),
-                const Text(
-                  'لأمان الحسابات، لا تحفظ كلمات المرور داخل CODEX. استخدم تسجيل الدخول الرسمي أو OAuth عند توفره.',
-                  style: TextStyle(color: Colors.deepOrange, fontSize: 11),
-                ),
-              ],
+          width: 440,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            TextField(
+              controller: _url,
+              keyboardType: TextInputType.url,
+              onChanged: (_) => setState(() => _error = null),
+              decoration: InputDecoration(
+                labelText: 'رابط الصفحة',
+                hintText: 'https://instagram.com/yourpage',
+                prefixIcon: const Icon(Icons.link_rounded),
+                border: const OutlineInputBorder(),
+                errorText: _error,
+              ),
             ),
-          ),
+            const SizedBox(height: 12),
+            if (parsed != null)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('المنصة المكتشفة: ${_platformLabel(parsed.platform)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text('الاسم المبدئي: ${parsed.displayName}', style: Theme.of(context).textTheme.bodySmall),
+                ]),
+              ),
+            const SizedBox(height: 10),
+            const Text('سيُحفظ الرابط والبيانات المستخرجة منه فقط. لا يتم تسجيل الدخول إلى حسابك أو جلب أرقام المتابعين تلقائيًا دون ربط رسمي OAuth.',
+              style: TextStyle(color: Colors.grey, fontSize: 11, height: 1.5)),
+          ]),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
           FilledButton(
             onPressed: () {
-              final uri = Uri.tryParse(_url.text.trim());
-              if (_name.text.trim().isEmpty ||
-                  uri == null ||
-                  !{'https', 'http'}.contains(uri.scheme)) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('أدخل اسم الحساب ورابطًا صحيحًا.')),
-                );
+              final value = _parse(_url.text);
+              if (value == null) {
+                setState(() => _error = 'أدخل رابط صفحة صحيحًا يبدأ بـ https:// أو اسم نطاق معروف.');
                 return;
               }
               Navigator.pop(context, {
-                'platform': _platform,
-                'display_name': _name.text.trim(),
-                'handle': _handle.text.trim().isEmpty ? null : _handle.text.trim(),
-                'profile_url': _url.text.trim(),
-                'contact_email': _email.text.trim().isEmpty ? null : _email.text.trim(),
-                'contact_phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+                'platform': value.platform,
+                'display_name': value.displayName,
+                'handle': value.handle,
+                'profile_url': value.url,
+                'connection_status': 'link_only',
               });
             },
-            child: const Text('حفظ'),
+            child: const Text('إضافة الصفحة'),
           ),
         ],
       ),
     );
   }
+}
+
+class _ParsedSocialProfile {
+  const _ParsedSocialProfile({required this.platform, required this.handle, required this.displayName, required this.url});
+  final String platform;
+  final String? handle;
+  final String displayName;
+  final String url;
 }
 
 class _SocialMetricDialog extends StatefulWidget {
@@ -403,7 +429,10 @@ class _SocialMetricDialogState extends State<_SocialMetricDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(onPressed: () {
           final values = [_followers,_reach,_impressions,_visits,_engagements,_posts,_leads];
-          if (values.any((v) => v.text.trim().isNotEmpty && (int.tryParse(v.text.trim()) == null || int.parse(v.text.trim()) < 0))) return;
+          if (values.any((v) => v.text.trim().isNotEmpty && (int.tryParse(v.text.trim()) == null || int.parse(v.text.trim()) < 0))) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب أرقامًا صحيحة غير سالبة.')));
+            return;
+          }
           Navigator.pop(context, {
             'metric_date': _date.toIso8601String().substring(0,10),
             'followers': _number(_followers), 'reach': _number(_reach),
@@ -416,4 +445,3 @@ class _SocialMetricDialogState extends State<_SocialMetricDialog> {
     ),
   );
 }
-
