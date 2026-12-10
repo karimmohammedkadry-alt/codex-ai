@@ -91,6 +91,42 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     }
   }
 
+  Future<void> _showHistory(Map<String, dynamic> row) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final records = await db.from('api_integration_checks')
+        .select('checked_at,check_mode,status,http_status,response_ms,error_message')
+        .eq('integration_id', row['id'])
+        .order('checked_at', ascending: false)
+        .limit(10);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (_) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: Text('سجل اختبارات ${row['display_name']}'),
+            content: SizedBox(
+              width: 440,
+              child: records.isEmpty
+                ? const Text('لا توجد اختبارات مسجلة.')
+                : ListView(shrinkWrap: true, children: records.map((record) => ListTile(
+                    dense: true,
+                    leading: Icon(record['status'] == 'connected' ? Icons.check_circle_outline : Icons.error_outline),
+                    title: Text('${record['check_mode']} • ${record['status']} • HTTP ${record['http_status'] ?? '—'}'),
+                    subtitle: Text('${record['checked_at']} • ${record['response_ms'] ?? '—'} ms${record['error_message'] == null ? '' : '\\n${record['error_message']}'}'),
+                  )).toList()),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
+          ),
+        ),
+      );
+    } catch (e) {
+      _message('تعذر تحميل سجل الاختبارات: $e');
+    }
+  }
+
   Future<void> _setStatus(Map<String, dynamic> row, String status) async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
@@ -145,7 +181,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('سجل الخدمات الخارجية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                     const SizedBox(height: 6),
-                    const Text('أضف رابط Health Check عامًّا عبر HTTPS. مفاتيح API وكلمات المرور تُحفظ في Supabase Vault، ولا تُعرض مرة أخرى ولا تُخزن في public_config. لا تضع مفاتيح سرية داخل الرابط أو query parameters.'),
+                    const Text('أضف رابط HTTPS عامًّا لاختبار Health Check أو Webhook تجريبي. مفاتيح API وكلمات المرور تُحفظ في Supabase Vault ولا تُعرض مرة أخرى. اختبار Webhook يرسل حدثًا تجريبيًا فقط؛ لا توجد بعد عمليات إرسال تلقائية لأحداث العمل.'),
                     const SizedBox(height: 8),
                     Text('عدد التكاملات: ${rows.length}', style: Theme.of(context).textTheme.bodySmall),
                   ]),
@@ -172,6 +208,11 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                           tooltip: 'اختبار الاتصال',
                           onPressed: () => _testIntegration(row),
                           icon: const Icon(Icons.play_circle_outline),
+                        ),
+                        IconButton(
+                          tooltip: 'سجل الاختبارات',
+                          onPressed: () => _showHistory(row),
+                          icon: const Icon(Icons.history),
                         ),
                         if (((row['public_config'] as Map?)?['auth_mode'] as String? ?? 'none') != 'none')
                           IconButton(
@@ -213,6 +254,7 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
   final _expected = TextEditingController();
   final _secret = TextEditingController();
   String _authMode = 'none';
+  String _checkMode = 'health';
 
   @override
   void dispose() {
@@ -233,6 +275,16 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
           TextField(controller: _name, decoration: const InputDecoration(labelText: 'اسم الخدمة')),
           const SizedBox(height: 8),
           TextField(controller: _url, decoration: const InputDecoration(labelText: 'رابط Health Check (HTTPS)')),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: _checkMode,
+            decoration: const InputDecoration(labelText: 'نوع الاختبار'),
+            items: const [
+              DropdownMenuItem(value: 'health', child: Text('Health Check (HEAD/GET)')),
+              DropdownMenuItem(value: 'webhook', child: Text('Webhook Test (POST)')),
+            ],
+            onChanged: (v) => setState(() => _checkMode = v ?? _checkMode),
+          ),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             value: _authMode,
@@ -276,6 +328,7 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
             'public_config': {
               'health_url': _url.text.trim(),
               'auth_mode': _authMode,
+              'check_mode': _checkMode,
               'header_name': _header.text.trim().isEmpty ? 'x-api-key' : _header.text.trim(),
               'expected_status': expected,
             },
