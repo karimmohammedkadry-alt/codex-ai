@@ -324,6 +324,61 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     }
   }
 
+  Future<void> _setStatus(Map<String, dynamic> row, String nextStatus) async {
+    final currentStatus = row['status'] as String? ?? 'active';
+    final allowed = (currentStatus == 'active' && ['paused', 'cancelled'].contains(nextStatus)) ||
+        (currentStatus == 'paused' && ['active', 'cancelled'].contains(nextStatus));
+    if (!allowed) return;
+
+    if (nextStatus == 'cancelled') {
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: const Text('إلغاء الاشتراك'),
+            content: Text('هل تريد إلغاء اشتراك "${row['service_name'] ?? 'الخدمة'}"؟ لن يتم حذفه من السجل.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('تأكيد الإلغاء')),
+            ],
+          ),
+        ),
+      );
+      if (accepted != true) return;
+    }
+
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    final now = DateTime.now().toUtc();
+    final values = <String, dynamic>{
+      'status': nextStatus,
+      'updated_at': now.toIso8601String(),
+      if (nextStatus == 'cancelled') 'end_date': now.toIso8601String().substring(0, 10),
+    };
+    try {
+      final updated = await client.from('client_subscriptions')
+          .update(values)
+          .eq('id', row['id'] as String)
+          .eq('status', currentStatus)
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError('تغيرت حالة الاشتراك بالفعل. حدّث القائمة وحاول مرة أخرى.');
+      }
+      if (!mounted) return;
+      setState(() => _future = _load());
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(nextStatus == 'paused' ? 'تم إيقاف الاشتراك مؤقتًا.' :
+            nextStatus == 'active' ? 'تم استئناف الاشتراك.' : 'تم إلغاء الاشتراك مع الاحتفاظ بسجله.'),
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحديث الاشتراك: $error')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageSubscriptions) ?? false;
@@ -347,8 +402,25 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.autorenew_rounded),
                 title: Text(row['service_name'] as String? ?? 'خدمة متكررة'),
-                subtitle: Text('${(row['clients'] as Map?)?['full_name'] ?? 'عميل'} • ${_interval(row['billing_interval'])} • التجديد: ${row['next_billing_date']}'),
-                trailing: Text('${(row['amount'] as num?)?.toStringAsFixed(0) ?? '0'} ${row['currency'] ?? 'EGP'}'),
+                subtitle: Text('${(row['clients'] as Map?)?['full_name'] ?? 'عميل'} • ${_interval(row['billing_interval'])} • ${_subscriptionStatusLabel(row['status'])} • التجديد: ${row['next_billing_date']}'),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('${(row['amount'] as num?)?.toStringAsFixed(0) ?? '0'} ${row['currency'] ?? 'EGP'}'),
+                    if (canManage && ['active', 'paused'].contains(row['status']))
+                      PopupMenuButton<String>(
+                        tooltip: 'إجراءات الاشتراك',
+                        onSelected: (status) => _setStatus(row, status),
+                        itemBuilder: (context) => [
+                          if (row['status'] == 'active')
+                            const PopupMenuItem(value: 'paused', child: Text('إيقاف مؤقت')),
+                          if (row['status'] == 'paused')
+                            const PopupMenuItem(value: 'active', child: Text('استئناف الاشتراك')),
+                          const PopupMenuItem(value: 'cancelled', child: Text('إلغاء الاشتراك')),
+                        ],
+                      ),
+                  ],
+                ),
               ),
           ]),
         ));
@@ -676,6 +748,14 @@ String _expenseCategory(dynamic value) => switch (value) {
   'transport' => 'انتقالات',
   'office' => 'مكتب',
   _ => 'أخرى',
+};
+
+String _subscriptionStatusLabel(dynamic value) => switch (value) {
+  'active' => 'نشط',
+  'paused' => 'متوقف مؤقتًا',
+  'cancelled' => 'ملغي',
+  'expired' => 'منتهي',
+  _ => 'غير محدد',
 };
 
 String _interval(dynamic value) => switch (value) {
