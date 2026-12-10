@@ -73,6 +73,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
           Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Row(children:[
               const Expanded(child:Text('إدارة الحملات',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16))),
+              IconButton(onPressed:_refresh,tooltip:'تحديث',icon:const Icon(Icons.refresh)),
               if(widget.canManage)FilledButton.icon(onPressed:_addCampaign,icon:const Icon(Icons.add),label:const Text('حملة جديدة')),
             ]),
             const SizedBox(height:8),
