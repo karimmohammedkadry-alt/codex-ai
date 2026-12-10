@@ -27,6 +27,15 @@ void main() {
       expect(policy.allowsLocation('/invoices'), isFalse);
       expect(policy.allowsLocation('/ai'), isFalse);
       expect(policy.allowsLocation('/integrations'), isFalse);
+      expect(policy.allowsLocation('/clients/123'), isTrue);
+      expect(policy.allowsLocation('/clients/123/edit'), isTrue,
+          reason: 'Members may edit only assigned clients through the RLS-scoped update permission');
+      final restrictedMember = AccessPolicy.fromClaims({
+        'codex_role': 'member',
+        'codex_role_version': 2,
+        'codex_permission_overrides': {'clients.update_assigned': false},
+      });
+      expect(restrictedMember.allowsLocation('/clients/123/edit'), isFalse);
       for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/knowledge', '/targets']) {
         expect(policy.allowsLocation(route), isTrue, reason: 'Member should access $route');
       }
@@ -38,6 +47,7 @@ void main() {
     test('admin manages operational team but not users or system settings', () {
       final policy = AccessPolicy(CodexRole.admin);
       expect(policy.allows(CodexPermission.manageClients), isTrue);
+      expect(policy.allowsLocation('/clients/123/edit'), isTrue);
       expect(policy.allows(CodexPermission.viewPhases), isTrue);
       expect(policy.allows(CodexPermission.viewQa), isTrue);
       expect(policy.allows(CodexPermission.createBugs), isTrue);
@@ -97,6 +107,7 @@ void main() {
         },
       });
       expect(policy.allows(CodexPermission.manageClients), isTrue);
+      expect(policy.allowsLocation('/clients/123/edit'), isTrue);
       expect(policy.allows(CodexPermission.viewReports), isFalse);
     });
 

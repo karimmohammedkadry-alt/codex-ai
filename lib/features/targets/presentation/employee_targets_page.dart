@@ -87,7 +87,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
       }
       final policy = await ref.read(accessPolicyProvider.future);
       List<Map<String, dynamic>> employees = [];
-      if (policy?.allows(CodexPermission.manageTargets) ?? false) {
+      if (policy.allows(CodexPermission.manageTargets)) {
         final rows = await db.from('app_users')
             .select('firebase_uid,full_name,job_title,department')
             .eq('is_active', true)

@@ -184,7 +184,16 @@ class AccessPolicy {
 
   bool allowsLocation(String location) {
     if (location == '/' || location == '/home') return allows(CodexPermission.viewHome);
-    if (location == '/clients/new') return allows(CodexPermission.manageClients);
+    final isClientEdit = location.startsWith('/clients/') &&
+        location.endsWith('/edit') &&
+        location.split('/').length == 4;
+    if (location == '/clients/new') {
+      return allows(CodexPermission.manageClients);
+    }
+    if (isClientEdit) {
+      return allows(CodexPermission.manageClients) ||
+          allows(CodexPermission.updateAssignedClients);
+    }
     if (location.startsWith('/clients')) return allows(CodexPermission.viewClients);
     if (location.startsWith('/crm')) return allows(CodexPermission.viewCrm);
     if (location.startsWith('/tasks')) return allows(CodexPermission.viewTasks);

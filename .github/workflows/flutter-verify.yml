@@ -1,0 +1,56 @@
+name: CODEX Flutter Verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/flutter-verify.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/flutter-verify.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Analyze and test Flutter app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze (fail on errors and warnings)
+        shell: bash
+        run: |
+          set +e
+          flutter analyze --no-pub 2>&1 | tee /tmp/flutter-analyze.log
+          analyze_status=${PIPESTATUS[0]}
+          set -e
+          if grep -E ' error •| warning •' /tmp/flutter-analyze.log; then
+            exit 1
+          fi
+          if [ "$analyze_status" -ne 0 ] && ! grep -q ' info •' /tmp/flutter-analyze.log; then
+            exit "$analyze_status"
+          fi
+      - name: Run widget and unit tests
+        run: flutter test --no-pub --reporter expanded
+      - name: Configure Web platform
+        run: |
+          flutter config --enable-web
+          if [ ! -f web/index.html ]; then flutter create --platforms=web .; fi
+      - name: Build Web release
+        run: flutter build web --release --no-pub --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp

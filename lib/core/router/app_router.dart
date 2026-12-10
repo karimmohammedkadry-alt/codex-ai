@@ -17,6 +17,7 @@ import '../../features/users/presentation/users_page.dart';
 import '../../features/chat/presentation/chat_page.dart';
 import '../../features/erp/presentation/erp_page.dart';
 import '../../features/social/presentation/social_hub_page.dart';
+import '../../features/social/presentation/social_account_dashboard_page.dart';
 import '../../features/attendance/presentation/attendance_page.dart';
 import '../../features/contracts/presentation/client_contracts_page.dart';
 import '../../features/projects/presentation/projects_page.dart';
@@ -66,6 +67,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/tasks', name: 'tasks', builder: (context, state) => const TasksPage()),
         GoRoute(path: '/chat', name: 'chat', builder: (context, state) => const ChatPage()),
         GoRoute(path: '/social', name: 'social', builder: (context, state) => const SocialHubPage()),
+        GoRoute(path: '/social/accounts/:accountId', name: 'social-account-dashboard', builder: (context, state) => SocialAccountDashboardPage(accountId: state.pathParameters['accountId']!)),
         GoRoute(path: '/attendance', name: 'attendance', builder: (context, state) => const AttendancePage()),
         GoRoute(path: '/contracts', name: 'contracts', builder: (context, state) => const ClientContractsPage()),
         GoRoute(path: '/projects', name: 'projects', builder: (context, state) => const ProjectsPage()),

@@ -24,7 +24,7 @@ class CodexTheme {
     final base = ThemeData(useMaterial3: true, colorScheme: scheme, scaffoldBackgroundColor: CodexColors.background, visualDensity: VisualDensity.standard);
     return base.copyWith(
       appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: CodexColors.text, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, toolbarHeight: 70, titleTextStyle: TextStyle(color: CodexColors.text, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: -.25)),
-      cardTheme: CardThemeData(color: Colors.white, elevation: 0, margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: CodexColors.border))),
+      cardTheme: CardThemeData(color: Colors.white, elevation: 1.2, shadowColor: const Color(0x14152638), surfaceTintColor: Colors.transparent, margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: CodexColors.border))),
       dividerColor: CodexColors.border,
       textTheme: base.textTheme.copyWith(
         headlineLarge: const TextStyle(fontSize: 30, height: 1.2, fontWeight: FontWeight.w900, color: CodexColors.text),
@@ -52,7 +52,7 @@ class CodexTheme {
     final base = ThemeData(useMaterial3: true, brightness: Brightness.dark, colorScheme: scheme, scaffoldBackgroundColor: const Color(0xFF0B1424), visualDensity: VisualDensity.standard);
     return base.copyWith(
       appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF111E32), foregroundColor: Colors.white, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, toolbarHeight: 70, titleTextStyle: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
-      cardTheme: CardThemeData(color: const Color(0xFF172338), elevation: 0, margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFF2A3B54)))),
+      cardTheme: CardThemeData(color: const Color(0xFF172338), elevation: 1.2, shadowColor: const Color(0x55000000), surfaceTintColor: Colors.transparent, margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFF2A3B54)))),
       dividerColor: const Color(0xFF2A3B54),
       textTheme: base.textTheme.apply(bodyColor: const Color(0xFFEAF1FB), displayColor: const Color(0xFFEAF1FB)),
       inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF172338), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF33445D))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF4AA3FF), width: 1.6))),
