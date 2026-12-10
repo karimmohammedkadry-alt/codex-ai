@@ -19,7 +19,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
     final rows = await db.from('api_integrations')
-      .select('id,provider_key,display_name,connection_status,secret_reference,public_config,last_checked_at,last_error,updated_at')
+      .select('id,provider_key,display_name,connection_status,secret_reference,public_config,last_checked_at,last_error,last_response_ms,last_status_code,last_result_details,updated_at')
       .order('display_name');
     return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
@@ -173,11 +173,12 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                           onPressed: () => _testIntegration(row),
                           icon: const Icon(Icons.play_circle_outline),
                         ),
-                        IconButton(
-                          tooltip: 'تحديث المفتاح',
-                          onPressed: () => _testIntegration(row, rotateSecret: true),
-                          icon: const Icon(Icons.key_outlined),
-                        ),
+                        if (((row['public_config'] as Map?)?['auth_mode'] as String? ?? 'none') != 'none')
+                          IconButton(
+                            tooltip: 'تحديث المفتاح',
+                            onPressed: () => _testIntegration(row, rotateSecret: true),
+                            icon: const Icon(Icons.key_outlined),
+                          ),
                         PopupMenuButton<String>(
                           onSelected: (v) => _setStatus(row, v),
                           itemBuilder: (_) => const [
