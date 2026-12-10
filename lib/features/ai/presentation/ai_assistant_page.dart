@@ -113,7 +113,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Row(children:[Icon(Icons.auto_awesome,size:28),SizedBox(width:10),Expanded(child:Text('مركز الرؤى واتخاذ القرار',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)))]),
       const SizedBox(height:8),
-      const Text('الملخصات الحالية محسوبة من بيانات CODEX الفعلية بقواعد واضحة. المساعد التوليدي جاهز برمجيًا، ويلزم إضافة OPENAI_API_KEY كـ Edge Function Secret لتفعيل الردود. التحليلات التشغيلية المحلية متاحة حتى ذلك الحين.'),
+      const Text('الملخصات الحالية محسوبة من بيانات CODEX الفعلية بقواعد واضحة. المساعد التوليدي يعمل عبر Gemini عند ضبط GEMINI_API_KEY في Supabase. الخطة المجانية قد تستخدم بيانات الطلبات لتحسين خدمات Google؛ لا ترسل بيانات سرية قبل مراجعة شروط الخصوصية.'),
      ]))),
      const SizedBox(height:12),
      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
