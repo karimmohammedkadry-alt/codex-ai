@@ -41,6 +41,7 @@ class AppShell extends StatelessWidget {
             _MoreItem(icon: Icons.description_outlined, title: 'عقود العملاء', selected: current.startsWith('/contracts'), onTap: () => _navigate(sheetContext, '/contracts')),
             _MoreItem(icon: Icons.menu_book_outlined, title: 'قاعدة المعرفة', selected: current.startsWith('/knowledge'), onTap: () => _navigate(sheetContext, '/knowledge')),
             _MoreItem(icon: Icons.point_of_sale_outlined, title: 'المبيعات وعروض الأسعار', selected: current.startsWith('/sales'), onTap: () => _navigate(sheetContext, '/sales')),
+            _MoreItem(icon: Icons.track_changes_outlined, title: 'أهداف الموظفين والأداء', selected: current.startsWith('/targets'), onTap: () => _navigate(sheetContext, '/targets')),
             _MoreItem(icon: Icons.bolt_outlined, title: 'الأتمتة', selected: current.startsWith('/automation'), onTap: () => _navigate(sheetContext, '/automation')),
             _MoreItem(icon: Icons.auto_awesome_outlined, title: 'مساعد CODEX', selected: current.startsWith('/ai'), onTap: () => _navigate(sheetContext, '/ai')),
             _MoreItem(icon: Icons.api_outlined, title: 'تكاملات API', selected: current.startsWith('/integrations'), onTap: () => _navigate(sheetContext, '/integrations')),
