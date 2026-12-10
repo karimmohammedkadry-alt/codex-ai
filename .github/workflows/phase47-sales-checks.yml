@@ -1,6 +1,15 @@
 name: Phase 47 Sales Activity Checks
 
 on:
+  push:
+    branches:
+      - phase47-sales-activity-timeline
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/phase47-sales-checks.yml'
   pull_request:
     branches:
       - main
