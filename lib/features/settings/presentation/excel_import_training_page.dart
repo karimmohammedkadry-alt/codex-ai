@@ -44,7 +44,10 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
     try{final f=await FilePicker.pickFile(type:FileType.custom,allowedExtensions:['xlsx']);if(f==null)return;
       final book=Excel.decodeBytes(await f.readAsBytes());if(book.tables.isEmpty||book.tables.values.first.rows.isEmpty)throw Exception('الملف لا يحتوي على صف عناوين.');
       final h=book.tables.values.first.rows.first.map((c)=>c?.value?.toString().trim()??'').toList();
-      if(h.every((e)=>e.isEmpty))throw Exception('تعذر قراءة عناوين الأعمدة.');
+      while(h.isNotEmpty&&h.last.isEmpty){h.removeLast();}
+      if(h.isEmpty||h.any((e)=>e.isEmpty))throw Exception('يجب تسمية كل الأعمدة المستخدمة وإزالة الأعمدة الفارغة.');
+      final normalized=h.map(norm).toList();
+      if(normalized.toSet().length!=normalized.length)throw Exception('هناك عناوين أعمدة مكررة. غيّر أسماء الأعمدة لتكون فريدة.');
       setState(() { headers = h; sampleName = f.name; });
       for(final k in fields.keys){mapping[k]=h.cast<String?>().firstWhere((v)=>v!=null&&guess(v)==k,orElse:()=>null);}
       setState((){});notify('تمت قراءة الأعمدة. راجع المطابقة قبل الحفظ.');
@@ -77,13 +80,14 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       if(!indexes.containsKey('full_name')||!indexes.containsKey('phone'))throw Exception('عناوين الأعمدة لا تطابق القالب المحفوظ. أعد تدريب القالب.');
       String value(List<Data?> row,String key){final i=indexes[key];return i==null||i>=row.length?'':(row[i]?.value?.toString().trim()??'');}
       final uid=db.auth.currentUser?.id;if(uid==null)throw const AuthException('انتهت جلسة الدخول.');
-      final batch=<Map<String,dynamic>>[];var skipped=0;
+      final batch=<Map<String,dynamic>>[];final seenPhones=<String>{};var skipped=0;var duplicatePhones=0;
       for(final row in rows.skip(1)){final n=value(row,'full_name'),p=value(row,'phone');if(n.isEmpty||p.isEmpty){skipped++;continue;}
+        final phoneKey=p.replaceAll(RegExp(r'[^0-9+]'),'');if(!seenPhones.add(phoneKey)){duplicatePhones++;continue;}
         final s=value(row,'status');batch.add({'id':generateUuidV4(),'full_name':n,'phone':p,'company_name':value(row,'company_name').isEmpty?null:value(row,'company_name'),'email':value(row,'email').isEmpty?null:value(row,'email'),'address':value(row,'address').isEmpty?null:value(row,'address'),'status':s.isEmpty?'new':statusValue(s),'notes':value(row,'notes').isEmpty?null:value(row,'notes'),'created_by_user_id':uid});}
       if(batch.isEmpty)throw Exception('لا توجد صفوف صالحة؛ الاسم والهاتف مطلوبان.');
       if(batch.length>500)throw Exception('الملف يحتوي على أكثر من 500 عميل. قسّمه إلى ملفات أصغر لتجنب الاستيراد الجزئي.');
       await db.from('clients').insert(batch);
-      notify('اكتمل الاستيراد: ${batch.length} عميل. تم تخطي ${skipped} صف ناقص.');
+      notify('اكتمل الاستيراد: ${batch.length} عميل. تم تخطي ${skipped} صف ناقص و${duplicatePhones} رقم مكرر داخل الملف.');
     }catch(e){notify('فشل الاستيراد: $e',error:true);}finally{if(mounted)setState(()=>busy=false);}
   }
   @override Widget build(BuildContext context){
@@ -97,7 +101,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           const SizedBox(height:14),TextField(controller:name,decoration:const InputDecoration(labelText:'اسم القالب')),const SizedBox(height:10),
           OutlinedButton.icon(onPressed:busy?null:chooseSample,icon:const Icon(Icons.upload_file),label:Text(sampleName??'رفع ملف Excel نموذجي (.xlsx)')),
           if(headers.isNotEmpty)...[const SizedBox(height:12),const Text('راجع مطابقة الأعمدة',style:TextStyle(fontWeight:FontWeight.w800)),
-            ...fields.entries.map((e)=>Padding(padding:const EdgeInsets.only(top:8),child:DropdownButtonFormField<String?>(value:mapping[e.key],decoration:InputDecoration(labelText:e.value),items:[const DropdownMenuItem<String?>(value:null,child:Text('غير محدد')),...headers.map((h)=>DropdownMenuItem<String?>(value:h,child:Text(h.isEmpty?'(بدون عنوان)':h)))],onChanged:busy?null:(v)=>setState(()=>mapping[e.key]=v)))),
+            ...fields.entries.map((e)=>Padding(padding:const EdgeInsets.only(top:8),child:DropdownButtonFormField<String?>(initialValue:mapping[e.key],decoration:InputDecoration(labelText:e.value),items:[const DropdownMenuItem<String?>(value:null,child:Text('غير محدد')),...headers.map((h)=>DropdownMenuItem<String?>(value:h,child:Text(h.isEmpty?'(بدون عنوان)':h)))],onChanged:busy?null:(v)=>setState(()=>mapping[e.key]=v)))),
             const SizedBox(height:12),FilledButton.icon(onPressed:busy?null:saveTemplate,icon:const Icon(Icons.save),label:const Text('حفظ قالب التدريب'))]
         ]))),
         if(p.allows(CodexPermission.importClients)) ...[const SizedBox(height:14),Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
