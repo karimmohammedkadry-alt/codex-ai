@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import 'social_content_page.dart';
+import 'social_campaigns_page.dart';
+import 'social_analytics_page.dart';
 
 class SocialHubPage extends ConsumerStatefulWidget {
   const SocialHubPage({super.key});
@@ -111,7 +114,8 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                           title: Text('التاريخ: ${row['metric_date']}'),
                           subtitle: Text(
                             'متابعون: ${row['followers']}  •  وصول: ${row['reach']}\n'
-                            'تفاعل: ${row['engagements']}  •  منشورات: ${row['posts_published']}',
+                            'ظهور: ${row['impressions']}  •  زيارات: ${row['profile_visits']}\n'
+                            'تفاعل: ${row['engagements']}  •  منشورات: ${row['posts_published']}  •  Leads: ${row['leads_generated']}',
                           ),
                         ),
                     ],
@@ -133,112 +137,88 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageSocial) == true;
     final canView = policy?.allows(CodexPermission.viewSocial) == true;
-
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Social Hub – إدارة السوشيال'),
-          actions: [
-            IconButton(
-              tooltip: 'تحديث',
-              onPressed: _refresh,
-              icon: const Icon(Icons.refresh),
+      child: DefaultTabController(
+        length: 4,
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('Social Hub – إدارة السوشيال'),
+            bottom: const TabBar(
+              isScrollable: true,
+              tabs: [
+                Tab(icon: Icon(Icons.account_circle_outlined), text: 'الحسابات'),
+                Tab(icon: Icon(Icons.calendar_month_outlined), text: 'المحتوى'),
+                Tab(icon: Icon(Icons.campaign_outlined), text: 'الحملات'),
+                Tab(icon: Icon(Icons.insights_outlined), text: 'التحليلات'),
+              ],
             ),
-          ],
+          ),
+          body: TabBarView(
+            children: [
+              _accountsBody(canView, canManage),
+              SocialContentPage(canView: canView, canManage: canManage),
+              SocialCampaignsPage(canView: canView, canManage: canManage),
+              SocialAnalyticsPage(canView: canView),
+            ],
+          ),
         ),
-        floatingActionButton: canManage
-            ? FloatingActionButton.extended(
-                onPressed: _add,
-                icon: const Icon(Icons.add),
-                label: const Text('إضافة حساب'),
-              )
-            : null,
-        body: !canView
-            ? const Center(child: Text('ليس لديك صلاحية عرض حسابات السوشيال.'))
-            : FutureBuilder<List<Map<String, dynamic>>>(
-                future: _future,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (snapshot.hasError) {
-                    return Center(child: Text('تعذر تحميل الحسابات: ${snapshot.error}'));
-                  }
-                  final accounts = snapshot.data ?? [];
-                  if (accounts.isEmpty) {
-                    return const Center(
-                      child: Text('لا توجد حسابات مضافة. أضف حسابات CODEX لبدء إدارتها.'),
-                    );
-                  }
-                  return ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(18),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.campaign_outlined, size: 30),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'حسابات CODEX النشطة: ${accounts.length}',
-                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      for (final account in accounts)
-                        Card(
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            leading: CircleAvatar(
-                              child: Icon(_platformIcon(account['platform'] as String?)),
-                            ),
-                            title: Text(
-                              account['display_name'] as String? ?? 'حساب سوشيال',
-                              style: const TextStyle(fontWeight: FontWeight.w800),
-                            ),
-                            subtitle: Text(
-                              '${account['platform']} • ${account['handle'] ?? ''}\n'
-                              '${account['contact_email'] ?? 'لا يوجد بريد مسجل'}',
-                            ),
-                            isThreeLine: true,
-                            trailing: Wrap(
-                              spacing: 0,
-                              children: [
-                                if (canManage)
-                                  IconButton(
-                                    tooltip: 'إضافة مؤشرات',
-                                    onPressed: () => _addMetric(account),
-                                    icon: const Icon(Icons.add_chart_outlined),
-                                  ),
-                                IconButton(
-                                  tooltip: 'المؤشرات',
-                                  onPressed: () => _showMetrics(account),
-                                  icon: const Icon(Icons.insights_outlined),
-                                ),
-                                IconButton(
-                                  tooltip: 'فتح الصفحة',
-                                  onPressed: () => _open(account['profile_url'] as String),
-                                  icon: const Icon(Icons.open_in_new),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 80),
-                    ],
-                  );
-                },
-              ),
       ),
+    );
+  }
+
+  Widget _accountsBody(bool canView, bool canManage) {
+    if (!canView) return const Center(child: Text('ليس لديك صلاحية عرض حسابات السوشيال.'));
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) return Center(child: Text('تعذر تحميل الحسابات: ${snapshot.error}'));
+        final accounts = snapshot.data ?? [];
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card(child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  const Icon(Icons.campaign_outlined, size: 28),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text('حسابات CODEX النشطة: ${accounts.length}',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
+                  IconButton(tooltip: 'تحديث الحسابات', onPressed: _refresh, icon: const Icon(Icons.refresh)),
+                  if (canManage) FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: const Text('إضافة حساب')),
+                ]),
+                const SizedBox(height: 8),
+                const Text('المؤشرات تُسجل يدويًا حاليًا. لا يوجد ربط OAuth تلقائي مع المنصات، ولا تُحفظ كلمات مرور الحسابات داخل CODEX.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+              ]),
+            )),
+            if (accounts.isEmpty) const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: Text('لا توجد حسابات مضافة. أضف حسابات CODEX لبدء إدارتها.')),
+            ),
+            for (final account in accounts)
+              Card(child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                leading: CircleAvatar(child: Icon(_platformIcon(account['platform'] as String?))),
+                title: Text(account['display_name'] as String? ?? 'حساب سوشيال', style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text(
+                  '${account['platform']} • ${account['handle'] ?? ''}\n'
+                  'حالة الربط: ${account['connection_status'] == 'oauth_connected' ? 'OAuth متصل' : account['connection_status'] == 'needs_attention' ? 'يحتاج مراجعة' : 'رابط فقط / يدوي'}\n'
+                  '${account['contact_email'] ?? 'لا يوجد بريد مسجل'}',
+                ),
+                isThreeLine: true,
+                trailing: Wrap(spacing: 0, children: [
+                  if (canManage) IconButton(tooltip: 'إضافة مؤشرات', onPressed: () => _addMetric(account), icon: const Icon(Icons.add_chart_outlined)),
+                  IconButton(tooltip: 'المؤشرات', onPressed: () => _showMetrics(account), icon: const Icon(Icons.insights_outlined)),
+                  IconButton(tooltip: 'فتح الصفحة', onPressed: () => _open(account['profile_url'] as String), icon: const Icon(Icons.open_in_new)),
+                ]),
+              )),
+            const SizedBox(height: 20),
+          ],
+        );
+      },
     );
   }
 
