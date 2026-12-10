@@ -25,9 +25,10 @@
 ## Application coverage
 - Router includes Sales, Employee Targets, Audit, Automation, AI, API Integrations, Infrastructure, Knowledge Base, Social Hub, Projects, Contracts, Finance/Invoices, Chat, and core CRM/tasks.
 - No customer portal, support-ticket route, or HR module was added.
-- Web/Windows application code is staged in stacked pull requests; these changes are not yet merged to main or deployed to production.
+- Phases 46–56 have been consolidated into the main branch by PR #16. This is a source-control merge, not confirmation of a successful production deployment.
+- Vercel rejected the PR #16 deployment because the project exceeded its daily deployment quota (more than 100 deployments in 24 hours). Production remains on the previous deployment until the quota resets and a new deployment succeeds.
 
 ## Explicitly not performed
 - No automated tests or Flutter builds were run, per instruction.
 - No APK build was run.
-- No production deployment or PR merge was performed.
+- PR #16 was merged into main. No successful production deployment was confirmed; Vercel reported the daily deployment quota limit.
