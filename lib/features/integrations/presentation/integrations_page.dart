@@ -59,7 +59,9 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     final config = Map<String, dynamic>.from(row['public_config'] as Map? ?? {});
     final authMode = config['auth_mode'] as String? ?? 'none';
     String? secret;
-    if (rotateSecret || (authMode != 'none' && row['secret_reference'] == null)) {
+    final secretReference = row['secret_reference'] as String?;
+    final hasVaultSecret = secretReference?.startsWith('vault:') == true;
+    if (rotateSecret || (authMode != 'none' && !hasVaultSecret)) {
       secret = await showDialog<String>(
         context: context, builder: (_) => const _SecretDialog(),
       );
@@ -195,7 +197,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                     leading: const CircleAvatar(child: Icon(Icons.api_outlined)),
                     title: Text(row['display_name'] as String? ?? row['provider_key'], style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(
-                      'المعرف: ${row['provider_key']}\nالحالة: ${_status(row['connection_status'])}\nHealth Check: ${(row['public_config'] as Map?)?['health_url'] ?? 'غير محدد'}\nالسر: ${row['secret_reference'] == null ? 'غير محفوظ' : 'محفوظ في Vault'}'
+                      'المعرف: ${row['provider_key']}\nالحالة: ${_status(row['connection_status'])}\nHealth Check: ${(row['public_config'] as Map?)?['health_url'] ?? 'غير محدد'}\nالسر: ${(row['secret_reference'] as String?)?.startsWith('vault:') == true ? 'محفوظ في Vault' : 'غير محفوظ في Vault'}'
                       '${row['last_checked_at'] == null ? '' : '\nآخر اختبار: ${row['last_checked_at']}'}'
                       '${row['last_error'] == null ? '' : '\nالخطأ: ${row['last_error']}'}',
                     ),
