@@ -81,7 +81,8 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       for(final row in rows.skip(1)){final n=value(row,'full_name'),p=value(row,'phone');if(n.isEmpty||p.isEmpty){skipped++;continue;}
         final s=value(row,'status');batch.add({'id':generateUuidV4(),'full_name':n,'phone':p,'company_name':value(row,'company_name').isEmpty?null:value(row,'company_name'),'email':value(row,'email').isEmpty?null:value(row,'email'),'address':value(row,'address').isEmpty?null:value(row,'address'),'status':s.isEmpty?'new':statusValue(s),'notes':value(row,'notes').isEmpty?null:value(row,'notes'),'created_by_user_id':uid});}
       if(batch.isEmpty)throw Exception('لا توجد صفوف صالحة؛ الاسم والهاتف مطلوبان.');
-      for(var i=0;i<batch.length;i+=100){await db.from('clients').insert(batch.skip(i).take(100).toList());}
+      if(batch.length>500)throw Exception('الملف يحتوي على أكثر من 500 عميل. قسّمه إلى ملفات أصغر لتجنب الاستيراد الجزئي.');
+      await db.from('clients').insert(batch);
       notify('اكتمل الاستيراد: \${batch.length} عميل. تم تخطي \${skipped} صف ناقص.');
     }catch(e){notify('فشل الاستيراد: $e',error:true);}finally{if(mounted)setState(()=>busy=false);}
   }
@@ -89,8 +90,8 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
     final policy=ref.watch(accessPolicyProvider);
     return Directionality(textDirection:TextDirection.rtl,child:Scaffold(appBar:AppBar(title:const Text('تدريب استيراد Excel')),body:policy.when(
       loading:()=>const Center(child:CircularProgressIndicator()),error:(e,_)=>Center(child:Text('تعذر التحقق من الصلاحيات: $e')),
-      data:(p)=>!p.allows(CodexPermission.manageSettings)?const Center(child:Text('هذه الصفحة متاحة لمالك النظام فقط.')):ListView(padding:const EdgeInsets.all(18),children:[
-        Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      data:(p)=>(!p.allows(CodexPermission.manageSettings)&&!p.allows(CodexPermission.importClients))?const Center(child:Text('لا تملك صلاحية استخدام استيراد Excel.')):ListView(padding:const EdgeInsets.all(18),children:[
+        if(p.allows(CodexPermission.manageSettings)) Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('درّب CODEX على شكل ملف Excel',style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),const SizedBox(height:8),
           const Text('ارفع نموذجًا مرة واحدة، وطابق عناوين أعمدته مع حقول العملاء، ثم احفظ القالب. النظام يحفظ قواعد المطابقة وليس محتوى الملف؛ هذا إعداد للاستيراد وليس تدريبًا لنموذج ذكاء اصطناعي.'),
           const SizedBox(height:14),TextField(controller:name,decoration:const InputDecoration(labelText:'اسم القالب')),const SizedBox(height:10),
@@ -99,11 +100,11 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
             ...fields.entries.map((e)=>Padding(padding:const EdgeInsets.only(top:8),child:DropdownButtonFormField<String?>(value:mapping[e.key],decoration:InputDecoration(labelText:e.value),items:[const DropdownMenuItem<String?>(value:null,child:Text('غير محدد')),...headers.map((h)=>DropdownMenuItem<String?>(value:h,child:Text(h.isEmpty?'(بدون عنوان)':h)))],onChanged:busy?null:(v)=>setState(()=>mapping[e.key]=v)))),
             const SizedBox(height:12),FilledButton.icon(onPressed:busy?null:saveTemplate,icon:const Icon(Icons.save),label:const Text('حفظ قالب التدريب'))]
         ]))),
-        const SizedBox(height:14),Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        if(p.allows(CodexPermission.importClients)) ...[const SizedBox(height:14),Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('القوالب المحفوظة',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),const SizedBox(height:8),
           if(loading)const LinearProgressIndicator()else if(templates.isEmpty)const Text('لا توجد قوالب محفوظة بعد.')
           else ...templates.map((t)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.table_chart_outlined),title:Text(t['name']?.toString()??'قالب'),subtitle:Text('مطابقة \${(t['column_mapping'] as Map?)?.length ?? 0} أعمدة'),trailing:IconButton(onPressed:busy?null:()=>importUsing(t),tooltip:'استيراد بهذا القالب',icon:const Icon(Icons.file_upload_outlined))))
-        ]))),
+        ])))],
         if(busy)const Padding(padding:EdgeInsets.all(12),child:LinearProgressIndicator()),
         if(message!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(message!,style:TextStyle(color:failed?Theme.of(context).colorScheme.error:Colors.green.shade700,fontWeight:FontWeight.w600)))
       ]))));
