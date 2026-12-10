@@ -13,6 +13,7 @@ class AppShell extends StatelessWidget {
     _ShellDestination(label: 'إدارة العمل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/tasks'),
     _ShellDestination(label: 'السوشيال', icon: Icons.campaign_outlined, selectedIcon: Icons.campaign_rounded, location: '/social'),
     _ShellDestination(label: 'الفريق', icon: Icons.groups_2_outlined, selectedIcon: Icons.groups_2_rounded, location: '/chat'),
+    _ShellDestination(label: 'الإدارة', icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings_rounded, location: '/settings'),
   ];
 
   int _selectedIndex(String location) {
@@ -25,6 +26,11 @@ class AppShell extends StatelessWidget {
     if (location.startsWith('/social')) return 3;
     if (location.startsWith('/chat') || location.startsWith('/attendance') ||
         location.startsWith('/targets') || location.startsWith('/users')) return 4;
+    if (location.startsWith('/settings') || location.startsWith('/profile') ||
+        location.startsWith('/reports') || location.startsWith('/erp') ||
+        location.startsWith('/notifications') || location.startsWith('/ai') ||
+        location.startsWith('/integrations') || location.startsWith('/infrastructure') ||
+        location.startsWith('/audit')) return 5;
     return -1;
   }
 
