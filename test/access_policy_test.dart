@@ -27,7 +27,7 @@ void main() {
       expect(policy.allowsLocation('/invoices'), isFalse);
       expect(policy.allowsLocation('/ai'), isFalse);
       expect(policy.allowsLocation('/integrations'), isFalse);
-      for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/knowledge']) {
+      for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/knowledge', '/targets']) {
         expect(policy.allowsLocation(route), isTrue, reason: 'Member should access $route');
       }
       for (final route in ['/clients/new', '/team', '/users', '/audit', '/contracts', '/automation', '/ai', '/integrations', '/unknown']) {
