@@ -3,7 +3,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 
-String _egp(num? value) => '${(value ?? 0).toStringAsFixed(2)} ج.م';
+String _money(num? value, String? currency) =>
+    '${(value ?? 0).toStringAsFixed(2)} ${(currency ?? 'EGP').toUpperCase()}';
+
+Map<String, double> _sumByCurrency(Iterable<Map<String, dynamic>> rows) {
+  final totals = <String, double>{};
+  for (final row in rows) {
+    final currency = (row['currency'] as String? ?? 'EGP').toUpperCase();
+    totals[currency] = (totals[currency] ?? 0) +
+        ((row['amount'] as num?)?.toDouble() ?? 0);
+  }
+  return totals;
+}
+
+String _currencySummary(Map<String, double> totals) {
+  if (totals.isEmpty) return '0.00 EGP';
+  final entries = totals.entries.toList()
+    ..sort((a, b) => a.key.compareTo(b.key));
+  return entries
+      .map((entry) => '${entry.value.toStringAsFixed(2)} ${entry.key}')
+      .join(' • ');
+}
+
+Map<String, double> _subtractCurrencyTotals(
+  Map<String, double> left,
+  Map<String, double> right,
+) {
+  final result = <String, double>{};
+  for (final currency in {...left.keys, ...right.keys}) {
+    result[currency] = (left[currency] ?? 0) - (right[currency] ?? 0);
+  }
+  return result;
+}
 
 class FinanceOperationsPanel extends ConsumerStatefulWidget {
   const FinanceOperationsPanel({super.key});
@@ -92,12 +123,10 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
         }
         if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: Text('تعذر تحميل البيانات المالية: ${snapshot.error}')));
         final data = snapshot.data!;
-        final paid = data.payments.where((e) => e['status'] == 'paid' && e['currency'] == 'EGP')
-            .fold<double>(0, (sum, e) => sum + ((e['amount'] as num?)?.toDouble() ?? 0));
-        final pending = data.payments.where((e) => e['status'] == 'pending' && e['currency'] == 'EGP')
-            .fold<double>(0, (sum, e) => sum + ((e['amount'] as num?)?.toDouble() ?? 0));
-        final expenses = data.expenses.where((e) => e['currency'] == 'EGP')
-            .fold<double>(0, (sum, e) => sum + ((e['amount'] as num?)?.toDouble() ?? 0));
+        final paid = _sumByCurrency(data.payments.where((e) => e['status'] == 'paid'));
+        final pending = _sumByCurrency(data.payments.where((e) => e['status'] == 'pending'));
+        final expenses = _sumByCurrency(data.expenses);
+        final netMovement = _subtractCurrencyTotals(paid, expenses);
         final clientNames = {for (final row in data.clients) row['id'] as String: row['full_name'] as String? ?? 'عميل'};
         final projectNames = {for (final row in data.projects) row['id'] as String: row['name'] as String? ?? 'مشروع'};
         return Card(
@@ -109,10 +138,10 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                 IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
               ]),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                _FinanceMetric(label: 'المبالغ المحصلة', value: _egp(paid), icon: Icons.payments_outlined),
-                _FinanceMetric(label: 'مستحقات معلقة', value: _egp(pending), icon: Icons.hourglass_bottom_rounded),
-                _FinanceMetric(label: 'المصروفات المسجلة', value: _egp(expenses), icon: Icons.receipt_long_outlined),
-                _FinanceMetric(label: 'صافي الحركة النقدية', value: _egp(paid - expenses), icon: Icons.account_balance_wallet_outlined),
+                _FinanceMetric(label: 'المحصّل — آخر 50 دفعة', value: _currencySummary(paid), icon: Icons.payments_outlined),
+                _FinanceMetric(label: 'المستحق — آخر 50 دفعة', value: _currencySummary(pending), icon: Icons.hourglass_bottom_rounded),
+                _FinanceMetric(label: 'المصروفات — آخر 50 سجل', value: _currencySummary(expenses), icon: Icons.receipt_long_outlined),
+                _FinanceMetric(label: 'صافي الحركة — آخر السجلات', value: _currencySummary(netMovement), icon: Icons.account_balance_wallet_outlined),
               ]),
               if (canManage) ...[
                 const SizedBox(height: 12),
@@ -121,6 +150,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                   OutlinedButton.icon(onPressed: _addExpense, icon: const Icon(Icons.add), label: const Text('تسجيل مصروف')),
                 ]),
               ],
+              const Padding(padding: EdgeInsets.only(top: 8), child: Text('المؤشرات محسوبة من آخر 50 دفعة وآخر 50 مصروف محمّلة، وليست أرصدة محاسبية كاملة. كل عملة معروضة منفصلة.', style: TextStyle(fontSize: 11, color: Colors.grey))),
               const Divider(height: 26),
               const Text('آخر المدفوعات', style: TextStyle(fontWeight: FontWeight.w800)),
               if (data.payments.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text('لا توجد مدفوعات مسجلة بعد.')),
@@ -226,7 +256,7 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
                   contentPadding: EdgeInsets.zero,
                   title: Text(project['name'] as String? ?? 'مشروع'),
                   subtitle: Text(f == null ? 'لم تسجل بيانات مالية لهذا المشروع' :
-                    'قيمة العقد: ${_egp(f['contract_amount'] as num?)} • التكلفة الفعلية: ${_egp(f['actual_cost'] as num?)}'),
+                    'قيمة العقد: ${_money(f['contract_amount'] as num?, f['currency'] as String?)} • التكلفة الفعلية: ${_money(f['actual_cost'] as num?, f['currency'] as String?)}'),
                   trailing: canManage ? IconButton(onPressed: () => _edit(project), icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل') : null,
                 );
               }),
@@ -327,6 +357,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
   String _type = 'deposit';
   String _status = 'pending';
   String _method = 'instapay';
+  String _currency = 'EGP';
   @override
   void dispose() { _amount.dispose(); _milestone.dispose(); _due.dispose(); _notes.dispose(); super.dispose(); }
 
@@ -334,7 +365,13 @@ class _PaymentDialogState extends State<_PaymentDialog> {
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
     title: const Text('تسجيل دفعة عميل'),
     content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      TextField(controller: _amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'المبلغ بالجنيه المصري')),
+      TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'المبلغ')),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<String>(value: _currency, decoration: const InputDecoration(labelText: 'العملة'), items: const [
+        DropdownMenuItem(value: 'EGP', child: Text('EGP — جنيه مصري')),
+        DropdownMenuItem(value: 'USD', child: Text('USD — دولار أمريكي')),
+        DropdownMenuItem(value: 'SAR', child: Text('SAR — ريال سعودي')),
+      ], onChanged: (v) => setState(() => _currency = v ?? 'EGP')),
       const SizedBox(height: 10),
       DropdownButtonFormField<String?>(value: _clientId, decoration: const InputDecoration(labelText: 'العميل (اختياري)'), items: [
         const DropdownMenuItem<String?>(value: null, child: Text('بدون عميل')),
@@ -387,7 +424,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
           return;
         }
         Navigator.pop(context, {
-          'client_id': _clientId, 'project_id': _projectId, 'amount': amount, 'currency': 'EGP',
+          'client_id': _clientId, 'project_id': _projectId, 'amount': amount, 'currency': _currency,
           'payment_type': _type, 'milestone_name': _milestone.text.trim().isEmpty ? null : _milestone.text.trim(),
           'status': _status, 'due_date': due.isEmpty ? null : due,
           'paid_at': _status == 'paid' ? DateTime.now().toUtc().toIso8601String() : null,
@@ -410,6 +447,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
   final _notes = TextEditingController();
   String _category = 'hosting';
   String _method = 'instapay';
+  String _currency = 'EGP';
   @override
   void dispose() { _title.dispose(); _amount.dispose(); _date.dispose(); _notes.dispose(); super.dispose(); }
   @override
@@ -418,7 +456,13 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _title, decoration: const InputDecoration(labelText: 'وصف المصروف')),
       const SizedBox(height: 10),
-      TextField(controller: _amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'المبلغ بالجنيه المصري')),
+      TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'المبلغ')),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<String>(value: _currency, decoration: const InputDecoration(labelText: 'العملة'), items: const [
+        DropdownMenuItem(value: 'EGP', child: Text('EGP — جنيه مصري')),
+        DropdownMenuItem(value: 'USD', child: Text('USD — دولار أمريكي')),
+        DropdownMenuItem(value: 'SAR', child: Text('SAR — ريال سعودي')),
+      ], onChanged: (v) => setState(() => _currency = v ?? 'EGP')),
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(value: _category, decoration: const InputDecoration(labelText: 'التصنيف'), items: const [
         DropdownMenuItem(value: 'software', child: Text('برامج وأدوات')),
@@ -451,7 +495,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
           return;
         }
         Navigator.pop(context, {
-          'title': _title.text.trim(), 'category': _category, 'amount': amount, 'currency': 'EGP',
+          'title': _title.text.trim(), 'category': _category, 'amount': amount, 'currency': _currency,
           'expense_date': _date.text.trim(), 'payment_method': _method,
           'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         });
@@ -473,6 +517,7 @@ class _ProjectFinancialDialogState extends State<_ProjectFinancialDialog> {
   late final TextEditingController _actual;
   late final TextEditingController _terms;
   late final TextEditingController _notes;
+  String _currency = 'EGP';
   @override
   void initState() {
     super.initState();
@@ -481,6 +526,7 @@ class _ProjectFinancialDialogState extends State<_ProjectFinancialDialog> {
     _actual = TextEditingController(text: (widget.current?['actual_cost'] ?? 0).toString());
     _terms = TextEditingController(text: widget.current?['payment_terms'] as String? ?? '');
     _notes = TextEditingController(text: widget.current?['notes'] as String? ?? '');
+    _currency = (widget.current?['currency'] as String? ?? 'EGP').toUpperCase();
   }
   @override
   void dispose() { _contract.dispose(); _estimated.dispose(); _actual.dispose(); _terms.dispose(); _notes.dispose(); super.dispose(); }
@@ -492,7 +538,13 @@ class _ProjectFinancialDialogState extends State<_ProjectFinancialDialog> {
       const SizedBox(height: 10),
       TextField(controller: _estimated, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'التكلفة المتوقعة')),
       const SizedBox(height: 10),
-      TextField(controller: _actual, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'التكلفة الفعلية')),
+      TextField(controller: _actual, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'التكلفة الفعلية')),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<String>(value: _currency, decoration: const InputDecoration(labelText: 'العملة'), items: const [
+        DropdownMenuItem(value: 'EGP', child: Text('EGP — جنيه مصري')),
+        DropdownMenuItem(value: 'USD', child: Text('USD — دولار أمريكي')),
+        DropdownMenuItem(value: 'SAR', child: Text('SAR — ريال سعودي')),
+      ], onChanged: (v) => setState(() => _currency = v ?? 'EGP')),
       const SizedBox(height: 10),
       TextField(controller: _terms, decoration: const InputDecoration(labelText: 'اتفاق التحصيل (مقدم / مراحل / تسليم)')),
       const SizedBox(height: 10),
@@ -507,7 +559,7 @@ class _ProjectFinancialDialogState extends State<_ProjectFinancialDialog> {
         if (contract == null || estimated == null || actual == null || contract < 0 || estimated < 0 || actual < 0) return;
         Navigator.pop(context, {
           'contract_amount': contract, 'estimated_cost': estimated, 'actual_cost': actual,
-          'currency': 'EGP', 'payment_terms': _terms.text.trim().isEmpty ? null : _terms.text.trim(),
+          'currency': _currency, 'payment_terms': _terms.text.trim().isEmpty ? null : _terms.text.trim(),
           'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         });
       }, child: const Text('حفظ')),
@@ -527,6 +579,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
   final _nextDate = TextEditingController(text: DateTime.now().add(const Duration(days: 30)).toIso8601String().substring(0, 10));
   String? _clientId;
   String _interval = 'monthly';
+  String _currency = 'EGP';
   @override
   void dispose() { _service.dispose(); _amount.dispose(); _nextDate.dispose(); super.dispose(); }
   @override
@@ -539,7 +592,13 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
       const SizedBox(height: 10),
       TextField(controller: _service, decoration: const InputDecoration(labelText: 'اسم الخدمة')),
       const SizedBox(height: 10),
-      TextField(controller: _amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'قيمة الاشتراك بالجنيه')),
+      TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'قيمة الاشتراك')),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<String>(value: _currency, decoration: const InputDecoration(labelText: 'العملة'), items: const [
+        DropdownMenuItem(value: 'EGP', child: Text('EGP — جنيه مصري')),
+        DropdownMenuItem(value: 'USD', child: Text('USD — دولار أمريكي')),
+        DropdownMenuItem(value: 'SAR', child: Text('SAR — ريال سعودي')),
+      ], onChanged: (v) => setState(() => _currency = v ?? 'EGP')),
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(value: _interval, decoration: const InputDecoration(labelText: 'دورية التحصيل'), items: const [
         DropdownMenuItem(value: 'monthly', child: Text('شهري')),
@@ -555,7 +614,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
         final amount = double.tryParse(_amount.text.trim());
         if (_clientId == null || _service.text.trim().isEmpty || amount == null || amount <= 0 || DateTime.tryParse(_nextDate.text.trim()) == null) return;
         Navigator.pop(context, {
-          'client_id': _clientId, 'service_name': _service.text.trim(), 'amount': amount, 'currency': 'EGP',
+          'client_id': _clientId, 'service_name': _service.text.trim(), 'amount': amount, 'currency': _currency,
           'billing_interval': _interval, 'start_date': DateTime.now().toIso8601String().substring(0, 10),
           'next_billing_date': _nextDate.text.trim(), 'status': 'active',
         });
