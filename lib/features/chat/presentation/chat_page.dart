@@ -184,7 +184,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   @override
   Widget build(BuildContext context) {
     final canAnnounce = ref.watch(accessPolicyProvider).maybeWhen(
-      data: (p) => p.allows(CodexPermission.announceTeam),
+      data: (p) => p?.allows(CodexPermission.announceTeam) ?? false,
       orElse: () => false,
     );
     final theme = Theme.of(context);
