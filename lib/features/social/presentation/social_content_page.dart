@@ -200,7 +200,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
             DropdownMenuItem(value:'linkedin',child:Text('LinkedIn')),
             DropdownMenuItem(value:'youtube',child:Text('YouTube')),
             DropdownMenuItem(value:'other',child:Text('أخرى')),
-          ], onChanged:(v)=>setState(()=>{_platform=v??_platform;_accountId=null;_campaignId=null;}),
+          ], onChanged:(v)=>setState((){_platform=v??_platform;_accountId=null;_campaignId=null;}),
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
