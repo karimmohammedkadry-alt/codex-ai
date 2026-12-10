@@ -37,17 +37,29 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   Future<_SalesSnapshot> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
-    final results = await Future.wait([
-      db.from('sales_opportunities').select().order('updated_at', ascending: false).limit(300),
-      db.from('sales_quotations').select().order('created_at', ascending: false).limit(300),
-      db.from('clients').select('id,full_name,company_name').order('full_name').limit(1000),
-      db.rpc('get_chat_contacts'),
-    ]);
+
+    final opportunities = await db
+        .from('sales_opportunities')
+        .select()
+        .order('updated_at', ascending: false)
+        .limit(300);
+    final quotations = await db
+        .from('sales_quotations')
+        .select()
+        .order('created_at', ascending: false)
+        .limit(300);
+    final clients = await db
+        .from('clients')
+        .select('id,full_name,company_name')
+        .order('full_name')
+        .limit(1000);
+    final employees = await db.rpc('get_chat_contacts') as List;
+
     return _SalesSnapshot(
-      (results[0] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
-      (results[1] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
-      (results[2] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
-      (results[3] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
+      opportunities.map((e) => Map<String,dynamic>.from(e)).toList(),
+      quotations.map((e) => Map<String,dynamic>.from(e)).toList(),
+      clients.map((e) => Map<String,dynamic>.from(e)).toList(),
+      employees.map((e) => Map<String,dynamic>.from(e as Map)).toList(),
     );
   }
 
