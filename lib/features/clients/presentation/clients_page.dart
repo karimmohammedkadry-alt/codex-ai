@@ -145,7 +145,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           ]);
         },
       ),
-      floatingActionButton: policy.maybeWhen(data: (p) => p.allows(CodexPermission.manageClients) ? FloatingActionButton.extended(onPressed: () => context.push('/clients/new'), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عميل')) : null, orElse: () => null),
+      floatingActionButton: policy.maybeWhen(data: (p) => p?.allows(CodexPermission.manageClients) == true ? FloatingActionButton.extended(onPressed: () => context.push('/clients/new'), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عميل')) : null, orElse: () => null),
     ));
   }
 }
