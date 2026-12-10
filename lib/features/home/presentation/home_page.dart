@@ -6,6 +6,8 @@ import '../../clients/presentation/clients_providers.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
 import '../../tasks/domain/task_item.dart';
+import '../../erp/presentation/finance_panels.dart';
+import '../../../core/security/access_policy.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -17,6 +19,7 @@ class HomePage extends ConsumerWidget {
     final clients = ref.watch(clientsProvider);
     final tasks = ref.watch(tasksProvider);
     final activities = ref.watch(crmActivitiesProvider);
+    final access = ref.watch(accessPolicyProvider);
     final theme = Theme.of(context);
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(
@@ -58,6 +61,10 @@ class HomePage extends ConsumerWidget {
                 SizedBox(width: width, child: _MetricCard(title: 'أنشطة CRM', icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'أنشطة قاعدة البيانات')),
               ]);
             }),
+            if (access.maybeWhen(data: (p) => p.allows(CodexPermission.viewFinance) || p.allows(CodexPermission.manageFinance), orElse: () => false)) ...[
+              const SizedBox(height: 18),
+              const FinanceOperationsPanel(),
+            ],
             const SizedBox(height: 26),
             Text('الوصول السريع', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
             const SizedBox(height: 12),
