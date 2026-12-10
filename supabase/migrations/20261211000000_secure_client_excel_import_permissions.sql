@@ -1,0 +1,32 @@
+-- Allow users who have the explicit clients.import permission to import clients
+-- and maintain their own import batch history. RLS remains the enforcement layer.
+create policy clients_import_insert_permission
+on public.clients
+for insert
+to authenticated
+with check (
+  public.has_codex_permission('clients.import')
+  and created_by_user_id = public.current_firebase_uid()
+);
+
+create policy client_import_batches_insert_permission
+on public.client_import_batches
+for insert
+to authenticated
+with check (
+  public.has_codex_permission('clients.import')
+  and uploaded_by = public.current_firebase_uid()
+);
+
+create policy client_import_batches_update_own_permission
+on public.client_import_batches
+for update
+to authenticated
+using (
+  public.has_codex_permission('clients.import')
+  and uploaded_by = public.current_firebase_uid()
+)
+with check (
+  public.has_codex_permission('clients.import')
+  and uploaded_by = public.current_firebase_uid()
+);
