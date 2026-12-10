@@ -311,7 +311,8 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     final members = await db.from('project_members')
         .select('employee_uid')
         .eq('project_id', widget.project['id']);
-    final contacts = await db.rpc('get_chat_contacts');
+    final contacts = await db.from('chat_contacts')
+        .select('firebase_uid,full_name,username,role,job_title,department');
     final employees = (contacts as List)
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
