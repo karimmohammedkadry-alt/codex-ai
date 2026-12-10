@@ -144,9 +144,6 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
         child: Scaffold(
           appBar: AppBar(
             title: const Text('Social Hub – إدارة السوشيال'),
-            actions: [
-              IconButton(tooltip: 'تحديث', onPressed: _refresh, icon: const Icon(Icons.refresh)),
-            ],
             bottom: const TabBar(
               isScrollable: true,
               tabs: [
@@ -189,6 +186,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                   const SizedBox(width: 10),
                   Expanded(child: Text('حسابات CODEX النشطة: ${accounts.length}',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
+                  IconButton(tooltip: 'تحديث الحسابات', onPressed: _refresh, icon: const Icon(Icons.refresh)),
                   if (canManage) FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: const Text('إضافة حساب')),
                 ]),
                 const SizedBox(height: 8),
