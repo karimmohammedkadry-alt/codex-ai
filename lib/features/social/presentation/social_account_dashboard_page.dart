@@ -213,8 +213,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                       child: ListTile(
                         leading: CircleAvatar(child: Icon(post['status'] == 'published' ? Icons.check_rounded : Icons.edit_calendar_outlined)),
                         title: Text(post['title'] as String? ?? 'محتوى بدون عنوان', style: const TextStyle(fontWeight: FontWeight.w800)),
-                        subtitle: Text('${post['content_type'] ?? 'محتوى'} • ${_status(post['status'] as String?)}
-${post['scheduled_at'] ?? post['published_at'] ?? 'بدون موعد مسجل'}'),
+                        subtitle: Text('${post['content_type'] ?? 'محتوى'} • ${_status(post['status'] as String?)}\\n${post['scheduled_at'] ?? post['published_at'] ?? 'بدون موعد مسجل'}'),
                         isThreeLine: true,
                       ),
                     ),
