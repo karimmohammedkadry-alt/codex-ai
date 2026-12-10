@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 
@@ -60,6 +61,36 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء العقد كمسودة')));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنشاء العقد: $e')));
+    }
+  }
+
+  Future<void> _createProjectFromContract(Map<String,dynamic> contract) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تحويل العقد إلى مشروع؟'),
+          content: Text('سيتم إنشاء مشروع داخلي باسم «${contract['title']}» وربطه بالعقد، مع إنشاء مراحل المشروع الافتراضية.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('إنشاء المشروع')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref.read(supabaseClientProvider)!.rpc(
+        'create_project_from_contract',
+        params: {'p_contract_id': contract['id']},
+      );
+      if (!mounted) return;
+      _refresh();
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء المشروع وربطه بالعقد.')));
+      context.go('/projects');
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحويل العقد إلى مشروع: $error')));
     }
   }
 
@@ -186,9 +217,23 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
         if ((c['contract_number'] as String?)?.isNotEmpty == true) Text('رقم العقد: ${c['contract_number']}'),
         if (c['contract_value'] != null) Text('القيمة: ${c['contract_value']} ${c['currency'] ?? 'EGP'}',style: const TextStyle(fontWeight: FontWeight.w800)),
         if ((c['description'] as String?)?.isNotEmpty == true) Text(c['description'] as String,maxLines: 2,overflow: TextOverflow.ellipsis),
-        if (canManage) Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(
-          onPressed: () => _setStatus(c), icon: const Icon(Icons.sync_alt,size:18), label: const Text('تغيير الحالة'),
-        )),
+        if (canManage) Wrap(alignment: WrapAlignment.start, spacing: 8, children: [
+          TextButton.icon(
+            onPressed: () => _setStatus(c), icon: const Icon(Icons.sync_alt,size:18), label: const Text('تغيير الحالة'),
+          ),
+          if (status == 'active' && c['project_id'] == null)
+            FilledButton.tonalIcon(
+              onPressed: () => _createProjectFromContract(c),
+              icon: const Icon(Icons.account_tree_outlined,size:18),
+              label: const Text('إنشاء مشروع'),
+            ),
+          if (c['project_id'] != null)
+            TextButton.icon(
+              onPressed: () => context.go('/projects'),
+              icon: const Icon(Icons.open_in_new,size:18),
+              label: const Text('عرض المشروع'),
+            ),
+        ]),
       ]),
     ));
   }

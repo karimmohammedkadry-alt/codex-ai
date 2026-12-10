@@ -1,0 +1,164 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
+
+class ClientInvoicesPage extends ConsumerStatefulWidget{
+ const ClientInvoicesPage({super.key});
+ @override ConsumerState<ClientInvoicesPage> createState()=>_ClientInvoicesPageState();
+}
+class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
+ late Future<_InvoiceData> _future;
+ static const _statuses={'draft':'مسودة','sent':'مرسلة','partially_paid':'مدفوعة جزئيًا','paid':'مدفوعة','overdue':'متأخرة','cancelled':'ملغاة'};
+ @override void initState(){super.initState();_future=_load();}
+ Future<_InvoiceData> _load()async{
+  final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('Supabase غير متصل');
+  final r=await Future.wait([
+   db.from('client_invoices').select().order('created_at',ascending:false).limit(300),
+   db.from('clients').select('id,full_name,company_name').order('full_name').limit(1000),
+  ]);
+  return _InvoiceData((r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
+ }
+ void _refresh()=>setState(()=>_future=_load());
+ String _clientName(_InvoiceData d,String? id){
+  for(final c in d.clients){if(c['id']==id){final company=(c['company_name'] as String?)?.trim();return company?.isNotEmpty==true?company!:c['full_name'] as String? ?? 'عميل';}}
+  return 'عميل غير معروف';
+ }
+ Future<void> _create(_InvoiceData d)async{
+  final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;if(db==null||uid==null)return;
+  if(d.clients.isEmpty){_message('أضف عميلًا أولًا قبل إنشاء فاتورة.');return;}
+  final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_InvoiceDialog(clients:d.clients));
+  if(values==null||!mounted)return;
+  final item=Map<String,dynamic>.from(values.remove('item') as Map);
+  try{
+   final inserted=await db.from('client_invoices').insert({...values,'created_by_uid':uid}).select('id').single();
+   final id=inserted['id'] as String;
+   try{await db.from('client_invoice_items').insert({...item,'invoice_id':id});}
+   catch(_){await db.from('client_invoices').delete().eq('id',id);rethrow;}
+   _refresh();_message('تم إنشاء الفاتورة كمسودة.');
+  }catch(e){_message('تعذر إنشاء الفاتورة: $e');}
+ }
+ Future<void> _recordPayment(Map<String,dynamic> invoice)async{
+  if(!['sent','partially_paid','overdue'].contains(invoice['status'])){
+   _message('لا يمكن تسجيل دفعة قبل إرسال الفاتورة.');
+   return;
+  }
+  final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_PaymentDialog(balance:((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)));
+  if(values==null||!mounted)return;
+  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  try{
+   await db.rpc('record_client_invoice_payment',params:{
+    'p_invoice_id':invoice['id'],'p_amount':values['amount'],'p_payment_method':values['payment_method'],
+    'p_reference':values['reference'],'p_notes':values['notes'],
+   });
+   _refresh();_message('تم تسجيل الدفعة وتحديث رصيد الفاتورة.');
+  }catch(e){_message('تعذر تسجيل الدفعة: $e');}
+ }
+ Future<void> _setStatus(Map<String,dynamic> invoice,String status)async{
+  final current=invoice['status'] as String? ?? 'draft';
+  final allowed=(status=='sent' && current=='draft') ||
+    (status=='cancelled' && ['draft','sent','partially_paid','overdue'].contains(current));
+  if(!allowed){_message('تغيير الحالة غير مسموح من الحالة الحالية.');return;}
+  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  try{await db.from('client_invoices').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',invoice['id']);_refresh();}
+  catch(e){_message('تعذر تحديث حالة الفاتورة: $e');}
+ }
+ void _message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
+ @override Widget build(BuildContext context){
+  final policy=ref.watch(accessPolicyProvider).valueOrNull;
+  final canManage=policy?.allows(CodexPermission.manageFinance)??false;
+  return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
+   appBar:AppBar(title:const Text('فواتير العملاء'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
+   floatingActionButton:canManage?FloatingActionButton.extended(onPressed:()async{final d=await _future;if(mounted)_create(d);},icon:const Icon(Icons.add),label:const Text('فاتورة جديدة')):null,
+   body:FutureBuilder<_InvoiceData>(future:_future,builder:(context,snap){
+    if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+    if(snap.hasError)return Center(child:Text('تعذر تحميل الفواتير: ${snap.error}'));
+    final d=snap.data!;
+    final total=d.invoices.fold<double>(0,(s,i)=>s+((i['total_amount'] as num?)?.toDouble()??0));
+    final paid=d.invoices.fold<double>(0,(s,i)=>s+((i['paid_amount'] as num?)?.toDouble()??0));
+    return ListView(padding:const EdgeInsets.all(16),children:[
+     Row(children:[
+      Expanded(child:_InvoiceMetric('إجمالي الفواتير',total.toStringAsFixed(2))),
+      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المحصّل',paid.toStringAsFixed(2))),
+      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المتبقي',(total-paid).toStringAsFixed(2))),
+     ]),
+     const SizedBox(height:12),
+     if(d.invoices.isEmpty)const Padding(padding:EdgeInsets.all(28),child:Center(child:Text('لا توجد فواتير مسجلة بعد.'))),
+     for(final invoice in d.invoices)
+      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       Row(children:[
+        Expanded(child:Text(invoice['invoice_number'] as String? ?? 'فاتورة',style:const TextStyle(fontWeight:FontWeight.w900))),
+        Chip(label:Text(_statuses[invoice['status']]??invoice['status'])),
+       ]),
+       Text(_clientName(d,invoice['client_id'] as String?)),
+       const SizedBox(height:6),
+       Text('الإجمالي: ${invoice['total_amount']} ${invoice['currency']} • المدفوع: ${invoice['paid_amount']} • المتبقي: ${(((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)).toStringAsFixed(2)}'),
+       Text('تاريخ الاستحقاق: ${invoice['due_date']??'غير محدد'}',style:Theme.of(context).textTheme.bodySmall),
+       if(canManage)Wrap(spacing:6,children:[
+        if(['sent','partially_paid','overdue'].contains(invoice['status']))
+         TextButton.icon(onPressed:()=>_recordPayment(invoice),icon:const Icon(Icons.payments_outlined),label:const Text('تسجيل دفعة')),
+        if(['draft','sent','partially_paid','overdue'].contains(invoice['status']))
+         PopupMenuButton<String>(
+          onSelected:(v)=>_setStatus(invoice,v),
+          itemBuilder:(_)=>[
+           if(invoice['status']=='draft') const PopupMenuItem(value:'sent',child:Text('إرسال الفاتورة')),
+           const PopupMenuItem(value:'cancelled',child:Text('إلغاء الفاتورة')),
+          ],
+          child:const Padding(padding:EdgeInsets.all(8),child:Text('تغيير الحالة')),
+         ),
+       ]),
+      ]))),
+    ]);
+   }),
+  ));
+ }
+}
+class _InvoiceData{const _InvoiceData(this.invoices,this.clients);final List<Map<String,dynamic>> invoices,clients;}
+class _InvoiceMetric extends StatelessWidget{const _InvoiceMetric(this.label,this.value);final String label,value;@override Widget build(BuildContext context)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontWeight:FontWeight.w900)),Text(label,style:Theme.of(context).textTheme.bodySmall)])));}
+class _InvoiceDialog extends StatefulWidget{const _InvoiceDialog({required this.clients});final List<Map<String,dynamic>> clients;@override State<_InvoiceDialog> createState()=>_InvoiceDialogState();}
+class _InvoiceDialogState extends State<_InvoiceDialog>{
+ final _number=TextEditingController();final _description=TextEditingController();final _quantity=TextEditingController(text:'1');final _price=TextEditingController(text:'0');final _discount=TextEditingController(text:'0');final _tax=TextEditingController(text:'0');late String _client;String _currency='EGP';DateTime _due=DateTime.now().add(const Duration(days:14));
+ @override void initState(){super.initState();_client=widget.clients.first['id'] as String;_number.text='INV-${DateTime.now().millisecondsSinceEpoch}';}
+ @override void dispose(){_number.dispose();_description.dispose();_quantity.dispose();_price.dispose();_discount.dispose();_tax.dispose();super.dispose();}
+ @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+  title:const Text('إنشاء فاتورة'),
+  content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+   TextField(controller:_number,decoration:const InputDecoration(labelText:'رقم الفاتورة')),
+   const SizedBox(height:8),
+   DropdownButtonFormField<String>(initialValue:_client,decoration:const InputDecoration(labelText:'العميل'),items:widget.clients.map((c)=>DropdownMenuItem(value:c['id'] as String,child:Text((c['company_name'] as String?)?.trim().isNotEmpty==true?c['company_name'] as String:c['full_name'] as String? ?? 'عميل'))).toList(),onChanged:(v)=>setState(()=>_client=v??_client)),
+   const SizedBox(height:8),TextField(controller:_description,decoration:const InputDecoration(labelText:'وصف الخدمة أو المنتج')),
+   const SizedBox(height:8),Row(children:[Expanded(child:TextField(controller:_quantity,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الكمية'))),const SizedBox(width:8),Expanded(child:TextField(controller:_price,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'سعر الوحدة')))]),
+   const SizedBox(height:8),Row(children:[Expanded(child:TextField(controller:_discount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الخصم'))),const SizedBox(width:8),Expanded(child:TextField(controller:_tax,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الضريبة')))]),
+   const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:_currency,decoration:const InputDecoration(labelText:'العملة'),items:const[DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR'))],onChanged:(v)=>setState(()=>_currency=v??'EGP')),
+   const SizedBox(height:8),ListTile(contentPadding:EdgeInsets.zero,title:const Text('تاريخ الاستحقاق'),subtitle:Text('${_due.day}/${_due.month}/${_due.year}'),trailing:TextButton(onPressed:()async{final d=await showDatePicker(context:context,initialDate:_due,firstDate:DateTime.now().subtract(const Duration(days:365)),lastDate:DateTime.now().add(const Duration(days:3650)));if(d!=null)setState(()=>_due=d);},child:const Text('تغيير'))),
+  ]))),
+  actions:[
+   TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+   FilledButton(onPressed:(){
+    final q=double.tryParse(_quantity.text.trim());final p=double.tryParse(_price.text.trim());final d=double.tryParse(_discount.text.trim())??0;final t=double.tryParse(_tax.text.trim())??0;
+    if(_number.text.trim().isEmpty||_description.text.trim().isEmpty||q==null||q<=0||p==null||p<0||d<0||t<0)return;
+    final subtotal=q*p;final total=(subtotal-d+t).clamp(0,double.infinity);
+    Navigator.pop(context,{'client_id':_client,'invoice_number':_number.text.trim(),'status':'draft','currency':_currency,'issue_date':DateTime.now().toIso8601String().substring(0,10),'due_date':_due.toIso8601String().substring(0,10),'subtotal':subtotal,'discount_amount':d,'tax_amount':t,'total_amount':total,'paid_amount':0,'item':{'description':_description.text.trim(),'quantity':q,'unit_price':p}});
+   },child:const Text('حفظ كمسودة')),
+  ],
+ ));
+}
+class _PaymentDialog extends StatefulWidget{const _PaymentDialog({required this.balance});final double balance;@override State<_PaymentDialog> createState()=>_PaymentDialogState();}
+class _PaymentDialogState extends State<_PaymentDialog>{
+ final _amount=TextEditingController();final _reference=TextEditingController();final _notes=TextEditingController();String _method='cash';
+ @override void dispose(){_amount.dispose();_reference.dispose();_notes.dispose();super.dispose();}
+ @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+  title:const Text('تسجيل دفعة على الفاتورة'),
+  content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
+   Text('الرصيد المتبقي: ${widget.balance.toStringAsFixed(2)}'),
+   const SizedBox(height:8),TextField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'قيمة الدفعة')),
+   const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:_method,decoration:const InputDecoration(labelText:'طريقة الدفع'),items:const[DropdownMenuItem(value:'cash',child:Text('نقدًا')),DropdownMenuItem(value:'bank_transfer',child:Text('تحويل بنكي')),DropdownMenuItem(value:'instapay',child:Text('إنستاباي')),DropdownMenuItem(value:'card',child:Text('بطاقة')),DropdownMenuItem(value:'other',child:Text('أخرى'))],onChanged:(v)=>setState(()=>_method=v??'cash')),
+   const SizedBox(height:8),TextField(controller:_reference,decoration:const InputDecoration(labelText:'رقم مرجعي (اختياري)')),
+   const SizedBox(height:8),TextField(controller:_notes,decoration:const InputDecoration(labelText:'ملاحظات')),
+  ])),
+  actions:[
+   TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+   FilledButton(onPressed:(){final a=double.tryParse(_amount.text.trim());if(a==null||a<=0||a>widget.balance)return;Navigator.pop(context,{'amount':a,'payment_method':_method,'reference':_reference.text.trim().isEmpty?null:_reference.text.trim(),'notes':_notes.text.trim().isEmpty?null:_notes.text.trim()});},child:const Text('تأكيد الدفعة')),
+  ],
+ ));
+}

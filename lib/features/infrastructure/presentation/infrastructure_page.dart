@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
+
+class InfrastructurePage extends ConsumerStatefulWidget{
+ const InfrastructurePage({super.key});
+ @override ConsumerState<InfrastructurePage> createState()=>_InfrastructurePageState();
+}
+class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
+ late Future<_InfraData> _future;
+ static const types={'website':'موقع ويب','api':'واجهة API','database':'قاعدة بيانات','domain':'دومين','ssl':'شهادة SSL'};
+ @override void initState(){super.initState();_future=_load();}
+ Future<_InfraData> _load()async{
+  final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('Supabase غير متصل');
+  final r=await Future.wait([
+   db.from('infrastructure_monitors').select().order('created_at',ascending:false).limit(200),
+   db.from('infrastructure_checks').select().order('checked_at',ascending:false).limit(100),
+  ]);
+  return _InfraData((r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
+ }
+ void _refresh()=>setState(()=>_future=_load());
+ Future<void> _runCheck(Map<String,dynamic> monitor) async{
+  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  try{
+   final result=await db.functions.invoke('check-infrastructure',body:{'monitor_id':monitor['id']});
+   if(result.status<200||result.status>=300)throw StateError('HTTP ${result.status}: ${result.data}');
+   _refresh();
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('انتهى الفحص. راجع آخر نتيجة.')));
+  }catch(e){
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الفحص: $e')));
+  }
+ }
+ Future<void> _add()async{
+  final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;if(db==null||uid==null)return;
+  final v=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _MonitorDialog());
+  if(v==null||!mounted)return;
+  try{await db.from('infrastructure_monitors').insert({...v,'created_by_uid':uid});_refresh();}
+  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ نقطة المراقبة: $e')));}
+ }
+ Future<void> _toggle(Map<String,dynamic> m,bool active)async{
+  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  try{await db.from('infrastructure_monitors').update({'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',m['id']);_refresh();}
+  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث نقطة المراقبة: $e')));}
+ }
+ @override Widget build(BuildContext context){
+  final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageInfrastructure)??false;
+  return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
+   appBar:AppBar(title:const Text('مراقبة البنية التحتية'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
+   floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_add,icon:const Icon(Icons.add),label:const Text('إضافة نقطة مراقبة')):null,
+   body:FutureBuilder<_InfraData>(future:_future,builder:(context,snap){
+    if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+    if(snap.hasError)return Center(child:Text('تعذر تحميل المراقبة: ${snap.error}'));
+    final data=snap.data!;
+    return ListView(padding:const EdgeInsets.all(16),children:[
+     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('سجل المواقع والخدمات',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+      const SizedBox(height:6),
+      const Text('يمكنك تسجيل المواقع وواجهات API والدومينات وقواعد البيانات. يتم فحص نقاط HTTPS العامة تلقائيًا كل 5 دقائق وفق الفترة المحددة لكل نقطة، مع إشعار المالك عند تغير الحالة. الفحص يقيس الاستجابة ونجاح TLS، ولا يتحقق حاليًا من تاريخ انتهاء الدومين أو شهادة SSL.'),
+      const SizedBox(height:8),Text('نقاط المراقبة: ${data.monitors.length} • فحوصات مسجلة: ${data.checks.length}',style:Theme.of(context).textTheme.bodySmall),
+     ]))),
+     if(data.monitors.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لم تتم إضافة نقاط مراقبة بعد.'))),
+     for(final m in data.monitors)Card(child:ListTile(
+      leading:const Icon(Icons.monitor_heart_outlined),
+      title:Text(m['name'] as String? ?? 'خدمة',style:const TextStyle(fontWeight:FontWeight.w800)),
+      subtitle:Text('${types[m['monitor_type']]??m['monitor_type']} • ${m['target_url']}\nالحالة: ${m['last_status']??'لم يتم الفحص'} • الاستجابة: ${m['last_response_ms']??'—'} ms • آخر فحص: ${m['last_checked_at']??'—'}'),
+      trailing:canManage?Wrap(alignment:WrapAlignment.end,spacing:0,children:[
+       IconButton(tooltip:'فحص الآن',onPressed:()=>_runCheck(m),icon:const Icon(Icons.play_circle_outline)),
+       Switch(value:m['is_active']==true,onChanged:(v)=>_toggle(m,v)),
+      ]):null,
+     )),
+     const Divider(height:28),
+     const Text('آخر الفحوصات المسجلة',style:TextStyle(fontWeight:FontWeight.w900)),
+     if(data.checks.isEmpty)const Padding(padding:EdgeInsets.all(16),child:Text('لا توجد نتائج فحص حتى الآن.')),
+     for(final check in data.checks.take(30))ListTile(
+      dense:true,leading:Icon(switch(check['status']){'up'=>Icons.check_circle_outline,'down'=>Icons.error_outline,_=>Icons.warning_amber_outlined}),
+      title:Text('${check['status']} • ${check['status_code']??'—'}'),
+      subtitle:Text('${check['checked_at']} • ${check['response_ms']??'—'} ms • ${check['error_message']??''}'),
+     ),
+    ]);
+   }),
+  ));
+ }
+}
+class _InfraData{const _InfraData(this.monitors,this.checks);final List<Map<String,dynamic>> monitors,checks;}
+class _MonitorDialog extends StatefulWidget{const _MonitorDialog();@override State<_MonitorDialog> createState()=>_MonitorDialogState();}
+class _MonitorDialogState extends State<_MonitorDialog>{
+ final _name=TextEditingController();final _url=TextEditingController();String _type='website';int _interval=5;
+ @override void dispose(){_name.dispose();_url.dispose();super.dispose();}
+ @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+  title:const Text('إضافة نقطة مراقبة'),
+  content:SizedBox(width:440,child:Column(mainAxisSize:MainAxisSize.min,children:[
+   TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم الخدمة')),
+   const SizedBox(height:8),TextField(controller:_url,decoration:const InputDecoration(labelText:'الرابط أو عنوان الخدمة')),
+   const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:_type,decoration:const InputDecoration(labelText:'النوع'),items:_InfrastructurePageState.types.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),onChanged:(v)=>setState(()=>_type=v??_type)),
+   const SizedBox(height:8),DropdownButtonFormField<int>(initialValue:_interval,decoration:const InputDecoration(labelText:'فترة الفحص المطلوبة'),items:const[DropdownMenuItem(value:1,child:Text('كل دقيقة')),DropdownMenuItem(value:5,child:Text('كل 5 دقائق')),DropdownMenuItem(value:15,child:Text('كل 15 دقيقة')),DropdownMenuItem(value:60,child:Text('كل ساعة'))],onChanged:(v)=>setState(()=>_interval=v??5)),
+  ])),
+  actions:[
+   TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+   FilledButton(onPressed:(){
+    final uri=Uri.tryParse(_url.text.trim());
+    if(_name.text.trim().length<2||uri==null||uri.scheme!='https')return;
+    Navigator.pop(context,{'name':_name.text.trim(),'monitor_type':_type,'target_url':_url.text.trim(),'interval_minutes':_interval,'is_active':true});
+   },child:const Text('حفظ')),
+  ],
+ ));
+}

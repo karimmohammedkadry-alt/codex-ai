@@ -11,7 +11,7 @@ void main() {
         ShellRoute(
           builder: (context, state, child) => AppShell(child: child),
           routes: [
-            for (final path in ['/home', '/clients', '/crm', '/tasks', '/chat', '/erp', '/notifications', '/reports', '/profile', '/settings', '/users', '/contracts', '/projects'])
+            for (final path in ['/home', '/clients', '/crm', '/tasks', '/chat', '/erp', '/notifications', '/reports', '/profile', '/settings', '/users', '/contracts', '/projects', '/knowledge', '/sales', '/automation', '/ai', '/integrations', '/infrastructure', '/audit', '/invoices'])
               GoRoute(path: path, builder: (context, state) => Scaffold(body: Center(child: Text(path)))),
           ],
         ),
@@ -26,16 +26,38 @@ void main() {
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
     expect(find.text('العملاء'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('الإشعارات'), 260, scrollable: find.byType(Scrollable).last);
-    expect(find.text('الإشعارات'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('المشروعات'), 260, scrollable: find.byType(Scrollable).last);
-    expect(find.text('المشروعات'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('عقود العملاء'), 260, scrollable: find.byType(Scrollable).last);
-    expect(find.text('عقود العملاء'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('التقارير والتحليلات'), 260, scrollable: find.byType(Scrollable).last);
-    expect(find.text('التقارير والتحليلات'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('الإعدادات'), 260, scrollable: find.byType(Scrollable).last);
-    expect(find.text('الإعدادات'), findsOneWidget);
+    Future<void> scrollToLabel(String label) async {
+      for (var attempt = 0; attempt < 12; attempt++) {
+        if (find.text(label).evaluate().isNotEmpty) return;
+        await tester.drag(find.byType(ListView).last, const Offset(0, -280));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text(label), findsOneWidget);
+    }
+    for (final label in [
+      'المشروعات',
+      'عقود العملاء',
+      'قاعدة المعرفة',
+      'المبيعات وعروض الأسعار',
+      'الأتمتة',
+      'مساعد CODEX',
+      'تكاملات API',
+      'مراقبة البنية التحتية',
+      'سجل المراجعة',
+      'فواتير العملاء',
+      'الإشعارات',
+      'التقارير والتحليلات',
+      'الإعدادات',
+    ]) {
+      await scrollToLabel(label);
+      expect(find.text(label), findsOneWidget);
+    }
+    await tester.drag(find.byType(ListView).last, const Offset(0, 2400));
+    await tester.pumpAndSettle();
+    await scrollToLabel('قاعدة المعرفة');
+    await tester.tap(find.text('قاعدة المعرفة'));
+    await tester.pumpAndSettle();
+    expect(find.text('/knowledge'), findsOneWidget);
     router.dispose();
   });
 }

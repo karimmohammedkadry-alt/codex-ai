@@ -1,0 +1,612 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
+
+class SalesPipelinePage extends ConsumerStatefulWidget {
+  const SalesPipelinePage({super.key});
+  @override
+  ConsumerState<SalesPipelinePage> createState() => _SalesPipelinePageState();
+}
+
+class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with SingleTickerProviderStateMixin {
+  late final TabController _tabs;
+  late Future<_SalesSnapshot> _future;
+  static const _stages = {
+    'lead': 'عميل محتمل', 'qualified': 'مؤهل', 'proposal': 'عرض سعر',
+    'negotiation': 'تفاوض', 'won': 'تم البيع', 'lost': 'خسارة',
+  };
+  static const _quoteStatuses = {
+    'draft': 'مسودة', 'sent': 'مرسل', 'accepted': 'مقبول',
+    'rejected': 'مرفوض', 'expired': 'منتهي',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 2, vsync: this);
+    _future = _load();
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  Future<_SalesSnapshot> _load() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('Supabase غير متصل');
+
+    final opportunities = await db
+        .from('sales_opportunities')
+        .select()
+        .order('updated_at', ascending: false)
+        .limit(300);
+    final quotations = await db
+        .from('sales_quotations')
+        .select()
+        .order('created_at', ascending: false)
+        .limit(300);
+    final clients = await db
+        .from('clients')
+        .select('id,full_name,company_name')
+        .order('full_name')
+        .limit(1000);
+    final employees = await db.rpc('get_chat_contacts') as List;
+
+    return _SalesSnapshot(
+      opportunities.map((e) => Map<String,dynamic>.from(e)).toList(),
+      quotations.map((e) => Map<String,dynamic>.from(e)).toList(),
+      clients.map((e) => Map<String,dynamic>.from(e)).toList(),
+      employees.map((e) => Map<String,dynamic>.from(e as Map)).toList(),
+    );
+  }
+
+  void _refresh() => setState(() => _future = _load());
+
+  String _clientName(_SalesSnapshot data, String? id) {
+    for (final c in data.clients) {
+      if (c['id'] == id) {
+        final company = (c['company_name'] as String? ?? '').trim();
+        return company.isNotEmpty ? company : (c['full_name'] as String? ?? 'عميل');
+      }
+    }
+    return 'عميل غير معروف';
+  }
+
+  String _employeeName(_SalesSnapshot data, String? uid) {
+    for (final employee in data.employees) {
+      if (employee['firebase_uid'] == uid) {
+        return (employee['full_name'] as String?) ??
+            (employee['username'] as String?) ??
+            'موظف';
+      }
+    }
+    return 'غير محدد';
+  }
+
+  Future<void> _addOpportunity(_SalesSnapshot data) async {
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null || data.clients.isEmpty) return;
+    final values = await showDialog<Map<String,dynamic>>(
+      context: context,
+      builder: (_) => _OpportunityDialog(
+        clients: data.clients,
+        employees: data.employees,
+        defaultOwnerUid: uid,
+      ),
+    );
+    if (values == null || !mounted) return;
+    try {
+      await db.from('sales_opportunities').insert({...values, 'created_by_uid': uid});
+      _refresh();
+      if (mounted) _message('تمت إضافة الفرصة البيعية');
+    } catch (e) {
+      if (mounted) _message('تعذر حفظ الفرصة: $e');
+    }
+  }
+
+  Future<void> _changeOwner(Map<String,dynamic> opportunity, String ownerUid) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null || ownerUid.isEmpty) return;
+    try {
+      await db.from('sales_opportunities').update({
+        'owner_uid': ownerUid,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', opportunity['id']);
+      _refresh();
+    } catch (e) {
+      if (mounted) _message('تعذر تغيير مسؤول الفرصة: $e');
+    }
+  }
+
+  Future<void> _changeStage(Map<String,dynamic> opportunity, String stage) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final probability = switch (stage) {
+        'lead' => 10, 'qualified' => 30, 'proposal' => 55,
+        'negotiation' => 75, 'won' => 100, 'lost' => 0, _ => 10,
+      };
+      await db.from('sales_opportunities').update({
+        'stage': stage,
+        'probability': probability,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', opportunity['id']);
+      _refresh();
+    } catch (e) {
+      if (mounted) _message('تعذر تحديث المرحلة: $e');
+    }
+  }
+
+  Future<void> _addQuotation(_SalesSnapshot data) async {
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null || data.clients.isEmpty) return;
+    final values = await showDialog<Map<String,dynamic>>(
+      context: context,
+      builder: (_) => _QuotationDialog(clients: data.clients, opportunities: data.opportunities),
+    );
+    if (values == null || !mounted) return;
+    final item = Map<String,dynamic>.from(values.remove('item') as Map);
+    try {
+      final inserted = await db.from('sales_quotations').insert({
+        ...values,
+        'created_by_uid': uid,
+      }).select('id').single();
+      final quoteId = inserted['id'] as String;
+      try {
+        await db.from('sales_quotation_items').insert({...item, 'quotation_id': quoteId});
+      } catch (_) {
+        await db.from('sales_quotations').delete().eq('id', quoteId);
+        rethrow;
+      }
+      _refresh();
+      if (mounted) _message('تم إنشاء عرض السعر كمسودة');
+    } catch (e) {
+      if (mounted) _message('تعذر إنشاء عرض السعر: $e');
+    }
+  }
+
+  Future<void> _createContractFromQuote(Map<String,dynamic> quote) async {
+    final db=ref.read(supabaseClientProvider);
+    final uid=db?.auth.currentUser?.id;
+    if(db==null||uid==null)return;
+    try{
+      final existing=await db.from('client_contracts').select('id').eq('contract_number',quote['quote_number']).maybeSingle();
+      if(existing!=null){
+        if(mounted)_message('يوجد عقد مرتبط برقم عرض السعر بالفعل.');
+        return;
+      }
+      await db.from('client_contracts').insert({
+        'client_id':quote['client_id'],
+        'contract_number':quote['quote_number'],
+        'title':'اتفاقية ${quote['quote_number']}',
+        'description':'تم إنشاء مسودة العقد من عرض السعر ${quote['quote_number']}. راجع النطاق والتفاصيل قبل التفعيل.',
+        'contract_value':quote['total_amount'],
+        'currency':quote['currency']??'EGP',
+        'status':'draft',
+        'created_by_uid':uid,
+      });
+      _refresh();
+      if(mounted)_message('تم إنشاء مسودة العقد من عرض السعر.');
+    }catch(e){
+      if(mounted)_message('تعذر إنشاء العقد: $e');
+    }
+  }
+
+  Future<void> _createInvoiceFromQuote(Map<String,dynamic> quote) async {
+    final db=ref.read(supabaseClientProvider);
+    final uid=db?.auth.currentUser?.id;
+    if(db==null||uid==null)return;
+    try{
+      final items=await db.from('sales_quotation_items').select('description,quantity,unit_price').eq('quotation_id',quote['id']);
+      if(items.isEmpty){_message('عرض السعر لا يحتوي على بنود.');return;}
+      final invoiceNumber='INV-${DateTime.now().millisecondsSinceEpoch}';
+      final now=DateTime.now();
+      final inserted=await db.from('client_invoices').insert({
+        'client_id':quote['client_id'],
+        'quotation_id':quote['id'],
+        'invoice_number':invoiceNumber,
+        'status':'draft',
+        'currency':quote['currency']??'EGP',
+        'issue_date':now.toIso8601String().substring(0,10),
+        'due_date':now.add(const Duration(days:14)).toIso8601String().substring(0,10),
+        'subtotal':quote['subtotal'],
+        'discount_amount':quote['discount_amount'],
+        'tax_amount':quote['tax_amount'],
+        'total_amount':quote['total_amount'],
+        'paid_amount':0,
+        'notes':'تم إنشاء الفاتورة من عرض السعر ${quote['quote_number']}.',
+        'created_by_uid':uid,
+      }).select('id').single();
+      final invoiceId=inserted['id'] as String;
+      try{
+        await db.from('client_invoice_items').insert(items.map((item)=>{
+          'invoice_id':invoiceId,
+          'description':item['description'],
+          'quantity':item['quantity'],
+          'unit_price':item['unit_price'],
+        }).toList());
+      }catch(_){
+        await db.from('client_invoices').delete().eq('id',invoiceId);
+        rethrow;
+      }
+      _refresh();
+      if(mounted)_message('تم إنشاء مسودة فاتورة من عرض السعر.');
+    }catch(e){
+      if(mounted)_message('تعذر إنشاء الفاتورة: $e');
+    }
+  }
+
+  Future<void> _changeQuoteStatus(Map<String,dynamic> quote, String status) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      await db.from('sales_quotations').update({
+        'status': status,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', quote['id']);
+      if(status=='accepted' && quote['opportunity_id']!=null){
+        await db.from('sales_opportunities').update({
+          'stage':'won','probability':100,'updated_at':DateTime.now().toUtc().toIso8601String(),
+        }).eq('id',quote['opportunity_id']);
+      }
+      _refresh();
+    } catch (e) {
+      if (mounted) _message('تعذر تحديث العرض: $e');
+    }
+  }
+
+  void _message(String value) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canManage = policy?.allows(CodexPermission.manageSales) ?? false;
+    final canManageFinance = policy?.allows(CodexPermission.manageFinance) ?? false;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('المبيعات وعروض الأسعار'),
+          actions: [IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh))],
+          bottom: TabBar(controller: _tabs, tabs: const [
+            Tab(icon: Icon(Icons.filter_alt_outlined), text: 'فرص البيع'),
+            Tab(icon: Icon(Icons.request_quote_outlined), text: 'عروض الأسعار'),
+          ]),
+        ),
+        body: FutureBuilder<_SalesSnapshot>(
+          future: _future,
+          builder: (context, snap) {
+            if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+            if (snap.hasError) return Center(child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.point_of_sale_outlined, size: 42),
+                const Text('تعذر تحميل بيانات المبيعات'),
+                Text('${snap.error}', textAlign: TextAlign.center),
+                TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+              ]),
+            ));
+            final data = snap.data!;
+            final weighted = data.opportunities.where((e) => !['won','lost'].contains(e['stage'])).fold<double>(
+              0, (sum,e) => sum + (((e['amount'] as num?)?.toDouble() ?? 0) * ((e['probability'] as num?)?.toDouble() ?? 0) / 100),
+            );
+            final won = data.opportunities.where((e) => e['stage'] == 'won').fold<double>(0, (sum,e) => sum + ((e['amount'] as num?)?.toDouble() ?? 0));
+            return Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                child: Row(children: [
+                  Expanded(child: _SalesMetric(label: 'الفرص المفتوحة', value: '${data.opportunities.where((e) => !['won','lost'].contains(e['stage'])).length}', icon: Icons.track_changes)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _SalesMetric(label: 'القيمة المرجحة', value: _money(weighted), icon: Icons.insights_outlined)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _SalesMetric(label: 'مبيعات ناجحة', value: _money(won), icon: Icons.check_circle_outline)),
+                ]),
+              ),
+              Expanded(child: TabBarView(controller: _tabs, children: [
+                _opportunities(data, canManage),
+                _quotations(data, canManage, canManageFinance),
+              ])),
+            ]);
+          },
+        ),
+        floatingActionButton: canManage ? FloatingActionButton.extended(
+          onPressed: () async {
+            final data = await _future;
+            if (!mounted) return;
+            if (_tabs.index == 0) {
+              if (data.clients.isEmpty) { _message('أضف عميلًا أولًا قبل إنشاء فرصة بيع.'); return; }
+              _addOpportunity(data);
+            } else {
+              _addQuotation(data);
+            }
+          },
+          icon: const Icon(Icons.add),
+          label: Text(_tabs.index == 0 ? 'فرصة بيع جديدة' : 'عرض سعر جديد'),
+        ) : null,
+      ),
+    );
+  }
+
+  Widget _opportunities(_SalesSnapshot data, bool canManage) {
+    final rows = data.opportunities;
+    if (rows.isEmpty) return const Center(child: Text('لا توجد فرص بيع. ابدأ بإضافة أول فرصة.'));
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+      children: [
+        for (final row in rows)
+          Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(child: Text(row['title'] as String? ?? 'فرصة بيع', style: const TextStyle(fontWeight: FontWeight.w900))),
+                  Chip(label: Text(_stages[row['stage']] ?? 'غير محدد')),
+                ]),
+                Text(_clientName(data, row['client_id'] as String?)),
+                Text('المسؤول: ${_employeeName(data, row['owner_uid'] as String?)}',
+                  style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  _InfoPill('القيمة', '${_money((row['amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
+                  _InfoPill('احتمال الإغلاق', '${row['probability']}%'),
+                  if (row['expected_close_date'] != null) _InfoPill('الإغلاق المتوقع', row['expected_close_date'].toString()),
+                ]),
+                if (canManage) Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 10,
+                  runSpacing: 6,
+                  children: [
+                    DropdownButton<String>(
+                      value: _stages.containsKey(row['stage']) ? row['stage'] as String : 'lead',
+                      underline: const SizedBox.shrink(),
+                      items: _stages.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+                      onChanged: (v) { if (v != null) _changeStage(row, v); },
+                    ),
+                    DropdownButton<String>(
+                      value: data.employees.any((e) => e['firebase_uid'] == row['owner_uid'])
+                          ? row['owner_uid'] as String
+                          : null,
+                      hint: const Text('تعيين المسؤول'),
+                      underline: const SizedBox.shrink(),
+                      items: data.employees.map((e) => DropdownMenuItem(
+                        value: e['firebase_uid'] as String,
+                        child: Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف'),
+                      )).toList(),
+                      onChanged: (v) { if (v != null) _changeOwner(row, v); },
+                    ),
+                  ],
+                ),
+              ]),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _quotations(_SalesSnapshot data, bool canManage, bool canManageFinance) {
+    if (data.quotations.isEmpty) return const Center(child: Text('لا توجد عروض أسعار حتى الآن.'));
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+      children: [
+        for (final row in data.quotations)
+          Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              leading: const CircleAvatar(child: Icon(Icons.request_quote_outlined)),
+              title: Text(row['quote_number'] as String? ?? 'عرض سعر', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text('${_clientName(data,row['client_id'] as String?)} • ${_quoteStatuses[row['status']] ?? row['status']}'),
+              trailing: canManage ? PopupMenuButton<String>(
+                onSelected: (v) {
+                  if(v=='create_contract') {
+                    if(row['status']=='accepted') _createContractFromQuote(row);
+                    else _message('يجب قبول عرض السعر قبل إنشاء العقد.');
+                  } else if(v=='create_invoice') {
+                    if(row['status']=='accepted' && canManageFinance) _createInvoiceFromQuote(row);
+                  } else {
+                    _changeQuoteStatus(row,v);
+                  }
+                },
+                itemBuilder: (_) => [
+                  ..._quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))),
+                  if(row['status']=='accepted') const PopupMenuItem(value:'create_contract',child:Text('إنشاء مسودة عقد')),
+                  if(row['status']=='accepted' && canManageFinance) const PopupMenuItem(value:'create_invoice',child:Text('إنشاء مسودة فاتورة')),
+                ],
+              ) : Text('${_money((row['total_amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
+            ),
+          ),
+      ],
+    );
+  }
+
+  static String _money(double value) => value.toStringAsFixed(2);
+}
+
+class _SalesSnapshot {
+  const _SalesSnapshot(this.opportunities, this.quotations, this.clients, this.employees);
+  final List<Map<String,dynamic>> opportunities;
+  final List<Map<String,dynamic>> quotations;
+  final List<Map<String,dynamic>> clients;
+  final List<Map<String,dynamic>> employees;
+}
+
+class _OpportunityDialog extends StatefulWidget {
+  const _OpportunityDialog({
+    required this.clients,
+    required this.employees,
+    required this.defaultOwnerUid,
+  });
+  final List<Map<String,dynamic>> clients;
+  final List<Map<String,dynamic>> employees;
+  final String defaultOwnerUid;
+  @override
+  State<_OpportunityDialog> createState() => _OpportunityDialogState();
+}
+class _OpportunityDialogState extends State<_OpportunityDialog> {
+  final _title = TextEditingController();
+  final _amount = TextEditingController(text: '0');
+  final _notes = TextEditingController();
+  late String _client;
+  String _currency = 'EGP';
+  String _stage = 'lead';
+  String? _ownerUid;
+  DateTime? _closeDate;
+  @override
+  void initState() {
+    super.initState();
+    _client = widget.clients.first['id'] as String;
+    _ownerUid = widget.employees.any((e) => e['firebase_uid'] == widget.defaultOwnerUid)
+        ? widget.defaultOwnerUid
+        : (widget.employees.isNotEmpty ? widget.employees.first['firebase_uid'] as String? : widget.defaultOwnerUid);
+  }
+  @override
+  void dispose() { _title.dispose(); _amount.dispose(); _notes.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: AlertDialog(
+      title: const Text('إضافة فرصة بيع'),
+      content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: _title, decoration: const InputDecoration(labelText: 'اسم الفرصة *')),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(initialValue: _client, decoration: const InputDecoration(labelText: 'العميل'), items: widget.clients.map((c) => DropdownMenuItem(value: c['id'] as String, child: Text((c['company_name'] as String?)?.trim().isNotEmpty == true ? c['company_name'] as String : c['full_name'] as String? ?? 'عميل'))).toList(), onChanged: (v) => setState(() => _client = v ?? _client)),
+        const SizedBox(height: 10),
+        TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'القيمة المتوقعة')),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(initialValue: _currency, decoration: const InputDecoration(labelText: 'العملة'), items: const [DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR'))], onChanged: (v)=>setState(()=>_currency=v??'EGP')),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          initialValue: _stage,
+          decoration: const InputDecoration(labelText: 'المرحلة'),
+          items: _SalesPipelinePageState._stages.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),
+          onChanged:(v)=>setState(()=>_stage=v??'lead'),
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          initialValue: _ownerUid,
+          decoration: const InputDecoration(labelText: 'مسؤول الفرصة'),
+          items: widget.employees.map((e)=>DropdownMenuItem(
+            value:e['firebase_uid'] as String,
+            child:Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف'),
+          )).toList(),
+          onChanged:(v)=>setState(()=>_ownerUid=v),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: () async {
+            final picked = await showDatePicker(
+              context: context,
+              initialDate: _closeDate ?? DateTime.now().add(const Duration(days: 14)),
+              firstDate: DateTime.now(),
+              lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
+            );
+            if (picked != null) setState(() => _closeDate = picked);
+          },
+          icon: const Icon(Icons.calendar_month_outlined),
+          label: Text(_closeDate == null
+              ? 'تحديد موعد الإغلاق المتوقع'
+              : 'الإغلاق المتوقع: ${_closeDate!.day}/${_closeDate!.month}/${_closeDate!.year}'),
+        ),
+        if (_closeDate != null)
+          TextButton(onPressed: () => setState(() => _closeDate = null), child: const Text('مسح التاريخ')),
+        const SizedBox(height: 10),
+        TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
+      ]))),
+      actions: [
+        TextButton(onPressed: ()=>Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(onPressed: (){
+          final amount=double.tryParse(_amount.text.trim());
+          if(_title.text.trim().length<2 || amount==null || amount<0) return;
+          final probability=switch(_stage){'lead'=>10,'qualified'=>30,'proposal'=>55,'negotiation'=>75,'won'=>100,'lost'=>0,_=>10};
+          Navigator.pop(context,{
+            'client_id':_client,'title':_title.text.trim(),'stage':_stage,'amount':amount,
+            'currency':_currency,'probability':probability,'notes':_notes.text.trim().isEmpty?null:_notes.text.trim(),
+            'owner_uid':_ownerUid,
+            'expected_close_date':_closeDate?.toIso8601String().substring(0,10),
+          });
+        }, child: const Text('حفظ')),
+      ],
+    ),
+  );
+}
+
+class _QuotationDialog extends StatefulWidget {
+  const _QuotationDialog({required this.clients,required this.opportunities});
+  final List<Map<String,dynamic>> clients;
+  final List<Map<String,dynamic>> opportunities;
+  @override
+  State<_QuotationDialog> createState()=>_QuotationDialogState();
+}
+class _QuotationDialogState extends State<_QuotationDialog>{
+  final _number=TextEditingController();
+  final _description=TextEditingController();
+  final _quantity=TextEditingController(text:'1');
+  final _price=TextEditingController(text:'0');
+  final _discount=TextEditingController(text:'0');
+  final _tax=TextEditingController(text:'0');
+  late String _client;
+  String? _opportunity;
+  String _currency='EGP';
+  @override
+  void initState(){super.initState();_client=widget.clients.first['id'] as String;_number.text='Q-${DateTime.now().millisecondsSinceEpoch}';}
+  @override
+  void dispose(){_number.dispose();_description.dispose();_quantity.dispose();_price.dispose();_discount.dispose();_tax.dispose();super.dispose();}
+  @override
+  Widget build(BuildContext context)=>Directionality(
+    textDirection:TextDirection.rtl,
+    child:AlertDialog(
+      title:const Text('إنشاء عرض سعر'),
+      content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:_number,decoration:const InputDecoration(labelText:'رقم العرض')),
+        const SizedBox(height:8),
+        DropdownButtonFormField<String>(initialValue:_client,decoration:const InputDecoration(labelText:'العميل'),items:widget.clients.map((c)=>DropdownMenuItem(value:c['id'] as String,child:Text((c['company_name'] as String?)?.trim().isNotEmpty==true?c['company_name'] as String:c['full_name'] as String? ?? 'عميل'))).toList(),onChanged:(v)=>setState(()=>_client=v??_client)),
+        const SizedBox(height:8),
+        DropdownButtonFormField<String>(initialValue:_opportunity,decoration:const InputDecoration(labelText:'فرصة البيع (اختياري)'),items:[const DropdownMenuItem<String>(value:null,child:Text('بدون ربط')), ...widget.opportunities.where((o)=>o['client_id']==_client).map((o)=>DropdownMenuItem(value:o['id'] as String,child:Text(o['title'] as String? ?? 'فرصة')))],onChanged:(v)=>setState(()=>_opportunity=v)),
+        const SizedBox(height:8),
+        TextField(controller:_description,decoration:const InputDecoration(labelText:'وصف الخدمة أو المنتج')),
+        const SizedBox(height:8),
+        Row(children:[Expanded(child:TextField(controller:_quantity,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الكمية'))),const SizedBox(width:8),Expanded(child:TextField(controller:_price,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'سعر الوحدة')))]),
+        const SizedBox(height:8),
+        Row(children:[Expanded(child:TextField(controller:_discount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الخصم'))),const SizedBox(width:8),Expanded(child:TextField(controller:_tax,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الضريبة')))]),
+        const SizedBox(height:8),
+        DropdownButtonFormField<String>(initialValue:_currency,decoration:const InputDecoration(labelText:'العملة'),items:const [DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR'))],onChanged:(v)=>setState(()=>_currency=v??'EGP')),
+      ]))),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+        FilledButton(onPressed:(){
+          final q=double.tryParse(_quantity.text.trim());
+          final p=double.tryParse(_price.text.trim());
+          final d=double.tryParse(_discount.text.trim())??0;
+          final t=double.tryParse(_tax.text.trim())??0;
+          if(_number.text.trim().isEmpty||_description.text.trim().isEmpty||q==null||q<=0||p==null||p<0||d<0||t<0)return;
+          final subtotal=q*p;
+          final total=(subtotal-d+t).clamp(0,double.infinity);
+          Navigator.pop(context,{
+            'client_id':_client,'opportunity_id':_opportunity,'quote_number':_number.text.trim(),
+            'status':'draft','currency':_currency,'subtotal':subtotal,'discount_amount':d,
+            'tax_amount':t,'total_amount':total,
+            'item':{'description':_description.text.trim(),'quantity':q,'unit_price':p},
+          });
+        },child:const Text('حفظ كمسودة')),
+      ],
+    ),
+  );
+}
+
+class _SalesMetric extends StatelessWidget{
+  const _SalesMetric({required this.label,required this.value,required this.icon});
+  final String label,value;final IconData icon;
+  @override Widget build(BuildContext context)=>Expanded(child:Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,size:19,color:Theme.of(context).colorScheme.primary),const SizedBox(height:5),Text(value,style:const TextStyle(fontWeight:FontWeight.w900)),Text(label,style:Theme.of(context).textTheme.bodySmall,maxLines:2)]))));
+}
+class _InfoPill extends StatelessWidget{
+  const _InfoPill(this.label,this.value);
+  final String label,value;
+  @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(20)),child:Text('$label: $value',style:Theme.of(context).textTheme.bodySmall));
+}

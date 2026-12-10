@@ -58,6 +58,31 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  Future<void> _addMetric(Map<String, dynamic> account) async {
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null) return;
+    final values = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => const _SocialMetricDialog(),
+    );
+    if (values == null || !mounted) return;
+    try {
+      await db.from('social_account_metrics').insert({
+        ...values,
+        'social_account_id': account['id'],
+        'recorded_by_uid': uid,
+        'source': 'manual',
+      });
+      if (mounted) {
+        await _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ مؤشرات الحساب.')));
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ المؤشرات: $error')));
+    }
+  }
+
   Future<void> _showMetrics(Map<String, dynamic> account) async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
@@ -188,6 +213,12 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                             trailing: Wrap(
                               spacing: 0,
                               children: [
+                                if (canManage)
+                                  IconButton(
+                                    tooltip: 'إضافة مؤشرات',
+                                    onPressed: () => _addMetric(account),
+                                    icon: const Icon(Icons.add_chart_outlined),
+                                  ),
                                 IconButton(
                                   tooltip: 'المؤشرات',
                                   onPressed: () => _showMetrics(account),
@@ -341,3 +372,68 @@ class _SocialAccountDialogState extends State<_SocialAccountDialog> {
     );
   }
 }
+
+class _SocialMetricDialog extends StatefulWidget {
+  const _SocialMetricDialog();
+  @override
+  State<_SocialMetricDialog> createState() => _SocialMetricDialogState();
+}
+class _SocialMetricDialogState extends State<_SocialMetricDialog> {
+  final _followers = TextEditingController();
+  final _reach = TextEditingController();
+  final _impressions = TextEditingController();
+  final _visits = TextEditingController();
+  final _engagements = TextEditingController();
+  final _posts = TextEditingController();
+  final _leads = TextEditingController();
+  DateTime _date = DateTime.now();
+  @override
+  void dispose() {
+    _followers.dispose(); _reach.dispose(); _impressions.dispose();
+    _visits.dispose(); _engagements.dispose(); _posts.dispose(); _leads.dispose();
+    super.dispose();
+  }
+  int _number(TextEditingController c) => int.tryParse(c.text.trim()) ?? 0;
+  Widget _field(TextEditingController c, String label) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: TextField(controller: c, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: label, border: const OutlineInputBorder())),
+  );
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: AlertDialog(
+      title: const Text('إضافة مؤشرات الحساب'),
+      content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(contentPadding: EdgeInsets.zero, title: const Text('تاريخ القياس'), subtitle: Text('${_date.day}/${_date.month}/${_date.year}'), trailing: TextButton(
+          onPressed: () async {
+            final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 1)));
+            if (picked != null) setState(() => _date = picked);
+          },
+          child: const Text('تغيير'),
+        )),
+        _field(_followers, 'عدد المتابعين'),
+        _field(_reach, 'الوصول'),
+        _field(_impressions, 'مرات الظهور'),
+        _field(_visits, 'زيارات الملف الشخصي'),
+        _field(_engagements, 'التفاعلات'),
+        _field(_posts, 'المنشورات المنشورة'),
+        _field(_leads, 'العملاء المحتملون'),
+      ]))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(onPressed: () {
+          final values = [_followers,_reach,_impressions,_visits,_engagements,_posts,_leads];
+          if (values.any((v) => v.text.trim().isNotEmpty && (int.tryParse(v.text.trim()) == null || int.parse(v.text.trim()) < 0))) return;
+          Navigator.pop(context, {
+            'metric_date': _date.toIso8601String().substring(0,10),
+            'followers': _number(_followers), 'reach': _number(_reach),
+            'impressions': _number(_impressions), 'profile_visits': _number(_visits),
+            'engagements': _number(_engagements), 'posts_published': _number(_posts),
+            'leads_generated': _number(_leads),
+          });
+        }, child: const Text('حفظ المؤشرات')),
+      ],
+    ),
+  );
+}
+

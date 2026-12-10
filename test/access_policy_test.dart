@@ -18,7 +18,16 @@ void main() {
 
     test('member gets operational baseline only', () {
       final policy = AccessPolicy(CodexRole.member);
-      for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/tickets', '/knowledge']) {
+      expect(policy.allows(CodexPermission.viewKnowledge), isTrue);
+      expect(policy.allows(CodexPermission.manageKnowledge), isFalse);
+      expect(policy.allows(CodexPermission.viewSales), isTrue);
+      expect(policy.allows(CodexPermission.manageSales), isFalse);
+      expect(policy.allows(CodexPermission.viewInfrastructure), isFalse);
+      expect(policy.allowsLocation('/infrastructure'), isFalse);
+      expect(policy.allowsLocation('/invoices'), isFalse);
+      expect(policy.allowsLocation('/ai'), isFalse);
+      expect(policy.allowsLocation('/integrations'), isFalse);
+      for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/knowledge']) {
         expect(policy.allowsLocation(route), isTrue, reason: 'Member should access $route');
       }
       for (final route in ['/clients/new', '/team', '/users', '/audit', '/contracts', '/automation', '/ai', '/integrations', '/unknown']) {
@@ -45,7 +54,6 @@ void main() {
       expect(policy.allows(CodexPermission.manageUsers), isFalse);
       expect(policy.allows(CodexPermission.manageSettings), isFalse);
       expect(policy.allows(CodexPermission.manageAttendance), isTrue);
-      expect(policy.allows(CodexPermission.manageTickets), isTrue);
       expect(policy.allows(CodexPermission.viewContracts), isTrue);
       expect(policy.allows(CodexPermission.manageContracts), isTrue);
       expect(policy.allowsLocation('/contracts'), isTrue);
@@ -54,9 +62,22 @@ void main() {
       expect(policy.allows(CodexPermission.manageBugs), isTrue);
       expect(policy.allows(CodexPermission.manageDeployments), isTrue);
       expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
+      expect(policy.allows(CodexPermission.manageSales), isTrue);
+      expect(policy.allowsLocation('/infrastructure'), isTrue);
+      expect(policy.allowsLocation('/invoices'), isFalse);
+      expect(policy.allowsLocation('/automation'), isTrue);
+      expect(policy.allows(CodexPermission.viewInfrastructure), isTrue);
+      expect(policy.allows(CodexPermission.manageInfrastructure), isFalse);
+      expect(policy.allows(CodexPermission.viewIntegrations), isFalse);
+      expect(policy.allows(CodexPermission.viewAi), isFalse);
+      expect(policy.allowsLocation('/knowledge'), isTrue);
+      expect(policy.allowsLocation('/sales'), isTrue);
+      expect(policy.allows(CodexPermission.manageSales), isTrue);
       expect(policy.allows(CodexPermission.manageAutomation), isFalse);
       expect(policy.allows(CodexPermission.manageAi), isFalse);
       expect(policy.allows(CodexPermission.manageIntegrations), isFalse);
+      expect(policy.allows(CodexPermission.viewKnowledge), isTrue);
+      expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
     });
 
     test('owner has every declared permission', () {
@@ -90,6 +111,9 @@ void main() {
 
     test('unknown future routes are denied by default', () {
       expect(AccessPolicy(CodexRole.owner).allowsLocation('/future-module'), isFalse);
+      expect(AccessPolicy(CodexRole.owner).allowsLocation('/tickets'), isFalse);
+      expect(AccessPolicy(CodexRole.admin).allowsLocation('/tickets'), isFalse);
+      expect(AccessPolicy(CodexRole.member).allowsLocation('/tickets'), isFalse);
     });
   });
 }

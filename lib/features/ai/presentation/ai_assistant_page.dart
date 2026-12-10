@@ -1,0 +1,137 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
+
+class AiAssistantPage extends ConsumerStatefulWidget{
+ const AiAssistantPage({super.key});
+ @override ConsumerState<AiAssistantPage> createState()=>_AiAssistantPageState();
+}
+class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
+ late Future<_AiSnapshot> _future;
+ final _prompt = TextEditingController();
+ bool _asking = false;
+ String? _lastAnswer;
+ @override void initState(){super.initState();_future=_load();}
+ @override void dispose(){_prompt.dispose();super.dispose();}
+ Future<_AiSnapshot> _load()async{
+  final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('Supabase غير متصل');
+  final r=await Future.wait([
+   db.from('tasks').select('id,status,due_at,priority').limit(1000),
+   db.from('projects').select('id,status,due_date').limit(500),
+   db.from('sales_opportunities').select('id,stage,amount,probability').limit(500),
+   db.from('ai_action_logs').select().order('created_at',ascending:false).limit(100),
+  ]);
+  return _AiSnapshot(
+   (r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
+   (r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
+   (r[2] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
+   (r[3] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
+  );
+ }
+ void _refresh()=>setState(()=>_future=_load());
+ Future<void> _ask() async{
+  final prompt=_prompt.text.trim();
+  if(prompt.length<3||_asking)return;
+  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  setState(()=>_asking=true);
+  try{
+   final result=await db.functions.invoke('codex-ai-assistant',body:{'prompt':prompt});
+   if(result.status<200||result.status>=300)throw StateError('HTTP ${result.status}: ${result.data}');
+   final data=Map<String,dynamic>.from(result.data as Map);
+   if(mounted){
+    setState(()=>_lastAnswer=data['response'] as String? ?? 'لم يصل رد من المساعد.');
+    _prompt.clear();
+    _refresh();
+   }
+  }catch(e){
+   if(mounted)setState(()=>_lastAnswer='تعذر تشغيل المساعد: $e');
+  }finally{
+   if(mounted)setState(()=>_asking=false);
+  }
+ }
+ Future<void> _execute(Map<String,dynamic> item) async{
+  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  try{
+   await db.rpc('execute_codex_ai_actions',params:{'p_log_id':item['id']});
+   _refresh();
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تنفيذ الإجراء المعتمد.')));
+  }catch(e){
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الإجراء: $e')));
+  }
+ }
+ Future<void> _review(Map<String,dynamic> item,String status)async{
+  final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;if(db==null||uid==null)return;
+  try{await db.from('ai_action_logs').update({'approval_status':status,'reviewed_by_uid':uid,'reviewed_at':DateTime.now().toUtc().toIso8601String()}).eq('id',item['id']);_refresh();}
+  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث القرار: $e')));}
+ }
+ @override Widget build(BuildContext context){
+  final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi)??false;
+  return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
+   appBar:AppBar(title:const Text('مساعد CODEX والتحليلات الذكية'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
+   body:FutureBuilder<_AiSnapshot>(future:_future,builder:(context,snap){
+    if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+    if(snap.hasError)return Center(child:Text('تعذر تحميل التحليلات: ${snap.error}'));
+    final d=snap.data!;final now=DateTime.now();
+    final overdue=d.tasks.where((t)=>!['done','cancelled'].contains(t['status'])&&(DateTime.tryParse(t['due_at']?.toString()??'')?.isBefore(now)??false)).length;
+    final blocked=d.tasks.where((t)=>t['status']=='blocked').length;
+    final activeProjects=d.projects.where((p)=>p['status']=='active').length;
+    final lateProjects=d.projects.where((p)=>!['completed','cancelled'].contains(p['status'])&&(DateTime.tryParse(p['due_date']?.toString()??'')?.isBefore(now)??false)).length;
+    final open=d.opportunities.where((o)=>!['won','lost'].contains(o['stage']));
+    final weighted=open.fold<double>(0,(sum,o)=>sum+((o['amount'] as num?)?.toDouble()??0)*((o['probability'] as num?)?.toDouble()??0)/100);
+    final pending=d.actions.where((a)=>a['approval_status']=='pending' || (a['approval_status']=='approved' && (a['proposed_actions'] as List? ?? []).isNotEmpty)).toList();
+    return ListView(padding:const EdgeInsets.all(16),children:[
+     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Row(children:[Icon(Icons.auto_awesome,size:28),SizedBox(width:10),Expanded(child:Text('مركز الرؤى واتخاذ القرار',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)))]),
+      const SizedBox(height:8),
+      const Text('الملخصات الحالية محسوبة من بيانات CODEX الفعلية بقواعد واضحة. المساعد التوليدي جاهز برمجيًا، ويلزم إضافة OPENAI_API_KEY كـ Edge Function Secret لتفعيل الردود. التحليلات التشغيلية المحلية متاحة حتى ذلك الحين.'),
+     ]))),
+     const SizedBox(height:12),
+     Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      const Text('اسأل مساعد CODEX',style:TextStyle(fontWeight:FontWeight.w900)),
+      const SizedBox(height:8),
+      TextField(controller:_prompt,minLines:2,maxLines:5,maxLength:3000,decoration:const InputDecoration(hintText:'مثال: حلل أسباب تأخر المهام واقترح خطوات عملية...',border:OutlineInputBorder())),
+      const SizedBox(height:8),
+      Align(alignment:AlignmentDirectional.centerEnd,child:FilledButton.icon(onPressed:_asking?null:_ask,icon:_asking?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send),label:Text(_asking?'جاري التحليل':'إرسال السؤال'))),
+      if(_lastAnswer!=null)Padding(padding:const EdgeInsets.only(top:12),child:Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(12)),child:SelectableText(_lastAnswer!))),
+     ]))),
+     const SizedBox(height:10),
+     Wrap(spacing:8,runSpacing:8,children:[
+      _Metric('مهام متأخرة',overdue,Icons.warning_amber_outlined),
+      _Metric('مهام متوقفة',blocked,Icons.pause_circle_outline),
+      _Metric('مشروعات نشطة',activeProjects,Icons.account_tree_outlined),
+      _Metric('مشروعات متأخرة',lateProjects,Icons.event_busy_outlined),
+     ]),
+     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('توصيات تشغيلية',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+      const SizedBox(height:10),
+      _Insight(icon:Icons.task_alt,text:overdue>0?'يوجد $overdue مهمة متأخرة؛ راجع المسؤول وموعد التسليم لكل مهمة.':'لا توجد مهام متأخرة حسب البيانات الظاهرة.'),
+      _Insight(icon:Icons.block,text:blocked>0?'يوجد $blocked مهمة متوقفة؛ حدد سبب التعطيل وخطوة الإزالة.':'لا توجد مهام بحالة متوقفة.'),
+      _Insight(icon:Icons.trending_up,text:'القيمة المرجحة لفرص البيع المفتوحة: ${weighted.toStringAsFixed(2)} (مجموع القيمة × احتمال الإغلاق).'),
+      _Insight(icon:Icons.account_tree,text:lateProjects>0?'يوجد $lateProjects مشروع متأخر من المشروعات غير المكتملة.':'لا توجد مشروعات متأخرة وفق المواعيد المسجلة.'),
+     ]))),
+     const SizedBox(height:14),
+     Row(children:[const Expanded(child:Text('مراجعة إجراءات AI المقترحة',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16))),Text('معلقة: ${pending.length}')]),
+     const SizedBox(height:8),
+     if(pending.isEmpty)const Card(child:Padding(padding:EdgeInsets.all(18),child:Text('لا توجد إجراءات تنتظر المراجعة.'))),
+     for(final item in pending)Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(item['request_text'] as String? ?? 'طلب بدون عنوان',style:const TextStyle(fontWeight:FontWeight.w800)),
+      if(item['response_summary']!=null)Padding(padding:const EdgeInsets.only(top:6),child:Text(item['response_summary'] as String)),
+      const SizedBox(height:8),
+      if(item['approval_status']=='pending' && canManage)Wrap(spacing:8,children:[
+       OutlinedButton.icon(onPressed:()=>_review(item,'rejected'),icon:const Icon(Icons.close),label:const Text('رفض')),
+       FilledButton.icon(onPressed:()=>_review(item,'approved'),icon:const Icon(Icons.check),label:const Text('موافقة على المقترح')),
+      ]),
+      if(item['approval_status']=='approved' && canManage)FilledButton.tonalIcon(onPressed:()=>_execute(item),icon:const Icon(Icons.play_arrow),label:const Text('تنفيذ الإجراء المعتمد')),
+      Text('الحالة: ${item['approval_status']}',style:Theme.of(context).textTheme.bodySmall),
+     ]))),
+     const SizedBox(height:20),
+     Text('سجل الإجراءات: ${d.actions.length}',style:Theme.of(context).textTheme.bodySmall),
+    ]);
+   }),
+  ));
+ }
+}
+class _AiSnapshot{const _AiSnapshot(this.tasks,this.projects,this.opportunities,this.actions);final List<Map<String,dynamic>> tasks,projects,opportunities,actions;}
+class _Metric extends StatelessWidget{const _Metric(this.label,this.value,this.icon);final String label;final int value;final IconData icon;@override Widget build(BuildContext context)=>SizedBox(width:MediaQuery.sizeOf(context).width>600?180:155,child:Card(child:Padding(padding:const EdgeInsets.all(13),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:Theme.of(context).colorScheme.primary),const SizedBox(height:8),Text('$value',style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),Text(label,style:Theme.of(context).textTheme.bodySmall)]))));}
+class _Insight extends StatelessWidget{const _Insight({required this.icon,required this.text});final IconData icon;final String text;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.only(top:9),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,size:18),const SizedBox(width:9),Expanded(child:Text(text))]));}
