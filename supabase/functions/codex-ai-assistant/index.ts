@@ -175,7 +175,7 @@ Deno.serve(async (req) => {
       },
     };
 
-    const model = Deno.env.get("CODEX_AI_MODEL") || "gemini-3.1-flash-lite";
+    const model = "gemini-3.1-flash-lite";
     const systemInstruction = [
       "أنت مساعد داخلي لتحليل عمليات شركة CODEX. أجب بالعربية المصرية المهنية وباختصار واضح.",
       "حلل الأرقام المجمعة فقط ولا تطلب أو تكشف بيانات شخصية.",
