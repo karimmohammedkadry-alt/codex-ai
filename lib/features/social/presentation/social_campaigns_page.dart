@@ -212,8 +212,10 @@ class _CampaignMetricDialogState extends State<_CampaignMetricDialog>{
   actions:[
    TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
    FilledButton(onPressed:(){
-    final numeric=[_spend,_impressions,_reach,_clicks,_leads,_conversions,_revenue];
-    if(numeric.any((c)=>double.tryParse(c.text.trim())==null||double.parse(c.text.trim())<0))return;
+    final amounts=[_spend,_revenue];
+    final counts=[_impressions,_reach,_clicks,_leads,_conversions];
+    if(amounts.any((c)=>double.tryParse(c.text.trim())==null||double.parse(c.text.trim())<0))return;
+    if(counts.any((c)=>int.tryParse(c.text.trim())==null||int.parse(c.text.trim())<0))return;
     Navigator.pop(context,{
      'metric_date':_date.toIso8601String().substring(0,10),'spend':_double(_spend),
      'impressions':_int(_impressions),'reach':_int(_reach),'clicks':_int(_clicks),
