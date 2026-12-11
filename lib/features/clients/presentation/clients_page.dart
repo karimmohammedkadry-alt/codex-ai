@@ -45,6 +45,54 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
     ));
   }
 
+  Future<void> _assignClient(Client client) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final rows = await db.from('chat_contacts')
+          .select('firebase_uid,full_name,username,role,job_title,department')
+          .order('full_name');
+      if (!mounted) return;
+      final employees = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      const unassigned = '__none__';
+      final ids = employees.map((e) => e['firebase_uid'] as String).toSet();
+      var selected = client.assignedToUserId != null && ids.contains(client.assignedToUserId)
+          ? client.assignedToUserId!
+          : unassigned;
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+          title: Text('تعيين مسؤول عن ' + client.name),
+          content: DropdownButtonFormField<String>(
+            initialValue: selected,
+            decoration: const InputDecoration(labelText: 'الموظف المسؤول'),
+            items: [
+              const DropdownMenuItem(value: unassigned, child: Text('بدون تعيين')),
+              ...employees.map((employee) => DropdownMenuItem(
+                value: employee['firebase_uid'] as String,
+                child: Text((employee['full_name'] as String?) ?? (employee['username'] as String?) ?? 'موظف'),
+              )),
+            ],
+            onChanged: (value) => setDialogState(() => selected = value ?? unassigned),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, selected), child: const Text('حفظ التعيين')),
+          ],
+        )),
+      );
+      if (choice == null) return;
+      await db.rpc('assign_client_to_user', params: {
+        'p_client_id': client.id,
+        'p_assignee_uid': choice == unassigned ? null : choice,
+      });
+      ref.invalidate(clientsProvider);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث مسؤول العميل.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تعيين العميل: ' + error.toString())));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final clientsAsync = ref.watch(clientsProvider);
@@ -103,7 +151,13 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             Row(children: [Text('قائمة العملاء', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)), const Spacer(), Text('${filtered.length} نتيجة', style: Theme.of(context).textTheme.bodySmall)]),
             const SizedBox(height: 8),
             if (filtered.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(children: [const Icon(Icons.search_off, size: 36, color: CodexColors.secondary), const SizedBox(height: 8), const Text('لا توجد نتائج مطابقة'), TextButton(onPressed: () { _search.clear(); setState(() => _status = null); }, child: const Text('مسح البحث والفلاتر'))])))
-            else ...filtered.map((client) => _ClientCard(client: client, onTap: () => context.push('/clients/${client.id}'))),
+            else ...filtered.map((client) => _ClientCard(
+              client: client,
+              onTap: () => context.push('/clients/${client.id}'),
+              onAssign: policy.maybeWhen(data: (p) => p.allows(CodexPermission.assignClients), orElse: () => false)
+                  ? () => _assignClient(client)
+                  : null,
+            )),
           ]);
         },
       ),
@@ -124,9 +178,30 @@ class _ClientStat extends StatelessWidget {
 }
 
 class _ClientCard extends StatelessWidget {
-  const _ClientCard({required this.client, required this.onTap});
+  const _ClientCard({required this.client, required this.onTap, this.onAssign});
   final Client client;
   final VoidCallback onTap;
+  final VoidCallback? onAssign;
   @override
-  Widget build(BuildContext context) => Card(child: ListTile(onTap: onTap, leading: CircleAvatar(backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, color: CodexColors.primary)), title: Text(client.name, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${client.company}\n${client.phone}', maxLines: 2), isThreeLine: true, trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text(client.statusLabel, style: const TextStyle(fontSize: 11, color: CodexColors.secondary)), const Icon(Icons.chevron_left)])));
+  Widget build(BuildContext context) => Card(child: ListTile(
+    onTap: onTap,
+    leading: CircleAvatar(backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, color: CodexColors.primary)),
+    title: Text(client.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+    subtitle: Text('${client.company}\n${client.phone}', maxLines: 2),
+    isThreeLine: true,
+    trailing: onAssign == null
+        ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(client.statusLabel, style: const TextStyle(fontSize: 11, color: CodexColors.secondary)),
+            const Icon(Icons.chevron_left),
+          ])
+        : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(client.statusLabel, style: const TextStyle(fontSize: 10, color: CodexColors.secondary)),
+            SizedBox(height: 30, child: IconButton(
+              padding: EdgeInsets.zero,
+              tooltip: 'تعيين المسؤول',
+              onPressed: onAssign,
+              icon: const Icon(Icons.assignment_ind_outlined, size: 19),
+            )),
+          ]),
+  ));
 }
