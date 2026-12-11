@@ -132,6 +132,73 @@ class AppShell extends ConsumerWidget {
     router.go(path);
   }
 
+  Future<void> _openWorkspaceSearch(BuildContext context, WidgetRef ref) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final entries = _workspaceSearchItems
+        .where((item) => policy?.allowsLocation(item.location) ?? false)
+        .toList();
+    var query = '';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final normalized = query.trim().toLowerCase();
+          final matches = entries.where((item) =>
+              item.label.toLowerCase().contains(normalized) ||
+              item.keywords.toLowerCase().contains(normalized)).toList();
+          return AlertDialog(
+            title: const Text('بحث في صفحات النظام'),
+            content: SizedBox(
+              width: 480,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    autofocus: true,
+                    onChanged: (value) => setDialogState(() => query = value),
+                    textDirection: TextDirection.rtl,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search_rounded),
+                      hintText: 'ابحث عن صفحة أو قسم...',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 320,
+                    child: matches.isEmpty
+                        ? const Center(child: Text('لا توجد صفحات مطابقة.'))
+                        : ListView.builder(
+                            itemCount: matches.length,
+                            itemBuilder: (context, index) {
+                              final item = matches[index];
+                              return ListTile(
+                                leading: Icon(item.icon),
+                                title: Text(item.label),
+                                trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                                onTap: () {
+                                  Navigator.of(dialogContext).pop();
+                                  _CodexUiEffects.tap();
+                                  context.go(item.location);
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('إغلاق'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
@@ -162,12 +229,15 @@ class AppShell extends ConsumerWidget {
               _CodexUiEffects.tap();
               context.go(path);
             }),
-            Expanded(child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              child: CodexWorkspaceBackground(key: ValueKey(GoRouterState.of(context).matchedLocation), child: child),
-            )),
+            Expanded(child: Column(children: [
+              _WorkspaceTopBar(location: location, onSearch: () => _openWorkspaceSearch(context, ref)),
+              Expanded(child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                child: CodexWorkspaceBackground(key: ValueKey(GoRouterState.of(context).matchedLocation), child: child),
+              )),
+            ])),
           ]));
         }
         if (constraints.maxWidth >= 850) {
@@ -212,6 +282,84 @@ class AppShell extends ConsumerWidget {
     );
   }
 }
+
+class _WorkspaceTopBar extends StatelessWidget {
+  const _WorkspaceTopBar({required this.location, required this.onSearch});
+  final String location;
+  final VoidCallback onSearch;
+
+  String get _pageTitle {
+    for (final item in _workspaceSearchItems) {
+      if (location == item.location || location.startsWith('${item.location}/')) return item.label;
+    }
+    return 'مساحة العمل';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      child: Container(
+        height: 76,
+        padding: const EdgeInsets.symmetric(horizontal: 26),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: theme.dividerColor))),
+        child: Row(children: [
+          Expanded(child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('مساحة العمل', style: theme.textTheme.bodySmall?.copyWith(fontSize: 11)),
+              const SizedBox(height: 3),
+              Text(_pageTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+            ],
+          )),
+          OutlinedButton.icon(
+            onPressed: onSearch,
+            icon: const Icon(Icons.search_rounded, size: 19),
+            label: const Text('بحث في الصفحات'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(190, 44), foregroundColor: theme.colorScheme.onSurface),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _WorkspaceSearchItem {
+  const _WorkspaceSearchItem(this.label, this.location, this.icon, this.keywords);
+  final String label;
+  final String location;
+  final IconData icon;
+  final String keywords;
+}
+
+const _workspaceSearchItems = <_WorkspaceSearchItem>[
+  _WorkspaceSearchItem('الرئيسية', '/home', Icons.home_outlined, 'dashboard overview'),
+  _WorkspaceSearchItem('العملاء', '/clients', Icons.people_alt_outlined, 'customers clients'),
+  _WorkspaceSearchItem('CRM والمتابعات', '/crm', Icons.hub_outlined, 'crm follow up'),
+  _WorkspaceSearchItem('المبيعات وعروض الأسعار', '/sales', Icons.point_of_sale_outlined, 'sales pipeline quotations'),
+  _WorkspaceSearchItem('المشروعات', '/projects', Icons.account_tree_outlined, 'projects'),
+  _WorkspaceSearchItem('المهام', '/tasks', Icons.task_alt_outlined, 'tasks'),
+  _WorkspaceSearchItem('قاعدة المعرفة', '/knowledge', Icons.menu_book_outlined, 'knowledge'),
+  _WorkspaceSearchItem('الفواتير', '/invoices', Icons.receipt_long_outlined, 'invoices'),
+  _WorkspaceSearchItem('العقود', '/contracts', Icons.description_outlined, 'contracts'),
+  _WorkspaceSearchItem('المالية والتشغيل', '/erp', Icons.account_balance_wallet_outlined, 'erp finance expenses'),
+  _WorkspaceSearchItem('مركز المحادثات', '/chat', Icons.forum_outlined, 'chat messages'),
+  _WorkspaceSearchItem('الموظفون والصلاحيات', '/users', Icons.manage_accounts_outlined, 'users employees permissions'),
+  _WorkspaceSearchItem('الحضور والانصراف', '/attendance', Icons.access_time_outlined, 'attendance'),
+  _WorkspaceSearchItem('الأهداف والأداء', '/targets', Icons.track_changes_outlined, 'targets performance'),
+  _WorkspaceSearchItem('التقارير والتحليلات', '/reports', Icons.assessment_outlined, 'reports analytics'),
+  _WorkspaceSearchItem('الإشعارات', '/notifications', Icons.notifications_none_outlined, 'notifications'),
+  _WorkspaceSearchItem('مساعد CODEX', '/ai', Icons.auto_awesome_outlined, 'ai assistant agents'),
+  _WorkspaceSearchItem('التكاملات', '/integrations', Icons.api_outlined, 'integrations api'),
+  _WorkspaceSearchItem('الأتمتة', '/automation', Icons.bolt_outlined, 'automation'),
+  _WorkspaceSearchItem('مراقبة البنية التحتية', '/infrastructure', Icons.monitor_heart_outlined, 'infrastructure monitoring'),
+  _WorkspaceSearchItem('سجل المراجعة', '/audit', Icons.security_outlined, 'audit logs'),
+  _WorkspaceSearchItem('الإعدادات', '/settings', Icons.settings_outlined, 'settings'),
+  _WorkspaceSearchItem('الملف الشخصي', '/profile', Icons.person_outline_rounded, 'profile account'),
+  _WorkspaceSearchItem('مركز السوشيال', '/social', Icons.campaign_outlined, 'social media marketing'),
+];
 
 class _DesktopSidebar extends ConsumerWidget {
   const _DesktopSidebar({required this.selected, required this.onSelect});
