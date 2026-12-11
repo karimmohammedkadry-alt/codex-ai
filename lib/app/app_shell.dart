@@ -239,7 +239,7 @@ class AppShell extends ConsumerWidget {
               context.go(path);
             }),
             Expanded(child: Column(children: [
-              _WorkspaceTopBar(location: location, onSearch: () => _openWorkspaceSearch(context, ref)),
+              _WorkspaceTopBar(onSearch: () => _openWorkspaceSearch(context, ref)),
               Expanded(child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
                 switchInCurve: Curves.easeOutCubic,
@@ -293,8 +293,7 @@ class AppShell extends ConsumerWidget {
 }
 
 class _WorkspaceTopBar extends StatelessWidget {
-  const _WorkspaceTopBar({required this.location, required this.onSearch});
-  final String location;
+  const _WorkspaceTopBar({required this.onSearch});
   final VoidCallback onSearch;
 
   @override
