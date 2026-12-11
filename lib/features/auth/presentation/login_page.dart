@@ -18,7 +18,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _passwordController = TextEditingController();
   bool _submitting = false;
   bool _hidePassword = true;
-  bool _english = false;
+  bool _english = true;
   bool _darkPanel = false;
   String? _errorMessage;
 
