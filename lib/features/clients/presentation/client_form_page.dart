@@ -5,6 +5,36 @@ import '../../../core/utils/uuid.dart';
 import '../domain/client.dart';
 import 'clients_providers.dart';
 
+class ClientEditLoader extends ConsumerWidget {
+  const ClientEditLoader({required this.clientId, super.key});
+  final String clientId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final clients = ref.watch(clientsProvider);
+    return clients.when(
+      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (error, _) => Scaffold(
+        appBar: AppBar(title: const Text('تعديل العميل')),
+        body: Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text('تعذر تحميل بيانات العميل: $error', textAlign: TextAlign.center),
+        )),
+      ),
+      data: (items) {
+        final matches = items.where((item) => item.id == clientId);
+        if (matches.isEmpty) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('تعديل العميل')),
+            body: const Center(child: Text('العميل غير موجود أو لا تملك صلاحية الوصول إليه.')),
+          );
+        }
+        return ClientFormPage(client: matches.first);
+      },
+    );
+  }
+}
+
 class ClientFormPage extends ConsumerStatefulWidget {
   const ClientFormPage({super.key, this.client});
   final Client? client;
