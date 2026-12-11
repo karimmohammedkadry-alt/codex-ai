@@ -72,7 +72,7 @@ void main() {
     await tester.ensureVisible(find.text('الإدارة والتقارير'));
     await tester.tap(find.text('الإدارة والتقارير'));
     await tester.pumpAndSettle();
-    for (final label in ['إدارة CODEX / ERP', 'التقارير والتحليلات', 'مساعد CODEX', 'تكاملات API', 'مراقبة البنية التحتية', 'سجل المراجعة', 'الإعدادات']) {
+    for (final label in ['المالية والتشغيل', 'التقارير والتحليلات', 'مساعد CODEX', 'تكاملات API', 'مراقبة البنية التحتية', 'سجل المراجعة', 'الإعدادات']) {
       expect(find.text(label), findsOneWidget);
     }
 
