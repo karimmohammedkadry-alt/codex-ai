@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -110,6 +111,8 @@ class ErpPage extends ConsumerWidget {
 
               if (canFinance) ...[
                 const SizedBox(height: 20),
+                const _InvoiceOverviewPanel(),
+                const SizedBox(height: 12),
                 const ProjectFinancialsPanel(),
                 const SizedBox(height: 12),
                 const FinanceOperationsPanel(),
@@ -160,4 +163,111 @@ class _ErpModule {
   final IconData icon;
   final Color color;
   final bool connected;
+}
+
+
+class _InvoiceOverviewPanel extends ConsumerStatefulWidget {
+  const _InvoiceOverviewPanel();
+
+  @override
+  ConsumerState<_InvoiceOverviewPanel> createState() => _InvoiceOverviewPanelState();
+}
+
+class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
+  late Future<List<Map<String, dynamic>>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('Supabase غير متصل');
+    final rows = await db.from('client_invoices')
+        .select('invoice_number,status,total_amount,paid_amount,currency,due_date')
+        .order('created_at', ascending: false)
+        .limit(500);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  String _totals(List<Map<String, dynamic>> rows) {
+    final totals = <String, double>{};
+    for (final row in rows) {
+      final status = row['status']?.toString();
+      if (!['sent', 'partially_paid', 'overdue'].contains(status)) continue;
+      final total = (row['total_amount'] as num?)?.toDouble() ?? 0;
+      final paid = (row['paid_amount'] as num?)?.toDouble() ?? 0;
+      final balance = total - paid;
+      if (balance <= 0) continue;
+      final currency = (row['currency']?.toString() ?? 'EGP').toUpperCase();
+      totals[currency] = (totals[currency] ?? 0) + balance;
+    }
+    if (totals.isEmpty) return '0.00 EGP';
+    return totals.entries
+        .map((entry) => '\${entry.value.toStringAsFixed(2)} \${entry.key}')
+        .join(' • ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Card(child: Padding(
+            padding: EdgeInsets.all(18),
+            child: Center(child: CircularProgressIndicator()),
+          ));
+        }
+        if (snapshot.hasError) {
+          return Card(child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text('تعذر تحميل ملخص الفواتير: \${snapshot.error}'),
+          ));
+        }
+        final rows = snapshot.data ?? [];
+        final outstanding = rows.where((row) =>
+            ['sent', 'partially_paid', 'overdue'].contains(row['status'])).toList();
+        final today = DateTime.now().toIso8601String().substring(0, 10);
+        final overdue = rows.where((row) {
+          if (row['status'] == 'paid' || row['status'] == 'cancelled') return false;
+          if (row['status'] == 'overdue') return true;
+          final due = row['due_date']?.toString();
+          return due != null && due.isNotEmpty && due.compareTo(today) < 0;
+        }).length;
+        return Card(child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              const Expanded(child: Text('الفواتير والتحصيل', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+              IconButton(
+                tooltip: 'تحديث',
+                onPressed: () => setState(() => _future = _load()),
+                icon: const Icon(Icons.refresh),
+              ),
+              TextButton.icon(
+                onPressed: () => context.push('/invoices'),
+                icon: const Icon(Icons.open_in_new, size: 17),
+                label: const Text('فتح الفواتير'),
+              ),
+            ]),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              _ErpSummary(value: rows.length.toString(), label: 'كل الفواتير', icon: Icons.receipt_long_outlined),
+              _ErpSummary(value: outstanding.length.toString(), label: 'فواتير مفتوحة', icon: Icons.hourglass_bottom_rounded),
+              _ErpSummary(value: overdue.toString(), label: 'متأخرة الاستحقاق', icon: Icons.warning_amber_rounded),
+            ]),
+            const SizedBox(height: 10),
+            Text('الرصيد المستحق: \${_totals(rows)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            if (rows.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text('لا توجد فواتير مسجلة بعد.'),
+              ),
+          ]),
+        ));
+      },
+    );
+  }
 }
