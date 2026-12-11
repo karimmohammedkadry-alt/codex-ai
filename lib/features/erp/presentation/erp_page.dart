@@ -65,11 +65,11 @@ class ErpPage extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Row(children: [
-                Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات متاحة', icon: Icons.widgets_outlined)),
+                Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات حسب الصلاحية', icon: Icons.widgets_outlined)),
                 const SizedBox(width: 10),
                 Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات متصلة', icon: Icons.cloud_done_outlined)),
                 const SizedBox(width: 10),
-                const Expanded(child: _ErpSummary(value: '0', label: 'غير متصلة', icon: Icons.check_circle_outline)),
+                Expanded(child: _ErpSummary(value: projectCount?.toString() ?? '—', label: 'مشروعات ظاهرة', icon: Icons.account_tree_outlined)),
               ]),
               const SizedBox(height: 24),
               Row(children: [
@@ -96,7 +96,7 @@ class ErpPage extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                           decoration: BoxDecoration(color: module.connected ? const Color(0xFFDCFCE7) : Colors.orange.withOpacity(.10), borderRadius: BorderRadius.circular(20)),
-                          child: Text(module.connected ? 'متصل' : 'غير متصل', style: TextStyle(color: module.connected ? const Color(0xFF166534) : const Color(0xFF9A6700), fontSize: 9, fontWeight: FontWeight.w800)),
+                          child: Text(module.connected ? 'متاح' : 'غير متاح', style: TextStyle(color: module.connected ? const Color(0xFF166534) : const Color(0xFF9A6700), fontSize: 9, fontWeight: FontWeight.w800)),
                         ),
                       ]),
                       const Spacer(),
