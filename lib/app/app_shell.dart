@@ -140,11 +140,18 @@ class AppShell extends ConsumerWidget {
     final visibleDestinations = destinations
         .where((destination) => policy?.allowsLocation(destination.location) ?? false)
         .toList();
+    // Keep the shell structurally valid while the permission policy is loading.
+    final safeVisibleDestinations = visibleDestinations.isEmpty
+        ? <_ShellDestination>[destinations.first]
+        : visibleDestinations;
     final selectedPath = selected < 0 ? null : destinations[selected].location;
-    final visibleSelected = visibleDestinations.indexWhere((destination) => destination.location == selectedPath);
-    final phoneDestinations = destinations.take(4)
+    final visibleSelected = safeVisibleDestinations.indexWhere((destination) => destination.location == selectedPath);
+    final allowedPhoneDestinations = destinations.take(4)
         .where((destination) => policy?.allowsLocation(destination.location) ?? false)
         .toList();
+    final phoneDestinations = allowedPhoneDestinations.isEmpty
+        ? <_ShellDestination>[destinations.first]
+        : allowedPhoneDestinations;
     final rtl = Localizations.localeOf(context).languageCode == 'ar';
     return Directionality(
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
@@ -170,11 +177,11 @@ class AppShell extends ConsumerWidget {
               selectedIndex: visibleSelected < 0 ? null : visibleSelected,
               onDestinationSelected: (i) {
                 _CodexUiEffects.tap();
-                context.go(visibleDestinations[i].location);
+                context.go(safeVisibleDestinations[i].location);
               },
               labelType: NavigationRailLabelType.all,
               groupAlignment: -.85,
-              destinations: [for (final d in visibleDestinations) NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label))],
+              destinations: [for (final d in safeVisibleDestinations) NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label))],
             ),
             const VerticalDivider(width: 1),
             Expanded(child: CodexWorkspaceBackground(child: child)),
