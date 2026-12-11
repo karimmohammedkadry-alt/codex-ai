@@ -56,19 +56,25 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Authentication required" }, 401);
   }
 
-  const userClient = createClient(supabaseUrl, anonKey, {
-    global: { headers: { Authorization: authorization } },
-  });
-  const { data: auth, error: authError } = await userClient.auth.getUser();
-  if (authError || !auth.user) return json({ error: "Invalid session" }, 401);
-  const { data: allowed, error: permissionError } = await userClient.rpc(
-    "has_codex_permission", { p_permission_key: "social.manage" },
-  );
-  if (permissionError || allowed !== true) return json({ error: "Permission social.manage is required" }, 403);
-
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const isServiceCall = authorization === `Bearer ${serviceKey}`;
+  let requester = admin;
+  if (!isServiceCall) {
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+    });
+    const { data: auth, error: authError } = await userClient.auth.getUser();
+    if (authError || !auth.user) return json({ error: "Invalid session" }, 401);
+    const { data: allowed, error: permissionError } = await userClient.rpc(
+      "has_codex_permission", { p_permission_key: "social.manage" },
+    );
+    if (permissionError || allowed !== true) {
+      return json({ error: "Permission social.manage is required" }, 403);
+    }
+    requester = userClient;
+  }
   let accountId = "";
   let runId = "";
   try {
