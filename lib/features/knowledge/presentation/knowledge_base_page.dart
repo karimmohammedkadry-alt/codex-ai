@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 
 class KnowledgeBasePage extends ConsumerStatefulWidget {
   const KnowledgeBasePage({super.key});
@@ -244,24 +245,10 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [Color(0xFF08172E), Color(0xFF174987), Color(0xFF087FC3)],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Row(children: [
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('معرفة CODEX في مكان واحد', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                      SizedBox(height: 6),
-                      Text('إجراءات التشغيل، أدلة العمل، الحلول المتكررة، ومعايير الجودة.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 11)),
-                    ])),
-                    Icon(Icons.menu_book_rounded, color: Colors.white, size: 38),
-                  ]),
+                const CodexPageHeader(
+                  icon: Icons.menu_book_rounded,
+                  title: 'معرفة CODEX في مكان واحد',
+                  subtitle: 'إجراءات التشغيل، أدلة العمل، الحلول المتكررة، ومعايير الجودة.',
                 ),
                 const SizedBox(height: 14),
                 TextField(

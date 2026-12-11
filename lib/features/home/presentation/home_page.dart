@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/codex_theme.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
@@ -208,13 +209,50 @@ class _WelcomeBanner extends StatelessWidget {
 }
 class _MetricCard extends StatelessWidget {
   const _MetricCard({required this.title, required this.value, required this.icon, required this.color, required this.foot});
-  final String title, value, foot; final IconData icon; final Color color;
-  @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Row(children: [Container(width: 40, height: 40, decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: color)), const Spacer(), Icon(Icons.more_horiz, color: Theme.of(context).colorScheme.onSurfaceVariant)]),
-    const SizedBox(height: 16), Text(value, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900)), const SizedBox(height: 3),
-    Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)), const SizedBox(height: 5),
-    Text(foot, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-  ])));
+  final String title, value, foot;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(CodexColors.spacingLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(.10),
+                  borderRadius: BorderRadius.circular(CodexColors.radiusMd),
+                ),
+                child: Icon(icon, color: color, size: 21),
+              ),
+              const SizedBox(width: CodexColors.spacingMd),
+              Expanded(child: Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(fontSize: 12, fontWeight: FontWeight.w800),
+              )),
+            ]),
+            const SizedBox(height: CodexColors.spacingLg),
+            Text(value, style: theme.textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w900,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            )),
+            const SizedBox(height: CodexColors.spacingXs),
+            Text(foot, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 class _ActionTile extends StatelessWidget {
   const _ActionTile({required this.icon, required this.title, required this.subtitle, required this.onTap});

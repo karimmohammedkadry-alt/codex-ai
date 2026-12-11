@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/theme/codex_theme.dart';
+import '../../../core/widgets/codex_page_header.dart';
 
 class ProjectsPage extends ConsumerStatefulWidget {
   const ProjectsPage({super.key});
@@ -13,6 +15,7 @@ class ProjectsPage extends ConsumerStatefulWidget {
 class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   late Future<List<Map<String, dynamic>>> _future;
   String _filter = 'all';
+  final _search = TextEditingController();
 
   static const _statuses = {
     'planned': 'مخطط',
@@ -27,6 +30,12 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     'high': 'مرتفع',
     'urgent': 'عاجل',
   };
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -128,9 +137,14 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
               );
             }
             final projects = snapshot.data ?? [];
-            final visible = _filter == 'all'
-                ? projects
-                : projects.where((p) => p['status'] == _filter).toList();
+            final query = _search.text.trim().toLowerCase();
+            final visible = projects.where((project) {
+              final matchesStatus = _filter == 'all' || project['status'] == _filter;
+              final matchesSearch = query.isEmpty ||
+                  (project['name']?.toString() ?? '').toLowerCase().contains(query) ||
+                  (project['description']?.toString() ?? '').toLowerCase().contains(query);
+              return matchesStatus && matchesSearch;
+            }).toList();
             final active = projects.where((p) => p['status'] == 'active').length;
             final completed = projects.where((p) => p['status'] == 'completed').length;
             final overdue = projects.where((p) {
@@ -141,36 +155,39 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [Color(0xFF08172E), Color(0xFF174987), Color(0xFF087FC3)],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Row(children: [
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('مركز تنفيذ المشروعات', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                      SizedBox(height: 6),
-                      Text('تابع حالة كل مشروع، المسؤولين، المهام ومواعيد التسليم.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 11, height: 1.5)),
-                    ])),
-                    Icon(Icons.account_tree_rounded, color: Colors.white, size: 38),
-                  ]),
+                const CodexPageHeader(
+                  icon: Icons.account_tree_rounded,
+                  title: 'مركز تنفيذ المشروعات',
+                  subtitle: 'تابع حالة كل مشروع، المسؤولين، المهام ومواعيد التسليم.',
                 ),
                 const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(child: _ProjectMetric('كل المشروعات', projects.length)),
-                  const SizedBox(width: 8),
-                  Expanded(child: _ProjectMetric('قيد التنفيذ', active)),
-                  const SizedBox(width: 8),
-                  Expanded(child: _ProjectMetric('مكتملة', completed)),
-                  const SizedBox(width: 8),
-                  Expanded(child: _ProjectMetric('متأخرة', overdue)),
-                ]),
+                LayoutBuilder(builder: (context, constraints) {
+                  final columns = constraints.maxWidth >= 900 ? 4 : constraints.maxWidth >= 560 ? 2 : 2;
+                  final gap = 8.0;
+                  final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+                  return Wrap(spacing: gap, runSpacing: gap, children: [
+                    SizedBox(width: width, child: _ProjectMetric('كل المشروعات', projects.length)),
+                    SizedBox(width: width, child: _ProjectMetric('قيد التنفيذ', active)),
+                    SizedBox(width: width, child: _ProjectMetric('مكتملة', completed)),
+                    SizedBox(width: width, child: _ProjectMetric('متأخرة', overdue)),
+                  ]);
+                }),
                 const SizedBox(height: 14),
+                TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  textDirection: TextDirection.rtl,
+                  decoration: InputDecoration(
+                    hintText: 'ابحث باسم المشروع أو وصفه...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _search.text.isEmpty ? null : IconButton(
+                      onPressed: () => setState(_search.clear),
+                      icon: const Icon(Icons.close_rounded),
+                      tooltip: 'مسح البحث',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(children: [
@@ -225,10 +242,10 @@ class _ProjectCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = project['status']?.toString() ?? 'planned';
     final color = switch (status) {
-      'active' => Colors.blue,
-      'completed' => Colors.green,
-      'on_hold' => Colors.orange,
-      'cancelled' => Colors.red,
+      'active' => CodexColors.primary,
+      'completed' => CodexColors.success,
+      'on_hold' => CodexColors.warning,
+      'cancelled' => CodexColors.danger,
       _ => Colors.blueGrey,
     };
     final due = project['due_date']?.toString();

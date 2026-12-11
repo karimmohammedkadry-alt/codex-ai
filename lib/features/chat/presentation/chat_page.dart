@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 
 class ChatPage extends ConsumerStatefulWidget {
   const ChatPage({super.key});
@@ -383,6 +384,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 : Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(children: [
+                      const CodexPageHeader(
+                        icon: Icons.forum_outlined,
+                        title: 'مركز المحادثات',
+                        subtitle: 'تواصل مع أعضاء الفريق وتابع المحادثات والرسائل.',
+                      ),
+                      const SizedBox(height: 12),
                       if (canAnnounce)
                         SwitchListTile(
                           value: _teamMode,

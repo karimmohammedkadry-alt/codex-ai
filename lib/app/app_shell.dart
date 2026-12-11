@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../core/widgets/codex_workspace_background.dart';
 import '../core/providers/core_providers.dart';
+import '../core/theme/codex_theme.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({required this.child, super.key});
