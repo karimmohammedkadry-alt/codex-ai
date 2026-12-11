@@ -6,7 +6,7 @@ class LandingPage extends StatelessWidget {
 
   static const _navy = Color(0xFF07172D);
   static const _blue = Color(0xFF087BFF);
-  static const _muted = Color(0xFF64748B);
+  static const _muted = Color(0xFF64748B);\n  static final _featuresKey = GlobalKey();\n  static final _workflowKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +102,7 @@ class LandingPage extends StatelessWidget {
               ),
               SliverToBoxAdapter(
                 child: Container(
-                  key: const ValueKey('features'),
+                  key: _featuresKey,
                   padding: EdgeInsets.fromLTRB(compact ? 18 : 48, 54, compact ? 18 : 48, 58),
                   child: Center(child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1180),
@@ -131,7 +131,7 @@ class LandingPage extends StatelessWidget {
               ),
               SliverToBoxAdapter(
                 child: Container(
-                  key: const ValueKey('workflow'),
+                  key: _workflowKey,
                   color: const Color(0xFFEFF5FC),
                   padding: EdgeInsets.symmetric(horizontal: compact ? 20 : 60, vertical: 48),
                   child: Center(child: ConstrainedBox(
@@ -245,8 +245,10 @@ class LandingPage extends StatelessWidget {
   ];
 
   static void _scrollTo(BuildContext context, String key) {
-    // The page uses a compact public overview; the buttons remain safe on all screen sizes.
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('استكشف أقسام CODEX بالتمرير لأسفل.')));
+    final target = key == 'workflow' ? _workflowKey.currentContext : _featuresKey.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 550),
+      curve: Curves.easeInOutCubic, alignment: .08);
   }
 }
 
