@@ -81,6 +81,7 @@ Deno.serve(async (req: Request) => {
       : null;
 
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    await admin.from("social_oauth_states").delete().lt("expires_at", new Date().toISOString());
     const { error: stateError } = await admin.from("social_oauth_states").insert({
       state_hash: stateHash,
       social_account_id: account.id,
