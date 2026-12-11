@@ -49,6 +49,7 @@ void main() {
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
 
+    expect(find.text('بحث في صفحات النظام'), findsOneWidget);
     expect(find.text('العملاء والمبيعات'), findsOneWidget);
     await tester.tap(find.text('العملاء والمبيعات'));
     await tester.pumpAndSettle();
@@ -138,6 +139,7 @@ void main() {
           routes: [
             GoRoute(path: '/home', builder: (context, state) => const Scaffold(body: Text('home'))),
             GoRoute(path: '/clients', builder: (context, state) => const Scaffold(body: Text('clients'))),
+            GoRoute(path: '/sales', builder: (context, state) => const Scaffold(body: Text('sales'))),
           ],
         ),
       ],
@@ -153,9 +155,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final sidebar = tester.widgetList<Container>(find.byType(Container)).firstWhere(
-      (widget) => widget.constraints?.maxWidth == 264 ||
-          (widget.decoration is BoxDecoration &&
-              (widget.decoration as BoxDecoration).color == const Color(0xFF07172D)),
+      (widget) => widget.decoration is BoxDecoration &&
+          (widget.decoration as BoxDecoration).color == const Color(0xFF07172D),
       orElse: () => throw TestFailure('Premium navy sidebar container was not found'),
     );
     expect((sidebar.decoration as BoxDecoration).color, const Color(0xFF07172D));
