@@ -13,6 +13,7 @@ class ChatPage extends ConsumerStatefulWidget {
 class _ChatPageState extends ConsumerState<ChatPage> {
   final _composer = TextEditingController();
   final _contactSearch = TextEditingController();
+  final _messageSearch = TextEditingController();
   List<Map<String, dynamic>> _contacts = [];
   List<Map<String, dynamic>> _messages = [];
   Map<String, int> _unreadCounts = {};
@@ -34,6 +35,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   void dispose() {
     _composer.dispose();
     _contactSearch.dispose();
+    _messageSearch.dispose();
     _channel?.unsubscribe();
     super.dispose();
   }
@@ -152,7 +154,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   }
 
   List<Map<String, dynamic>> get _visibleMessages {
+    final query = _messageSearch.text.trim().toLowerCase();
     final values = _messages.where((m) {
+      final body = (m['body'] as String? ?? '').toLowerCase();
+      if (query.isNotEmpty && !body.contains(query)) return false;
       if (m['team_wide'] == true) return _teamMode;
       if (_teamMode || _uid == null || _recipient == null) return false;
       return (m['sender_uid'] == _uid && m['recipient_uid'] == _recipient) ||
@@ -328,9 +333,34 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                 Text(messages.length.toString() + ' رسالة', style: theme.textTheme.bodySmall),
                               ]),
                             ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                              child: TextField(
+                                controller: _messageSearch,
+                                onChanged: (_) => setState(() {}),
+                                decoration: InputDecoration(
+                                  hintText: 'ابحث داخل رسائل المحادثة الحالية',
+                                  prefixIcon: const Icon(Icons.search_rounded),
+                                  suffixIcon: _messageSearch.text.isEmpty ? null : IconButton(
+                                    onPressed: () {
+                                      _messageSearch.clear();
+                                      setState(() {});
+                                    },
+                                    icon: const Icon(Icons.close_rounded),
+                                  ),
+                                  isDense: true,
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                              ),
+                            ),
                             Expanded(
                               child: messages.isEmpty
-                                  ? Center(child: Text('لا توجد رسائل بعد. ابدأ المحادثة الآن.', style: theme.textTheme.bodyMedium))
+                                  ? Center(child: Text(
+                                      _messageSearch.text.trim().isNotEmpty
+                                          ? 'لا توجد رسائل تطابق البحث.'
+                                          : 'لا توجد رسائل بعد. ابدأ المحادثة الآن.',
+                                      style: theme.textTheme.bodyMedium,
+                                    ))
                                   : ListView.builder(
                                       padding: const EdgeInsets.all(12),
                                       itemCount: messages.length,
