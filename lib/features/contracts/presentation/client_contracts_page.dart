@@ -428,3 +428,139 @@ class _ContractDialogState extends State<_ContractDialog> {
     ));
   }
 }
+
+
+class _SignatureFormDialog extends StatefulWidget {
+  const _SignatureFormDialog();
+  @override
+  State<_SignatureFormDialog> createState() => _SignatureFormDialogState();
+}
+
+class _SignatureFormDialogState extends State<_SignatureFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _role = TextEditingController(text: 'ممثل العميل');
+  final _provider = TextEditingController();
+  final _reference = TextEditingController();
+  final _evidence = TextEditingController();
+  String _status = 'pending';
+  String _method = 'manual';
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _role.dispose();
+    _provider.dispose();
+    _reference.dispose();
+    _evidence.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: const Text('تسجيل حالة توقيع'),
+        content: SizedBox(
+          width: 460,
+          child: SingleChildScrollView(
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: _name,
+                    decoration: const InputDecoration(labelText: 'اسم الموقّع'),
+                    validator: (value) => value == null || value.trim().length < 2 ? 'أدخل اسم الموقّع' : null,
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'البريد الإلكتروني (اختياري)'),
+                    validator: (value) {
+                      final email = value?.trim() ?? '';
+                      if (email.isNotEmpty && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+                        return 'أدخل بريدًا إلكترونيًا صحيحًا';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _role,
+                    decoration: const InputDecoration(labelText: 'صفة الموقّع'),
+                    validator: (value) => value == null || value.trim().length < 2 ? 'أدخل صفة الموقّع' : null,
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: _status,
+                    decoration: const InputDecoration(labelText: 'حالة التوقيع'),
+                    items: const [
+                      DropdownMenuItem(value: 'pending', child: Text('بانتظار التوقيع')),
+                      DropdownMenuItem(value: 'signed', child: Text('تم التوقيع')),
+                      DropdownMenuItem(value: 'declined', child: Text('رفض التوقيع')),
+                    ],
+                    onChanged: (value) => setState(() => _status = value ?? 'pending'),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: _method,
+                    decoration: const InputDecoration(labelText: 'طريقة التوقيع'),
+                    items: const [
+                      DropdownMenuItem(value: 'manual', child: Text('يدوي / ورقي')),
+                      DropdownMenuItem(value: 'external_provider', child: Text('منصة توقيع خارجية')),
+                    ],
+                    onChanged: (value) => setState(() => _method = value ?? 'manual'),
+                  ),
+                  if (_method == 'external_provider') ...[
+                    const SizedBox(height: 10),
+                    TextFormField(
+                      controller: _provider,
+                      decoration: const InputDecoration(labelText: 'اسم منصة التوقيع'),
+                      validator: (value) => _method == 'external_provider' && (value == null || value.trim().isEmpty) ? 'اكتب اسم المنصة' : null,
+                    ),
+                    const SizedBox(height: 10),
+                    TextFormField(
+                      controller: _reference,
+                      decoration: const InputDecoration(labelText: 'رقم / مرجع العملية'),
+                      validator: (value) => _method == 'external_provider' && (value == null || value.trim().isEmpty) ? 'اكتب مرجع العملية' : null,
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _evidence,
+                    decoration: const InputDecoration(labelText: 'مسار ملف الإثبات (اختياري)'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          FilledButton(
+            onPressed: () {
+              if (!_formKey.currentState!.validate()) return;
+              Navigator.pop(context, <String,dynamic>{
+                'signer_name': _name.text.trim(),
+                'signer_email': _email.text.trim().isEmpty ? null : _email.text.trim(),
+                'signer_role': _role.text.trim(),
+                'status': _status,
+                'signature_method': _method,
+                'provider_name': _provider.text.trim().isEmpty ? null : _provider.text.trim(),
+                'provider_reference': _reference.text.trim().isEmpty ? null : _reference.text.trim(),
+                'evidence_path': _evidence.text.trim().isEmpty ? null : _evidence.text.trim(),
+              });
+            },
+            child: const Text('حفظ سجل التوقيع'),
+          ),
+        ],
+      ),
+    );
+  }
+}
