@@ -22,7 +22,6 @@ class ErpPage extends ConsumerWidget {
     final theme = Theme.of(context);
     final projects = ref.watch(erpProjectsProvider);
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
-    final canManage = policy?.allows(CodexPermission.manageProjects) ?? false;
     final canFinance = (policy?.allows(CodexPermission.viewFinance) ?? false) ||
         (policy?.allows(CodexPermission.manageFinance) ?? false);
     final canSubscriptions = (policy?.allows(CodexPermission.viewSubscriptions) ?? false) ||
@@ -135,57 +134,6 @@ class ErpPage extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({required this.project});
-  final Map<String, dynamic> project;
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final status = switch (project['status']) {
-      'active' => 'جاري التنفيذ',
-      'on_hold' => 'متوقف مؤقتًا',
-      'completed' => 'مكتمل',
-      'cancelled' => 'ملغي',
-      _ => 'مخطط',
-    };
-    final priority = switch (project['priority']) {
-      'urgent' => 'عاجل',
-      'high' => 'مرتفع',
-      'low' => 'منخفض',
-      _ => 'متوسط',
-    };
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(17), border: Border.all(color: theme.dividerColor.withOpacity(.6))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(project['name'] as String? ?? 'مشروع بدون اسم', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
-        if ((project['description'] as String? ?? '').isNotEmpty) ...[
-          const SizedBox(height: 5),
-          Text(project['description'] as String, style: theme.textTheme.bodySmall),
-        ],
-        const SizedBox(height: 10),
-        Wrap(spacing: 8, runSpacing: 6, children: [
-          _ProjectTag(label: status),
-          _ProjectTag(label: 'الأولوية: ' + priority),
-          if (project['due_date'] != null) _ProjectTag(label: 'التسليم: ' + (project['due_date'] as String)),
-        ]),
-      ]),
-    );
-  }
-}
-
-class _ProjectTag extends StatelessWidget {
-  const _ProjectTag({required this.label});
-  final String label;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(20)),
-    child: Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10, fontWeight: FontWeight.w700)),
-  );
 }
 
 class _ErpSummary extends StatelessWidget {
