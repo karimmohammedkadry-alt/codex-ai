@@ -122,7 +122,7 @@ Deno.serve(async (req: Request) => {
           message: "TikTok OAuth is not configured. Set TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET in Supabase Edge Function Secrets.",
         }, 503);
       }
-      requiredScopes = ["user.info.basic", "video.list"];
+      requiredScopes = ["user.info.basic", "user.info.profile", "user.info.stats", "video.list"];
       authorizationUrl = new URL("https://www.tiktok.com/v2/auth/authorize/");
       authorizationUrl.searchParams.set("client_key", clientKey);
       authorizationUrl.searchParams.set("response_type", "code");
