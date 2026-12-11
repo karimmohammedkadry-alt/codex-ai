@@ -120,6 +120,36 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     }
   }
 
+  Future<void> _syncAccount() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final response = await db.functions.invoke(
+        'social-sync',
+        body: {'social_account_id': widget.accountId},
+      );
+      final payload = response.data;
+      if (response.status < 200 || response.status >= 300) {
+        final message = payload is Map
+            ? (payload['message'] ?? payload['error'] ?? 'تعذرت المزامنة')
+            : 'تعذرت المزامنة';
+        throw StateError(message.toString());
+      }
+      if (!mounted) return;
+      final message = payload is Map && payload['status'] == 'partial'
+          ? 'تمت المزامنة جزئيًا؛ بعض البيانات غير متاحة من المنصة.'
+          : 'تمت مزامنة بيانات الحساب والمنشورات.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      _refresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذرت مزامنة الحساب: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _deactivate() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -211,14 +241,21 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            if (['facebook', 'instagram', 'tiktok'].contains(account['platform']))
-                              FilledButton.tonalIcon(
+                            if (['facebook', 'instagram', 'tiktok'].contains(account['platform'])) ...[
+                              if (account['connection_status'] == 'oauth_connected')
+                                FilledButton.icon(
+                                  onPressed: _syncAccount,
+                                  icon: const Icon(Icons.sync_rounded),
+                                  label: const Text('مزامنة الآن'),
+                                ),
+                              OutlinedButton.icon(
                                 onPressed: _connectAccount,
                                 icon: const Icon(Icons.link_rounded),
                                 label: Text(account['connection_status'] == 'oauth_connected'
-                                    ? 'إعادة الربط الرسمي'
+                                    ? 'إعادة الربط'
                                     : 'ربط رسمي بالحساب'),
                               ),
+                            ],
                             OutlinedButton.icon(
                               onPressed: _deactivate,
                               icon: const Icon(Icons.pause_circle_outline_rounded),
