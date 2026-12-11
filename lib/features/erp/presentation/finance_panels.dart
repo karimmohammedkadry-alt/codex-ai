@@ -305,11 +305,15 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
             for (final project in projects)
               Builder(builder: (context) {
                 final f = project['financial'] as Map<String, dynamic>?;
+                final currency = f?['currency'] as String?;
+                final contract = (f?['contract_amount'] as num?)?.toDouble() ?? 0;
+                final estimated = (f?['estimated_cost'] as num?)?.toDouble() ?? 0;
+                final actual = (f?['actual_cost'] as num?)?.toDouble() ?? 0;
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(project['name'] as String? ?? 'مشروع'),
                   subtitle: Text(f == null ? 'لم تسجل بيانات مالية لهذا المشروع' :
-                    'قيمة العقد: ${_money(f['contract_amount'] as num?, f['currency'] as String?)} • التكلفة الفعلية: ${_money(f['actual_cost'] as num?, f['currency'] as String?)}'),
+                    'قيمة العقد: ${_money(contract, currency)} • التكلفة المتوقعة: ${_money(estimated, currency)} • التكلفة الفعلية: ${_money(actual, currency)} • الفرق عن التكلفة الفعلية: ${_money(contract - actual, currency)}'),
                   trailing: canManage ? IconButton(onPressed: () => _edit(project), icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل') : null,
                 );
               }),
