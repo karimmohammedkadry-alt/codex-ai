@@ -304,7 +304,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         'completed_at':DateTime.now().toUtc().toIso8601String(),
       }).eq('id',batchId);
       await loadTemplates();
-      notify('اكتمل الاستيراد من ورقة "$sheetName": \${batch.length} سجل جديد. المكرر داخل الملف: $duplicateInFile، المكرر في قاعدة البيانات: $duplicateInDatabase، بدون هاتف: $missingPhones، أرقام غير صالحة/قصيرة: $invalidPhones. تم حفظ الفرص بحالة "جديد" دون اعتبارها عملاء مهتمين.');
+      notify('اكتمل الاستيراد من ورقة "$sheetName": ${batch.length} سجل جديد. المكرر داخل الملف: $duplicateInFile، المكرر في قاعدة البيانات: $duplicateInDatabase، بدون هاتف: $missingPhones، أرقام غير صالحة/قصيرة: $invalidPhones. تم حفظ الفرص بحالة "جديد" دون اعتبارها عملاء مهتمين.');
     } catch(e) {
       if(batchId!=null) {
         try {
