@@ -238,7 +238,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      ),
      const SizedBox(height:8),
      Wrap(spacing:8,runSpacing:8,children:[
-      for(final option in const [('all','الكل'),('draft','مسودة'),('sent','مرسلة'),('overdue','متأخرة'),('paid','مدفوعة')])
+      for(final option in const [('all','الكل'),('draft','مسودة'),('sent','مرسلة'),('partially_paid','مدفوعة جزئيًا'),('overdue','متأخرة'),('paid','مدفوعة'),('cancelled','ملغاة')])
        ChoiceChip(label:Text(option.$2),selected:statusFilter==option.$1,onSelected:(_)=>setLocalState(()=>statusFilter=option.$1)),
      ]),
      const SizedBox(height:10),
