@@ -537,7 +537,8 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 'مصدر البيانات: ${metric['source'] == 'platform_api' ? 'المنصة رسميًا' : 'إدخال يدوي'} • '
-                'وقت الالتقاط: ${metric['captured_at'] ?? 'غير مسجل'}',
+                'وقت الالتقاط: ${metric['captured_at'] ?? 'غير مسجل'} • '
+                '${metric['metrics_basis'] == 'lifetime_snapshot' ? 'عداد تراكمي وقت الالتقاط، وليس نتيجة اليوم وحده' : 'مؤشر يومي'}',
                 style: const TextStyle(fontSize: 11, color: Colors.grey),
               ),
             ),
