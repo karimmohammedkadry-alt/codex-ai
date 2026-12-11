@@ -17,7 +17,21 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    db.from('client_invoices').select().order('created_at',ascending:false).limit(300),
    db.from('clients').select('id,full_name,company_name').order('full_name').limit(1000),
   ]);
-  return _InvoiceData((r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
+  final invoices=(r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
+  final clients=(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
+  final invoiceIds=invoices.map((e)=>e['id'] as String).toList();
+  final itemRows=invoiceIds.isEmpty
+      ? <dynamic>[]
+      : await db.from('client_invoice_items')
+          .select('invoice_id,description,quantity,unit_price,line_total')
+          .inFilter('invoice_id',invoiceIds);
+  final itemsByInvoice=<String,List<Map<String,dynamic>>>{};
+  for(final row in itemRows){
+   final item=Map<String,dynamic>.from(row);
+   final id=item['invoice_id'] as String;
+   (itemsByInvoice[id] ??= <Map<String,dynamic>>[]).add(item);
+  }
+  return _InvoiceData(invoices,clients,itemsByInvoice);
  }
  void _refresh()=>setState(()=>_future=_load());
  String _clientName(_InvoiceData d,String? id){
@@ -98,6 +112,17 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
        const SizedBox(height:6),
        Text('الإجمالي: ${invoice['total_amount']} ${invoice['currency']} • المدفوع: ${invoice['paid_amount']} • المتبقي: ${(((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)).toStringAsFixed(2)}'),
        Text('تاريخ الاستحقاق: ${invoice['due_date']??'غير محدد'}',style:Theme.of(context).textTheme.bodySmall),
+       ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: Text('تفاصيل البنود (${d.itemsByInvoice[invoice['id']]?.length ?? 0})'),
+        children: (d.itemsByInvoice[invoice['id']] ?? []).map((item)=>ListTile(
+         dense:true,
+         contentPadding:EdgeInsets.zero,
+         title:Text(item['description']?.toString() ?? 'بند'),
+         subtitle:Text('الكمية: ${item['quantity']} × سعر الوحدة: ${item['unit_price']}'),
+         trailing:Text((item['line_total'] ?? ((item['quantity'] as num)* (item['unit_price'] as num))).toString()),
+        )).toList(),
+       ),
        if(canManage)Wrap(spacing:6,children:[
         if(['sent','partially_paid','overdue'].contains(invoice['status']))
          TextButton.icon(onPressed:()=>_recordPayment(invoice),icon:const Icon(Icons.payments_outlined),label:const Text('تسجيل دفعة')),
@@ -117,7 +142,11 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   ));
  }
 }
-class _InvoiceData{const _InvoiceData(this.invoices,this.clients);final List<Map<String,dynamic>> invoices,clients;}
+class _InvoiceData{
+ const _InvoiceData(this.invoices,this.clients,this.itemsByInvoice);
+ final List<Map<String,dynamic>> invoices,clients;
+ final Map<String,List<Map<String,dynamic>>> itemsByInvoice;
+}
 class _InvoiceMetric extends StatelessWidget{const _InvoiceMetric(this.label,this.value);final String label,value;@override Widget build(BuildContext context)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontWeight:FontWeight.w900)),Text(label,style:Theme.of(context).textTheme.bodySmall)])));}
 class _InvoiceLineDraft {
   _InvoiceLineDraft() {
