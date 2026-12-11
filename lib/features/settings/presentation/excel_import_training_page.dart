@@ -235,6 +235,50 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         throw Exception('الملف يحتوي على أكثر من 500 عميل جديد. قسّمه إلى ملفات أصغر لتجنب الاستيراد الجزئي.');
       }
 
+      final approved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: const Text('مراجعة الاستيراد قبل التنفيذ'),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('ورقة البيانات: $sheetName'),
+                  Text('إجمالي الصفوف: ${rows.length - 1}'),
+                  Text('سجلات جاهزة للإضافة: ${batch.length}'),
+                  Text('مكرر داخل الملف (الاسم + الهاتف): $duplicateInFile'),
+                  Text('موجود مسبقًا في قاعدة البيانات: $duplicateInDatabase'),
+                  Text('بدون رقم هاتف: $missingPhones'),
+                  Text('أرقام قصيرة أو غير صالحة: $invalidPhones'),
+                  if (isCodexSalesPack) ...[
+                    const SizedBox(height: 10),
+                    const Text(
+                      'تنبيه: الأرقام منقولة من مصدر الدليل وتحتاج تحققًا يدويًا. ستُضاف كل السجلات كفرص جديدة غير متواصل معها، ولن تُسجل كعملاء مهتمين.',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('مراجعة لاحقًا'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('تأكيد الاستيراد'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (approved != true) return;
+
       batchId=generateUuidV4();
       await db.from('client_import_batches').insert({
         'id':batchId,'file_name':f.name,'uploaded_by':uid,'status':'processing',
