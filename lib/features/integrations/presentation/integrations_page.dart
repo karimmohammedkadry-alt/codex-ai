@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
+
 
 class IntegrationsPage extends ConsumerStatefulWidget {
   const IntegrationsPage({super.key});
@@ -178,6 +180,12 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                const CodexPageHeader(
+                  icon: Icons.hub_outlined,
+                  title: 'تكاملات API والخدمات',
+                  subtitle: 'إدارة اتصالات الخدمات الخارجية وفحوصات الاتصال وسجل الاختبارات.',
+                ),
+                const SizedBox(height:12),
                 Card(child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

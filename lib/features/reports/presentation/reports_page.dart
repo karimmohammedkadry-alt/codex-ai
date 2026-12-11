@@ -4,6 +4,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../../core/widgets/codex_page_header.dart';
+
 import '../../clients/presentation/clients_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
 import '../../tasks/domain/task_item.dart';
@@ -53,13 +55,11 @@ class ReportsPage extends ConsumerWidget {
             final dueToday = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt.year == now.year && t.dueAt.month == now.month && t.dueAt.day == now.day).length;
             final completion = data.tasks.isEmpty ? 0.0 : completed / data.tasks.length;
             return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 32), children: [
-              Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF164A91), Color(0xFF087FC3)]), borderRadius: BorderRadius.circular(22)), child: const Row(children: [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('مركز التقارير والتحليلات', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                  SizedBox(height: 6), Text('قراءة سريعة لمؤشرات التشغيل والأداء.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 11)),
-                ])),
-                Icon(Icons.query_stats_rounded, color: Colors.white, size: 36),
-              ])),
+              const CodexPageHeader(
+                icon: Icons.query_stats_rounded,
+                title: 'مركز التقارير والتحليلات',
+                subtitle: 'قراءة سريعة لمؤشرات التشغيل والأداء.',
+              ),
               const SizedBox(height: 10),
               const Text('البيانات المعروضة تُقرأ مباشرة من جداول العملاء والمهام وأنشطة CRM في Supabase، وفق صلاحيات حسابك.', style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
               const SizedBox(height: 14),

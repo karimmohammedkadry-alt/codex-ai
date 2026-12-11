@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
+
 
 class InfrastructurePage extends ConsumerStatefulWidget{
  const InfrastructurePage({super.key});
@@ -81,6 +83,12 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
     if(snap.hasError)return Center(child:Text('تعذر تحميل المراقبة: ${snap.error}'));
     final data=snap.data!;
     return ListView(padding:const EdgeInsets.all(16),children:[
+     const CodexPageHeader(
+      icon: Icons.monitor_heart_outlined,
+      title: 'مراقبة البنية التحتية',
+      subtitle: 'متابعة حالة المواقع والخدمات ونتائج الفحوصات المسجلة.',
+     ),
+     const SizedBox(height:12),
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Text('سجل المواقع والخدمات',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
       const SizedBox(height:6),

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
+
 
 class AutomationPage extends ConsumerStatefulWidget {
   const AutomationPage({super.key});
@@ -63,6 +65,12 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
         final data=snap.data!;
         return TabBarView(controller:_tabs,children:[
           ListView(padding:const EdgeInsets.all(16),children:[
+            const CodexPageHeader(
+              icon: Icons.auto_mode_outlined,
+              title: 'قواعد الأتمتة',
+              subtitle: 'إدارة الأحداث والإجراءات الآلية المسموح بها داخل CODEX.',
+            ),
+            const SizedBox(height:10),
             Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               const Text('محرك أتمتة داخلي',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
               const SizedBox(height:6),
@@ -81,6 +89,12 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
               )),
           ]),
           ListView(padding:const EdgeInsets.all(16),children:[
+            const CodexPageHeader(
+              icon: Icons.history_rounded,
+              title: 'سجل تنفيذ الأتمتة',
+              subtitle: 'راجع نتائج التشغيل والأخطاء وحالات انتظار الموافقة.',
+            ),
+            const SizedBox(height:10),
             if(data.runs.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد عمليات تنفيذ مسجلة بعد.'))),
             for(final run in data.runs)
               Card(child:ListTile(

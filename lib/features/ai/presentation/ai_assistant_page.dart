@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
+
 
 class AiAssistantPage extends ConsumerStatefulWidget{
  const AiAssistantPage({super.key});
@@ -110,6 +112,12 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     }).fold<double>(0,(sum,v)=>sum+v)/currentTargets.length;
     final pending=d.actions.where((a)=>a['approval_status']=='pending' || (a['approval_status']=='approved' && (a['proposed_actions'] as List? ?? []).isNotEmpty)).toList();
     return ListView(padding:const EdgeInsets.all(16),children:[
+     const CodexPageHeader(
+      icon: Icons.auto_awesome_outlined,
+      title: 'مساعد CODEX والتحليلات الذكية',
+      subtitle: 'رؤى تشغيلية ومؤشرات تساعدك على اتخاذ قرارات مبنية على بيانات النظام.',
+     ),
+     const SizedBox(height:12),
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Row(children:[Icon(Icons.auto_awesome,size:28),SizedBox(width:10),Expanded(child:Text('مركز الرؤى واتخاذ القرار',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)))]),
       const SizedBox(height:8),

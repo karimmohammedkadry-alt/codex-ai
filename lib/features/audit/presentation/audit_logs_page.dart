@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/widgets/codex_page_header.dart';
+
 
 class AuditLogsPage extends ConsumerStatefulWidget {
   const AuditLogsPage({super.key});
@@ -81,6 +83,12 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
           }).toList();
           final entityTypes=<String>{'all',...all.map((e)=>e['entity_type'] as String? ?? 'unknown')}.toList()..sort();
           return ListView(padding:const EdgeInsets.all(16),children:[
+            const CodexPageHeader(
+              icon: Icons.shield_outlined,
+              title: 'سجل المراجعة والتغييرات',
+              subtitle: 'تتبع العمليات الحساسة والتعديلات المسجلة داخل النظام.',
+            ),
+            const SizedBox(height:10),
             Card(child:Padding(padding:const EdgeInsets.all(16),child:Row(children:[
               const Icon(Icons.security_outlined,size:30),
               const SizedBox(width:12),
