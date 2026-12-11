@@ -371,7 +371,7 @@ String _menuRoute(String label) => switch (label) {
   'الملف الشخصي' => '/profile',
   'الإعدادات' => '/settings',
   'مركز السوشيال' => '/social',
-  _ => '/settings',
+  _ => '/__unknown__',
 };
 
 class _MoreGroup extends StatelessWidget {
