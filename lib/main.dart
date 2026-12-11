@@ -36,7 +36,7 @@ class _StartupGateState extends State<_StartupGate> {
     });
     var initialized = false;
     if (!AppConfig.hasSupabaseConfig) {
-      initialized = true; // Let the login screen explain the missing configuration.
+      initialized = true; // The public landing page and login can still render.
     } else {
       try {
         try {
@@ -45,20 +45,22 @@ class _StartupGateState extends State<_StartupGate> {
           await Supabase.initialize(
             url: AppConfig.supabaseUrl,
             publishableKey: AppConfig.supabasePublishableKey,
-          );
+          ).timeout(const Duration(seconds: 12));
         }
         initialized = true;
       } catch (error, stackTrace) {
-        AppLogger.error('Supabase initialization failed', error, stackTrace);
+        AppLogger.error('Supabase initialization failed or timed out', error, stackTrace);
       }
     }
     if (!mounted) return;
+    // Never hold the entire application behind a network-dependent startup gate.
+    // The landing page remains available; authentication reports unavailable state.
     setState(() {
-      _ready = initialized;
+      _ready = true;
       _failed = !initialized;
       _starting = false;
     });
-    AppLogger.info('Startup complete; Supabase=$initialized');
+    AppLogger.info('Startup UI released; Supabase=$initialized');
   }
 
   @override
