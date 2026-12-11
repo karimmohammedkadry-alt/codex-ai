@@ -6,7 +6,7 @@ import '../services/auth_service.dart';
 import '../security/access_control_service.dart';
 import '../security/access_policy.dart';
 
-final supabaseReadyProvider = Provider<bool>((ref) => AppConfig.hasSupabaseConfig);
+final supabaseReadyProvider = Provider<bool>((ref) => ref.watch(supabaseClientProvider) != null);
 final supabaseClientProvider = Provider<SupabaseClient?>((ref) {
   if (!AppConfig.hasSupabaseConfig) return null;
   try { return Supabase.instance.client; } catch (_) { return null; }
