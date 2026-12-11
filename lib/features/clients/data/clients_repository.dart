@@ -42,7 +42,7 @@ class SupabaseClientsRepository implements ClientsRepository {
     final values = <String, dynamic>{
       'full_name': client.name.trim(),
       'company_name': client.company.trim().isEmpty ? null : client.company.trim(),
-      'phone': client.phone.trim(),
+      'phone': client.phone.trim().isEmpty ? null : client.phone.trim(),
       'email': client.email.trim().isEmpty ? null : client.email.trim(),
       'address': client.address.trim().isEmpty ? null : client.address.trim(),
       'status': client.status.databaseValue,
