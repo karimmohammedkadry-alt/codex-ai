@@ -41,8 +41,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('الرئيسية'), findsOneWidget);
-    expect(find.text('العملاء'), findsOneWidget);
-    expect(find.text('العمل'), findsOneWidget);
+    expect(find.text('العملاء وCRM'), findsOneWidget);
+    expect(find.text('إدارة العمل'), findsOneWidget);
     expect(find.text('السوشيال'), findsOneWidget);
     expect(find.text('المزيد'), findsOneWidget);
 
