@@ -23,30 +23,98 @@ class CrmPage extends ConsumerWidget {
         data: (items) {
           final pending = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending).length;
           final overdue = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending && e.followUpAt != null && e.followUpAt!.isBefore(DateTime.now())).length;
-          return RefreshIndicator(onRefresh: () async => ref.invalidate(crmActivitiesProvider), child: ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 100), children: [
-            Container(padding: const EdgeInsets.all(21), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF174987), Color(0xFF087FC3)]), borderRadius: BorderRadius.circular(22)), child: const Row(children: [
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('إدارة علاقات العملاء', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                SizedBox(height: 6), Text('تابع كل مكالمة واجتماع وفرصة بيع بخط زمني واضح.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 11, height: 1.5)),
-              ])),
-              Icon(Icons.hub_rounded, color: Colors.white, size: 36),
-            ])),
-            const SizedBox(height: 14),
-            LayoutBuilder(builder: (context, box) {
-              final width = (box.maxWidth - 20) / 3;
-              return Wrap(spacing: 10, runSpacing: 10, children: [
-                SizedBox(width: width, child: _Metric(title: 'إجمالي الأنشطة', value: '${items.length}', icon: Icons.timeline)),
-                SizedBox(width: width, child: _Metric(title: 'متابعات معلقة', value: '$pending', icon: Icons.notifications_active_outlined)),
-                SizedBox(width: width, child: _Metric(title: 'متأخرة', value: '$overdue', icon: Icons.alarm, danger: overdue > 0)),
-              ]);
-            }),
-            const SizedBox(height: 20),
-            Row(children: [Text('الخط الزمني', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const Spacer(), Text('${items.length} سجل', style: Theme.of(context).textTheme.bodySmall)]),
-            const SizedBox(height: 10),
-            if (items.isEmpty) const _EmptyState() else ...items.map((item) => _ActivityCard(item: item, onComplete: () async { await ref.read(crmActionsProvider).save(CrmActivity(id: item.id, clientId: item.clientId, clientName: item.clientName, title: item.title, description: item.description, type: item.type, createdAt: item.createdAt, followUpAt: item.followUpAt, priority: item.priority, status: CrmFollowUpStatus.completed, performedByUid: item.performedByUid, outcome: item.outcome)); }, onDelete: () => _confirmDelete(context, ref, item), canDelete: policy.valueOrNull?.allows(CodexPermission.deleteCrmActivities) == true)),
-            const SizedBox(height: 14),
-            clients.when(data: (list) => Text('العملاء المرتبطون بالسجل: ${list.length}', style: Theme.of(context).textTheme.bodySmall), loading: () => const SizedBox.shrink(), error: (_, __) => const SizedBox.shrink()),
-          ]));
+          var searchQuery = '';
+          var pendingOnly = false;
+          return StatefulBuilder(builder: (context, setLocalState) {
+            final normalized = searchQuery.trim().toLowerCase();
+            final visibleItems = items.where((item) {
+              final matchesSearch = normalized.isEmpty ||
+                  item.clientName.toLowerCase().contains(normalized) ||
+                  item.title.toLowerCase().contains(normalized) ||
+                  item.description.toLowerCase().contains(normalized) ||
+                  (item.outcome?.toLowerCase().contains(normalized) ?? false);
+              return matchesSearch && (!pendingOnly ||
+                  (item.isFollowUp && item.status == CrmFollowUpStatus.pending));
+            }).toList();
+            return RefreshIndicator(
+              onRefresh: () async => ref.invalidate(crmActivitiesProvider),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
+                children: [
+                  Container(padding: const EdgeInsets.all(21), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF174987), Color(0xFF087FC3)]), borderRadius: BorderRadius.circular(22)), child: const Row(children: [
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('إدارة علاقات العملاء', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                      SizedBox(height: 6), Text('تابع كل مكالمة واجتماع وفرصة بيع بخط زمني واضح.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 11, height: 1.5)),
+                    ])),
+                    Icon(Icons.hub_rounded, color: Colors.white, size: 36),
+                  ])),
+                  const SizedBox(height: 14),
+                  LayoutBuilder(builder: (context, box) {
+                    final width = (box.maxWidth - 20) / 3;
+                    return Wrap(spacing: 10, runSpacing: 10, children: [
+                      SizedBox(width: width, child: _Metric(title: 'إجمالي الأنشطة', value: '${items.length}', icon: Icons.timeline)),
+                      SizedBox(width: width, child: _Metric(title: 'متابعات معلقة', value: '$pending', icon: Icons.notifications_active_outlined)),
+                      SizedBox(width: width, child: _Metric(title: 'متأخرة', value: '$overdue', icon: Icons.alarm, danger: overdue > 0)),
+                    ]);
+                  }),
+                  const SizedBox(height: 18),
+                  TextField(
+                    onChanged: (value) => setLocalState(() => searchQuery = value),
+                    textDirection: TextDirection.rtl,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search_rounded),
+                      hintText: 'ابحث باسم العميل أو النشاط أو التفاصيل',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FilterChip(
+                      avatar: const Icon(Icons.pending_actions_outlined, size: 18),
+                      label: const Text('المتابعات المعلقة فقط'),
+                      selected: pendingOnly,
+                      onSelected: (value) => setLocalState(() => pendingOnly = value),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    Text('الخط الزمني', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                    const Spacer(),
+                    Text('${visibleItems.length} من ${items.length} سجل', style: Theme.of(context).textTheme.bodySmall),
+                  ]),
+                  const SizedBox(height: 10),
+                  if (items.isEmpty)
+                    const _EmptyState()
+                  else if (visibleItems.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: Center(child: Text('لا توجد أنشطة تطابق البحث أو التصفية.')),
+                    )
+                  else
+                    ...visibleItems.map((item) => _ActivityCard(
+                      item: item,
+                      onComplete: () async {
+                        await ref.read(crmActionsProvider).save(CrmActivity(
+                          id: item.id, clientId: item.clientId, clientName: item.clientName,
+                          title: item.title, description: item.description, type: item.type,
+                          createdAt: item.createdAt, followUpAt: item.followUpAt,
+                          priority: item.priority, status: CrmFollowUpStatus.completed,
+                          performedByUid: item.performedByUid, outcome: item.outcome,
+                        ));
+                      },
+                      onDelete: () => _confirmDelete(context, ref, item),
+                      canDelete: policy.valueOrNull?.allows(CodexPermission.deleteCrmActivities) == true,
+                    )),
+                  const SizedBox(height: 14),
+                  clients.when(
+                    data: (list) => Text('العملاء المرتبطون بالسجل: ${list.length}', style: Theme.of(context).textTheme.bodySmall),
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            );
+          });
         },
       ),
     ));
