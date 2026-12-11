@@ -118,7 +118,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
-      firstDate: DateTime(2020),
+      firstDate: DateUtils.dateOnly(DateTime.now()).subtract(const Duration(days: 90)),
       lastDate: DateUtils.dateOnly(DateTime.now()),
       helpText: 'اختر يوم التحليل',
     );
@@ -183,9 +183,12 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
 
         final data = snapshot.data!;
         final accounts = data.accounts;
-        final selectedAccounts = _selectedAccountId == '__all__'
+        final effectiveAccountId = accounts.any((a) => a['id'] == _selectedAccountId)
+            ? _selectedAccountId
+            : '__all__';
+        final selectedAccounts = effectiveAccountId == '__all__'
             ? accounts
-            : accounts.where((a) => a['id'] == _selectedAccountId).toList();
+            : accounts.where((a) => a['id'] == effectiveAccountId).toList();
         final accountMetrics = selectedAccounts
             .map((a) => _accountMetricFor(data, a['id'] as String, _dateKey))
             .whereType<Map<String, dynamic>>()
@@ -248,9 +251,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                   ]),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: accounts.any((a) => a['id'] == _selectedAccountId)
-                        ? _selectedAccountId
-                        : '__all__',
+                    value: effectiveAccountId,
                     decoration: const InputDecoration(
                       labelText: 'الحساب / المنصة',
                       border: OutlineInputBorder(),
