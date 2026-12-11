@@ -89,7 +89,6 @@ class ReportsPage extends ConsumerWidget {
               const SizedBox(height: 18),
               if (ref.watch(accessPolicyProvider).valueOrNull?.role == CodexRole.owner)
                 const OwnerWeeklyReportsPanel(),
-              const EmployeeTargetsPanel(),
             ]);
           },
         ),
