@@ -36,6 +36,12 @@ Register this exact callback URL in both developer consoles:
 
 The callback function is configured for external provider redirects and validates the one-time state before exchanging any authorization code.
 
+## Requested provider permissions
+- Facebook Pages: `pages_show_list`, `pages_read_engagement`, `read_insights`.
+- Instagram Professional: `pages_show_list`, `pages_read_engagement`, `instagram_basic`, `instagram_manage_insights`.
+- TikTok Display API: `user.info.basic`, `user.info.profile`, `user.info.stats`, `video.list`.
+- The app must be approved for the relevant products/scopes and the authorizing user must have the required Page/account role. The code does not bypass provider review or account eligibility.
+
 ## Provider constraints
 - Facebook Page Insights depends on approved permissions and Page eligibility. Current Meta documentation states Page Insights is only available for Pages with at least 100 likes, most metrics update about every 24 hours, and only 90 days can be requested in one `since`/`until` range. Metric availability and deprecations depend on the Graph API version.
 - Instagram Insights requires an eligible Professional account and the correct Meta permissions. Each metric is stored only if the authorized API returns it.
