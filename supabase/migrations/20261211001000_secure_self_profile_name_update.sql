@@ -17,13 +17,20 @@ begin
     raise exception 'Display name must be between 2 and 100 characters';
   end if;
 
-  update public.app_users
-     set full_name = btrim(p_full_name)
-   where firebase_uid = v_uid;
-
-  if not found then
-    raise exception 'Profile not found';
+  if not exists (
+    select 1
+      from public.app_users
+     where firebase_uid = v_uid
+       and is_active = true
+  ) then
+    raise exception 'Active profile not found';
   end if;
+
+  update public.app_users
+     set full_name = btrim(p_full_name),
+         updated_at = now()
+   where firebase_uid = v_uid
+     and is_active = true;
 end;
 $$;
 
