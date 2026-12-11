@@ -46,14 +46,13 @@ class NotificationsPage extends ConsumerWidget {
                   ]),
                 ),
                 data: (items) {
-                  final unread = items.where((n) => !n.isRead).toList();
-                  if (unread.isEmpty) return _EmptyNotifications(hasAny: items.isNotEmpty);
+                  if (items.isEmpty) return const _EmptyNotifications(hasAny: false);
                   return ListView.separated(
                     padding: const EdgeInsets.all(16),
-                    itemCount: unread.length,
+                    itemCount: items.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
-                      final item = unread[index];
+                      final item = items[index];
                       final overdue = item.category == 'task_overdue';
                       final color = overdue ? Colors.red : Colors.orange;
                       final date = item.createdAt.toLocal();
@@ -70,7 +69,9 @@ class NotificationsPage extends ConsumerWidget {
                           title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w800)),
                           subtitle: Text(item.body + '\n' + dateText),
                           isThreeLine: true,
-                          trailing: IconButton(
+                          trailing: item.isRead
+                              ? const Icon(Icons.done_all, color: Colors.green)
+                              : IconButton(
                             tooltip: 'تمييز كمقروء',
                             icon: const Icon(Icons.done),
                             onPressed: () async {
