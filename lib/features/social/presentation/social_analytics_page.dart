@@ -300,6 +300,14 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                 ('التفاعلات', _format(interactions)),
               ]),
               const SizedBox(height: 10),
+              if (accountMetrics.any((row) => row['metrics_basis'] == 'lifetime_snapshot'))
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  child: Text(
+                    'تنبيه: بعض الأرقام المعروضة لتيك توك هي عدادات تراكمية تم التقاطها في هذا اليوم، وليست عدد المشاهدات أو التفاعلات الجديدة خلال اليوم نفسه.',
+                    style: TextStyle(fontSize: 11, color: Colors.grey, height: 1.5),
+                  ),
+                ),
               _dailyReachTrend(data, selectedAccounts),
               if (reachChange != null)
                 Card(
