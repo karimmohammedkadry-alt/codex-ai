@@ -251,7 +251,6 @@ Deno.serve(async (req: Request) => {
           }
           await upsertAccountMetrics([...byDate.values()], "daily_period");
           if (byDate.size) counts.accounts_updated++;
-          if (byDate.size) counts.accounts_updated++;
         } catch {
           partialErrors.push("Facebook Page Insights were unavailable for this Page or permission set.");
         }
@@ -296,6 +295,7 @@ Deno.serve(async (req: Request) => {
             }
           }
           await upsertAccountMetrics([...byDate.values()], "daily_period");
+          if (byDate.size) counts.accounts_updated++;
         } catch {
           partialErrors.push("Instagram account insights were unavailable for one or more requested metrics.");
         }
