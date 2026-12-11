@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -213,15 +212,39 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     final d=snap.data!;
     final total=d.invoices.fold<double>(0,(s,i)=>s+((i['total_amount'] as num?)?.toDouble()??0));
     final paid=d.invoices.fold<double>(0,(s,i)=>s+((i['paid_amount'] as num?)?.toDouble()??0));
-    return ListView(padding:const EdgeInsets.all(16),children:[
+    var searchQuery = '';
+    var statusFilter = 'all';
+    return StatefulBuilder(builder: (context, setLocalState) {
+     final normalized = searchQuery.trim().toLowerCase();
+     final visibleInvoices = d.invoices.where((invoice) {
+      final status = invoice['status'] as String? ?? '';
+      final clientName = _clientName(d, invoice['client_id'] as String?);
+      final number = invoice['invoice_number']?.toString().toLowerCase() ?? '';
+      final matchesSearch = normalized.isEmpty || number.contains(normalized) ||
+          clientName.toLowerCase().contains(normalized) || status.toLowerCase().contains(normalized);
+      return matchesSearch && (statusFilter == 'all' || status == statusFilter);
+     }).toList();
+     return ListView(padding:const EdgeInsets.all(16),children:[
      Row(children:[
       Expanded(child:_InvoiceMetric('إجمالي الفواتير',total.toStringAsFixed(2))),
       const SizedBox(width:8),Expanded(child:_InvoiceMetric('المحصّل',paid.toStringAsFixed(2))),
       const SizedBox(width:8),Expanded(child:_InvoiceMetric('المتبقي',(total-paid).toStringAsFixed(2))),
      ]),
      const SizedBox(height:12),
-     if(d.invoices.isEmpty)const Padding(padding:EdgeInsets.all(28),child:Center(child:Text('لا توجد فواتير مسجلة بعد.'))),
-     for(final invoice in d.invoices)
+     TextField(
+      onChanged:(value)=>setLocalState(()=>searchQuery=value),
+      textDirection:TextDirection.rtl,
+      decoration:const InputDecoration(prefixIcon:Icon(Icons.search_rounded),hintText:'ابحث برقم الفاتورة أو اسم العميل'),
+     ),
+     const SizedBox(height:8),
+     Wrap(spacing:8,runSpacing:8,children:[
+      for(final option in const [('all','الكل'),('draft','مسودة'),('sent','مرسلة'),('overdue','متأخرة'),('paid','مدفوعة')])
+       ChoiceChip(label:Text(option.$2),selected:statusFilter==option.$1,onSelected:(_)=>setLocalState(()=>statusFilter=option.$1)),
+     ]),
+     const SizedBox(height:10),
+     if(d.invoices.isEmpty)const Padding(padding:EdgeInsets.all(28),child:Center(child:Text('لا توجد فواتير مسجلة بعد.')))
+     else if(visibleInvoices.isEmpty)const Padding(padding:EdgeInsets.all(28),child:Center(child:Text('لا توجد فواتير تطابق البحث أو التصفية.'))),
+     for(final invoice in visibleInvoices)
       Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
        Row(children:[
         Expanded(child:Text(invoice['invoice_number'] as String? ?? 'فاتورة',style:const TextStyle(fontWeight:FontWeight.w900))),
@@ -261,7 +284,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
          ),
        ]),
       ]))),
-    ]);
+    ]); });
    }),
   ));
  }
