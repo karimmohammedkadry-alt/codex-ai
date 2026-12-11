@@ -214,7 +214,9 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         final sourceNotes=_sheetValue(row,indexes,'source_notes');
         final reason=_sheetValue(row,indexes,'contact_reason');
         final nextStep=_sheetValue(row,indexes,'next_step');
+        final importedNotes=_sheetValue(row,indexes,'notes');
         final notesParts=[
+          if(importedNotes.isNotEmpty) importedNotes,
           if(sourceNotes.isNotEmpty) sourceNotes,
           if(reason.isNotEmpty) 'سبب التواصل: $reason',
           if(nextStep.isNotEmpty) 'الخطوة التالية: $nextStep',
@@ -232,10 +234,11 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         }
         batch.add({
           'id':generateUuidV4(),'full_name':nameValue,'phone':phoneValue,
-          'company_name':_sheetValue(row,indexes,'sector').isEmpty ? nameValue : _sheetValue(row,indexes,'sector'),
+          'company_name':_sheetValue(row,indexes,'company_name').isEmpty ? nameValue : _sheetValue(row,indexes,'company_name'),
           'email':_sheetValue(row,indexes,'email').isEmpty?null:_sheetValue(row,indexes,'email'),
           'address':address.isEmpty?null:address,
-          'status':'new',
+          // Native CODEX prospect packs always enter as untouched new leads.
+          'status':isCodexSalesPack ? 'new' : statusValue(_sheetValue(row,indexes,'status')),
           'notes':notesParts.isEmpty
               ? (isCodexSalesPack ? 'فرصة استكشافية — لم يتم التواصل بعد.' : null)
               : notesParts.join('\n'),
