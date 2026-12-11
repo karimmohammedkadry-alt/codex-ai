@@ -115,7 +115,7 @@ class ClientDetailsPage extends ConsumerWidget {
 
   Future<void> _openWhatsApp(BuildContext context, WidgetRef ref, dynamic client) async {
     final phoneStatus = client.customFields['phone_status']?.toString() ?? '';
-    if (client.source == 'CODEX Sales Contact Pack' && !phoneStatus.contains('تم التحقق')) {
+    if (client.source == 'CODEX Sales Contact Pack' && phoneStatus != 'تم التحقق يدويًا') {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('رقم الهاتف منقول من دليل ولم يتم التحقق منه بعد. تحقّق منه يدويًا أولًا.')),
       );
@@ -193,7 +193,7 @@ class ClientDetailsPage extends ConsumerWidget {
         final phoneDigits = client.phone.replaceAll(RegExp(r'[^0-9]'), '');
         final phoneCanBeVerified = phoneDigits.length >= 10 && phoneDigits.length <= 13;
         final importedLead = client.source == 'CODEX Sales Contact Pack';
-        final phoneVerified = (client.customFields['phone_status']?.toString() ?? '').contains('تم التحقق');
+        final phoneVerified = (client.customFields['phone_status']?.toString() ?? '') == 'تم التحقق يدويًا';
         final canUseWhatsApp = phoneCanBeVerified && (!importedLead || phoneVerified);
         return ListView(padding: const EdgeInsets.all(16), children: [
           Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [CircleAvatar(radius: 32, backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, size: 34, color: CodexColors.primary)), const SizedBox(height: 12), Text(client.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)), Text(client.company, style: const TextStyle(color: CodexColors.secondary)), const SizedBox(height: 8), Chip(label: Text(client.statusLabel))]))),
