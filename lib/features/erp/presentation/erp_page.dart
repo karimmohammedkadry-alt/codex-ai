@@ -228,11 +228,18 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
           ));
         }
         final rows = snapshot.data ?? [];
-        final outstanding = rows.where((row) =>
-            ['sent', 'partially_paid', 'overdue'].contains(row['status'])).toList();
+        final outstanding = rows.where((row) {
+          if (!['sent', 'partially_paid', 'overdue'].contains(row['status'])) return false;
+          final total = (row['total_amount'] as num?)?.toDouble() ?? 0;
+          final paid = (row['paid_amount'] as num?)?.toDouble() ?? 0;
+          return total - paid > 0;
+        }).toList();
         final today = DateTime.now().toIso8601String().substring(0, 10);
         final overdue = rows.where((row) {
           if (row['status'] == 'paid' || row['status'] == 'cancelled') return false;
+          final total = (row['total_amount'] as num?)?.toDouble() ?? 0;
+          final paid = (row['paid_amount'] as num?)?.toDouble() ?? 0;
+          if (total - paid <= 0) return false;
           if (row['status'] == 'overdue') return true;
           final due = row['due_date']?.toString();
           return due != null && due.isNotEmpty && due.compareTo(today) < 0;
