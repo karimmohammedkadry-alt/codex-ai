@@ -322,9 +322,10 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(
           onPressed: () {
-            final discount = double.tryParse(_discount.text.trim()) ?? 0;
-            final tax = double.tryParse(_tax.text.trim()) ?? 0;
-            if (_number.text.trim().isEmpty || discount < 0 || tax < 0) return;
+            final discount = double.tryParse(_discount.text.trim());
+            final tax = double.tryParse(_tax.text.trim());
+            if (_number.text.trim().isEmpty || discount == null || tax == null ||
+                discount < 0 || tax < 0) return;
             final items = <Map<String,dynamic>>[];
             var subtotal = 0.0;
             for (final line in _lines) {
