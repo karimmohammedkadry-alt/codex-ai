@@ -39,6 +39,7 @@ void main() {
         child: MaterialApp.router(routerConfig: router),
       ),
     );
+    await tester.pumpAndSettle();
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('العملاء'), findsOneWidget);
     expect(find.text('العمل'), findsOneWidget);
