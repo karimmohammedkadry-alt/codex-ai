@@ -190,6 +190,11 @@ class ClientDetailsPage extends ConsumerWidget {
         final matches = items.where((item) => item.id == clientId);
         if (matches.isEmpty) return const Center(child: Text('العميل غير موجود'));
         final client = matches.first;
+        final phoneDigits = client.phone.replaceAll(RegExp(r'[^0-9]'), '');
+        final phoneCanBeVerified = phoneDigits.length >= 10 && phoneDigits.length <= 13;
+        final importedLead = client.source == 'CODEX Sales Contact Pack';
+        final phoneVerified = (client.customFields['phone_status']?.toString() ?? '').contains('تم التحقق');
+        final canUseWhatsApp = phoneCanBeVerified && (!importedLead || phoneVerified);
         return ListView(padding: const EdgeInsets.all(16), children: [
           Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [CircleAvatar(radius: 32, backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, size: 34, color: CodexColors.primary)), const SizedBox(height: 12), Text(client.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)), Text(client.company, style: const TextStyle(color: CodexColors.secondary)), const SizedBox(height: 8), Chip(label: Text(client.statusLabel))]))),
           const SizedBox(height: 12),
@@ -226,18 +231,15 @@ class ClientDetailsPage extends ConsumerWidget {
           const SizedBox(height: 16),
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16845B)),
-            onPressed: client.source == 'CODEX Sales Contact Pack' &&
-                    !(client.customFields['phone_status']?.toString() ?? '').contains('تم التحقق')
-                ? null
-                : () => _openWhatsApp(context, ref, client),
+            onPressed: canUseWhatsApp ? () => _openWhatsApp(context, ref, client) : null,
             icon: const Icon(Icons.chat),
-            label: Text(client.source == 'CODEX Sales Contact Pack' &&
-                    !(client.customFields['phone_status']?.toString() ?? '').contains('تم التحقق')
-                ? 'تحقق من الرقم أولًا'
-                : 'فتح محادثة واتساب'),
+            label: Text(!phoneCanBeVerified
+                ? 'أضف رقمًا صالحًا أولًا'
+                : importedLead && !phoneVerified
+                    ? 'تحقق من الرقم أولًا'
+                    : 'فتح محادثة واتساب'),
           ),
-          if (client.source == 'CODEX Sales Contact Pack' &&
-              !(client.customFields['phone_status']?.toString() ?? '').contains('تم التحقق') &&
+          if (importedLead && !phoneVerified && phoneCanBeVerified &&
               (policy.valueOrNull?.allows(CodexPermission.manageClients) == true ||
                policy.valueOrNull?.allows(CodexPermission.updateAssignedClients) == true))
             OutlinedButton.icon(
