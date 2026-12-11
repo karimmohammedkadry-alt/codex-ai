@@ -429,6 +429,25 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     }
   }
 
+  Future<void> _confirmCancel(Map<String, dynamic> row) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إلغاء الاشتراك؟'),
+        content: Text('سيتم إيقاف الاشتراك "\${row['service_name']}". يمكنك مراجعة السجل لاحقًا.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('تأكيد الإلغاء'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await _setStatus(row, 'cancelled');
+  }
+
   Future<void> _setStatus(Map<String, dynamic> row, String status) async {
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
@@ -477,7 +496,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
                         if (action == 'edit') _edit(row);
                         if (action == 'pause') _setStatus(row, 'paused');
                         if (action == 'resume') _setStatus(row, 'active');
-                        if (action == 'cancel') _setStatus(row, 'cancelled');
+                        if (action == 'cancel') _confirmCancel(row);
                       },
                       itemBuilder: (_) => [
                         const PopupMenuItem(value: 'edit', child: Text('تعديل البيانات')),
