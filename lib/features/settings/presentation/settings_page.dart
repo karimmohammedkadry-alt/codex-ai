@@ -172,6 +172,7 @@ class _SystemHealthCardState extends ConsumerState<_SystemHealthCard> {
     final results = await Future.wait([
       table('app_users'), table('clients'), table('tasks'), table('client_activities'),
       table('internal_messages'), table('employee_targets'), table('task_attachments'),
+      table('client_invoices'), table('client_payments'), table('operational_expenses'), table('client_subscriptions'),
     ]);
     return {
       'قاعدة البيانات': results[0],
@@ -181,7 +182,9 @@ class _SystemHealthCardState extends ConsumerState<_SystemHealthCard> {
       'محادثات الفريق': results[4],
       'الأهداف الأسبوعية والشهرية': results[5],
       'مرفقات Word وPDF': results[6],
-      'ERP التشغيلي': 'غير مكتمل — الوحدات المالية والمخزون والمشتريات لم تُفعّل بعد',
+      'الفواتير والتحصيل': results[7],
+      'المصروفات التشغيلية': results[9],
+      'اشتراكات العملاء': results[10],
       'الإرسال الآلي عبر WhatsApp': 'بانتظار إعداد WhatsApp Business Cloud API',
     };
   }
