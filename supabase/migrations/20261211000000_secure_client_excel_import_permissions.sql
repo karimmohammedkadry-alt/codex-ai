@@ -6,6 +6,7 @@ alter table public.client_import_batches alter column storage_path drop not null
 -- policy in place would allow admins/managers to update other users' batches.
 drop policy if exists import_batches_insert_management on public.client_import_batches;
 drop policy if exists import_batches_update_management on public.client_import_batches;
+drop policy if exists import_batches_read_permission on public.client_import_batches;
 
 -- Allow users who have the explicit clients.import permission to import clients
 -- and maintain their own import batch history. RLS remains the enforcement layer.
@@ -16,6 +17,18 @@ to authenticated
 with check (
   public.has_codex_permission('clients.import')
   and created_by_user_id = public.current_firebase_uid()
+);
+
+create policy client_import_batches_read_scoped_permission
+on public.client_import_batches
+for select
+to authenticated
+using (
+  public.has_codex_permission('clients.import')
+  and (
+    uploaded_by = public.current_firebase_uid()
+    or public.has_codex_permission('clients.view_all')
+  )
 );
 
 create policy client_import_batches_insert_permission
