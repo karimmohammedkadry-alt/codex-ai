@@ -6,7 +6,7 @@ void main() {
   testWidgets('application opens the CODEX sign-in screen', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: CodexApp()));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome Back!'), findsOneWidget);
-    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('مرحبًا بعودتك!'), findsOneWidget);
+    expect(find.text('تسجيل الدخول'), findsOneWidget);
   });
 }
