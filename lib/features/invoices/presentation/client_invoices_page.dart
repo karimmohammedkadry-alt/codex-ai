@@ -183,7 +183,7 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
   void initState() {
     super.initState();
     _client = widget.clients.first['id'] as String;
-    _number.text = 'INV-\${DateTime.now().millisecondsSinceEpoch}';
+    _number.text = 'INV-${DateTime.now().millisecondsSinceEpoch}';
   }
 
   @override
@@ -239,7 +239,7 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
                     padding: const EdgeInsets.all(10),
                     child: Column(children: [
                       Row(children: [
-                        Expanded(child: Text('البند \${index + 1}', style: const TextStyle(fontWeight: FontWeight.w800))),
+                        Expanded(child: Text('البند ${index + 1}', style: const TextStyle(fontWeight: FontWeight.w800))),
                         if (_lines.length > 1)
                           IconButton(
                             tooltip: 'حذف البند',
@@ -300,7 +300,7 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('تاريخ الاستحقاق'),
-                subtitle: Text('\${_due.day}/\${_due.month}/\${_due.year}'),
+                subtitle: Text('${_due.day}/${_due.month}/${_due.year}'),
                 trailing: TextButton(
                   onPressed: () async {
                     final date = await showDatePicker(
