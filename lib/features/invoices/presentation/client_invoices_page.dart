@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -90,8 +91,10 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   for(final row in data.clients){if(row['id']==invoice['client_id']){client=row;break;}}
   final items = data.itemsByInvoice[invoice['id']] ?? const <Map<String, dynamic>>[];
   try {
-   final regular = await PdfGoogleFonts.cairoRegular();
-   final bold = await PdfGoogleFonts.cairoBold();
+   final regularData = await rootBundle.load('assets/fonts/NotoNaskhArabic-Regular.ttf');
+   final boldData = await rootBundle.load('assets/fonts/NotoNaskhArabic-Bold.ttf');
+   final regular = pw.Font.ttf(regularData);
+   final bold = pw.Font.ttf(boldData);
    final doc = pw.Document(title: 'CODEX Invoice ${invoice['invoice_number']}', author: 'CODEX SYSTEM');
    final currency = invoice['currency']?.toString() ?? 'EGP';
    final fmt = (dynamic value) => (value as num?)?.toStringAsFixed(2) ?? '0.00';
