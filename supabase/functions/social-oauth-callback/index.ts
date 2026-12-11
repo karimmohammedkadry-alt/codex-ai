@@ -143,7 +143,11 @@ Deno.serve(async (req: Request) => {
 
       for (const page of pages) {
         const pageMatches = (account.provider_account_id && String(page.id) === account.provider_account_id) ||
-          (targetHandle && normalizedHandle(page.username) === targetHandle);
+          (targetHandle && (
+            normalizedHandle(page.username) === targetHandle ||
+            normalizedHandle(page.name) === targetHandle ||
+            String(page.id) === targetHandle
+          ));
         const ig = page.instagram_business_account && typeof page.instagram_business_account === "object"
           ? page.instagram_business_account : null;
         const instagramMatches = ig && (
