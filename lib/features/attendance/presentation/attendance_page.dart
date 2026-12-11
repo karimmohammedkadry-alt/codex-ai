@@ -231,12 +231,39 @@ class _AttendanceCorrectionDialog extends StatefulWidget {
 
 class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog> {
   late String _status;
+  late DateTime _checkIn;
+  DateTime? _checkOut;
   late final TextEditingController _notes;
   @override
   void initState() {
     super.initState();
     _status = widget.record['status'] as String? ?? 'present';
+    _checkIn = DateTime.tryParse(widget.record['check_in_at']?.toString() ?? '')?.toLocal() ?? DateTime.now();
+    _checkOut = DateTime.tryParse(widget.record['check_out_at']?.toString() ?? '')?.toLocal();
     _notes = TextEditingController(text: widget.record['notes'] as String? ?? '');
+  }
+
+  String _dateTimeLabel(DateTime value) =>
+      '${value.day}/${value.month}/${value.year} • ${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+
+  String _dateOnly(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+
+  Future<DateTime?> _pickDateTime(DateTime current) async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year + 3),
+    );
+    if (date == null || !mounted) return null;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(current),
+    );
+    if (time == null || !mounted) return null;
+    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
   }
   @override
   void dispose() {
@@ -249,11 +276,50 @@ class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog
     child: AlertDialog(
       title: const Text('تصحيح سجل الحضور'),
       content: SizedBox(
-        width: 420,
-        child: Column(
+        width: 460,
+        child: SingleChildScrollView(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('الموظف: ${widget.record['employee_uid']}'),
+            const SizedBox(height: 8),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('وقت الحضور'),
+              subtitle: Text(_dateTimeLabel(_checkIn)),
+              trailing: IconButton(
+                tooltip: 'تعديل وقت الحضور',
+                icon: const Icon(Icons.edit_calendar_outlined),
+                onPressed: () async {
+                  final value = await _pickDateTime(_checkIn);
+                  if (value != null) setState(() => _checkIn = value);
+                },
+              ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('وقت الانصراف'),
+              subtitle: Text(_checkOut == null ? 'لم يتم تسجيل الانصراف' : _dateTimeLabel(_checkOut!)),
+              trailing: Wrap(
+                spacing: 0,
+                children: [
+                  IconButton(
+                    tooltip: 'تعديل وقت الانصراف',
+                    icon: const Icon(Icons.edit_calendar_outlined),
+                    onPressed: () async {
+                      final value = await _pickDateTime(_checkOut ?? _checkIn);
+                      if (value != null) setState(() => _checkOut = value);
+                    },
+                  ),
+                  if (_checkOut != null)
+                    IconButton(
+                      tooltip: 'مسح وقت الانصراف',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => setState(() => _checkOut = null),
+                    ),
+                ],
+              ),
+            ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: _status,
@@ -278,19 +344,31 @@ class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog
             ),
             const SizedBox(height: 8),
             const Text(
-              'التصحيح يسجل في سجل المراجعة. تعديل أوقات الحضور والانصراف غير متاح من هذه النافذة.',
+              'أي تعديل على الحالة أو الأوقات أو الملاحظات يُسجل في سجل المراجعة.',
               style: TextStyle(fontSize: 11, color: Colors.grey),
             ),
           ],
+        ),
         ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(
-          onPressed: () => Navigator.pop(context, {
-            'status': _status,
-            'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
-          }),
+          onPressed: () {
+            if (_checkOut != null && _checkOut!.isBefore(_checkIn)) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('وقت الانصراف يجب أن يكون بعد وقت الحضور.')),
+              );
+              return;
+            }
+            Navigator.pop(context, {
+              'work_date': _dateOnly(_checkIn),
+              'check_in_at': _checkIn.toUtc().toIso8601String(),
+              'check_out_at': _checkOut?.toUtc().toIso8601String(),
+              'status': _status,
+              'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+            });
+          },
           child: const Text('حفظ التصحيح'),
         ),
       ],
