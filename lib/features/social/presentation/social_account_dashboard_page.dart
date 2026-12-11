@@ -86,6 +86,40 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     }
   }
 
+  Future<void> _connectAccount() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final response = await db.functions.invoke(
+        'social-oauth-start',
+        body: {'social_account_id': widget.accountId},
+      );
+      final payload = response.data;
+      final authorizationUrl = payload is Map
+          ? payload['authorization_url'] as String?
+          : null;
+      if (response.status < 200 || response.status >= 300 ||
+          authorizationUrl == null || authorizationUrl.isEmpty) {
+        final message = payload is Map
+            ? (payload['message'] ?? payload['error'] ?? 'تعذر بدء الربط الرسمي')
+            : 'تعذر بدء الربط الرسمي';
+        throw StateError(message.toString());
+      }
+      final uri = Uri.tryParse(authorizationUrl);
+      if (uri == null || uri.scheme != 'https') {
+        throw StateError('رابط التفويض الذي أعاده الخادم غير صالح.');
+      }
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) throw StateError('تعذر فتح صفحة التفويض في المتصفح.');
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر ربط الحساب: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _deactivate() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -172,11 +206,26 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                       const Text('اسم الحساب المستخرج من الرابط قد يكون مبدئيًا. التحقق من الاسم والبيانات المباشرة يحتاج ربطًا رسميًا من المنصة.', style: TextStyle(fontSize: 11, color: Colors.grey, height: 1.5)),
                       if (canManage) ...[
                         const SizedBox(height: 12),
-                        Align(alignment: AlignmentDirectional.centerEnd, child: OutlinedButton.icon(
-                          onPressed: _deactivate,
-                          icon: const Icon(Icons.pause_circle_outline_rounded),
-                          label: const Text('إيقاف الحساب'),
-                        )),
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            if (['facebook', 'instagram', 'tiktok'].contains(account['platform']))
+                              FilledButton.tonalIcon(
+                                onPressed: _connectAccount,
+                                icon: const Icon(Icons.link_rounded),
+                                label: Text(account['connection_status'] == 'oauth_connected'
+                                    ? 'إعادة الربط الرسمي'
+                                    : 'ربط رسمي بالحساب'),
+                              ),
+                            OutlinedButton.icon(
+                              onPressed: _deactivate,
+                              icon: const Icon(Icons.pause_circle_outline_rounded),
+                              label: const Text('إيقاف الحساب'),
+                            ),
+                          ],
+                        ),
                       ],
                     ]),
                   ),
