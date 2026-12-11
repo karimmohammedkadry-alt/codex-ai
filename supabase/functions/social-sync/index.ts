@@ -187,7 +187,7 @@ Deno.serve(async (req: Request) => {
       if (postError || !saved) throw new Error("Could not save a provider post");
       counts.posts_updated++;
 
-      const interactions = sumKnown([metrics.likes, metrics.comments, metrics.shares]);
+      const interactions = metrics.interactions ?? sumKnown([metrics.likes, metrics.comments, metrics.shares]);
       const postReach = metrics.reach;
       const engagementRate = postReach && postReach > 0 && interactions !== null
         ? Number((interactions / postReach * 100).toFixed(4))
@@ -250,6 +250,8 @@ Deno.serve(async (req: Request) => {
             }
           }
           await upsertAccountMetrics([...byDate.values()], "daily_period");
+          if (byDate.size) counts.accounts_updated++;
+          if (byDate.size) counts.accounts_updated++;
         } catch {
           partialErrors.push("Facebook Page Insights were unavailable for this Page or permission set.");
         }
@@ -320,7 +322,7 @@ Deno.serve(async (req: Request) => {
               if (item.name === "saved") insights.saves = value;
               if (item.name === "shares") insights.shares = value;
               if (item.name === "total_interactions") {
-                insights.likes = value;
+                insights.interactions = value;
               }
             }
           } catch {
@@ -456,16 +458,23 @@ Deno.serve(async (req: Request) => {
     const message = safeMessage(error);
     if (accountId) {
       const timestamp = new Date().toISOString();
-      await admin.from("social_accounts").update({
-        connection_status: message.toLowerCase().includes("expired") ? "needs_attention" : undefined,
+      const expired = message.toLowerCase().includes("expired") ||
+        message.toLowerCase().includes("authorization");
+      const accountUpdate: Record<string, unknown> = {
         last_sync_error: message,
         updated_at: timestamp,
-      }).eq("id", accountId);
-      await admin.from("social_provider_connections").update({
-        connection_status: message.toLowerCase().includes("expired") ? "needs_attention" : "needs_attention",
+      };
+      const connectionUpdate: Record<string, unknown> = {
         last_sync_error: message,
         updated_at: timestamp,
-      }).eq("social_account_id", accountId);
+      };
+      if (expired) {
+        accountUpdate.connection_status = "needs_attention";
+        connectionUpdate.connection_status = "needs_attention";
+      }
+      await admin.from("social_accounts").update(accountUpdate).eq("id", accountId);
+      await admin.from("social_provider_connections").update(connectionUpdate)
+        .eq("social_account_id", accountId);
     }
     if (runId) {
       await admin.from("social_sync_runs").update({
