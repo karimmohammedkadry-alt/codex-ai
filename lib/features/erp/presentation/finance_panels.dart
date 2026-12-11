@@ -105,6 +105,27 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     }
   }
 
+  Future<void> _setPaymentStatus(Map<String, dynamic> payment, String status) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    try {
+      await client.from('client_payments').update({
+        'status': status,
+        'paid_at': status == 'paid' ? DateTime.now().toUtc().toIso8601String() : null,
+      }).eq('id', payment['id']);
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(status == 'paid' ? 'تم تأكيد تحصيل الدفعة.' : 'تم إلغاء الدفعة.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحديث الدفعة: $error')),
+      );
+    }
+  }
+
   Future<void> _addExpense() async {
     final client = ref.read(supabaseClientProvider);
     final uid = client?.auth.currentUser?.id;
@@ -172,7 +193,21 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                   leading: const Icon(Icons.receipt_outlined),
                   title: Text(clientNames[payment['client_id']] ?? projectNames[payment['project_id']] ?? 'دفعة مشروع'),
                   subtitle: Text('${_paymentType(payment['payment_type'])} • ${payment['status'] == 'paid' ? 'مدفوعة' : payment['status'] == 'void' ? 'ملغاة' : 'معلقة'}'),
-                  trailing: Text('${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      if (canManage && payment['status'] == 'pending')
+                        PopupMenuButton<String>(
+                          tooltip: 'إدارة الدفعة',
+                          onSelected: (value) => _setPaymentStatus(payment, value),
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(value: 'paid', child: Text('تأكيد التحصيل')),
+                            PopupMenuItem(value: 'void', child: Text('إلغاء الدفعة')),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
               const Divider(height: 26),
               const Text('آخر المصروفات التشغيلية', style: TextStyle(fontWeight: FontWeight.w800)),
