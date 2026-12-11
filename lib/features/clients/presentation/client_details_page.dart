@@ -6,6 +6,7 @@ import '../../../core/theme/codex_theme.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import 'clients_providers.dart';
+import '../domain/client.dart';
 
 final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, clientId) async {
   final db = ref.watch(supabaseClientProvider);
@@ -83,7 +84,43 @@ class ClientDetailsPage extends ConsumerWidget {
   const ClientDetailsPage({super.key, required this.clientId});
   final String clientId;
 
+  Future<void> _verifyLeadPhone(BuildContext context, WidgetRef ref, Client client) async {
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null) return;
+    try {
+      await db.from('clients').update({
+        'custom_fields': {
+          ...client.customFields,
+          'phone_status': 'تم التحقق يدويًا',
+          'phone_verified_at': DateTime.now().toUtc().toIso8601String(),
+          'phone_verified_by_uid': uid,
+        },
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', client.id);
+      ref.invalidate(clientsProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم تسجيل التحقق اليدوي من رقم الهاتف.')),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تسجيل التحقق: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _openWhatsApp(BuildContext context, WidgetRef ref, dynamic client) async {
+    final phoneStatus = client.customFields['phone_status']?.toString() ?? '';
+    if (client.source == 'CODEX Sales Contact Pack' && !phoneStatus.contains('تم التحقق')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('رقم الهاتف منقول من دليل ولم يتم التحقق منه بعد. تحقّق منه يدويًا أولًا.')),
+      );
+      return;
+    }
     final rawPhone = client.phone.toString().replaceAll(RegExp(r'[^0-9+]'), '');
     var phone = rawPhone.replaceAll('+', '');
     if (phone.startsWith('00')) phone = phone.substring(2);
@@ -187,7 +224,27 @@ class ClientDetailsPage extends ConsumerWidget {
               ),
             ),
           const SizedBox(height: 16),
-          FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16845B)), onPressed: () => _openWhatsApp(context, ref, client), icon: const Icon(Icons.chat), label: const Text('فتح محادثة واتساب')),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16845B)),
+            onPressed: client.source == 'CODEX Sales Contact Pack' &&
+                    !(client.customFields['phone_status']?.toString() ?? '').contains('تم التحقق')
+                ? null
+                : () => _openWhatsApp(context, ref, client),
+            icon: const Icon(Icons.chat),
+            label: Text(client.source == 'CODEX Sales Contact Pack' &&
+                    !(client.customFields['phone_status']?.toString() ?? '').contains('تم التحقق')
+                ? 'تحقق من الرقم أولًا'
+                : 'فتح محادثة واتساب'),
+          ),
+          if (client.source == 'CODEX Sales Contact Pack' &&
+              !(client.customFields['phone_status']?.toString() ?? '').contains('تم التحقق') &&
+              (policy.valueOrNull?.allows(CodexPermission.manageClients) == true ||
+               policy.valueOrNull?.allows(CodexPermission.updateAssignedClients) == true))
+            OutlinedButton.icon(
+              onPressed: () => _verifyLeadPhone(context, ref, client),
+              icon: const Icon(Icons.verified_user_outlined),
+              label: const Text('تأكيد التحقق اليدوي من الرقم'),
+            ),
           const SizedBox(height: 8),
           if (policy.valueOrNull?.allows(CodexPermission.manageClients) == true ||
               policy.valueOrNull?.allows(CodexPermission.updateAssignedClients) == true)
