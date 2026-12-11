@@ -222,9 +222,21 @@ class _DesktopSidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
-    return Container(
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: theme.colorScheme.copyWith(
+          primary: const Color(0xFF55A5FF),
+          surface: CodexColors.navy,
+          onSurface: Colors.white,
+          onSurfaceVariant: const Color(0xFFB7C5D8),
+        ),
+        textTheme: theme.textTheme.apply(bodyColor: Colors.white, displayColor: Colors.white),
+        dividerColor: const Color(0xFF243B5A),
+        iconTheme: const IconThemeData(color: Color(0xFFB7C5D8)),
+      ),
+      child: Container(
       width: 264,
-      decoration: BoxDecoration(color: theme.colorScheme.surface, border: Border(left: BorderSide(color: theme.dividerColor.withOpacity(.65)))),
+      decoration: const BoxDecoration(color: CodexColors.navy, border: Border(left: BorderSide(color: Color(0xFF243B5A)))),
       child: SafeArea(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(padding: const EdgeInsets.fromLTRB(20, 22, 20, 24), child: Row(children: [
           Container(width: 42, height: 42, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF168BFF), Color(0xFF1646C7)]), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.code_rounded, color: Colors.white, size: 25)),
@@ -285,6 +297,7 @@ class _DesktopSidebar extends ConsumerWidget {
           ]),
         )),
       ])),
+      ),
     );
   }
 }
@@ -355,11 +368,16 @@ class _SidebarUtility extends ConsumerWidget {
       orElse: () => false,
     );
     if (!allowed) return const SizedBox.shrink();
+    final currentLocation = GoRouterState.of(context).matchedLocation;
+    final selected = currentLocation == route || currentLocation.startsWith('$route/');
     return ListTile(
     dense: true,
     minLeadingWidth: 22,
+    selected: selected,
+    selectedColor: const Color(0xFF78B8FF),
+    selectedTileColor: const Color(0xFF16365C),
     leading: Icon(icon, size: 18),
-    title: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+    title: Text(label, style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
     onTap: onTap,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
   );
