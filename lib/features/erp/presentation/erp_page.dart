@@ -206,7 +206,7 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
     }
     if (totals.isEmpty) return '0.00 EGP';
     return totals.entries
-        .map((entry) => '\${entry.value.toStringAsFixed(2)} \${entry.key}')
+        .map((entry) => '${entry.value.toStringAsFixed(2)} ${entry.key}')
         .join(' • ');
   }
 
@@ -224,7 +224,7 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
         if (snapshot.hasError) {
           return Card(child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Text('تعذر تحميل ملخص الفواتير: \${snapshot.error}'),
+            child: Text('تعذر تحميل ملخص الفواتير: ${snapshot.error}'),
           ));
         }
         final rows = snapshot.data ?? [];
@@ -259,7 +259,7 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
               _ErpSummary(value: overdue.toString(), label: 'متأخرة الاستحقاق', icon: Icons.warning_amber_rounded),
             ]),
             const SizedBox(height: 10),
-            Text('الرصيد المستحق: \${_totals(rows)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text('الرصيد المستحق: ${_totals(rows)}', style: const TextStyle(fontWeight: FontWeight.w800)),
             if (rows.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
