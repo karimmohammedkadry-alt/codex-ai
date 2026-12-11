@@ -221,6 +221,7 @@ class LandingPage extends StatelessWidget {
             child: const Center(child: Icon(Icons.dashboard_customize_rounded, color: Color(0xFF69B7FF), size: 90))),
       ),
     ),
+  ),
   );
 
   static Widget _feature(double width, IconData icon, String title, String description) => SizedBox(

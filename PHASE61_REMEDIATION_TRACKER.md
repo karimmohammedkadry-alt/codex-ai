@@ -34,13 +34,15 @@ The previous phase reports mixed source implementation with actual runtime verif
 - The Owner explicitly declined creating or using a separate Supabase staging project.
 - Therefore, no staging environment is available for migration/integration verification. The 12 pending migrations remain un-applied; do not apply them to production as a substitute for staging.
 - Read-only inspection of the live definitions of all 11 flagged SECURITY DEFINER functions confirms their application objects are schema-qualified; `auth.uid()` is explicitly schema-qualified. The pending empty `search_path` hardening migration is consistent with those inspected definitions, but has not been executed or runtime-tested.
-- The three GitHub Actions workflows were retried; all four resulting jobs still had zero steps and no downloadable logs. The runner/infrastructure failure remains unresolved. The Flutter verification and Web/Windows build workflows now also support manual `workflow_dispatch` runs and have explicit job timeouts.
+- The three GitHub Actions workflows were retried; all four resulting jobs still had zero steps and no downloadable logs. The GitHub runner/infrastructure failure remains unresolved. The Flutter verification and Web/Windows build workflows now also support manual `workflow_dispatch` runs and have explicit job timeouts.
+- A Vercel preview build for commit `c379282` did acquire a build machine and exposed a real Dart syntax error in `lib/features/landing/presentation/landing_page.dart`: a missing closing parenthesis in `_productVisual`. The source fix is included in the current follow-up commit; a subsequent build is required to verify it.
 - No production setting, schema, function, Edge Function, deployment, or business data was changed in this follow-up.
 
 ## Work completed in this remediation pass
 
 4. Added manual dispatch triggers and explicit timeouts to the Flutter verification and Web/Windows build workflows so maintainers can launch checks on the selected branch even when path filters do not match.
 5. Updated this tracker and migration reconciliation instructions to reflect the Owner's no-staging decision and deferred security/social setup items.
+6. Fixed the missing closing parenthesis in the landing-page product visual that was identified from the actual Vercel compiler log; added a focused landing-page widget regression test. Neither has been executed yet.
 
 1. Corrected the local FK-index migration filename to match the remote applied version. SQL body unchanged.
 2. Rewrote `supabase/MIGRATION_RECONCILIATION.md` because its former migration counts and migration-repair command were stale and unsafe for the current remote history.
@@ -92,7 +94,7 @@ The previous phase reports mixed source implementation with actual runtime verif
 ## External/manual blockers
 
 - GitHub Actions runner allocation must recover; rerun CI after runner service is healthy. Manual workflow dispatch is now available.
-- Vercel deployment quota must reset or the project plan/quota must change before a preview can be built.
+- Vercel had a prior daily deployment quota rejection, but a later preview did start and exposed a Dart syntax error. The landing-page syntax fix is committed; verify the next preview before claiming the build is healthy.
 - Database migrations and live end-to-end integration checks remain blocked by the absence of a non-production database test target. Do not substitute production.
 
 ## Release controls
