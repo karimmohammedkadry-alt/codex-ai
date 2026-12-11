@@ -6,7 +6,9 @@ class LandingPage extends StatelessWidget {
 
   static const _navy = Color(0xFF07172D);
   static const _blue = Color(0xFF087BFF);
-  static const _muted = Color(0xFF64748B);\n  static final _featuresKey = GlobalKey();\n  static final _workflowKey = GlobalKey();
+  static const _muted = Color(0xFF64748B);
+  static final _featuresKey = GlobalKey();
+  static final _workflowKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
