@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/app_shell.dart';
 import '../../features/auth/presentation/login_page.dart';
+import '../../features/landing/presentation/landing_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/clients/presentation/clients_page.dart';
 import '../../features/clients/presentation/client_details_page.dart';
@@ -42,14 +43,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshListenable = sessionRepository == null ? null : SessionRefreshListenable(sessionRepository.watchAuth());
   if (refreshListenable != null) ref.onDispose(refreshListenable.dispose);
   final router = GoRouter(
-    initialLocation: '/login', refreshListenable: refreshListenable,
+    initialLocation: '/', refreshListenable: refreshListenable,
     redirect: (context, state) async {
-      if (sessionRepository == null) return state.matchedLocation == '/login' ? null : '/login';
-      final signedIn = sessionRepository.currentUser != null;
-      final goingToLogin = state.matchedLocation == '/login';
-      if (!signedIn && !goingToLogin) return '/login';
+      final location = state.matchedLocation;
+      final signedIn = sessionRepository?.currentUser != null;
+      final goingToLogin = location == '/login';
+      final goingToWelcome = location == '/welcome';
+      if (location == '/') return signedIn ? '/home' : '/welcome';
+      if (goingToWelcome) return signedIn ? '/home' : null;
+      if (sessionRepository == null) return goingToLogin ? null : '/welcome';
+      if (!signedIn && !goingToLogin) return '/welcome';
       if (signedIn && goingToLogin) return '/home';
-      if (state.matchedLocation == '/') return signedIn ? '/home' : '/login';
       if (signedIn && accessControl != null) {
         try { final policy = await accessControl.currentPolicy(); if (!policy.allowsLocation(state.matchedLocation)) return '/home'; }
         catch (_) { if (state.matchedLocation != '/home') return '/home'; }
@@ -57,6 +61,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(path: '/welcome', name: 'welcome', builder: (context, state) => const LandingPage()),
       GoRoute(path: '/login', name: 'login', builder: (context, state) => const LoginPage()),
       ShellRoute(builder: (context, state, child) => AppShell(child: child), routes: [
         GoRoute(path: '/home', name: 'home', builder: (context, state) => const HomePage()),
@@ -90,7 +95,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/profile', name: 'profile', builder: (context, state) => const ProfilePage()),
         GoRoute(path: '/users', name: 'users', builder: (context, state) => const UsersPage()),
       ]),
-      GoRoute(path: '/', redirect: (context, state) => '/login'),
+      GoRoute(path: '/', builder: (context, state) => const LandingPage()),
     ],
   );
   ref.onDispose(router.dispose);
