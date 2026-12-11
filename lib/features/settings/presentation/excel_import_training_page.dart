@@ -65,8 +65,15 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
     catch(e){notify('تعذر تحميل القوالب: $e',error:true);} finally{if(mounted)setState(()=>loading=false);}
   }
   Future<void> chooseSample() async {
-    try{final f=await FilePicker.pickFile(type:FileType.custom,allowedExtensions:['xlsx']);if(f==null)return;
-      final book=Excel.decodeBytes(await f.readAsBytes());if(book.tables.isEmpty||book.tables.values.first.rows.isEmpty)throw Exception('الملف لا يحتوي على صف عناوين.');
+    try{
+      final result=await FilePicker.platform.pickFiles(
+        type:FileType.custom,allowedExtensions:['xlsx'],withData:true,
+      );
+      if(result==null||result.files.isEmpty)return;
+      final f=result.files.single;
+      final bytes=f.bytes;
+      if(bytes==null)throw Exception('تعذر قراءة محتوى ملف Excel.');
+      final book=Excel.decodeBytes(bytes);if(book.tables.isEmpty||book.tables.values.first.rows.isEmpty)throw Exception('الملف لا يحتوي على صف عناوين.');
       final h=book.tables.values.first.rows.first.map((c)=>c?.value?.toString().trim()??'').toList();
       while(h.isNotEmpty&&h.last.isEmpty){h.removeLast();}
       if(h.isEmpty||h.any((e)=>e.isEmpty))throw Exception('يجب تسمية كل الأعمدة المستخدمة وإزالة الأعمدة الفارغة.');
@@ -114,9 +121,14 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
     setState(()=>busy=true);
     String? batchId;
     try {
-      final f=await FilePicker.pickFile(type:FileType.custom,allowedExtensions:['xlsx']);
-      if(f==null)return;
-      final book=Excel.decodeBytes(await f.readAsBytes());
+      final result=await FilePicker.platform.pickFiles(
+        type:FileType.custom,allowedExtensions:['xlsx'],withData:true,
+      );
+      if(result==null||result.files.isEmpty)return;
+      final f=result.files.single;
+      final bytes=f.bytes;
+      if(bytes==null)throw Exception('تعذر قراءة محتوى ملف Excel.');
+      final book=Excel.decodeBytes(bytes);
       if(book.tables.isEmpty)throw Exception('لا توجد ورقة بيانات.');
       final preferred = book.tables.entries.where((entry) =>
           entry.key.trim() == 'قاعدة البيانات الكاملة').toList();
