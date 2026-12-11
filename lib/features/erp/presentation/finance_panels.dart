@@ -363,6 +363,14 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
   }
 }
 
+String _subscriptionStatus(dynamic status) => switch (status?.toString()) {
+  'active' => 'نشط',
+  'paused' => 'متوقف مؤقتًا',
+  'cancelled' => 'ملغي',
+  'expired' => 'منتهي',
+  _ => 'غير محدد',
+};
+
 class SubscriptionsPanel extends ConsumerStatefulWidget {
   const SubscriptionsPanel({super.key});
   @override
@@ -378,18 +386,53 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     final client = ref.read(supabaseClientProvider);
     if (client == null) throw StateError('Supabase غير متصل');
     final rows = await client.from('client_subscriptions')
-      .select('id,client_id,service_name,amount,currency,billing_interval,next_billing_date,status,clients(full_name)')
+      .select('id,client_id,service_name,amount,currency,billing_interval,next_billing_date,status')
       .order('next_billing_date');
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final subscriptions = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final clientIds = subscriptions
+        .map((row) => row['client_id']?.toString())
+        .whereType<String>()
+        .toSet()
+        .toList();
+    var clientNames = <String, String>{};
+    if (clientIds.isNotEmpty) {
+      try {
+        final clients = await client.from('clients')
+            .select('id,full_name')
+            .inFilter('id', clientIds);
+        clientNames = {
+          for (final row in clients)
+            row['id'].toString(): row['full_name']?.toString() ?? 'عميل',
+        };
+      } catch (_) {
+        // Subscription visibility must not depend on separate client-list access.
+      }
+    }
+    return subscriptions.map((row) => {
+      ...row,
+      'client_name': clientNames[row['client_id']?.toString()] ?? 'عميل',
+    }).toList();
   }
 
   Future<void> _add() async {
     final client = ref.read(supabaseClientProvider);
     final uid = client?.auth.currentUser?.id;
     if (client == null || uid == null) return;
-    final clients = await client.from('clients').select('id,full_name').order('full_name').limit(500);
+    List<Map<String, dynamic>> clients;
+    try {
+      final rows = await client.from('clients').select('id,full_name').order('full_name').limit(500);
+      clients = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحميل قائمة العملاء: $error')),
+      );
+      return;
+    }
     if (!mounted) return;
-    final data = await showDialog<Map<String, dynamic>>(context: context, builder: (_) => _SubscriptionDialog(clients: clients.map((e) => Map<String, dynamic>.from(e)).toList()));
+    final data = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _SubscriptionDialog(clients: clients),
+    );
     if (data == null) return;
     try {
       await client.from('client_subscriptions').insert({...data, 'created_by_uid': uid});
@@ -485,7 +528,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.autorenew_rounded),
                 title: Text(row['service_name'] as String? ?? 'خدمة متكررة'),
-                subtitle: Text('${(row['clients'] as Map?)?['full_name'] ?? 'عميل'} • ${_interval(row['billing_interval'])} • التجديد: ${row['next_billing_date']}'),
+                subtitle: Text('${row['client_name'] ?? 'عميل'} • ${_interval(row['billing_interval'])} • الحالة: ${_subscriptionStatus(row['status'])} • التجديد: ${row['next_billing_date']}'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
