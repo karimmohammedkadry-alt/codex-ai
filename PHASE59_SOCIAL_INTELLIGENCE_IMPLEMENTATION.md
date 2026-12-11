@@ -74,9 +74,14 @@ Never ask the user to paste a password, access token or refresh token into CODEX
 7. Add automated tests for authorization state, token isolation, provider parsing, missing metrics, idempotent sync, date filters, RLS and all three platform adapters.
 8. Verify on a staging Supabase project and test Owner/Admin/Member permissions before asking for production approval.
 
+## Implementation status update
+The shared daily analytics UI, OAuth start/callback functions, Vault-backed token storage, per-provider sync worker and scheduler endpoint were implemented on the working branch in Phase 60. See [PHASE60_SOCIAL_OAUTH_AND_SYNC_IMPLEMENTATION.md](PHASE60_SOCIAL_OAUTH_AND_SYNC_IMPLEMENTATION.md) for exact files, required secrets and rollout checks.
+
 ## Not included / approval gates
 - No production migration has been applied.
-- No provider developer apps, OAuth credentials or user social accounts have been connected.
-- No production deployment or PR merge has been performed.
+- No Meta/TikTok developer credentials or user social accounts have been connected.
+- Edge Functions have not been deployed to staging or production.
+- The daily scheduler has not been configured or run.
 - OAuth credentials, provider app IDs/secrets and redirect URLs must be configured by the CODEX owner in the provider consoles and Supabase secrets. Never commit them to Git.
 - Each provider's app review / permission approval is an external prerequisite; implementation cannot bypass it.
+- No production deployment or PR merge has been performed.
