@@ -214,7 +214,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         final leadId=_sheetValue(row,indexes,'lead_id');
         final duplicateKey = isCodexSalesPack && leadId.isNotEmpty
             ? 'lead:$leadId'
-            : phoneKey.isEmpty ? 'name:$nameKey' : '$phoneKey|$nameKey';
+            : phoneKey.isEmpty ? 'no-phone:${batch.length}' : '$phoneKey|$nameKey';
         if(isCodexSalesPack && leadId.isNotEmpty && existingLeadIds.contains(leadId)) {
           duplicateInDatabase++;
           continue;
