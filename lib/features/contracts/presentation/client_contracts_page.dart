@@ -64,6 +64,110 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     }
   }
 
+
+  Future<void> _showSignatures(Map<String,dynamic> contract, {required bool canManage}) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    List<Map<String,dynamic>> signatures;
+    try {
+      final rows = await db.from('contract_signatures')
+          .select('id,signer_name,signer_email,signer_role,status,signature_method,provider_name,provider_reference,evidence_path,signed_at,created_at')
+          .eq('contract_id', contract['id'])
+          .order('created_at', ascending: false);
+      signatures = rows.map((row) => Map<String,dynamic>.from(row)).toList();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحميل التوقيعات: $error')),
+      );
+      return;
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: Text('توقيعات العقد: ${contract['title']}'),
+            content: SizedBox(
+              width: 520,
+              height: 420,
+              child: Column(
+                children: [
+                  if (canManage) Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      onPressed: () async {
+                        final draft = await showDialog<Map<String,dynamic>>(
+                          context: dialogContext,
+                          builder: (_) => const _SignatureFormDialog(),
+                        );
+                        if (draft == null) return;
+                        final uid = db.auth.currentUser?.id;
+                        if (uid == null) return;
+                        try {
+                          final now = DateTime.now().toUtc().toIso8601String();
+                          final saved = await db.from('contract_signatures').insert({
+                            ...draft,
+                            'contract_id': contract['id'],
+                            'created_by_uid': uid,
+                            'signed_at': draft['status'] == 'signed' ? now : null,
+                          }).select('id,signer_name,signer_email,signer_role,status,signature_method,provider_name,provider_reference,evidence_path,signed_at,created_at').single();
+                          setDialogState(() => signatures.insert(0, Map<String,dynamic>.from(saved)));
+                        } catch (error) {
+                          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('تعذر حفظ سجل التوقيع: $error')),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.draw_outlined),
+                      label: const Text('تسجيل توقيع'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'هذا سجل متابعة وتوثيق داخلي. لا ينشئ توقيعًا إلكترونيًا معتمدًا ولا يغني عن مزود توقيع قانوني.',
+                    style: TextStyle(fontSize: 11, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: signatures.isEmpty
+                        ? const Center(child: Text('لا توجد سجلات توقيع لهذا العقد.'))
+                        : ListView.separated(
+                            itemCount: signatures.length,
+                            separatorBuilder: (_, __) => const Divider(height: 1),
+                            itemBuilder: (context, index) {
+                              final item = signatures[index];
+                              final signedAt = DateTime.tryParse(item['signed_at']?.toString() ?? '')?.toLocal();
+                              final date = signedAt == null ? 'لم يوقّع بعد' : '${signedAt.day}/${signedAt.month}/${signedAt.year}';
+                              final status = item['status'] == 'signed' ? 'تم التوقيع' : item['status'] == 'declined' ? 'مرفوض' : 'قيد الانتظار';
+                              final provider = (item['provider_name'] as String?)?.trim() ?? '';
+                              final reference = (item['provider_reference'] as String?)?.trim() ?? '';
+                              return ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(item['status'] == 'signed' ? Icons.verified_outlined : Icons.pending_outlined),
+                                title: Text(item['signer_name']?.toString() ?? 'موقّع'),
+                                subtitle: Text([
+                                  '${item['signer_role'] ?? '—'} • $status • $date',
+                                  if (provider.isNotEmpty) 'المزوّد: $provider',
+                                  if (reference.isNotEmpty) 'المرجع: $reference',
+                                  if ((item['evidence_path'] as String?)?.isNotEmpty == true) 'مسار الإثبات محفوظ',
+                                ].join('\n')),
+                                isThreeLine: true,
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _createProjectFromContract(Map<String,dynamic> contract) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -122,7 +226,10 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageContracts) ?? false;
+    final access = ref.watch(accessPolicyProvider).valueOrNull;
+    final canManage = access?.allows(CodexPermission.manageContracts) ?? false;
+    final canViewSignatures = access?.allows(CodexPermission.viewSignatures) ?? false;
+    final canManageSignatures = access?.allows(CodexPermission.manageSignatures) ?? false;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -186,7 +293,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                 padding: EdgeInsets.symmetric(vertical: 40),
                 child: Center(child: Text('لا توجد عقود مسجلة حتى الآن')),
               ),
-              for (final c in rows) _card(c,data,canManage),
+              for (final c in rows) _card(c,data,canManage,canViewSignatures,canManageSignatures),
             ]);
           },
         ),
@@ -199,7 +306,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     child: ChoiceChip(label: Text(label),selected: _filter == value,onSelected: (_) => setState(() => _filter = value)),
   );
 
-  Widget _card(Map<String,dynamic> c,_ContractsData data,bool canManage) {
+  Widget _card(Map<String,dynamic> c,_ContractsData data,bool canManage,bool canViewSignatures,bool canManageSignatures) {
     final status = c['status'] as String? ?? 'draft';
     final color = status == 'active' ? Colors.green : status == 'pending_signature' ? Colors.orange :
       (status == 'expired' || status == 'terminated') ? Colors.red : Colors.blueGrey;
@@ -217,6 +324,12 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
         if ((c['contract_number'] as String?)?.isNotEmpty == true) Text('رقم العقد: ${c['contract_number']}'),
         if (c['contract_value'] != null) Text('القيمة: ${c['contract_value']} ${c['currency'] ?? 'EGP'}',style: const TextStyle(fontWeight: FontWeight.w800)),
         if ((c['description'] as String?)?.isNotEmpty == true) Text(c['description'] as String,maxLines: 2,overflow: TextOverflow.ellipsis),
+        if (canViewSignatures || canManageSignatures)
+          TextButton.icon(
+            onPressed: () => _showSignatures(c, canManage: canManageSignatures),
+            icon: const Icon(Icons.draw_outlined,size:18),
+            label: const Text('التوقيعات'),
+          ),
         if (canManage) Wrap(alignment: WrapAlignment.start, spacing: 8, children: [
           TextButton.icon(
             onPressed: () => _setStatus(c), icon: const Icon(Icons.sync_alt,size:18), label: const Text('تغيير الحالة'),
