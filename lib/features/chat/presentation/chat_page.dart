@@ -160,7 +160,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   int get _totalUnread => _contacts.fold<int>(0, (sum, contact) => sum + _unreadCount(contact['firebase_uid'] as String));
 
   Future<void> _selectRecipient(String? value) async {
-    setState(() { _recipient = value; _selectedAttachment = null; });
+    setState(() { _recipient = value; _selectedAttachment = null; _selectedAttachmentSize = null; });
     await _load(showLoading: false);
   }
 
@@ -356,7 +356,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       if (canAnnounce)
                         SwitchListTile(
                           value: _teamMode,
-                          onChanged: (v) => setState(() { _teamMode = v; _selectedAttachment = null; }),
+                          onChanged: (v) => setState(() { _teamMode = v; _selectedAttachment = null; _selectedAttachmentSize = null; }),
                           title: const Text('إعلان للفريق كله', style: TextStyle(fontWeight: FontWeight.w800)),
                           subtitle: const Text('متاح لأصحاب صلاحية الإعلان'),
                           secondary: const Icon(Icons.campaign_outlined),
