@@ -1,9 +1,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function html(message: string, success = false, status = 200): Response {
-  const safe = message.replace(/[&<>"]/g, (char) => ({
+  const escapeMap: Record<string, string> = {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;",
-  }[char] ?? char));
+  };
+  const safe = message.replace(/[&<>"]/g, (char) => escapeMap[char] ?? char);
   return new Response(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>CODEX Social Connection</title>
