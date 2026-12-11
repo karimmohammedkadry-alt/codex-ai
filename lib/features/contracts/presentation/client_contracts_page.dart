@@ -154,6 +154,33 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                                   if ((item['evidence_path'] as String?)?.isNotEmpty == true) 'مسار الإثبات محفوظ',
                                 ].join('\n')),
                                 isThreeLine: true,
+                                trailing: canManage ? IconButton(
+                                  tooltip: 'تحديث حالة التوقيع',
+                                  icon: const Icon(Icons.edit_outlined),
+                                  onPressed: () async {
+                                    final draft = await showDialog<Map<String,dynamic>>(
+                                      context: dialogContext,
+                                      builder: (_) => _SignatureFormDialog(initial: item),
+                                    );
+                                    if (draft == null) return;
+                                    try {
+                                      final signedAt = draft['status'] == 'signed'
+                                          ? (item['signed_at'] ?? DateTime.now().toUtc().toIso8601String())
+                                          : null;
+                                      await db.from('contract_signatures').update({
+                                        ...draft,
+                                        'signed_at': signedAt,
+                                      }).eq('id', item['id']);
+                                      setDialogState(() {
+                                        signatures[index] = {...item, ...draft, 'signed_at': signedAt};
+                                      });
+                                    } catch (error) {
+                                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text('تعذر تحديث سجل التوقيع: $error')),
+                                      );
+                                    }
+                                  },
+                                ) : null,
                               );
                             },
                           ),
@@ -431,7 +458,8 @@ class _ContractDialogState extends State<_ContractDialog> {
 
 
 class _SignatureFormDialog extends StatefulWidget {
-  const _SignatureFormDialog();
+  const _SignatureFormDialog({this.initial});
+  final Map<String,dynamic>? initial;
   @override
   State<_SignatureFormDialog> createState() => _SignatureFormDialogState();
 }
@@ -444,8 +472,22 @@ class _SignatureFormDialogState extends State<_SignatureFormDialog> {
   final _provider = TextEditingController();
   final _reference = TextEditingController();
   final _evidence = TextEditingController();
-  String _status = 'pending';
-  String _method = 'manual';
+  late String _status;
+  late String _method;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    _name.text = initial?['signer_name']?.toString() ?? '';
+    _email.text = initial?['signer_email']?.toString() ?? '';
+    _role.text = initial?['signer_role']?.toString() ?? 'ممثل العميل';
+    _provider.text = initial?['provider_name']?.toString() ?? '';
+    _reference.text = initial?['provider_reference']?.toString() ?? '';
+    _evidence.text = initial?['evidence_path']?.toString() ?? '';
+    _status = initial?['status']?.toString() ?? 'pending';
+    _method = initial?['signature_method']?.toString() ?? 'manual';
+  }
 
   @override
   void dispose() {
@@ -463,7 +505,7 @@ class _SignatureFormDialogState extends State<_SignatureFormDialog> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
-        title: const Text('تسجيل حالة توقيع'),
+        title: Text(widget.initial == null ? 'تسجيل حالة توقيع' : 'تحديث سجل التوقيع'),
         content: SizedBox(
           width: 460,
           child: SingleChildScrollView(
@@ -557,7 +599,7 @@ class _SignatureFormDialogState extends State<_SignatureFormDialog> {
                 'evidence_path': _evidence.text.trim().isEmpty ? null : _evidence.text.trim(),
               });
             },
-            child: const Text('حفظ سجل التوقيع'),
+            child: Text(widget.initial == null ? 'حفظ سجل التوقيع' : 'حفظ التعديلات'),
           ),
         ],
       ),
