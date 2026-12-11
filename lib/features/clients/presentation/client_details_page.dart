@@ -160,6 +160,32 @@ class ClientDetailsPage extends ConsumerWidget {
           _DetailTile(icon: Icons.email_outlined, label: 'البريد الإلكتروني', value: client.email),
           _DetailTile(icon: Icons.location_on_outlined, label: 'العنوان', value: client.address),
           _DetailTile(icon: Icons.notes_outlined, label: 'ملاحظات', value: client.notes),
+          if (client.source == 'CODEX Sales Contact Pack')
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('بيانات فرصة البيع المستوردة', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                    const SizedBox(height: 8),
+                    _DetailTile(icon: Icons.category_outlined, label: 'القطاع', value: client.customFields['sector']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.location_city_outlined, label: 'المدينة', value: client.customFields['city']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.verified_user_outlined, label: 'حالة الهاتف', value: client.customFields['phone_status']?.toString() ?? 'يحتاج تحققًا يدويًا'),
+                    _DetailTile(icon: Icons.language_outlined, label: 'الموقع الإلكتروني', value: client.customFields['website']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.info_outline, label: 'حالة الموقع', value: client.customFields['website_status']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.lightbulb_outline, label: 'الاحتياج / المشكلة', value: client.customFields['problem_or_need']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.code_outlined, label: 'خدمة CODEX المقترحة', value: client.customFields['codex_service']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.price_check_outlined, label: 'السعر المرجعي', value: client.customFields['reference_price']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.campaign_outlined, label: 'العرض المبدئي', value: client.customFields['proposed_offer']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.priority_high_rounded, label: 'الأولوية الأولية', value: client.customFields['initial_priority']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.check_circle_outline, label: 'حالة التواصل في المصدر', value: client.customFields['contact_status']?.toString() ?? 'لم يتم التواصل'),
+                    _DetailTile(icon: Icons.next_plan_outlined, label: 'الخطوة التالية', value: client.customFields['next_step']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.link_outlined, label: 'رابط دليل النشاط', value: client.customFields['directory_url']?.toString() ?? ''),
+                  ],
+                ),
+              ),
+            ),
           const SizedBox(height: 16),
           FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16845B)), onPressed: () => _openWhatsApp(context, ref, client), icon: const Icon(Icons.chat), label: const Text('فتح محادثة واتساب')),
           const SizedBox(height: 8),
