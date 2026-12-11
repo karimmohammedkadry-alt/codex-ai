@@ -27,7 +27,7 @@ class ErpPage extends ConsumerWidget {
     final canSubscriptions = (policy?.allows(CodexPermission.viewSubscriptions) ?? false) ||
         (policy?.allows(CodexPermission.manageSubscriptions) ?? false);
     final modules = <_ErpModule>[
-      _ErpModule('المشروعات', 'إدارة التنفيذ والمهام والتسليم', Icons.account_tree_outlined, const Color(0xFF4F46E5), connected: true),
+      _ErpModule('ملخص المشروعات', 'مؤشر سريع؛ إدارة التفاصيل من صفحة المشروعات', Icons.account_tree_outlined, const Color(0xFF4F46E5), connected: true),
       if (canFinance) _ErpModule('المالية التشغيلية', 'المدفوعات والتكاليف والمصروفات', Icons.account_balance_wallet_outlined, const Color(0xFFD97706), connected: true),
       if (canSubscriptions) _ErpModule('اشتراكات العملاء', 'الخدمات المتكررة ومواعيد التجديد', Icons.autorenew_rounded, const Color(0xFF0D9488), connected: true),
     ];
