@@ -9,13 +9,74 @@ import 'clients_providers.dart';
 
 final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, clientId) async {
   final db = ref.watch(supabaseClientProvider);
-  if (db == null) return [];
-  final rows = await db.from('client_activities')
+  if (db == null) throw StateError('Supabase is not configured.');
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  if (policy == null) throw StateError('تعذر التحقق من صلاحيات سجل العميل.');
+
+  final timeline = <Map<String, dynamic>>[];
+  if (policy.allows(CodexPermission.viewCrm)) {
+    final rows = await db.from('client_activities')
         .select('id,activity_type,title,description,outcome,occurred_at,follow_up_status,follow_up_at')
         .eq('client_id', clientId)
         .order('occurred_at', ascending: false)
+        .limit(50);
+    for (final row in rows) {
+      timeline.add({...Map<String, dynamic>.from(row), 'origin': 'crm'});
+    }
+  }
+  if (policy.allows(CodexPermission.viewSales)) {
+    final activityRows = await db.from('sales_activities')
+        .select('id,opportunity_id,activity_type,title,description,outcome,occurred_at,follow_up_at,follow_up_status')
+        .eq('client_id', clientId)
+        .order('occurred_at', ascending: false)
+        .limit(50);
+    for (final row in activityRows) {
+      timeline.add({...Map<String, dynamic>.from(row), 'origin': 'sales'});
+    }
+    final opportunities = await db.from('sales_opportunities')
+        .select('id,title,stage,amount,currency,expected_close_date,updated_at')
+        .eq('client_id', clientId)
+        .order('updated_at', ascending: false)
         .limit(30);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    for (final row in opportunities) {
+      final item = Map<String, dynamic>.from(row);
+      timeline.add({
+        'id': 'opportunity-${item['id']}',
+        'origin': 'opportunity',
+        'activity_type': 'opportunity',
+        'title': 'فرصة بيع: ${item['title']}',
+        'description': 'المرحلة: ${item['stage']} • القيمة: ${item['amount']} ${item['currency']}',
+        'outcome': item['expected_close_date'] == null ? null : 'الإغلاق المتوقع: ${item['expected_close_date']}',
+        'occurred_at': item['updated_at'],
+      });
+    }
+  }
+  if (policy.allows(CodexPermission.viewTasks)) {
+    final tasks = await db.from('tasks')
+        .select('id,title,description,status,priority,due_at,created_at')
+        .eq('client_id', clientId)
+        .order('created_at', ascending: false)
+        .limit(50);
+    for (final row in tasks) {
+      final item = Map<String, dynamic>.from(row);
+      timeline.add({
+        'id': 'task-${item['id']}',
+        'origin': 'task',
+        'activity_type': 'task',
+        'title': 'مهمة: ${item['title']}',
+        'description': item['description'],
+        'outcome': 'الحالة: ${item['status']} • الأولوية: ${item['priority']}',
+        'occurred_at': item['created_at'],
+        'follow_up_at': item['due_at'],
+      });
+    }
+  }
+  timeline.sort((a, b) {
+    final first = DateTime.tryParse(a['occurred_at']?.toString() ?? '') ?? DateTime(1970);
+    final second = DateTime.tryParse(b['occurred_at']?.toString() ?? '') ?? DateTime(1970);
+    return second.compareTo(first);
+  });
+  return timeline.take(100).toList();
 });
 
 class ClientDetailsPage extends ConsumerWidget {
@@ -110,7 +171,7 @@ class ClientDetailsPage extends ConsumerWidget {
           const SizedBox(height: 8),
           activities.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => const Text('تعذر تحميل سجل التواصل.'),
+            error: (_, __) => const Text('تعذر تحميل سجل العميل. تحقق من صلاحيات CRM والمبيعات والمهام.'),
             data: (rows) => rows.isEmpty
                 ? const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد أنشطة تواصل مسجلة لهذا العميل حتى الآن.')))
                 : Column(children: rows.map((activity) {
@@ -119,7 +180,11 @@ class ClientDetailsPage extends ConsumerWidget {
                     final details = (activity['description']?.toString() ?? '').trim();
                     final outcome = (activity['outcome']?.toString() ?? '').trim();
                     return Card(child: ListTile(
-                      leading: const Icon(Icons.history_rounded),
+                      leading: Icon(
+                        activity['origin'] == 'task' ? Icons.task_alt_rounded
+                          : activity['origin'] == 'sales' || activity['origin'] == 'opportunity'
+                            ? Icons.trending_up_rounded : Icons.history_rounded,
+                      ),
                       title: Text(activity['title']?.toString() ?? 'نشاط تواصل', style: const TextStyle(fontWeight: FontWeight.w800)),
                       subtitle: Text([date, details, if (outcome.isNotEmpty) 'النتيجة: ' + outcome].where((v) => v.isNotEmpty).join('\n')),
                       isThreeLine: details.isNotEmpty || outcome.isNotEmpty,
