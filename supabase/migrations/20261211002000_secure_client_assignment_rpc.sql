@@ -7,7 +7,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $function$
 declare
   v_actor_uid text := public.current_firebase_uid();
   v_current_assignee text;
@@ -61,7 +61,7 @@ begin
          updated_at = now()
    where id = p_client_id;
 end;
-$$;
+$function$;
 
 revoke all on function public.assign_client_to_user(uuid, text) from public, anon;
 grant execute on function public.assign_client_to_user(uuid, text) to authenticated;
