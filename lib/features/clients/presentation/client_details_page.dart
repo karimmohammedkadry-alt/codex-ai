@@ -10,17 +10,12 @@ import 'clients_providers.dart';
 final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, clientId) async {
   final db = ref.watch(supabaseClientProvider);
   if (db == null) return [];
-  try {
-    final rows = await db.from('client_activities')
+  final rows = await db.from('client_activities')
         .select('id,activity_type,title,description,outcome,occurred_at,follow_up_status,follow_up_at')
         .eq('client_id', clientId)
         .order('occurred_at', ascending: false)
         .limit(30);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
-  } catch (_) {
-    // The activity table is permission-scoped separately from client visibility.
-    return [];
-  }
 });
 
 class ClientDetailsPage extends ConsumerWidget {
@@ -117,7 +112,7 @@ class ClientDetailsPage extends ConsumerWidget {
             loading: () => const LinearProgressIndicator(),
             error: (_, __) => const Text('تعذر تحميل سجل التواصل.'),
             data: (rows) => rows.isEmpty
-                ? const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد أنشطة مسجلة أو لا تتوفر صلاحية CRM لهذا الحساب.')))
+                ? const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد أنشطة تواصل مسجلة لهذا العميل حتى الآن.')))
                 : Column(children: rows.map((activity) {
                     final occurred = DateTime.tryParse(activity['occurred_at']?.toString() ?? '')?.toLocal();
                     final date = occurred == null ? '—' : '${occurred.day}/${occurred.month}/${occurred.year} • ${occurred.hour.toString().padLeft(2, '0')}:${occurred.minute.toString().padLeft(2, '0')}';
