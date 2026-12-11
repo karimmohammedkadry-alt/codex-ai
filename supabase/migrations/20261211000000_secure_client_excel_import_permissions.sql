@@ -1,6 +1,12 @@
 -- The importer currently processes the workbook locally and does not retain a storage object.
 alter table public.client_import_batches alter column storage_path drop not null;
 
+-- Replace legacy role-name policies with explicit permission-scoped policies.
+-- PostgreSQL permissive policies are OR-combined, so leaving the legacy UPDATE
+-- policy in place would allow admins/managers to update other users' batches.
+drop policy if exists import_batches_insert_management on public.client_import_batches;
+drop policy if exists import_batches_update_management on public.client_import_batches;
+
 -- Allow users who have the explicit clients.import permission to import clients
 -- and maintain their own import batch history. RLS remains the enforcement layer.
 create policy clients_import_insert_permission
