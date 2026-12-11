@@ -130,7 +130,18 @@ class AttendancePage extends ConsumerWidget {
                           leading: CircleAvatar(child: Icon(checkedOut ? Icons.check_circle_outline : Icons.access_time)),
                           title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
                           subtitle: Text('${row['work_date']} • حضور ${_time(row['check_in_at'])} • انصراف ${_time(row['check_out_at'])}'),
-                          trailing: Chip(label: Text(status), visualDensity: VisualDensity.compact),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Chip(label: Text(status), visualDensity: VisualDensity.compact),
+                              if (canManage)
+                                IconButton(
+                                  tooltip: 'تصحيح سجل الحضور',
+                                  onPressed: () => _editRecord(context, ref, row),
+                                  icon: const Icon(Icons.edit_outlined),
+                                ),
+                            ],
+                          ),
                         ),
                       );
                     }),
@@ -143,6 +154,31 @@ class AttendancePage extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+
+  Future<void> _editRecord(BuildContext context, WidgetRef ref, Map<String,dynamic> row) async {
+    final values = await showDialog<Map<String,dynamic>>(
+      context: context,
+      builder: (_) => _AttendanceCorrectionDialog(record: row),
+    );
+    if (values == null || !context.mounted) return;
+    try {
+      await ref.read(supabaseClientProvider)!.from('employee_attendance')
+          .update({
+            ...values,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id', row['id']);
+      ref.invalidate(attendanceRecordsProvider);
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تصحيح سجل الحضور.')),
+      );
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تصحيح سجل الحضور: $error')),
+      );
+    }
   }
 
   Future<void> _checkIn(BuildContext context, WidgetRef ref, String uid, String workDate) async {
@@ -185,3 +221,80 @@ class _Stat extends StatelessWidget {
     Text(label, style: const TextStyle(color: Color(0xFFDCEBFF), fontSize: 11)),
   ]);
 }
+
+class _AttendanceCorrectionDialog extends StatefulWidget {
+  const _AttendanceCorrectionDialog({required this.record});
+  final Map<String,dynamic> record;
+  @override
+  State<_AttendanceCorrectionDialog> createState() => _AttendanceCorrectionDialogState();
+}
+
+class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog> {
+  late String _status;
+  late final TextEditingController _notes;
+  @override
+  void initState() {
+    super.initState();
+    _status = widget.record['status'] as String? ?? 'present';
+    _notes = TextEditingController(text: widget.record['notes'] as String? ?? '');
+  }
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: AlertDialog(
+      title: const Text('تصحيح سجل الحضور'),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('الموظف: ${widget.record['employee_uid']}'),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: _status,
+              decoration: const InputDecoration(labelText: 'الحالة'),
+              items: const [
+                DropdownMenuItem(value: 'present', child: Text('حاضر')),
+                DropdownMenuItem(value: 'late', child: Text('متأخر')),
+                DropdownMenuItem(value: 'absent', child: Text('غائب')),
+                DropdownMenuItem(value: 'excused', child: Text('إذن')),
+              ],
+              onChanged: (value) => setState(() => _status = value ?? _status),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _notes,
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'سبب التصحيح / ملاحظات',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'التصحيح يسجل في سجل المراجعة. تعديل أوقات الحضور والانصراف غير متاح من هذه النافذة.',
+              style: TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, {
+            'status': _status,
+            'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+          }),
+          child: const Text('حفظ التصحيح'),
+        ),
+      ],
+    ),
+  );
+}
+
