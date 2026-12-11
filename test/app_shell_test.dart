@@ -123,4 +123,47 @@ void main() {
     router.dispose();
   });
 
+
+  testWidgets('desktop shell uses the premium navy sidebar and highlights the active route', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final router = GoRouter(
+      initialLocation: '/clients',
+      routes: [
+        ShellRoute(
+          builder: (context, state, child) => AppShell(child: child),
+          routes: [
+            GoRoute(path: '/home', builder: (context, state) => const Scaffold(body: Text('home'))),
+            GoRoute(path: '/clients', builder: (context, state) => const Scaffold(body: Text('clients'))),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final sidebar = tester.widgetList<Container>(find.byType(Container)).firstWhere(
+      (widget) => widget.constraints?.maxWidth == 264 ||
+          (widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).color == const Color(0xFF07172D)),
+      orElse: () => throw TestFailure('Premium navy sidebar container was not found'),
+    );
+    expect((sidebar.decoration as BoxDecoration).color, const Color(0xFF07172D));
+    expect(find.text('clients'), findsOneWidget);
+    expect(
+      tester.widgetList<ListTile>(find.byType(ListTile)).any((tile) => tile.selected),
+      isTrue,
+    );
+    router.dispose();
+  });
+
 }
