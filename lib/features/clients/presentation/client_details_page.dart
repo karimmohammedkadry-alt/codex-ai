@@ -7,6 +7,22 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import 'clients_providers.dart';
 
+final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, clientId) async {
+  final db = ref.watch(supabaseClientProvider);
+  if (db == null) return [];
+  try {
+    final rows = await db.from('client_activities')
+        .select('id,activity_type,title,description,outcome,occurred_at,follow_up_status,follow_up_at')
+        .eq('client_id', clientId)
+        .order('occurred_at', ascending: false)
+        .limit(30);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  } catch (_) {
+    // The activity table is permission-scoped separately from client visibility.
+    return [];
+  }
+});
+
 class ClientDetailsPage extends ConsumerWidget {
   const ClientDetailsPage({super.key, required this.clientId});
   final String clientId;
@@ -73,6 +89,7 @@ class ClientDetailsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final clients = ref.watch(clientsProvider);
     final policy = ref.watch(accessPolicyProvider);
+    final activities = ref.watch(clientActivitiesProvider(clientId));
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(appBar: AppBar(title: const Text('تفاصيل العميل'), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())), body: clients.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (_, __) => const Center(child: Text('تعذر تحميل البيانات')),
@@ -85,11 +102,35 @@ class ClientDetailsPage extends ConsumerWidget {
           const SizedBox(height: 12),
           _DetailTile(icon: Icons.phone_outlined, label: 'رقم الهاتف', value: client.phone),
           _DetailTile(icon: Icons.email_outlined, label: 'البريد الإلكتروني', value: client.email),
+          _DetailTile(icon: Icons.location_on_outlined, label: 'العنوان', value: client.address),
           _DetailTile(icon: Icons.notes_outlined, label: 'ملاحظات', value: client.notes),
           const SizedBox(height: 16),
           FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16845B)), onPressed: () => _openWhatsApp(context, ref, client), icon: const Icon(Icons.chat), label: const Text('فتح محادثة واتساب')),
           const SizedBox(height: 8),
-          FilledButton.icon(onPressed: () => context.push('/clients/${client.id}/edit', extra: client), icon: const Icon(Icons.edit_outlined), label: const Text('تعديل بيانات العميل')),
+          if (policy.valueOrNull?.allows(CodexPermission.manageClients) == true ||
+              policy.valueOrNull?.allows(CodexPermission.updateAssignedClients) == true)
+            FilledButton.icon(onPressed: () => context.push('/clients/${client.id}/edit', extra: client), icon: const Icon(Icons.edit_outlined), label: const Text('تعديل بيانات العميل')),
+          const SizedBox(height: 18),
+          Text('سجل التواصل والمتابعة', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          activities.when(
+            loading: () => const LinearProgressIndicator(),
+            error: (_, __) => const Text('تعذر تحميل سجل التواصل.'),
+            data: (rows) => rows.isEmpty
+                ? const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد أنشطة مسجلة أو لا تتوفر صلاحية CRM لهذا الحساب.')))
+                : Column(children: rows.map((activity) {
+                    final occurred = DateTime.tryParse(activity['occurred_at']?.toString() ?? '')?.toLocal();
+                    final date = occurred == null ? '—' : '${occurred.day}/${occurred.month}/${occurred.year} • ${occurred.hour.toString().padLeft(2, '0')}:${occurred.minute.toString().padLeft(2, '0')}';
+                    final details = (activity['description']?.toString() ?? '').trim();
+                    final outcome = (activity['outcome']?.toString() ?? '').trim();
+                    return Card(child: ListTile(
+                      leading: const Icon(Icons.history_rounded),
+                      title: Text(activity['title']?.toString() ?? 'نشاط تواصل', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text([date, details, if (outcome.isNotEmpty) 'النتيجة: ' + outcome].where((v) => v.isNotEmpty).join('\n')),
+                      isThreeLine: details.isNotEmpty || outcome.isNotEmpty,
+                    ));
+                  }).toList()),
+          ),
           const SizedBox(height: 8),
           if (policy.valueOrNull?.allows(CodexPermission.deleteClients) == true) OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.red), onPressed: () async { final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('حذف العميل؟'), content: const Text('لن تتمكن من استرجاع البيانات بعد الحذف.'), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف'))])); if (confirmed == true && context.mounted) { try { await ref.read(clientsActionsProvider).delete(client.id); if (context.mounted) context.go('/clients'); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر الحذف: $e'))); } } }, icon: const Icon(Icons.delete_outline), label: const Text('حذف العميل')),
         ]);
