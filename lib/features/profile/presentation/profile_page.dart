@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/widgets/codex_page_header.dart';
 
 final currentProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   final client = ref.watch(supabaseClientProvider);
@@ -80,20 +81,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('الملف الشخصي')),
       body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920), child: ListView(padding: const EdgeInsets.fromLTRB(18, 18, 18, 36), children: [
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF071426), Color(0xFF123C82), Color(0xFF0879C9)]),
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: const Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('ملفك الشخصي', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-              SizedBox(height: 6),
-              Text('إدارة بيانات الحساب وأمان كلمة المرور.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12)),
-            ])),
-            Icon(Icons.manage_accounts_outlined, color: Colors.white, size: 36),
-          ]),
+        const CodexPageHeader(
+          icon: Icons.manage_accounts_outlined,
+          title: 'ملفك الشخصي',
+          subtitle: 'إدارة بيانات الحساب وأمان كلمة المرور.',
         ),
         const SizedBox(height: 14),
         Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [

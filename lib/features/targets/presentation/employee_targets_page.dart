@@ -505,8 +505,14 @@ class _Metric extends StatelessWidget {
   final String value;
   final String label;
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(value, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
-    Text(label, style: const TextStyle(color: Color(0xFFDCEBFF), fontSize: 11)),
-  ]);
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+      child: Column(children: [
+        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
+        Text(label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+      ]),
+    ),
+  );
 }

@@ -211,17 +211,6 @@ class AttendancePage extends ConsumerWidget {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
-  final String value;
-  final String label;
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(value, style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
-    Text(label, style: const TextStyle(color: Color(0xFFDCEBFF), fontSize: 11)),
-  ]);
-}
-
 class _AttendanceCorrectionDialog extends StatefulWidget {
   const _AttendanceCorrectionDialog({required this.record});
   final Map<String,dynamic> record;
