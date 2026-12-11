@@ -434,7 +434,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('إلغاء الاشتراك؟'),
-        content: Text('سيتم إيقاف الاشتراك "\${row['service_name']}". يمكنك مراجعة السجل لاحقًا.'),
+        content: Text('سيتم إيقاف الاشتراك "${row['service_name']}". يمكنك مراجعة السجل لاحقًا.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
           FilledButton(
