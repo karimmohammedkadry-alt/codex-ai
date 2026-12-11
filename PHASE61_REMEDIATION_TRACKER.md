@@ -12,7 +12,7 @@ The previous phase reports mixed source implementation with actual runtime verif
 ## Confirmed current facts
 
 - Branch head at the start of the first remediation pass: `36f540c75503e8a0534ac97243ddcdafc22b5a66`.
-- Latest verified branch head before this follow-up: `9ea6a9ec78503e1fb86864be6c9ce5c036d1bad9`.
+- Latest verified branch head before this follow-up: `a60b8fca4c30867ff7cc8f3e0d78661fd3eb3487`.
 - Supabase project is ACTIVE_HEALTHY.
 - Remote migration history contains 76 versions; the branch contains 88 SQL migration files.
 - The only remote/local version-name mismatch found was the FK-index migration timestamp. The working branch renames the local file to the already-applied remote version; SQL content is unchanged.
@@ -22,19 +22,25 @@ The previous phase reports mixed source implementation with actual runtime verif
 - The latest Supabase advisor snapshot reports no performance or health findings. Security findings: 11 authenticated-callable SECURITY DEFINER functions and disabled leaked-password protection.
 - Review of all 11 functions shows they fall into two groups: identity/permission helpers required by current RLS policies, and guarded mutation RPCs that contain Owner/permission checks. Blanket revocation would break RLS or current app workflows.
 - A new pending migration hardens all 11 functions with an empty search_path. This reduces name-shadowing risk but does not remove the advisor's callable-function warning. The warnings must remain documented until the RLS/function architecture is redesigned and regression-tested.
-- Leaked-password protection is an Auth dashboard setting and is not exposed by the connected project tools. It remains a manual project-owner action.
+- Leaked-password protection is intentionally deferred by the Owner and is outside the current phase acceptance criteria.
 - Three GitHub Actions workflows were retried. The rerun jobs failed in approximately three seconds with runner_id=0, empty runner name, and zero steps. This is a GitHub runner allocation/infrastructure failure, not a Flutter compiler or test failure. No test/build pass is claimed.
 - Vercel preview attempts are currently blocked by the project's daily deployment quota. No new preview or production deployment is confirmed.
 
 ## Owner decision and current safe execution boundary
 
+- The Owner explicitly deferred Leaked Password Protection and all social account linking (Facebook, Instagram, TikTok). Do not treat either as a blocker for the current work. At the end of every completed phase, remind the Owner that social account linking is still pending and provide the connection steps when requested.
+- Social connection setup reminder: create/configure the Meta developer app and TikTok developer app; add the CODEX OAuth redirect/callback URLs; request the required Page/Instagram/TikTok scopes and complete provider review where required; add provider app IDs/secrets and Supabase URL/service-role credentials only as Supabase Edge Function secrets; deploy the social OAuth/sync Edge Functions; configure the scheduled sync; then connect each account from CODEX Integrations/Social Hub and verify a successful sync. Never put provider secrets in Flutter/client code.
+
 - The Owner explicitly declined creating or using a separate Supabase staging project.
 - Therefore, no staging environment is available for migration/integration verification. The 12 pending migrations remain un-applied; do not apply them to production as a substitute for staging.
 - Read-only inspection of the live definitions of all 11 flagged SECURITY DEFINER functions confirms their application objects are schema-qualified; `auth.uid()` is explicitly schema-qualified. The pending empty `search_path` hardening migration is consistent with those inspected definitions, but has not been executed or runtime-tested.
-- The three GitHub Actions runs associated with the latest checked head failed before runner allocation (`runner_id=0`, no steps). Failed jobs were retried once more; their new results must be checked before any build/test claim.
+- The three GitHub Actions workflows were retried; all four resulting jobs still had zero steps and no downloadable logs. The runner/infrastructure failure remains unresolved. The Flutter verification and Web/Windows build workflows now also support manual `workflow_dispatch` runs and have explicit job timeouts.
 - No production setting, schema, function, Edge Function, deployment, or business data was changed in this follow-up.
 
 ## Work completed in this remediation pass
+
+4. Added manual dispatch triggers and explicit timeouts to the Flutter verification and Web/Windows build workflows so maintainers can launch checks on the selected branch even when path filters do not match.
+5. Updated this tracker and migration reconciliation instructions to reflect the Owner's no-staging decision and deferred security/social setup items.
 
 1. Corrected the local FK-index migration filename to match the remote applied version. SQL body unchanged.
 2. Rewrote `supabase/MIGRATION_RECONCILIATION.md` because its former migration counts and migration-repair command were stale and unsafe for the current remote history.
@@ -85,10 +91,9 @@ The previous phase reports mixed source implementation with actual runtime verif
 
 ## External/manual blockers
 
-- Enable leaked-password protection in Supabase Auth password security settings.
-- GitHub Actions runner allocation must recover; rerun CI after runner service is healthy.
+- GitHub Actions runner allocation must recover; rerun CI after runner service is healthy. Manual workflow dispatch is now available.
 - Vercel deployment quota must reset or the project plan/quota must change before a preview can be built.
-- Social provider developer credentials, approved permissions, and staging authorization must be supplied/configured securely.
+- Database migrations and live end-to-end integration checks remain blocked by the absence of a non-production database test target. Do not substitute production.
 
 ## Release controls
 

@@ -1,6 +1,7 @@
 # Supabase Migration Reconciliation
 
 Last checked: 2026-12-12
+Owner decision: no separate Supabase staging project
 Project: `oogqvkespiaevnmuvozb`
 Branch: `feat/full-audit-remediation-dec-2026`
 
@@ -20,11 +21,11 @@ The previous version of this document incorrectly described ten remote versions 
 
 ## Safe rollout sequence
 
-1. Keep production untouched while reviewing the 11 pending migrations.
-2. Apply the pending migrations to a disposable/staging Supabase project first.
-3. Run the staging migration list and verify that all expected versions are applied exactly once.
-4. Run the staging RLS, permission, Storage, Edge Function, and workflow tests.
-5. Only after staging acceptance, request explicit approval before any production migration.
+1. Keep production untouched while reviewing the 12 pending migrations.
+2. The Owner declined a separate Supabase staging project. Do not create one and do not apply these migrations to production as a substitute.
+3. Complete static SQL review and application-side tests that do not require the pending schema.
+4. Before any future database rollout, agree on a disposable local/non-production PostgreSQL test path and verify the complete migration chain, RLS, permissions, Storage, and RPC behavior.
+5. Only after successful non-production acceptance, request explicit approval before any production migration.
 6. Before any production push, run `supabase migration list --remote` and verify the local/remote diff. Do not use `db push` as a substitute for reconciliation.
 
 ## Pending branch migrations
