@@ -36,6 +36,8 @@ create index if not exists chat_message_attachments_message_idx
   on public.chat_message_attachments(message_id, created_at);
 
 alter table public.chat_message_attachments enable row level security;
+revoke all on table public.chat_message_attachments from anon, public;
+grant select, insert, delete on table public.chat_message_attachments to authenticated;
 
 drop policy if exists chat_attachments_select_message_members on public.chat_message_attachments;
 create policy chat_attachments_select_message_members
