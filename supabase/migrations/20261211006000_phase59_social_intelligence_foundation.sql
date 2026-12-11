@@ -14,8 +14,7 @@ alter table public.social_posts
   add column if not exists provider_permalink text;
 
 create unique index if not exists social_posts_provider_identity_idx
-  on public.social_posts(social_account_id, provider_post_id)
-  where provider_post_id is not null;
+  on public.social_posts(social_account_id, provider_post_id);
 
 create table if not exists public.social_provider_connections (
   id uuid primary key default gen_random_uuid(),
