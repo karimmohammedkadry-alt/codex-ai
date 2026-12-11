@@ -17,6 +17,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   final _contactSearch = TextEditingController();
   final _messageSearch = TextEditingController();
   PlatformFile? _selectedAttachment;
+  int? _selectedAttachmentSize;
   final Map<String, List<Map<String, dynamic>>> _attachmentsByMessage = {};
   List<Map<String, dynamic>> _contacts = [];
   List<Map<String, dynamic>> _messages = [];
@@ -207,20 +208,19 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
   Future<void> _pickAttachment() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'txt', 'doc', 'docx', 'xlsx'],
-        withData: true,
       );
-      if (result == null || result.files.isEmpty) return;
-      final file = result.files.single;
-      if (file.size <= 0 || file.size > 20 * 1024 * 1024 || file.bytes == null) {
+      if (file == null) return;
+      final size = file.lengthSync() ?? await file.length();
+      if (size == null || size <= 0 || size > 20 * 1024 * 1024) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('الملف فارغ أو أكبر من الحد المسموح (20 ميجابايت).')),
         );
         return;
       }
-      if (mounted) setState(() => _selectedAttachment = file);
+      if (mounted) setState(() { _selectedAttachment = file; _selectedAttachmentSize = size; });
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تعذر اختيار الملف: $error')),
@@ -266,9 +266,13 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         final safeName = file.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
         final storagePath = '$_uid/${message['id']}/$safeName';
         final mime = _mimeFor(file);
+        final fileBytes = await file.readAsBytes();
+        if (fileBytes.isEmpty || fileBytes.length > 20 * 1024 * 1024) {
+          throw StateError('حجم الملف غير صالح أو يتجاوز 20 ميجابايت.');
+        }
         await client.storage.from('codex-chat-files').uploadBinary(
           storagePath,
-          file.bytes!,
+          fileBytes,
           fileOptions: FileOptions(contentType: mime, upsert: false),
         );
         try {
@@ -278,7 +282,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             'file_name': file.name,
             'storage_path': storagePath,
             'content_type': mime,
-            'file_size': file.size,
+            'file_size': fileBytes.length,
           });
         } catch (_) {
           await client.storage.from('codex-chat-files').remove([storagePath]);
@@ -286,7 +290,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         }
       }
       _composer.clear();
-      if (mounted) setState(() => _selectedAttachment = null);
+      if (mounted) setState(() { _selectedAttachment = null; _selectedAttachmentSize = null; });
       await _load();
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -540,8 +544,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                         const Icon(Icons.attach_file_rounded, size: 18),
                                         const SizedBox(width: 7),
                                         Expanded(child: Text(_selectedAttachment!.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                        if (_selectedAttachmentSize != null) Text('${(_selectedAttachmentSize! / 1024 / 1024).toStringAsFixed(1)} MB'),
                                         TextButton(
-                                          onPressed: _sending ? null : () => setState(() => _selectedAttachment = null),
+                                          onPressed: _sending ? null : () => setState(() { _selectedAttachment = null; _selectedAttachmentSize = null; }),
                                           child: const Text('إزالة'),
                                         ),
                                       ]),
