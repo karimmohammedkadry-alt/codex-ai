@@ -13,6 +13,7 @@ class Client {
     this.createdByUserId,
     this.source,
     this.address = '',
+    this.customFields = const {},
   });
 
   final String id;
@@ -26,6 +27,7 @@ class Client {
   final String? createdByUserId;
   final String? source;
   final String address;
+  final Map<String, dynamic> customFields;
 
   String get statusLabel => switch (status) {
     ClientStatus.newLead => 'جديد',
