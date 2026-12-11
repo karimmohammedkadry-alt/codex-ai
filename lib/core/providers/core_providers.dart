@@ -28,5 +28,8 @@ final accessControlServiceProvider = Provider<AccessControlService>((ref) {
   if (client == null) throw StateError('Supabase is not configured.');
   return AccessControlService(client);
 });
-final accessPolicyProvider = FutureProvider<AccessPolicy>((ref) async =>
-    ref.watch(accessControlServiceProvider).currentPolicy());
+final accessPolicyProvider = FutureProvider<AccessPolicy>((ref) async {
+  // Re-evaluate navigation permissions after sign-in, sign-out, or session refresh.
+  ref.watch(sessionUserProvider);
+  return ref.watch(accessControlServiceProvider).currentPolicy();
+});
