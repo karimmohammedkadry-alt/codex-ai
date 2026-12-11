@@ -198,7 +198,7 @@ class _ClientCard extends StatelessWidget {
     onTap: onTap,
     leading: CircleAvatar(backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, color: CodexColors.primary)),
     title: Text(client.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-    subtitle: Text('${client.company}\n${client.phone}', maxLines: 2),
+    subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
     isThreeLine: true,
     trailing: onAssign == null
         ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
