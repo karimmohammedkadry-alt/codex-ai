@@ -124,10 +124,17 @@ Deno.serve(async (req: Request) => {
       tokenUrl.searchParams.set("redirect_uri", oauthState.redirect_uri);
       tokenUrl.searchParams.set("code", code);
       const shortToken = await readJson(await fetch(tokenUrl, { signal: AbortSignal.timeout(12000) }));
+      const exchangeUrl = new URL(`https://graph.facebook.com/${version}/oauth/access_token`);
+      exchangeUrl.searchParams.set("grant_type", "fb_exchange_token");
+      exchangeUrl.searchParams.set("client_id", appId);
+      exchangeUrl.searchParams.set("client_secret", appSecret);
+      exchangeUrl.searchParams.set("fb_exchange_token", String(shortToken.access_token));
+      const longToken = await readJson(await fetch(exchangeUrl, { signal: AbortSignal.timeout(12000) }));
+      const userAccessToken = String(longToken.access_token ?? shortToken.access_token);
 
       const pagesUrl = new URL(`https://graph.facebook.com/${version}/me/accounts`);
       pagesUrl.searchParams.set("fields", "id,name,username,access_token,instagram_business_account{id,username}");
-      pagesUrl.searchParams.set("access_token", String(shortToken.access_token));
+      pagesUrl.searchParams.set("access_token", userAccessToken);
       const pageData = await readJson(await fetch(pagesUrl, { signal: AbortSignal.timeout(12000) }));
       const pages = Array.isArray(pageData.data) ? pageData.data : [];
       const targetHandle = normalizedHandle(account.handle);
@@ -174,13 +181,13 @@ Deno.serve(async (req: Request) => {
         ? shortToken.granted_scopes.map(String)
         : (typeof shortToken.scope === "string" ? shortToken.scope.split(",") : []);
       grantedScopes = permissions;
-      expiresAt = typeof shortToken.expires_in === "number"
-        ? new Date(Date.now() + shortToken.expires_in * 1000).toISOString()
+      expiresAt = typeof longToken.expires_in === "number"
+        ? new Date(Date.now() + longToken.expires_in * 1000).toISOString()
         : null;
       tokenPayload = {
         provider,
         access_token: pageAccessToken,
-        user_access_token: shortToken.access_token,
+        user_access_token: userAccessToken,
         provider_account_id: providerAccountId,
         page_id: String(selectedPage.id),
         instagram_account_id: selectedInstagram?.id ?? null,
