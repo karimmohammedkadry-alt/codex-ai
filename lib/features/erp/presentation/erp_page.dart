@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 import 'finance_panels.dart';
 
 final erpProjectsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -28,9 +29,9 @@ class ErpPage extends ConsumerWidget {
     final canSubscriptions = (policy?.allows(CodexPermission.viewSubscriptions) ?? false) ||
         (policy?.allows(CodexPermission.manageSubscriptions) ?? false);
     final modules = <_ErpModule>[
-      _ErpModule('ملخص المشروعات', 'مؤشر سريع؛ إدارة التفاصيل من صفحة المشروعات', Icons.account_tree_outlined, const Color(0xFF4F46E5), connected: true),
-      if (canFinance) _ErpModule('المالية التشغيلية', 'المدفوعات والتكاليف والمصروفات', Icons.account_balance_wallet_outlined, const Color(0xFFD97706), connected: true),
-      if (canSubscriptions) _ErpModule('اشتراكات العملاء', 'الخدمات المتكررة ومواعيد التجديد', Icons.autorenew_rounded, const Color(0xFF0D9488), connected: true),
+      _ErpModule('ملخص المشروعات', 'مؤشر سريع؛ إدارة التفاصيل من صفحة المشروعات', Icons.account_tree_outlined, const Color(0xFF4F46E5)),
+      if (canFinance) _ErpModule('المالية التشغيلية', 'المدفوعات والتكاليف والمصروفات', Icons.account_balance_wallet_outlined, const Color(0xFFD97706)),
+      if (canSubscriptions) _ErpModule('اشتراكات العملاء', 'الخدمات المتكررة ومواعيد التجديد', Icons.autorenew_rounded, const Color(0xFF0D9488)),
     ];
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -47,22 +48,10 @@ class ErpPage extends ConsumerWidget {
           return ListView(
             padding: EdgeInsets.fromLTRB(padding, 18, padding, 32),
             children: [
-              Container(
-                padding: EdgeInsets.all(width >= 600 ? 26 : 20),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF123E7D), Color(0xFF087FC3)]),
-                  borderRadius: BorderRadius.circular(26),
-                  boxShadow: [BoxShadow(color: const Color(0xFF1646C7).withOpacity(.15), blurRadius: 24, offset: const Offset(0, 10))],
-                ),
-                child: Row(children: [
-                  Container(width: 54, height: 54, decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(17)), child: const Icon(Icons.account_tree_rounded, color: Colors.white, size: 28)),
-                  const SizedBox(width: 14),
-                  const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('المالية والتشغيل', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                    SizedBox(height: 6),
-                    Text('متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12, height: 1.5)),
-                  ])),
-                ]),
+              const CodexPageHeader(
+                icon: Icons.account_balance_wallet_outlined,
+                title: 'المالية والتشغيل',
+                subtitle: 'متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.',
               ),
               const SizedBox(height: 16),
               Row(children: [
@@ -93,12 +82,7 @@ class ErpPage extends ConsumerWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         Container(width: 43, height: 43, decoration: BoxDecoration(color: module.color.withOpacity(.10), borderRadius: BorderRadius.circular(13)), child: Icon(module.icon, color: module.color)),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                          decoration: BoxDecoration(color: module.connected ? const Color(0xFFDCFCE7) : Colors.orange.withOpacity(.10), borderRadius: BorderRadius.circular(20)),
-                          child: Text(module.connected ? 'متاح' : 'غير متاح', style: TextStyle(color: module.connected ? const Color(0xFF166534) : const Color(0xFF9A6700), fontSize: 9, fontWeight: FontWeight.w800)),
-                        ),
+
                       ]),
                       const Spacer(),
                       Text(module.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
@@ -157,12 +141,11 @@ class _ErpSummary extends StatelessWidget {
 }
 
 class _ErpModule {
-  const _ErpModule(this.title, this.description, this.icon, this.color, {this.connected = false});
+  const _ErpModule(this.title, this.description, this.icon, this.color);
   final String title;
   final String description;
   final IconData icon;
   final Color color;
-  final bool connected;
 }
 
 

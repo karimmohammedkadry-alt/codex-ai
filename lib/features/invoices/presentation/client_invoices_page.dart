@@ -6,6 +6,26 @@ import 'package:printing/printing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
+
+Map<String, double> _invoiceTotalsByCurrency(
+  Iterable<Map<String, dynamic>> invoices,
+  String amountKey,
+) {
+  final totals = <String, double>{};
+  for (final invoice in invoices) {
+    final currency = (invoice['currency']?.toString() ?? 'EGP').toUpperCase();
+    final amount = (invoice[amountKey] as num?)?.toDouble() ?? 0;
+    totals[currency] = (totals[currency] ?? 0) + amount;
+  }
+  return totals;
+}
+
+String _formatInvoiceTotals(Map<String, double> totals) {
+  if (totals.isEmpty) return '0.00 EGP';
+  final entries = totals.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
+  return entries.map((entry) => '${entry.value.toStringAsFixed(2)} ${entry.key}').join(' • ');
+}
 
 class ClientInvoicesPage extends ConsumerStatefulWidget{
  const ClientInvoicesPage({super.key});
@@ -210,8 +230,12 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
     if(snap.hasError)return Center(child:Text('تعذر تحميل الفواتير: ${snap.error}'));
     final d=snap.data!;
-    final total=d.invoices.fold<double>(0,(s,i)=>s+((i['total_amount'] as num?)?.toDouble()??0));
-    final paid=d.invoices.fold<double>(0,(s,i)=>s+((i['paid_amount'] as num?)?.toDouble()??0));
+    final totalByCurrency = _invoiceTotalsByCurrency(d.invoices, 'total_amount');
+    final paidByCurrency = _invoiceTotalsByCurrency(d.invoices, 'paid_amount');
+    final outstandingByCurrency = <String, double>{
+      for (final currency in {...totalByCurrency.keys, ...paidByCurrency.keys})
+        currency: (totalByCurrency[currency] ?? 0) - (paidByCurrency[currency] ?? 0),
+    };
     var searchQuery = '';
     var statusFilter = 'all';
     return StatefulBuilder(builder: (context, setLocalState) {
@@ -225,11 +249,21 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
       return matchesSearch && (statusFilter == 'all' || status == statusFilter);
      }).toList();
      return ListView(padding:const EdgeInsets.all(16),children:[
+     const CodexPageHeader(
+      icon: Icons.receipt_long_outlined,
+      title: 'فواتير العملاء',
+      subtitle: 'إنشاء الفواتير ومتابعة التحصيل والأرصدة المستحقة لكل عميل.',
+     ),
+     const SizedBox(height:12),
      Row(children:[
-      Expanded(child:_InvoiceMetric('إجمالي الفواتير',total.toStringAsFixed(2))),
-      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المحصّل',paid.toStringAsFixed(2))),
-      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المتبقي',(total-paid).toStringAsFixed(2))),
+      Expanded(child:_InvoiceMetric('إجمالي الفواتير',_formatInvoiceTotals(totalByCurrency))),
+      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المحصّل',_formatInvoiceTotals(paidByCurrency))),
+      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المتبقي',_formatInvoiceTotals(outstandingByCurrency))),
      ]),
+     const Padding(
+      padding: EdgeInsets.only(top:6),
+      child: Text('المؤشرات تخص الفواتير المحمّلة حاليًا، وتُعرض كل عملة منفصلة دون جمع عملات مختلفة.', style: TextStyle(fontSize:11,color:Colors.grey)),
+     ),
      const SizedBox(height:12),
      TextField(
       onChanged:(value)=>setLocalState(()=>searchQuery=value),

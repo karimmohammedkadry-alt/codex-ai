@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 
 class ClientContractsPage extends ConsumerStatefulWidget {
   const ClientContractsPage({super.key});
@@ -286,21 +287,10 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
             final active = all.where((e) => e['status'] == 'active').length;
             final pending = all.where((e) => e['status'] == 'pending_signature').length;
             return ListView(padding: const EdgeInsets.fromLTRB(16,16,16,96), children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(begin: Alignment.topRight,end: Alignment.bottomLeft,
-                    colors: [Color(0xFF08172E),Color(0xFF174987),Color(0xFF087FC3)]),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Row(children: [
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('إدارة اتفاقيات العملاء',style: TextStyle(color: Colors.white,fontSize: 19,fontWeight: FontWeight.w900)),
-                    SizedBox(height: 5),
-                    Text('العقود وقيمتها وحالتها والعميل المرتبط بها.',style: TextStyle(color: Color(0xFFDCEBFF),fontSize: 11)),
-                  ])),
-                  Icon(Icons.description_rounded,color: Colors.white,size: 38),
-                ]),
+              const CodexPageHeader(
+                icon: Icons.description_outlined,
+                title: 'إدارة اتفاقيات العملاء',
+                subtitle: 'العقود وقيمتها وحالتها والعميل المرتبط بها.',
               ),
               const SizedBox(height: 12),
               Row(children: [
