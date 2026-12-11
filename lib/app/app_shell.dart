@@ -169,7 +169,7 @@ class AppShell extends ConsumerWidget {
                         ? const Center(child: Text('لا توجد صفحات مطابقة.'))
                         : ListView.builder(
                             itemCount: matches.length,
-                            itemBuilder: (context, index) {
+                            itemBuilder: (itemContext, index) {
                               final item = matches[index];
                               return ListTile(
                                 leading: Icon(item.icon),
