@@ -96,6 +96,7 @@ void main() {
           routes: [
             GoRoute(path: '/home', builder: (context, state) => const Scaffold(body: Text('home'))),
             GoRoute(path: '/clients', builder: (context, state) => const Scaffold(body: Text('clients'))),
+            GoRoute(path: '/sales', builder: (context, state) => const Scaffold(body: Text('sales'))),
             GoRoute(path: '/tasks', builder: (context, state) => const Scaffold(body: Text('tasks'))),
             GoRoute(path: '/social', builder: (context, state) => const Scaffold(body: Text('social'))),
           ],
@@ -163,6 +164,16 @@ void main() {
       tester.widgetList<ListTile>(find.byType(ListTile)).any((tile) => tile.selected),
       isTrue,
     );
+
+    await tester.tap(find.text('بحث في الصفحات'));
+    await tester.pumpAndSettle();
+    expect(find.text('بحث في صفحات النظام'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'مبيعات');
+    await tester.pumpAndSettle();
+    expect(find.text('المبيعات وعروض الأسعار'), findsOneWidget);
+    await tester.tap(find.text('المبيعات وعروض الأسعار'));
+    await tester.pumpAndSettle();
+    expect(find.text('sales'), findsOneWidget);
     router.dispose();
   });
 
