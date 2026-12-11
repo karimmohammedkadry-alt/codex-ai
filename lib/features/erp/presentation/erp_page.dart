@@ -16,56 +16,6 @@ final erpProjectsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) asy
 class ErpPage extends ConsumerWidget {
   const ErpPage({super.key});
 
-    Future<void> _createProject(BuildContext context, WidgetRef ref) async {
-    final name = TextEditingController();
-    final description = TextEditingController();
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title: const Text('مشروع جديد'),
-          content: SizedBox(
-            width: 440,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم المشروع', border: OutlineInputBorder())),
-              const SizedBox(height: 12),
-              TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'وصف المشروع', border: OutlineInputBorder())),
-            ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('إنشاء المشروع')),
-          ],
-        ),
-      ),
-    );
-    if (accepted != true || name.text.trim().isEmpty) {
-      name.dispose();
-      description.dispose();
-      return;
-    }
-    try {
-      final client = ref.read(supabaseClientProvider);
-      final uid = client?.auth.currentUser?.id;
-      if (client == null || uid == null) throw StateError('يجب تسجيل الدخول أولاً.');
-      await client.from('projects').insert({
-        'name': name.text.trim(),
-        'description': description.text.trim().isEmpty ? null : description.text.trim(),
-        'status': 'planned',
-        'priority': 'medium',
-        'owner_uid': uid,
-        'created_by_uid': uid,
-      });
-      ref.invalidate(erpProjectsProvider);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء المشروع وحفظه في قاعدة البيانات.')));
-    } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنشاء المشروع: $error')));
-    } finally {
-      name.dispose();
-      description.dispose();
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -86,17 +36,8 @@ class ErpPage extends ConsumerWidget {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('إدارة أعمال CODEX', style: TextStyle(fontWeight: FontWeight.w900)),
-          actions: [
-            if (canManage) Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8),
-              child: FilledButton.icon(
-                onPressed: () => _createProject(context, ref),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('مشروع جديد'),
-              ),
-            ),
-          ],
+          title: const Text('المالية والتشغيل', style: TextStyle(fontWeight: FontWeight.w900)),
+          actions: const [],
         ),
         body: LayoutBuilder(builder: (context, constraints) {
           final width = constraints.maxWidth;
@@ -117,9 +58,9 @@ class ErpPage extends ConsumerWidget {
                   Container(width: 54, height: 54, decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(17)), child: const Icon(Icons.account_tree_rounded, color: Colors.white, size: 28)),
                   const SizedBox(width: 14),
                   const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('إدارة أعمال CODEX', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+                    Text('المالية والتشغيل', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
                     SizedBox(height: 6),
-                    Text('إدارة مشروعات العملاء والمدفوعات والتكاليف والاشتراكات من مكان واحد.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12, height: 1.5)),
+                    Text('متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12, height: 1.5)),
                   ])),
                 ]),
               ),
@@ -167,28 +108,7 @@ class ErpPage extends ConsumerWidget {
                   );
                 },
               ),
-              const SizedBox(height: 24),
-              Row(children: [
-                Expanded(child: Text('المشروعات', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
-                IconButton(onPressed: () => ref.invalidate(erpProjectsProvider), icon: const Icon(Icons.refresh_rounded), tooltip: 'تحديث المشروعات'),
-              ]),
-              projects.when(
-                loading: () => const Padding(padding: EdgeInsets.all(22), child: Center(child: CircularProgressIndicator())),
-                error: (_, __) => Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: theme.dividerColor)),
-                  child: const Text('تعذر تحميل المشروعات. تحقق من اتصال قاعدة البيانات وصلاحية projects.view.'),
-                ),
-                data: (items) => items.isEmpty
-                  ? Container(
-                      padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: theme.dividerColor)),
-                      child: const Center(child: Text('لا توجد مشروعات مسجلة في قاعدة البيانات حتى الآن.')),
-                    )
-                  : Column(children: [
-                      for (final item in items) _ProjectCard(project: item),
-                    ]),
-              ),
+
               if (canFinance) ...[
                 const SizedBox(height: 20),
                 const ProjectFinancialsPanel(),
