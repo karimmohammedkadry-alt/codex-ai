@@ -92,7 +92,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   try {
    final regular = await PdfGoogleFonts.cairoRegular();
    final bold = await PdfGoogleFonts.cairoBold();
-   final doc = pw.Document(title: 'CODEX Invoice \${invoice['invoice_number']}', author: 'CODEX SYSTEM');
+   final doc = pw.Document(title: 'CODEX Invoice ${invoice['invoice_number']}', author: 'CODEX SYSTEM');
    final currency = invoice['currency']?.toString() ?? 'EGP';
    final fmt = (dynamic value) => (value as num?)?.toStringAsFixed(2) ?? '0.00';
    doc.addPage(pw.MultiPage(
@@ -117,12 +117,12 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
          ),
         ),
         pw.SizedBox(height: 22),
-        pw.Text('رقم الفاتورة: \${invoice['invoice_number']}',style: pw.TextStyle(fontSize: 14,fontWeight: pw.FontWeight.bold)),
+        pw.Text('رقم الفاتورة: ${invoice['invoice_number']}',style: pw.TextStyle(fontSize: 14,fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 7),
-        pw.Text('العميل: \${client?['company_name'] ?? client?['full_name'] ?? 'غير معروف'}'),
-        if ((client?['email'] as String? ?? '').isNotEmpty) pw.Text('البريد الإلكتروني: \${client?['email']}'),
-        pw.Text('تاريخ الإصدار: \${invoice['issue_date'] ?? '—'}'),
-        pw.Text('تاريخ الاستحقاق: \${invoice['due_date'] ?? '—'}'),
+        pw.Text('العميل: ${client?['company_name'] ?? client?['full_name'] ?? 'غير معروف'}'),
+        if ((client?['email'] as String? ?? '').isNotEmpty) pw.Text('البريد الإلكتروني: ${client?['email']}'),
+        pw.Text('تاريخ الإصدار: ${invoice['issue_date'] ?? '—'}'),
+        pw.Text('تاريخ الاستحقاق: ${invoice['due_date'] ?? '—'}'),
         pw.SizedBox(height: 18),
         pw.Table(
          border: pw.TableBorder.all(color: PdfColors.grey300,width: .6),
@@ -161,13 +161,13 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
           child: pw.Column(
            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
            children: [
-            _pdfTotalRow('الإجمالي قبل الخصم', '\${fmt(invoice['subtotal'])} $currency', regular),
-            _pdfTotalRow('الخصم', '\${fmt(invoice['discount_amount'])} $currency', regular),
-            _pdfTotalRow('الضريبة', '\${fmt(invoice['tax_amount'])} $currency', regular),
+            _pdfTotalRow('الإجمالي قبل الخصم', '${fmt(invoice['subtotal'])} $currency', regular),
+            _pdfTotalRow('الخصم', '${fmt(invoice['discount_amount'])} $currency', regular),
+            _pdfTotalRow('الضريبة', '${fmt(invoice['tax_amount'])} $currency', regular),
             pw.Divider(color: PdfColors.grey400),
-            _pdfTotalRow('الإجمالي النهائي', '\${fmt(invoice['total_amount'])} $currency', bold),
-            _pdfTotalRow('المدفوع', '\${fmt(invoice['paid_amount'])} $currency', regular),
-            _pdfTotalRow('المتبقي', '\${fmt(((invoice['total_amount'] as num?)?.toDouble() ?? 0)-((invoice['paid_amount'] as num?)?.toDouble() ?? 0))} $currency', bold),
+            _pdfTotalRow('الإجمالي النهائي', '${fmt(invoice['total_amount'])} $currency', bold),
+            _pdfTotalRow('المدفوع', '${fmt(invoice['paid_amount'])} $currency', regular),
+            _pdfTotalRow('المتبقي', '${fmt(((invoice['total_amount'] as num?)?.toDouble() ?? 0)-((invoice['paid_amount'] as num?)?.toDouble() ?? 0))} $currency', bold),
            ],
           ),
          ),
@@ -179,7 +179,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      ),
     ],
    ));
-   await Printing.sharePdf(bytes: await doc.save(), filename: 'CODEX-\${invoice['invoice_number']}.pdf');
+   await Printing.sharePdf(bytes: await doc.save(), filename: 'CODEX-${invoice['invoice_number']}.pdf');
   } catch(error) {
    _message('تعذر إنشاء أو مشاركة ملف PDF: $error');
   }
