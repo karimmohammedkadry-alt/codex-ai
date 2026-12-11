@@ -334,13 +334,12 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
               if (description.isEmpty || description.length > 500 ||
                   quantity == null || quantity <= 0 ||
                   unitPrice == null || unitPrice < 0) return;
-              final lineTotal = quantity * unitPrice;
-              subtotal += lineTotal;
+              subtotal += quantity * unitPrice;
+              // line_total is a generated database column and must not be inserted.
               items.add({
                 'description': description,
                 'quantity': quantity,
                 'unit_price': unitPrice,
-                'line_total': lineTotal,
               });
             }
             if (discount > subtotal) return;
