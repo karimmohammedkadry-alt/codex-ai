@@ -29,7 +29,14 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       final rune = match.group(0)!.runes.first;
       return String.fromCharCode(rune >= 0x06F0 ? rune - 0x06F0 + 48 : rune - 0x0660 + 48);
     });
-    return digits.replaceAll(RegExp(r'[^0-9]'), '');
+    final normalized = digits.replaceAll(RegExp(r'[^0-9]'), '');
+    if (normalized.startsWith('0020') && normalized.length == 14) {
+      return '0' + normalized.substring(4);
+    }
+    if (normalized.startsWith('20') && normalized.length == 12) {
+      return '0' + normalized.substring(2);
+    }
+    return normalized;
   }
   String norm(String s)=>s.trim().toLowerCase().replaceAll(RegExp(r'[\s_\-]+'),'').replaceAll('أ','ا').replaceAll('إ','ا').replaceAll('آ','ا').replaceAll('ة','ه');
   String? guess(String h){
