@@ -1,3 +1,6 @@
+-- The importer currently processes the workbook locally and does not retain a storage object.
+alter table public.client_import_batches alter column storage_path drop not null;
+
 -- Allow users who have the explicit clients.import permission to import clients
 -- and maintain their own import batch history. RLS remains the enforcement layer.
 create policy clients_import_insert_permission
