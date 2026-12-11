@@ -216,7 +216,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         }
         batch.add({
           'id':generateUuidV4(),'full_name':nameValue,'phone':phoneValue,
-          'company_name':nameValue,
+          'company_name':_sheetValue(row,indexes,'sector').isEmpty ? nameValue : _sheetValue(row,indexes,'sector'),
           'email':_sheetValue(row,indexes,'email').isEmpty?null:_sheetValue(row,indexes,'email'),
           'address':address.isEmpty?null:address,
           'status':'new',
