@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
     accountId = typeof body.social_account_id === "string" ? body.social_account_id : "";
     if (!accountId) return json({ error: "social_account_id is required" }, 400);
 
-    const { data: account, error: accountError } = await userClient
+    const { data: account, error: accountError } = await requester
       .from("social_accounts")
       .select("id,platform,display_name,handle,provider_account_id,profile_url,created_by_uid,connection_status")
       .eq("id", accountId).maybeSingle();
