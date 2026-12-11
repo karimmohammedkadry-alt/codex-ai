@@ -261,12 +261,12 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
               ),
             ]),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              _ErpSummary(value: rows.length.toString(), label: 'كل الفواتير', icon: Icons.receipt_long_outlined),
+              _ErpSummary(value: rows.length.toString(), label: 'الفواتير المحملة', icon: Icons.receipt_long_outlined),
               _ErpSummary(value: outstanding.length.toString(), label: 'فواتير مفتوحة', icon: Icons.hourglass_bottom_rounded),
               _ErpSummary(value: overdue.toString(), label: 'متأخرة الاستحقاق', icon: Icons.warning_amber_rounded),
             ]),
             const SizedBox(height: 10),
-            Text('الرصيد المستحق: ${_totals(rows)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text('الرصيد المستحق ضمن السجلات المحملة: ${_totals(rows)}', style: const TextStyle(fontWeight: FontWeight.w800)),
             if (rows.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
