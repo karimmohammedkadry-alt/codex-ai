@@ -15,7 +15,7 @@ class SupabaseClientsRepository implements ClientsRepository {
   @override
   Future<List<Client>> getClients() async {
     final rows = await _client.from('clients').select(
-      'id,full_name,company_name,phone,email,address,status,notes,assigned_to_user_id,created_by_user_id,source',
+      'id,full_name,company_name,phone,email,address,status,notes,assigned_to_user_id,created_by_user_id,source,custom_fields',
     ).eq('is_archived', false).order('created_at', ascending: false);
     return rows.map((row) => Client(
       id: row['id'] as String,
@@ -29,6 +29,9 @@ class SupabaseClientsRepository implements ClientsRepository {
       createdByUserId: row['created_by_user_id'] as String?,
       source: row['source'] as String?,
       address: row['address'] as String? ?? '',
+      customFields: row['custom_fields'] is Map
+          ? Map<String, dynamic>.from(row['custom_fields'] as Map)
+          : const {},
     )).toList();
   }
 
