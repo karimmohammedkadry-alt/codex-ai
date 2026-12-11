@@ -108,11 +108,17 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       }
       final messages = rows.map((e) => Map<String, dynamic>.from(e)).toList();
       final messageIds = messages.map((m) => m['id'] as String).toList();
-      final attachmentRows = messageIds.isEmpty
-          ? <dynamic>[]
-          : await client.from('chat_message_attachments')
+      List<dynamic> attachmentRows = [];
+      if (messageIds.isNotEmpty) {
+        try {
+          attachmentRows = await client.from('chat_message_attachments')
               .select('id,message_id,file_name,storage_path,content_type,file_size,created_at')
               .inFilter('message_id', messageIds);
+        } on PostgrestException catch (error) {
+          // Keep legacy chat available until the attachment migration is deployed.
+          if (error.code != '42P01') rethrow;
+        }
+      }
       final attachmentsByMessage = <String, List<Map<String, dynamic>>>{};
       for (final row in attachmentRows) {
         final item = Map<String, dynamic>.from(row);
@@ -269,6 +275,16 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     if (client == null || _uid == null) return;
     setState(() => _sending = true);
     try {
+      if (file != null) {
+        try {
+          await client.from('chat_message_attachments').select('id').limit(1);
+        } on PostgrestException catch (error) {
+          if (error.code == '42P01') {
+            throw StateError('ميزة المرفقات تحتاج تطبيق تحديث قاعدة البيانات أولًا. الرسائل النصية ما زالت متاحة.');
+          }
+          rethrow;
+        }
+      }
       final message = await client.from('internal_messages').insert({
         'sender_uid': _uid,
         'recipient_uid': _teamMode ? null : _recipient,
