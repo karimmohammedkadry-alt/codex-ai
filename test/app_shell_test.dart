@@ -1,5 +1,8 @@
 import 'package:codex_system/app/app_shell.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:codex_system/core/providers/core_providers.dart';
+import 'package:codex_system/core/security/access_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -28,7 +31,14 @@ void main() {
       ],
     );
 
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('العملاء'), findsOneWidget);
     expect(find.text('العمل'), findsOneWidget);
