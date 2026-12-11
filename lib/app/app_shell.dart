@@ -95,7 +95,7 @@ class AppShell extends ConsumerWidget {
                   icon: Icons.settings_suggest_outlined,
                   expanded: ['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/settings','/profile'].any(current.startsWith),
                   children: [
-                    _MoreItem(icon: Icons.account_tree_outlined, title: 'إدارة CODEX / ERP', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
+                    _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية والتشغيل', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
                     _MoreItem(icon: Icons.assessment_outlined, title: 'التقارير والتحليلات', selected: current.startsWith('/reports'), onTap: () => _navigate(sheetContext, '/reports')),
                     _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _navigate(sheetContext, '/notifications')),
                     _MoreItem(icon: Icons.auto_awesome_outlined, title: 'مساعد CODEX', selected: current.startsWith('/ai'), onTap: () => _navigate(sheetContext, '/ai')),
@@ -241,8 +241,7 @@ class _DesktopSidebar extends StatelessWidget {
             _SidebarUtility(icon: Icons.account_tree_outlined, label: 'المشروعات', onTap: () => onSelect('/projects')),
             _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => onSelect('/knowledge')),
             _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => onSelect('/automation')),
-            _SidebarUtility(icon: Icons.account_tree_outlined, label: 'إدارة CODEX / ERP', onTap: () => onSelect('/erp')),
-          ]),
+                      ]),
           _SidebarGroup(title: 'الفريق والموارد البشرية', icon: Icons.groups_2_outlined, children: [
             _SidebarUtility(icon: Icons.forum_outlined, label: 'مركز المحادثات', onTap: () => onSelect('/chat')),
             _SidebarUtility(icon: Icons.track_changes_outlined, label: 'الأهداف والأداء', onTap: () => onSelect('/targets')),
@@ -252,7 +251,8 @@ class _DesktopSidebar extends StatelessWidget {
           _SidebarGroup(title: 'التسويق والسوشيال', icon: Icons.campaign_outlined, children: [
             _SidebarUtility(icon: Icons.campaign_outlined, label: 'مركز السوشيال', onTap: () => onSelect('/social')),
           ]),
-          _SidebarGroup(title: 'الإدارة والتحليلات', icon: Icons.admin_panel_settings_outlined, children: [
+          _SidebarGroup(title: 'المالية والإدارة والتحليلات', icon: Icons.admin_panel_settings_outlined, children: [
+            _SidebarUtility(icon: Icons.account_balance_wallet_outlined, label: 'المالية والتشغيل', onTap: () => onSelect('/erp')),
             _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => onSelect('/reports')),
             _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => onSelect('/notifications')),
             _SidebarUtility(icon: Icons.auto_awesome_outlined, label: 'مساعد CODEX', onTap: () => onSelect('/ai')),
@@ -362,7 +362,7 @@ String _menuRoute(String label) => switch (label) {
   'الأهداف والأداء' => '/targets',
   'الحضور والانصراف' => '/attendance',
   'إدارة المستخدمين' || 'المستخدمون' => '/users',
-  'إدارة CODEX / ERP' => '/erp',
+  'إدارة CODEX / ERP' || 'المالية والتشغيل' => '/erp',
   'التقارير والتحليلات' => '/reports',
   'الإشعارات' => '/notifications',
   'مساعد CODEX' => '/ai',
