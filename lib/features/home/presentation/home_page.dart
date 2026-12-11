@@ -129,7 +129,7 @@ class HomePage extends ConsumerWidget {
                 if (policy?.allowsLocation('/chat') ?? false)
                   SizedBox(width: width, child: _ActionTile(icon: Icons.forum_outlined, title: 'مركز المحادثات', subtitle: 'تواصل الفريق من مكان واحد', onTap: () => context.go('/chat'))),
                 if (policy?.allowsLocation('/erp') ?? false)
-                  SizedBox(width: width, child: _ActionTile(icon: Icons.account_tree_outlined, title: 'نظام ERP', subtitle: 'وحدات التشغيل والموارد', onTap: () => context.go('/erp'))),
+                  SizedBox(width: width, child: _ActionTile(icon: Icons.account_tree_outlined, title: 'المالية والتشغيل', subtitle: 'العمليات والمالية التشغيلية', onTap: () => context.go('/erp'))),
                 if (policy?.allowsLocation('/reports') ?? false)
                   SizedBox(width: width, child: _ActionTile(icon: Icons.analytics_outlined, title: 'التقارير والتحليلات', subtitle: 'مراجعة مؤشرات الأداء', onTap: () => context.go('/reports'))),
               ]);
