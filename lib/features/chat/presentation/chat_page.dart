@@ -89,10 +89,23 @@ class _ChatPageState extends ConsumerState<ChatPage> {
               contacts.any((e) => e['firebase_uid'] == _recipient)
           ? _recipient
           : (contacts.isEmpty ? null : contacts.first['firebase_uid'] as String);
-      final rows = await client.from('internal_messages')
-          .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
-          .order('created_at', ascending: false)
-          .limit(150);
+      final List<dynamic> rows;
+      if (_teamMode) {
+        rows = await client.from('internal_messages')
+            .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
+            .eq('team_wide', true)
+            .order('created_at', ascending: false)
+            .limit(150);
+      } else if (recipient != null) {
+        rows = await client.from('internal_messages')
+            .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
+            .eq('team_wide', false)
+            .or('and(sender_uid.eq.$uid,recipient_uid.eq.$recipient),and(sender_uid.eq.$recipient,recipient_uid.eq.$uid)')
+            .order('created_at', ascending: false)
+            .limit(150);
+      } else {
+        rows = <dynamic>[];
+      }
       final messages = rows.map((e) => Map<String, dynamic>.from(e)).toList();
       final messageIds = messages.map((m) => m['id'] as String).toList();
       final attachmentRows = messageIds.isEmpty
