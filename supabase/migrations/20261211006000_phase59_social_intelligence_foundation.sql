@@ -71,7 +71,7 @@ create table if not exists public.social_post_metrics_daily (
   shares bigint check (shares is null or shares >= 0),
   saves bigint check (saves is null or saves >= 0),
   interactions bigint check (interactions is null or interactions >= 0),
-  engagement_rate numeric(9,4) check (engagement_rate is null or (engagement_rate >= 0 and engagement_rate <= 100)),
+  engagement_rate numeric(9,4) check (engagement_rate is null or engagement_rate >= 0),
   source text not null check (source in ('platform_api','manual')),
   captured_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
