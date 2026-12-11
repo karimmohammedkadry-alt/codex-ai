@@ -83,4 +83,44 @@ void main() {
     expect(find.text('/knowledge'), findsOneWidget);
     router.dispose();
   });
+  testWidgets('restricted users do not see empty navigation groups', (tester) async {
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: [
+        ShellRoute(
+          builder: (context, state, child) => AppShell(child: child),
+          routes: [
+            GoRoute(path: '/home', builder: (context, state) => const Scaffold(body: Text('home'))),
+            GoRoute(path: '/clients', builder: (context, state) => const Scaffold(body: Text('clients'))),
+            GoRoute(path: '/tasks', builder: (context, state) => const Scaffold(body: Text('tasks'))),
+            GoRoute(path: '/social', builder: (context, state) => const Scaffold(body: Text('social'))),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accessPolicyProvider.overrideWith((ref) async => AccessPolicy(
+            CodexRole.member,
+            overrides: {for (final permission in CodexPermission.values) permission: false},
+          )),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('المزيد'));
+    await tester.pumpAndSettle();
+    expect(find.text('العملاء والمبيعات'), findsNothing);
+    expect(find.text('إدارة العمل والتنفيذ'), findsNothing);
+    expect(find.text('الفريق والموظفون'), findsNothing);
+    expect(find.text('الإدارة والتقارير'), findsNothing);
+    router.dispose();
+  });
+
 }
