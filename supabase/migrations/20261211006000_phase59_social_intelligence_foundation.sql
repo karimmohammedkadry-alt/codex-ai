@@ -2,7 +2,7 @@
 -- Facebook, Instagram and TikTok are supported from the same initial schema.
 -- OAuth credentials are NEVER stored in client-readable tables. Store provider
 -- tokens in Supabase Vault/Edge Function secrets and keep only a server-side
--- reference here. Provider sync workers use the service role.
+-- reference only in server-side Vault/Edge Function configuration. Provider sync workers use the service role.
 
 alter table public.social_accounts
   add column if not exists provider_account_id text,
@@ -25,7 +25,6 @@ create table if not exists public.social_provider_connections (
   connection_status text not null default 'authorization_required'
     check (connection_status in ('authorization_required','connected','needs_attention','disconnected')),
   granted_scopes text[] not null default '{}',
-  token_secret_ref text,
   token_expires_at timestamptz,
   connected_at timestamptz,
   last_synced_at timestamptz,
@@ -57,6 +56,9 @@ create table if not exists public.social_account_insights_daily (
 create index if not exists social_account_insights_daily_date_idx
   on public.social_account_insights_daily(social_account_id, metric_date desc);
 
+create unique index if not exists social_posts_id_account_identity_idx
+  on public.social_posts(id, social_account_id);
+
 create table if not exists public.social_post_metrics_daily (
   id uuid primary key default gen_random_uuid(),
   social_post_id uuid not null references public.social_posts(id) on delete cascade,
@@ -75,8 +77,9 @@ create table if not exists public.social_post_metrics_daily (
   captured_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
   unique (social_post_id, metric_date),
-  constraint social_post_metrics_account_consistency_fk
-    foreign key (social_account_id) references public.social_accounts(id) on delete cascade
+  constraint social_post_metrics_post_account_consistency_fk
+    foreign key (social_post_id, social_account_id)
+    references public.social_posts(id, social_account_id) on delete cascade
 );
 create index if not exists social_post_metrics_daily_date_idx
   on public.social_post_metrics_daily(social_account_id, metric_date desc);
