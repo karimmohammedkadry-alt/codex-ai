@@ -105,7 +105,12 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         data: (clients) {
           final query = _search.text.trim().toLowerCase();
           final filtered = clients.where((c) {
-            final matchesSearch = query.isEmpty || c.name.toLowerCase().contains(query) || c.company.toLowerCase().contains(query) || c.phone.contains(query) || c.email.toLowerCase().contains(query);
+            final customSearch = c.customFields.values.any((value) =>
+                value.toString().toLowerCase().contains(query));
+            final matchesSearch = query.isEmpty || c.name.toLowerCase().contains(query) ||
+                c.company.toLowerCase().contains(query) || c.phone.contains(query) ||
+                c.email.toLowerCase().contains(query) || c.address.toLowerCase().contains(query) ||
+                customSearch;
             return matchesSearch && (_status == null || c.status == _status);
           }).toList();
           final activeCount = clients.where((c) => c.status != ClientStatus.inactive && c.status != ClientStatus.notInterested).length;
@@ -183,7 +188,13 @@ class _ClientCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onAssign;
   @override
-  Widget build(BuildContext context) => Card(child: ListTile(
+  Widget build(BuildContext context) {
+    final leadSector = client.customFields['sector']?.toString() ?? '';
+    final leadCity = client.customFields['city']?.toString() ?? '';
+    final subtitle = client.source == 'CODEX Sales Contact Pack'
+        ? [leadSector, leadCity, client.phone].where((value) => value.isNotEmpty).join(' • ')
+        : '${client.company}\n${client.phone}';
+    return Card(child: ListTile(
     onTap: onTap,
     leading: CircleAvatar(backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, color: CodexColors.primary)),
     title: Text(client.name, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -204,4 +215,5 @@ class _ClientCard extends StatelessWidget {
             )),
           ]),
   ));
+  }
 }
