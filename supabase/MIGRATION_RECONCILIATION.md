@@ -1,34 +1,46 @@
 # Supabase Migration Reconciliation
 
-## Current state
-- Remote history: 62 migrations.
-- Local migration files: 72.
-- All 62 remote versions have exact matching filenames.
-- Ten legacy migration files are present locally but absent from the remote history table. Their live effects were checked:
-  - Initial schema, security hardening, RBAC, and username-auth objects are present.
-  - Multi-owner compatibility metadata has now been restored by a tracked Phase 56 migration.
-  - The old chat contacts RPC was superseded and dropped in Phase 53; the Chat UI now uses the RLS-protected chat_contacts table.
-  - The task-notification unique index exists.
-  - Employee-target insert/update/delete policies exist.
-  - The attendance self-checkout guard trigger exists.
-  - Project lifecycle same-project composite foreign keys exist.
+Last checked: 2026-12-12
+Project: `oogqvkespiaevnmuvozb`
+Branch: `feat/full-audit-remediation-dec-2026`
 
-## Legacy versions to mark as applied
-After linking the local repository to the CODEX Supabase project, run:
+## Verified state
 
-    supabase link --project-ref oogqvkespiaevnmuvozb
+- Remote migration history: **76** versions.
+- Local migration files on the working branch: **87**.
+- The remote history contains 76 versions. One local filename had the wrong timestamp for an already-applied migration: the remote version is `20261210215621_add_unindexed_fk_indexes`, while the local file was named `20261210215400_add_unindexed_fk_indexes.sql`. The working branch corrects this filename to match the remote version exactly; the SQL body is unchanged.
+- After that filename correction, the 76 remote versions have matching local migration filenames.
+- **11 newer migrations remain local-only** (the 6 core remediation migrations and 5 social-intelligence migrations dated 2026-12-11). They have not been applied to the production database.
+- Current public schema check: **63 tables, all 63 with RLS enabled**.
+- Supabase project status: ACTIVE_HEALTHY.
 
-    supabase migration repair 202611200001 202611200002 202611240001 202611240002 202611260001 202612080001 202612080002 202612080003 20261209000100 20261209000200 --status applied --remote
+## Critical correction to the previous instructions
 
-This command updates only the remote migration history; it does not execute the SQL again. The versions above correspond to legacy migrations whose schema effects are already present or have since been superseded by later tracked migrations.
+The previous version of this document incorrectly described ten remote versions as absent and suggested running `supabase migration repair` for them. That instruction is obsolete and must NOT be run: those versions already exist in the current remote migration history. Do not mark them applied again and do not use `--include-all`.
 
-Then verify:
+## Safe rollout sequence
 
-    supabase migration list --remote
+1. Keep production untouched while reviewing the 11 pending migrations.
+2. Apply the pending migrations to a disposable/staging Supabase project first.
+3. Run the staging migration list and verify that all expected versions are applied exactly once.
+4. Run the staging RLS, permission, Storage, Edge Function, and workflow tests.
+5. Only after staging acceptance, request explicit approval before any production migration.
+6. Before any production push, run `supabase migration list --remote` and verify the local/remote diff. Do not use `db push` as a substitute for reconciliation.
 
-Only after local and remote migration versions align should anyone consider:
+## Pending branch migrations
 
-    supabase db push --remote
+- `20261211000000_secure_client_excel_import_permissions.sql`
+- `20261211001000_secure_self_profile_name_update.sql`
+- `20261211002000_secure_client_assignment_rpc.sql`
+- `20261211003000_add_private_chat_attachments.sql`
+- `20261211004000_reset_imported_lead_phone_verification.sql`
+- `20261211005000_allow_clients_without_phone.sql`
+- `20261211006000_phase59_social_intelligence_foundation.sql`
+- `20261211007000_phase60_social_oauth_security.sql`
+- `20261211008000_phase60_social_metric_semantics.sql`
+- `20261211009000_phase60_allow_valid_engagement_rates.sql`
+- `20261211010000_phase60_fix_provider_post_upsert_index.sql`
 
-## Important
-Do not use --include-all or run db push before the repair. That could replay legacy baseline migrations against an already-populated database. The migration repair step was documented but not executed here because the available Supabase connector does not provide the CLI migration-repair action.
+## Production boundary
+
+No migration from the list above has been applied to production in this work. No production data has been modified.
