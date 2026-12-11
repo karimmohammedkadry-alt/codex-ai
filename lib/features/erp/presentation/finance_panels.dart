@@ -768,9 +768,13 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
       text: initial?['next_billing_date']?.toString() ??
           DateTime.now().add(const Duration(days: 30)).toIso8601String().substring(0, 10),
     );
-    _clientId = initial?['client_id']?.toString();
+    final availableClientIds = widget.clients.map((client) => client['id']?.toString()).toSet();
+    final initialClientId = initial?['client_id']?.toString();
+    _clientId = availableClientIds.contains(initialClientId) ? initialClientId : null;
     _interval = initial?['billing_interval']?.toString() ?? 'monthly';
-    _currency = initial?['currency']?.toString() ?? 'EGP';
+    const supportedCurrencies = {'EGP', 'USD', 'SAR'};
+    final initialCurrency = initial?['currency']?.toString() ?? 'EGP';
+    _currency = supportedCurrencies.contains(initialCurrency) ? initialCurrency : 'EGP';
   }
 
   @override
