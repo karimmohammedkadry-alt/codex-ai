@@ -123,13 +123,15 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
     setState(()=>busy=true);
     String? batchId;
     try {
-      final result=await FilePicker.platform.pickFiles(
-        type:FileType.custom,allowedExtensions:['xlsx'],withData:true,
+      final f=await FilePicker.pickFile(
+        type:FileType.custom,allowedExtensions:['xlsx'],
       );
-      if(result==null||result.files.isEmpty)return;
-      final f=result.files.single;
-      final bytes=f.bytes;
-      if(bytes==null)throw Exception('تعذر قراءة محتوى ملف Excel.');
+      if(f==null)return;
+      final fileSize=f.lengthSync()??await f.length();
+      if(fileSize==null||fileSize<=0||fileSize>20*1024*1024) {
+        throw Exception('ملف Excel فارغ أو أكبر من 20 ميجابايت.');
+      }
+      final bytes=await f.readAsBytes();
       final book=Excel.decodeBytes(bytes);
       if(book.tables.isEmpty)throw Exception('لا توجد ورقة بيانات.');
       final preferred = book.tables.entries.where((entry) =>
