@@ -213,14 +213,15 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-class _DesktopSidebar extends StatelessWidget {
+class _DesktopSidebar extends ConsumerWidget {
   const _DesktopSidebar({required this.selected, required this.onSelect});
   final int selected;
   final ValueChanged<String> onSelect;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
     return Container(
       width: 264,
       decoration: BoxDecoration(color: theme.colorScheme.surface, border: Border(left: BorderSide(color: theme.dividerColor.withOpacity(.65)))),
@@ -234,7 +235,8 @@ class _DesktopSidebar extends StatelessWidget {
           ]),
         ])),
         Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-          _SidebarItem(destination: AppShell.destinations[0], selected: selected == 0, onTap: () => onSelect('/home')),
+          if (policy?.allowsLocation('/home') ?? false)
+            _SidebarItem(destination: AppShell.destinations[0], selected: selected == 0, onTap: () => onSelect('/home')),
           _SidebarGroup(title: 'العملاء والمبيعات', icon: Icons.handshake_outlined, children: [
             _SidebarUtility(icon: Icons.people_alt_outlined, label: 'العملاء', onTap: () => onSelect('/clients')),
             _SidebarUtility(icon: Icons.hub_outlined, label: 'CRM والمتابعات', onTap: () => onSelect('/crm')),
@@ -312,22 +314,32 @@ class _SidebarItem extends StatelessWidget {
   }
 }
 
-class _SidebarGroup extends StatelessWidget {
+class _SidebarGroup extends ConsumerWidget {
   const _SidebarGroup({required this.title, required this.icon, required this.children});
   final String title;
   final IconData icon;
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final visibleChildren = children.where((child) {
+      if (child is _SidebarUtility) {
+        return policy?.allowsLocation(_menuRoute(child.label)) ?? false;
+      }
+      return true;
+    }).toList();
+    if (visibleChildren.isEmpty) return const SizedBox.shrink();
+    return Theme(
     data: Theme.of(context).copyWith(dividerColor: Colors.transparent, splashColor: Theme.of(context).colorScheme.primary.withOpacity(.06)),
     child: ExpansionTile(
       leading: Icon(icon, size: 19),
       title: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
       tilePadding: const EdgeInsets.symmetric(horizontal: 8),
       childrenPadding: const EdgeInsets.only(right: 12),
-      children: children,
+      children: visibleChildren,
     ),
   );
+  }
 }
 
 class _SidebarUtility extends ConsumerWidget {
@@ -381,19 +393,29 @@ String _menuRoute(String label) => switch (label) {
   _ => '/__unknown__',
 };
 
-class _MoreGroup extends StatelessWidget {
+class _MoreGroup extends ConsumerWidget {
   const _MoreGroup({required this.title, required this.icon, required this.children, this.expanded = false});
   final String title;
   final IconData icon;
   final List<Widget> children;
   final bool expanded;
   @override
-  Widget build(BuildContext context) => ExpansionTile(
-    initiallyExpanded: expanded,
-    leading: Icon(icon),
-    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-    children: children,
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final visibleChildren = children.where((child) {
+      if (child is _MoreItem) {
+        return policy?.allowsLocation(_menuRoute(child.title)) ?? false;
+      }
+      return true;
+    }).toList();
+    if (visibleChildren.isEmpty) return const SizedBox.shrink();
+    return ExpansionTile(
+      initiallyExpanded: expanded,
+      leading: Icon(icon),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+      children: visibleChildren,
+    );
+  }
 }
 
 class _MoreItem extends ConsumerWidget {
