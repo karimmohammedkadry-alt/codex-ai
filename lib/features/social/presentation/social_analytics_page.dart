@@ -29,7 +29,10 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
   Future<_SocialAnalyticsData> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
-    final from = _key(DateUtils.dateOnly(DateTime.now()).subtract(const Duration(days: 90)));
+    final localToday = DateUtils.dateOnly(DateTime.now());
+    final from = _key(localToday.subtract(const Duration(days: 90)));
+    final publishedFrom = DateTime(localToday.year, localToday.month, localToday.day)
+        .subtract(const Duration(days: 90)).toUtc().toIso8601String();
     final values = await Future.wait([
       db.from('social_accounts')
           .select('id,platform,display_name,connection_status,last_synced_at,last_sync_error')
@@ -38,7 +41,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
           .select().gte('metric_date', from).order('metric_date', ascending: false).limit(10000),
       db.from('social_posts')
           .select('id,social_account_id,platform,title,caption,content_type,status,published_at,post_url')
-          .eq('status', 'published').gte('published_at', '${from}T00:00:00Z')
+          .eq('status', 'published').gte('published_at', publishedFrom)
           .order('published_at', ascending: false).limit(5000),
       db.from('social_post_metrics_daily')
           .select().gte('metric_date', from).order('metric_date', ascending: false).limit(20000),
@@ -296,6 +299,8 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                 ('مرات الظهور', _format(impressions)),
                 ('التفاعلات', _format(interactions)),
               ]),
+              const SizedBox(height: 10),
+              _dailyReachTrend(data, selectedAccounts),
               if (reachChange != null)
                 Card(
                   child: ListTile(
@@ -371,6 +376,77 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
           ],
         );
       },
+    );
+  }
+
+  Widget _dailyReachTrend(
+    _SocialAnalyticsData data,
+    List<Map<String, dynamic>> accounts,
+  ) {
+    final accountIds = accounts.map((a) => a['id']).toSet();
+    final days = List.generate(
+      7,
+      (index) => _selectedDate.subtract(Duration(days: 6 - index)),
+    );
+    final values = days.map((day) {
+      final date = _key(day);
+      final rows = data.dailyAccountMetrics.where((row) =>
+          accountIds.contains(row['social_account_id']) && row['metric_date'] == date);
+      final available = rows.map((row) => _number(row, 'reach')).whereType<double>().toList();
+      if (available.isEmpty) return (day, null as double?);
+      return (day, available.fold<double>(0, (sum, value) => sum + value));
+    }).toList();
+    final maxValue = values.map((v) => v.$2 ?? 0).fold<double>(0, (a, b) => a > b ? a : b);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('الوصول خلال آخر 7 أيام حتى التاريخ المحدد',
+              style: TextStyle(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 132,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final item in values)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            item.$2 == null ? '—' : _format(item.$2),
+                            style: const TextStyle(fontSize: 9),
+                            maxLines: 1,
+                          ),
+                          const SizedBox(height: 4),
+                          Container(
+                            height: item.$2 == null || maxValue == 0
+                                ? 4
+                                : (72 * item.$2! / maxValue).clamp(4, 72).toDouble(),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary,
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text('${item.$1.day}/${item.$1.month}',
+                              style: const TextStyle(fontSize: 9)),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const Text(
+            'الفراغ يعني أن المنصة لم توفر لقطة وصول لهذا اليوم؛ لا يتم تحويل البيانات المفقودة إلى صفر.',
+            style: TextStyle(fontSize: 10, color: Colors.grey),
+          ),
+        ]),
+      ),
     );
   }
 
