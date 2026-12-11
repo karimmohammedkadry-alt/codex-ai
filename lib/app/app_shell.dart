@@ -36,7 +36,7 @@ class AppShell extends ConsumerWidget {
     return -1;
   }
 
-  void _openMore(BuildContext context) {
+  void _openMore(BuildContext context, WidgetRef ref) {
     final current = GoRouterState.of(context).matchedLocation;
     showModalBottomSheet<void>(
       context: context,
@@ -54,6 +54,15 @@ class AppShell extends ConsumerWidget {
                 const Padding(
                   padding: EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: Text('مساحة العمل', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.search_rounded),
+                  title: const Text('بحث في صفحات النظام'),
+                  subtitle: const Text('ابحث عن أي قسم متاح لحسابك'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _openWorkspaceSearch(context, ref);
+                  },
                 ),
                 _MoreGroup(
                   title: 'العملاء والمبيعات',
@@ -265,7 +274,7 @@ class AppShell extends ConsumerWidget {
             selectedIndex: phoneIndex,
             onDestinationSelected: (i) {
               if (i == phoneDestinations.length) {
-                _openMore(context);
+                _openMore(context, ref);
                 return;
               }
               _CodexUiEffects.tap();
@@ -288,13 +297,6 @@ class _WorkspaceTopBar extends StatelessWidget {
   final String location;
   final VoidCallback onSearch;
 
-  String get _pageTitle {
-    for (final item in _workspaceSearchItems) {
-      if (location == item.location || location.startsWith('${item.location}/')) return item.label;
-    }
-    return 'مساحة العمل';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -309,9 +311,9 @@ class _WorkspaceTopBar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('مساحة العمل', style: theme.textTheme.bodySmall?.copyWith(fontSize: 11)),
+              Text('CODEX WORKSPACE', style: theme.textTheme.bodySmall?.copyWith(fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
               const SizedBox(height: 3),
-              Text(_pageTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+              Text('منصة إدارة الأعمال', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
             ],
           )),
           OutlinedButton.icon(
