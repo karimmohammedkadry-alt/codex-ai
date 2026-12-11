@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/core_providers.dart';
@@ -14,6 +16,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   final _composer = TextEditingController();
   final _contactSearch = TextEditingController();
   final _messageSearch = TextEditingController();
+  PlatformFile? _selectedAttachment;
+  final Map<String, List<Map<String, dynamic>>> _attachmentsByMessage = {};
   List<Map<String, dynamic>> _contacts = [];
   List<Map<String, dynamic>> _messages = [];
   Map<String, int> _unreadCounts = {};
@@ -89,6 +93,18 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           .order('created_at', ascending: false)
           .limit(150);
       final messages = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+      final messageIds = messages.map((m) => m['id'] as String).toList();
+      final attachmentRows = messageIds.isEmpty
+          ? <dynamic>[]
+          : await client.from('chat_message_attachments')
+              .select('id,message_id,file_name,storage_path,content_type,file_size,created_at')
+              .inFilter('message_id', messageIds);
+      final attachmentsByMessage = <String, List<Map<String, dynamic>>>{};
+      for (final row in attachmentRows) {
+        final item = Map<String, dynamic>.from(row);
+        final messageId = item['message_id'] as String;
+        (attachmentsByMessage[messageId] ??= <Map<String, dynamic>>[]).add(item);
+      }
 
       if (recipient != null && !_teamMode) {
         final readAt = DateTime.now().toUtc().toIso8601String();
@@ -124,6 +140,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         _contacts = contacts;
         _recipient = recipient;
         _messages = messages;
+        _attachmentsByMessage
+          ..clear()
+          ..addAll(attachmentsByMessage);
         _unreadCounts = unreadCounts;
         _loading = false;
       });
@@ -157,7 +176,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     final query = _messageSearch.text.trim().toLowerCase();
     final values = _messages.where((m) {
       final body = (m['body'] as String? ?? '').toLowerCase();
-      if (query.isNotEmpty && !body.contains(query)) return false;
+      final messageId = m['id'] as String?;
+      final fileNames = messageId == null ? '' :
+          (_attachmentsByMessage[messageId] ?? []).map((a) => a['file_name']?.toString() ?? '').join(' ').toLowerCase();
+      if (query.isNotEmpty && !body.contains(query) && !fileNames.contains(query)) return false;
       if (m['team_wide'] == true) return _teamMode;
       if (_teamMode || _uid == null || _recipient == null) return false;
       return (m['sender_uid'] == _uid && m['recipient_uid'] == _recipient) ||
@@ -168,21 +190,103 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     return values;
   }
 
+  String _mimeFor(PlatformFile file) {
+    switch ((file.extension ?? '').toLowerCase()) {
+      case 'pdf': return 'application/pdf';
+      case 'jpg':
+      case 'jpeg': return 'image/jpeg';
+      case 'png': return 'image/png';
+      case 'webp': return 'image/webp';
+      case 'txt': return 'text/plain';
+      case 'doc': return 'application/msword';
+      case 'docx': return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      case 'xlsx': return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      default: return 'application/octet-stream';
+    }
+  }
+
+  Future<void> _pickAttachment() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'txt', 'doc', 'docx', 'xlsx'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.single;
+      if (file.size <= 0 || file.size > 20 * 1024 * 1024 || file.bytes == null) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('الملف فارغ أو أكبر من الحد المسموح (20 ميجابايت).')),
+        );
+        return;
+      }
+      if (mounted) setState(() => _selectedAttachment = file);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر اختيار الملف: $error')),
+      );
+    }
+  }
+
+  Future<void> _openAttachment(Map<String, dynamic> attachment) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    try {
+      final url = await client.storage.from('codex-chat-files')
+          .createSignedUrl(attachment['storage_path'] as String, 300);
+      final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر فتح الملف على هذا الجهاز.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر فتح المرفق: $error')),
+      );
+    }
+  }
+
   Future<void> _send() async {
-    final body = _composer.text.trim();
-    if (body.isEmpty || _sending) return;
+    final typedBody = _composer.text.trim();
+    final file = _selectedAttachment;
+    if ((typedBody.isEmpty && file == null) || _sending) return;
     if (!_teamMode && _recipient == null) return;
     final client = ref.read(supabaseClientProvider);
     if (client == null || _uid == null) return;
     setState(() => _sending = true);
     try {
-      await client.from('internal_messages').insert({
+      final message = await client.from('internal_messages').insert({
         'sender_uid': _uid,
         'recipient_uid': _teamMode ? null : _recipient,
         'team_wide': _teamMode,
-        'body': body,
-      });
+        'body': typedBody.isEmpty ? '📎 ${file!.name}' : typedBody,
+      }).select('id').single();
+      if (file != null) {
+        final safeName = file.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+        final storagePath = '$_uid/${message['id']}/$safeName';
+        final mime = _mimeFor(file);
+        await client.storage.from('codex-chat-files').uploadBinary(
+          storagePath,
+          file.bytes!,
+          fileOptions: FileOptions(contentType: mime, upsert: false),
+        );
+        try {
+          await client.from('chat_message_attachments').insert({
+            'message_id': message['id'],
+            'sender_uid': _uid,
+            'file_name': file.name,
+            'storage_path': storagePath,
+            'content_type': mime,
+            'file_size': file.size,
+          });
+        } catch (_) {
+          await client.storage.from('codex-chat-files').remove([storagePath]);
+          rethrow;
+        }
+      }
       _composer.clear();
+      if (mounted) setState(() => _selectedAttachment = null);
       await _load();
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -384,6 +488,25 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                               if (_teamMode)
                                                 Text(mine ? 'أنت' : _senderName(m['sender_uid'] as String?), style: TextStyle(fontSize: 10, color: mine ? Colors.white70 : theme.colorScheme.primary)),
                                               Text(m['body'] as String? ?? '', style: TextStyle(color: mine ? Colors.white : theme.colorScheme.onSurface, height: 1.5)),
+                                              for (final attachment in (_attachmentsByMessage[m['id']] ?? []))
+                                                Padding(
+                                                  padding: const EdgeInsets.only(top: 6),
+                                                  child: InkWell(
+                                                    onTap: () => _openAttachment(attachment),
+                                                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                                      Icon(Icons.attach_file_rounded, size: 16, color: mine ? Colors.white : theme.colorScheme.primary),
+                                                      const SizedBox(width: 5),
+                                                      Flexible(child: Text(
+                                                        attachment['file_name']?.toString() ?? 'ملف مرفق',
+                                                        style: TextStyle(
+                                                          color: mine ? Colors.white : theme.colorScheme.primary,
+                                                          decoration: TextDecoration.underline,
+                                                          fontSize: 12,
+                                                        ),
+                                                      )),
+                                                    ]),
+                                                  ),
+                                                ),
                                               const SizedBox(height: 4),
                                               Row(mainAxisSize: MainAxisSize.min, children: [
                                                 Text(time, style: TextStyle(fontSize: 9, color: mine ? Colors.white70 : theme.colorScheme.onSurfaceVariant)),
@@ -402,8 +525,34 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                             const Divider(height: 1),
                             Padding(
                               padding: const EdgeInsets.all(11),
-                              child: Row(children: [
-                                Expanded(child: TextField(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (_selectedAttachment != null)
+                                    Container(
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: theme.colorScheme.surfaceContainerHighest,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(children: [
+                                        const Icon(Icons.attach_file_rounded, size: 18),
+                                        const SizedBox(width: 7),
+                                        Expanded(child: Text(_selectedAttachment!.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                        TextButton(
+                                          onPressed: _sending ? null : () => setState(() => _selectedAttachment = null),
+                                          child: const Text('إزالة'),
+                                        ),
+                                      ]),
+                                    ),
+                                  Row(children: [
+                                    IconButton(
+                                      tooltip: 'إرفاق ملف',
+                                      onPressed: _sending ? null : _pickAttachment,
+                                      icon: const Icon(Icons.attach_file_rounded),
+                                    ),
+                                    Expanded(child: TextField(
                                   controller: _composer,
                                   minLines: 1,
                                   maxLines: 4,
@@ -426,8 +575,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                                         : const Icon(Icons.send_rounded),
                                   ),
-                                ),
-                              ]),
+                                    ),
+                                  ]),
+                                ],
+                              ),
                             ),
                           ]),
                         ),
