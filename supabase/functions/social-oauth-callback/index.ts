@@ -26,7 +26,12 @@ async function sha256(value: string): Promise<string> {
 
 async function readJson(response: Response): Promise<Record<string, any>> {
   const body = await response.json().catch(() => ({}));
-  if (!response.ok || body.error || body.error_description) {
+  const providerError = body.error;
+  const providerErrorCode = providerError && typeof providerError === "object"
+    ? String(providerError.code ?? "")
+    : String(providerError ?? "");
+  if (!response.ok || body.error_description ||
+      (providerError && providerErrorCode !== "ok")) {
     throw new Error("Provider authorization or token exchange failed");
   }
   return body;
