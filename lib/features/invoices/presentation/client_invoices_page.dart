@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -15,7 +18,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('Supabase غير متصل');
   final r=await Future.wait([
    db.from('client_invoices').select().order('created_at',ascending:false).limit(300),
-   db.from('clients').select('id,full_name,company_name').order('full_name').limit(1000),
+   db.from('clients').select('id,full_name,company_name,email').order('full_name').limit(1000),
   ]);
   final invoices=(r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
   final clients=(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
@@ -81,6 +84,118 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   try{await db.from('client_invoices').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',invoice['id']);_refresh();}
   catch(e){_message('تعذر تحديث حالة الفاتورة: $e');}
  }
+
+ Future<void> _shareInvoicePdf(Map<String,dynamic> invoice,_InvoiceData data) async {
+  Map<String,dynamic>? client;
+  for(final row in data.clients){if(row['id']==invoice['client_id']){client=row;break;}}
+  final items = data.itemsByInvoice[invoice['id']] ?? const <Map<String, dynamic>>[];
+  try {
+   final regular = await PdfGoogleFonts.cairoRegular();
+   final bold = await PdfGoogleFonts.cairoBold();
+   final doc = pw.Document(title: 'CODEX Invoice \${invoice['invoice_number']}', author: 'CODEX SYSTEM');
+   final currency = invoice['currency']?.toString() ?? 'EGP';
+   final fmt = (dynamic value) => (value as num?)?.toStringAsFixed(2) ?? '0.00';
+   doc.addPage(pw.MultiPage(
+    pageFormat: PdfPageFormat.a4,
+    theme: pw.ThemeData.withFont(base: regular, bold: bold),
+    margin: const pw.EdgeInsets.all(34),
+    build: (context) => [
+     pw.Directionality(
+      textDirection: pw.TextDirection.rtl,
+      child: pw.Column(
+       crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+       children: [
+        pw.Container(
+         padding: const pw.EdgeInsets.all(18),
+         decoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFF0D2340)),
+         child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+           pw.Text('CODEX',style: pw.TextStyle(color: PdfColors.white,fontSize: 22,fontWeight: pw.FontWeight.bold)),
+           pw.Text('فاتورة عميل',style: pw.TextStyle(color: PdfColors.white,fontSize: 18,fontWeight: pw.FontWeight.bold)),
+          ],
+         ),
+        ),
+        pw.SizedBox(height: 22),
+        pw.Text('رقم الفاتورة: \${invoice['invoice_number']}',style: pw.TextStyle(fontSize: 14,fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 7),
+        pw.Text('العميل: \${client?['company_name'] ?? client?['full_name'] ?? 'غير معروف'}'),
+        if ((client?['email'] as String? ?? '').isNotEmpty) pw.Text('البريد الإلكتروني: \${client?['email']}'),
+        pw.Text('تاريخ الإصدار: \${invoice['issue_date'] ?? '—'}'),
+        pw.Text('تاريخ الاستحقاق: \${invoice['due_date'] ?? '—'}'),
+        pw.SizedBox(height: 18),
+        pw.Table(
+         border: pw.TableBorder.all(color: PdfColors.grey300,width: .6),
+         columnWidths: {
+          0: const pw.FlexColumnWidth(4),
+          1: const pw.FlexColumnWidth(1.2),
+          2: const pw.FlexColumnWidth(1.6),
+          3: const pw.FlexColumnWidth(1.8),
+         },
+         children: [
+          pw.TableRow(
+           decoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFEAF0F7)),
+           children: ['الوصف','الكمية','سعر الوحدة','الإجمالي'].map((v)=>pw.Padding(
+            padding: const pw.EdgeInsets.all(8),
+            child: pw.Text(v,style: pw.TextStyle(fontWeight: pw.FontWeight.bold,fontSize: 10)),
+           )).toList(),
+          ),
+          ...items.map((item)=>pw.TableRow(children:[
+           pw.Padding(padding:const pw.EdgeInsets.all(8),child:pw.Text(item['description']?.toString() ?? '—',style:const pw.TextStyle(fontSize:9))),
+           pw.Padding(padding:const pw.EdgeInsets.all(8),child:pw.Text(item['quantity']?.toString() ?? '0',style:const pw.TextStyle(fontSize:9))),
+           pw.Padding(padding:const pw.EdgeInsets.all(8),child:pw.Text(fmt(item['unit_price']),style:const pw.TextStyle(fontSize:9))),
+           pw.Padding(padding:const pw.EdgeInsets.all(8),child:pw.Text(fmt(item['line_total']),style:const pw.TextStyle(fontSize:9))),
+          ])),
+         ],
+        ),
+        pw.SizedBox(height: 18),
+        pw.Align(
+         alignment: pw.Alignment.centerLeft,
+         child: pw.Container(
+          width: 230,
+          padding: const pw.EdgeInsets.all(12),
+          decoration: pw.BoxDecoration(
+           border: pw.Border.all(color: PdfColors.grey300),
+           borderRadius: pw.BorderRadius.circular(8),
+          ),
+          child: pw.Column(
+           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+           children: [
+            _pdfTotalRow('الإجمالي قبل الخصم', '\${fmt(invoice['subtotal'])} $currency', regular),
+            _pdfTotalRow('الخصم', '\${fmt(invoice['discount_amount'])} $currency', regular),
+            _pdfTotalRow('الضريبة', '\${fmt(invoice['tax_amount'])} $currency', regular),
+            pw.Divider(color: PdfColors.grey400),
+            _pdfTotalRow('الإجمالي النهائي', '\${fmt(invoice['total_amount'])} $currency', bold),
+            _pdfTotalRow('المدفوع', '\${fmt(invoice['paid_amount'])} $currency', regular),
+            _pdfTotalRow('المتبقي', '\${fmt(((invoice['total_amount'] as num?)?.toDouble() ?? 0)-((invoice['paid_amount'] as num?)?.toDouble() ?? 0))} $currency', bold),
+           ],
+          ),
+         ),
+        ),
+        pw.SizedBox(height: 24),
+        pw.Text('تم إنشاء هذه الفاتورة من خلال CODEX SYSTEM.',style:const pw.TextStyle(fontSize:9,color:PdfColors.grey700)),
+       ],
+      ),
+     ),
+    ],
+   ));
+   await Printing.sharePdf(bytes: await doc.save(), filename: 'CODEX-\${invoice['invoice_number']}.pdf');
+  } catch(error) {
+   _message('تعذر إنشاء أو مشاركة ملف PDF: $error');
+  }
+ }
+
+ pw.Widget _pdfTotalRow(String label,String value,pw.Font font) => pw.Padding(
+  padding: const pw.EdgeInsets.symmetric(vertical:4),
+  child: pw.Row(
+   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+   children: [
+    pw.Text(label,style:pw.TextStyle(font:font,fontSize:9)),
+    pw.Text(value,style:pw.TextStyle(font:font,fontSize:9)),
+   ],
+  ),
+ );
+
  void _message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
  @override Widget build(BuildContext context){
   final policy=ref.watch(accessPolicyProvider).valueOrNull;
@@ -123,10 +238,15 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
          trailing:Text((item['line_total'] ?? ((item['quantity'] as num)* (item['unit_price'] as num))).toString()),
         )).toList(),
        ),
-       if(canManage)Wrap(spacing:6,children:[
-        if(['sent','partially_paid','overdue'].contains(invoice['status']))
+       Wrap(spacing:6,children:[
+        TextButton.icon(
+         onPressed:()=>_shareInvoicePdf(invoice,d),
+         icon:const Icon(Icons.picture_as_pdf_outlined),
+         label:const Text('مشاركة PDF'),
+        ),
+        if(canManage && ['sent','partially_paid','overdue'].contains(invoice['status']))
          TextButton.icon(onPressed:()=>_recordPayment(invoice),icon:const Icon(Icons.payments_outlined),label:const Text('تسجيل دفعة')),
-        if(['draft','sent','partially_paid','overdue'].contains(invoice['status']))
+        if(canManage && ['draft','sent','partially_paid','overdue'].contains(invoice['status']))
          PopupMenuButton<String>(
           onSelected:(v)=>_setStatus(invoice,v),
           itemBuilder:(_)=>[
