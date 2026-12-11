@@ -136,7 +136,20 @@ class _UsersPageState extends ConsumerState<UsersPage> {
             if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _refresh);
             final users = snapshot.data ?? const <ManagedUser>[];
-            return RefreshIndicator(
+            var searchQuery = '';
+            bool? activeFilter;
+            return StatefulBuilder(builder: (context, setLocalState) {
+              final normalized = searchQuery.trim().toLowerCase();
+              final visibleUsers = users.where((user) {
+                final matchesSearch = normalized.isEmpty ||
+                    user.fullName.toLowerCase().contains(normalized) ||
+                    (user.username?.toLowerCase().contains(normalized) ?? false) ||
+                    (user.department?.toLowerCase().contains(normalized) ?? false) ||
+                    (user.jobTitle?.toLowerCase().contains(normalized) ?? false) ||
+                    user.role.toLowerCase().contains(normalized);
+                return matchesSearch && (activeFilter == null || user.isActive == activeFilter);
+              }).toList();
+              return RefreshIndicator(
               onRefresh: _refresh,
               child: ListView(
                 padding: const EdgeInsets.all(16),
@@ -160,7 +173,27 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                   Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [const Icon(Icons.groups_outlined), const SizedBox(width: 12), Expanded(child: Text('إجمالي المستخدمين: ${users.length}', style: Theme.of(context).textTheme.titleMedium))]))),
                   if (_error != null) ...[const SizedBox(height: 8), _ErrorPanel(message: _error!, onRetry: () => setState(() => _error = null))],
                   const SizedBox(height: 8),
-                  for (final user in users)
+                  TextField(
+                    onChanged: (value) => setLocalState(() => searchQuery = value),
+                    textDirection: TextDirection.rtl,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search_rounded),
+                      hintText: 'ابحث بالاسم أو اسم المستخدم أو القسم...',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, children: [
+                    ChoiceChip(label: const Text('الكل'), selected: activeFilter == null, onSelected: (_) => setLocalState(() => activeFilter = null)),
+                    ChoiceChip(label: const Text('نشط'), selected: activeFilter == true, onSelected: (_) => setLocalState(() => activeFilter = true)),
+                    ChoiceChip(label: const Text('معطّل'), selected: activeFilter == false, onSelected: (_) => setLocalState(() => activeFilter = false)),
+                  ]),
+                  const SizedBox(height: 8),
+                  if (visibleUsers.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: Text('لا يوجد مستخدمون يطابقون البحث أو التصفية.')),
+                    ),
+                  for (final user in visibleUsers)
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(12),
@@ -187,6 +220,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                 ],
               ),
             );
+            });
           },
         ),
       );
