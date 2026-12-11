@@ -185,7 +185,13 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                     title: Text(account['display_name'] as String? ?? 'حساب سوشيال', style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(
                       '${account['platform']} • ${account['handle'] ?? 'اسم المستخدم غير متاح'}\n'
-                      'الحالة: ${account['connection_status'] == 'oauth_connected' ? 'ربط رسمي' : account['connection_status'] == 'needs_attention' ? 'يحتاج مراجعة' : 'رابط فقط / غير متصل'}',
+                      'الحالة: ${switch (account['connection_status']) {
+                        'oauth_connected' => 'متصل رسميًا',
+                        'needs_attention' => 'يحتاج مراجعة',
+                        'disconnected' => 'غير متصل',
+                        'authorization_required' => 'بانتظار التفويض',
+                        _ => 'رابط فقط',
+                      }}',
                     ),
                     isThreeLine: false,
                     trailing: PopupMenuButton<String>(

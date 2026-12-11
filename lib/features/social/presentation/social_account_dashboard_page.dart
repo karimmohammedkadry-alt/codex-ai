@@ -56,6 +56,21 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     'scheduled' => 'مجدول', 'published' => 'منشور', 'cancelled' => 'ملغي', _ => 'غير محدد',
   };
 
+  String _connectionLabel(String? value) => switch (value) {
+    'oauth_connected' => 'متصل رسميًا',
+    'needs_attention' => 'يحتاج مراجعة',
+    'disconnected' => 'غير متصل',
+    'authorization_required' => 'بانتظار التفويض',
+    _ => 'رابط فقط',
+  };
+
+  Color _connectionColor(String? value) => switch (value) {
+    'oauth_connected' => Colors.green,
+    'needs_attention' => Colors.deepOrange,
+    'disconnected' => Colors.blueGrey,
+    _ => Colors.orange,
+  };
+
   Future<void> _openProfile(String value) async {
     final uri = Uri.tryParse(value);
     if (uri != null && {'https', 'http'}.contains(uri.scheme)) {
@@ -229,7 +244,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                       ]),
                       const SizedBox(height: 12),
                       Wrap(spacing: 8, runSpacing: 8, children: [
-                        _StatusChip(label: account['connection_status'] == 'oauth_connected' ? 'ربط رسمي' : 'رابط فقط', color: account['connection_status'] == 'oauth_connected' ? Colors.green : Colors.orange),
+                        _StatusChip(label: _connectionLabel(account['connection_status'] as String?), color: _connectionColor(account['connection_status'] as String?)),
                         _StatusChip(label: latest == null ? 'لا توجد قياسات' : 'آخر قياس: ${latest['metric_date']}', color: Colors.blueGrey),
                       ]),
                       const SizedBox(height: 10),
