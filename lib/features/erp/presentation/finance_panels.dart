@@ -324,6 +324,47 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     }
   }
 
+  Future<void> _edit(Map<String, dynamic> row) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    try {
+      final clients = await client.from('clients').select('id,full_name').order('full_name').limit(500);
+      if (!mounted) return;
+      final data = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (_) => _SubscriptionDialog(
+          clients: clients.map((e) => Map<String, dynamic>.from(e)).toList(),
+          initial: row,
+        ),
+      );
+      if (data == null) return;
+      await client.from('client_subscriptions').update({
+        ...data,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', row['id']);
+      if (mounted) {
+        setState(() => _future = _load());
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث الاشتراك.')));
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الاشتراك: $error')));
+    }
+  }
+
+  Future<void> _setStatus(Map<String, dynamic> row, String status) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    try {
+      await client.from('client_subscriptions').update({
+        'status': status,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', row['id']);
+      if (mounted) setState(() => _future = _load());
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تغيير حالة الاشتراك: $error')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageSubscriptions) ?? false;
@@ -348,7 +389,30 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
                 leading: const Icon(Icons.autorenew_rounded),
                 title: Text(row['service_name'] as String? ?? 'خدمة متكررة'),
                 subtitle: Text('${(row['clients'] as Map?)?['full_name'] ?? 'عميل'} • ${_interval(row['billing_interval'])} • التجديد: ${row['next_billing_date']}'),
-                trailing: Text('${(row['amount'] as num?)?.toStringAsFixed(0) ?? '0'} ${row['currency'] ?? 'EGP'}'),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('${(row['amount'] as num?)?.toStringAsFixed(0) ?? '0'} ${row['currency'] ?? 'EGP'}'),
+                    if (canManage) PopupMenuButton<String>(
+                      tooltip: 'إدارة الاشتراك',
+                      onSelected: (action) {
+                        if (action == 'edit') _edit(row);
+                        if (action == 'pause') _setStatus(row, 'paused');
+                        if (action == 'resume') _setStatus(row, 'active');
+                        if (action == 'cancel') _setStatus(row, 'cancelled');
+                      },
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(value: 'edit', child: Text('تعديل البيانات')),
+                        if (row['status'] == 'active')
+                          const PopupMenuItem(value: 'pause', child: Text('إيقاف مؤقت')),
+                        if (row['status'] == 'paused')
+                          const PopupMenuItem(value: 'resume', child: Text('استئناف')),
+                        if (row['status'] != 'cancelled' && row['status'] != 'expired')
+                          const PopupMenuItem(value: 'cancel', child: Text('إلغاء الاشتراك')),
+                      ],
+                    ),
+                  ],
+                ),
               ),
           ]),
         ));
@@ -586,23 +650,40 @@ class _ProjectFinancialDialogState extends State<_ProjectFinancialDialog> {
 }
 
 class _SubscriptionDialog extends StatefulWidget {
-  const _SubscriptionDialog({required this.clients});
+  const _SubscriptionDialog({required this.clients, this.initial});
   final List<Map<String, dynamic>> clients;
+  final Map<String, dynamic>? initial;
   @override
   State<_SubscriptionDialog> createState() => _SubscriptionDialogState();
 }
 class _SubscriptionDialogState extends State<_SubscriptionDialog> {
-  final _service = TextEditingController();
-  final _amount = TextEditingController();
-  final _nextDate = TextEditingController(text: DateTime.now().add(const Duration(days: 30)).toIso8601String().substring(0, 10));
+  late final TextEditingController _service;
+  late final TextEditingController _amount;
+  late final TextEditingController _nextDate;
   String? _clientId;
   String _interval = 'monthly';
   String _currency = 'EGP';
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    _service = TextEditingController(text: initial?['service_name']?.toString() ?? '');
+    _amount = TextEditingController(text: (initial?['amount'] ?? '').toString());
+    _nextDate = TextEditingController(
+      text: initial?['next_billing_date']?.toString() ??
+          DateTime.now().add(const Duration(days: 30)).toIso8601String().substring(0, 10),
+    );
+    _clientId = initial?['client_id']?.toString();
+    _interval = initial?['billing_interval']?.toString() ?? 'monthly';
+    _currency = initial?['currency']?.toString() ?? 'EGP';
+  }
+
   @override
   void dispose() { _service.dispose(); _amount.dispose(); _nextDate.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
-    title: const Text('إضافة اشتراك خدمة'),
+    title: Text(widget.initial == null ? 'إضافة اشتراك خدمة' : 'تعديل اشتراك خدمة'),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       DropdownButtonFormField<String?>(value: _clientId, decoration: const InputDecoration(labelText: 'العميل'), items: [
         for (final c in widget.clients) DropdownMenuItem<String?>(value: c['id'] as String, child: Text(c['full_name'] as String? ?? 'عميل')),
@@ -633,10 +714,13 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
         if (_clientId == null || _service.text.trim().isEmpty || amount == null || amount <= 0 || DateTime.tryParse(_nextDate.text.trim()) == null) return;
         Navigator.pop(context, {
           'client_id': _clientId, 'service_name': _service.text.trim(), 'amount': amount, 'currency': _currency,
-          'billing_interval': _interval, 'start_date': DateTime.now().toIso8601String().substring(0, 10),
-          'next_billing_date': _nextDate.text.trim(), 'status': 'active',
+          'billing_interval': _interval,
+          'start_date': widget.initial?['start_date'] ?? DateTime.now().toIso8601String().substring(0, 10),
+          'next_billing_date': _nextDate.text.trim(),
+          'status': widget.initial?['status'] ?? 'active',
+          'description': widget.initial?['description'],
         });
-      }, child: const Text('حفظ الاشتراك')),
+      }, child: Text(widget.initial == null ? 'حفظ الاشتراك' : 'حفظ التعديلات')),
     ],
   ));
 }
