@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 
 final attendanceRecordsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
@@ -64,23 +65,22 @@ class AttendancePage extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF174987), Color(0xFF087FC3)]),
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('سجل الدوام اليومي', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                      const SizedBox(height: 5),
-                      Text(_date(today), style: const TextStyle(color: Color(0xFFDCEBFF))),
-                      const SizedBox(height: 18),
-                      Row(children: [
-                        Expanded(child: _Stat(value: '$presentToday', label: 'حضور اليوم')),
-                        Expanded(child: _Stat(value: '$completedToday', label: 'انصرفوا')),
-                        Expanded(child: _Stat(value: '${items.length}', label: 'سجل معروض')),
-                      ]),
-                    ]),
+                  CodexPageHeader(
+                    icon: Icons.access_time_rounded,
+                    title: 'سجل الدوام اليومي',
+                    subtitle: 'متابعة الحضور والانصراف — ${_date(today)}',
+                  ),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Expanded(child: _AttendanceMetric(value: '$presentToday', label: 'حضور اليوم*')),
+                    const SizedBox(width: 8),
+                    Expanded(child: _AttendanceMetric(value: '$completedToday', label: 'انصراف اليوم*')),
+                    const SizedBox(width: 8),
+                    Expanded(child: _AttendanceMetric(value: '${items.length}', label: 'السجلات المعروضة')),
+                  ]),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 5),
+                    child: Text('* أرقام الحضور والانصراف محسوبة من آخر 60 سجلًا معروضًا، وليست إجماليًا يوميًا شاملًا.', style: TextStyle(fontSize: 10, color: Colors.grey)),
                   ),
                   const SizedBox(height: 14),
                   Card(
@@ -209,6 +209,23 @@ class AttendancePage extends ConsumerWidget {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الانصراف: $error')));
     }
   }
+}
+
+class _AttendanceMetric extends StatelessWidget {
+  const _AttendanceMetric({required this.value, required this.label});
+  final String value;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+      child: Column(children: [
+        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
+        Text(label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+      ]),
+    ),
+  );
 }
 
 class _AttendanceCorrectionDialog extends StatefulWidget {
