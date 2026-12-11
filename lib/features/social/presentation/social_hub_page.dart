@@ -62,31 +62,6 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  Future<void> _addMetric(Map<String, dynamic> account) async {
-    final db = ref.read(supabaseClientProvider);
-    final uid = db?.auth.currentUser?.id;
-    if (db == null || uid == null) return;
-    final values = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (_) => const _SocialMetricDialog(),
-    );
-    if (values == null || !mounted) return;
-    try {
-      await db.from('social_account_metrics').insert({
-        ...values,
-        'social_account_id': account['id'],
-        'recorded_by_uid': uid,
-        'source': 'manual',
-      });
-      if (mounted) {
-        await _refresh();
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ مؤشرات الحساب.')));
-      }
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ المؤشرات: $error')));
-    }
-  }
-
   Future<void> _showMetrics(Map<String, dynamic> account) async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
@@ -217,12 +192,10 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                       tooltip: 'إجراءات الصفحة',
                       onSelected: (action) {
                         if (action == 'metrics') _showMetrics(account);
-                        if (action == 'add_metric' && canManage) _addMetric(account);
                         if (action == 'open') _open(account['profile_url'] as String);
                       },
                       itemBuilder: (_) => [
                         const PopupMenuItem(value: 'metrics', child: Text('عرض القياسات')),
-                        if (canManage) const PopupMenuItem(value: 'add_metric', child: Text('إضافة قياس')),
                         const PopupMenuItem(value: 'open', child: Text('فتح الصفحة الأصلية')),
                       ],
                     ),
