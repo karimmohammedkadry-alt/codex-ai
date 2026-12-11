@@ -7,10 +7,10 @@ Branch: `feat/full-audit-remediation-dec-2026`
 ## Verified state
 
 - Remote migration history: **76** versions.
-- Local migration files on the working branch: **87**.
+- Local migration files on the working branch: **88**.
 - The remote history contains 76 versions. One local filename had the wrong timestamp for an already-applied migration: the remote version is `20261210215621_add_unindexed_fk_indexes`, while the local file was named `20261210215400_add_unindexed_fk_indexes.sql`. The working branch corrects this filename to match the remote version exactly; the SQL body is unchanged.
 - After that filename correction, the 76 remote versions have matching local migration filenames.
-- **11 newer migrations remain local-only** (the 6 core remediation migrations and 5 social-intelligence migrations dated 2026-12-11). They have not been applied to the production database.
+- **12 newer migrations remain local-only** (6 core remediation migrations, 5 social-intelligence migrations, and 1 security search-path hardening migration dated 2026-12-11). They have not been applied to the production database.
 - Current public schema check: **63 tables, all 63 with RLS enabled**.
 - Supabase project status: ACTIVE_HEALTHY.
 
@@ -40,6 +40,7 @@ The previous version of this document incorrectly described ten remote versions 
 - `20261211008000_phase60_social_metric_semantics.sql`
 - `20261211009000_phase60_allow_valid_engagement_rates.sql`
 - `20261211010000_phase60_fix_provider_post_upsert_index.sql`
+- `20261211011000_harden_security_definer_search_paths.sql`
 
 ## Production boundary
 

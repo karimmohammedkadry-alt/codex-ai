@@ -13,9 +13,9 @@ The previous phase reports mixed source implementation with actual runtime verif
 
 - Branch head at start of this remediation pass: `36f540c75503e8a0534ac97243ddcdafc22b5a66`.
 - Supabase project is ACTIVE_HEALTHY.
-- Remote migration history contains 76 versions; the branch contains 87 SQL migration files.
+- Remote migration history contains 76 versions; the branch contains 88 SQL migration files.
 - The only remote/local version-name mismatch found was the FK-index migration timestamp. The working branch renames the local file to the already-applied remote version; SQL content is unchanged.
-- After that rename, 11 branch migrations remain pending and must be tested on staging before production.
+- After that rename, 12 branch migrations remain pending and must be tested on staging before production.
 - Public schema currently contains 63 tables and all 63 have RLS enabled.
 - Seven Supabase Edge Functions are active in the project. The social OAuth and social sync functions are not among the deployed functions.
 - The latest Supabase advisor snapshot reports no performance or health findings. Security findings: 11 authenticated-callable SECURITY DEFINER functions and disabled leaked-password protection.
