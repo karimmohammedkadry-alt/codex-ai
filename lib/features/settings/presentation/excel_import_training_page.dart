@@ -177,13 +177,19 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       if(uid==null)throw const AuthException('انتهت جلسة الدخول.');
 
       final existingKeys=<String>{};
+      final existingLeadIds=<String>{};
       var offset=0;
       while(offset<50000) {
-        final existing=await db.from('clients').select('full_name,phone').range(offset,offset+999);
+        final existing=await db.from('clients').select('full_name,phone,source,custom_fields').range(offset,offset+999);
         for(final item in existing) {
           final phoneKey=normalizePhone(item['phone']?.toString()??'');
           final nameKey=_normalizeBusinessName(item['full_name']?.toString()??'');
           if(phoneKey.isNotEmpty&&nameKey.isNotEmpty) existingKeys.add('$phoneKey|$nameKey');
+          final customFields = item['custom_fields'];
+          final leadId = customFields is Map ? customFields['lead_id']?.toString() : null;
+          if(item['source'] == 'CODEX Sales Contact Pack' && leadId != null && leadId.isNotEmpty) {
+            existingLeadIds.add(leadId);
+          }
         }
         if(existing.length<1000)break;
         offset+=1000;
@@ -196,16 +202,27 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         final nameValue=_sheetValue(row,indexes,'full_name');
         final phoneValue=_sheetValue(row,indexes,'phone');
         if(nameValue.isEmpty) { skipped++; continue; }
-        if(phoneValue.isEmpty) { skipped++; missingPhones++; continue; }
         final phoneKey=normalizePhone(phoneValue);
-        if(phoneKey.length<10||phoneKey.length>13) {
-          skipped++;
+        final hasPhone = phoneValue.isNotEmpty;
+        final phoneIsValidLength = phoneKey.length >= 10 && phoneKey.length <= 13;
+        if(!hasPhone) {
+          missingPhones++;
+        } else if(!phoneIsValidLength) {
           invalidPhones++;
-          continue;
         }
         final nameKey=_normalizeBusinessName(nameValue);
-        final duplicateKey='$phoneKey|$nameKey';
-        if(existingKeys.contains(duplicateKey)) { duplicateInDatabase++; continue; }
+        final leadId=_sheetValue(row,indexes,'lead_id');
+        final duplicateKey = isCodexSalesPack && leadId.isNotEmpty
+            ? 'lead:$leadId'
+            : phoneKey.isEmpty ? 'name:$nameKey' : '$phoneKey|$nameKey';
+        if(isCodexSalesPack && leadId.isNotEmpty && existingLeadIds.contains(leadId)) {
+          duplicateInDatabase++;
+          continue;
+        }
+        if(phoneKey.isNotEmpty && existingKeys.contains('$phoneKey|$nameKey')) {
+          duplicateInDatabase++;
+          continue;
+        }
         if(!seenKeys.add(duplicateKey)) { duplicateInFile++; continue; }
 
         final city=_sheetValue(row,indexes,'city');
@@ -232,8 +249,13 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           final value=_sheetValue(row,indexes,key);
           if(value.isNotEmpty) customFields[key]=value;
         }
+        if(isCodexSalesPack && !hasPhone) {
+          customFields['phone_status']='لا يوجد رقم هاتف في المصدر';
+        } else if(isCodexSalesPack && !phoneIsValidLength) {
+          customFields['phone_status']='رقم قصير/غير مكتمل؛ يحتاج مراجعة يدوية';
+        }
         batch.add({
-          'id':generateUuidV4(),'full_name':nameValue,'phone':phoneValue,
+          'id':generateUuidV4(),'full_name':nameValue,'phone':hasPhone?phoneValue:null,
           'company_name':_sheetValue(row,indexes,'company_name').isEmpty ? nameValue : _sheetValue(row,indexes,'company_name'),
           'email':_sheetValue(row,indexes,'email').isEmpty?null:_sheetValue(row,indexes,'email'),
           'address':address.isEmpty?null:address,
@@ -319,11 +341,13 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           'invalid_short_or_long_phones':invalidPhones,'missing_phone':missingPhones,
           'phones_require_manual_verification':isCodexSalesPack,
           'records_kept_as_new_leads':batch.length,
+          'missing_phone_rows_imported_for_enrichment':missingPhones,
+          'invalid_phone_rows_imported_for_correction':invalidPhones,
         },
         'completed_at':DateTime.now().toUtc().toIso8601String(),
       }).eq('id',batchId);
       await loadTemplates();
-      notify('اكتمل الاستيراد من ورقة "$sheetName": ${batch.length} سجل جديد. المكرر داخل الملف: $duplicateInFile، المكرر في قاعدة البيانات: $duplicateInDatabase، بدون هاتف: $missingPhones، أرقام غير صالحة/قصيرة: $invalidPhones. تم حفظ الفرص بحالة "جديد" دون اعتبارها عملاء مهتمين.');
+      notify('اكتمل الاستيراد من ورقة "$sheetName": ${batch.length} سجل جديد. المكرر داخل الملف: $duplicateInFile، المكرر ضمن سجلاتك المتاحة: $duplicateInDatabase، بدون هاتف: $missingPhones، أرقام قصيرة/غير مكتملة: $invalidPhones. تم حفظ جميع الفرص بحالة "جديد" لاستكمال بياناتها والتحقق منها.');
     } catch(e) {
       if(batchId!=null) {
         try {
