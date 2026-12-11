@@ -267,7 +267,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
                   Text('إجمالي الصفوف: ${rows.length - 1}'),
                   Text('سجلات جاهزة للإضافة: ${batch.length}'),
                   Text('مكرر داخل الملف (الاسم + الهاتف): $duplicateInFile'),
-                  Text('موجود مسبقًا في قاعدة البيانات: $duplicateInDatabase'),
+                  Text('مكرر ضمن سجلات العملاء المتاحة لحسابك: $duplicateInDatabase'),
                   Text('بدون رقم هاتف: $missingPhones'),
                   Text('أرقام قصيرة أو غير صالحة: $invalidPhones'),
                   if (isCodexSalesPack) ...[
