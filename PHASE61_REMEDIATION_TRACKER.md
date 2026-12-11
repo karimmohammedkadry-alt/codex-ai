@@ -11,7 +11,8 @@ The previous phase reports mixed source implementation with actual runtime verif
 
 ## Confirmed current facts
 
-- Branch head at start of this remediation pass: `36f540c75503e8a0534ac97243ddcdafc22b5a66`.
+- Branch head at the start of the first remediation pass: `36f540c75503e8a0534ac97243ddcdafc22b5a66`.
+- Latest verified branch head before this follow-up: `9ea6a9ec78503e1fb86864be6c9ce5c036d1bad9`.
 - Supabase project is ACTIVE_HEALTHY.
 - Remote migration history contains 76 versions; the branch contains 88 SQL migration files.
 - The only remote/local version-name mismatch found was the FK-index migration timestamp. The working branch renames the local file to the already-applied remote version; SQL content is unchanged.
@@ -24,6 +25,14 @@ The previous phase reports mixed source implementation with actual runtime verif
 - Leaked-password protection is an Auth dashboard setting and is not exposed by the connected project tools. It remains a manual project-owner action.
 - Three GitHub Actions workflows were retried. The rerun jobs failed in approximately three seconds with runner_id=0, empty runner name, and zero steps. This is a GitHub runner allocation/infrastructure failure, not a Flutter compiler or test failure. No test/build pass is claimed.
 - Vercel preview attempts are currently blocked by the project's daily deployment quota. No new preview or production deployment is confirmed.
+
+## Owner decision and current safe execution boundary
+
+- The Owner explicitly declined creating or using a separate Supabase staging project.
+- Therefore, no staging environment is available for migration/integration verification. The 12 pending migrations remain un-applied; do not apply them to production as a substitute for staging.
+- Read-only inspection of the live definitions of all 11 flagged SECURITY DEFINER functions confirms their application objects are schema-qualified; `auth.uid()` is explicitly schema-qualified. The pending empty `search_path` hardening migration is consistent with those inspected definitions, but has not been executed or runtime-tested.
+- The three GitHub Actions runs associated with the latest checked head failed before runner allocation (`runner_id=0`, no steps). Failed jobs were retried once more; their new results must be checked before any build/test claim.
+- No production setting, schema, function, Edge Function, deployment, or business data was changed in this follow-up.
 
 ## Work completed in this remediation pass
 
