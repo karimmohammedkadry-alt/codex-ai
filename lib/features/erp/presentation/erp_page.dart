@@ -67,7 +67,7 @@ class ErpPage extends ConsumerWidget {
               Row(children: [
                 Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات حسب الصلاحية', icon: Icons.widgets_outlined)),
                 const SizedBox(width: 10),
-                Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات متصلة', icon: Icons.cloud_done_outlined)),
+                Expanded(child: _ErpSummary(value: projects.hasError ? 'خطأ' : projects.isLoading ? '…' : 'متاح', label: 'اتصال المشروعات', icon: Icons.cloud_done_outlined)),
                 const SizedBox(width: 10),
                 Expanded(child: _ErpSummary(value: projectCount?.toString() ?? '—', label: 'مشروعات ظاهرة', icon: Icons.account_tree_outlined)),
               ]),
@@ -77,7 +77,7 @@ class ErpPage extends ConsumerWidget {
                 Text('المشروعات: ' + (projectCount?.toString() ?? '…'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ]),
               const SizedBox(height: 5),
-              Text('المشروعات والمالية والاشتراكات متصلة بقاعدة البيانات. تظهر البيانات المالية فقط لمن لديه صلاحية صريحة.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text('تُعرض بيانات كل وحدة وفق صلاحيات الحساب. حالة الاتصال المعروضة تخص تحميل المشروعات، ويمكن إعادة المحاولة عند حدوث خطأ.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 14),
               GridView.builder(
                 shrinkWrap: true,
