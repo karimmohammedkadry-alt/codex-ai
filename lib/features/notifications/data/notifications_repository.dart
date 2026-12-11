@@ -30,7 +30,6 @@ class NotificationsRepository {
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     final now = DateTime.now();
     final notices = <Map<String, dynamic>>[];
-    final activeKeys = <String>{};
 
     for (final task in tasks.where((t) =>
         t.status != TaskStatus.done && t.status != TaskStatus.cancelled)) {
@@ -38,7 +37,6 @@ class NotificationsRepository {
       final dueSoon = !overdue && task.dueAt.difference(now).inHours <= 24;
       if (!overdue && !dueSoon) continue;
       final category = overdue ? 'task_overdue' : 'task_due_soon';
-      activeKeys.add(category + ':' + task.id);
       notices.add({
         'recipient_uid': uid,
         'title': overdue ? 'مهمة متأخرة' : 'موعد تسليم قريب',
@@ -65,8 +63,6 @@ class NotificationsRepository {
         .limit(200);
 
     return rows
-        .where((row) => activeKeys.contains(
-            (row['category'] as String) + ':' + (row['related_entity_id'] as String? ?? '')))
         .map((row) => CodexNotification(
           id: row['id'] as String,
           title: row['title'] as String? ?? '',
