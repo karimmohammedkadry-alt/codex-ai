@@ -60,25 +60,35 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
   Future<_FinanceSnapshot> _load() async {
     final client = ref.read(supabaseClientProvider);
     if (client == null) throw StateError('Supabase غير متصل');
-    final results = await Future.wait([
+    final coreResults = await Future.wait([
       client.from('client_payments')
           .select('id,client_id,project_id,amount,currency,payment_type,milestone_name,status,due_date,paid_at,payment_method,created_at')
           .order('created_at', ascending: false).limit(50),
       client.from('operational_expenses')
           .select('id,title,category,amount,currency,expense_date,payment_method,created_at')
           .order('expense_date', ascending: false).limit(50),
-      client.from('clients').select('id,full_name').order('full_name').limit(500),
-      client.from('projects').select('id,name').order('name').limit(200),
     ]);
+    // Names are display-only enrichments; a missing clients/projects permission
+    // must not make the finance ledger itself unavailable.
+    var clients = <Map<String, dynamic>>[];
+    var projects = <Map<String, dynamic>>[];
+    try {
+      final rows = await client.from('clients').select('id,full_name').order('full_name').limit(500);
+      clients = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (_) {}
+    try {
+      final rows = await client.from('projects').select('id,name').order('name').limit(200);
+      projects = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (_) {}
     final rawSummary = await client.rpc('codex_finance_dashboard_totals');
     final summary = (rawSummary as List)
         .map((row) => Map<String, dynamic>.from(row as Map))
         .toList();
     return _FinanceSnapshot(
-      payments: results[0].map((e) => Map<String, dynamic>.from(e)).toList(),
-      expenses: results[1].map((e) => Map<String, dynamic>.from(e)).toList(),
-      clients: results[2].map((e) => Map<String, dynamic>.from(e)).toList(),
-      projects: results[3].map((e) => Map<String, dynamic>.from(e)).toList(),
+      payments: coreResults[0].map((e) => Map<String, dynamic>.from(e)).toList(),
+      expenses: coreResults[1].map((e) => Map<String, dynamic>.from(e)).toList(),
+      clients: clients,
+      projects: projects,
       summary: summary,
     );
   }
