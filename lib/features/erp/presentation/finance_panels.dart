@@ -105,6 +105,25 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     }
   }
 
+  Future<void> _editExpense(Map<String, dynamic> expense) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    final data = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _ExpenseDialog(initial: expense),
+    );
+    if (data == null) return;
+    try {
+      await client.from('operational_expenses').update(data).eq('id', expense['id']);
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث المصروف.')));
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المصروف: $error')));
+    }
+  }
+
   Future<void> _setPaymentStatus(Map<String, dynamic> payment, String status) async {
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
@@ -219,7 +238,17 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                   leading: const Icon(Icons.money_off_csred_outlined),
                   title: Text(expense['title'] as String? ?? 'مصروف'),
                   subtitle: Text('${_expenseCategory(expense['category'])} • ${expense['expense_date']}'),
-                  trailing: Text('${(expense['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${expense['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('${(expense['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${expense['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      if (canManage) IconButton(
+                        tooltip: 'تعديل المصروف',
+                        onPressed: () => _editExpense(expense),
+                        icon: const Icon(Icons.edit_outlined, size: 19),
+                      ),
+                    ],
+                  ),
                 ),
             ]),
           ),
@@ -557,23 +586,39 @@ class _PaymentDialogState extends State<_PaymentDialog> {
 }
 
 class _ExpenseDialog extends StatefulWidget {
-  const _ExpenseDialog();
+  const _ExpenseDialog({this.initial});
+  final Map<String, dynamic>? initial;
   @override
   State<_ExpenseDialog> createState() => _ExpenseDialogState();
 }
 class _ExpenseDialogState extends State<_ExpenseDialog> {
-  final _title = TextEditingController();
-  final _amount = TextEditingController();
-  final _date = TextEditingController(text: DateTime.now().toIso8601String().substring(0, 10));
-  final _notes = TextEditingController();
+  late final TextEditingController _title;
+  late final TextEditingController _amount;
+  late final TextEditingController _date;
+  late final TextEditingController _notes;
   String _category = 'hosting';
   String _method = 'instapay';
   String _currency = 'EGP';
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    _title = TextEditingController(text: initial?['title']?.toString() ?? '');
+    _amount = TextEditingController(text: initial?['amount']?.toString() ?? '');
+    _date = TextEditingController(text: initial?['expense_date']?.toString() ??
+        DateTime.now().toIso8601String().substring(0, 10));
+    _notes = TextEditingController(text: initial?['notes']?.toString() ?? '');
+    _category = initial?['category']?.toString() ?? 'hosting';
+    _method = initial?['payment_method']?.toString() ?? 'instapay';
+    _currency = initial?['currency']?.toString() ?? 'EGP';
+  }
+
   @override
   void dispose() { _title.dispose(); _amount.dispose(); _date.dispose(); _notes.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
-    title: const Text('تسجيل مصروف تشغيلي'),
+    title: Text(widget.initial == null ? 'تسجيل مصروف تشغيلي' : 'تعديل مصروف تشغيلي'),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _title, decoration: const InputDecoration(labelText: 'وصف المصروف')),
       const SizedBox(height: 10),
@@ -620,7 +665,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
           'expense_date': _date.text.trim(), 'payment_method': _method,
           'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         });
-      }, child: const Text('حفظ المصروف')),
+      }, child: Text(widget.initial == null ? 'حفظ المصروف' : 'حفظ التعديلات')),
     ],
   ));
 }
