@@ -278,6 +278,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       var duplicateInFile = 0;
       var missingPhones = 0;
       var invalidPhones = 0;
+      var numericPhones = 0;
       var invalidNames = 0;
       final preview = <List<String>>[];
 
@@ -300,6 +301,12 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
 
         final nameValue = _sheetValue(row, indexes, 'full_name');
         final phoneValue = _sheetValue(row, indexes, 'phone');
+        final phoneColumnIndex = indexes['phone'];
+        final phoneCell = phoneColumnIndex != null && phoneColumnIndex < row.length
+            ? row[phoneColumnIndex]
+            : null;
+        final phoneStoredAsNumber = phoneCell?.value is IntCellValue ||
+            phoneCell?.value is DoubleCellValue;
         final normalizedPhone = normalizePhone(phoneValue);
         final nameKey = normalizeExcelBusinessName(nameValue);
         final leadId = _sheetValue(row, indexes, 'lead_id');
@@ -322,6 +329,11 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
             rowStatus = 'invalid';
             errors.add('رقم الهاتف غير صالح؛ يجب أن يحتوي على 10 إلى 13 رقمًا');
           }
+        }
+        if (phoneStoredAsNumber) {
+          numericPhones++;
+          errors.add('رقم الهاتف مخزن كقيمة رقمية؛ راجع الصفر الأول واجعل عمود الهاتف نصًا في Excel.');
+          if (!isCodexSalesPack) rowStatus = 'invalid';
         }
 
         final duplicateKey = leadId.isNotEmpty
@@ -437,6 +449,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
                     Text('أسماء ناقصة: ' + invalidNames.toString()),
                     Text('بدون هاتف: ' + missingPhones.toString()),
                     Text('أرقام غير صالحة: ' + invalidPhones.toString()),
+                    Text('أرقام مخزنة كقيم رقمية وتحتاج مراجعة: ' + numericPhones.toString()),
                     const SizedBox(height: 12),
                     const Text('أول 15 صفًا صالحًا', style: TextStyle(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 6),
