@@ -43,8 +43,8 @@ BEGIN
        OR COALESCE(item.value->>'file_type', '') NOT IN ('aggregate', 'employee')
        OR COALESCE(item.value->>'storage_path', '') = ''
        OR length(item.value->>'storage_path') > 1024
-       OR position('/' || p_report_id::text || '/runs/' IN item.value->>'storage_path') = 0
-       OR item.value->>'storage_path' ~ '(^/|(^|/)\\.\\.?(/|$))'
+       OR position('/' || p_report_id::text || '/runs/' IN (item.value->>'storage_path')) = 0
+       OR item.value->>'storage_path' ~ '(^/|(^|/)[.][.]?(/|$))'
        OR (item.value->>'file_type' = 'aggregate' AND item.value->>'employee_uid' IS NOT NULL)
        OR (item.value->>'file_type' = 'employee' AND COALESCE(item.value->>'employee_uid', '') = '')
   ) THEN
@@ -63,7 +63,7 @@ BEGIN
   IF (
     SELECT count(DISTINCT item.value->>'storage_path')
     FROM jsonb_array_elements(p_files) AS item(value)
-  ) <> v_file_count OR (
+  ) <> jsonb_array_length(p_files) OR (
     SELECT count(DISTINCT item.value->>'employee_uid')
     FROM jsonb_array_elements(p_files) AS item(value)
     WHERE item.value->>'file_type' = 'employee'
