@@ -9,6 +9,7 @@ import '../../../core/theme/codex_theme.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../domain/client.dart';
+import '../data/client_excel_codec.dart';
 import 'clients_providers.dart';
 
 
@@ -25,24 +26,52 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
 
 
   Future<void> _exportClients(List<Client> clients) async {
-    final book = Excel.createExcel();
-    final sheet = book['Clients'];
-    sheet.appendRow(['Name','Company','Phone','Email','Address','Status','Notes'].map((v) => TextCellValue(v)).toList());
-    for (final c in clients) {
-      sheet.appendRow([c.name,c.company,c.phone,c.email,c.address,c.status.databaseValue,c.notes].map((v) => TextCellValue(v)).toList());
+    try {
+      final db = ref.read(supabaseClientProvider);
+      if (db == null) throw StateError('اتصال قاعدة البيانات غير متاح. سجّل الدخول ثم حاول مرة أخرى.');
+      final book = Excel.createExcel();
+      final sheet = book['Clients'];
+      sheet.appendRow(clientExcelExportHeaders.map((v) => TextCellValue(v)).toList());
+      for (final client in clients) {
+        sheet.appendRow(
+          clientToExcelExportValues(client).map((value) => TextCellValue(value)).toList(),
+        );
+      }
+      final bytes = book.encode();
+      if (bytes == null || bytes.isEmpty) {
+        throw StateError('تعذر إنشاء ملف Excel.');
+      }
+      await db.rpc('log_client_export', params: {
+        'p_export_type': 'all_clients',
+        'p_row_count': clients.length,
+        'p_filters': {
+          'is_archived': false,
+          'scope': 'rows_visible_under_rls',
+          'columns_version': 2,
+        },
+      });
+      await SharePlus.instance.share(ShareParams(
+        files: [
+          XFile.fromData(
+            Uint8List.fromList(bytes),
+            name: 'CODEX_Clients_Export.xlsx',
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          ),
+        ],
+        text: 'بيانات عملاء CODEX — ' + clients.length.toString() + ' سجل',
+      ));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تم تجهيز ملف Excel بعدد ' + clients.length.toString() + ' عميلًا.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تصدير العملاء: $error')),
+        );
+      }
     }
-    final bytes = book.encode();
-    if (bytes == null) return;
-    await SharePlus.instance.share(ShareParams(
-      files: [
-        XFile.fromData(
-          Uint8List.fromList(bytes),
-          name: 'CODEX_Clients.xlsx',
-          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ),
-      ],
-      text: 'بيانات عملاء CODEX',
-    ));
   }
 
   Future<void> _assignClient(Client client) async {
