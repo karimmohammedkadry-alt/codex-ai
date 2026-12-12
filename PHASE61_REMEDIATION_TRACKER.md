@@ -8,12 +8,12 @@ PR: #23 (open, draft, unmerged)
 ## Current verified production state
 
 - Supabase project `oogqvkespiaevnmuvozb` is `ACTIVE_HEALTHY`.
-- Production migration history: **92 applied versions**, latest `20261212153729`.
+- Production migration history: **93 applied versions**, latest `20261212154428`.
 - Branch contains **97 SQL migration files**.
-- The latest two approved production migrations:
+- The latest four approved production migrations:
   - `20261212153358_allow_client_assigners_to_read_directory.sql`: adds a separate SELECT policy for active users with `clients.assign` on the employee directory table `public.chat_contacts`; preserves the existing `chat.view` policy.
   - `20261212153516_serialize_owner_deactivation_with_advisory_lock.sql`: serializes deactivation attempts with a transaction-scoped advisory lock before checking caller and target state; preserves Owner-only checks, last-Owner protection, audit logging, and empty search_path.
-- Read-only verification confirmed both directory SELECT policies, RLS enabled, authenticated SELECT grant, and the latest migration history.
+- Migration `20261212154428_consolidate_chat_contacts_read_permissions.sql` merges the `chat.view` and `clients.assign` read paths into the existing `chat_contacts_select` policy, removing the duplicate permissive policy without broadening access beyond active users holding either permission. Read-only verification confirmed exactly one authenticated SELECT policy remains and both permission predicates are present.
 - Read-only verification of `set_codex_user_active` confirmed `SECURITY DEFINER`, empty search_path, expected authenticated/service_role ACL, and advisory-lock call.
 - Migration `20261212153729_enforce_client_assignment_rpc_boundary.sql` changes `guard_client_assignment_fields()` to `SECURITY INVOKER` with an empty search path, and blocks authenticated direct inserts/updates that change `assigned_to_user_id`; the approved definer assignment RPCs and trusted backend roles remain able to change it.
 - No intentional production business records were modified by these schema changes.
@@ -28,6 +28,8 @@ PR: #23 (open, draft, unmerged)
 - No full authenticated workflow test, Flutter test suite, or successful Web/Windows build has been confirmed.
 
 ## Completed remediation work in this pass
+
+8. Fixed the new Supabase performance finding `multiple_permissive_policies` on `public.chat_contacts` by consolidating both legitimate permission paths into one SELECT policy. Production migration `20261212154428` applied successfully; post-apply catalog verification confirmed the duplicate policy is gone. The latest advisor run no longer reports this performance warning.
 
 1. Added a separate `clients.assign` RLS policy to `chat_contacts` so the client assignment picker no longer depends on `chat.view`. The policy is limited to active authenticated CODEX users with assignment permission and does not grant access to chat messages or attachments.
 2. Added `supabase/tests/client_assignment_directory_rls.sql` covering a user with `clients.assign` but without `chat.view`, and a user with neither permission. This is a manual test script and has **not** been executed.
