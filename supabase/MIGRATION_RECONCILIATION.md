@@ -284,3 +284,36 @@ The three functions with platform JWT verification disabled are not automaticall
 - Preserve `verify_jwt=false` for the three functions whose request model requires custom/manual authentication, while keeping their handler-level checks.
 - Keep the retired automation endpoint disabled by its 410 response until all callers are confirmed migrated.
 - Source fixes may be prepared on the branch, but deployment to production requires separate approval. Existing Edge Function versions remain unchanged.
+
+
+### Deployed source parity and social-function source review — follow-up (2026-12-12)
+
+#### Deployed Edge Function source parity — reconciled
+
+- Compared the exact deployed `index.ts` contents against the branch files for all seven active production functions.
+- Five functions were exact matches on first comparison.
+- `codex-create-user` had only a CORS allowlist/implementation drift (two additional allowed Vercel origins in the deployed source).
+- `codex-automation-engine` had only a retired-endpoint response-text drift.
+- Updated the two branch files to the exact deployed source contents; re-fetched all seven pairs and verified **7/7 exact content matches**.
+- This is a Git branch source synchronization only. No production Edge Function was deployed or modified.
+
+#### Social Edge Functions — source reviewed, not deployed
+
+The branch contains four social functions, but the live production inventory contains none of them. Their source is therefore reviewed as pre-deployment code only; they are not live endpoints.
+
+- `social-oauth-start`: validates a user JWT and `social.manage`, loads the selected account through the caller's RLS context, creates a 256-bit random state, stores only its SHA-256 hash with a 10-minute expiry, and uses PKCE for TikTok.
+- `social-oauth-callback`: intentionally public browser redirect; atomically consumes a non-expired, unused state row, exchanges provider codes server-side, checks the selected provider/account match, and stores token material through `store_social_provider_token` rather than returning tokens to the browser.
+- `social-sync`: validates user JWT plus `social.manage` for user calls; accepts service-role calls only through the service credential; checks the selected social account and connected provider record; retrieves tokens through the server-side Vault RPC; sanitizes provider error messages; and records sync-run status.
+- `social-sync-scheduler`: requires an exact service-role bearer credential, then calls `social-sync` for connected accounts. It is not configured as an active production cron job.
+- `supabase/config.toml` sets `verify_jwt=false` only for the OAuth callback, as expected for the external provider browser redirect. Other social functions use the default JWT verification setting.
+- No Meta/TikTok credentials, OAuth secrets, account connections, social sync schedules, or publishing features were activated by this review.
+
+#### Social pre-deployment checks still required
+
+1. Test OAuth state replay, expiry, wrong-provider callback, mismatched account, and callback failure/retry behavior against provider sandbox/test apps.
+2. Verify Vault RPC execute grants and that a user with `social.manage` cannot retrieve another account's tokens by changing `social_account_id`.
+3. Add bounded scheduler batches/continuation or a queue before enabling recurring sync at scale; the current scheduler processes every connected account sequentially.
+4. Confirm provider API scopes, token refresh and revocation behavior with current Meta/TikTok app review requirements before enabling live credentials.
+5. Keep the callback URL and provider redirect URI identical to the registered provider configuration.
+
+No social function was deployed, invoked, or enabled; no OAuth secrets or tokens were accessed.
