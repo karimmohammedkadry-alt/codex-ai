@@ -15,6 +15,7 @@ if [ ! -f web/index.html ]; then
 fi
 
 flutter pub get
+git diff --exit-code -- pubspec.lock
 flutter build web --release \
   --dart-define=APP_ENV=production \
   --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co \
