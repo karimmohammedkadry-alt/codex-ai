@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/app_config.dart';
 import 'app/codex_app.dart';
 import 'core/logging/app_logger.dart';
+import 'core/widgets/codex_loading_skeleton.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -74,45 +75,19 @@ class _StartupGateState extends State<_StartupGate> {
         useMaterial3: true,
       ),
       home: Scaffold(
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 76,
-                    height: 76,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF102B4B),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: const Color(0xFF168BFF).withOpacity(.45)),
-                    ),
-                    child: const Icon(Icons.code_rounded, color: Color(0xFF45A4FF), size: 42),
-                  ),
-                  const SizedBox(height: 18),
-                  const Text('CODEX SYSTEM', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
-                  const SizedBox(height: 8),
-                  Text(
-                    _failed ? 'تعذر الاتصال بخدمة النظام.' : 'جارٍ تجهيز مساحة العمل والتحقق من الاتصال…',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Color(0xFFB8C7D9), fontSize: 13),
-                  ),
-                  const SizedBox(height: 22),
-                  if (_starting || !_failed)
-                    const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF168BFF))),
-                  if (_failed) FilledButton.icon(
-                    onPressed: _initialize,
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('إعادة المحاولة'),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        body: CodexLoadingSkeleton(
+          title: 'CODEX SYSTEM',
+          subtitle: _failed
+              ? 'تعذر الاتصال بالخدمة. يمكنك إعادة المحاولة.'
+              : 'جارٍ تجهيز مساحة العمل والتحقق من الاتصال…',
         ),
+        floatingActionButton: _failed
+            ? FloatingActionButton.extended(
+                onPressed: _initialize,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('إعادة المحاولة'),
+              )
+            : null,
       ),
     );
   }
