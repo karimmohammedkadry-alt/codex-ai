@@ -8,8 +8,8 @@ PR: #23 (open, draft, unmerged)
 ## Current verified production state
 
 - Supabase project `oogqvkespiaevnmuvozb` is `ACTIVE_HEALTHY`.
-- Production migration history: **95 applied versions**, latest `20261212162356`.
-- Branch contains **100 SQL migration files**.
+- Production migration history: **96 applied versions**, latest `20261212162801`.
+- Branch contains **101 SQL migration files**.
 - The latest four approved production migrations:
   - `20261212153358_allow_client_assigners_to_read_directory.sql`: adds a separate SELECT policy for active users with `clients.assign` on the employee directory table `public.chat_contacts`; preserves the existing `chat.view` policy.
   - `20261212153516_serialize_owner_deactivation_with_advisory_lock.sql`: serializes deactivation attempts with a transaction-scoped advisory lock before checking caller and target state; preserves Owner-only checks, last-Owner protection, audit logging, and empty search_path.
@@ -84,3 +84,12 @@ PR: #23 (open, draft, unmerged)
 - Security Advisor still reports 13 authenticated-callable SECURITY DEFINER routines (permission/RLS helpers and guarded app RPCs) and the previously deferred Leaked Password Protection warning. Do not blanket revoke authenticated execution; finish per-function app-callsite review and isolated regression tests first.
 - Performance Advisor still reports 111 informational unused-index observations. No indexes were dropped.
 - This migration does not resolve the app-level test/build gap. No staging project was created; no PR merge, app deployment, or Edge Function deployment occurred.
+
+
+## Completed role/permission concurrency hardening — 2026-12-12
+
+- Applied production migration **20261212162801** and committed the matching branch file `supabase/migrations/20261212162801_serialize_permission_override_role_changes.sql`.
+- Permission set and clear operations now lock the target user row while checking Owner status; role changes use the same row lock. This serializes concurrent promotion-to-Owner and permission-override operations.
+- Role update explicitly rejects NULL/unsupported role values. Permission set/clear explicitly validate non-empty known permission keys; permission set rejects a NULL boolean.
+- Catalog verification: all three RPCs remain SECURITY DEFINER with empty search_path; authenticated/service_role grants preserved; anon execution denied. Public table RLS audit remains clean.
+- Not yet executed: authenticated end-to-end tests and a two-session concurrency test. These need a non-production database; no staging project was created.
