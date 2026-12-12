@@ -95,3 +95,24 @@ This validates the database transaction, duplicate, idempotency, audit and anony
 - Verified one client inserted, one duplicate skipped, two row-audit entries, retry returned idempotent replay, and malformed payloads were rejected.
 - Rolled the transaction back. Production counts remained clients=0, batches=0, import rows=0, export logs=0.
 - Flutter dependency lockfile still requires regeneration with `flutter pub get`; this environment has no Flutter/Dart SDK. GitHub Actions jobs are failing before steps/logs become available. Vercel API deployment limit remains 24 hours. No app release is claimed.
+
+
+## Startup recovery, loading UX and release validation — 2026-12-12
+
+- Added a shared animated `CodexLoadingSkeleton` with responsive phone, tablet and desktop layouts.
+- Replaced page-level loading spinners with the shared skeleton across clients, client details/edit, CRM, tasks, chat, social hub/analytics/account dashboard, attendance, contracts, projects/project lifecycle, knowledge base, sales, targets, audit, automation, AI analytics, integrations, infrastructure, invoices, notifications, reports, users and Excel import training. Small inline/action spinners remain intentionally where a full-page skeleton would be inappropriate.
+- Added the skeleton to application startup and the workspace permission-loading state.
+- Added an offline-startup widget test to verify the public landing page remains available when Supabase cannot initialize.
+- Added Web boot diagnostics: if Flutter fails to produce its first frame or throws an uncaught browser error, the branded boot screen now explains that startup failed and exposes a retry action instead of remaining an indefinite blank/loading surface.
+- Added responsive skeleton layout tests for phone, tablet and desktop widths.
+- Pinned Flutter to 3.47.1 in GitHub workflows and the Vercel build script for reproducible builds.
+- Added a Windows PowerShell release-check script at `scripts/verify_codex.ps1` to run dependency resolution, analysis, unit/widget tests, Web build and Windows build.
+- CI and Vercel build scripts now fail clearly if `flutter pub get` changes the tracked `pubspec.lock`, preventing a release from silently using an uncommitted dependency graph.
+
+### Remaining release gates
+
+- The current `pubspec.lock` is stale relative to `pubspec.yaml`: the lockfile does not yet contain the new `excel_plus` / `pdf` dependency resolution. Run `flutter pub get` with Flutter 3.47.1 on the Windows development machine, review and commit the generated lockfile.
+- Run `flutter analyze`, `flutter test`, `flutter build web --release`, and `flutter build windows --release` using the supplied PowerShell script. These checks have not been executed successfully in this environment because Flutter/Dart are not installed here.
+- The previous Vercel preview build failed on an older commit because `pdf 3.12.0` conflicted with `excel_plus`'s XML dependency. The current branch raises the PDF constraint to `^3.13.1`; this fix still requires a successful dependency resolution and build.
+- Vercel currently rejects new deployments with HTTP 402 due to the team daily deployment API limit (more than 100 deployments; retry after 24 hours). No new preview or production deployment was created.
+- Latest branch commits have no successful CI/build result available yet. The PR remains Draft and unmerged. Do not merge or claim the white-screen issue is fully resolved until local checks and a live preview smoke test pass.
