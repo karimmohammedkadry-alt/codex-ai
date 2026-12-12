@@ -397,31 +397,21 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           'custom_fields': customFields,
         };
 
-        if (rowStatus == 'valid') {
-          preparedRows.add({
-            'row_number': rowIndex + 1,
-            'raw_data': rawData,
-            'client_data': clientData,
-            'row_status': 'valid',
-            'validation_errors': errors,
-          });
-          if (preview.length < 15) {
-            preview.add([
-              nameValue,
-              phoneValue,
-              clientData['company_name']?.toString() ?? '',
-              errors.join('؛ '),
-            ]);
-          }
-        } else {
-          preparedRows.add({
-            'row_number': rowIndex + 1,
-            'raw_data': rawData,
-            'client_data': clientData,
-            'row_status': rowStatus,
-            'validation_errors': errors,
-          });
+        if (preview.length < 15) {
+          preview.add([
+            nameValue,
+            phoneValue,
+            clientData['company_name']?.toString() ?? '',
+            rowStatus == 'valid' ? 'جاهز' : errors.join('؛ '),
+          ]);
         }
+        preparedRows.add({
+          'row_number': rowIndex + 1,
+          'raw_data': rawData,
+          'client_data': clientData,
+          'row_status': rowStatus,
+          'validation_errors': errors,
+        });
       }
 
       if (preparedRows.isEmpty) throw Exception('لا توجد صفوف قابلة للمعالجة.');
@@ -453,7 +443,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
                     Text('أرقام غير صالحة: ' + invalidPhones.toString()),
                     Text('أرقام مخزنة كقيم رقمية وتحتاج مراجعة: ' + numericPhones.toString()),
                     const SizedBox(height: 12),
-                    const Text('أول 15 صفًا صالحًا', style: TextStyle(fontWeight: FontWeight.w800)),
+                    const Text('معاينة أول 15 صفًا مع حالة التحقق', style: TextStyle(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 6),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
@@ -462,7 +452,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
                           DataColumn(label: Text('الاسم')),
                           DataColumn(label: Text('الهاتف')),
                           DataColumn(label: Text('الشركة')),
-                          DataColumn(label: Text('ملاحظات التحقق')),
+                          DataColumn(label: Text('الحالة / الأخطاء')),
                         ],
                         rows: preview.map((values) => DataRow(
                           cells: values.map((value) => DataCell(
