@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Lightweight, dependency-free skeleton shown while CODEX prepares page data.
@@ -57,8 +59,15 @@ class _CodexLoadingSkeletonState extends State<CodexLoadingSkeleton>
 
           return LayoutBuilder(builder: (context, constraints) {
             final compact = constraints.maxWidth < 640;
+            final horizontalPadding = compact ? 18.0 : 28.0;
+            final availableWidth = math.min(
+              constraints.maxWidth - horizontalPadding * 2,
+              1180.0,
+            );
+            final cardCount = availableWidth >= 900 ? 4 : 2;
+            final cardWidth = (availableWidth - 14 * (cardCount - 1)) / cardCount;
             return SingleChildScrollView(
-              padding: EdgeInsets.all(compact ? 18 : 28),
+              padding: EdgeInsets.all(horizontalPadding),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1180),
@@ -102,10 +111,8 @@ class _CodexLoadingSkeletonState extends State<CodexLoadingSkeleton>
                       Wrap(
                         spacing: 14,
                         runSpacing: 14,
-                        children: List.generate(compact ? 2 : 4, (index) => SizedBox(
-                          width: compact
-                              ? (constraints.maxWidth - 50) / 2
-                              : (constraints.maxWidth - 84) / 4,
+                        children: List.generate(cardCount, (index) => SizedBox(
+                          width: cardWidth,
                           child: Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
