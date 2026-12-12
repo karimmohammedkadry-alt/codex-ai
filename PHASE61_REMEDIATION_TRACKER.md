@@ -45,8 +45,8 @@ Implemented on `feat/full-audit-remediation-dec-2026`:
 - Dart unit tests and SQL security/regression assertions added.
 
 Still gated:
-- Apply pending migrations to Production in version order (weekly report migration then Excel migration).
+- Applied pending Production migrations in order: `20261212172503_atomic_weekly_owner_report_pdf_swap` and `20261212172505_atomic_client_excel_import_and_export_audit`.
 - Run Flutter analyze, unit/widget tests, Web build and Windows build successfully.
-- Run SQL regression test after migration application and verify export/import audit records.
+- SQL regression assertions passed; verified both RPCs are SECURITY DEFINER with empty search_path, authenticated execute granted, anon execute denied. Production client/import/export row counts remain zero.
 - Deploy and smoke-test the released app. The current PR remains draft; do not merge while checks are failing.
 - Employee, inventory/product and finance Excel import/export are explicitly deferred to the next phase.
