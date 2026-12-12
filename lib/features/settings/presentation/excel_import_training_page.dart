@@ -565,7 +565,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           ]))),
         ],
         if(busy)const Padding(padding:EdgeInsets.all(12),child:LinearProgressIndicator()),
-        if(message!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(message!,style:TextStyle(color:failed?Theme.of(context).colorScheme.error:Colors.green.shade700,fontWeight:FontWeight.w600)))
+        if(message!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(message ?? '',style:TextStyle(color:failed?Theme.of(context).colorScheme.error:Colors.green.shade700,fontWeight:FontWeight.w600)))
       ]))));
   }
 }
