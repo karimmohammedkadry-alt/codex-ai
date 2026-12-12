@@ -8,11 +8,14 @@ Owner decision: no separate Supabase staging project; social account linking rem
 ## Verified production state
 
 - Supabase project status: `ACTIVE_HEALTHY`.
-- Applied migration history: **84** versions; latest version: `20261212000625`.
+- Applied migration history: **86** versions; latest version: `20261212010435`.
 - Branch migration files: **89**.
 - The 7 core remediation migrations were applied to production after explicit Owner approval, followed by the policy-consolidation migration `20261212000625_merge_clients_insert_permission_policies.sql`.
 - The seven core migrations cover Excel-import permissions, profile-name update RPC, client assignment RPC, private chat attachments, imported-lead phone verification reset, nullable client phone, and SECURITY DEFINER search-path hardening.
-- The latest policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
+- The policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
+- Finance hardening (`20261212010409` and `20261212010435`) now requires active users and `finance.manage` for payment/expense mutations; INSERT enforces `created_by_uid = current_firebase_uid()`, while UPDATE preserves finance-manager access and immutable creator audit fields are enforced by triggers.
+- Project-financial policies now require an active user, the relevant finance permission, and a valid related project row.
+- Post-change read-only verification confirmed the payment, expense, and project-financial policies, both immutable-creator triggers, and migration history through version `20261212010435`.
 - Post-change verification confirmed exactly one authenticated INSERT policy on `public.clients` and the Supabase performance advisor now reports no findings.
 - No intentional business records were modified by these schema changes.
 
