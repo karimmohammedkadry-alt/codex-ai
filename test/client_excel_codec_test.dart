@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:excel/excel.dart';
 import 'package:codex_system/features/clients/data/client_excel_codec.dart';
 import 'package:codex_system/features/clients/domain/client.dart';
 
@@ -19,6 +20,17 @@ void main() {
         normalizeExcelBusinessName('  أَكاديمية   النُّور '),
         normalizeExcelBusinessName('اكاديمية النور'),
       );
+    });
+  });
+
+  group('Excel cell decoding', () {
+    test('reads text, numeric, boolean and date cell values safely', () {
+      expect(excelCellToText(TextCellValue('01012345678')), '01012345678');
+      expect(excelCellToText(IntCellValue(123)), '123');
+      expect(excelCellToText(DoubleCellValue(12.5)), '12.5');
+      expect(excelCellToText(BoolCellValue(true)), 'true');
+      expect(excelCellToText(DateCellValue(year: 2026, month: 12, day: 12)), '2026-12-12');
+      expect(excelCellToText(null), '');
     });
   });
 
