@@ -62,6 +62,12 @@ const clientExcelExportHeaders = <String>[
   'Assigned To User ID',
   'Created By User ID',
   'Custom Fields (JSON)',
+  'Import Batch ID',
+  'Last Contacted At',
+  'Next Follow Up At',
+  'Created At',
+  'Updated At',
+  'Archived',
 ];
 
 List<String> clientToExcelExportValues(Client client) => <String>[
@@ -78,4 +84,10 @@ List<String> clientToExcelExportValues(Client client) => <String>[
   client.assignedToUserId ?? '',
   client.createdByUserId ?? '',
   jsonEncode(client.customFields),
+  client.importBatchId ?? '',
+  client.lastContactedAt ?? '',
+  client.nextFollowUpAt ?? '',
+  client.createdAt ?? '',
+  client.updatedAt ?? '',
+  client.isArchived ? 'true' : 'false',
 ];
