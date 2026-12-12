@@ -8,8 +8,8 @@ Owner decision: no separate Supabase staging project; social account linking rem
 ## Verified production state
 
 - Supabase project status: `ACTIVE_HEALTHY`.
-- Applied migration history: **93** versions; latest version: `20261212154428`.
-- Branch migration files: **98**.
+- Applied migration history: **94** versions; latest version: `20261212161851`.
+- Branch migration files: **99**.
 - The 7 core remediation migrations were applied to production after explicit Owner approval, followed by the policy-consolidation migration `20261212000625_merge_clients_insert_permission_policies.sql`.
 - The seven core migrations cover Excel-import permissions, profile-name update RPC, client assignment RPC, private chat attachments, imported-lead phone verification reset, nullable client phone, and SECURITY DEFINER search-path hardening.
 - The policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
@@ -28,6 +28,8 @@ Owner decision: no separate Supabase staging project; social account linking rem
 - No intentional business records were modified by these schema changes.
 
 - Migration `20261212154428_consolidate_chat_contacts_read_permissions.sql` consolidates the `chat.view` and `clients.assign` SELECT access paths on `chat_contacts` into the existing `chat_contacts_select` policy. This removes the duplicate permissive-policy performance warning while preserving access only for active users with at least one of the two permissions. Post-apply verification confirmed one SELECT policy remains with both predicates.
+
+- Migration `20261212161851_harden_remaining_definer_search_paths.sql` hardened nine additional internal SECURITY DEFINER routines to use `pg_catalog, public, pg_temp`, and the infrastructure cron-secret verifier to use `pg_catalog, public, vault, pg_temp`. Catalog verification confirmed all SECURITY DEFINER routines now have an explicit safe search_path; authenticated/anon EXECUTE grants were not broadened or revoked.
 
 ## Latest application/database cross-audit
 
