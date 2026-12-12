@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/uuid.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../domain/client.dart';
 import 'clients_providers.dart';
 
@@ -13,7 +14,7 @@ class ClientEditLoader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final clients = ref.watch(clientsProvider);
     return clients.when(
-      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => const Scaffold(body: CodexLoadingSkeleton()),
       error: (error, _) => Scaffold(
         appBar: AppBar(title: const Text('تعديل العميل')),
         body: Center(child: Padding(
