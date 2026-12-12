@@ -317,3 +317,33 @@ The branch contains four social functions, but the live production inventory con
 5. Keep the callback URL and provider redirect URI identical to the registered provider configuration.
 
 No social function was deployed, invoked, or enabled; no OAuth secrets or tokens were accessed.
+
+
+## Phase 3 — Remediation implementation (2026-12-12, in progress)
+
+### Completed in branch: failure-atomic weekly PDF replacement
+
+Confirmed defect: the deployed weekly PDF generator deleted all existing `weekly_owner_report_files` rows before creating and uploading replacement PDFs. A later upload or insert failure could leave the report without its previous file metadata.
+
+Branch-only remediation prepared:
+
+- Added migration `20261212190000_atomic_weekly_owner_report_pdf_swap.sql`.
+- Added `public.replace_weekly_owner_report_files(uuid,jsonb,text)`, a transaction-scoped metadata swap restricted to `service_role`, with an empty search path, bounded payload size, exactly one aggregate PDF, validated report-specific run paths, duplicate checks, and a row lock on the report.
+- Updated `generate-owner-weekly-pdf` to upload every file to a new immutable `/runs/{uuid}/` path first, then call the atomic database function. The previous metadata remains intact until the replacement transaction commits.
+- If generation or upload fails before the swap, the function attempts to remove only the newly uploaded objects. After a successful swap, it removes old storage objects as best-effort cleanup; a cleanup failure does not invalidate the newly generated report.
+- The previous direct delete-before-generation and separate metadata insert/update sequence has been removed.
+
+### Validation performed
+
+- Static source assertions passed for: service-role-only grant, report row lock, single aggregate requirement, bounded JSON payload, new immutable run paths, no pre-generation metadata deletion, RPC invocation after uploads, rollback cleanup, and non-fatal old-object cleanup.
+- Reviewed the live table columns and unique indexes to match the RPC insert shape.
+- No Deno executable, PostgreSQL client, or Flutter/Dart SDK is available in the current execution environment. Therefore **the Edge Function has not been type-checked or executed, and the SQL migration has not been parsed/applied against a database**. Static checks are not a substitute for those tests.
+- Migration is present on the branch only. Production migration ledger remains unchanged; no Edge Function was deployed and no report rows or storage objects were modified.
+
+### Remaining Phase 3 work
+
+1. Arabic PDF: Noto Naskh Arabic regular/bold font assets already exist in the repository, but correct output also requires Arabic shaping and bidirectional layout. Font embedding alone is not sufficient; implement and visually verify the full RTL pipeline before marking complete.
+2. Username login: add an explicit abuse-control strategy with atomic, bounded counters and expiry, without breaking unauthenticated credential exchange or disclosing whether usernames exist.
+3. SSRF: replace DNS-preflight-then-fetch with destination-pinned egress or a trusted provider/domain allowlist. Do not label the current preflight DNS validation as a complete fix.
+4. Infrastructure cron: benchmark the worst-case monitor batch and introduce bounded batches/continuation or a queue before monitor volume grows.
+5. Run Deno type-check/tests, apply the migration to an isolated database or approved test transaction, and verify generated PDFs visually before any deployment approval.
