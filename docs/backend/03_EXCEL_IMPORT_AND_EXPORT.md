@@ -140,3 +140,16 @@ Branch-only implementation added after the audit:
 - Flutter analyze/test/build have not been confirmed green. Recent GitHub Actions runs ended as failures before exposing job-step logs, and Vercel reported a build-rate-limit failure on a prior check.
 - Do not claim a production release until the database migration, Flutter tests/build and deployment are verified.
 - Inventory, employee and financial Excel flows remain a later phase; no such importers were added in this client-only remediation.
+
+
+### Production transactional regression run — 2026-12-12
+
+Executed a temporary owner-authenticated SQL integration test inside an explicit transaction and rolled it back:
+- A two-row workbook payload with the same client phone/name inserted exactly one client and marked the second row duplicate.
+- Two per-row audit records were written for the test batch.
+- Repeating the same request with the same batch UUID returned `idempotent_replay=true` and did not insert additional rows.
+- `log_client_export('all_clients', ...)` created an audit record during the test transaction.
+- A separate anonymous-context transaction confirmed that both import and export-audit RPCs reject unauthenticated callers.
+- Both transactions were rolled back. Follow-up Production counts remained clients=0, import batches=0, import rows=0, export logs=0.
+
+This validates the database transaction, duplicate, idempotency, audit and anonymous-denial paths. It does not replace Flutter client integration or UI testing.
