@@ -11,14 +11,20 @@ function Invoke-Checked {
     }
 }
 
-if (-not $env:SUPABASE_URL -or -not $env:SUPABASE_PUBLISHABLE_KEY) {
-    throw 'Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in this PowerShell session before running this script. Do not paste secrets into chat.'
+if (-not $env:SUPABASE_URL) {
+    $env:SUPABASE_URL = 'https://oogqvkespiaevnmuvozb.supabase.co'
+}
+if (-not $env:SUPABASE_PUBLISHABLE_KEY) {
+    $env:SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp'
 }
 
 Invoke-Checked 'Flutter version' { flutter --version }
 Invoke-Checked 'Resolve dependencies and refresh pubspec.lock' { flutter pub get }
 Invoke-Checked 'Static analysis' { flutter analyze --no-pub }
 Invoke-Checked 'Unit and widget tests' { flutter test --no-pub --reporter expanded }
+Invoke-Checked 'Enable Windows and Web targets' {
+    flutter config --enable-web --enable-windows-desktop
+}
 Invoke-Checked 'Build Web release' {
     flutter build web --release --no-pub --dart-define=APP_ENV=production "--dart-define=SUPABASE_URL=$env:SUPABASE_URL" "--dart-define=SUPABASE_PUBLISHABLE_KEY=$env:SUPABASE_PUBLISHABLE_KEY"
 }
