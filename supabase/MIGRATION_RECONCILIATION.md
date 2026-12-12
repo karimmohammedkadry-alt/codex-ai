@@ -8,8 +8,8 @@ Owner decision: no separate Supabase staging project; social account linking rem
 ## Verified production state
 
 - Supabase project status: `ACTIVE_HEALTHY`.
-- Applied migration history: **91** versions; latest version: `20261212153516`.
-- Branch migration files: **96**.
+- Applied migration history: **92** versions; latest version: `20261212153729`.
+- Branch migration files: **97**.
 - The 7 core remediation migrations were applied to production after explicit Owner approval, followed by the policy-consolidation migration `20261212000625_merge_clients_insert_permission_policies.sql`.
 - The seven core migrations cover Excel-import permissions, profile-name update RPC, client assignment RPC, private chat attachments, imported-lead phone verification reset, nullable client phone, and SECURITY DEFINER search-path hardening.
 - The policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
@@ -24,7 +24,7 @@ Owner decision: no separate Supabase staging project; social account linking rem
 - A live catalog audit found **no foreign-key constraint lacking a supporting leading-column index**.
 - Two potential duplicate/overlapping indexes were identified for later workload review: `employee_attendance_employee_idx` overlaps the unique `employee_attendance_one_record_per_day` index; `social_campaign_metrics_date_idx` overlaps the unique `social_campaign_metrics_campaign_id_metric_date_key` index. Neither was dropped. The social index is additionally left untouched because social-account work is deferred.
 - Migration `20261212153358_allow_client_assigners_to_read_directory.sql` adds a separate SELECT policy on `chat_contacts` for active users with `clients.assign`, while retaining the existing `chat.view` policy. This fixes the client assignment picker dependency without exposing chat messages or attachments. Post-apply read-only checks confirmed RLS remains enabled, both SELECT policies are present with their separate permission predicates, and `authenticated` retains SELECT access.
-- No intentional business records were modified by these schema changes.
+- Migration `20261212153729_enforce_client_assignment_rpc_boundary.sql` changes `guard_client_assignment_fields()` to `SECURITY INVOKER` with an empty search path and adds a `BEFORE INSERT OR UPDATE` guard. Authenticated direct inserts/updates cannot change `assigned_to_user_id`; only the approved definer RPCs or trusted backend roles can do so. This keeps the client row and `client_assignments` history synchronized. Read-only verification confirmed the trigger is enabled, the function is invoker-security with an empty search path, and both assignment RPCs are owned by `postgres` and remain `SECURITY DEFINER`.\n- No intentional business records were modified by these schema changes.
 
 ## Latest application/database cross-audit
 
@@ -32,8 +32,8 @@ Owner decision: no separate Supabase staging project; social account linking rem
 - The single-client RPC currently accepts any active CODEX account as an assignee, while the bulk RPC currently restricts the assignee to an active `member`. This difference is documented but not changed: no product rule or UI test currently proves that Owner/Admin accounts must be excluded from single assignment.
 - The assignment picker reads `public.chat_contacts`. Its current SELECT policy requires `chat.view`, while the UI exposes the picker based on `clients.assign`. Because Owner-defined permission overrides can grant `clients.assign` without `chat.view`, the picker can fail for a user who is allowed to assign clients but not allowed to open chat. This is a confirmed permission-coupling defect to fix in a dedicated migration/API boundary, after regression coverage is added. No production policy was changed in this review.
 - The picker reads a team directory table containing employee identity/work metadata; any policy change must be narrowly limited to active users with `clients.assign` and must not expose chat messages or attachments.
-- The client edit form preserves the existing assignee and does not itself change assignment ownership. Assignment changes use the dedicated RPC, which maintains `client_assignments` history.
-- Manual regression scripts now include `supabase/tests/client_assignment_directory_rls.sql` for independent `clients.assign` versus `chat.view` access, and `supabase/tests/owner_deactivation_guard.sql` for Owner deactivation safeguards. Neither script has been executed; they require a disposable database. The existing assignment test still does not cover bulk assignment with archived client IDs.
+- The client edit form includes the current assignee in its normal save payload but does not change assignment ownership; the new trigger permits that unchanged value and blocks a direct ownership change. Assignment changes use the dedicated RPC, which maintains `client_assignments` history.
+- Manual regression scripts now include `supabase/tests/client_assignment_directory_rls.sql` for independent `clients.assign` versus `chat.view` access, `supabase/tests/owner_deactivation_guard.sql` for Owner deactivation safeguards, and `supabase/tests/client_assignment_rpc_boundary.sql` for blocking direct assignment writes while preserving the approved RPC. None has been executed; they require a disposable database. The existing assignment test still does not cover bulk assignment with archived client IDs.
 
 ## Remaining local-only migrations
 
