@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../../core/providers/core_providers.dart';
@@ -18,7 +19,7 @@ class CrmPage extends ConsumerWidget {
       appBar: AppBar(title: const Text('CRM والمتابعات', style: TextStyle(fontWeight: FontWeight.w900)), actions: [IconButton(tooltip: 'إضافة نشاط', onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add_circle_outline))]),
       floatingActionButton: FloatingActionButton.extended(onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add), label: const Text('إضافة نشاط')),
       body: activities.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const CodexLoadingSkeleton(),
         error: (e, _) => Center(child: Text('تعذر تحميل سجل العملاء: $e')),
         data: (items) {
           final pending = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending).length;
