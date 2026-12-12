@@ -79,3 +79,12 @@ This validates the database transaction, duplicate, idempotency, audit and anony
 - Raised minimum Dart SDK to 3.11 / Flutter 3.41 to match the new parser dependency; the user's current Flutter 3.47.1 / Dart 3.13.1 is compatible.
 - Added production migration `20261212200000_harden_client_excel_import_idempotency`: rechecks batch UUID after advisory lock acquisition, rejects NULL payloads and non-object row items. Applied successfully; live function definition verified.
 - Added SQL regression assertions for the new guards. Flutter analyze/test/build remain pending CI; no production app deployment yet.
+
+
+## Employee and Finance Excel exports — 2026-12-12
+- Added paginated employee workbook export from Attendance: Employees sheet is gated by `team.view`; Attendance sheet by `attendance.view_all`; Employee Targets by `reports.view_all`. Email addresses are intentionally excluded.
+- Added paginated finance workbook export with Payments, Expenses and Project Financials sheets, gated by `finance.view` and protected by table RLS.
+- Both export paths call `log_client_export('report', ...)` and only include rows returned by the authenticated user's RLS scope.
+- Bulk employee account import and financial-ledger import remain intentionally out of scope: account creation must use secure Auth provisioning, and financial entries need a reviewed import/approval flow.
+- Inventory import/export remains blocked because Production has no inventory/product/stock schema or UI module. Do not create a spreadsheet importer against invented tables.
+- GitHub Actions PR workflows for the latest commits terminate within seconds with failed jobs and no step/log payloads. No green Flutter analyze/test/Web/Windows build is available; no app deployment or PR merge is claimed.
