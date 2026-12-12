@@ -8,8 +8,8 @@ Owner decision: no separate Supabase staging project; social account linking rem
 ## Verified production state
 
 - Supabase project status: `ACTIVE_HEALTHY`.
-- Applied migration history: **94** versions; latest version: `20261212161851`.
-- Branch migration files: **99**.
+- Applied migration history: **95** versions; latest version: `20261212162356`.
+- Branch migration files: **100**.
 - The 7 core remediation migrations were applied to production after explicit Owner approval, followed by the policy-consolidation migration `20261212000625_merge_clients_insert_permission_policies.sql`.
 - The seven core migrations cover Excel-import permissions, profile-name update RPC, client assignment RPC, private chat attachments, imported-lead phone verification reset, nullable client phone, and SECURITY DEFINER search-path hardening.
 - The policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
@@ -74,3 +74,14 @@ The following five migrations remain pending because the Owner deferred Facebook
 3. Never use `--include-all` or migration repair to conceal a mismatch.
 4. Keep the five social migrations pending while social linking is deferred.
 5. Run schema and permission checks after each approved migration; run end-to-end app tests before declaring the feature complete.
+
+
+## Latest verified snapshot — 2026-12-12 16:24 UTC
+
+- Production has **95 applied migration versions**; latest version is `20261212162356`. The matching branch migration is `supabase/migrations/20261212162356_revoke_anon_public_function_execution.sql`.
+- Branch SQL migration files: **100**.
+- Migration `20261212162356_revoke_anon_public_function_execution.sql` removes `EXECUTE` for `anon` and inherited `PUBLIC` on 12 public-schema invoker functions. Explicit `authenticated` and `service_role` execution remains. No function bodies, table rows, or app business data were changed.
+- Post-apply verification: **0** public tables without RLS; **0** public SECURITY DEFINER functions without explicit search_path; **0** anon-executable public functions; **0** duplicate permissive policy groups.
+- Security Advisor still reports 13 authenticated-callable SECURITY DEFINER routines (permission/RLS helpers and guarded app RPCs) and the previously deferred Leaked Password Protection warning. Do not blanket revoke authenticated execution; finish per-function app-callsite review and isolated regression tests first.
+- Performance Advisor still reports 111 informational unused-index observations. No indexes were dropped.
+- This migration does not resolve the app-level test/build gap. No staging project was created; no PR merge, app deployment, or Edge Function deployment occurred.
