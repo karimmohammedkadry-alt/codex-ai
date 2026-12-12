@@ -160,3 +160,48 @@ This section supersedes older snapshot counts and pending-migration statements a
 4. Confirm repository migration files exactly match all 106 applied versions; the old migration reconciliation paragraphs above are stale and must not be used as rollout instructions.
 5. Keep Leaked Password Protection deferred as previously requested.
 6. Social schema is now applied; social provider OAuth credentials/connections and sync execution remain separate, unconfigured work.
+
+
+## Phase 1 follow-up — migration, Auth mapping, and RPC callsite review (2026-12-12)
+
+### Exact migration reconciliation — completed read-only
+
+- Re-read the live Supabase migration history and enumerated the complete Git tree on `feat/full-audit-remediation-dec-2026`.
+- Production: **106** migration versions; branch: **106** SQL migration files; **106 unique local version prefixes**.
+- Exact comparison result: **106/106 matches**, **0 production versions missing locally**, **0 local-only versions**, and **0 duplicate local version prefixes**.
+- Latest applied migration remains `20261212164909_social_oauth_and_metrics_foreign_key_indexes`.
+- This confirms the current branch is synchronized with the live migration ledger. Do not use older statements in this document that describe 98/99 applied versions or five pending social migrations.
+
+### Two Auth accounts without CODEX profiles — investigated, not modified
+
+- Both unmatched records are confirmed, non-anonymous, non-SSO email-provider Auth accounts created on **2026-11-26**, approximately 37 seconds apart.
+- The first has a recorded last sign-in on **2026-12-05**. The second has **no recorded sign-in**.
+- Neither record carries the current CODEX username-provisioning metadata; both have ordinary email-provider metadata.
+- The current `codex-create-user` Edge Function first authenticates an active Owner, creates an Auth user with `codex_username_password` app metadata, inserts the matching `app_users` profile, and rolls back the Auth user if profile insertion fails. No `auth.users` insert trigger currently provisions CODEX profiles automatically.
+- These facts show the two accounts do not follow the current managed-provisioning path, but do not establish whether they are legacy test accounts, intentional Auth-only accounts, or abandoned setup attempts. **No Auth user or app profile was changed or deleted.** Owner identity/intent confirmation is still required before cleanup.
+
+### Seven authenticated SECURITY DEFINER RPCs — reviewed
+
+All seven live functions were read from PostgreSQL and their ACLs checked. Each has an empty `search_path`; all deny `anon` execution and allow `authenticated`/trusted `service_role` execution. Their SECURITY DEFINER status is intentional for the current guarded RPC boundary; do not blanket revoke them.
+
+- `assign_client_to_user(uuid,text)`: called by `ClientsPage._assignClient`; requires an active caller with `clients.assign`, validates the target is an active CODEX account, locks the client row, and updates both the client and assignment-history records.
+- `assign_clients_bulk(uuid[],text,text)`: requires an active caller with `clients.assign`; target must be an active `member`; locks eligible clients in stable order and excludes archived clients from assignment/history changes. No direct invocation was found in the Dart callsites inspected in this pass; retain the RPC until a full repository callsite/build audit proves it is unused.
+- `set_codex_user_role(text,text)`: called by `UserManagementRepository.setRole`; Owner-only, prevents self-role changes and changes to an existing Owner, permits only Admin/Member, locks the target row, and audits changes.
+- `set_codex_user_active(text,boolean)`: called by `UserManagementRepository.setActive`; Owner-only, prevents self-deactivation, serializes deactivation with an advisory transaction lock, protects the last active Owner, locks the target row, and audits changes.
+- `set_codex_user_permission(text,text,boolean)` and `clear_codex_user_permission(text,text)`: called by `UserManagementRepository.setOverride/clearOverride`; Owner-only, prevent self-overrides, validate permission keys, lock target rows against concurrent role changes, and audit mutations. Setting an override requires an active non-Owner target.
+- `update_own_profile_name(text)`: called by `ProfilePage._saveDisplayName`; requires an authenticated active profile and updates only the caller's own validated display name.
+
+### Assignment-role discrepancy — confirmed and unchanged
+
+- Single-client assignment currently permits any active CODEX account as assignee, while bulk assignment restricts assignees to active Members.
+- The current single-client picker loads the active team directory and exposes all returned roles; the RPC independently enforces active-account status.
+- This is a product-rule inconsistency, not enough evidence to choose a new rule. No SQL, UI, role, or assignment data was changed. Resolve the intended rule before changing either path.
+- Existing manual SQL tests for assignment/RLS boundaries are still unexecuted. No production impersonation or destructive test was run.
+
+### Remaining safe next work
+
+1. Obtain Owner confirmation for the two legacy Auth-only accounts before any deletion or profile creation.
+2. Decide whether single assignment should allow active Admin/Owner targets or match bulk assignment's Member-only rule.
+3. Prepare and run authenticated Owner/Admin/Member, disabled-user, and concurrency regression tests only in an approved isolated non-production database path. No separate staging project is authorized.
+4. Continue the seven overlapping-index review using full index definitions and workload evidence; do not drop indexes based only on unused-index counters.
+5. Keep Leaked Password Protection deferred. Keep PR #23 unmerged; no app or Edge Function deployment is authorized by this phase.
