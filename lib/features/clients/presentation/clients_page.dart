@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:excel_plus/excel_plus.dart';
@@ -131,7 +132,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('العملاء', style: TextStyle(fontWeight: FontWeight.w800)), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home'))),
       body: clientsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const CodexLoadingSkeleton(),
         error: (error, stack) => Center(child: Text('تعذر تحميل العملاء: $error')),
         data: (clients) {
           final query = _search.text.trim().toLowerCase();
