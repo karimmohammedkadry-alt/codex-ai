@@ -137,6 +137,7 @@ Deno.serve(async (req: Request) => {
   const uploadedPaths: string[] = [];
   let oldPaths: string[] = [];
   let metadataSwapped = false;
+  let storageAdmin: ReturnType<typeof createClient> | null = null;
 
   try {
     const url = Deno.env.get("SUPABASE_URL");
@@ -146,6 +147,7 @@ Deno.serve(async (req: Request) => {
     const isCron = cronSecret.length > 20 && await matchesCronSecret(cronSecret);
     const serverKey = secretKey();
     const admin = createClient(url, serverKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    storageAdmin = admin;
 
     let reportId: string | null = typeof body.report_id === "string" ? body.report_id : null;
     if (!isCron) {
@@ -240,11 +242,9 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     if (!metadataSwapped && uploadedPaths.length) {
-      const adminUrl = Deno.env.get("SUPABASE_URL");
       try {
-        if (adminUrl) {
-          const cleanupClient = createClient(adminUrl, secretKey(), { auth: { persistSession: false, autoRefreshToken: false } });
-          const { error: cleanupError } = await cleanupClient.storage.from("owner-weekly-reports").remove(uploadedPaths);
+        if (storageAdmin) {
+          const { error: cleanupError } = await storageAdmin.storage.from("owner-weekly-reports").remove(uploadedPaths);
           if (cleanupError) console.error("Failed to clean incomplete weekly report upload", cleanupError);
         }
       } catch (cleanupError) {
