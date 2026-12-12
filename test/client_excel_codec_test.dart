@@ -1,0 +1,52 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:codex_system/features/clients/data/client_excel_codec.dart';
+import 'package:codex_system/features/clients/domain/client.dart';
+
+void main() {
+  group('Excel import normalization', () {
+    test('normalizes Arabic and Persian phone digits', () {
+      expect(normalizeExcelPhone('٠١٠ ١٢٣٤ ٥٦٧٨'), '01012345678');
+      expect(normalizeExcelPhone('۰۱۰۱۲۳۴۵۶۷۸'), '01012345678');
+    });
+
+    test('normalizes Egyptian international phone prefixes', () {
+      expect(normalizeExcelPhone('+20 10 1234 5678'), '01012345678');
+      expect(normalizeExcelPhone('00201012345678'), '01012345678');
+    });
+
+    test('normalizes business names consistently', () {
+      expect(
+        normalizeExcelBusinessName('  أَكاديمية   النُّور '),
+        normalizeExcelBusinessName('اكاديمية النور'),
+      );
+    });
+  });
+
+  group('Excel export', () {
+    test('exports identity, ownership, source and custom fields', () {
+      const client = Client(
+        id: 'client-1',
+        name: 'عميل',
+        company: 'شركة',
+        phone: '01000000000',
+        email: 'a@example.com',
+        address: 'القاهرة',
+        status: ClientStatus.newLead,
+        notes: 'ملاحظة',
+        assignedToUserId: 'employee-1',
+        createdByUserId: 'owner-1',
+        source: 'CODEX Sales Contact Pack',
+        customFields: {'lead_id': 'L-1', 'sector': 'Restaurant'},
+      );
+
+      final values = clientToExcelExportValues(client);
+      expect(values, hasLength(clientExcelExportHeaders.length));
+      expect(values[0], 'client-1');
+      expect(values[9], 'CODEX Sales Contact Pack');
+      expect(values[10], 'employee-1');
+      expect(values[11], 'owner-1');
+      expect(values[12], contains('"lead_id":"L-1"'));
+      expect(values[12], contains('"sector":"Restaurant"'));
+    });
+  });
+}
