@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -174,7 +175,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         body: FutureBuilder<List<Map<String, dynamic>>>(
           future: _future,
           builder: (context, snap) {
-            if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+            if (snap.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
             if (snap.hasError) return Center(child: Text('تعذر تحميل التكاملات: ${snap.error}'));
             final rows = snap.data ?? [];
             return ListView(
