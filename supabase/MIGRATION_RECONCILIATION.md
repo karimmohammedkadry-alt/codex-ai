@@ -19,7 +19,7 @@ Owner decision: no separate Supabase staging project; social account linking rem
 - Migration `20261212012036_serialize_owner_deactivation_guard.sql` serializes active-Owner row locks before the last-Owner check, preventing concurrent deactivation requests from relying on the same stale count.
 - Post-change verification confirmed both Owner guards, ordered row locking for Owner deactivation, empty search paths, and intended EXECUTE ACLs.
 - Post-change read-only verification confirmed the payment, expense, and project-financial policies, both immutable-creator triggers, and migration history through version `20261212012036`.
-- The Supabase performance advisor reports no findings.
+- Performance advisor currently reports **111 informational unused-index observations**. These are not automatically dropped: usage statistics may be low on a newer or lightly used system, and removing indexes without workload evidence can harm queries and foreign-key operations.
 - No intentional business records were modified by these schema changes.
 
 ## Remaining local-only migrations
@@ -39,7 +39,7 @@ The following five migrations remain pending because the Owner deferred Facebook
 - Search paths for the reviewed helper and mutation functions are hardened to the empty search path, with schema-qualified object references.
 - The `get_codex_api_integration_secret` function is restricted to `service_role`; it is not callable by authenticated users.
 - Leaked Password Protection remains disabled by explicit Owner decision. Enable it later in Supabase Auth settings when that deferred security task is resumed.
-- The latest advisor reports no performance findings. Security warnings remain documented for a planned schema/API-boundary redesign and regression tests.
+- Security warnings remain documented for a planned schema/API-boundary redesign and regression tests.
 
 ## Verification limits
 
