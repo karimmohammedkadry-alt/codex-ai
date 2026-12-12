@@ -122,3 +122,19 @@ The following five migrations remain pending because the Owner deferred Facebook
 - Post-apply checks: 6 private SECURITY DEFINER helpers; 0 anon execution on those helpers; 7 public authenticated-callable SECURITY DEFINER functions; 0 public tables without RLS; 0 anon-executable public functions; 0 public SECURITY DEFINER functions without explicit search_path; 0 duplicate policy groups.
 - With no JWT in the SQL editor context, private helper smoke checks returned `current_uid=NULL`, `active=false`, `role=disabled`, and `users.manage=false`, as expected for an unauthenticated context. This is not a substitute for Owner/Admin/Member API tests.
 - Leaked Password Protection remains deferred. End-to-end user-context tests and Web/Windows/Flutter builds remain outstanding; no PR merge or app/Edge Function deployment occurred.
+
+
+## Social database foundation applied — 2026-12-12 16:49 UTC
+
+- Applied all five previously pending Social Intelligence/OAuth migrations to production. Their applied versions are **20261212164737**, **20261212164744**, **20261212164749**, **20261212164750**, and **20261212164751**.
+- The first migration was adjusted before application to call the internal authorization helpers in the new non-exposed `private` schema, not the old `public` names.
+- Added two follow-up hardening migrations: **20261212164817** creates explicit `service_role`-only RLS policies on OAuth state/token-reference tables; **20261212164909** adds covering indexes for the new OAuth and post-metrics foreign keys.
+- Production now has **106 applied migration versions**. The branch has **106 SQL migration files**. A full version comparison confirms **106/106 exact matches**, with **zero pending local migrations** and **zero unmatched production versions**.
+- New social tables: `social_provider_connections`, `social_account_insights_daily`, `social_post_metrics_daily`, `social_sync_runs`, `social_oauth_states`, and `social_provider_token_refs`. All have RLS enabled.
+- OAuth state and Vault token-reference tables have no anon/authenticated table grants; explicit RLS policies permit only `service_role`. Token storage/retrieval functions are SECURITY DEFINER with `pg_catalog, public, vault, pg_temp` search_path and EXECUTE only for `service_role`.
+- Authenticated users can read social connection/metrics/sync rows only through active-user + `social.view` policies. No client-side write grants were added to the new tables.
+- Added metric basis semantics (`daily_period` vs `lifetime_snapshot`), kept engagement rate non-negative without imposing an invalid upper bound, and corrected provider post identity uniqueness for upsert.
+- Post-apply checks: zero public tables without RLS; zero anon-executable public functions; zero public SECURITY DEFINER routines without explicit search_path; zero duplicate permissive policy groups; zero unindexed foreign keys reported by the latest Performance Advisor; zero anon/authenticated access to OAuth state/token-reference tables.
+- Existing social account records: **1** (Instagram); social posts: **0**; provider connection rows: **0**; OAuth states: **0**; Vault token-reference rows: **0**. No social account was connected, no token was created, and no existing business records were altered.
+- These migrations install the database foundation only. Meta/TikTok credentials, OAuth Edge Functions, scheduled sync jobs, and app deployment remain unconfigured/un-deployed. No PR merge or app/Edge Function deployment occurred.
+- Remaining Security Advisor warnings: seven authenticated-callable guarded application RPCs and Owner-deferred Leaked Password Protection. Performance Advisor still reports informational unused-index observations (120); no indexes were dropped based on that observation alone.
