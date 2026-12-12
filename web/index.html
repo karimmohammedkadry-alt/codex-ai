@@ -46,7 +46,8 @@
     <div class="boot-card">
       <div class="boot-mark">C</div>
       <h1 class="boot-title">CODEX SYSTEM</h1>
-      <p class="boot-copy">بنجهّز مساحة العمل الخاصة بك…<br>لحظات ونبدأ.</p>
+      <p class="boot-copy" id="boot-copy">بنجهّز مساحة العمل الخاصة بك…<br>لحظات ونبدأ.</p>
+      <p id="boot-error" role="alert" style="display:none;margin:14px 0 0;color:#FFD6A5;font-size:12px;line-height:1.8">التطبيق اتأخر في بدء التشغيل. تحقق من الاتصال ثم أعد المحاولة.</p>
       <div class="boot-track"></div>
       <button id="boot-retry" type="button" onclick="window.location.reload()">إعادة تحميل الصفحة</button>
     </div>
@@ -55,7 +56,17 @@
     (function () {
       var boot = document.getElementById('codex-boot');
       var retry = document.getElementById('boot-retry');
+      var copy = document.getElementById('boot-copy');
+      var error = document.getElementById('boot-error');
       var finished = false;
+      function showFailure() {
+        if (finished) return;
+        if (copy) copy.textContent = 'لم يبدأ التطبيق بالشكل المتوقع. قد تكون هناك مشكلة في تحميل الملفات أو الاتصال.';
+        if (error) error.style.display = 'block';
+        if (retry) retry.style.display = 'inline-block';
+      }
+      window.addEventListener('error', showFailure);
+      window.addEventListener('unhandledrejection', showFailure);
       window.addEventListener('flutter-first-frame', function () {
         finished = true;
         if (boot) {
@@ -63,9 +74,7 @@
           window.setTimeout(function () { if (boot && boot.parentNode) boot.parentNode.removeChild(boot); }, 450);
         }
       });
-      window.setTimeout(function () {
-        if (!finished && retry) retry.style.display = 'inline-block';
-      }, 15000);
+      window.setTimeout(showFailure, 15000);
     })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
