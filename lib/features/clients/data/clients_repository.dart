@@ -14,25 +14,35 @@ class SupabaseClientsRepository implements ClientsRepository {
 
   @override
   Future<List<Client>> getClients() async {
-    final rows = await _client.from('clients').select(
-      'id,full_name,company_name,phone,email,address,status,notes,assigned_to_user_id,created_by_user_id,source,custom_fields',
-    ).eq('is_archived', false).order('created_at', ascending: false);
-    return rows.map((row) => Client(
-      id: row['id'] as String,
-      name: row['full_name'] as String? ?? '',
-      company: row['company_name'] as String? ?? '',
-      phone: row['phone'] as String? ?? '',
-      email: row['email'] as String? ?? '',
-      status: _statusFromDb(row['status'] as String?),
-      notes: row['notes'] as String? ?? '',
-      assignedToUserId: row['assigned_to_user_id'] as String?,
-      createdByUserId: row['created_by_user_id'] as String?,
-      source: row['source'] as String?,
-      address: row['address'] as String? ?? '',
-      customFields: row['custom_fields'] is Map
-          ? Map<String, dynamic>.from(row['custom_fields'] as Map)
-          : const {},
-    )).toList();
+    const pageSize = 1000;
+    var offset = 0;
+    final clients = <Client>[];
+    while (true) {
+      final rows = await _client.from('clients').select(
+        'id,full_name,company_name,phone,email,address,status,notes,assigned_to_user_id,created_by_user_id,source,custom_fields',
+      ).eq('is_archived', false)
+        .order('created_at', ascending: false)
+        .range(offset, offset + pageSize - 1);
+      clients.addAll(rows.map((row) => Client(
+        id: row['id'] as String,
+        name: row['full_name'] as String? ?? '',
+        company: row['company_name'] as String? ?? '',
+        phone: row['phone'] as String? ?? '',
+        email: row['email'] as String? ?? '',
+        status: _statusFromDb(row['status'] as String?),
+        notes: row['notes'] as String? ?? '',
+        assignedToUserId: row['assigned_to_user_id'] as String?,
+        createdByUserId: row['created_by_user_id'] as String?,
+        source: row['source'] as String?,
+        address: row['address'] as String? ?? '',
+        customFields: row['custom_fields'] is Map
+            ? Map<String, dynamic>.from(row['custom_fields'] as Map)
+            : const {},
+      )));
+      if (rows.length < pageSize) break;
+      offset += pageSize;
+    }
+    return clients;
   }
 
   @override
