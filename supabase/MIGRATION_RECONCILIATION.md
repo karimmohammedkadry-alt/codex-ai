@@ -8,8 +8,8 @@ Owner decision: no separate Supabase staging project; social account linking rem
 ## Verified production state
 
 - Supabase project status: `ACTIVE_HEALTHY`.
-- Applied migration history: **96** versions; latest version: `20261212162801`.
-- Branch migration files: **101**.
+- Applied migration history: **98** versions; latest version: `20261212163056`.
+- Branch migration files: **103**.
 - The 7 core remediation migrations were applied to production after explicit Owner approval, followed by the policy-consolidation migration `20261212000625_merge_clients_insert_permission_policies.sql`.
 - The seven core migrations cover Excel-import permissions, profile-name update RPC, client assignment RPC, private chat attachments, imported-lead phone verification reset, nullable client phone, and SECURITY DEFINER search-path hardening.
 - The policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
@@ -96,3 +96,11 @@ The following five migrations remain pending because the Owner deferred Facebook
 - Post-apply catalog verification confirmed all three remain SECURITY DEFINER with empty search_path; EXECUTE remains available to authenticated/service_role and unavailable to anon. Existing public tables remain fully RLS-enabled.
 - These changes do not change the 13 authenticated-callable SECURITY DEFINER advisor findings; those need API-schema boundary design because the helper RPCs are called by RLS policies. No blanket revocation was attempted.
 - Owner-authenticated SQL workflow tests and a two-session concurrency regression test remain unexecuted because no isolated non-production database is authorized/available.
+
+
+## Active-session and import-row RLS hardening — 2026-12-12
+
+- Production migration **20261212162947** adds an explicit active-CODEX-user requirement to ownership-based policies on `employee_attendance`, `knowledge_articles`, `ai_action_logs`, and `support_tickets`. The prior policy expressions included direct `auth.uid()` ownership branches; disabled users with a still-valid Auth session could continue to reach those branches. The revised policies use `is_active_codex_user()` and `current_firebase_uid()`.
+- Production migration **20261212163056** replaces the legacy role-name policies on `client_import_rows` with `clients.import` permission checks, active-user checks, and batch ownership scoping. Users can access rows only for their own import batches, unless they also hold `clients.view_all`.
+- Post-apply policy inspection confirmed the eight active-session policy expressions and the three scoped import-row policies are present. Global catalog checks still report zero public tables without RLS, zero anon-executable public functions, zero SECURITY DEFINER routines without search_path, and zero duplicate policy groups.
+- Runtime negative tests using a disabled account and cross-user import batches remain unexecuted; no isolated non-production database is currently available or authorized. Do not use production for destructive impersonation tests.
