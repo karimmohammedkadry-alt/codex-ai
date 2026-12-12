@@ -1,4 +1,4 @@
--- Manual integration test. Run after 20261212014000_allow_client_assigners_to_read_directory.sql
+-- Manual integration test. Run after 20261212153358_allow_client_assigners_to_read_directory.sql
 -- in a disposable Supabase project. Verifies that client assignment permission
 -- grants access only to the employee directory, independently of chat.view.
 begin;
