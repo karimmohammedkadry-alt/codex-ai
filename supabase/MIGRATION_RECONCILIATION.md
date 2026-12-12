@@ -11,3 +11,16 @@ Excel audit is documented in `docs/backend/03_EXCEL_IMPORT_AND_EXPORT.md`. No Ex
 The migration file was renamed to `20261212172505_atomic_client_excel_import_and_export_audit.sql` to match the version recorded by Supabase. It was applied to Production after the preceding atomic weekly report migration (`20261212172503`). The RPC writes one row-level result per input row, serializes duplicate checks and makes same-batch retries idempotent. The Flutter branch explicitly selects worksheets, previews rows/errors, parses typed Excel cells, downloads error reports, paginates client reads and exports custom and lifecycle metadata.
 
 SQL regression assertions passed. The production function definitions have empty search_path, authenticated execute is granted and anon execute is denied. Production clients, import batches, import rows and export logs remain empty; no test or customer data was inserted. Employee, inventory/product and finance XLSX flows are not included yet.
+
+
+### Production transactional regression run — 2026-12-12
+
+Executed a temporary owner-authenticated SQL integration test inside an explicit transaction and rolled it back:
+- A two-row workbook payload with the same client phone/name inserted exactly one client and marked the second row duplicate.
+- Two per-row audit records were written for the test batch.
+- Repeating the same request with the same batch UUID returned `idempotent_replay=true` and did not insert additional rows.
+- `log_client_export('all_clients', ...)` created an audit record during the test transaction.
+- A separate anonymous-context transaction confirmed that both import and export-audit RPCs reject unauthenticated callers.
+- Both transactions were rolled back. Follow-up Production counts remained clients=0, import batches=0, import rows=0, export logs=0.
+
+This validates the database transaction, duplicate, idempotency, audit and anonymous-denial paths. It does not replace Flutter client integration or UI testing.
