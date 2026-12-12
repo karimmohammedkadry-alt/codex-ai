@@ -8,16 +8,18 @@ Owner decision: no separate Supabase staging project; social account linking rem
 ## Verified production state
 
 - Supabase project status: `ACTIVE_HEALTHY`.
-- Applied migration history: **87** versions; latest version: `20261212011922`.
-- Branch migration files: **92**.
+- Applied migration history: **88** versions; latest version: `20261212012036`.
+- Branch migration files: **93**.
 - The 7 core remediation migrations were applied to production after explicit Owner approval, followed by the policy-consolidation migration `20261212000625_merge_clients_insert_permission_policies.sql`.
 - The seven core migrations cover Excel-import permissions, profile-name update RPC, client assignment RPC, private chat attachments, imported-lead phone verification reset, nullable client phone, and SECURITY DEFINER search-path hardening.
 - The policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
-- Finance hardening (`20261212010409` and `20261212010435`) now requires active users and `finance.manage` for payment/expense mutations; INSERT enforces `created_by_uid = current_firebase_uid()`, while UPDATE preserves finance-manager access and immutable creator audit fields are enforced by triggers.
-- Project-financial policies now require an active user, the relevant finance permission, and a valid related project row.
-- Migration `20261212011922_protect_existing_owner_role.sql` now prevents changing an existing Owner's role and locks the target user row during role changes. Post-change verification confirmed the guard, row lock, empty search path, and intended EXECUTE ACL.
-- Post-change read-only verification confirmed the payment, expense, and project-financial policies, both immutable-creator triggers, and migration history through version `20261212011922`.
-- Post-change verification confirmed exactly one authenticated INSERT policy on `public.clients` and the Supabase performance advisor reports no findings.
+- Finance hardening (`20261212010409` and `20261212010435`) requires active users and `finance.manage` for payment/expense mutations; INSERT enforces `created_by_uid = current_firebase_uid()`, while UPDATE preserves finance-manager access and immutable creator audit fields are enforced by triggers.
+- Project-financial policies require an active user, the relevant finance permission, and a valid related project row.
+- Migration `20261212011922_protect_existing_owner_role.sql` prevents changing an existing Owner's role and locks the target user row during role changes.
+- Migration `20261212012036_serialize_owner_deactivation_guard.sql` serializes active-Owner row locks before the last-Owner check, preventing concurrent deactivation requests from relying on the same stale count.
+- Post-change verification confirmed both Owner guards, ordered row locking for Owner deactivation, empty search paths, and intended EXECUTE ACLs.
+- Post-change read-only verification confirmed the payment, expense, and project-financial policies, both immutable-creator triggers, and migration history through version `20261212012036`.
+- The Supabase performance advisor reports no findings.
 - No intentional business records were modified by these schema changes.
 
 ## Remaining local-only migrations
@@ -33,11 +35,11 @@ The following five migrations remain pending because the Owner deferred Facebook
 ## Security findings and boundaries
 
 - The latest advisor reports 13 authenticated-callable `SECURITY DEFINER` functions. Inspection confirmed the exposed functions are permission/identity helpers used by RLS or guarded application RPCs. Their EXECUTE grants are limited to `authenticated` and `service_role`; no blanket revocation was applied because it could break RLS evaluation or supported workflows.
-- The role-management RPC was additionally hardened so an Owner cannot demote or otherwise change another existing Owner's role.
+- The role-management RPC prevents changing an existing Owner's role; Owner deactivation now serializes its active-owner check to avoid a concurrent last-Owner lockout.
 - Search paths for the reviewed helper and mutation functions are hardened to the empty search path, with schema-qualified object references.
-- The `get_codex_api_integration_secret` function is already restricted to `service_role`; it is not callable by authenticated users.
+- The `get_codex_api_integration_secret` function is restricted to `service_role`; it is not callable by authenticated users.
 - Leaked Password Protection remains disabled by explicit Owner decision. Enable it later in Supabase Auth settings when that deferred security task is resumed.
-- The latest advisor reports no performance findings. Security warnings above remain documented for a planned schema/API-boundary redesign and regression tests.
+- The latest advisor reports no performance findings. Security warnings remain documented for a planned schema/API-boundary redesign and regression tests.
 
 ## Verification limits
 
