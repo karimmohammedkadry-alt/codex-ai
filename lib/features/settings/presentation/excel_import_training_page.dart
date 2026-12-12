@@ -151,13 +151,18 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
 
   Future<void> _downloadImportErrors(String batchId) async {
     try {
-      final rows = await db.from('client_import_rows')
+      final allRows = await db.from('client_import_rows')
           .select('row_number,raw_data,normalized_data,validation_errors,row_status')
           .eq('batch_id', batchId)
-          .inFilter('row_status', ['invalid', 'duplicate', 'skipped'])
           .order('row_number');
+      final rows = allRows.where((row) {
+        final status = row['row_status']?.toString() ?? '';
+        final errors = row['validation_errors'];
+        return ['invalid', 'duplicate', 'skipped'].contains(status) ||
+            (errors is List && errors.isNotEmpty);
+      }).toList();
       if (rows.isEmpty) {
-        notify('لا توجد صفوف مرفوضة أو مكررة في هذه العملية.');
+        notify('لا توجد صفوف مرفوضة أو بها ملاحظات تحقق في هذه العملية.');
         return;
       }
       final book = Excel.createExcel();
