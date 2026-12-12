@@ -1,6 +1,24 @@
 import 'dart:convert';
 
+import 'package:excel/excel.dart';
+
 import '../domain/client.dart';
+
+
+String excelCellToText(CellValue? value) {
+  if (value == null) return '';
+  if (value is TextCellValue) return value.value.text ?? '';
+  if (value is IntCellValue) return value.value.toString();
+  if (value is DoubleCellValue) return value.value.toString();
+  if (value is BoolCellValue) return value.value ? 'true' : 'false';
+  if (value is DateCellValue) {
+    return DateTime(value.year, value.month, value.day).toIso8601String().split('T').first;
+  }
+  if (value is DateTimeCellValue) return value.asDateTimeLocal().toIso8601String();
+  if (value is TimeCellValue) return value.asDuration().toString();
+  if (value is FormulaCellValue) return value.formula;
+  return value.toString();
+}
 
 String normalizeExcelPhone(String raw) {
   final asciiDigits = raw.replaceAllMapped(RegExp(r'[٠-٩۰-۹]'), (match) {
