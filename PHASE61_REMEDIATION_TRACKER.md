@@ -8,8 +8,8 @@ PR: #23 (open, draft, unmerged)
 ## Current verified production state
 
 - Supabase project `oogqvkespiaevnmuvozb` is `ACTIVE_HEALTHY`.
-- Production migration history: **94 applied versions**, latest `20261212161851`.
-- Branch contains **97 SQL migration files**.
+- Production migration history: **95 applied versions**, latest `20261212162356`.
+- Branch contains **100 SQL migration files**.
 - The latest four approved production migrations:
   - `20261212153358_allow_client_assigners_to_read_directory.sql`: adds a separate SELECT policy for active users with `clients.assign` on the employee directory table `public.chat_contacts`; preserves the existing `chat.view` policy.
   - `20261212153516_serialize_owner_deactivation_with_advisory_lock.sql`: serializes deactivation attempts with a transaction-scoped advisory lock before checking caller and target state; preserves Owner-only checks, last-Owner protection, audit logging, and empty search_path.
@@ -73,3 +73,14 @@ PR: #23 (open, draft, unmerged)
 3. Retry GitHub Actions after runner allocation recovers; verify Flutter tests and Web/Windows builds.
 4. Re-run Vercel preview after the daily quota allows it; do not claim build success until logs confirm it.
 5. Keep PR #23 unmerged and do not deploy the app or Edge Functions without separate explicit approval.
+
+
+## Latest verified snapshot — 2026-12-12 16:24 UTC
+
+- Production has **95 applied migration versions**; latest version is `20261212162356`. The matching branch migration is `supabase/migrations/20261212162356_revoke_anon_public_function_execution.sql`.
+- Branch SQL migration files: **100**.
+- Migration `20261212162356_revoke_anon_public_function_execution.sql` removes `EXECUTE` for `anon` and inherited `PUBLIC` on 12 public-schema invoker functions. Explicit `authenticated` and `service_role` execution remains. No function bodies, table rows, or app business data were changed.
+- Post-apply verification: **0** public tables without RLS; **0** public SECURITY DEFINER functions without explicit search_path; **0** anon-executable public functions; **0** duplicate permissive policy groups.
+- Security Advisor still reports 13 authenticated-callable SECURITY DEFINER routines (permission/RLS helpers and guarded app RPCs) and the previously deferred Leaked Password Protection warning. Do not blanket revoke authenticated execution; finish per-function app-callsite review and isolated regression tests first.
+- Performance Advisor still reports 111 informational unused-index observations. No indexes were dropped.
+- This migration does not resolve the app-level test/build gap. No staging project was created; no PR merge, app deployment, or Edge Function deployment occurred.
