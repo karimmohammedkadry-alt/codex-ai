@@ -8,8 +8,8 @@ Owner decision: no separate Supabase staging project; social account linking rem
 ## Verified production state
 
 - Supabase project status: `ACTIVE_HEALTHY`.
-- Applied migration history: **88** versions; latest version: `20261212012036`.
-- Branch migration files: **93**.
+- Applied migration history: **89** versions; latest version: `20261212012805`.
+- Branch migration files: **94**.
 - The 7 core remediation migrations were applied to production after explicit Owner approval, followed by the policy-consolidation migration `20261212000625_merge_clients_insert_permission_policies.sql`.
 - The seven core migrations cover Excel-import permissions, profile-name update RPC, client assignment RPC, private chat attachments, imported-lead phone verification reset, nullable client phone, and SECURITY DEFINER search-path hardening.
 - The policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
@@ -18,7 +18,8 @@ Owner decision: no separate Supabase staging project; social account linking rem
 - Migration `20261212011922_protect_existing_owner_role.sql` prevents changing an existing Owner's role and locks the target user row during role changes.
 - Migration `20261212012036_serialize_owner_deactivation_guard.sql` serializes active-Owner row locks before the last-Owner check, preventing concurrent deactivation requests from relying on the same stale count.
 - Post-change verification confirmed both Owner guards, ordered row locking for Owner deactivation, empty search paths, and intended EXECUTE ACLs.
-- Post-change read-only verification confirmed the payment, expense, and project-financial policies, both immutable-creator triggers, and migration history through version `20261212012036`.
+- Post-change read-only verification confirmed the payment, expense, and project-financial policies, both immutable-creator triggers, and migration history through version `20261212012805`.
+- Migration `20261212012805_harden_bulk_client_assignment_scope.sql` hardens the bulk client assignment RPC: it checks active caller status and permission, locks only non-archived target clients in stable ID order, closes assignment history only for eligible clients, and creates history rows only for client rows actually updated. This prevents archived clients from having their current assignment silently closed by a bulk request containing their IDs. The function remains `SECURITY DEFINER` with empty search path and the existing authenticated/service-role EXECUTE ACL.
 - Performance advisor currently reports **111 informational unused-index observations**. These are not automatically dropped: usage statistics are currently zero for sampled business tables, and removing indexes without representative workload evidence can harm queries and foreign-key operations.
 - A live catalog audit found **no foreign-key constraint lacking a supporting leading-column index**.
 - Two potential duplicate/overlapping indexes were identified for later workload review: `employee_attendance_employee_idx` overlaps the unique `employee_attendance_one_record_per_day` index; `social_campaign_metrics_date_idx` overlaps the unique `social_campaign_metrics_campaign_id_metric_date_key` index. Neither was dropped. The social index is additionally left untouched because social-account work is deferred.
@@ -38,6 +39,7 @@ The following five migrations remain pending because the Owner deferred Facebook
 
 - The latest advisor reports 13 authenticated-callable `SECURITY DEFINER` functions. Inspection confirmed the exposed functions are permission/identity helpers used by RLS or guarded application RPCs. Their EXECUTE grants are limited to `authenticated` and `service_role`; no blanket revocation was applied because it could break RLS evaluation or supported workflows.
 - The role-management RPC prevents changing an existing Owner's role; Owner deactivation now serializes its active-owner check to avoid a concurrent last-Owner lockout.
+- Bulk client assignment now excludes archived clients from both assignment-history closure and reassignment; runtime authenticated workflow testing remains outstanding.
 - Search paths for the reviewed helper and mutation functions are hardened to the empty search path, with schema-qualified object references.
 - The `get_codex_api_integration_secret` function is restricted to `service_role`; it is not callable by authenticated users.
 - Leaked Password Protection remains disabled by explicit Owner decision. Enable it later in Supabase Auth settings when that deferred security task is resumed.
