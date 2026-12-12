@@ -47,6 +47,8 @@ jobs:
           if [ ! -f web/index.html ]; then flutter create --platforms=web .; fi
       - name: Install dependencies
         run: flutter pub get
+      - name: Ensure pubspec.lock is committed
+        run: git diff --exit-code -- pubspec.lock
       - name: Build Web release
         run: |
           flutter build web --release --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
@@ -80,6 +82,8 @@ jobs:
           }
       - name: Install dependencies
         run: flutter pub get
+      - name: Ensure pubspec.lock is committed
+        run: git diff --exit-code -- pubspec.lock
       - name: Build Windows release
         run: flutter build windows --release --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
       - name: Package Windows release
