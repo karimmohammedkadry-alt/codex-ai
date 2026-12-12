@@ -138,3 +138,25 @@ The following five migrations remain pending because the Owner deferred Facebook
 - Existing social account records: **1** (Instagram); social posts: **0**; provider connection rows: **0**; OAuth states: **0**; Vault token-reference rows: **0**. No social account was connected, no token was created, and no existing business records were altered.
 - These migrations install the database foundation only. Meta/TikTok credentials, OAuth Edge Functions, scheduled sync jobs, and app deployment remain unconfigured/un-deployed. No PR merge or app/Edge Function deployment occurred.
 - Remaining Security Advisor warnings: seven authenticated-callable guarded application RPCs and Owner-deferred Leaked Password Protection. Performance Advisor still reports informational unused-index observations (120); no indexes were dropped based on that observation alone.
+
+
+## Phase 1 live database audit — 2026-12-12
+
+This current read-only audit supersedes the older snapshot counts and social-pending statements above.
+
+- Project is `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Production migration history: **106** applied versions, latest `20261212164909`.
+- **70/70** public base tables have RLS enabled; 204 public policies; zero public tables without a policy.
+- 126/126 public foreign keys have valid supporting leading-column indexes; zero invalid indexes; zero unvalidated public constraints.
+- 63 non-internal public triggers, all enabled.
+- 43 public functions; zero anon-executable SECURITY DEFINER functions; zero public SECURITY DEFINER functions without explicit search_path; seven authenticated-callable SECURITY DEFINER RPCs remain.
+- No public views/materialized views.
+- Four private Storage buckets and 12 Storage policies.
+- Three active cron jobs; latest run for each succeeded. Infrastructure monitor job has repeated successful five-minute runs.
+- Seven installed extensions.
+- Three CODEX app profiles versus five Auth users; two confirmed, non-anonymous, non-SSO Auth users do not have a matching app profile. No records were changed; investigate before any cleanup.
+- Health Advisor returned no issues. Security Advisor returned the seven guarded authenticated-callable RPC warnings and the Owner-deferred Leaked Password Protection warning.
+- Seven overlapping/same-key index groups need workload review. No index was dropped.
+- This phase was read-only; no database schema or business data was changed.
+
+Next: reconcile all 106 live migration versions against branch filenames; investigate the two unmatched Auth accounts; perform RPC authorization tests on an isolated non-production database; review index groups using workload evidence. Do not delete accounts or indexes speculatively.
