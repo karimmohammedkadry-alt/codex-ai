@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'dart:typed_data';
 import 'package:cross_file/cross_file.dart';
 import 'package:share_plus/share_plus.dart';
@@ -526,7 +527,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
   @override Widget build(BuildContext context){
     final policy=ref.watch(accessPolicyProvider);
     return Directionality(textDirection:TextDirection.rtl,child:Scaffold(appBar:AppBar(title:const Text('تدريب استيراد Excel')),body:policy.when(
-      loading:()=>const Center(child:CircularProgressIndicator()),error:(e,_)=>Center(child:Text('تعذر التحقق من الصلاحيات: $e')),
+      loading:()=>const CodexLoadingSkeleton(),error:(e,_)=>Center(child:Text('تعذر التحقق من الصلاحيات: $e')),
       data:(p)=>(!p.allows(CodexPermission.manageSettings)&&!p.allows(CodexPermission.importClients))?const Center(child:Text('لا تملك صلاحية استخدام استيراد Excel.')):ListView(padding:const EdgeInsets.all(18),children:[
         if(p.allows(CodexPermission.manageSettings)) Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('درّب CODEX على شكل ملف Excel',style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),const SizedBox(height:8),
