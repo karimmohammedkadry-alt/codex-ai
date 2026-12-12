@@ -8,8 +8,8 @@ Owner decision: no separate Supabase staging project; social account linking rem
 ## Verified production state
 
 - Supabase project status: `ACTIVE_HEALTHY`.
-- Applied migration history: **92** versions; latest version: `20261212153729`.
-- Branch migration files: **97**.
+- Applied migration history: **93** versions; latest version: `20261212154428`.
+- Branch migration files: **98**.
 - The 7 core remediation migrations were applied to production after explicit Owner approval, followed by the policy-consolidation migration `20261212000625_merge_clients_insert_permission_policies.sql`.
 - The seven core migrations cover Excel-import permissions, profile-name update RPC, client assignment RPC, private chat attachments, imported-lead phone verification reset, nullable client phone, and SECURITY DEFINER search-path hardening.
 - The policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
@@ -26,6 +26,8 @@ Owner decision: no separate Supabase staging project; social account linking rem
 - Migration `20261212153358_allow_client_assigners_to_read_directory.sql` adds a separate SELECT policy on `chat_contacts` for active users with `clients.assign`, while retaining the existing `chat.view` policy. This fixes the client assignment picker dependency without exposing chat messages or attachments. Post-apply read-only checks confirmed RLS remains enabled, both SELECT policies are present with their separate permission predicates, and `authenticated` retains SELECT access.
 - Migration `20261212153729_enforce_client_assignment_rpc_boundary.sql` changes `guard_client_assignment_fields()` to `SECURITY INVOKER` with an empty search path and adds a `BEFORE INSERT OR UPDATE` guard. Authenticated direct inserts/updates cannot change `assigned_to_user_id`; only the approved definer RPCs or trusted backend roles can do so. This keeps the client row and `client_assignments` history synchronized. Read-only verification confirmed the trigger is enabled, the function is invoker-security with an empty search path, and both assignment RPCs are owned by `postgres` and remain `SECURITY DEFINER`.
 - No intentional business records were modified by these schema changes.
+
+- Migration `20261212154428_consolidate_chat_contacts_read_permissions.sql` consolidates the `chat.view` and `clients.assign` SELECT access paths on `chat_contacts` into the existing `chat_contacts_select` policy. This removes the duplicate permissive-policy performance warning while preserving access only for active users with at least one of the two permissions. Post-apply verification confirmed one SELECT policy remains with both predicates.
 
 ## Latest application/database cross-audit
 
