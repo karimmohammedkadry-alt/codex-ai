@@ -70,3 +70,12 @@ This validates the database transaction, duplicate, idempotency, audit and anony
 - The database layer is now applied and transaction-tested.
 - The Flutter source and unit tests are committed, but GitHub Flutter/Web/Windows workflows still report failure with no accessible job-step logs, so a successful build is not claimed.
 - Vercel rejected a new deployment with HTTP 402 because the team exceeded the daily deployment API limit (more than 100 deployments); retry is available after 24 hours. No production deployment or merge occurred.
+
+
+## Excel parser Null-check remediation — 2026-12-12
+- Replaced `excel 4.0.6` with `excel_plus 2.29.4`, a source-compatible replacement whose changelog fixes empty/duplicate shared-string index shifts and out-of-range shared-string/style references. The reported `Null check operator used on a null value` is consistent with the known sharedStrings parser failure in the original package.
+- Added a regression XLSX fixture with an empty self-closing shared-string entry and duplicate string entries; expected cell values preserve indexes and do not throw.
+- Import now uses asynchronous workbook decode and retains explicit sheet selection, row preview, row-level errors and downloadable error report.
+- Raised minimum Dart SDK to 3.11 / Flutter 3.41 to match the new parser dependency; the user's current Flutter 3.47.1 / Dart 3.13.1 is compatible.
+- Added production migration `20261212200000_harden_client_excel_import_idempotency`: rechecks batch UUID after advisory lock acquisition, rejects NULL payloads and non-object row items. Applied successfully; live function definition verified.
+- Added SQL regression assertions for the new guards. Flutter analyze/test/build remain pending CI; no production app deployment yet.
