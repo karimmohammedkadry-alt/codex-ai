@@ -35,6 +35,8 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
+      - name: Ensure pubspec.lock is committed
+        run: git diff --exit-code -- pubspec.lock
       - name: Analyze (fail on errors and warnings)
         shell: bash
         run: |
