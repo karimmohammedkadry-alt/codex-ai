@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -60,7 +61,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
       appBar:AppBar(title:const Text('الأتمتة وقواعد التشغيل'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')],bottom:TabBar(controller:_tabs,tabs:const[Tab(text:'القواعد',icon:Icon(Icons.rule_folder_outlined)),Tab(text:'سجل التنفيذ',icon:Icon(Icons.history))])),
       floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:const Text('قاعدة جديدة')):null,
       body:FutureBuilder<_AutomationData>(future:_future,builder:(context,snap){
-        if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+        if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
         if(snap.hasError)return Center(child:Text('تعذر تحميل الأتمتة: ${snap.error}'));
         final data=snap.data!;
         return TabBarView(controller:_tabs,children:[
