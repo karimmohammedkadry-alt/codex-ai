@@ -134,6 +134,10 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: corsHeaders });
 
+  const uploadedPaths: string[] = [];
+  let oldPaths: string[] = [];
+  let metadataSwapped = false;
+
   try {
     const url = Deno.env.get("SUPABASE_URL");
     if (!url) throw new Error("SUPABASE_URL is not configured");
@@ -170,44 +174,62 @@ Deno.serve(async (req: Request) => {
     if (!report) return new Response(JSON.stringify({ message: "No pending report found" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     const basePath = report.period_start + "_" + report.period_end + "/" + report.id;
+    const runPath = basePath + "/runs/" + crypto.randomUUID();
     const employees = Array.isArray(report.report_payload?.employees) ? report.report_payload.employees : [];
-    const { error: clearFilesError } = await admin.from("weekly_owner_report_files").delete().eq("report_id", report.id);
-    if (clearFilesError) throw clearFilesError;
+
+    const { data: previousFiles, error: previousFilesError } = await admin
+      .from("weekly_owner_report_files")
+      .select("storage_path")
+      .eq("report_id", report.id);
+    if (previousFilesError) throw previousFilesError;
+    oldPaths = [...new Set([
+      ...(previousFiles ?? []).map((row) => row.storage_path).filter((value): value is string => typeof value === "string"),
+      ...(typeof report.pdf_storage_path === "string" ? [report.pdf_storage_path] : []),
+    ])];
 
     const fileRows: Record<string, unknown>[] = [];
     for (const employee of employees) {
       const uid = String(employee.employee_uid ?? "");
       if (!uid) continue;
       const employeeBytes = await createPdf(report, employee);
-      const employeePath = basePath + "/employees/" + uid + ".pdf";
+      const employeePath = runPath + "/employees/" + uid + ".pdf";
       const { error: employeeUploadError } = await admin.storage.from("owner-weekly-reports").upload(employeePath, employeeBytes, {
-        contentType: "application/pdf", cacheControl: "3600", upsert: true,
+        contentType: "application/pdf", cacheControl: "3600", upsert: false,
       });
       if (employeeUploadError) throw employeeUploadError;
+      uploadedPaths.push(employeePath);
       fileRows.push({
-        report_id: report.id, employee_uid: uid, file_type: "employee",
-        storage_path: employeePath, pdf_status: "generated", generated_at: new Date().toISOString(),
+        employee_uid: uid, file_type: "employee",
+        storage_path: employeePath, pdf_status: "generated",
       });
     }
 
     const ownerBytes = await createPdf(report);
-    const ownerPath = basePath + "/owner-summary.pdf";
+    const ownerPath = runPath + "/owner-summary.pdf";
     const { error: ownerUploadError } = await admin.storage.from("owner-weekly-reports").upload(ownerPath, ownerBytes, {
-      contentType: "application/pdf", cacheControl: "3600", upsert: true,
+      contentType: "application/pdf", cacheControl: "3600", upsert: false,
     });
     if (ownerUploadError) throw ownerUploadError;
+    uploadedPaths.push(ownerPath);
     fileRows.push({
-      report_id: report.id, employee_uid: null, file_type: "aggregate",
-      storage_path: ownerPath, pdf_status: "generated", generated_at: new Date().toISOString(),
+      employee_uid: null, file_type: "aggregate",
+      storage_path: ownerPath, pdf_status: "generated",
     });
 
-    const { error: fileInsertError } = await admin.from("weekly_owner_report_files").insert(fileRows);
-    if (fileInsertError) throw fileInsertError;
+    const { error: replaceError } = await admin.rpc("replace_weekly_owner_report_files", {
+      p_report_id: report.id,
+      p_files: fileRows,
+      p_owner_path: ownerPath,
+    });
+    if (replaceError) throw replaceError;
+    metadataSwapped = true;
 
-    const { error: updateError } = await admin.from("weekly_owner_reports")
-      .update({ pdf_storage_path: ownerPath, pdf_status: "generated", generated_at: new Date().toISOString() })
-      .eq("id", report.id);
-    if (updateError) throw updateError;
+    // The metadata now points at the complete new run. Old objects are cleanup-only;
+    // a cleanup failure must not invalidate the successfully generated report.
+    if (oldPaths.length) {
+      const { error: cleanupError } = await admin.storage.from("owner-weekly-reports").remove(oldPaths);
+      if (cleanupError) console.error("Previous weekly report object cleanup failed", cleanupError);
+    }
 
     await admin.from("notifications").update({
       body: "تم إنشاء تقرير CODEX الأسبوعي بصيغة PDF. افتح صفحة التقارير داخل حساب Owner لتنزيله."
@@ -217,6 +239,18 @@ Deno.serve(async (req: Request) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
+    if (!metadataSwapped && uploadedPaths.length) {
+      const adminUrl = Deno.env.get("SUPABASE_URL");
+      try {
+        if (adminUrl) {
+          const cleanupClient = createClient(adminUrl, secretKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+          const { error: cleanupError } = await cleanupClient.storage.from("owner-weekly-reports").remove(uploadedPaths);
+          if (cleanupError) console.error("Failed to clean incomplete weekly report upload", cleanupError);
+        }
+      } catch (cleanupError) {
+        console.error("Failed to clean incomplete weekly report upload", cleanupError);
+      }
+    }
     console.error("generate-owner-weekly-pdf failed", error);
     return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Unexpected error" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
