@@ -77,7 +77,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       if(sheetName==null)return;
       final selectedSheet=book.tables[sheetName];
       if(selectedSheet==null||selectedSheet.rows.isEmpty)throw Exception('الورقة لا تحتوي على صف عناوين.');
-      final h=selectedSheet.rows.first.map((c)=>c?.value?.toString().trim()??'').toList();
+      final h=selectedSheet.rows.first.map((c)=>_cellText(c).trim()).toList();
       while(h.isNotEmpty&&h.last.isEmpty){h.removeLast();}
       if(h.isEmpty||h.any((e)=>e.isEmpty))throw Exception('يجب تسمية كل الأعمدة المستخدمة وإزالة الأعمدة الفارغة.');
       final normalized=h.map(norm).toList();
