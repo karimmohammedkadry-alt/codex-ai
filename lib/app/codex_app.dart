@@ -7,7 +7,10 @@ import '../features/settings/presentation/settings_providers.dart';
 
 
 class CodexApp extends ConsumerWidget {
-  const CodexApp({super.key});
+  const CodexApp({this.startupFailed = false, this.onRetryStartup, super.key});
+
+  final bool startupFailed;
+  final VoidCallback? onRetryStartup;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,6 +37,45 @@ class CodexApp extends ConsumerWidget {
       darkTheme: CodexTheme.dark,
       themeMode: themePreference == 'dark' ? ThemeMode.dark : themePreference == 'system' ? ThemeMode.system : ThemeMode.light,
       routerConfig: ref.watch(appRouterProvider),
+      builder: (context, child) => Stack(
+        children: [
+          child ?? const SizedBox.shrink(),
+          if (startupFailed)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Material(
+                    elevation: 8,
+                    color: const Color(0xFF713B12),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      child: Row(children: [
+                        const Icon(Icons.cloud_off_rounded, color: Colors.white),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Text(
+                            'تعذر الاتصال بخدمة البيانات. يمكنك استخدام الصفحات العامة وإعادة المحاولة.',
+                            style: TextStyle(color: Colors.white, fontSize: 12, height: 1.5),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: onRetryStartup,
+                          child: const Text('إعادة المحاولة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
       locale: Locale(localePreference),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
