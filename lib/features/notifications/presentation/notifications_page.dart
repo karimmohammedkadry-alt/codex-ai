@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../settings/presentation/settings_providers.dart';
@@ -38,7 +39,7 @@ class NotificationsPage extends ConsumerWidget {
         body: !enabled
             ? const Center(child: Text('الإشعارات داخل التطبيق متوقفة من الإعدادات.'))
             : notifications.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const CodexLoadingSkeleton(),
                 error: (_, __) => Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const Text('تعذر تحميل الإشعارات من قاعدة البيانات'),
