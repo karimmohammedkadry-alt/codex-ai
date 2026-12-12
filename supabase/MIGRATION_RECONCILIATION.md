@@ -9,7 +9,7 @@ Owner decision: no separate Supabase staging project; social account linking rem
 
 - Supabase project status: `ACTIVE_HEALTHY`.
 - Applied migration history: **86** versions; latest version: `20261212010435`.
-- Branch migration files: **89**.
+- Branch migration files: **91**.
 - The 7 core remediation migrations were applied to production after explicit Owner approval, followed by the policy-consolidation migration `20261212000625_merge_clients_insert_permission_policies.sql`.
 - The seven core migrations cover Excel-import permissions, profile-name update RPC, client assignment RPC, private chat attachments, imported-lead phone verification reset, nullable client phone, and SECURITY DEFINER search-path hardening.
 - The policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
