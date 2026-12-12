@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -184,7 +185,7 @@ class ClientDetailsPage extends ConsumerWidget {
     final policy = ref.watch(accessPolicyProvider);
     final activities = ref.watch(clientActivitiesProvider(clientId));
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(appBar: AppBar(title: const Text('تفاصيل العميل'), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())), body: clients.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const CodexLoadingSkeleton(),
       error: (_, __) => const Center(child: Text('تعذر تحميل البيانات')),
       data: (items) {
         final matches = items.where((item) => item.id == clientId);
