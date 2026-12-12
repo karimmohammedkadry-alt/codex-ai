@@ -233,3 +233,54 @@ All seven live functions were read from PostgreSQL and their ACLs checked. Each 
 - **Do not drop any of the three overlap candidates yet.** Before removal, inspect application query patterns and scheduled jobs, collect representative production workload/EXPLAIN evidence after the relevant features contain data, and verify constraint/FK dependencies. For social indexes, wait until provider sync and analytics queries are actually exercised.
 - Keep all FK-supporting indexes unless a replacement is proven to cover the complete FK column sequence and delete/update paths.
 - Revisit the 120 Advisor observations only after representative feature usage has occurred; low-volume and newly created tables make current "unused" signals particularly weak.
+
+
+## Phase 2 — Supabase Edge Functions security and operations audit (2026-12-12)
+
+### Live inventory
+
+All seven deployed Edge Functions are ACTIVE. Versions and platform JWT verification:
+
+| Function | Version | `verify_jwt` | Handler-level authorization |
+|---|---:|---:|---|
+| `generate-owner-weekly-pdf` | 5 | false | Validates Owner session and active Owner profile, or validates a cron-secret hash |
+| `check-infrastructure` | 8 | false | Validates `infrastructure.manage` permission, or validates a database-stored cron secret |
+| `codex-username-login` | 4 | false | Public username/password login; calls Supabase Auth password sign-in |
+| `codex-create-user` | 3 | true | Validates caller JWT and active Owner role |
+| `codex-ai-assistant` | 7 | true | Validates caller JWT and `ai.view` permission |
+| `codex-automation-engine` | 3 | true | Retired endpoint; returns HTTP 410 and directs clients to database triggers |
+| `test-api-integration` | 5 | true | Validates caller JWT and `integrations.manage` permission |
+
+The three functions with platform JWT verification disabled are not automatically public in the authorization sense: the PDF and infrastructure functions perform explicit server-side checks; the username-login function is the intentional unauthenticated credential-exchange endpoint. No function was invoked with production credentials during this audit.
+
+### Confirmed safeguards
+
+- `codex-create-user` authenticates the caller with `auth.getUser()`, checks an active Owner profile, limits created roles to Admin/Member, and records an audit event.
+- `codex-ai-assistant` validates the user JWT and `ai.view` permission before reading business context; its system prompt restricts proposed actions and it logs proposals for approval rather than executing them directly.
+- `test-api-integration` requires a valid user JWT and `integrations.manage`, stores integration secrets through dedicated Vault RPCs, limits redirect handling to same-origin, and blocks obvious private/reserved IP targets during DNS validation.
+- `check-infrastructure` validates the scheduled-run secret through a database RPC and checks `infrastructure.manage` for manual runs.
+- `generate-owner-weekly-pdf` validates an active Owner when called manually; its scheduled path uses a SHA-256 verifier and a server-side Supabase key.
+- `codex-automation-engine` is retired and returns 410; no code path in this function performs automation work.
+
+### Findings requiring remediation or a product decision
+
+1. **Username login has no application-level abuse throttle in the function.** The endpoint is intentionally `verify_jwt=false`, resolves a username to the linked Auth email with a privileged server client, then calls `signInWithPassword`. The handler has no per-IP/per-username throttling, progressive delay, or CAPTCHA/risk control. Supabase Auth has its own rate controls, but this custom username-resolution endpoint should have an explicit abuse-control design and tested limits. Do not turn on `verify_jwt` for this endpoint: it must accept unauthenticated login attempts.
+2. **Potential DNS-rebinding SSRF in outbound URL checks.** `check-infrastructure` and `test-api-integration` resolve a hostname and reject private/reserved answers, but subsequently call `fetch()` using the hostname, which performs a separate DNS resolution. A hostile domain whose answers change between validation and connection could bypass the earlier IP check. This is particularly sensitive in `test-api-integration`, which may attach a stored bearer/API-key/basic credential to the outbound request. The durable fix should use an egress mechanism that pins the validated destination IP while preserving TLS hostname verification, or restrict destinations to a trusted provider/domain allowlist. Do not rely on the current preflight DNS lookup alone as a complete SSRF defense.
+3. **Weekly PDF Arabic text is lost.** The PDF helper deliberately strips all non-ASCII characters before rendering. Arabic employee names therefore become the fallback label (for example, an employee UID), not the actual display name. This is a confirmed output defect for an Arabic CODEX workspace; it needs a Unicode font and correct RTL shaping/layout before the report is considered bilingual.
+4. **Weekly PDF regeneration is not failure-atomic.** The function deletes existing `weekly_owner_report_files` rows before generating and uploading all replacement PDFs. A later upload/insert failure can leave the report without its previous file metadata, even though the prior report may have been usable. Prefer generate-to-temporary-path, validate all uploads, then atomically swap metadata and clean old objects after commit.
+5. **Cron timeout mismatch is a reliability risk, not a confirmed outage.** The infrastructure cron invokes the function with a 15-second HTTP timeout. The handler processes monitors sequentially (up to 20) and each DNS/HTTP check may consume multiple seconds. Under a larger monitor set this can exceed the cron caller timeout. Current cron history showed successful recent runs, so this is a capacity risk rather than an observed failure.
+6. **Cron verifier lifecycle.** `generate-owner-weekly-pdf` embeds a SHA-256 verifier constant in its deployed source. The secret itself is not present in source, but rotating the verifier requires coordinated function-code deployment. Prefer the same database/Vault-backed verification pattern used by infrastructure checks, with separate per-function secrets.
+
+### Logs and cron evidence
+
+- Queried the last 24-hour log window (2026-12-11 17:00 UTC through 2026-12-12 17:00 UTC): 944 `edge_logs`, 562 `function_logs`, and 286 `function_edge_logs` records, among other sources.
+- A focused text search for error/exception terms in those function log sources returned no matching rows. This is a narrow query, not proof that no failures occurred.
+- The three active database cron jobs remain: weekly owner report, infrastructure checks every five minutes, and daily overdue-invoice status.
+- No Edge Function was invoked, modified, redeployed, or disabled. No secrets were read or changed. No production business data was modified.
+
+### Phase 2 decision
+
+- Prioritize explicit abuse controls for username login, DNS-rebinding-resistant outbound networking for integration checks, Arabic/RTL PDF rendering, and failure-atomic report regeneration.
+- Preserve `verify_jwt=false` for the three functions whose request model requires custom/manual authentication, while keeping their handler-level checks.
+- Keep the retired automation endpoint disabled by its 410 response until all callers are confirmed migrated.
+- Source fixes may be prepared on the branch, but deployment to production requires separate approval. Existing Edge Function versions remain unchanged.
