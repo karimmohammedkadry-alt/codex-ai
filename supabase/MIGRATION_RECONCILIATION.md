@@ -1,48 +1,50 @@
 # Supabase Migration Reconciliation
 
 Last checked: 2026-12-12
-Owner decision: no separate Supabase staging project
 Project: `oogqvkespiaevnmuvozb`
 Branch: `feat/full-audit-remediation-dec-2026`
+Owner decision: no separate Supabase staging project; social account linking remains deferred.
 
-## Verified state
+## Verified production state
 
-- Remote migration history: **76** versions.
-- Local migration files on the working branch: **88**.
-- The remote history contains 76 versions. One local filename had the wrong timestamp for an already-applied migration: the remote version is `20261210215621_add_unindexed_fk_indexes`, while the local file was named `20261210215400_add_unindexed_fk_indexes.sql`. The working branch corrects this filename to match the remote version exactly; the SQL body is unchanged.
-- After that filename correction, the 76 remote versions have matching local migration filenames.
-- **12 newer migrations remain local-only** (6 core remediation migrations, 5 social-intelligence migrations, and 1 security search-path hardening migration dated 2026-12-11). They have not been applied to the production database.
-- Current public schema check: **63 tables, all 63 with RLS enabled**.
-- Supabase project status: ACTIVE_HEALTHY.
+- Supabase project status: `ACTIVE_HEALTHY`.
+- Applied migration history: **84** versions; latest version: `20261212000625`.
+- Branch migration files: **89**.
+- The 7 core remediation migrations were applied to production after explicit Owner approval, followed by the policy-consolidation migration `20261212000625_merge_clients_insert_permission_policies.sql`.
+- The seven core migrations cover Excel-import permissions, profile-name update RPC, client assignment RPC, private chat attachments, imported-lead phone verification reset, nullable client phone, and SECURITY DEFINER search-path hardening.
+- The latest policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
+- Post-change verification confirmed exactly one authenticated INSERT policy on `public.clients` and the Supabase performance advisor now reports no findings.
+- No intentional business records were modified by these schema changes.
 
-## Critical correction to the previous instructions
+## Remaining local-only migrations
 
-The previous version of this document incorrectly described ten remote versions as absent and suggested running `supabase migration repair` for them. That instruction is obsolete and must NOT be run: those versions already exist in the current remote migration history. Do not mark them applied again and do not use `--include-all`.
+The following five migrations remain pending because the Owner deferred Facebook, Instagram, and TikTok account linking. Do not apply them until that work is resumed and reviewed:
 
-## Safe rollout sequence
-
-1. Keep production untouched while reviewing the 12 pending migrations.
-2. The Owner declined a separate Supabase staging project. Do not create one and do not apply these migrations to production as a substitute.
-3. Complete static SQL review and application-side tests that do not require the pending schema.
-4. Before any future database rollout, agree on a disposable local/non-production PostgreSQL test path and verify the complete migration chain, RLS, permissions, Storage, and RPC behavior.
-5. Only after successful non-production acceptance, request explicit approval before any production migration.
-6. Before any production push, run `supabase migration list --remote` and verify the local/remote diff. Do not use `db push` as a substitute for reconciliation.
-
-## Pending branch migrations
-
-- `20261211000000_secure_client_excel_import_permissions.sql`
-- `20261211001000_secure_self_profile_name_update.sql`
-- `20261211002000_secure_client_assignment_rpc.sql`
-- `20261211003000_add_private_chat_attachments.sql`
-- `20261211004000_reset_imported_lead_phone_verification.sql`
-- `20261211005000_allow_clients_without_phone.sql`
 - `20261211006000_phase59_social_intelligence_foundation.sql`
 - `20261211007000_phase60_social_oauth_security.sql`
 - `20261211008000_phase60_social_metric_semantics.sql`
 - `20261211009000_phase60_allow_valid_engagement_rates.sql`
 - `20261211010000_phase60_fix_provider_post_upsert_index.sql`
-- `20261211011000_harden_security_definer_search_paths.sql`
 
-## Production boundary
+## Security findings and boundaries
 
-No migration from the list above has been applied to production in this work. No production data has been modified.
+- The latest advisor still reports 13 authenticated-callable `SECURITY DEFINER` functions. Inspection confirmed that the exposed functions are either permission/identity helpers used by RLS or guarded application RPCs. Their EXECUTE grants are limited to `authenticated` and `service_role` as appropriate; no blanket revocation was applied because it would break RLS evaluation or supported workflows.
+- Search paths for the reviewed helper and mutation functions are hardened to the empty search path, with schema-qualified object references.
+- The `get_codex_api_integration_secret` function is already restricted to `service_role`; it is not callable by authenticated users.
+- Leaked Password Protection remains disabled by explicit Owner decision. Enable it later in Supabase Auth settings when that deferred security task is resumed.
+- The latest advisor reports no performance findings. Security warnings above remain documented for a planned schema/API-boundary redesign and regression tests.
+
+## Verification limits
+
+- Database migration application and read-only post-change checks succeeded.
+- These checks do not prove full app-level behavior. Authenticated workflow tests, Flutter tests, and Web/Windows builds still need a working CI runner and a non-production database test path.
+- No separate staging project was created. Do not use production as a substitute for staging when testing unrelated or unreviewed migrations.
+- Do not merge PR #23, deploy the app, deploy Edge Functions, or change production business data without separate explicit approval.
+
+## Reconciliation rules
+
+1. Check the live migration history before any new rollout.
+2. Match every applied version to exactly one local migration filename.
+3. Never use `--include-all` or migration repair to conceal a mismatch.
+4. Keep the five social migrations pending while social linking is deferred.
+5. Run schema and permission checks after each approved migration; run end-to-end app tests before declaring the feature complete.
