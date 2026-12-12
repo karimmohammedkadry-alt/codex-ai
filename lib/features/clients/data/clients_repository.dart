@@ -19,7 +19,7 @@ class SupabaseClientsRepository implements ClientsRepository {
     final clients = <Client>[];
     while (true) {
       final rows = await _client.from('clients').select(
-        'id,full_name,company_name,phone,email,address,status,notes,assigned_to_user_id,created_by_user_id,source,custom_fields',
+        'id,full_name,company_name,phone,email,address,status,notes,assigned_to_user_id,created_by_user_id,source,custom_fields,import_batch_id,last_contacted_at,next_follow_up_at,created_at,updated_at,is_archived',
       ).eq('is_archived', false)
         .order('created_at', ascending: false)
         .range(offset, offset + pageSize - 1);
@@ -38,6 +38,12 @@ class SupabaseClientsRepository implements ClientsRepository {
         customFields: row['custom_fields'] is Map
             ? Map<String, dynamic>.from(row['custom_fields'] as Map)
             : const {},
+        importBatchId: row['import_batch_id'] as String?,
+        lastContactedAt: row['last_contacted_at'] as String?,
+        nextFollowUpAt: row['next_follow_up_at'] as String?,
+        createdAt: row['created_at'] as String?,
+        updatedAt: row['updated_at'] as String?,
+        isArchived: row['is_archived'] as bool? ?? false,
       )));
       if (rows.length < pageSize) break;
       offset += pageSize;
