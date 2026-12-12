@@ -65,15 +65,15 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
     final book = Excel.createExcel();
     var firstSheet = true;
     var totalRows = 0;
-    void addSheet(String name, List<String> headers, List<Map<String, dynamic>> rows) {
+    void addSheet(String name, Map<String, String> columns, List<Map<String, dynamic>> rows) {
       if (firstSheet) {
         book.rename('Sheet1', name);
         firstSheet = false;
       }
       final sheet = book[name];
-      sheet.appendRow(headers.map((header) => TextCellValue(header)).toList());
+      sheet.appendRow(columns.keys.map((header) => TextCellValue(header)).toList());
       for (final row in rows) {
-        sheet.appendRow(headers.map((key) => TextCellValue(row[key]?.toString() ?? '')).toList());
+        sheet.appendRow(columns.values.map((key) => TextCellValue(row[key]?.toString() ?? '')).toList());
       }
       totalRows += rows.length;
     }
@@ -84,9 +84,10 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
         'firebase_uid,full_name,username,role,job_title,department,is_active,created_at',
         'created_at',
       );
-      addSheet('Employees', [
-        'Employee UID','Full Name','Username','Role','Job Title','Department','Active','Created At',
-      ], employees);
+      addSheet('Employees', {
+        'Employee UID':'firebase_uid','Full Name':'full_name','Username':'username','Role':'role',
+        'Job Title':'job_title','Department':'department','Active':'is_active','Created At':'created_at',
+      }, employees);
     }
 
     if (canSeeAttendance) {
@@ -95,9 +96,10 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
         'id,employee_uid,work_date,check_in_at,check_out_at,status,source,notes,created_at',
         'work_date',
       );
-      addSheet('Attendance', [
-        'Record ID','Employee UID','Work Date','Check In','Check Out','Status','Source','Notes','Created At',
-      ], attendance);
+      addSheet('Attendance', {
+        'Record ID':'id','Employee UID':'employee_uid','Work Date':'work_date','Check In':'check_in_at',
+        'Check Out':'check_out_at','Status':'status','Source':'source','Notes':'notes','Created At':'created_at',
+      }, attendance);
     }
 
     if (canSeeReports) {
@@ -106,10 +108,12 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
         'id,employee_uid,metric_key,metric_label,period_type,period_start,period_end,target_value,actual_value,unit,department_key,notes,created_at',
         'period_start',
       );
-      addSheet('Employee Targets', [
-        'Target ID','Employee UID','Metric Key','Metric Label','Period Type','Period Start',
-        'Period End','Target Value','Actual Value','Unit','Department','Notes','Created At',
-      ], targets);
+      addSheet('Employee Targets', {
+        'Target ID':'id','Employee UID':'employee_uid','Metric Key':'metric_key','Metric Label':'metric_label',
+        'Period Type':'period_type','Period Start':'period_start','Period End':'period_end',
+        'Target Value':'target_value','Actual Value':'actual_value','Unit':'unit','Department':'department_key',
+        'Notes':'notes','Created At':'created_at',
+      }, targets);
     }
 
     final bytes = book.encode();
