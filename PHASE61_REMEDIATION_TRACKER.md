@@ -88,3 +88,10 @@ This validates the database transaction, duplicate, idempotency, audit and anony
 - Bulk employee account import and financial-ledger import remain intentionally out of scope: account creation must use secure Auth provisioning, and financial entries need a reviewed import/approval flow.
 - Inventory import/export remains blocked because Production has no inventory/product/stock schema or UI module. Do not create a spreadsheet importer against invented tables.
 - GitHub Actions PR workflows for the latest commits terminate within seconds with failed jobs and no step/log payloads. No green Flutter analyze/test/Web/Windows build is available; no app deployment or PR merge is claimed.
+
+
+### Final database regression after idempotency hardening — 2026-12-12
+- Re-ran the owner-authenticated import transaction against the updated Production RPC, with a two-row duplicate workbook, a same-batch retry, a NULL payload, and a non-object row.
+- Verified one client inserted, one duplicate skipped, two row-audit entries, retry returned idempotent replay, and malformed payloads were rejected.
+- Rolled the transaction back. Production counts remained clients=0, batches=0, import rows=0, export logs=0.
+- Flutter dependency lockfile still requires regeneration with `flutter pub get`; this environment has no Flutter/Dart SDK. GitHub Actions jobs are failing before steps/logs become available. Vercel API deployment limit remains 24 hours. No app release is claimed.
