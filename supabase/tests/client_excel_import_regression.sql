@@ -1,4 +1,4 @@
--- Run after applying 20261212193000_atomic_client_excel_import_and_export_audit.sql.
+-- Run after applying 20261212172505_atomic_client_excel_import_and_export_audit.sql.
 -- Static database regression checks; no business rows are inserted or changed.
 DO $$
 DECLARE
@@ -31,6 +31,15 @@ BEGIN
   SELECT pg_get_functiondef(v_import_oid) INTO v_import_definition;
   IF position('pg_advisory_xact_lock' IN v_import_definition) = 0 THEN
     RAISE EXCEPTION 'Import RPC must serialize duplicate checks';
+  END IF;
+  IF position('Recheck after acquiring the lock' IN v_import_definition) = 0 THEN
+    RAISE EXCEPTION 'Import RPC must recheck same-batch idempotency after lock acquisition';
+  END IF;
+  IF position('p_rows IS NULL' IN v_import_definition) = 0 THEN
+    RAISE EXCEPTION 'Import RPC must reject a null payload';
+  END IF;
+  IF position('Each import row must be a JSON object' IN v_import_definition) = 0 THEN
+    RAISE EXCEPTION 'Import RPC must reject non-object row payloads';
   END IF;
   IF position('client_import_rows' IN v_import_definition) = 0 THEN
     RAISE EXCEPTION 'Import RPC must persist row-level results';
