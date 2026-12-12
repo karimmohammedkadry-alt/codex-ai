@@ -1,106 +1,70 @@
-# CODEX — Remediation Tracker for the Original Seven Phases
+# CODEX — Remediation Tracker
 
 Date: 2026-12-12
 Repository: `karimmohammedkadry-alt/codex-ai`
 Branch: `feat/full-audit-remediation-dec-2026`
-PR: #23 (open draft)
+Latest verified branch head: `173f2751900f62d68a8d6445ff5a23c828efc147`
+PR: #23 (open, draft, unmerged)
 
-## Why this tracker exists
+## Current verified production state
 
-The previous phase reports mixed source implementation with actual runtime verification. This tracker separates verified facts from work that still needs tests, staging, or external setup. No phase is marked 100% complete until its acceptance tests pass.
+- Supabase project `oogqvkespiaevnmuvozb` is `ACTIVE_HEALTHY`.
+- Production migration history: **91 applied versions**, latest `20261212153516`.
+- Branch contains **96 SQL migration files**.
+- The latest two approved production migrations:
+  - `20261212153358_allow_client_assigners_to_read_directory.sql`: adds a separate SELECT policy for active users with `clients.assign` on the employee directory table `public.chat_contacts`; preserves the existing `chat.view` policy.
+  - `20261212153516_serialize_owner_deactivation_with_advisory_lock.sql`: serializes deactivation attempts with a transaction-scoped advisory lock before checking caller and target state; preserves Owner-only checks, last-Owner protection, audit logging, and empty search_path.
+- Read-only verification confirmed both directory SELECT policies, RLS enabled, authenticated SELECT grant, and the latest migration history.
+- Read-only verification of `set_codex_user_active` confirmed `SECURITY DEFINER`, empty search_path, expected authenticated/service_role ACL, and advisory-lock call.
+- No intentional production business records were modified by these schema changes.
+- Finance hardening, client assignment hardening, Owner role protection, private chat attachment storage, import permission hardening, and other previously documented remediations remain applied; see `supabase/MIGRATION_RECONCILIATION.md`.
 
-## Confirmed current facts
+## Outstanding security and performance findings
 
-- Branch head at the start of the first remediation pass: `36f540c75503e8a0534ac97243ddcdafc22b5a66`.
-- Latest verified branch head before this follow-up: `a60b8fca4c30867ff7cc8f3e0d78661fd3eb3487`.
-- Supabase project is ACTIVE_HEALTHY.
-- Remote migration history contains 76 versions; the branch contains 88 SQL migration files.
-- The only remote/local version-name mismatch found was the FK-index migration timestamp. The working branch renames the local file to the already-applied remote version; SQL content is unchanged.
-- After that rename, 12 branch migrations remain pending and must be tested on staging before production.
-- Public schema currently contains 63 tables and all 63 have RLS enabled.
-- Seven Supabase Edge Functions are active in the project. The social OAuth and social sync functions are not among the deployed functions.
-- The latest Supabase advisor snapshot reports no performance or health findings. Security findings: 11 authenticated-callable SECURITY DEFINER functions and disabled leaked-password protection.
-- Review of all 11 functions shows they fall into two groups: identity/permission helpers required by current RLS policies, and guarded mutation RPCs that contain Owner/permission checks. Blanket revocation would break RLS or current app workflows.
-- A new pending migration hardens all 11 functions with an empty search_path. This reduces name-shadowing risk but does not remove the advisor's callable-function warning. The warnings must remain documented until the RLS/function architecture is redesigned and regression-tested.
-- Leaked-password protection is intentionally deferred by the Owner and is outside the current phase acceptance criteria.
-- Three GitHub Actions workflows were retried. The rerun jobs failed in approximately three seconds with runner_id=0, empty runner name, and zero steps. This is a GitHub runner allocation/infrastructure failure, not a Flutter compiler or test failure. No test/build pass is claimed.
-- Vercel preview attempts are currently blocked by the project's daily deployment quota. No new preview or production deployment is confirmed.
+- Supabase Security Advisor currently reports **13** authenticated-callable `SECURITY DEFINER` functions. These are a mix of identity/permission helpers required by RLS and guarded application RPCs. Do not blanket revoke EXECUTE or switch all functions to invoker; that could break RLS and supported workflows. Continue with function-by-function API-boundary review and regression tests.
+- Leaked Password Protection remains disabled by explicit Owner decision; leave it deferred.
+- Performance Advisor reports **111 informational unused-index observations**. Do not drop indexes based on those observations alone; workload statistics are insufficient. A catalog audit found no foreign-key constraint without a supporting leading-column index.
+- Two potentially overlapping indexes remain for future workload review; neither was dropped.
+- No full authenticated workflow test, Flutter test suite, or successful Web/Windows build has been confirmed.
 
-## Owner decision and current safe execution boundary
+## Completed remediation work in this pass
 
-- The Owner explicitly deferred Leaked Password Protection and all social account linking (Facebook, Instagram, TikTok). Do not treat either as a blocker for the current work. At the end of every completed phase, remind the Owner that social account linking is still pending and provide the connection steps when requested.
-- Social connection setup reminder: create/configure the Meta developer app and TikTok developer app; add the CODEX OAuth redirect/callback URLs; request the required Page/Instagram/TikTok scopes and complete provider review where required; add provider app IDs/secrets and Supabase URL/service-role credentials only as Supabase Edge Function secrets; deploy the social OAuth/sync Edge Functions; configure the scheduled sync; then connect each account from CODEX Integrations/Social Hub and verify a successful sync. Never put provider secrets in Flutter/client code.
+1. Added a separate `clients.assign` RLS policy to `chat_contacts` so the client assignment picker no longer depends on `chat.view`. The policy is limited to active authenticated CODEX users with assignment permission and does not grant access to chat messages or attachments.
+2. Added `supabase/tests/client_assignment_directory_rls.sql` covering a user with `clients.assign` but without `chat.view`, and a user with neither permission. This is a manual test script and has **not** been executed.
+3. Reviewed the Owner deactivation RPC and found a lock-order risk: it locked the requested target before locking all active Owners in a stable order. Concurrent deactivation requests could deadlock even though they would not silently remove the last Owner.
+4. Replaced the deactivation locking strategy with a transaction-scoped advisory lock acquired before caller/target row locks. Added a no-op return when the requested active state already matches, avoiding duplicate audit events.
+5. Added `supabase/tests/owner_deactivation_guard.sql` for Owner self-deactivation protection, deactivation of another Owner while the caller remains active, and repeated no-op requests. It has **not** been executed; a two-session concurrency test is still outstanding.
+6. Updated `supabase/MIGRATION_RECONCILIATION.md` to match the live 91-version migration history and 96 local migration files.
 
-- The Owner explicitly declined creating or using a separate Supabase staging project.
-- Therefore, no staging environment is available for migration/integration verification. The 12 pending migrations remain un-applied; do not apply them to production as a substitute for staging.
-- Read-only inspection of the live definitions of all 11 flagged SECURITY DEFINER functions confirms their application objects are schema-qualified; `auth.uid()` is explicitly schema-qualified. The pending empty `search_path` hardening migration is consistent with those inspected definitions, but has not been executed or runtime-tested.
-- The three GitHub Actions workflows were retried; all four resulting jobs still had zero steps and no downloadable logs. The GitHub runner/infrastructure failure remains unresolved. The Flutter verification and Web/Windows build workflows now also support manual `workflow_dispatch` runs and have explicit job timeouts.
-- A Vercel preview build for commit `c379282` did acquire a build machine and exposed a real Dart syntax error in `lib/features/landing/presentation/landing_page.dart`: a missing closing parenthesis in `_productVisual`. The source fix is included in the current follow-up commit; a subsequent build is required to verify it.
-- No production setting, schema, function, Edge Function, deployment, or business data was changed in this follow-up.
+## Important review findings not changed
 
-## Work completed in this remediation pass
+- The single-client assignment RPC accepts any active CODEX account as an assignee; bulk assignment restricts the assignee to an active `member`. This difference remains unchanged because the intended product rule is not established by current UI or tests.
+- The single-client assignment flow uses `assign_client_to_user`, which checks `clients.assign`, locks the client, and maintains assignment history. The client edit form does not directly change assignment ownership.
+- The existing 13 SECURITY DEFINER advisor warnings require a planned API/schema-boundary redesign; no blanket permission changes were made.
 
-4. Added manual dispatch triggers and explicit timeouts to the Flutter verification and Web/Windows build workflows so maintainers can launch checks on the selected branch even when path filters do not match.
-5. Updated this tracker and migration reconciliation instructions to reflect the Owner's no-staging decision and deferred security/social setup items.
-6. Fixed the missing closing parenthesis in the landing-page product visual that was identified from the actual Vercel compiler log; added a focused landing-page widget regression test. Neither has been executed yet.
+## Environment and release boundaries
 
-1. Corrected the local FK-index migration filename to match the remote applied version. SQL body unchanged.
-2. Rewrote `supabase/MIGRATION_RECONCILIATION.md` because its former migration counts and migration-repair command were stale and unsafe for the current remote history.
-3. Added a pending migration that hardens search_path on the 11 reviewed SECURITY DEFINER functions without revoking permissions needed by RLS or guarded RPC calls.
+- The Owner declined a separate Supabase staging project. Do not create one or use production as a substitute for isolated end-to-end tests.
+- GitHub Actions previously failed before any steps due runner allocation errors (`runner_id=0`, no runner name/logs). Flutter tests and Web/Windows builds remain unverified.
+- Vercel previously exposed a Dart syntax error in the landing page; the source fix is committed, but a subsequent successful build has not been verified because deployment attempts were blocked by the daily quota.
+- PR #23 remains open, draft, and unmerged.
+- No app production deployment, Edge Function deployment, PR merge, or production business-data change was performed.
 
-## Remaining work by original phase
+## Deferred by Owner
 
-### Phase 1 — Design System & App Shell
-- Run all app-shell/navigation tests.
-- Verify desktop, tablet and mobile layouts.
-- Verify light, dark and system themes.
-- Verify Arabic RTL and English LTR, including tables, dialogs, forms and navigation.
-- Fix page-level visual inconsistencies using the existing CodexTheme; do not introduce a second theme system.
+- Facebook, Instagram, and TikTok account linking remains deferred. The five social migrations remain unapplied:
+  - `20261211006000_phase59_social_intelligence_foundation.sql`
+  - `20261211007000_phase60_social_oauth_security.sql`
+  - `20261211008000_phase60_social_metric_semantics.sql`
+  - `20261211009000_phase60_allow_valid_engagement_rates.sql`
+  - `20261211010000_phase60_fix_provider_post_upsert_index.sql`
+- Leaked Password Protection remains deferred.
+- Do not configure or deploy social OAuth/sync functions until the Owner resumes that work.
 
-### Phase 2 — Dashboard & Sales
-- Test dashboard totals against source records and permission-scoped queries.
-- Test lead/opportunity create, update, stage changes, assignment, activity history and follow-up.
-- Verify all counts and financial values against database data; no decorative/mock metrics.
+## Next work sequence
 
-### Phase 3 — Projects & Collaboration
-- Test project lifecycle, phases, QA, bugs, deployments, tasks, comments and chat.
-- Test conversation history, search, read receipts, attachment upload/download and private access after staging migration.
-- Verify cross-project and cross-user access is denied.
-
-### Phase 4 — ERP & Finance
-- Test invoice line calculations, tax/discount/total, payment recording, voiding, overdue state and balance totals.
-- Test expense create/edit and contract-to-project flow.
-- Verify finance permissions and audit events.
-- Treat signature tracking as metadata only, not certified e-signature.
-
-### Phase 5 — Team Management
-- Test user/role/permission changes, Owner-only restrictions and last-Owner protection.
-- Test attendance check-in/out, manager corrections, employee targets, review/progress and history.
-- Verify members cannot modify calculated actuals or other employees' private records.
-
-### Phase 6 — Intelligence & Administration
-- Test reports, exports, audit redaction, automation event execution/retries, API integration secret rotation/health checks, infrastructure monitoring, knowledge revisions and AI approval/execution.
-- Configure required secrets only in secure project settings.
-- Verify all pages enforce server-side permissions and expose honest unavailable/error states.
-
-### Phase 7 — Final QA & Social Connection
-- Test all three provider OAuth flows on staging after Meta/TikTok app credentials and approved scopes are configured.
-- Deploy social Edge Functions to staging and configure the scheduled sync job.
-- Verify Vault isolation, OAuth state expiry/replay protection, revoked tokens, rate limits, partial metrics and daily snapshots.
-- Verify platform constraints are shown honestly; TikTok Display API does not provide private reach/retention/watch-time analytics.
-- Test all existing workflows end-to-end across supported platforms.
-- No production rollout until explicitly approved.
-
-## External/manual blockers
-
-- GitHub Actions runner allocation must recover; rerun CI after runner service is healthy. Manual workflow dispatch is now available.
-- Vercel had a prior daily deployment quota rejection, but a later preview did start and exposed a Dart syntax error. The landing-page syntax fix is committed; verify the next preview before claiming the build is healthy.
-- Database migrations and live end-to-end integration checks remain blocked by the absence of a non-production database test target. Do not substitute production.
-
-## Release controls
-
-- Do not merge PR #23.
-- Do not apply pending migrations to production.
-- Do not deploy Edge Functions or the app to production.
-- Do not modify production business data.
-- Request explicit approval before any of these actions.
+1. Continue reviewing RLS policies and RPC callsites, especially the single-versus-bulk assignment target-role discrepancy.
+2. Add and run focused SQL regression tests in an approved non-production database path; no such path currently exists.
+3. Retry GitHub Actions after runner allocation recovers; verify Flutter tests and Web/Windows builds.
+4. Re-run Vercel preview after the daily quota allows it; do not claim build success until logs confirm it.
+5. Keep PR #23 unmerged and do not deploy the app or Edge Functions without separate explicit approval.
