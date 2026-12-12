@@ -50,3 +50,23 @@ Still gated:
 - SQL regression assertions passed; verified both RPCs are SECURITY DEFINER with empty search_path, authenticated execute granted, anon execute denied. Production client/import/export row counts remain zero.
 - Deploy and smoke-test the released app. The current PR remains draft; do not merge while checks are failing.
 - Employee, inventory/product and finance Excel import/export are explicitly deferred to the next phase.
+
+
+### Production transactional regression run — 2026-12-12
+
+Executed a temporary owner-authenticated SQL integration test inside an explicit transaction and rolled it back:
+- A two-row workbook payload with the same client phone/name inserted exactly one client and marked the second row duplicate.
+- Two per-row audit records were written for the test batch.
+- Repeating the same request with the same batch UUID returned `idempotent_replay=true` and did not insert additional rows.
+- `log_client_export('all_clients', ...)` created an audit record during the test transaction.
+- A separate anonymous-context transaction confirmed that both import and export-audit RPCs reject unauthenticated callers.
+- Both transactions were rolled back. Follow-up Production counts remained clients=0, import batches=0, import rows=0, export logs=0.
+
+This validates the database transaction, duplicate, idempotency, audit and anonymous-denial paths. It does not replace Flutter client integration or UI testing.
+
+
+## Release blocker update
+
+- The database layer is now applied and transaction-tested.
+- The Flutter source and unit tests are committed, but GitHub Flutter/Web/Windows workflows still report failure with no accessible job-step logs, so a successful build is not claimed.
+- Vercel rejected a new deployment with HTTP 402 because the team exceeded the daily deployment API limit (more than 100 deployments); retry is available after 24 hours. No production deployment or merge occurred.
