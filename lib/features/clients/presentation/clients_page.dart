@@ -41,12 +41,14 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       if (bytes == null || bytes.isEmpty) {
         throw StateError('تعذر إنشاء ملف Excel.');
       }
+      final policy = ref.read(accessPolicyProvider).valueOrNull;
+      final canViewAll = policy?.allows(CodexPermission.viewAllClients) ?? false;
       await db.rpc('log_client_export', params: {
-        'p_export_type': 'all_clients',
+        'p_export_type': canViewAll ? 'all_clients' : 'assigned_clients',
         'p_row_count': clients.length,
         'p_filters': {
           'is_archived': false,
-          'scope': 'rows_visible_under_rls',
+          'scope': canViewAll ? 'all_clients_visible_under_rls' : 'assigned_clients_visible_under_rls',
           'columns_version': 2,
         },
       });
