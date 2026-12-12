@@ -78,8 +78,8 @@ The following five migrations remain pending because the Owner deferred Facebook
 
 ## Latest verified snapshot — 2026-12-12 16:24 UTC
 
-- Production has **95 applied migration versions**; latest version is `20261212162356`. The matching branch migration is `supabase/migrations/20261212162356_revoke_anon_public_function_execution.sql`.
-- Branch SQL migration files: **100**.
+- Production has **98 applied migration versions**; latest version is `20261212163056`.
+- Branch SQL migration files: **103**.
 - Migration `20261212162356_revoke_anon_public_function_execution.sql` removes `EXECUTE` for `anon` and inherited `PUBLIC` on 12 public-schema invoker functions. Explicit `authenticated` and `service_role` execution remains. No function bodies, table rows, or app business data were changed.
 - Post-apply verification: **0** public tables without RLS; **0** public SECURITY DEFINER functions without explicit search_path; **0** anon-executable public functions; **0** duplicate permissive policy groups.
 - Security Advisor still reports 13 authenticated-callable SECURITY DEFINER routines (permission/RLS helpers and guarded app RPCs) and the previously deferred Leaked Password Protection warning. Do not blanket revoke authenticated execution; finish per-function app-callsite review and isolated regression tests first.
@@ -104,3 +104,10 @@ The following five migrations remain pending because the Owner deferred Facebook
 - Production migration **20261212163056** replaces the legacy role-name policies on `client_import_rows` with `clients.import` permission checks, active-user checks, and batch ownership scoping. Users can access rows only for their own import batches, unless they also hold `clients.view_all`.
 - Post-apply policy inspection confirmed the eight active-session policy expressions and the three scoped import-row policies are present. Global catalog checks still report zero public tables without RLS, zero anon-executable public functions, zero SECURITY DEFINER routines without search_path, and zero duplicate policy groups.
 - Runtime negative tests using a disabled account and cross-user import batches remain unexecuted; no isolated non-production database is currently available or authorized. Do not use production for destructive impersonation tests.
+
+
+## Migration filename reconciliation — verified 2026-12-12
+
+- Compared the live 98-version Supabase migration history against every SQL migration file on `feat/full-audit-remediation-dec-2026`.
+- Found seven applied core migrations whose local files used older, non-matching version prefixes. Renamed those files to the exact applied production version prefixes without changing their SQL contents. This prevents the CLI from treating already-applied schema changes as new pending migrations.
+- Final comparison: **98/98 applied versions have a matching local migration file**. The only five local migrations without a matching applied version are the deliberately deferred social migrations listed above. No other pending migration remains.
