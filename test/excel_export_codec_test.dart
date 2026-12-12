@@ -56,7 +56,7 @@ void main() {
           'work_date':'2026-12-12',
           'check_in_at':'2026-12-12T09:00:00Z',
           'status':'present',
-        }).take(5),
+        }).take(5).toList(),
         ['attendance-1','uid-1','2026-12-12','2026-12-12T09:00:00Z',''],
       );
       expect(
