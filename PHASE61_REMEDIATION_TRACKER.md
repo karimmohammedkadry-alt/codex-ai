@@ -8,8 +8,8 @@ PR: #23 (open, draft, unmerged)
 ## Current verified production state
 
 - Supabase project `oogqvkespiaevnmuvozb` is `ACTIVE_HEALTHY`.
-- Production migration history: **96 applied versions**, latest `20261212162801`.
-- Branch contains **101 SQL migration files**.
+- Production migration history: **98 applied versions**, latest `20261212163056`.
+- Branch contains **103 SQL migration files**.
 - The latest four approved production migrations:
   - `20261212153358_allow_client_assigners_to_read_directory.sql`: adds a separate SELECT policy for active users with `clients.assign` on the employee directory table `public.chat_contacts`; preserves the existing `chat.view` policy.
   - `20261212153516_serialize_owner_deactivation_with_advisory_lock.sql`: serializes deactivation attempts with a transaction-scoped advisory lock before checking caller and target state; preserves Owner-only checks, last-Owner protection, audit logging, and empty search_path.
@@ -93,3 +93,11 @@ PR: #23 (open, draft, unmerged)
 - Role update explicitly rejects NULL/unsupported role values. Permission set/clear explicitly validate non-empty known permission keys; permission set rejects a NULL boolean.
 - Catalog verification: all three RPCs remain SECURITY DEFINER with empty search_path; authenticated/service_role grants preserved; anon execution denied. Public table RLS audit remains clean.
 - Not yet executed: authenticated end-to-end tests and a two-session concurrency test. These need a non-production database; no staging project was created.
+
+
+## Active-session and import-row access fixes — 2026-12-12
+
+- Applied migration **20261212162947** to require an active CODEX account for ownership branches in attendance, knowledge article reads, AI action-log inserts, and support-ticket read/write policies. The former `auth.uid()` ownership paths could outlive CODEX deactivation while an Auth session remained valid.
+- Applied migration **20261212163056** to remove legacy role-name checks from `client_import_rows`. Read/insert/update now require active status plus `clients.import`, and rows are scoped to the creator's batch unless the user also has `clients.view_all`.
+- Catalog inspection confirms the updated policies and clean global RLS/anon-function/search_path/duplicate-policy checks.
+- Runtime tests with a disabled user and cross-user batch IDs are pending; they require a non-production test database. No staging project was created.
