@@ -131,3 +131,32 @@ PR: #23 (open, draft, unmerged)
 - Current social records remain unchanged: one existing Instagram social account, zero social posts, zero provider connections, zero OAuth states, and zero token references. No provider account was connected and no tokens were stored.
 - Database foundation only: Meta/TikTok developer credentials, OAuth Edge Functions, scheduler and live sync are still not configured or deployed. PR #23 remains draft/unmerged; no app or Edge Function deployment.
 - Remaining warnings: seven guarded application SECURITY DEFINER RPCs and the Owner-deferred Leaked Password Protection setting; 120 informational unused-index observations remain under review.
+
+
+## Phase 1 — production database final audit (2026-12-12, live read-only checks)
+
+This section supersedes older snapshot counts and pending-migration statements above.
+
+- Live project: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Live migration history: **106 applied**, latest `20261212164909`. The live history list includes the five social migrations plus two follow-up OAuth/FK hardening migrations. Reconcile the repository file list against all 106 live versions before any next migration; older text above claiming 99/104 or five social migrations pending is stale.
+- Public schema: **70 base tables**, all 70 have RLS enabled; **204 policies**; zero public tables without a policy.
+- Public function surface: **43 functions**; zero anon-executable SECURITY DEFINER functions; zero public SECURITY DEFINER functions missing an explicit search_path; **7** authenticated-callable SECURITY DEFINER RPCs remain and are listed by Security Advisor. Do not revoke or rewrite them without callsite review.
+- Constraints/indexes: **126 foreign keys**, all 126 verified to have a valid supporting leading-column index; zero invalid indexes; zero unvalidated public constraints.
+- Triggers: **63 non-internal public triggers**, all enabled.
+- Public views/materialized views: zero.
+- Storage: four private buckets (`codex-private`, `codex-task-files`, `owner-weekly-reports`, `codex-chat-files`) and 12 storage policies. Policy expressions were inspected; no public bucket found.
+- Scheduled jobs: three active pg_cron jobs. Latest recorded run for each was successful: weekly owner report (Dec 10), infrastructure checks (Dec 12), invoice overdue status (Dec 12). Infrastructure check job has repeated successful five-minute runs.
+- Extensions installed: seven (`pg_cron`, `pg_net`, `pg_stat_statements`, `pgcrypto`, `plpgsql`, `supabase_vault`, `uuid-ossp`).
+- Account mapping: three CODEX app profiles and five Auth users. Two confirmed Auth users have no corresponding `app_users` profile; both are confirmed, non-anonymous, non-SSO accounts. This is an investigation item only: no account was deleted or changed.
+- Health Advisor: no health issues. Security Advisor: seven guarded authenticated-callable SECURITY DEFINER RPCs plus Owner-deferred Leaked Password Protection. No RLS-disabled public tables or anon-executable definer functions found.
+- Index review: seven groups of same/overlapping index keys identified across assignments, weekly report files, attendance, automation runs, and social metrics. These are review candidates, not proven waste; no indexes were dropped. Advisor's unused-index observations are informational and are not sufficient alone to drop indexes.
+- No schema or business data was changed during this audit. All checks in this section were read-only.
+
+### Phase 1 findings / next checks
+
+1. Investigate the two Auth users without CODEX profiles and determine whether they are intentionally provisioned, abandoned, or pending setup. Do not delete them without Owner confirmation.
+2. Review the seven authenticated RPCs and run authenticated Owner/Admin/Member regression tests in a disposable database path. Production must not be used for impersonation or destructive tests.
+3. Review the seven overlapping-index groups using full definitions and workload evidence before considering any DROP.
+4. Confirm repository migration files exactly match all 106 applied versions; the old migration reconciliation paragraphs above are stale and must not be used as rollout instructions.
+5. Keep Leaked Password Protection deferred as previously requested.
+6. Social schema is now applied; social provider OAuth credentials/connections and sync execution remain separate, unconfigured work.
