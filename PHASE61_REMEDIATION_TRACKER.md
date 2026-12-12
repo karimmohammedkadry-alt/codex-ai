@@ -118,3 +118,16 @@ PR: #23 (open, draft, unmerged)
 - Supabase Security Advisor now reports **7**, down from 13, authenticated-callable SECURITY DEFINER functions. These seven are application RPCs that the Flutter app directly invokes and which have their own authorization checks; grants were retained to preserve app workflows.
 - Current catalog check: 0 public tables without RLS; 0 public anon-executable functions; 0 public SECURITY DEFINER functions without explicit search_path; 0 duplicate policy groups; 6 private helper functions with no anon execute.
 - Still pending: real Owner/Admin/Member API regression tests, disabled-account test, cross-user import batch test, two-session role/permission concurrency test, and successful Web/Windows/Flutter builds. Leaked Password Protection remains Owner-deferred.
+
+
+## Social database migrations completed — 2026-12-12 16:49 UTC
+
+- Applied all five previously pending social integration database migrations. Applied versions: `20261212164737`, `20261212164744`, `20261212164749`, `20261212164750`, `20261212164751`.
+- Added two database hardening migrations: `20261212164817` (explicit service-role-only RLS policies for OAuth state/token references) and `20261212164909` (covering indexes for new foreign keys).
+- All local SQL migration files have been renamed/reconciled to the exact production versions. Production history and branch both contain **106** migrations; **106/106** match; no pending or unmatched migrations remain.
+- New social data tables all have RLS. OAuth state and token-reference data are inaccessible to anon/authenticated; OAuth Vault read/write functions are executable only by service_role. Social analytics reads require active user + `social.view`.
+- Added daily-period versus lifetime-snapshot metric semantics and corrected engagement-rate validation. Provider post upsert now has the expected unique index.
+- Verified zero public tables without RLS, zero anon-executable public functions, zero public SECURITY DEFINER routines without explicit search_path, zero duplicate policy groups, and no remaining unindexed foreign keys in the latest Performance Advisor scan.
+- Current social records remain unchanged: one existing Instagram social account, zero social posts, zero provider connections, zero OAuth states, and zero token references. No provider account was connected and no tokens were stored.
+- Database foundation only: Meta/TikTok developer credentials, OAuth Edge Functions, scheduler and live sync are still not configured or deployed. PR #23 remains draft/unmerged; no app or Edge Function deployment.
+- Remaining warnings: seven guarded application SECURITY DEFINER RPCs and the Owner-deferred Leaked Password Protection setting; 120 informational unused-index observations remain under review.
