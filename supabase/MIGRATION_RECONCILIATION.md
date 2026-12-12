@@ -24,3 +24,9 @@ Executed a temporary owner-authenticated SQL integration test inside an explicit
 - Both transactions were rolled back. Follow-up Production counts remained clients=0, import batches=0, import rows=0, export logs=0.
 
 This validates the database transaction, duplicate, idempotency, audit and anonymous-denial paths. It does not replace Flutter client integration or UI testing.
+
+
+## Excel parser and atomic import hardening — 2026-12-12
+- Switched app dependency to `excel_plus 2.29.4` to fix the known empty/duplicate shared-string index parser failure that can surface as a null-check exception. A regression XLSX fixture now covers this format.
+- Applied Production migration `20261212200000_harden_client_excel_import_idempotency`; it adds a post-advisory-lock idempotency recheck and rejects NULL/non-object payloads.
+- Production business data was not changed. Flutter app release remains blocked pending CI and deployment verification.
