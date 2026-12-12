@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:cross_file/cross_file.dart';
 import 'package:share_plus/share_plus.dart';
@@ -172,8 +173,8 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           (row['validation_errors'] is List)
               ? (row['validation_errors'] as List).join(' | ')
               : (row['validation_errors']?.toString() ?? ''),
-          row['raw_data']?.toString() ?? '{}',
-          row['normalized_data']?.toString() ?? '{}',
+          jsonEncode(row['raw_data'] ?? <String, dynamic>{}),
+          jsonEncode(row['normalized_data'] ?? <String, dynamic>{}),
         ].map((value) => TextCellValue(value)).toList());
       }
       final bytes = book.encode();
