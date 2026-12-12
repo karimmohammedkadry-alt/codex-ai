@@ -39,7 +39,7 @@ PR: #23 (open, draft, unmerged)
 4. Replaced the deactivation locking strategy with a transaction-scoped advisory lock acquired before caller/target row locks. Added a no-op return when the requested active state already matches, avoiding duplicate audit events.
 5. Added `supabase/tests/owner_deactivation_guard.sql` for Owner self-deactivation protection, deactivation of another Owner while the caller remains active, and repeated no-op requests. It has **not** been executed; a two-session concurrency test is still outstanding.
 6. Added `supabase/tests/client_assignment_rpc_boundary.sql` to verify that direct assignment writes are blocked while `assign_client_to_user` still updates the client and assignment history.
-7. Updated `supabase/MIGRATION_RECONCILIATION.md` to match the live 92-version migration history and 97 local migration files.
+7. Reconciled all 98 applied production versions to exact local migration filename prefixes; only the five Owner-deferred social migrations remain pending.
 
 ## Important review findings not changed
 
@@ -77,8 +77,8 @@ PR: #23 (open, draft, unmerged)
 
 ## Latest verified snapshot — 2026-12-12 16:24 UTC
 
-- Production has **95 applied migration versions**; latest version is `20261212162356`. The matching branch migration is `supabase/migrations/20261212162356_revoke_anon_public_function_execution.sql`.
-- Branch SQL migration files: **100**.
+- Production has **98 applied migration versions**; latest version is `20261212163056`.
+- Branch SQL migration files: **103**.
 - Migration `20261212162356_revoke_anon_public_function_execution.sql` removes `EXECUTE` for `anon` and inherited `PUBLIC` on 12 public-schema invoker functions. Explicit `authenticated` and `service_role` execution remains. No function bodies, table rows, or app business data were changed.
 - Post-apply verification: **0** public tables without RLS; **0** public SECURITY DEFINER functions without explicit search_path; **0** anon-executable public functions; **0** duplicate permissive policy groups.
 - Security Advisor still reports 13 authenticated-callable SECURITY DEFINER routines (permission/RLS helpers and guarded app RPCs) and the previously deferred Leaked Password Protection warning. Do not blanket revoke authenticated execution; finish per-function app-callsite review and isolated regression tests first.
@@ -101,3 +101,10 @@ PR: #23 (open, draft, unmerged)
 - Applied migration **20261212163056** to remove legacy role-name checks from `client_import_rows`. Read/insert/update now require active status plus `clients.import`, and rows are scoped to the creator's batch unless the user also has `clients.view_all`.
 - Catalog inspection confirms the updated policies and clean global RLS/anon-function/search_path/duplicate-policy checks.
 - Runtime tests with a disabled user and cross-user batch IDs are pending; they require a non-production test database. No staging project was created.
+
+
+## Exact migration reconciliation check — 2026-12-12
+
+- Compared the live production history with every branch migration filename after correcting seven legacy version-prefix mismatches.
+- **98 of 98** applied production versions now have an exact local file match.
+- Exactly five local-only migrations remain pending, all related to deferred Facebook/Instagram/TikTok social integration. No unrelated migration is pending.
