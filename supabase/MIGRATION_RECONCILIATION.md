@@ -30,3 +30,7 @@ This validates the database transaction, duplicate, idempotency, audit and anony
 - Switched app dependency to `excel_plus 2.29.4` to fix the known empty/duplicate shared-string index parser failure that can surface as a null-check exception. A regression XLSX fixture now covers this format.
 - Applied Production migration `20261212200000_harden_client_excel_import_idempotency`; it adds a post-advisory-lock idempotency recheck and rejects NULL/non-object payloads.
 - Production business data was not changed. Flutter app release remains blocked pending CI and deployment verification.
+
+
+## Employee / Finance Excel export scope — 2026-12-12
+Employee and finance XLSX exports have been added in the application branch. They paginate all records returned by RLS and write an audit row through `log_client_export('report', ...)`. Employee exports omit email. Bulk employee-auth and finance-ledger import are not enabled. Inventory export/import remains blocked until a real inventory schema is approved and deployed. No Production business rows were modified by these UI additions.
