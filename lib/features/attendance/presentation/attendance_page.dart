@@ -8,6 +8,7 @@ import 'package:cross_file/cross_file.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_page_header.dart';
+import '../../../core/utils/excel_export_codec.dart';
 
 final attendanceRecordsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
@@ -71,9 +72,9 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
         firstSheet = false;
       }
       final sheet = book[name];
-      sheet.appendRow(columns.keys.map((header) => TextCellValue(header)).toList());
+      sheet.appendRow(excelExportHeaderValues(columns).map((header) => TextCellValue(header)).toList());
       for (final row in rows) {
-        sheet.appendRow(columns.values.map((key) => TextCellValue(row[key]?.toString() ?? '')).toList());
+        sheet.appendRow(excelExportRowValues(columns, row).map((value) => TextCellValue(value)).toList());
       }
       totalRows += rows.length;
     }
@@ -84,10 +85,7 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
         'firebase_uid,full_name,username,role,job_title,department,is_active,created_at',
         'created_at',
       );
-      addSheet('Employees', {
-        'Employee UID':'firebase_uid','Full Name':'full_name','Username':'username','Role':'role',
-        'Job Title':'job_title','Department':'department','Active':'is_active','Created At':'created_at',
-      }, employees);
+      addSheet('Employees', employeeExcelColumns, employees);
     }
 
     if (canSeeAttendance) {
@@ -96,10 +94,7 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
         'id,employee_uid,work_date,check_in_at,check_out_at,status,source,notes,created_at',
         'work_date',
       );
-      addSheet('Attendance', {
-        'Record ID':'id','Employee UID':'employee_uid','Work Date':'work_date','Check In':'check_in_at',
-        'Check Out':'check_out_at','Status':'status','Source':'source','Notes':'notes','Created At':'created_at',
-      }, attendance);
+      addSheet('Attendance', attendanceExcelColumns, attendance);
     }
 
     if (canSeeReports) {
@@ -108,12 +103,7 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
         'id,employee_uid,metric_key,metric_label,period_type,period_start,period_end,target_value,actual_value,unit,department_key,notes,created_at',
         'period_start',
       );
-      addSheet('Employee Targets', {
-        'Target ID':'id','Employee UID':'employee_uid','Metric Key':'metric_key','Metric Label':'metric_label',
-        'Period Type':'period_type','Period Start':'period_start','Period End':'period_end',
-        'Target Value':'target_value','Actual Value':'actual_value','Unit':'unit','Department':'department_key',
-        'Notes':'notes','Created At':'created_at',
-      }, targets);
+      addSheet('Employee Targets', employeeTargetExcelColumns, targets);
     }
 
     final bytes = book.encode();
