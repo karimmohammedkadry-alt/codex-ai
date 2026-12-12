@@ -8,8 +8,8 @@ Owner decision: no separate Supabase staging project; social account linking rem
 ## Verified production state
 
 - Supabase project status: `ACTIVE_HEALTHY`.
-- Applied migration history: **95** versions; latest version: `20261212162356`.
-- Branch migration files: **100**.
+- Applied migration history: **96** versions; latest version: `20261212162801`.
+- Branch migration files: **101**.
 - The 7 core remediation migrations were applied to production after explicit Owner approval, followed by the policy-consolidation migration `20261212000625_merge_clients_insert_permission_policies.sql`.
 - The seven core migrations cover Excel-import permissions, profile-name update RPC, client assignment RPC, private chat attachments, imported-lead phone verification reset, nullable client phone, and SECURITY DEFINER search-path hardening.
 - The policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
@@ -85,3 +85,14 @@ The following five migrations remain pending because the Owner deferred Facebook
 - Security Advisor still reports 13 authenticated-callable SECURITY DEFINER routines (permission/RLS helpers and guarded app RPCs) and the previously deferred Leaked Password Protection warning. Do not blanket revoke authenticated execution; finish per-function app-callsite review and isolated regression tests first.
 - Performance Advisor still reports 111 informational unused-index observations. No indexes were dropped.
 - This migration does not resolve the app-level test/build gap. No staging project was created; no PR merge, app deployment, or Edge Function deployment occurred.
+
+
+## User-role and permission concurrency hardening — 2026-12-12
+
+- Production migration version **20261212162801** is recorded as applied; matching branch file: `supabase/migrations/20261212162801_serialize_permission_override_role_changes.sql`.
+- `set_codex_user_permission` now locks the target `app_users` row before validating active/non-Owner status and writing an override. `set_codex_user_role` already takes the same row lock; the shared lock serializes role promotion against permission changes.
+- `clear_codex_user_permission` now locks the target row before checking Owner status and deleting an override, preventing a concurrent role promotion from racing that check.
+- `set_codex_user_role` now rejects NULL/blank/unsupported role values explicitly; permission update/clear RPCs reject missing/blank permission keys, and the update RPC rejects NULL boolean values.
+- Post-apply catalog verification confirmed all three remain SECURITY DEFINER with empty search_path; EXECUTE remains available to authenticated/service_role and unavailable to anon. Existing public tables remain fully RLS-enabled.
+- These changes do not change the 13 authenticated-callable SECURITY DEFINER advisor findings; those need API-schema boundary design because the helper RPCs are called by RLS policies. No blanket revocation was attempted.
+- Owner-authenticated SQL workflow tests and a two-session concurrency regression test remain unexecuted because no isolated non-production database is authorized/available.
