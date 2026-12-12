@@ -19,7 +19,9 @@ Owner decision: no separate Supabase staging project; social account linking rem
 - Migration `20261212012036_serialize_owner_deactivation_guard.sql` serializes active-Owner row locks before the last-Owner check, preventing concurrent deactivation requests from relying on the same stale count.
 - Post-change verification confirmed both Owner guards, ordered row locking for Owner deactivation, empty search paths, and intended EXECUTE ACLs.
 - Post-change read-only verification confirmed the payment, expense, and project-financial policies, both immutable-creator triggers, and migration history through version `20261212012036`.
-- Performance advisor currently reports **111 informational unused-index observations**. These are not automatically dropped: usage statistics may be low on a newer or lightly used system, and removing indexes without workload evidence can harm queries and foreign-key operations.
+- Performance advisor currently reports **111 informational unused-index observations**. These are not automatically dropped: usage statistics are currently zero for sampled business tables, and removing indexes without representative workload evidence can harm queries and foreign-key operations.
+- A live catalog audit found **no foreign-key constraint lacking a supporting leading-column index**.
+- Two potential duplicate/overlapping indexes were identified for later workload review: `employee_attendance_employee_idx` overlaps the unique `employee_attendance_one_record_per_day` index; `social_campaign_metrics_date_idx` overlaps the unique `social_campaign_metrics_campaign_id_metric_date_key` index. Neither was dropped. The social index is additionally left untouched because social-account work is deferred.
 - No intentional business records were modified by these schema changes.
 
 ## Remaining local-only migrations
