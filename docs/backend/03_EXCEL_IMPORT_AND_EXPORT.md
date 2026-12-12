@@ -135,7 +135,8 @@ Branch-only implementation added after the audit:
 ### Deployment / verification gate
 
 - Changes and the new migration are committed to the remediation branch only.
-- The new migration has not yet been applied to Production; the application code must not be promoted before the migration is applied.
+- The two pending migrations were applied to Production in order: weekly report atomic replacement as version `20261212172503`, then Excel import/export audit as version `20261212172505`.
+- Database regression assertions passed after migration. No client, import-batch, import-row or export-log records were inserted during deployment.
 - Flutter analyze/test/build have not been confirmed green. Recent GitHub Actions runs ended as failures before exposing job-step logs, and Vercel reported a build-rate-limit failure on a prior check.
 - Do not claim a production release until the database migration, Flutter tests/build and deployment are verified.
 - Inventory, employee and financial Excel flows remain a later phase; no such importers were added in this client-only remediation.
