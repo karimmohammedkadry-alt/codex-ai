@@ -22,6 +22,7 @@ String normalizeExcelPhone(String raw) {
 
 String normalizeExcelBusinessName(String value) => value
     .trim()
+    .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
     .toLowerCase()
     .replaceAll(RegExp(r'\s+'), ' ')
     .replaceAll('أ', 'ا')
