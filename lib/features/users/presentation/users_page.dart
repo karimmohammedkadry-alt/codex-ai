@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -134,7 +135,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         body: FutureBuilder<List<ManagedUser>>(
           future: _users,
           builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+            if (snapshot.connectionState != ConnectionState.done) return const CodexLoadingSkeleton();
             if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _refresh);
             final users = snapshot.data ?? const <ManagedUser>[];
             var searchQuery = '';
