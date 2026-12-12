@@ -219,9 +219,9 @@ class LandingPage extends StatelessWidget {
         child: Image.asset('assets/images/codex-login-hero.jpg', fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => Container(color: const Color(0xFF0D2748),
             child: const Center(child: Icon(Icons.dashboard_customize_rounded, color: Color(0xFF69B7FF), size: 90))),
+        ),
       ),
     ),
-  ),
   );
 
   static Widget _feature(double width, IconData icon, String title, String description) => SizedBox(
