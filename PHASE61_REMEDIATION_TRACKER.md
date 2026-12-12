@@ -8,8 +8,8 @@ PR: #23 (open, draft, unmerged)
 ## Current verified production state
 
 - Supabase project `oogqvkespiaevnmuvozb` is `ACTIVE_HEALTHY`.
-- Production migration history: **98 applied versions**, latest `20261212163056`.
-- Branch contains **103 SQL migration files**.
+- Production migration history: **99 applied versions**, latest `20261212163731`.
+- Branch contains **104 SQL migration files**.
 - The latest four approved production migrations:
   - `20261212153358_allow_client_assigners_to_read_directory.sql`: adds a separate SELECT policy for active users with `clients.assign` on the employee directory table `public.chat_contacts`; preserves the existing `chat.view` policy.
   - `20261212153516_serialize_owner_deactivation_with_advisory_lock.sql`: serializes deactivation attempts with a transaction-scoped advisory lock before checking caller and target state; preserves Owner-only checks, last-Owner protection, audit logging, and empty search_path.
@@ -108,3 +108,13 @@ PR: #23 (open, draft, unmerged)
 - Compared the live production history with every branch migration filename after correcting seven legacy version-prefix mismatches.
 - **98 of 98** applied production versions now have an exact local file match.
 - Exactly five local-only migrations remain pending, all related to deferred Facebook/Instagram/TikTok social integration. No unrelated migration is pending.
+
+
+## Internal authorization helpers isolated from public API — 2026-12-12
+
+- Applied migration **20261212163731** and committed `supabase/migrations/20261212163731_move_internal_auth_helpers_to_private_schema.sql`.
+- Moved six internal role/identity/permission helpers to `private`, updated all dependent database function bodies and RLS policies, and granted schema usage/EXECUTE only to authenticated and service_role (no anon access).
+- Verified 196 RLS policies use the private helpers and no public/private function body retains an old public helper reference. The private helper smoke check with no JWT returns disabled/false/null as expected.
+- Supabase Security Advisor now reports **7**, down from 13, authenticated-callable SECURITY DEFINER functions. These seven are application RPCs that the Flutter app directly invokes and which have their own authorization checks; grants were retained to preserve app workflows.
+- Current catalog check: 0 public tables without RLS; 0 public anon-executable functions; 0 public SECURITY DEFINER functions without explicit search_path; 0 duplicate policy groups; 6 private helper functions with no anon execute.
+- Still pending: real Owner/Admin/Member API regression tests, disabled-account test, cross-user import batch test, two-session role/permission concurrency test, and successful Web/Windows/Flutter builds. Leaked Password Protection remains Owner-deferred.
