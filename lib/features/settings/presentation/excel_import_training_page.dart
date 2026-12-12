@@ -554,7 +554,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
               contentPadding:EdgeInsets.zero,
               leading:Icon(b['status']=='completed'?Icons.check_circle_outline:Icons.error_outline,color:b['status']=='completed'?Colors.green:Theme.of(context).colorScheme.error),
               title:Text(b['file_name']?.toString()??'ملف Excel'),
-              subtitle:Text('تم استيراد ${b['imported_rows']??0} من ${b['total_rows']??0} صف • تم تخطي ${b['skipped_rows']??0}'),
+              subtitle:Text('تم استيراد ${b['imported_rows']??0} من ${b['total_rows']??0} صف • تم تخطي ${b['skipped_rows']??0} • أخطاء ${b['error_rows']??0}'),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
