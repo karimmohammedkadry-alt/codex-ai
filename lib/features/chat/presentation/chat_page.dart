@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -369,7 +370,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           ],
         ),
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const CodexLoadingSkeleton()
             : _error != null
                 ? Center(child: Padding(
                     padding: const EdgeInsets.all(24),
