@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/providers/core_providers.dart';
@@ -43,7 +44,7 @@ class ReportsPage extends ConsumerWidget {
           IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(operationsSnapshotProvider), icon: const Icon(Icons.refresh)),
         ]),
         body: snapshot.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const CodexLoadingSkeleton(),
           error: (_, __) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Text('تعذر تحميل مؤشرات الأداء'),
             TextButton(onPressed: () => ref.invalidate(operationsSnapshotProvider), child: const Text('إعادة المحاولة')),
