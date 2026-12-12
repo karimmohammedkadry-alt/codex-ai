@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 
@@ -160,7 +161,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const CodexLoadingSkeleton();
         }
         if (snapshot.hasError) {
           return Center(
