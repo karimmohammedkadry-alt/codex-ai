@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/utils/excel_export_codec.dart';
 
 String _money(num? value, String? currency) =>
     '${(value ?? 0).toStringAsFixed(2)} ${(currency ?? 'EGP').toUpperCase()}';
@@ -118,12 +119,6 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     return output;
   }
 
-  String _financeExcelValue(dynamic value) {
-    if (value == null) return '';
-    if (value is Map || value is List) return value.toString();
-    return value.toString();
-  }
-
   Future<void> _exportFinanceReports() async {
     try {
       final client = ref.read(supabaseClientProvider);
@@ -141,28 +136,15 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       book.rename('Sheet1', 'Payments');
       void writeSheet(String name, Map<String, String> columns, List<Map<String, dynamic>> rows) {
         final sheet = book[name];
-        sheet.appendRow(columns.keys.map((label) => TextCellValue(label)).toList());
+        sheet.appendRow(excelExportHeaderValues(columns).map((label) => TextCellValue(label)).toList());
         for (final row in rows) {
-          sheet.appendRow(columns.values.map((key) => TextCellValue(_financeExcelValue(row[key]))).toList());
+          sheet.appendRow(excelExportRowValues(columns, row).map((value) => TextCellValue(value)).toList());
         }
       }
 
-      writeSheet('Payments', {
-        'ID':'id','Client ID':'client_id','Project ID':'project_id','Amount':'amount','Currency':'currency',
-        'Payment Type':'payment_type','Milestone':'milestone_name','Status':'status','Due Date':'due_date',
-        'Paid At':'paid_at','Payment Method':'payment_method','Reference':'reference','Notes':'notes',
-        'Created By UID':'created_by_uid','Created At':'created_at','Invoice ID':'invoice_id',
-      }, payments);
-      writeSheet('Expenses', {
-        'ID':'id','Title':'title','Category':'category','Amount':'amount','Currency':'currency',
-        'Expense Date':'expense_date','Payment Method':'payment_method','Reference':'reference',
-        'Notes':'notes','Created By UID':'created_by_uid','Created At':'created_at',
-      }, expenses);
-      writeSheet('Project Financials', {
-        'ID':'id','Project ID':'project_id','Contract Amount':'contract_amount','Estimated Cost':'estimated_cost',
-        'Actual Cost':'actual_cost','Currency':'currency','Payment Terms':'payment_terms','Notes':'notes',
-        'Updated By UID':'updated_by_uid','Created At':'created_at','Updated At':'updated_at',
-      }, projects);
+      writeSheet('Payments', financePaymentExcelColumns, payments);
+      writeSheet('Expenses', financeExpenseExcelColumns, expenses);
+      writeSheet('Project Financials', projectFinancialExcelColumns, projects);
 
       final bytes = book.encode();
       if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء ملف Excel.');
