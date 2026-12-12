@@ -8,8 +8,8 @@ Owner decision: no separate Supabase staging project; social account linking rem
 ## Verified production state
 
 - Supabase project status: `ACTIVE_HEALTHY`.
-- Applied migration history: **98** versions; latest version: `20261212163056`.
-- Branch migration files: **103**.
+- Applied migration history: **99** versions; latest version: `20261212163731`.
+- Branch migration files: **104**.
 - The 7 core remediation migrations were applied to production after explicit Owner approval, followed by the policy-consolidation migration `20261212000625_merge_clients_insert_permission_policies.sql`.
 - The seven core migrations cover Excel-import permissions, profile-name update RPC, client assignment RPC, private chat attachments, imported-lead phone verification reset, nullable client phone, and SECURITY DEFINER search-path hardening.
 - The policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
@@ -111,3 +111,14 @@ The following five migrations remain pending because the Owner deferred Facebook
 - Compared the live 98-version Supabase migration history against every SQL migration file on `feat/full-audit-remediation-dec-2026`.
 - Found seven applied core migrations whose local files used older, non-matching version prefixes. Renamed those files to the exact applied production version prefixes without changing their SQL contents. This prevents the CLI from treating already-applied schema changes as new pending migrations.
 - Final comparison: **98/98 applied versions have a matching local migration file**. The only five local migrations without a matching applied version are the deliberately deferred social migrations listed above. No other pending migration remains.
+
+
+## Internal authorization helpers moved out of the exposed API schema — 2026-12-12
+
+- Applied production migration **20261212163731**; matching branch file: `supabase/migrations/20261212163731_move_internal_auth_helpers_to_private_schema.sql`.
+- Moved six internal authorization/identity helpers from `public` to the non-exposed `private` schema: `current_codex_role`, `current_codex_role_key`, `current_firebase_uid`, `has_codex_permission`, `is_active_codex_user`, and `is_assigned_client`.
+- Updated dependent function bodies and RLS policy dependencies. Catalog verification found **196 public RLS policies** now calling the private helpers, zero remaining references to the old public helper names, and all six helpers executable by `authenticated` while inaccessible to `anon`.
+- The Security Advisor's authenticated-callable SECURITY DEFINER warning count fell from **13 to 7**. The remaining seven are guarded application RPCs confirmed in `UserManagementRepository` / `ClientsRepository`: `assign_client_to_user`, `assign_clients_bulk`, `clear_codex_user_permission`, `set_codex_user_active`, `set_codex_user_permission`, `set_codex_user_role`, and `update_own_profile_name`. Their authenticated EXECUTE grants remain because the app calls them; each performs its own authorization/ownership validation.
+- Post-apply checks: 6 private SECURITY DEFINER helpers; 0 anon execution on those helpers; 7 public authenticated-callable SECURITY DEFINER functions; 0 public tables without RLS; 0 anon-executable public functions; 0 public SECURITY DEFINER functions without explicit search_path; 0 duplicate policy groups.
+- With no JWT in the SQL editor context, private helper smoke checks returned `current_uid=NULL`, `active=false`, `role=disabled`, and `users.manage=false`, as expected for an unauthenticated context. This is not a substitute for Owner/Admin/Member API tests.
+- Leaked Password Protection remains deferred. End-to-end user-context tests and Web/Windows/Flutter builds remain outstanding; no PR merge or app/Edge Function deployment occurred.
