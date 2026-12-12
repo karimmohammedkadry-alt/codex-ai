@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:excel/excel.dart';
+import 'package:excel_plus/excel_plus.dart';
 
 import '../domain/client.dart';
 
