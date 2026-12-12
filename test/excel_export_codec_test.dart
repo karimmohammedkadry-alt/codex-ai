@@ -66,7 +66,7 @@ void main() {
           'metric_key':'calls',
           'target_value':50,
           'actual_value':42,
-        }).take(5),
+        }).take(5).toList(),
         ['target-1','uid-1','calls','',''],
       );
       expect(financeExpenseExcelColumns['Expense Date'], 'expense_date');
