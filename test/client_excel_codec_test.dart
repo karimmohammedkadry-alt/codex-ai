@@ -75,6 +75,7 @@ void main() {
       expect(values[11], 'owner-1');
       expect(values[12], contains('"lead_id":"L-1"'));
       expect(values[12], contains('"sector":"Restaurant"'));
+      expect(values, hasLength(19));
     });
   });
 }
