@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:typed_data';
+import 'package:excel_plus/excel_plus.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:cross_file/cross_file.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 
@@ -95,6 +99,105 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
 
   void _refresh() => setState(() => _future = _load());
 
+  Future<List<Map<String, dynamic>>> _fetchAllFinanceRows(String table, String orderColumn) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) throw StateError('اتصال قاعدة البيانات غير متاح.');
+    final output = <Map<String, dynamic>>[];
+    var offset = 0;
+    while (true) {
+      final response = await client
+          .from(table)
+          .select()
+          .order(orderColumn, ascending: false)
+          .range(offset, offset + 999);
+      final page = response.map((row) => Map<String, dynamic>.from(row)).toList();
+      output.addAll(page);
+      if (page.length < 1000) break;
+      offset += page.length;
+    }
+    return output;
+  }
+
+  String _financeExcelValue(dynamic value) {
+    if (value == null) return '';
+    if (value is Map || value is List) return value.toString();
+    return value.toString();
+  }
+
+  Future<void> _exportFinanceReports() async {
+    try {
+      final client = ref.read(supabaseClientProvider);
+      if (client == null) throw StateError('اتصال قاعدة البيانات غير متاح.');
+      final results = await Future.wait([
+        _fetchAllFinanceRows('client_payments', 'created_at'),
+        _fetchAllFinanceRows('operational_expenses', 'expense_date'),
+        _fetchAllFinanceRows('project_financials', 'created_at'),
+      ]);
+      final payments = results[0];
+      final expenses = results[1];
+      final projects = results[2];
+
+      final book = Excel.createExcel();
+      book.rename('Sheet1', 'Payments');
+      void writeSheet(String name, List<String> headers, List<Map<String, dynamic>> rows) {
+        final sheet = book[name];
+        sheet.appendRow(headers.map((value) => TextCellValue(value)).toList());
+        for (final row in rows) {
+          sheet.appendRow(headers.map((key) => TextCellValue(_financeExcelValue(row[key]))).toList());
+        }
+      }
+
+      writeSheet('Payments', [
+        'ID','Client ID','Project ID','Amount','Currency','Payment Type','Milestone',
+        'Status','Due Date','Paid At','Payment Method','Reference','Notes',
+        'Created By UID','Created At','Invoice ID',
+      ], payments);
+      writeSheet('Expenses', [
+        'ID','Title','Category','Amount','Currency','Expense Date','Payment Method',
+        'Reference','Notes','Created By UID','Created At',
+      ], expenses);
+      writeSheet('Project Financials', [
+        'ID','Project ID','Contract Amount','Estimated Cost','Actual Cost','Currency',
+        'Payment Terms','Notes','Updated By UID','Created At','Updated At',
+      ], projects);
+
+      final bytes = book.encode();
+      if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء ملف Excel.');
+      final rowCount = payments.length + expenses.length + projects.length;
+      await client.rpc('log_client_export', params: {
+        'p_export_type': 'report',
+        'p_row_count': rowCount,
+        'p_filters': {
+          'module': 'finance',
+          'tables': ['client_payments','operational_expenses','project_financials'],
+          'pagination': 1000,
+          'scope': 'rows_visible_under_rls',
+        },
+      });
+      await SharePlus.instance.share(ShareParams(
+        files: [
+          XFile.fromData(
+            Uint8List.fromList(bytes),
+            name: 'CODEX_Financial_Reports.xlsx',
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          ),
+        ],
+        text: 'تقارير CODEX المالية — $rowCount سجل',
+      ));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تم تجهيز التقرير المالي بعدد $rowCount سجل.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تصدير التقارير المالية: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _addPayment(_FinanceSnapshot snapshot) async {
     final client = ref.read(supabaseClientProvider);
     final uid = client?.auth.currentUser?.id;
@@ -176,6 +279,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageFinance) ?? false;
+    final canExport = (policy?.allows(CodexPermission.viewFinance) ?? false) || canManage;
     return FutureBuilder<_FinanceSnapshot>(
       future: _future,
       builder: (context, snapshot) {
@@ -196,6 +300,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 const Expanded(child: Text('المدفوعات والمصروفات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+                if (canExport) IconButton(onPressed: _exportFinanceReports, tooltip: 'تصدير التقارير المالية Excel', icon: const Icon(Icons.file_download_outlined)),
                 IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
               ]),
               Wrap(spacing: 8, runSpacing: 8, children: [
