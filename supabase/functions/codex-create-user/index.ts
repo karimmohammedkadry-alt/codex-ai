@@ -2,24 +2,28 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const allowedOrigins = new Set([
   'https://codex-system-three.vercel.app',
-  'https://codex-system-codex-7d26.vercel.app',
-  'https://codex-system-git-main-codex-7d26.vercel.app',
 ]);
-
-const corsHeaders = (origin: string | null): Record<string, string> => ({
-  ...(origin && allowedOrigins.has(origin) ? { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin' } : {}),
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-});
-
-const json = (body: unknown, status = 200, origin: string | null = null) => new Response(JSON.stringify(body), {
-  status, headers: { ...corsHeaders(origin), 'Content-Type': 'application/json' },
-});
+const corsHeaders = (origin: string | null) => {
+  const headers = new Headers({
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+  });
+  if (origin && allowedOrigins.has(origin)) {
+    headers.set('Access-Control-Allow-Origin', origin);
+  }
+  return headers;
+};
+const json = (body: unknown, status = 200, origin: string | null = null) => {
+  const headers = corsHeaders(origin);
+  headers.set('Content-Type', 'application/json');
+  return new Response(JSON.stringify(body), { status, headers });
+};
 
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin');
   if (origin && !allowedOrigins.has(origin)) {
-    return new Response('Origin not allowed', { status: 403, headers: corsHeaders(null) });
+    return json({ error: 'Origin not allowed' }, 403, null);
   }
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(origin) });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405, origin);
