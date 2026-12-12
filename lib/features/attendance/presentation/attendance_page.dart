@@ -1,6 +1,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:typed_data';
+import 'package:excel_plus/excel_plus.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:cross_file/cross_file.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_page_header.dart';
@@ -22,6 +26,125 @@ final attendanceUsersProvider = FutureProvider.autoDispose<Map<String, String>>(
   final rows = await client.from('app_users').select('firebase_uid,full_name').eq('is_active', true);
   return {for (final row in rows) row['firebase_uid'] as String: row['full_name'] as String? ?? 'موظف'};
 });
+
+
+Future<List<Map<String, dynamic>>> _fetchExcelRows(
+  dynamic client,
+  String table,
+  String columns,
+  String orderColumn,
+) async {
+  final output = <Map<String, dynamic>>[];
+  var offset = 0;
+  while (true) {
+    final response = await client
+        .from(table)
+        .select(columns)
+        .order(orderColumn, ascending: false)
+        .range(offset, offset + 999);
+    final page = response.map((row) => Map<String, dynamic>.from(row)).toList();
+    output.addAll(page);
+    if (page.length < 1000) break;
+    offset += page.length;
+  }
+  return output;
+}
+
+Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
+  try {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) throw StateError('اتصال قاعدة البيانات غير متاح.');
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final canSeeTeam = policy?.allows(CodexPermission.viewTeam) ?? false;
+    final canSeeAttendance = policy?.allows(CodexPermission.viewAllAttendance) ?? false;
+    final canSeeReports = policy?.allows(CodexPermission.viewReports) ?? false;
+    if (!canSeeTeam && !canSeeAttendance && !canSeeReports) {
+      throw StateError('لا تملك صلاحية تصدير بيانات الموظفين.');
+    }
+
+    final book = Excel.createExcel();
+    var firstSheet = true;
+    var totalRows = 0;
+    void addSheet(String name, List<String> headers, List<Map<String, dynamic>> rows) {
+      if (firstSheet) {
+        book.rename('Sheet1', name);
+        firstSheet = false;
+      }
+      final sheet = book[name];
+      sheet.appendRow(headers.map((header) => TextCellValue(header)).toList());
+      for (final row in rows) {
+        sheet.appendRow(headers.map((key) => TextCellValue(row[key]?.toString() ?? '')).toList());
+      }
+      totalRows += rows.length;
+    }
+
+    if (canSeeTeam) {
+      final employees = await _fetchExcelRows(
+        client, 'app_users',
+        'firebase_uid,full_name,username,role,job_title,department,is_active,created_at',
+        'created_at',
+      );
+      addSheet('Employees', [
+        'Employee UID','Full Name','Username','Role','Job Title','Department','Active','Created At',
+      ], employees);
+    }
+
+    if (canSeeAttendance) {
+      final attendance = await _fetchExcelRows(
+        client, 'employee_attendance',
+        'id,employee_uid,work_date,check_in_at,check_out_at,status,source,notes,created_at',
+        'work_date',
+      );
+      addSheet('Attendance', [
+        'Record ID','Employee UID','Work Date','Check In','Check Out','Status','Source','Notes','Created At',
+      ], attendance);
+    }
+
+    if (canSeeReports) {
+      final targets = await _fetchExcelRows(
+        client, 'employee_targets',
+        'id,employee_uid,metric_key,metric_label,period_type,period_start,period_end,target_value,actual_value,unit,department_key,notes,created_at',
+        'period_start',
+      );
+      addSheet('Employee Targets', [
+        'Target ID','Employee UID','Metric Key','Metric Label','Period Type','Period Start',
+        'Period End','Target Value','Actual Value','Unit','Department','Notes','Created At',
+      ], targets);
+    }
+
+    final bytes = book.encode();
+    if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء ملف Excel.');
+    await client.rpc('log_client_export', params: {
+      'p_export_type': 'report',
+      'p_row_count': totalRows,
+      'p_filters': {
+        'module': 'employees',
+        'employees': canSeeTeam,
+        'attendance': canSeeAttendance,
+        'targets': canSeeReports,
+        'scope': 'rows_visible_under_rls',
+        'pagination': 1000,
+      },
+    });
+    await SharePlus.instance.share(ShareParams(
+      files: [
+        XFile.fromData(
+          Uint8List.fromList(bytes),
+          name: 'CODEX_Employee_Reports.xlsx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ),
+      ],
+      text: 'تقارير الموظفين والحضور — $totalRows سجل',
+    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تم تجهيز ملف الموظفين بعدد $totalRows سجل.')),
+    );
+  } catch (error) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تعذر تصدير بيانات الموظفين: $error')),
+    );
+  }
+}
 
 class AttendancePage extends ConsumerWidget {
   const AttendancePage({super.key});
@@ -46,13 +169,19 @@ class AttendancePage extends ConsumerWidget {
     final ownToday = todayMatches.isEmpty ? null : todayMatches.first;
     final canManage = policy?.allows(CodexPermission.manageAttendance) ?? false;
     final canSeeAll = policy?.allows(CodexPermission.viewAllAttendance) ?? false;
+    final canSeeTeam = policy?.allows(CodexPermission.viewTeam) ?? false;
+    final canSeeReports = policy?.allows(CodexPermission.viewReports) ?? false;
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('الحضور والانصراف', style: TextStyle(fontWeight: FontWeight.w900)),
-          actions: [IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(attendanceRecordsProvider), icon: const Icon(Icons.refresh))],
+          actions: [
+            if (canSeeAll || canSeeTeam || canSeeReports)
+              IconButton(tooltip: 'تصدير Excel للموظفين', onPressed: () => _exportEmployeeExcel(context, ref), icon: const Icon(Icons.file_download_outlined)),
+            IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(attendanceRecordsProvider), icon: const Icon(Icons.refresh)),
+          ],
         ),
         body: records.when(
           loading: () => const Center(child: CircularProgressIndicator()),
