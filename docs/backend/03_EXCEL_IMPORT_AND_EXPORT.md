@@ -115,3 +115,27 @@
 ميزة Excel الحالية **ليست جاهزة للإنتاج كمنظومة استيراد/تصدير شاملة**. استيراد العملاء الأساسي موجود، وتصدير العملاء الأساسي موجود، لكن التغطية والاكتمال وسلامة المعاملات والتدقيق والاختبارات غير كافية لاعتمادها.
 
 لم يتم تعديل بيانات Production أو تنفيذ عمليات استيراد/تصدير فعلية أو نشر أي تغيير أثناء هذه المراجعة.
+
+
+## Remediation implementation — 2026-12-12
+
+Branch-only implementation added after the audit:
+
+- Replaced unchecked Supabase client access in the importer with an explicit connection/session error instead of a null-check crash.
+- Added typed Excel cell decoding for text, integer, decimal, boolean, date, date-time, time and formula cells. Numeric phone cells are flagged because Excel may have removed leading zeroes; for ordinary templates those rows are rejected, while Sales Contact Pack rows retain the source value in row audit data and leave the normalized phone empty for manual correction.
+- Added explicit worksheet selection for training and import; multi-sheet workbooks are no longer silently reduced to the first sheet.
+- Added a pre-import preview of up to 15 rows, including validation status/errors.
+- Added a transaction-safe `import_clients_excel_atomic` RPC. It writes batch metadata, per-row validation records, imported clients and final counts in one transaction; serializes imports for duplicate detection; checks `clients.import`; and supports same-batch retry without inserting twice.
+- Added an XLSX error report containing original row JSON, normalized data, row number, status and validation errors.
+- Changed client repository reads to paginate in pages of 1,000.
+- Expanded client export to include IDs, contact fields, status labels, notes, source, assignment/creator IDs, custom fields JSON, import batch ID, follow-up timestamps, creation/update timestamps and archive state.
+- Connected export and error-report generation to the server-side `log_client_export` audit function with permission checks.
+- Added unit tests for phone/name normalization, typed cell parsing, multi-sheet workbook round-trip and complete export fields; added SQL regression assertions for function grants, security-definer status, serialized duplicate checks and row-level audit persistence.
+
+### Deployment / verification gate
+
+- Changes and the new migration are committed to the remediation branch only.
+- The new migration has not yet been applied to Production; the application code must not be promoted before the migration is applied.
+- Flutter analyze/test/build have not been confirmed green. Recent GitHub Actions runs ended as failures before exposing job-step logs, and Vercel reported a build-rate-limit failure on a prior check.
+- Do not claim a production release until the database migration, Flutter tests/build and deployment are verified.
+- Inventory, employee and financial Excel flows remain a later phase; no such importers were added in this client-only remediation.
