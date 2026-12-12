@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -80,7 +81,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
    appBar:AppBar(title:const Text('مساعد CODEX والتحليلات الذكية'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
    body:FutureBuilder<_AiSnapshot>(future:_future,builder:(context,snap){
-    if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+    if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
     if(snap.hasError)return Center(child:Text('تعذر تحميل التحليلات: ${snap.error}'));
     final d=snap.data!;final now=DateTime.now();
     final overdue=d.tasks.where((t)=>!['done','cancelled'].contains(t['status'])&&(DateTime.tryParse(t['due_at']?.toString()??'')?.isBefore(now)??false)).length;
