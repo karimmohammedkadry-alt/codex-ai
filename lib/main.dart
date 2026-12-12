@@ -66,7 +66,7 @@ class _StartupGateState extends State<_StartupGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (_ready) return const CodexApp();
+    if (_ready) return CodexApp(startupFailed: _failed, onRetryStartup: _initialize);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
