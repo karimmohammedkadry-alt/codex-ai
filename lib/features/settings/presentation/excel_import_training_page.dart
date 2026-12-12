@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:cross_file/cross_file.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:excel/excel.dart';
+import 'package:excel_plus/excel_plus.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -66,12 +66,11 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         type:FileType.custom,allowedExtensions:['xlsx'],
       );
       if(f==null)return;
-      final fileSize=f.lengthSync()??await f.length();
-      if(fileSize==null||fileSize<=0||fileSize>20*1024*1024) {
+      final bytes=await f.readAsBytes();
+      if(bytes.isEmpty||bytes.length>20*1024*1024) {
         throw Exception('ملف Excel فارغ أو أكبر من 20 ميجابايت.');
       }
-      final bytes=await f.readAsBytes();
-      final book=Excel.decodeBytes(bytes);
+      final book=await Excel.decodeBytesAsync(bytes);
       if(book.tables.isEmpty)throw Exception('الملف لا يحتوي على أوراق بيانات.');
       final sheetName=await _chooseSheetName(book.tables.keys.toList());
       if(sheetName==null)return;
@@ -217,12 +216,11 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         allowedExtensions: ['xlsx'],
       );
       if (f == null) return;
-      final fileSize = f.lengthSync() ?? await f.length();
-      if (fileSize == null || fileSize <= 0 || fileSize > 20 * 1024 * 1024) {
+      final bytes = await f.readAsBytes();
+      if (bytes.isEmpty || bytes.length > 20 * 1024 * 1024) {
         throw Exception('ملف Excel فارغ أو أكبر من 20 ميجابايت.');
       }
-      final bytes = await f.readAsBytes();
-      final book = Excel.decodeBytes(bytes);
+      final book = await Excel.decodeBytesAsync(bytes);
       if (book.tables.isEmpty) throw Exception('لا توجد أوراق بيانات في الملف.');
       final sheetName = await _chooseSheetName(book.tables.keys.toList());
       if (sheetName == null) return;
