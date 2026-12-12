@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'package:cross_file/cross_file.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:excel/excel.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/utils/uuid.dart';
+import '../../clients/data/client_excel_codec.dart';
 
 class ExcelImportTrainingPage extends ConsumerStatefulWidget {
   const ExcelImportTrainingPage({super.key});
@@ -21,23 +25,14 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
   List<Map<String,dynamic>> importHistory = [];
   String? sampleName, message;
   bool busy=false, loading=true, failed=false;
-  SupabaseClient get db => ref.read(supabaseClientProvider)!;
+  SupabaseClient get db {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) throw StateError('اتصال Supabase غير متاح. سجّل الدخول ثم حاول مرة أخرى.');
+    return client;
+  }
   @override void initState(){super.initState(); for(final k in fields.keys){mapping[k]=null;} Future.microtask(loadTemplates);}
   @override void dispose(){name.dispose();super.dispose();}
-  String normalizePhone(String raw) {
-    final digits = raw.replaceAllMapped(RegExp(r'[٠-٩۰-۹]'), (match) {
-      final rune = match.group(0)!.runes.first;
-      return String.fromCharCode(rune >= 0x06F0 ? rune - 0x06F0 + 48 : rune - 0x0660 + 48);
-    });
-    final normalized = digits.replaceAll(RegExp(r'[^0-9]'), '');
-    if (normalized.startsWith('0020') && normalized.length == 14) {
-      return '0' + normalized.substring(4);
-    }
-    if (normalized.startsWith('20') && normalized.length == 12) {
-      return '0' + normalized.substring(2);
-    }
-    return normalized;
-  }
+  String normalizePhone(String raw) => normalizeExcelPhone(raw);
   String norm(String s)=>s.trim().toLowerCase().replaceAll(RegExp(r'[\s_\-]+'),'').replaceAll('أ','ا').replaceAll('إ','ا').replaceAll('آ','ا').replaceAll('ة','ه');
   String? guess(String h){
     const aliases=<String,List<String>>{
@@ -75,8 +70,13 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         throw Exception('ملف Excel فارغ أو أكبر من 20 ميجابايت.');
       }
       final bytes=await f.readAsBytes();
-      final book=Excel.decodeBytes(bytes);if(book.tables.isEmpty||book.tables.values.first.rows.isEmpty)throw Exception('الملف لا يحتوي على صف عناوين.');
-      final h=book.tables.values.first.rows.first.map((c)=>c?.value?.toString().trim()??'').toList();
+      final book=Excel.decodeBytes(bytes);
+      if(book.tables.isEmpty)throw Exception('الملف لا يحتوي على أوراق بيانات.');
+      final sheetName=await _chooseSheetName(book.tables.keys.toList());
+      if(sheetName==null)return;
+      final selectedSheet=book.tables[sheetName];
+      if(selectedSheet==null||selectedSheet.rows.isEmpty)throw Exception('الورقة لا تحتوي على صف عناوين.');
+      final h=selectedSheet.rows.first.map((c)=>c?.value?.toString().trim()??'').toList();
       while(h.isNotEmpty&&h.last.isEmpty){h.removeLast();}
       if(h.isEmpty||h.any((e)=>e.isEmpty))throw Exception('يجب تسمية كل الأعمدة المستخدمة وإزالة الأعمدة الفارغة.');
       final normalized=h.map(norm).toList();
@@ -115,38 +115,130 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
     return row[index]?.value?.toString().trim() ?? '';
   }
 
-  Future<void> importUsing(Map<String,dynamic> template) async {
-    final access=await ref.read(accessPolicyProvider.future);
-    if(!access.allows(CodexPermission.importClients)) {
-      return notify('حسابك لا يملك صلاحية استيراد العملاء. اطلب تفعيل clients.import.',error:true);
-    }
-    setState(()=>busy=true);
-    String? batchId;
+  Future<String?> _chooseSheetName(List<String> sheetNames) async {
+    if (sheetNames.isEmpty) return null;
+    if (sheetNames.length == 1) return sheetNames.first;
+    return showDialog<String>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('اختر ورقة Excel'),
+          content: SizedBox(
+            width: 420,
+            child: ListView(
+              shrinkWrap: true,
+              children: sheetNames.map((sheet) => ListTile(
+                leading: const Icon(Icons.table_chart_outlined),
+                title: Text(sheet),
+                onTap: () => Navigator.pop(dialogContext, sheet),
+              )).toList(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إلغاء'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _downloadImportErrors(String batchId) async {
     try {
-      final f=await FilePicker.pickFile(
-        type:FileType.custom,allowedExtensions:['xlsx'],
+      final rows = await db.from('client_import_rows')
+          .select('row_number,raw_data,normalized_data,validation_errors,row_status')
+          .eq('batch_id', batchId)
+          .inFilter('row_status', ['invalid', 'duplicate', 'skipped'])
+          .order('row_number');
+      if (rows.isEmpty) {
+        notify('لا توجد صفوف مرفوضة أو مكررة في هذه العملية.');
+        return;
+      }
+      final book = Excel.createExcel();
+      final sheet = book['Import Errors'];
+      sheet.appendRow([
+        'Excel Row', 'Status', 'Validation Errors', 'Original Row (JSON)',
+        'Normalized Data (JSON)',
+      ].map((value) => TextCellValue(value)).toList());
+      for (final row in rows) {
+        sheet.appendRow([
+          row['row_number']?.toString() ?? '',
+          row['row_status']?.toString() ?? '',
+          (row['validation_errors'] is List)
+              ? (row['validation_errors'] as List).join(' | ')
+              : (row['validation_errors']?.toString() ?? ''),
+          row['raw_data']?.toString() ?? '{}',
+          row['normalized_data']?.toString() ?? '{}',
+        ].map((value) => TextCellValue(value)).toList());
+      }
+      final bytes = book.encode();
+      if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء تقرير الأخطاء.');
+      await db.rpc('log_client_export', params: {
+        'p_export_type': 'client_import_errors',
+        'p_row_count': rows.length,
+        'p_filters': {'batch_id': batchId},
+      });
+      await SharePlus.instance.share(ShareParams(
+        files: [
+          XFile.fromData(
+            Uint8List.fromList(bytes),
+            name: 'CODEX_Import_Errors.xlsx',
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          ),
+        ],
+        text: 'تقرير أخطاء استيراد CODEX',
+      ));
+      notify('تم تجهيز تقرير الأخطاء: ' + rows.length.toString() + ' صف.');
+    } catch (error) {
+      notify('تعذر تنزيل تقرير الأخطاء: $error', error: true);
+    }
+  }
+
+  Future<void> importUsing(Map<String,dynamic> template) async {
+    final access = await ref.read(accessPolicyProvider.future);
+    if (!access.allows(CodexPermission.importClients)) {
+      return notify('حسابك لا يملك صلاحية استيراد العملاء. اطلب تفعيل clients.import.', error: true);
+    }
+    setState(() => busy = true);
+    try {
+      final f = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['xlsx'],
       );
-      if(f==null)return;
-      final fileSize=f.lengthSync()??await f.length();
-      if(fileSize==null||fileSize<=0||fileSize>20*1024*1024) {
+      if (f == null) return;
+      final fileSize = f.lengthSync() ?? await f.length();
+      if (fileSize == null || fileSize <= 0 || fileSize > 20 * 1024 * 1024) {
         throw Exception('ملف Excel فارغ أو أكبر من 20 ميجابايت.');
       }
-      final bytes=await f.readAsBytes();
-      final book=Excel.decodeBytes(bytes);
-      if(book.tables.isEmpty)throw Exception('لا توجد ورقة بيانات.');
-      final preferred = book.tables.entries.where((entry) =>
-          entry.key.trim() == 'قاعدة البيانات الكاملة').toList();
-      final selectedSheet = preferred.isNotEmpty ? preferred.first : book.tables.entries.first;
-      final sheetName = selectedSheet.key;
-      final rows=selectedSheet.value.rows;
-      if(rows.length<2)throw Exception('لا توجد سجلات للاستيراد.');
-      final rawHeaders=rows.first.map((cell)=>cell?.value?.toString().trim()??'').toList();
-      final heads=rawHeaders.map(norm).toList();
-      final isCodexSalesPack = sheetName.trim() == 'قاعدة البيانات الكاملة';
-      final indexes=<String,int>{};
+      final bytes = await f.readAsBytes();
+      final book = Excel.decodeBytes(bytes);
+      if (book.tables.isEmpty) throw Exception('لا توجد أوراق بيانات في الملف.');
+      final sheetName = await _chooseSheetName(book.tables.keys.toList());
+      if (sheetName == null) return;
+      final selectedSheet = book.tables[sheetName];
+      if (selectedSheet == null) throw Exception('تعذر فتح ورقة Excel المختارة.');
+      final rows = selectedSheet.rows;
+      if (rows.length < 2) throw Exception('الورقة المختارة لا تحتوي على سجلات للاستيراد.');
 
+      final rawHeaders = rows.first.map((cell) => cell?.value?.toString().trim() ?? '').toList();
+      while (rawHeaders.isNotEmpty && rawHeaders.last.isEmpty) {
+        rawHeaders.removeLast();
+      }
+      if (rawHeaders.isEmpty || rawHeaders.any((header) => header.isEmpty)) {
+        throw Exception('تأكد من تسمية كل الأعمدة المستخدمة وإزالة الأعمدة الفارغة.');
+      }
+      final heads = rawHeaders.map(norm).toList();
+      if (heads.toSet().length != heads.length) {
+        throw Exception('توجد عناوين أعمدة مكررة في الورقة المختارة.');
+      }
+
+      final isCodexSalesPack = sheetName.trim() == 'قاعدة البيانات الكاملة';
+      final indexes = <String, int>{};
       if (isCodexSalesPack) {
-        const nativeColumns = <String,String>{
+        const nativeColumns = <String, String>{
           'full_name':'اسم النشاط','phone':'الهاتف','address':'العنوان','email':'البريد الإلكتروني',
           'lead_id':'ID','sector':'القطاع','city':'المحافظة / المدينة','phone_status':'حالة الهاتف',
           'whatsapp_status':'WhatsApp','website':'الموقع الإلكتروني','website_status':'حالة الموقع',
@@ -157,123 +249,169 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           'initial_priority':'أولوية أولية','verified_date':'تاريخ التحقق',
           'contact_status':'حالة التواصل','next_step':'الخطوة التالية','source_notes':'ملاحظات',
         };
-        for(final entry in nativeColumns.entries) {
-          final index=heads.indexOf(norm(entry.value));
-          if(index>=0) indexes[entry.key]=index;
+        for (final entry in nativeColumns.entries) {
+          final index = heads.indexOf(norm(entry.value));
+          if (index >= 0) indexes[entry.key] = index;
         }
       } else {
-        final saved=Map<String,dynamic>.from(template['column_mapping'] as Map);
-        saved.forEach((key,value) {
-          final index=heads.indexOf(norm(value.toString()));
-          if(index>=0) indexes[key]=index;
+        final savedMapping = template['column_mapping'];
+        final saved = savedMapping is Map
+            ? Map<String, dynamic>.from(savedMapping)
+            : <String, dynamic>{};
+        saved.forEach((key, value) {
+          final index = heads.indexOf(norm(value?.toString() ?? ''));
+          if (index >= 0) indexes[key] = index;
         });
       }
-      if(!indexes.containsKey('full_name')||!indexes.containsKey('phone')) {
+      if (!indexes.containsKey('full_name') || !indexes.containsKey('phone')) {
         throw Exception(isCodexSalesPack
-          ? 'لم أجد عمودي اسم النشاط والهاتف في قاعدة البيانات الكاملة.'
-          : 'عناوين الأعمدة لا تطابق القالب المحفوظ. أعد تدريب القالب.');
+            ? 'لم أجد عمودي اسم النشاط والهاتف في الورقة المختارة.'
+            : 'عناوين الأعمدة لا تطابق القالب المحفوظ. أعد تدريب القالب.');
       }
-      final uid=db.auth.currentUser?.id;
-      if(uid==null)throw const AuthException('انتهت جلسة الدخول.');
 
-      final existingKeys=<String>{};
-      final existingLeadIds=<String>{};
-      var offset=0;
-      while(offset<50000) {
-        final existing=await db.from('clients').select('full_name,phone,source,custom_fields').range(offset,offset+999);
-        for(final item in existing) {
-          final phoneKey=normalizePhone(item['phone']?.toString()??'');
-          final nameKey=_normalizeBusinessName(item['full_name']?.toString()??'');
-          if(phoneKey.isNotEmpty&&nameKey.isNotEmpty) existingKeys.add('$phoneKey|$nameKey');
-          final customFields = item['custom_fields'];
-          final leadId = customFields is Map ? customFields['lead_id']?.toString() : null;
-          if(item['source'] == 'CODEX Sales Contact Pack' && leadId != null && leadId.isNotEmpty) {
-            existingLeadIds.add(leadId);
+      final uid = db.auth.currentUser?.id;
+      if (uid == null) throw const AuthException('انتهت جلسة الدخول. سجّل الدخول مجددًا.');
+      final preparedRows = <Map<String, dynamic>>[];
+      final seenKeys = <String>{};
+      var duplicateInFile = 0;
+      var missingPhones = 0;
+      var invalidPhones = 0;
+      var invalidNames = 0;
+      final preview = <List<String>>[];
+
+      for (var rowIndex = 1; rowIndex < rows.length; rowIndex++) {
+        final row = rows[rowIndex];
+        final rawData = <String, dynamic>{};
+        for (var column = 0; column < rawHeaders.length; column++) {
+          final value = column < row.length ? row[column]?.value : null;
+          rawData[rawHeaders[column]] = value?.toString().trim() ?? '';
+        }
+        if (rawData.values.every((value) => value.toString().trim().isEmpty)) {
+          preparedRows.add({
+            'row_number': rowIndex + 1,
+            'raw_data': rawData,
+            'row_status': 'skipped',
+            'validation_errors': ['صف فارغ'],
+          });
+          continue;
+        }
+
+        final nameValue = _sheetValue(row, indexes, 'full_name');
+        final phoneValue = _sheetValue(row, indexes, 'phone');
+        final normalizedPhone = normalizePhone(phoneValue);
+        final nameKey = normalizeExcelBusinessName(nameValue);
+        final leadId = _sheetValue(row, indexes, 'lead_id');
+        final errors = <String>[];
+        var rowStatus = 'valid';
+
+        if (nameValue.isEmpty) {
+          rowStatus = 'invalid';
+          invalidNames++;
+          errors.add('اسم العميل مطلوب');
+        }
+        if (phoneValue.isEmpty) {
+          missingPhones++;
+          if (isCodexSalesPack) errors.add('رقم الهاتف غير موجود؛ يحتاج استكمالًا يدويًا');
+        } else if (normalizedPhone.length < 10 || normalizedPhone.length > 13) {
+          invalidPhones++;
+          if (isCodexSalesPack) {
+            errors.add('رقم الهاتف قصير أو غير مكتمل؛ يحتاج مراجعة يدوية');
+          } else {
+            rowStatus = 'invalid';
+            errors.add('رقم الهاتف غير صالح؛ يجب أن يحتوي على 10 إلى 13 رقمًا');
           }
         }
-        if(existing.length<1000)break;
-        offset+=1000;
-      }
 
-      final batch=<Map<String,dynamic>>[];
-      final seenKeys=<String>{};
-      var skipped=0, duplicateInFile=0, duplicateInDatabase=0, invalidPhones=0, missingPhones=0;
-      for(final row in rows.skip(1)) {
-        final nameValue=_sheetValue(row,indexes,'full_name');
-        final phoneValue=_sheetValue(row,indexes,'phone');
-        if(nameValue.isEmpty) { skipped++; continue; }
-        final phoneKey=normalizePhone(phoneValue);
-        final hasPhone = phoneValue.isNotEmpty;
-        final phoneIsValidLength = phoneKey.length >= 10 && phoneKey.length <= 13;
-        if(!hasPhone) {
-          missingPhones++;
-        } else if(!phoneIsValidLength) {
-          invalidPhones++;
+        final duplicateKey = leadId.isNotEmpty
+            ? 'lead:' + leadId
+            : (normalizedPhone.isNotEmpty && nameKey.isNotEmpty
+                ? normalizedPhone + '|' + nameKey
+                : '');
+        if (rowStatus == 'valid' && duplicateKey.isNotEmpty && !seenKeys.add(duplicateKey)) {
+          rowStatus = 'duplicate';
+          duplicateInFile++;
+          errors.add('مكرر داخل ملف Excel');
         }
-        final nameKey=_normalizeBusinessName(nameValue);
-        final leadId=_sheetValue(row,indexes,'lead_id');
-        final duplicateKey = isCodexSalesPack && leadId.isNotEmpty
-            ? 'lead:$leadId'
-            : phoneKey.isEmpty ? 'no-phone:${batch.length}' : '$phoneKey|$nameKey';
-        if(isCodexSalesPack && leadId.isNotEmpty && existingLeadIds.contains(leadId)) {
-          duplicateInDatabase++;
-          continue;
-        }
-        if(phoneKey.isNotEmpty && existingKeys.contains('$phoneKey|$nameKey')) {
-          duplicateInDatabase++;
-          continue;
-        }
-        if(!seenKeys.add(duplicateKey)) { duplicateInFile++; continue; }
 
-        final city=_sheetValue(row,indexes,'city');
-        final street=_sheetValue(row,indexes,'address');
-        final address=[city,street].where((value)=>value.isNotEmpty).join(' — ');
-        final sourceNotes=_sheetValue(row,indexes,'source_notes');
-        final reason=_sheetValue(row,indexes,'contact_reason');
-        final nextStep=_sheetValue(row,indexes,'next_step');
-        final importedNotes=_sheetValue(row,indexes,'notes');
-        final notesParts=[
-          if(importedNotes.isNotEmpty) importedNotes,
-          if(sourceNotes.isNotEmpty) sourceNotes,
-          if(reason.isNotEmpty) 'سبب التواصل: $reason',
-          if(nextStep.isNotEmpty) 'الخطوة التالية: $nextStep',
+        final city = _sheetValue(row, indexes, 'city');
+        final street = _sheetValue(row, indexes, 'address');
+        final address = [city, street].where((value) => value.isNotEmpty).join(' — ');
+        final sourceNotes = _sheetValue(row, indexes, 'source_notes');
+        final reason = _sheetValue(row, indexes, 'contact_reason');
+        final nextStep = _sheetValue(row, indexes, 'next_step');
+        final importedNotes = _sheetValue(row, indexes, 'notes');
+        final notesParts = [
+          if (importedNotes.isNotEmpty) importedNotes,
+          if (sourceNotes.isNotEmpty) sourceNotes,
+          if (reason.isNotEmpty) 'سبب التواصل: ' + reason,
+          if (nextStep.isNotEmpty) 'الخطوة التالية: ' + nextStep,
         ];
-        final customFields=<String,dynamic>{};
-        for(final key in [
+        final customFields = <String, dynamic>{};
+        for (final key in [
           'lead_id','sector','city','phone_status','whatsapp_status','website',
           'website_status','social_links','lead_classification','problem_or_need',
           'directory_url','contact_reason','codex_service','reference_price',
           'proposed_offer','initial_priority','verified_date','contact_status',
           'next_step','source_notes',
         ]) {
-          final value=_sheetValue(row,indexes,key);
-          if(value.isNotEmpty) customFields[key]=value;
+          final value = _sheetValue(row, indexes, key);
+          if (value.isNotEmpty) customFields[key] = value;
         }
-        if(isCodexSalesPack && !hasPhone) {
-          customFields['phone_status']='لا يوجد رقم هاتف في المصدر';
-        } else if(isCodexSalesPack && !phoneIsValidLength) {
-          customFields['phone_status']='رقم قصير/غير مكتمل؛ يحتاج مراجعة يدوية';
+        if (isCodexSalesPack && phoneValue.isEmpty) {
+          customFields['phone_status'] = 'لا يوجد رقم هاتف في المصدر';
+        } else if (isCodexSalesPack && normalizedPhone.length < 10) {
+          customFields['phone_status'] = 'رقم قصير/غير مكتمل؛ يحتاج مراجعة يدوية';
         }
-        batch.add({
-          'id':generateUuidV4(),'full_name':nameValue,'phone':hasPhone?phoneValue:null,
-          'company_name':_sheetValue(row,indexes,'company_name').isEmpty ? nameValue : _sheetValue(row,indexes,'company_name'),
-          'email':_sheetValue(row,indexes,'email').isEmpty?null:_sheetValue(row,indexes,'email'),
-          'address':address.isEmpty?null:address,
-          // Native CODEX prospect packs always enter as untouched new leads.
-          'status':isCodexSalesPack ? 'new' : statusValue(_sheetValue(row,indexes,'status')),
-          'notes':notesParts.isEmpty
+
+        final clientData = <String, dynamic>{
+          'full_name': nameValue,
+          'phone': normalizedPhone.isEmpty ? null : normalizedPhone,
+          'company_name': _sheetValue(row, indexes, 'company_name').isEmpty
+              ? nameValue
+              : _sheetValue(row, indexes, 'company_name'),
+          'email': _sheetValue(row, indexes, 'email').isEmpty
+              ? null
+              : _sheetValue(row, indexes, 'email'),
+          'address': address.isEmpty ? null : address,
+          'status': isCodexSalesPack ? 'new' : statusValue(_sheetValue(row, indexes, 'status')),
+          'notes': notesParts.isEmpty
               ? (isCodexSalesPack ? 'فرصة استكشافية — لم يتم التواصل بعد.' : null)
               : notesParts.join('\n'),
-          'source':isCodexSalesPack?'CODEX Sales Contact Pack': 'Excel Import',
-          'custom_fields':customFields,
-          'created_by_user_id':uid,
-        });
+          'source': isCodexSalesPack ? 'CODEX Sales Contact Pack' : 'Excel Import',
+          'custom_fields': customFields,
+        };
+
+        if (rowStatus == 'valid') {
+          preparedRows.add({
+            'row_number': rowIndex + 1,
+            'raw_data': rawData,
+            'client_data': clientData,
+            'row_status': 'valid',
+            'validation_errors': errors,
+          });
+          if (preview.length < 15) {
+            preview.add([
+              nameValue,
+              phoneValue,
+              clientData['company_name']?.toString() ?? '',
+              errors.join('؛ '),
+            ]);
+          }
+        } else {
+          preparedRows.add({
+            'row_number': rowIndex + 1,
+            'raw_data': rawData,
+            'client_data': clientData,
+            'row_status': rowStatus,
+            'validation_errors': errors,
+          });
+        }
       }
-      if(batch.isEmpty) {
-        throw Exception('لا توجد صفوف جديدة صالحة بعد استبعاد الأرقام الناقصة أو القصيرة والمكررة.');
-      }
-      if(batch.length>500) {
-        throw Exception('الملف يحتوي على أكثر من 500 عميل جديد. قسّمه إلى ملفات أصغر لتجنب الاستيراد الجزئي.');
+
+      if (preparedRows.isEmpty) throw Exception('لا توجد صفوف قابلة للمعالجة.');
+      final validRows = preparedRows.where((row) => row['row_status'] == 'valid').length;
+      if (validRows > 500) {
+        throw Exception('الملف يحتوي على أكثر من 500 سجل صالح. قسّمه إلى ملفات أصغر.');
       }
 
       final approved = await showDialog<bool>(
@@ -281,34 +419,59 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         builder: (dialogContext) => Directionality(
           textDirection: TextDirection.rtl,
           child: AlertDialog(
-            title: const Text('مراجعة الاستيراد قبل التنفيذ'),
+            title: const Text('معاينة الاستيراد قبل التنفيذ'),
             content: SizedBox(
-              width: 420,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('ورقة البيانات: $sheetName'),
-                  Text('إجمالي الصفوف: ${rows.length - 1}'),
-                  Text('سجلات جاهزة للإضافة: ${batch.length}'),
-                  Text('مكرر داخل الملف (الاسم + الهاتف): $duplicateInFile'),
-                  Text('مكرر ضمن سجلات العملاء المتاحة لحسابك: $duplicateInDatabase'),
-                  Text('بدون رقم هاتف: $missingPhones'),
-                  Text('أرقام قصيرة أو غير صالحة: $invalidPhones'),
-                  if (isCodexSalesPack) ...[
-                    const SizedBox(height: 10),
-                    const Text(
-                      'تنبيه: الأرقام منقولة من مصدر الدليل وتحتاج تحققًا يدويًا. ستُضاف كل السجلات كفرص جديدة غير متواصل معها، ولن تُسجل كعملاء مهتمين.',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+              width: 620,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('الملف: ' + f.name),
+                    Text('الورقة المختارة: ' + sheetName),
+                    Text('إجمالي الصفوف: ' + (rows.length - 1).toString()),
+                    Text('صفوف صالحة مبدئيًا: ' + validRows.toString()),
+                    Text('مكرر داخل الملف: ' + duplicateInFile.toString()),
+                    Text('أسماء ناقصة: ' + invalidNames.toString()),
+                    Text('بدون هاتف: ' + missingPhones.toString()),
+                    Text('أرقام غير صالحة: ' + invalidPhones.toString()),
+                    const SizedBox(height: 12),
+                    const Text('أول 15 صفًا صالحًا', style: TextStyle(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: DataTable(
+                        columns: const [
+                          DataColumn(label: Text('الاسم')),
+                          DataColumn(label: Text('الهاتف')),
+                          DataColumn(label: Text('الشركة')),
+                          DataColumn(label: Text('ملاحظات التحقق')),
+                        ],
+                        rows: preview.map((values) => DataRow(
+                          cells: values.map((value) => DataCell(
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 180),
+                              child: Text(value, maxLines: 2, overflow: TextOverflow.ellipsis),
+                            ),
+                          )).toList(),
+                        )).toList(),
+                      ),
                     ),
+                    if (isCodexSalesPack) ...[
+                      const SizedBox(height: 10),
+                      const Text(
+                        'تنبيه: الفرص التي ينقصها الهاتف أو تحتاج تحققًا ستظل محفوظة كفرص جديدة، مع إظهارها في تقرير الأخطاء للمراجعة.',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('مراجعة لاحقًا'),
+                child: const Text('إلغاء'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
@@ -320,49 +483,35 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       );
       if (approved != true) return;
 
-      batchId=generateUuidV4();
-      await db.from('client_import_batches').insert({
-        'id':batchId,'file_name':f.name,'uploaded_by':uid,'status':'processing',
-        'total_rows':rows.length-1,'imported_rows':0,
-        'skipped_rows':skipped+duplicateInFile+duplicateInDatabase,'error_rows':0,
-        'summary':{
-          'source_sheet':sheetName,'native_codex_sales_pack':isCodexSalesPack,
-          'duplicate_in_file':duplicateInFile,'duplicate_in_database':duplicateInDatabase,
-          'invalid_short_or_long_phones':invalidPhones,'missing_phone':missingPhones,
-        },
+      final batchId = generateUuidV4();
+      final result = await db.rpc('import_clients_excel_atomic', params: {
+        'p_batch_id': batchId,
+        'p_file_name': f.name,
+        'p_sheet_name': sheetName,
+        'p_rows': preparedRows,
       });
-      await db.from('clients').insert(batch.map((item)=>({...item,'import_batch_id':batchId})).toList());
-      await db.from('client_import_batches').update({
-        'status':'completed','imported_rows':batch.length,
-        'skipped_rows':skipped+duplicateInFile+duplicateInDatabase,'error_rows':0,
-        'summary':{
-          'source_sheet':sheetName,'native_codex_sales_pack':isCodexSalesPack,
-          'duplicate_in_file':duplicateInFile,'duplicate_in_database':duplicateInDatabase,
-          'invalid_short_or_long_phones':invalidPhones,'missing_phone':missingPhones,
-          'phones_require_manual_verification':isCodexSalesPack,
-          'records_kept_as_new_leads':batch.length,
-          'missing_phone_rows_imported_for_enrichment':missingPhones,
-          'invalid_phone_rows_imported_for_correction':invalidPhones,
-        },
-        'completed_at':DateTime.now().toUtc().toIso8601String(),
-      }).eq('id',batchId);
+      final summary = result is Map
+          ? Map<String, dynamic>.from(result)
+          : <String, dynamic>{};
       await loadTemplates();
-      notify('اكتمل الاستيراد من ورقة "$sheetName": ${batch.length} سجل جديد. المكرر داخل الملف: $duplicateInFile، المكرر ضمن سجلاتك المتاحة: $duplicateInDatabase، بدون هاتف: $missingPhones، أرقام قصيرة/غير مكتملة: $invalidPhones. تم حفظ جميع الفرص بحالة "جديد" لاستكمال بياناتها والتحقق منها.');
-    } catch(e) {
-      if(batchId!=null) {
-        try {
-          await db.from('client_import_batches').update({
-            'status':'failed','error_rows':1,
-            'completed_at':DateTime.now().toUtc().toIso8601String(),
-            'summary':{'error':e.toString()},
-          }).eq('id',batchId);
-        } catch(_) {}
-      }
-      notify('فشل الاستيراد: $e',error:true);
+      final imported = summary['imported_rows'] ?? 0;
+      final duplicates = summary['duplicate_rows'] ?? duplicateInFile;
+      final errors = summary['error_rows'] ?? 0;
+      final skipped = summary['skipped_rows'] ?? 0;
+      notify(
+        'انتهى الاستيراد الذري من ورقة "' + sheetName + '". تمت إضافة ' +
+        imported.toString() + ' سجل، وتخطي ' + skipped.toString() +
+        '، ومكررات ' + duplicates.toString() + '، وأخطاء ' + errors.toString() +
+        '. يمكنك تنزيل تقرير الصفوف المكررة والأخطاء من سجل الاستيراد.',
+        error: summary['status'] == 'failed',
+      );
+    } catch (error) {
+      notify('فشل الاستيراد: ' + error.toString(), error: true);
     } finally {
-      if(mounted)setState(()=>busy=false);
+      if (mounted) setState(() => busy = false);
     }
   }
+
   @override Widget build(BuildContext context){
     final policy=ref.watch(accessPolicyProvider);
     return Directionality(textDirection:TextDirection.rtl,child:Scaffold(appBar:AppBar(title:const Text('تدريب استيراد Excel')),body:policy.when(
@@ -393,7 +542,17 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
               leading:Icon(b['status']=='completed'?Icons.check_circle_outline:Icons.error_outline,color:b['status']=='completed'?Colors.green:Theme.of(context).colorScheme.error),
               title:Text(b['file_name']?.toString()??'ملف Excel'),
               subtitle:Text('تم استيراد ${b['imported_rows']??0} من ${b['total_rows']??0} صف • تم تخطي ${b['skipped_rows']??0}'),
-              trailing:Text(b['status']=='completed'?'مكتمل':b['status']=='processing'?'جارٍ':'فشل',style:const TextStyle(fontSize:11)),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(b['status']=='completed'?'مكتمل':b['status']=='processing'?'جارٍ':'فشل',style:const TextStyle(fontSize:11)),
+                  IconButton(
+                    tooltip: 'تنزيل تقرير الأخطاء',
+                    onPressed: busy || b['id'] == null ? null : () => _downloadImportErrors(b['id'].toString()),
+                    icon: const Icon(Icons.download_for_offline_outlined),
+                  ),
+                ],
+              ),
             )),
           ]))),
         ],
