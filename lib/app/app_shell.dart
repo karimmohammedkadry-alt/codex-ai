@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/widgets/codex_workspace_background.dart';
 import '../core/providers/core_providers.dart';
 import '../core/theme/codex_theme.dart';
+import '../core/widgets/codex_loading_skeleton.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({required this.child, super.key});
@@ -211,7 +212,11 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final accessPolicyState = ref.watch(accessPolicyProvider);
+    final policy = accessPolicyState.valueOrNull;
+    final pageChild = accessPolicyState.isLoading
+        ? const CodexLoadingSkeleton()
+        : child;
     final location = GoRouterState.of(context).matchedLocation;
     final selected = _selectedIndex(location);
     final visibleDestinations = destinations
@@ -245,7 +250,7 @@ class AppShell extends ConsumerWidget {
                 duration: const Duration(milliseconds: 220),
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeInCubic,
-                child: CodexWorkspaceBackground(key: ValueKey(GoRouterState.of(context).matchedLocation), child: child),
+                child: CodexWorkspaceBackground(key: ValueKey(GoRouterState.of(context).matchedLocation), child: pageChild),
               )),
             ])),
           ]));
@@ -264,12 +269,12 @@ class AppShell extends ConsumerWidget {
               destinations: [for (final d in safeVisibleDestinations) NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label))],
             ),
             const VerticalDivider(width: 1),
-            Expanded(child: CodexWorkspaceBackground(child: child)),
+            Expanded(child: CodexWorkspaceBackground(child: pageChild)),
           ]));
         }
         final phoneIndex = visibleSelected >= 0 && visibleSelected < phoneDestinations.length ? visibleSelected : phoneDestinations.length;
         return Scaffold(
-          body: CodexWorkspaceBackground(child: child),
+          body: CodexWorkspaceBackground(child: pageChild),
           bottomNavigationBar: NavigationBar(
             height: 68,
             selectedIndex: phoneIndex,
