@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:storage_client/storage_client.dart';
@@ -30,7 +31,7 @@ class TasksPage extends ConsumerWidget {
           label: const Text('مهمة جديدة'),
         ),
         body: tasks.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const CodexLoadingSkeleton(),
           error: (error, _) => Center(child: Text('تعذر تحميل المهام: $error')),
           data: (items) {
             final open = items.where((t) => _isOpen(t)).length;
