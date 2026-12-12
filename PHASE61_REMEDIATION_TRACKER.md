@@ -8,7 +8,7 @@ PR: #23 (open, draft, unmerged)
 ## Current verified production state
 
 - Supabase project `oogqvkespiaevnmuvozb` is `ACTIVE_HEALTHY`.
-- Production migration history: **93 applied versions**, latest `20261212154428`.
+- Production migration history: **94 applied versions**, latest `20261212161851`.
 - Branch contains **97 SQL migration files**.
 - The latest four approved production migrations:
   - `20261212153358_allow_client_assigners_to_read_directory.sql`: adds a separate SELECT policy for active users with `clients.assign` on the employee directory table `public.chat_contacts`; preserves the existing `chat.view` policy.
@@ -28,6 +28,8 @@ PR: #23 (open, draft, unmerged)
 - No full authenticated workflow test, Flutter test suite, or successful Web/Windows build has been confirmed.
 
 ## Completed remediation work in this pass
+
+9. Hardened the remaining internal SECURITY DEFINER routines' search paths. Migration `20261212161851` sets `pg_catalog` first and `pg_temp` last for nine public-only routines, and preserves the Vault schema while placing `pg_temp` last for the cron-secret verifier. Post-apply catalog verification confirmed every SECURITY DEFINER routine has an explicit search_path; authenticated/anon execute grants were unchanged.
 
 8. Fixed the new Supabase performance finding `multiple_permissive_policies` on `public.chat_contacts` by consolidating both legitimate permission paths into one SELECT policy. Production migration `20261212154428` applied successfully; post-apply catalog verification confirmed the duplicate policy is gone. The latest advisor run no longer reports this performance warning.
 
