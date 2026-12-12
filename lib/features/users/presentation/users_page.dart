@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../data/user_management_repository.dart';
+import '../../../core/widgets/codex_page_header.dart';
 
 final userManagementRepositoryProvider = Provider<UserManagementRepository?>((ref) {
   final client = ref.watch(supabaseClientProvider);
@@ -133,34 +135,57 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         body: FutureBuilder<List<ManagedUser>>(
           future: _users,
           builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+            if (snapshot.connectionState != ConnectionState.done) return const CodexLoadingSkeleton();
             if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _refresh);
             final users = snapshot.data ?? const <ManagedUser>[];
-            return RefreshIndicator(
+            var searchQuery = '';
+            bool? activeFilter;
+            return StatefulBuilder(builder: (context, setLocalState) {
+              final normalized = searchQuery.trim().toLowerCase();
+              final visibleUsers = users.where((user) {
+                final matchesSearch = normalized.isEmpty ||
+                    user.fullName.toLowerCase().contains(normalized) ||
+                    (user.username?.toLowerCase().contains(normalized) ?? false) ||
+                    (user.department?.toLowerCase().contains(normalized) ?? false) ||
+                    (user.jobTitle?.toLowerCase().contains(normalized) ?? false) ||
+                    user.role.toLowerCase().contains(normalized);
+                return matchesSearch && (activeFilter == null || user.isActive == activeFilter);
+              }).toList();
+              return RefreshIndicator(
               onRefresh: _refresh,
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF071426), Color(0xFF123C82), Color(0xFF0879C9)]),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Row(children: [
-                      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('إدارة فريق CODEX', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                        SizedBox(height: 6),
-                        Text('الحسابات والأدوار وصلاحيات الوصول في مكان واحد.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12, height: 1.5)),
-                      ])),
-                      Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.admin_panel_settings_outlined, color: Colors.white, size: 27)),
-                    ]),
+                  const CodexPageHeader(
+                    icon: Icons.admin_panel_settings_outlined,
+                    title: 'إدارة فريق CODEX',
+                    subtitle: 'الحسابات والأدوار وصلاحيات الوصول في مكان واحد.',
                   ),
                   const SizedBox(height: 14),
                   Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [const Icon(Icons.groups_outlined), const SizedBox(width: 12), Expanded(child: Text('إجمالي المستخدمين: ${users.length}', style: Theme.of(context).textTheme.titleMedium))]))),
                   if (_error != null) ...[const SizedBox(height: 8), _ErrorPanel(message: _error!, onRetry: () => setState(() => _error = null))],
                   const SizedBox(height: 8),
-                  for (final user in users)
+                  TextField(
+                    onChanged: (value) => setLocalState(() => searchQuery = value),
+                    textDirection: TextDirection.rtl,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search_rounded),
+                      hintText: 'ابحث بالاسم أو اسم المستخدم أو القسم...',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, children: [
+                    ChoiceChip(label: const Text('الكل'), selected: activeFilter == null, onSelected: (_) => setLocalState(() => activeFilter = null)),
+                    ChoiceChip(label: const Text('نشط'), selected: activeFilter == true, onSelected: (_) => setLocalState(() => activeFilter = true)),
+                    ChoiceChip(label: const Text('معطّل'), selected: activeFilter == false, onSelected: (_) => setLocalState(() => activeFilter = false)),
+                  ]),
+                  const SizedBox(height: 8),
+                  if (visibleUsers.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: Text('لا يوجد مستخدمون يطابقون البحث أو التصفية.')),
+                    ),
+                  for (final user in visibleUsers)
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(12),
@@ -187,6 +212,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                 ],
               ),
             );
+            });
           },
         ),
       );

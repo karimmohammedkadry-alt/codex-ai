@@ -3,7 +3,7 @@ set -euo pipefail
 
 FLUTTER_DIR="/tmp/flutter"
 if [ ! -x "$FLUTTER_DIR/bin/flutter" ]; then
-  git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$FLUTTER_DIR"
+  git clone --depth 1 --branch 3.47.1 https://github.com/flutter/flutter.git "$FLUTTER_DIR"
 fi
 
 export PATH="$FLUTTER_DIR/bin:$PATH"
@@ -15,6 +15,7 @@ if [ ! -f web/index.html ]; then
 fi
 
 flutter pub get
+git diff --exit-code -- pubspec.lock
 flutter build web --release \
   --dart-define=APP_ENV=production \
   --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co \

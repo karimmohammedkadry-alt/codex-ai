@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
+
 
 class InfrastructurePage extends ConsumerStatefulWidget{
  const InfrastructurePage({super.key});
@@ -77,10 +80,16 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
    appBar:AppBar(title:const Text('مراقبة البنية التحتية'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_add,icon:const Icon(Icons.add),label:const Text('إضافة نقطة مراقبة')):null,
    body:FutureBuilder<_InfraData>(future:_future,builder:(context,snap){
-    if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+    if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
     if(snap.hasError)return Center(child:Text('تعذر تحميل المراقبة: ${snap.error}'));
     final data=snap.data!;
     return ListView(padding:const EdgeInsets.all(16),children:[
+     const CodexPageHeader(
+      icon: Icons.monitor_heart_outlined,
+      title: 'مراقبة البنية التحتية',
+      subtitle: 'متابعة حالة المواقع والخدمات ونتائج الفحوصات المسجلة.',
+     ),
+     const SizedBox(height:12),
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Text('سجل المواقع والخدمات',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
       const SizedBox(height:6),
@@ -122,7 +131,7 @@ class _MonitorDialogState extends State<_MonitorDialog>{
    const SizedBox(height:8),TextField(controller:_url,decoration:const InputDecoration(labelText:'الرابط أو عنوان الخدمة')),
    const SizedBox(height:8),Text(switch(_type){'database'=>'استخدم رابط HTTPS لفحص حالة قاعدة البيانات (Health Check). لا تضع Connection String أو بيانات دخول.','domain'=>'يتم فحص DNS ومحاولة قراءة تاريخ التسجيل من RDAP.','ssl'=>'يتم فحص HTTPS مع قراءة إرشادية لسجلات الشهادات العامة CT؛ ليست قراءة مباشرة للشهادة الحالية.','api'=>'يتم اختبار استجابة واجهة API عبر HTTPS.','website'=>'يتم اختبار استجابة الموقع عبر HTTPS.',_=>''},style:const TextStyle(fontSize:12,color:Colors.grey)),
    const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:_type,decoration:const InputDecoration(labelText:'النوع'),items:_InfrastructurePageState.types.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),onChanged:(v)=>setState(()=>_type=v??_type)),
-   const SizedBox(height:8),DropdownButtonFormField<int>(initialValue:_interval,decoration:const InputDecoration(labelText:'فترة الفحص المطلوبة'),items:const[DropdownMenuItem(value:1,child:Text('كل دقيقة')),DropdownMenuItem(value:5,child:Text('كل 5 دقائق')),DropdownMenuItem(value:15,child:Text('كل 15 دقيقة')),DropdownMenuItem(value:60,child:Text('كل ساعة'))],onChanged:(v)=>setState(()=>_interval=v??5)),
+   const SizedBox(height:8),DropdownButtonFormField<int>(initialValue:_interval,decoration:const InputDecoration(labelText:'فترة الفحص المطلوبة'),items:const[DropdownMenuItem(value:5,child:Text('كل 5 دقائق')),DropdownMenuItem(value:15,child:Text('كل 15 دقيقة')),DropdownMenuItem(value:60,child:Text('كل ساعة'))],onChanged:(v)=>setState(()=>_interval=v??5)),
   ])),
   actions:[
    TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),

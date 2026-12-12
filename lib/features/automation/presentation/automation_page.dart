@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
+
 
 class AutomationPage extends ConsumerStatefulWidget {
   const AutomationPage({super.key});
@@ -58,11 +61,17 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
       appBar:AppBar(title:const Text('الأتمتة وقواعد التشغيل'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')],bottom:TabBar(controller:_tabs,tabs:const[Tab(text:'القواعد',icon:Icon(Icons.rule_folder_outlined)),Tab(text:'سجل التنفيذ',icon:Icon(Icons.history))])),
       floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:const Text('قاعدة جديدة')):null,
       body:FutureBuilder<_AutomationData>(future:_future,builder:(context,snap){
-        if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+        if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
         if(snap.hasError)return Center(child:Text('تعذر تحميل الأتمتة: ${snap.error}'));
         final data=snap.data!;
         return TabBarView(controller:_tabs,children:[
           ListView(padding:const EdgeInsets.all(16),children:[
+            const CodexPageHeader(
+              icon: Icons.auto_mode_outlined,
+              title: 'قواعد الأتمتة',
+              subtitle: 'إدارة الأحداث والإجراءات الآلية المسموح بها داخل CODEX.',
+            ),
+            const SizedBox(height:10),
             Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               const Text('محرك أتمتة داخلي',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
               const SizedBox(height:6),
@@ -81,6 +90,12 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
               )),
           ]),
           ListView(padding:const EdgeInsets.all(16),children:[
+            const CodexPageHeader(
+              icon: Icons.history_rounded,
+              title: 'سجل تنفيذ الأتمتة',
+              subtitle: 'راجع نتائج التشغيل والأخطاء وحالات انتظار الموافقة.',
+            ),
+            const SizedBox(height:10),
             if(data.runs.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد عمليات تنفيذ مسجلة بعد.'))),
             for(final run in data.runs)
               Card(child:ListTile(

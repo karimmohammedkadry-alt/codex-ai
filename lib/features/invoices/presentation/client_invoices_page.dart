@@ -1,7 +1,32 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
+import 'package:flutter/services.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
+
+Map<String, double> _invoiceTotalsByCurrency(
+  Iterable<Map<String, dynamic>> invoices,
+  String amountKey,
+) {
+  final totals = <String, double>{};
+  for (final invoice in invoices) {
+    final currency = (invoice['currency']?.toString() ?? 'EGP').toUpperCase();
+    final amount = (invoice[amountKey] as num?)?.toDouble() ?? 0;
+    totals[currency] = (totals[currency] ?? 0) + amount;
+  }
+  return totals;
+}
+
+String _formatInvoiceTotals(Map<String, double> totals) {
+  if (totals.isEmpty) return '0.00 EGP';
+  final entries = totals.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
+  return entries.map((entry) => '${entry.value.toStringAsFixed(2)} ${entry.key}').join(' • ');
+}
 
 class ClientInvoicesPage extends ConsumerStatefulWidget{
  const ClientInvoicesPage({super.key});
@@ -15,9 +40,23 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('Supabase غير متصل');
   final r=await Future.wait([
    db.from('client_invoices').select().order('created_at',ascending:false).limit(300),
-   db.from('clients').select('id,full_name,company_name').order('full_name').limit(1000),
+   db.from('clients').select('id,full_name,company_name,email').order('full_name').limit(1000),
   ]);
-  return _InvoiceData((r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
+  final invoices=(r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
+  final clients=(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
+  final invoiceIds=invoices.map((e)=>e['id'] as String).toList();
+  final itemRows=invoiceIds.isEmpty
+      ? <dynamic>[]
+      : await db.from('client_invoice_items')
+          .select('invoice_id,description,quantity,unit_price,line_total')
+          .inFilter('invoice_id',invoiceIds);
+  final itemsByInvoice=<String,List<Map<String,dynamic>>>{};
+  for(final row in itemRows){
+   final item=Map<String,dynamic>.from(row);
+   final id=item['invoice_id'] as String;
+   (itemsByInvoice[id] ??= <Map<String,dynamic>>[]).add(item);
+  }
+  return _InvoiceData(invoices,clients,itemsByInvoice);
  }
  void _refresh()=>setState(()=>_future=_load());
  String _clientName(_InvoiceData d,String? id){
@@ -29,12 +68,16 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   if(d.clients.isEmpty){_message('أضف عميلًا أولًا قبل إنشاء فاتورة.');return;}
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_InvoiceDialog(clients:d.clients));
   if(values==null||!mounted)return;
-  final item=Map<String,dynamic>.from(values.remove('item') as Map);
+  final items=(values.remove('items') as List).map((item)=>Map<String,dynamic>.from(item as Map)).toList();
   try{
    final inserted=await db.from('client_invoices').insert({...values,'created_by_uid':uid}).select('id').single();
    final id=inserted['id'] as String;
-   try{await db.from('client_invoice_items').insert({...item,'invoice_id':id});}
-   catch(_){await db.from('client_invoices').delete().eq('id',id);rethrow;}
+   try{
+    await db.from('client_invoice_items').insert(items.map((item)=>({...item,'invoice_id':id})).toList());
+   }catch(_){
+    await db.from('client_invoices').delete().eq('id',id);
+    rethrow;
+   }
    _refresh();_message('تم إنشاء الفاتورة كمسودة.');
   }catch(e){_message('تعذر إنشاء الفاتورة: $e');}
  }
@@ -63,6 +106,120 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   try{await db.from('client_invoices').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',invoice['id']);_refresh();}
   catch(e){_message('تعذر تحديث حالة الفاتورة: $e');}
  }
+
+ Future<void> _shareInvoicePdf(Map<String,dynamic> invoice,_InvoiceData data) async {
+  Map<String,dynamic>? client;
+  for(final row in data.clients){if(row['id']==invoice['client_id']){client=row;break;}}
+  final items = data.itemsByInvoice[invoice['id']] ?? const <Map<String, dynamic>>[];
+  try {
+   final regularData = await rootBundle.load('assets/fonts/NotoNaskhArabic-Regular.ttf');
+   final boldData = await rootBundle.load('assets/fonts/NotoNaskhArabic-Bold.ttf');
+   final regular = pw.Font.ttf(regularData);
+   final bold = pw.Font.ttf(boldData);
+   final doc = pw.Document(title: 'CODEX Invoice ${invoice['invoice_number']}', author: 'CODEX SYSTEM');
+   final currency = invoice['currency']?.toString() ?? 'EGP';
+   final fmt = (dynamic value) => (value as num?)?.toStringAsFixed(2) ?? '0.00';
+   doc.addPage(pw.MultiPage(
+    pageFormat: PdfPageFormat.a4,
+    theme: pw.ThemeData.withFont(base: regular, bold: bold),
+    margin: const pw.EdgeInsets.all(34),
+    build: (context) => [
+     pw.Directionality(
+      textDirection: pw.TextDirection.rtl,
+      child: pw.Column(
+       crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+       children: [
+        pw.Container(
+         padding: const pw.EdgeInsets.all(18),
+         decoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFF0D2340)),
+         child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+           pw.Text('CODEX',style: pw.TextStyle(color: PdfColors.white,fontSize: 22,fontWeight: pw.FontWeight.bold)),
+           pw.Text('فاتورة عميل',style: pw.TextStyle(color: PdfColors.white,fontSize: 18,fontWeight: pw.FontWeight.bold)),
+          ],
+         ),
+        ),
+        pw.SizedBox(height: 22),
+        pw.Text('رقم الفاتورة: ${invoice['invoice_number']}',style: pw.TextStyle(fontSize: 14,fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 7),
+        pw.Text('العميل: ${client?['company_name'] ?? client?['full_name'] ?? 'غير معروف'}'),
+        if ((client?['email'] as String? ?? '').isNotEmpty) pw.Text('البريد الإلكتروني: ${client?['email']}'),
+        pw.Text('تاريخ الإصدار: ${invoice['issue_date'] ?? '—'}'),
+        pw.Text('تاريخ الاستحقاق: ${invoice['due_date'] ?? '—'}'),
+        pw.SizedBox(height: 18),
+        pw.Table(
+         border: pw.TableBorder.all(color: PdfColors.grey300,width: .6),
+         columnWidths: {
+          0: const pw.FlexColumnWidth(4),
+          1: const pw.FlexColumnWidth(1.2),
+          2: const pw.FlexColumnWidth(1.6),
+          3: const pw.FlexColumnWidth(1.8),
+         },
+         children: [
+          pw.TableRow(
+           decoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFEAF0F7)),
+           children: ['الوصف','الكمية','سعر الوحدة','الإجمالي'].map((v)=>pw.Padding(
+            padding: const pw.EdgeInsets.all(8),
+            child: pw.Text(v,style: pw.TextStyle(fontWeight: pw.FontWeight.bold,fontSize: 10)),
+           )).toList(),
+          ),
+          ...items.map((item)=>pw.TableRow(children:[
+           pw.Padding(padding:const pw.EdgeInsets.all(8),child:pw.Text(item['description']?.toString() ?? '—',style:const pw.TextStyle(fontSize:9))),
+           pw.Padding(padding:const pw.EdgeInsets.all(8),child:pw.Text(item['quantity']?.toString() ?? '0',style:const pw.TextStyle(fontSize:9))),
+           pw.Padding(padding:const pw.EdgeInsets.all(8),child:pw.Text(fmt(item['unit_price']),style:const pw.TextStyle(fontSize:9))),
+           pw.Padding(padding:const pw.EdgeInsets.all(8),child:pw.Text(fmt(item['line_total']),style:const pw.TextStyle(fontSize:9))),
+          ])),
+         ],
+        ),
+        pw.SizedBox(height: 18),
+        pw.Align(
+         alignment: pw.Alignment.centerLeft,
+         child: pw.Container(
+          width: 230,
+          padding: const pw.EdgeInsets.all(12),
+          decoration: pw.BoxDecoration(
+           border: pw.Border.all(color: PdfColors.grey300),
+           borderRadius: pw.BorderRadius.circular(8),
+          ),
+          child: pw.Column(
+           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+           children: [
+            _pdfTotalRow('الإجمالي قبل الخصم', '${fmt(invoice['subtotal'])} $currency', regular),
+            _pdfTotalRow('الخصم', '${fmt(invoice['discount_amount'])} $currency', regular),
+            _pdfTotalRow('الضريبة', '${fmt(invoice['tax_amount'])} $currency', regular),
+            pw.Divider(color: PdfColors.grey400),
+            _pdfTotalRow('الإجمالي النهائي', '${fmt(invoice['total_amount'])} $currency', bold),
+            _pdfTotalRow('المدفوع', '${fmt(invoice['paid_amount'])} $currency', regular),
+            _pdfTotalRow('المتبقي', '${fmt(((invoice['total_amount'] as num?)?.toDouble() ?? 0)-((invoice['paid_amount'] as num?)?.toDouble() ?? 0))} $currency', bold),
+           ],
+          ),
+         ),
+        ),
+        pw.SizedBox(height: 24),
+        pw.Text('تم إنشاء هذه الفاتورة من خلال CODEX SYSTEM.',style:const pw.TextStyle(fontSize:9,color:PdfColors.grey700)),
+       ],
+      ),
+     ),
+    ],
+   ));
+   await Printing.sharePdf(bytes: await doc.save(), filename: 'CODEX-${invoice['invoice_number']}.pdf');
+  } catch(error) {
+   _message('تعذر إنشاء أو مشاركة ملف PDF: $error');
+  }
+ }
+
+ pw.Widget _pdfTotalRow(String label,String value,pw.Font font) => pw.Padding(
+  padding: const pw.EdgeInsets.symmetric(vertical:4),
+  child: pw.Row(
+   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+   children: [
+    pw.Text(label,style:pw.TextStyle(font:font,fontSize:9)),
+    pw.Text(value,style:pw.TextStyle(font:font,fontSize:9)),
+   ],
+  ),
+ );
+
  void _message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
  @override Widget build(BuildContext context){
   final policy=ref.watch(accessPolicyProvider).valueOrNull;
@@ -71,20 +228,58 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    appBar:AppBar(title:const Text('فواتير العملاء'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:()async{final d=await _future;if(mounted)_create(d);},icon:const Icon(Icons.add),label:const Text('فاتورة جديدة')):null,
    body:FutureBuilder<_InvoiceData>(future:_future,builder:(context,snap){
-    if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+    if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
     if(snap.hasError)return Center(child:Text('تعذر تحميل الفواتير: ${snap.error}'));
     final d=snap.data!;
-    final total=d.invoices.fold<double>(0,(s,i)=>s+((i['total_amount'] as num?)?.toDouble()??0));
-    final paid=d.invoices.fold<double>(0,(s,i)=>s+((i['paid_amount'] as num?)?.toDouble()??0));
-    return ListView(padding:const EdgeInsets.all(16),children:[
-     Row(children:[
-      Expanded(child:_InvoiceMetric('إجمالي الفواتير',total.toStringAsFixed(2))),
-      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المحصّل',paid.toStringAsFixed(2))),
-      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المتبقي',(total-paid).toStringAsFixed(2))),
-     ]),
+    final totalByCurrency = _invoiceTotalsByCurrency(d.invoices, 'total_amount');
+    final paidByCurrency = _invoiceTotalsByCurrency(d.invoices, 'paid_amount');
+    final outstandingByCurrency = <String, double>{
+      for (final currency in {...totalByCurrency.keys, ...paidByCurrency.keys})
+        currency: (totalByCurrency[currency] ?? 0) - (paidByCurrency[currency] ?? 0),
+    };
+    var searchQuery = '';
+    var statusFilter = 'all';
+    return StatefulBuilder(builder: (context, setLocalState) {
+     final normalized = searchQuery.trim().toLowerCase();
+     final visibleInvoices = d.invoices.where((invoice) {
+      final status = invoice['status'] as String? ?? '';
+      final clientName = _clientName(d, invoice['client_id'] as String?);
+      final number = invoice['invoice_number']?.toString().toLowerCase() ?? '';
+      final matchesSearch = normalized.isEmpty || number.contains(normalized) ||
+          clientName.toLowerCase().contains(normalized) || status.toLowerCase().contains(normalized);
+      return matchesSearch && (statusFilter == 'all' || status == statusFilter);
+     }).toList();
+     return ListView(padding:const EdgeInsets.all(16),children:[
+     const CodexPageHeader(
+      icon: Icons.receipt_long_outlined,
+      title: 'فواتير العملاء',
+      subtitle: 'إنشاء الفواتير ومتابعة التحصيل والأرصدة المستحقة لكل عميل.',
+     ),
      const SizedBox(height:12),
-     if(d.invoices.isEmpty)const Padding(padding:EdgeInsets.all(28),child:Center(child:Text('لا توجد فواتير مسجلة بعد.'))),
-     for(final invoice in d.invoices)
+     Row(children:[
+      Expanded(child:_InvoiceMetric('إجمالي الفواتير',_formatInvoiceTotals(totalByCurrency))),
+      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المحصّل',_formatInvoiceTotals(paidByCurrency))),
+      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المتبقي',_formatInvoiceTotals(outstandingByCurrency))),
+     ]),
+     const Padding(
+      padding: EdgeInsets.only(top:6),
+      child: Text('المؤشرات تخص الفواتير المحمّلة حاليًا، وتُعرض كل عملة منفصلة دون جمع عملات مختلفة.', style: TextStyle(fontSize:11,color:Colors.grey)),
+     ),
+     const SizedBox(height:12),
+     TextField(
+      onChanged:(value)=>setLocalState(()=>searchQuery=value),
+      textDirection:TextDirection.rtl,
+      decoration:const InputDecoration(prefixIcon:Icon(Icons.search_rounded),hintText:'ابحث برقم الفاتورة أو اسم العميل'),
+     ),
+     const SizedBox(height:8),
+     Wrap(spacing:8,runSpacing:8,children:[
+      for(final option in const [('all','الكل'),('draft','مسودة'),('sent','مرسلة'),('partially_paid','مدفوعة جزئيًا'),('overdue','متأخرة'),('paid','مدفوعة'),('cancelled','ملغاة')])
+       ChoiceChip(label:Text(option.$2),selected:statusFilter==option.$1,onSelected:(_)=>setLocalState(()=>statusFilter=option.$1)),
+     ]),
+     const SizedBox(height:10),
+     if(d.invoices.isEmpty)const Padding(padding:EdgeInsets.all(28),child:Center(child:Text('لا توجد فواتير مسجلة بعد.')))
+     else if(visibleInvoices.isEmpty)const Padding(padding:EdgeInsets.all(28),child:Center(child:Text('لا توجد فواتير تطابق البحث أو التصفية.'))),
+     for(final invoice in visibleInvoices)
       Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
        Row(children:[
         Expanded(child:Text(invoice['invoice_number'] as String? ?? 'فاتورة',style:const TextStyle(fontWeight:FontWeight.w900))),
@@ -94,10 +289,26 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
        const SizedBox(height:6),
        Text('الإجمالي: ${invoice['total_amount']} ${invoice['currency']} • المدفوع: ${invoice['paid_amount']} • المتبقي: ${(((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)).toStringAsFixed(2)}'),
        Text('تاريخ الاستحقاق: ${invoice['due_date']??'غير محدد'}',style:Theme.of(context).textTheme.bodySmall),
-       if(canManage)Wrap(spacing:6,children:[
-        if(['sent','partially_paid','overdue'].contains(invoice['status']))
+       ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: Text('تفاصيل البنود (${d.itemsByInvoice[invoice['id']]?.length ?? 0})'),
+        children: (d.itemsByInvoice[invoice['id']] ?? []).map((item)=>ListTile(
+         dense:true,
+         contentPadding:EdgeInsets.zero,
+         title:Text(item['description']?.toString() ?? 'بند'),
+         subtitle:Text('الكمية: ${item['quantity']} × سعر الوحدة: ${item['unit_price']}'),
+         trailing:Text((item['line_total'] ?? ((item['quantity'] as num)* (item['unit_price'] as num))).toString()),
+        )).toList(),
+       ),
+       Wrap(spacing:6,children:[
+        TextButton.icon(
+         onPressed:()=>_shareInvoicePdf(invoice,d),
+         icon:const Icon(Icons.picture_as_pdf_outlined),
+         label:const Text('مشاركة PDF'),
+        ),
+        if(canManage && ['sent','partially_paid','overdue'].contains(invoice['status']))
          TextButton.icon(onPressed:()=>_recordPayment(invoice),icon:const Icon(Icons.payments_outlined),label:const Text('تسجيل دفعة')),
-        if(['draft','sent','partially_paid','overdue'].contains(invoice['status']))
+        if(canManage && ['draft','sent','partially_paid','overdue'].contains(invoice['status']))
          PopupMenuButton<String>(
           onSelected:(v)=>_setStatus(invoice,v),
           itemBuilder:(_)=>[
@@ -108,41 +319,236 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
          ),
        ]),
       ]))),
-    ]);
+    ]); });
    }),
   ));
  }
 }
-class _InvoiceData{const _InvoiceData(this.invoices,this.clients);final List<Map<String,dynamic>> invoices,clients;}
-class _InvoiceMetric extends StatelessWidget{const _InvoiceMetric(this.label,this.value);final String label,value;@override Widget build(BuildContext context)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontWeight:FontWeight.w900)),Text(label,style:Theme.of(context).textTheme.bodySmall)])));}
-class _InvoiceDialog extends StatefulWidget{const _InvoiceDialog({required this.clients});final List<Map<String,dynamic>> clients;@override State<_InvoiceDialog> createState()=>_InvoiceDialogState();}
-class _InvoiceDialogState extends State<_InvoiceDialog>{
- final _number=TextEditingController();final _description=TextEditingController();final _quantity=TextEditingController(text:'1');final _price=TextEditingController(text:'0');final _discount=TextEditingController(text:'0');final _tax=TextEditingController(text:'0');late String _client;String _currency='EGP';DateTime _due=DateTime.now().add(const Duration(days:14));
- @override void initState(){super.initState();_client=widget.clients.first['id'] as String;_number.text='INV-${DateTime.now().millisecondsSinceEpoch}';}
- @override void dispose(){_number.dispose();_description.dispose();_quantity.dispose();_price.dispose();_discount.dispose();_tax.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
-  title:const Text('إنشاء فاتورة'),
-  content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-   TextField(controller:_number,decoration:const InputDecoration(labelText:'رقم الفاتورة')),
-   const SizedBox(height:8),
-   DropdownButtonFormField<String>(initialValue:_client,decoration:const InputDecoration(labelText:'العميل'),items:widget.clients.map((c)=>DropdownMenuItem(value:c['id'] as String,child:Text((c['company_name'] as String?)?.trim().isNotEmpty==true?c['company_name'] as String:c['full_name'] as String? ?? 'عميل'))).toList(),onChanged:(v)=>setState(()=>_client=v??_client)),
-   const SizedBox(height:8),TextField(controller:_description,decoration:const InputDecoration(labelText:'وصف الخدمة أو المنتج')),
-   const SizedBox(height:8),Row(children:[Expanded(child:TextField(controller:_quantity,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الكمية'))),const SizedBox(width:8),Expanded(child:TextField(controller:_price,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'سعر الوحدة')))]),
-   const SizedBox(height:8),Row(children:[Expanded(child:TextField(controller:_discount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الخصم'))),const SizedBox(width:8),Expanded(child:TextField(controller:_tax,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الضريبة')))]),
-   const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:_currency,decoration:const InputDecoration(labelText:'العملة'),items:const[DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR'))],onChanged:(v)=>setState(()=>_currency=v??'EGP')),
-   const SizedBox(height:8),ListTile(contentPadding:EdgeInsets.zero,title:const Text('تاريخ الاستحقاق'),subtitle:Text('${_due.day}/${_due.month}/${_due.year}'),trailing:TextButton(onPressed:()async{final d=await showDatePicker(context:context,initialDate:_due,firstDate:DateTime.now().subtract(const Duration(days:365)),lastDate:DateTime.now().add(const Duration(days:3650)));if(d!=null)setState(()=>_due=d);},child:const Text('تغيير'))),
-  ]))),
-  actions:[
-   TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
-   FilledButton(onPressed:(){
-    final q=double.tryParse(_quantity.text.trim());final p=double.tryParse(_price.text.trim());final d=double.tryParse(_discount.text.trim())??0;final t=double.tryParse(_tax.text.trim())??0;
-    if(_number.text.trim().isEmpty||_description.text.trim().isEmpty||q==null||q<=0||p==null||p<0||d<0||t<0)return;
-    final subtotal=q*p;final total=(subtotal-d+t).clamp(0,double.infinity);
-    Navigator.pop(context,{'client_id':_client,'invoice_number':_number.text.trim(),'status':'draft','currency':_currency,'issue_date':DateTime.now().toIso8601String().substring(0,10),'due_date':_due.toIso8601String().substring(0,10),'subtotal':subtotal,'discount_amount':d,'tax_amount':t,'total_amount':total,'paid_amount':0,'item':{'description':_description.text.trim(),'quantity':q,'unit_price':p}});
-   },child:const Text('حفظ كمسودة')),
-  ],
- ));
+class _InvoiceData{
+ const _InvoiceData(this.invoices,this.clients,this.itemsByInvoice);
+ final List<Map<String,dynamic>> invoices,clients;
+ final Map<String,List<Map<String,dynamic>>> itemsByInvoice;
 }
+class _InvoiceMetric extends StatelessWidget{const _InvoiceMetric(this.label,this.value);final String label,value;@override Widget build(BuildContext context)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontWeight:FontWeight.w900)),Text(label,style:Theme.of(context).textTheme.bodySmall)])));}
+class _InvoiceLineDraft {
+  _InvoiceLineDraft() {
+    quantity.text = '1';
+    unitPrice.text = '0';
+  }
+  final description = TextEditingController();
+  final quantity = TextEditingController();
+  final unitPrice = TextEditingController();
+  void dispose() {
+    description.dispose();
+    quantity.dispose();
+    unitPrice.dispose();
+  }
+}
+
+class _InvoiceDialog extends StatefulWidget {
+  const _InvoiceDialog({required this.clients});
+  final List<Map<String,dynamic>> clients;
+  @override
+  State<_InvoiceDialog> createState() => _InvoiceDialogState();
+}
+
+class _InvoiceDialogState extends State<_InvoiceDialog> {
+  final _number = TextEditingController();
+  final _discount = TextEditingController(text: '0');
+  final _tax = TextEditingController(text: '0');
+  final List<_InvoiceLineDraft> _lines = [_InvoiceLineDraft()];
+  late String _client;
+  String _currency = 'EGP';
+  DateTime _due = DateTime.now().add(const Duration(days: 14));
+
+  @override
+  void initState() {
+    super.initState();
+    _client = widget.clients.first['id'] as String;
+    _number.text = 'INV-${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  @override
+  void dispose() {
+    _number.dispose();
+    _discount.dispose();
+    _tax.dispose();
+    for (final line in _lines) {
+      line.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: AlertDialog(
+      title: const Text('إنشاء فاتورة'),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: _number, decoration: const InputDecoration(labelText: 'رقم الفاتورة')),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _client,
+                decoration: const InputDecoration(labelText: 'العميل'),
+                items: widget.clients.map((c) => DropdownMenuItem(
+                  value: c['id'] as String,
+                  child: Text((c['company_name'] as String?)?.trim().isNotEmpty == true
+                    ? c['company_name'] as String
+                    : c['full_name'] as String? ?? 'عميل'),
+                )).toList(),
+                onChanged: (v) => setState(() => _client = v ?? _client),
+              ),
+              const SizedBox(height: 14),
+              Row(children: [
+                const Expanded(child: Text('بنود الفاتورة', style: TextStyle(fontWeight: FontWeight.w900))),
+                TextButton.icon(
+                  onPressed: () => setState(() => _lines.add(_InvoiceLineDraft())),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('إضافة بند'),
+                ),
+              ]),
+              ..._lines.asMap().entries.map((entry) {
+                final index = entry.key;
+                final line = entry.value;
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Column(children: [
+                      Row(children: [
+                        Expanded(child: Text('البند ${index + 1}', style: const TextStyle(fontWeight: FontWeight.w800))),
+                        if (_lines.length > 1)
+                          IconButton(
+                            tooltip: 'حذف البند',
+                            onPressed: () => setState(() {
+                              _lines.removeAt(index).dispose();
+                            }),
+                            icon: const Icon(Icons.delete_outline, color: Colors.red),
+                          ),
+                      ]),
+                      TextField(
+                        controller: line.description,
+                        decoration: const InputDecoration(labelText: 'وصف الخدمة أو المنتج'),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        Expanded(child: TextField(
+                          controller: line.quantity,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: const InputDecoration(labelText: 'الكمية'),
+                        )),
+                        const SizedBox(width: 8),
+                        Expanded(child: TextField(
+                          controller: line.unitPrice,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: const InputDecoration(labelText: 'سعر الوحدة'),
+                        )),
+                      ]),
+                    ]),
+                  ),
+                );
+              }),
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(child: TextField(
+                  controller: _discount,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'الخصم الإجمالي'),
+                )),
+                const SizedBox(width: 8),
+                Expanded(child: TextField(
+                  controller: _tax,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'الضريبة الإجمالية'),
+                )),
+              ]),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _currency,
+                decoration: const InputDecoration(labelText: 'العملة'),
+                items: const [
+                  DropdownMenuItem(value: 'EGP', child: Text('EGP')),
+                  DropdownMenuItem(value: 'USD', child: Text('USD')),
+                  DropdownMenuItem(value: 'SAR', child: Text('SAR')),
+                ],
+                onChanged: (v) => setState(() => _currency = v ?? 'EGP'),
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('تاريخ الاستحقاق'),
+                subtitle: Text('${_due.day}/${_due.month}/${_due.year}'),
+                trailing: TextButton(
+                  onPressed: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: _due,
+                      firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                      lastDate: DateTime.now().add(const Duration(days: 3650)),
+                    );
+                    if (date != null) setState(() => _due = date);
+                  },
+                  child: const Text('تغيير'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+          onPressed: () {
+            final discount = double.tryParse(_discount.text.trim());
+            final tax = double.tryParse(_tax.text.trim());
+            if (_number.text.trim().isEmpty || discount == null || tax == null ||
+                discount < 0 || tax < 0) return;
+            final items = <Map<String,dynamic>>[];
+            var subtotal = 0.0;
+            for (final line in _lines) {
+              final description = line.description.text.trim();
+              final quantity = double.tryParse(line.quantity.text.trim());
+              final unitPrice = double.tryParse(line.unitPrice.text.trim());
+              if (description.isEmpty || description.length > 500 ||
+                  quantity == null || quantity <= 0 ||
+                  unitPrice == null || unitPrice < 0) return;
+              subtotal += quantity * unitPrice;
+              // line_total is a generated database column and must not be inserted.
+              items.add({
+                'description': description,
+                'quantity': quantity,
+                'unit_price': unitPrice,
+              });
+            }
+            if (discount > subtotal) return;
+            final total = subtotal - discount + tax;
+            Navigator.pop(context, <String,dynamic>{
+              'client_id': _client,
+              'invoice_number': _number.text.trim(),
+              'status': 'draft',
+              'currency': _currency,
+              'issue_date': DateTime.now().toIso8601String().substring(0, 10),
+              'due_date': _due.toIso8601String().substring(0, 10),
+              'subtotal': subtotal,
+              'discount_amount': discount,
+              'tax_amount': tax,
+              'total_amount': total,
+              'paid_amount': 0,
+              'items': items,
+            });
+          },
+          child: const Text('حفظ كمسودة'),
+        ),
+      ],
+    ),
+  );
+}
+
 class _PaymentDialog extends StatefulWidget{const _PaymentDialog({required this.balance});final double balance;@override State<_PaymentDialog> createState()=>_PaymentDialogState();}
 class _PaymentDialogState extends State<_PaymentDialog>{
  final _amount=TextEditingController();final _reference=TextEditingController();final _notes=TextEditingController();String _method='cash';

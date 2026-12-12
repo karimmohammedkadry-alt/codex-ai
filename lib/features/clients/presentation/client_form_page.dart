@@ -2,8 +2,39 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/uuid.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../domain/client.dart';
 import 'clients_providers.dart';
+
+class ClientEditLoader extends ConsumerWidget {
+  const ClientEditLoader({required this.clientId, super.key});
+  final String clientId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final clients = ref.watch(clientsProvider);
+    return clients.when(
+      loading: () => const Scaffold(body: CodexLoadingSkeleton()),
+      error: (error, _) => Scaffold(
+        appBar: AppBar(title: const Text('تعديل العميل')),
+        body: Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text('تعذر تحميل بيانات العميل: $error', textAlign: TextAlign.center),
+        )),
+      ),
+      data: (items) {
+        final matches = items.where((item) => item.id == clientId);
+        if (matches.isEmpty) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('تعديل العميل')),
+            body: const Center(child: Text('العميل غير موجود أو لا تملك صلاحية الوصول إليه.')),
+          );
+        }
+        return ClientFormPage(client: matches.first);
+      },
+    );
+  }
+}
 
 class ClientFormPage extends ConsumerStatefulWidget {
   const ClientFormPage({super.key, this.client});
@@ -24,11 +55,15 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
   @override
   void dispose() { _name.dispose(); _company.dispose(); _phone.dispose(); _email.dispose(); _address.dispose(); _notes.dispose(); super.dispose(); }
   String? _required(String? value) => value == null || value.trim().isEmpty ? 'الحقل مطلوب' : null;
+  String? _phoneValidator(String? value) {
+    if (widget.client?.source == 'CODEX Sales Contact Pack' && (value == null || value.trim().isEmpty)) return null;
+    return _required(value);
+  }
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     final old = widget.client;
-    final client = Client(id: old?.id ?? generateUuidV4(), name: _name.text.trim(), company: _company.text.trim(), phone: _phone.text.trim(), email: _email.text.trim(), address: _address.text.trim(), status: _status, notes: _notes.text.trim(), assignedToUserId: old?.assignedToUserId, createdByUserId: old?.createdByUserId, source: old?.source);
+    final client = Client(id: old?.id ?? generateUuidV4(), name: _name.text.trim(), company: _company.text.trim(), phone: _phone.text.trim(), email: _email.text.trim(), address: _address.text.trim(), status: _status, notes: _notes.text.trim(), assignedToUserId: old?.assignedToUserId, createdByUserId: old?.createdByUserId, source: old?.source, customFields: old?.customFields ?? const {});
     try {
       await ref.read(clientsActionsProvider).save(client);
       if (mounted) context.pop();
@@ -42,7 +77,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
     body: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
       TextFormField(controller: _name, validator: _required, decoration: const InputDecoration(labelText: 'اسم العميل *')),
       const SizedBox(height: 12), TextFormField(controller: _company, decoration: const InputDecoration(labelText: 'الشركة')),
-      const SizedBox(height: 12), TextFormField(controller: _phone, validator: _required, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الهاتف *', helperText: 'رقم الهاتف إلزامي')),
+      const SizedBox(height: 12), TextFormField(controller: _phone, validator: _phoneValidator, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: widget.client?.source == 'CODEX Sales Contact Pack' ? 'رقم الهاتف (يمكن استكماله لاحقًا)' : 'رقم الهاتف *', helperText: widget.client?.source == 'CODEX Sales Contact Pack' ? 'استكمل الرقم عند التحقق منه من مصدر موثوق' : 'رقم الهاتف إلزامي')),
       const SizedBox(height: 12), TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد الإلكتروني (اختياري)')),
       const SizedBox(height: 12), TextFormField(controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'العنوان (اختياري)')),
       const SizedBox(height: 12), DropdownButtonFormField<ClientStatus>(value: _status, decoration: const InputDecoration(labelText: 'حالة العميل'), items: ClientStatus.values.map((s) => DropdownMenuItem(value: s, child: Text(switch(s) { ClientStatus.newLead => 'جديد', ClientStatus.contacted => 'تم التواصل', ClientStatus.interested => 'مهتم', ClientStatus.notInterested => 'غير مهتم', ClientStatus.qualified => 'مؤهل', ClientStatus.converted => 'تم التحويل', ClientStatus.inactive => 'غير نشط' }))).toList(), onChanged: (v) { if (v != null) setState(() => _status = v); }),

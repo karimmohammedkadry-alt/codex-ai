@@ -1,150 +1,667 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 
 class SocialAnalyticsPage extends ConsumerStatefulWidget {
   const SocialAnalyticsPage({required this.canView, super.key});
   final bool canView;
+
   @override
-  ConsumerState<SocialAnalyticsPage> createState()=>_SocialAnalyticsPageState();
+  ConsumerState<SocialAnalyticsPage> createState() => _SocialAnalyticsPageState();
 }
 
-class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage>{
- late Future<_SocialAnalyticsData> _future;
- @override void initState(){super.initState();_future=_load();}
- Future<_SocialAnalyticsData> _load() async {
-  final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('Supabase غير متصل');
-  final from=DateTime.now().subtract(const Duration(days:60)).toIso8601String().substring(0,10);
-  final values=await Future.wait([
-   db.from('social_accounts').select('id,platform,display_name,connection_status').eq('is_active',true),
-   db.from('social_account_metrics').select().gte('metric_date',from).order('metric_date',ascending:false).limit(5000),
-   db.from('social_campaigns').select('id,name,platform,currency,status,budget').limit(1000),
-   db.from('social_campaign_metrics').select().limit(5000),
-  ]);
-  return _SocialAnalyticsData(
-   (values[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (values[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (values[2] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (values[3] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-  );
- }
- void _refresh()=>setState(()=>_future=_load());
- double _number(Map<String,dynamic>? row,String key)=>(row?[key] as num?)?.toDouble()??0;
- Map<String,double> _sumCurrency(List<Map<String,dynamic>> campaigns,List<Map<String,dynamic>> metrics,String key){
-  final result=<String,double>{};
-  for(final campaign in campaigns){
-   final rows=metrics.where((m)=>m['campaign_id']==campaign['id']);
-   final amount=rows.fold<double>(0,(s,m)=>s+_number(m,key));
-   final currency=campaign['currency'] as String? ?? 'غير محدد';
-   result[currency]=(result[currency]??0)+amount;
+class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
+  late Future<_SocialAnalyticsData> _future;
+  DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
+  String _selectedAccountId = '__all__';
+
+  String get _dateKey => _key(_selectedDate);
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
   }
-  return result;
- }
- String _format(Map<String,double> values){
-  if(values.isEmpty)return 'لا توجد بيانات';
-  final entries=values.entries.toList()..sort((a,b)=>a.key.compareTo(b.key));
-  return entries.map((e)=>'${e.key} ${e.value.toStringAsFixed(0)}').join(' • ');
- }
- @override Widget build(BuildContext context){
-  if(!widget.canView)return const Center(child:Text('ليس لديك صلاحية عرض تحليلات السوشيال.'));
-  return FutureBuilder<_SocialAnalyticsData>(
-   future:_future,
-   builder:(context,snapshot){
-    if(snapshot.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
-    if(snapshot.hasError)return Center(child:Text('تعذر تحميل التحليلات: ${snapshot.error}'));
-    final d=snapshot.data!;
-    final latestByAccount=<String,Map<String,dynamic>>{};
-    final previousByAccount=<String,Map<String,dynamic>>{};
-    for(final account in d.accounts){
-     final rows=d.accountMetrics.where((m)=>m['social_account_id']==account['id']).toList()
-      ..sort((a,b)=>(b['metric_date'] as String).compareTo(a['metric_date'] as String));
-     if(rows.isNotEmpty){
-      latestByAccount[account['id'] as String]=rows.first;
-      if(rows.length>1)previousByAccount[account['id'] as String]=rows[1];
-     }
-    }
-    final platformTotals=<String,Map<String,double>>{};
-    for(final account in d.accounts){
-     final platform=account['platform'] as String? ?? 'other';
-     final latest=latestByAccount[account['id']];
-     final totals=platformTotals.putIfAbsent(platform,()=>{'accounts':0,'followers':0,'reach':0,'engagements':0,'leads':0});
-     totals['accounts']=totals['accounts']!+1;
-     totals['followers']=totals['followers']!+_number(latest,'followers');
-     totals['reach']=totals['reach']!+_number(latest,'reach');
-     totals['engagements']=totals['engagements']!+_number(latest,'engagements');
-     totals['leads']=totals['leads']!+_number(latest,'leads_generated');
-    }
-    final spend=_sumCurrency(d.campaigns,d.campaignMetrics,'spend');
-    final revenue=_sumCurrency(d.campaigns,d.campaignMetrics,'revenue');
-    final leads=_sumCurrency(d.campaigns,d.campaignMetrics,'leads');
-    final roas=<String,double>{};
-    for(final currency in {...spend.keys,...revenue.keys}){
-     if((spend[currency]??0)>0)roas[currency]=(revenue[currency]??0)/spend[currency]!;
-    }
-    final growth=<String,int>{};
-    for(final entry in latestByAccount.entries){
-     final previous=previousByAccount[entry.key];
-     growth[entry.key]=(_number(entry.value,'followers')-_number(previous,'followers')).round();
-    }
-    final totalAccounts=d.accounts.length;
-    final linked=d.accounts.where((a)=>a['connection_status']=='oauth_connected').length;
-    final manualMetrics=d.accountMetrics.where((m)=>m['source']=='manual').length;
-    return ListView(padding:const EdgeInsets.all(16),children:[
-     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Text('ملخص أداء السوشيال',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
-      const SizedBox(height:6),
-      Wrap(spacing:8,children:[
-       Chip(label:Text('الحسابات: $totalAccounts')),
-       Chip(label:Text('OAuth متصل: $linked')),
-       Chip(label:Text('قياسات يدوية: $manualMetrics')),
-      ]),
-      const Text('البيانات مبنية على آخر قياس مسجل لكل حساب. لا يوجد سحب تلقائي من Meta أو TikTok حتى الآن.',style:TextStyle(fontSize:12,color:Colors.grey)),
-      Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:_refresh,icon:const Icon(Icons.refresh),label:const Text('تحديث'))),
-     ]))),
-     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Text('مقارنة المنصات',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
-      const SizedBox(height:8),
-      if(platformTotals.isEmpty)const Text('لا توجد قياسات للمقارنة.'),
-      for(final entry in platformTotals.entries)
-       Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text(entry.key.toUpperCase(),style:const TextStyle(fontWeight:FontWeight.w800)),
-        Wrap(spacing:8,children:[
-         Chip(label:Text('حسابات ${entry.value['accounts']!.toInt()}')),
-         Chip(label:Text('متابعون ${entry.value['followers']!.toInt()}')),
-         Chip(label:Text('وصول ${entry.value['reach']!.toInt()}')),
-         Chip(label:Text('تفاعل ${entry.value['engagements']!.toInt()}')),
-         Chip(label:Text('Leads ${entry.value['leads']!.toInt()}')),
-         Chip(label:Text('ER ${entry.value['reach']!>0?(entry.value['engagements']!/entry.value['reach']!*100).toStringAsFixed(2):'0.00'}%')),
-        ]),
-       ])),
-     ]))),
-     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Text('أداء الحملات',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
-      const SizedBox(height:8),
-      _MetricLine('إجمالي الإنفاق',_format(spend)),
-      _MetricLine('الإيراد المنسوب',_format(revenue)),
-      _MetricLine('Leads حسب عملة الحملة',_format(leads)),
-      _MetricLine('ROAS حسب العملة',roas.isEmpty?'لا توجد بيانات':roas.entries.map((e)=>'${e.key} ${e.value.toStringAsFixed(2)}x').join(' • ')),
-      const Text('كل حملة تستخدم عملتها المسجلة؛ لا يتم جمع ميزانيات أو إيرادات بعملات مختلفة.',style:TextStyle(fontSize:11,color:Colors.grey)),
-     ]))),
-     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Text('تغير المتابعين بين آخر قياسين',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
-      const SizedBox(height:8),
-      if(growth.isEmpty)const Text('أدخل قياسين على الأقل لكل حساب لعرض التغير.'),
-      for(final account in d.accounts.where((a)=>growth.containsKey(a['id'])))
-       _MetricLine(account['display_name'] as String? ?? 'حساب', '${growth[account['id']]!>=0?'+':''}${growth[account['id']]}'),
-     ]))),
+
+  String _key(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  Future<_SocialAnalyticsData> _load() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('Supabase غير متصل');
+    final localToday = DateUtils.dateOnly(DateTime.now());
+    final from = _key(localToday.subtract(const Duration(days: 90)));
+    final publishedFrom = DateTime(localToday.year, localToday.month, localToday.day)
+        .subtract(const Duration(days: 90)).toUtc().toIso8601String();
+    final values = await Future.wait([
+      db.from('social_accounts')
+          .select('id,platform,display_name,connection_status,last_synced_at,last_sync_error')
+          .eq('is_active', true).order('display_name'),
+      db.from('social_account_insights_daily')
+          .select().gte('metric_date', from).order('metric_date', ascending: false).limit(10000),
+      db.from('social_posts')
+          .select('id,social_account_id,platform,title,caption,content_type,status,published_at,post_url')
+          .eq('status', 'published').gte('published_at', publishedFrom)
+          .order('published_at', ascending: false).limit(5000),
+      db.from('social_post_metrics_daily')
+          .select().gte('metric_date', from).order('metric_date', ascending: false).limit(20000),
+      db.from('social_campaigns').select('id,name,platform,currency,status,budget').limit(1000),
+      db.from('social_campaign_metrics').select().limit(10000),
+      db.from('social_account_metrics').select().gte('metric_date', from)
+          .order('metric_date', ascending: false).limit(10000),
     ]);
-   },
+    return _SocialAnalyticsData(
+      (values[0] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      (values[1] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      (values[2] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      (values[3] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      (values[4] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      (values[5] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      (values[6] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+    );
+  }
+
+  void _refresh() => setState(() => _future = _load());
+
+  double? _number(Map<String, dynamic>? row, String key) {
+    final value = row?[key];
+    return value is num ? value.toDouble() : null;
+  }
+
+  String _format(double? value) {
+    if (value == null) return 'غير متاح';
+    final n = value.round();
+    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
+    if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
+    return n.toString();
+  }
+
+  String _platform(String? value) => switch (value) {
+    'facebook' => 'Facebook',
+    'instagram' => 'Instagram',
+    'tiktok' => 'TikTok',
+    _ => value ?? 'منصة أخرى',
+  };
+
+  Map<String, dynamic>? _findByDate(
+    List<Map<String, dynamic>> rows,
+    String accountId,
+    String date,
+  ) {
+    for (final row in rows) {
+      if (row['social_account_id'] == accountId && row['metric_date'] == date) {
+        return row;
+      }
+    }
+    return null;
+  }
+
+  Map<String, dynamic>? _accountMetricFor(
+    _SocialAnalyticsData data,
+    String accountId,
+    String date,
+  ) {
+    final official = _findByDate(data.dailyAccountMetrics, accountId, date);
+    if (official != null) return official;
+    final manual = _findByDate(data.manualAccountMetrics, accountId, date);
+    if (manual != null) {
+      return {
+        ...manual,
+        'interactions': manual['engagements'],
+        'source': 'manual',
+      };
+    }
+    return null;
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateUtils.dateOnly(DateTime.now()).subtract(const Duration(days: 90)),
+      lastDate: DateUtils.dateOnly(DateTime.now()),
+      helpText: 'اختر يوم التحليل',
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedDate = DateUtils.dateOnly(picked));
+    }
+  }
+
+  Map<String, double> _sumCurrency(
+    List<Map<String, dynamic>> campaigns,
+    List<Map<String, dynamic>> metrics,
+    String key,
+  ) {
+    final result = <String, double>{};
+    for (final campaign in campaigns) {
+      final rows = metrics.where((m) => m['campaign_id'] == campaign['id']);
+      final amount = rows.fold<double>(
+        0,
+        (sum, row) => sum + (_number(row, key) ?? 0),
+      );
+      final currency = campaign['currency'] as String? ?? 'غير محدد';
+      result[currency] = (result[currency] ?? 0) + amount;
+    }
+    return result;
+  }
+
+  String _formatCurrency(Map<String, double> values) {
+    if (values.isEmpty) return 'لا توجد بيانات';
+    final entries = values.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
+    return entries.map((e) => '${e.key} ${e.value.toStringAsFixed(0)}').join(' • ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.canView) {
+      return const Center(child: Text('ليس لديك صلاحية عرض تحليلات السوشيال.'));
+    }
+    return FutureBuilder<_SocialAnalyticsData>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const CodexLoadingSkeleton();
+        }
+        if (snapshot.hasError) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.error_outline_rounded, size: 40),
+                const SizedBox(height: 8),
+                Text('تعذر تحميل التحليلات: ${snapshot.error}', textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _refresh,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('إعادة المحاولة'),
+                ),
+              ]),
+            ),
+          );
+        }
+
+        final data = snapshot.data!;
+        final accounts = data.accounts;
+        final effectiveAccountId = accounts.any((a) => a['id'] == _selectedAccountId)
+            ? _selectedAccountId
+            : '__all__';
+        final selectedAccounts = effectiveAccountId == '__all__'
+            ? accounts
+            : accounts.where((a) => a['id'] == effectiveAccountId).toList();
+        final accountMetrics = selectedAccounts
+            .map((a) => _accountMetricFor(data, a['id'] as String, _dateKey))
+            .whereType<Map<String, dynamic>>()
+            .toList();
+        final previousDate = _key(_selectedDate.subtract(const Duration(days: 1)));
+        final previousMetrics = selectedAccounts
+            .map((a) => _accountMetricFor(data, a['id'] as String, previousDate))
+            .whereType<Map<String, dynamic>>()
+            .toList();
+
+        double? total(List<Map<String, dynamic>> rows, String key) {
+          final available = rows.map((r) => _number(r, key)).whereType<double>().toList();
+          if (available.isEmpty) return null;
+          return available.fold<double>(0, (sum, value) => sum + value);
+        }
+
+        final followers = total(accountMetrics, 'followers');
+        final reach = total(accountMetrics, 'reach');
+        final impressions = total(accountMetrics, 'impressions');
+        final interactions = total(accountMetrics, 'interactions');
+        final previousReach = total(previousMetrics, 'reach');
+        final reachChange = reach != null && previousReach != null
+            ? reach - previousReach
+            : null;
+
+        final selectedIds = selectedAccounts.map((a) => a['id']).toSet();
+        final postsForDay = data.posts.where((post) {
+          final publishedAt = DateTime.tryParse(post['published_at'] as String? ?? '');
+          return publishedAt != null &&
+              _key(DateUtils.dateOnly(publishedAt.toLocal())) == _dateKey &&
+              selectedIds.contains(post['social_account_id']);
+        }).toList();
+
+        final campaignSpend = _sumCurrency(data.campaigns, data.campaignMetrics, 'spend');
+        final campaignRevenue = _sumCurrency(data.campaigns, data.campaignMetrics, 'revenue');
+        final campaignLeads = _sumCurrency(data.campaigns, data.campaignMetrics, 'leads');
+        final campaignRoas = <String, double>{};
+        for (final currency in {...campaignSpend.keys, ...campaignRevenue.keys}) {
+          final spend = campaignSpend[currency] ?? 0;
+          if (spend > 0) campaignRoas[currency] = (campaignRevenue[currency] ?? 0) / spend;
+        }
+
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    const Expanded(
+                      child: Text('تحليل الأداء اليومي',
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                    ),
+                    IconButton(
+                      onPressed: _refresh,
+                      tooltip: 'تحديث البيانات',
+                      icon: const Icon(Icons.refresh_rounded),
+                    ),
+                  ]),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    value: effectiveAccountId,
+                    decoration: const InputDecoration(
+                      labelText: 'الحساب / المنصة',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.account_circle_outlined),
+                    ),
+                    items: [
+                      const DropdownMenuItem(
+                        value: '__all__',
+                        child: Text('كل الحسابات'),
+                      ),
+                      for (final account in accounts)
+                        DropdownMenuItem(
+                          value: account['id'] as String,
+                          child: Text('${account['display_name']} — ${_platform(account['platform'] as String?)}'),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() => _selectedAccountId = value ?? '__all__'),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _pickDate,
+                    icon: const Icon(Icons.calendar_month_outlined),
+                    label: Text('تاريخ التحليل: $_dateKey'),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'اختر الحساب واليوم لعرض الأرقام المسجلة والمنشورات التي نُشرت في هذا التاريخ.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey, height: 1.5),
+                  ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (accounts.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Text('أضف حساب Facebook أو Instagram أو TikTok أولًا لبدء التحليل.'),
+                ),
+              )
+            else ...[
+              _sectionTitle(context, 'أداء الحساب في اليوم المحدد'),
+              _metricGrid([
+                ('المتابعون', _format(followers)),
+                ('الوصول', _format(reach)),
+                ('مرات الظهور', _format(impressions)),
+                ('التفاعلات', _format(interactions)),
+              ]),
+              const SizedBox(height: 10),
+              if (accountMetrics.any((row) => row['metrics_basis'] == 'lifetime_snapshot'))
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  child: Text(
+                    'تنبيه: بعض الأرقام المعروضة لتيك توك هي عدادات تراكمية تم التقاطها في هذا اليوم، وليست عدد المشاهدات أو التفاعلات الجديدة خلال اليوم نفسه.',
+                    style: TextStyle(fontSize: 11, color: Colors.grey, height: 1.5),
+                  ),
+                ),
+              _dailyReachTrend(data, selectedAccounts),
+              if (reachChange != null)
+                Card(
+                  child: ListTile(
+                    leading: Icon(
+                      reachChange >= 0 ? Icons.trending_up : Icons.trending_down,
+                      color: reachChange >= 0 ? Colors.green : Colors.orange,
+                    ),
+                    title: const Text('تغير الوصول مقارنة باليوم السابق'),
+                    subtitle: Text('${reachChange >= 0 ? '+' : ''}${_format(reachChange)}'),
+                  ),
+                ),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('حالة الربط والمزامنة',
+                        style: TextStyle(fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 8),
+                    for (final account in selectedAccounts)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          account['connection_status'] == 'oauth_connected'
+                              ? Icons.link_rounded
+                              : Icons.link_off_rounded,
+                        ),
+                        title: Text(account['display_name'] as String? ?? 'حساب'),
+                        subtitle: Text(
+                          '${_platform(account['platform'] as String?)} • '
+                          '${account['last_synced_at'] ?? 'لم تتم مزامنة رسمية بعد'}'
+                          '${account['last_sync_error'] == null ? '' : '\nيحتاج مراجعة: ${account['last_sync_error']}'}',
+                        ),
+                      ),
+                  ]),
+                ),
+              ),
+              _sectionTitle(context, 'منشورات اليوم (${postsForDay.length})'),
+              if (postsForDay.isEmpty)
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('لا توجد منشورات مسجلة كمنشورة في هذا اليوم. تأكد من تاريخ النشر المسجل للحساب.'),
+                  ),
+                ),
+              for (final post in postsForDay)
+                _postCard(post, data.postMetrics, _dateKey),
+              _sectionTitle(context, 'تشخيص الحساب واقتراحات التحسين'),
+              _diagnosisCard(accountMetrics, reach, interactions, postsForDay.length),
+              const SizedBox(height: 12),
+              _sectionTitle(context, 'أداء الحملات الإعلانية'),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    _MetricLine('إجمالي الإنفاق', _formatCurrency(campaignSpend)),
+                    _MetricLine('الإيراد المنسوب', _formatCurrency(campaignRevenue)),
+                    _MetricLine('العملاء المحتملون', _formatCurrency(campaignLeads)),
+                    _MetricLine(
+                      'ROAS حسب العملة',
+                      campaignRoas.isEmpty
+                          ? 'لا توجد بيانات'
+                          : campaignRoas.entries.map((e) => '${e.key} ${e.value.toStringAsFixed(2)}x').join(' • '),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'يتم عرض بيانات الحملات المسجلة فقط. لا يتم تشغيل الإعلانات أو جمع ميزانياتها تلقائيًا.',
+                      style: TextStyle(fontSize: 11, color: Colors.grey),
+                    ),
+                  ]),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _dailyReachTrend(
+    _SocialAnalyticsData data,
+    List<Map<String, dynamic>> accounts,
+  ) {
+    final accountIds = accounts.map((a) => a['id']).toSet();
+    final days = List.generate(
+      7,
+      (index) => _selectedDate.subtract(Duration(days: 6 - index)),
+    );
+    final values = days.map((day) {
+      final date = _key(day);
+      final rows = data.dailyAccountMetrics.where((row) =>
+          accountIds.contains(row['social_account_id']) && row['metric_date'] == date);
+      final available = rows.map((row) => _number(row, 'reach')).whereType<double>().toList();
+      if (available.isEmpty) return (day, null as double?);
+      return (day, available.fold<double>(0, (sum, value) => sum + value));
+    }).toList();
+    final maxValue = values.map((v) => v.$2 ?? 0).fold<double>(0, (a, b) => a > b ? a : b);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('الوصول خلال آخر 7 أيام حتى التاريخ المحدد',
+              style: TextStyle(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 132,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final item in values)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            item.$2 == null ? '—' : _format(item.$2),
+                            style: const TextStyle(fontSize: 9),
+                            maxLines: 1,
+                          ),
+                          const SizedBox(height: 4),
+                          Container(
+                            height: item.$2 == null || maxValue == 0
+                                ? 4
+                                : (72 * item.$2! / maxValue).clamp(4, 72).toDouble(),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary,
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text('${item.$1.day}/${item.$1.month}',
+                              style: const TextStyle(fontSize: 9)),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const Text(
+            'الفراغ يعني أن المنصة لم توفر لقطة وصول لهذا اليوم؛ لا يتم تحويل البيانات المفقودة إلى صفر.',
+            style: TextStyle(fontSize: 10, color: Colors.grey),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(BuildContext context, String title) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: 4, top: 10, bottom: 8),
+    child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
   );
- }
+
+  Widget _metricGrid(List<(String, String)> values) => GridView.builder(
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    itemCount: values.length,
+    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 2,
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: 2.5,
+    ),
+    itemBuilder: (context, index) => Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(values[index].$1, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 5),
+            Text(values[index].$2,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _postCard(
+    Map<String, dynamic> post,
+    List<Map<String, dynamic>> metrics,
+    String date,
+  ) {
+    Map<String, dynamic>? metric;
+    for (final row in metrics) {
+      if (row['social_post_id'] == post['id'] && row['metric_date'] == date) {
+        metric = row;
+        break;
+      }
+    }
+    final views = _number(metric, 'views');
+    final reach = _number(metric, 'reach');
+    final likes = _number(metric, 'likes');
+    final comments = _number(metric, 'comments');
+    final shares = _number(metric, 'shares');
+    final saves = _number(metric, 'saves');
+    final interactions = _number(metric, 'interactions');
+    final engagementRate = _number(metric, 'engagement_rate');
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(post['title'] as String? ?? 'منشور بدون عنوان',
+              style: const TextStyle(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text('${_platform(post['platform'] as String?)} • ${post['content_type'] ?? 'محتوى'}',
+              style: const TextStyle(fontSize: 12, color: Colors.grey)),
+          if ((post['caption'] as String? ?? '').isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(post['caption'] as String, maxLines: 3, overflow: TextOverflow.ellipsis),
+          ],
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            _smallMetric('Views', views),
+            _smallMetric('Reach', reach),
+            _smallMetric('Likes', likes),
+            _smallMetric('Comments', comments),
+            _smallMetric('Shares', shares),
+            _smallMetric('Saves', saves),
+            _smallMetric('Interactions', interactions),
+            Chip(label: Text('معدل التفاعل: ${engagementRate == null ? 'غير متاح' : '${engagementRate.toStringAsFixed(2)}%'}')),
+          ]),
+          if (metric == null)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text('لا توجد لقطة أداء لهذا المنشور في اليوم المحدد.',
+                  style: TextStyle(fontSize: 11, color: Colors.grey)),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'مصدر البيانات: ${metric['source'] == 'platform_api' ? 'المنصة رسميًا' : 'إدخال يدوي'} • '
+                'وقت الالتقاط: ${metric['captured_at'] ?? 'غير مسجل'} • '
+                '${metric['metrics_basis'] == 'lifetime_snapshot' ? 'عداد تراكمي وقت الالتقاط، وليس نتيجة اليوم وحده' : 'مؤشر يومي'}',
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _smallMetric(String label, double? value) =>
+      Chip(label: Text('$label: ${_format(value)}'));
+
+  Widget _diagnosisCard(
+    List<Map<String, dynamic>> rows,
+    double? reach,
+    double? interactions,
+    int postsCount,
+  ) {
+    final hasData = rows.isNotEmpty;
+    final engagementRate = reach != null && reach > 0 && interactions != null
+        ? interactions / reach * 100
+        : null;
+    final issues = <String>[];
+    final suggestions = <String>[];
+    if (!hasData) {
+      issues.add('لا توجد لقطة أداء محفوظة لهذا اليوم؛ لا يمكن إصدار تشخيص موثوق.');
+      suggestions.add('اربط الحساب رسميًا وابدأ المزامنة اليومية، أو سجّل القياسات يدويًا مع توضيح مصدرها.');
+    } else {
+      if (reach == null) {
+        issues.add('مقياس الوصول غير متاح من مصدر البيانات لهذا اليوم.');
+      } else if (reach == 0) {
+        issues.add('الوصول المسجل يساوي صفرًا؛ تحقق من صلاحيات المقياس وتوقيت المزامنة قبل اعتبارها مشكلة في الحساب.');
+      }
+      if (engagementRate != null && engagementRate < 1) {
+        issues.add('معدل التفاعل المحسوب من التفاعلات ÷ الوصول أقل من 1% في هذا اليوم؛ هذه إشارة تستحق المراجعة وليست حكمًا على الحساب.');
+        suggestions.add('اختبر افتتاحية أقوى في أول ثانيتين، واجعل فكرة المنشور واضحة قبل طلب التفاعل.');
+        suggestions.add('قارن بين صيغ المحتوى المختلفة على عدة أيام قبل تغيير استراتيجية النشر.');
+      }
+      if (postsCount == 0) {
+        suggestions.add('لم يتم تسجيل منشورات منشورة في هذا التاريخ؛ راجع جدول النشر إذا كان النشر مطلوبًا.');
+      }
+      if (issues.isEmpty) {
+        issues.add('لا توجد إشارة سلبية واضحة في المؤشرات المتاحة لهذا اليوم.');
+        suggestions.add('استمر في جمع البيانات وقارن النتائج على مدى 7 أيام قبل اتخاذ قرار كبير.');
+      }
+    }
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: const [
+            Icon(Icons.fact_check_outlined),
+            SizedBox(width: 8),
+            Expanded(child: Text('قراءة المؤشرات المتاحة', style: TextStyle(fontWeight: FontWeight.w900))),
+          ]),
+          const SizedBox(height: 8),
+          for (final issue in issues)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.info_outline_rounded, color: Colors.orange),
+              title: Text(issue),
+            ),
+          const Divider(),
+          const Text('اقتراحات قابلة للتجربة', style: TextStyle(fontWeight: FontWeight.w800)),
+          for (final suggestion in suggestions)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.lightbulb_outline_rounded),
+              title: Text(suggestion),
+            ),
+          const SizedBox(height: 4),
+          const Text(
+            'التشخيص استرشادي ومبني فقط على البيانات المتاحة. انخفاض الوصول وحده لا يثبت وجود حظر خفي أو Shadowban.',
+            style: TextStyle(fontSize: 11, color: Colors.grey, height: 1.5),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
-class _SocialAnalyticsData{
- const _SocialAnalyticsData(this.accounts,this.accountMetrics,this.campaigns,this.campaignMetrics);
- final List<Map<String,dynamic>> accounts,accountMetrics,campaigns,campaignMetrics;
+class _SocialAnalyticsData {
+  const _SocialAnalyticsData(
+    this.accounts,
+    this.dailyAccountMetrics,
+    this.posts,
+    this.postMetrics,
+    this.campaigns,
+    this.campaignMetrics,
+    this.manualAccountMetrics,
+  );
+
+  final List<Map<String, dynamic>> accounts;
+  final List<Map<String, dynamic>> dailyAccountMetrics;
+  final List<Map<String, dynamic>> posts;
+  final List<Map<String, dynamic>> postMetrics;
+  final List<Map<String, dynamic>> campaigns;
+  final List<Map<String, dynamic>> campaignMetrics;
+  final List<Map<String, dynamic>> manualAccountMetrics;
 }
-class _MetricLine extends StatelessWidget{
- const _MetricLine(this.label,this.value);final String label,value;
- @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Row(children:[Expanded(child:Text(label)),Text(value,style:const TextStyle(fontWeight:FontWeight.w800))]));
+
+class _MetricLine extends StatelessWidget {
+  const _MetricLine(this.label, this.value);
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(children: [
+      Expanded(child: Text(label)),
+      Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
+    ]),
+  );
 }

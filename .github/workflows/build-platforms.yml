@@ -1,6 +1,7 @@
 name: Build CODEX Web and Windows
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
@@ -33,11 +34,12 @@ jobs:
   build-web:
     name: Build Flutter Web
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: '3.47.1'
           cache: true
       - name: Enable Web and generate platform files
         run: |
@@ -45,6 +47,8 @@ jobs:
           if [ ! -f web/index.html ]; then flutter create --platforms=web .; fi
       - name: Install dependencies
         run: flutter pub get
+      - name: Ensure pubspec.lock is committed
+        run: git diff --exit-code -- pubspec.lock
       - name: Build Web release
         run: |
           flutter build web --release --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
@@ -58,6 +62,7 @@ jobs:
   build-windows:
     name: Build Windows Desktop
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Install unzip for Flutter setup on Windows
@@ -65,7 +70,7 @@ jobs:
         run: choco install unzip -y
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: '3.47.1'
           cache: true
       - name: Enable Windows and generate platform files
         shell: pwsh
@@ -77,6 +82,8 @@ jobs:
           }
       - name: Install dependencies
         run: flutter pub get
+      - name: Ensure pubspec.lock is committed
+        run: git diff --exit-code -- pubspec.lock
       - name: Build Windows release
         run: flutter build windows --release --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
       - name: Package Windows release

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -56,6 +57,21 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     'scheduled' => 'مجدول', 'published' => 'منشور', 'cancelled' => 'ملغي', _ => 'غير محدد',
   };
 
+  String _connectionLabel(String? value) => switch (value) {
+    'oauth_connected' => 'متصل رسميًا',
+    'needs_attention' => 'يحتاج مراجعة',
+    'disconnected' => 'غير متصل',
+    'authorization_required' => 'بانتظار التفويض',
+    _ => 'رابط فقط',
+  };
+
+  Color _connectionColor(String? value) => switch (value) {
+    'oauth_connected' => Colors.green,
+    'needs_attention' => Colors.deepOrange,
+    'disconnected' => Colors.blueGrey,
+    _ => Colors.orange,
+  };
+
   Future<void> _openProfile(String value) async {
     final uri = Uri.tryParse(value);
     if (uri != null && {'https', 'http'}.contains(uri.scheme)) {
@@ -83,6 +99,70 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ القياس وتحديث لوحة الأداء.')));
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ القياس: $error')));
+    }
+  }
+
+  Future<void> _connectAccount() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final response = await db.functions.invoke(
+        'social-oauth-start',
+        body: {'social_account_id': widget.accountId},
+      );
+      final payload = response.data;
+      final authorizationUrl = payload is Map
+          ? payload['authorization_url'] as String?
+          : null;
+      if (response.status < 200 || response.status >= 300 ||
+          authorizationUrl == null || authorizationUrl.isEmpty) {
+        final message = payload is Map
+            ? (payload['message'] ?? payload['error'] ?? 'تعذر بدء الربط الرسمي')
+            : 'تعذر بدء الربط الرسمي';
+        throw StateError(message.toString());
+      }
+      final uri = Uri.tryParse(authorizationUrl);
+      if (uri == null || uri.scheme != 'https') {
+        throw StateError('رابط التفويض الذي أعاده الخادم غير صالح.');
+      }
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) throw StateError('تعذر فتح صفحة التفويض في المتصفح.');
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر ربط الحساب: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _syncAccount() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final response = await db.functions.invoke(
+        'social-sync',
+        body: {'social_account_id': widget.accountId},
+      );
+      final payload = response.data;
+      if (response.status < 200 || response.status >= 300) {
+        final message = payload is Map
+            ? (payload['message'] ?? payload['error'] ?? 'تعذرت المزامنة')
+            : 'تعذرت المزامنة';
+        throw StateError(message.toString());
+      }
+      if (!mounted) return;
+      final message = payload is Map && payload['status'] == 'partial'
+          ? 'تمت المزامنة جزئيًا؛ بعض البيانات غير متاحة من المنصة.'
+          : 'تمت مزامنة بيانات الحساب والمنشورات.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      _refresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذرت مزامنة الحساب: $error')),
+        );
+      }
     }
   }
 
@@ -125,7 +205,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
         body: FutureBuilder<_AccountDashboardData>(
           future: _future,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+            if (snapshot.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
             if (snapshot.hasError) return Center(child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -165,18 +245,40 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                       ]),
                       const SizedBox(height: 12),
                       Wrap(spacing: 8, runSpacing: 8, children: [
-                        _StatusChip(label: account['connection_status'] == 'oauth_connected' ? 'ربط رسمي' : 'رابط فقط', color: account['connection_status'] == 'oauth_connected' ? Colors.green : Colors.orange),
+                        _StatusChip(label: _connectionLabel(account['connection_status'] as String?), color: _connectionColor(account['connection_status'] as String?)),
                         _StatusChip(label: latest == null ? 'لا توجد قياسات' : 'آخر قياس: ${latest['metric_date']}', color: Colors.blueGrey),
                       ]),
                       const SizedBox(height: 10),
                       const Text('اسم الحساب المستخرج من الرابط قد يكون مبدئيًا. التحقق من الاسم والبيانات المباشرة يحتاج ربطًا رسميًا من المنصة.', style: TextStyle(fontSize: 11, color: Colors.grey, height: 1.5)),
                       if (canManage) ...[
                         const SizedBox(height: 12),
-                        Align(alignment: AlignmentDirectional.centerEnd, child: OutlinedButton.icon(
-                          onPressed: _deactivate,
-                          icon: const Icon(Icons.pause_circle_outline_rounded),
-                          label: const Text('إيقاف الحساب'),
-                        )),
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            if (['facebook', 'instagram', 'tiktok'].contains(account['platform'])) ...[
+                              if (account['connection_status'] == 'oauth_connected')
+                                FilledButton.icon(
+                                  onPressed: _syncAccount,
+                                  icon: const Icon(Icons.sync_rounded),
+                                  label: const Text('مزامنة الآن'),
+                                ),
+                              OutlinedButton.icon(
+                                onPressed: _connectAccount,
+                                icon: const Icon(Icons.link_rounded),
+                                label: Text(account['connection_status'] == 'oauth_connected'
+                                    ? 'إعادة الربط'
+                                    : 'ربط رسمي بالحساب'),
+                              ),
+                            ],
+                            OutlinedButton.icon(
+                              onPressed: _deactivate,
+                              icon: const Icon(Icons.pause_circle_outline_rounded),
+                              label: const Text('إيقاف الحساب'),
+                            ),
+                          ],
+                        ),
                       ],
                     ]),
                   ),

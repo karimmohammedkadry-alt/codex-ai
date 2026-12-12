@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 
 class ChatPage extends ConsumerStatefulWidget {
   const ChatPage({super.key});
@@ -13,6 +17,10 @@ class ChatPage extends ConsumerStatefulWidget {
 class _ChatPageState extends ConsumerState<ChatPage> {
   final _composer = TextEditingController();
   final _contactSearch = TextEditingController();
+  final _messageSearch = TextEditingController();
+  PlatformFile? _selectedAttachment;
+  int? _selectedAttachmentSize;
+  final Map<String, List<Map<String, dynamic>>> _attachmentsByMessage = {};
   List<Map<String, dynamic>> _contacts = [];
   List<Map<String, dynamic>> _messages = [];
   Map<String, int> _unreadCounts = {};
@@ -34,6 +42,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   void dispose() {
     _composer.dispose();
     _contactSearch.dispose();
+    _messageSearch.dispose();
     _channel?.unsubscribe();
     super.dispose();
   }
@@ -71,6 +80,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     try {
       _channel ??= client.channel('codex-internal-chat-$uid')
           .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'internal_messages', callback: (_) { if (mounted) _load(showLoading: false); })
+          .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'internal_messages', callback: (_) { if (mounted) _load(showLoading: false); })
           .subscribe();
       final raw = await client.from('chat_contacts').select('firebase_uid,full_name,username,role,job_title,department');
       final contacts = (raw as List)
@@ -82,11 +92,42 @@ class _ChatPageState extends ConsumerState<ChatPage> {
               contacts.any((e) => e['firebase_uid'] == _recipient)
           ? _recipient
           : (contacts.isEmpty ? null : contacts.first['firebase_uid'] as String);
-      final rows = await client.from('internal_messages')
-          .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
-          .order('created_at', ascending: false)
-          .limit(150);
+      final List<dynamic> rows;
+      if (_teamMode) {
+        rows = await client.from('internal_messages')
+            .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
+            .eq('team_wide', true)
+            .order('created_at', ascending: false)
+            .limit(150);
+      } else if (recipient != null) {
+        rows = await client.from('internal_messages')
+            .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
+            .eq('team_wide', false)
+            .or('and(sender_uid.eq.$uid,recipient_uid.eq.$recipient),and(sender_uid.eq.$recipient,recipient_uid.eq.$uid)')
+            .order('created_at', ascending: false)
+            .limit(150);
+      } else {
+        rows = <dynamic>[];
+      }
       final messages = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+      final messageIds = messages.map((m) => m['id'] as String).toList();
+      List<dynamic> attachmentRows = [];
+      if (messageIds.isNotEmpty) {
+        try {
+          attachmentRows = await client.from('chat_message_attachments')
+              .select('id,message_id,file_name,storage_path,content_type,file_size,created_at')
+              .inFilter('message_id', messageIds);
+        } on PostgrestException catch (error) {
+          // Keep legacy chat available until the attachment migration is deployed.
+          if (error.code != '42P01') rethrow;
+        }
+      }
+      final attachmentsByMessage = <String, List<Map<String, dynamic>>>{};
+      for (final row in attachmentRows) {
+        final item = Map<String, dynamic>.from(row);
+        final messageId = item['message_id'] as String;
+        (attachmentsByMessage[messageId] ??= <Map<String, dynamic>>[]).add(item);
+      }
 
       if (recipient != null && !_teamMode) {
         final readAt = DateTime.now().toUtc().toIso8601String();
@@ -122,6 +163,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         _contacts = contacts;
         _recipient = recipient;
         _messages = messages;
+        _attachmentsByMessage
+          ..clear()
+          ..addAll(attachmentsByMessage);
         _unreadCounts = unreadCounts;
         _loading = false;
       });
@@ -138,7 +182,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   int get _totalUnread => _contacts.fold<int>(0, (sum, contact) => sum + _unreadCount(contact['firebase_uid'] as String));
 
   Future<void> _selectRecipient(String? value) async {
-    setState(() => _recipient = value);
+    setState(() { _recipient = value; _selectedAttachment = null; _selectedAttachmentSize = null; });
     await _load(showLoading: false);
   }
 
@@ -152,7 +196,13 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   }
 
   List<Map<String, dynamic>> get _visibleMessages {
+    final query = _messageSearch.text.trim().toLowerCase();
     final values = _messages.where((m) {
+      final body = (m['body'] as String? ?? '').toLowerCase();
+      final messageId = m['id'] as String?;
+      final fileNames = messageId == null ? '' :
+          (_attachmentsByMessage[messageId] ?? []).map((a) => a['file_name']?.toString() ?? '').join(' ').toLowerCase();
+      if (query.isNotEmpty && !body.contains(query) && !fileNames.contains(query)) return false;
       if (m['team_wide'] == true) return _teamMode;
       if (_teamMode || _uid == null || _recipient == null) return false;
       return (m['sender_uid'] == _uid && m['recipient_uid'] == _recipient) ||
@@ -163,21 +213,116 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     return values;
   }
 
+  String _mimeFor(PlatformFile file) {
+    switch ((file.extension ?? '').toLowerCase()) {
+      case 'pdf': return 'application/pdf';
+      case 'jpg':
+      case 'jpeg': return 'image/jpeg';
+      case 'png': return 'image/png';
+      case 'webp': return 'image/webp';
+      case 'txt': return 'text/plain';
+      case 'doc': return 'application/msword';
+      case 'docx': return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      case 'xlsx': return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      default: return 'application/octet-stream';
+    }
+  }
+
+  Future<void> _pickAttachment() async {
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'txt', 'doc', 'docx', 'xlsx'],
+      );
+      if (file == null) return;
+      final size = file.lengthSync() ?? await file.length();
+      if (size == null || size <= 0 || size > 20 * 1024 * 1024) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('الملف فارغ أو أكبر من الحد المسموح (20 ميجابايت).')),
+        );
+        return;
+      }
+      if (mounted) setState(() { _selectedAttachment = file; _selectedAttachmentSize = size; });
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر اختيار الملف: $error')),
+      );
+    }
+  }
+
+  Future<void> _openAttachment(Map<String, dynamic> attachment) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    try {
+      final url = await client.storage.from('codex-chat-files')
+          .createSignedUrl(attachment['storage_path'] as String, 300);
+      final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر فتح الملف على هذا الجهاز.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر فتح المرفق: $error')),
+      );
+    }
+  }
+
   Future<void> _send() async {
-    final body = _composer.text.trim();
-    if (body.isEmpty || _sending) return;
+    final typedBody = _composer.text.trim();
+    final file = _selectedAttachment;
+    if ((typedBody.isEmpty && file == null) || _sending) return;
     if (!_teamMode && _recipient == null) return;
     final client = ref.read(supabaseClientProvider);
     if (client == null || _uid == null) return;
     setState(() => _sending = true);
     try {
-      await client.from('internal_messages').insert({
+      if (file != null) {
+        try {
+          await client.from('chat_message_attachments').select('id').limit(1);
+        } on PostgrestException catch (error) {
+          if (error.code == '42P01') {
+            throw StateError('ميزة المرفقات تحتاج تطبيق تحديث قاعدة البيانات أولًا. الرسائل النصية ما زالت متاحة.');
+          }
+          rethrow;
+        }
+      }
+      final message = await client.from('internal_messages').insert({
         'sender_uid': _uid,
         'recipient_uid': _teamMode ? null : _recipient,
         'team_wide': _teamMode,
-        'body': body,
-      });
+        'body': typedBody.isEmpty ? '📎 ${file!.name}' : typedBody,
+      }).select('id').single();
+      if (file != null) {
+        final safeName = file.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+        final storagePath = '$_uid/${message['id']}/$safeName';
+        final mime = _mimeFor(file);
+        final fileBytes = await file.readAsBytes();
+        if (fileBytes.isEmpty || fileBytes.length > 20 * 1024 * 1024) {
+          throw StateError('حجم الملف غير صالح أو يتجاوز 20 ميجابايت.');
+        }
+        await client.storage.from('codex-chat-files').uploadBinary(
+          storagePath,
+          fileBytes,
+          fileOptions: FileOptions(contentType: mime, upsert: false),
+        );
+        try {
+          await client.from('chat_message_attachments').insert({
+            'message_id': message['id'],
+            'sender_uid': _uid,
+            'file_name': file.name,
+            'storage_path': storagePath,
+            'content_type': mime,
+            'file_size': fileBytes.length,
+          });
+        } catch (_) {
+          await client.storage.from('codex-chat-files').remove([storagePath]);
+          rethrow;
+        }
+      }
       _composer.clear();
+      if (mounted) setState(() { _selectedAttachment = null; _selectedAttachmentSize = null; });
       await _load();
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -225,7 +370,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           ],
         ),
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const CodexLoadingSkeleton()
             : _error != null
                 ? Center(child: Padding(
                     padding: const EdgeInsets.all(24),
@@ -240,10 +385,16 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 : Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(children: [
+                      const CodexPageHeader(
+                        icon: Icons.forum_outlined,
+                        title: 'مركز المحادثات',
+                        subtitle: 'تواصل مع أعضاء الفريق وتابع المحادثات والرسائل.',
+                      ),
+                      const SizedBox(height: 12),
                       if (canAnnounce)
                         SwitchListTile(
                           value: _teamMode,
-                          onChanged: (v) => setState(() => _teamMode = v),
+                          onChanged: (v) => setState(() { _teamMode = v; _selectedAttachment = null; _selectedAttachmentSize = null; }),
                           title: const Text('إعلان للفريق كله', style: TextStyle(fontWeight: FontWeight.w800)),
                           subtitle: const Text('متاح لأصحاب صلاحية الإعلان'),
                           secondary: const Icon(Icons.campaign_outlined),
@@ -328,9 +479,34 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                 Text(messages.length.toString() + ' رسالة', style: theme.textTheme.bodySmall),
                               ]),
                             ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                              child: TextField(
+                                controller: _messageSearch,
+                                onChanged: (_) => setState(() {}),
+                                decoration: InputDecoration(
+                                  hintText: 'ابحث داخل رسائل المحادثة الحالية',
+                                  prefixIcon: const Icon(Icons.search_rounded),
+                                  suffixIcon: _messageSearch.text.isEmpty ? null : IconButton(
+                                    onPressed: () {
+                                      _messageSearch.clear();
+                                      setState(() {});
+                                    },
+                                    icon: const Icon(Icons.close_rounded),
+                                  ),
+                                  isDense: true,
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                              ),
+                            ),
                             Expanded(
                               child: messages.isEmpty
-                                  ? Center(child: Text('لا توجد رسائل بعد. ابدأ المحادثة الآن.', style: theme.textTheme.bodyMedium))
+                                  ? Center(child: Text(
+                                      _messageSearch.text.trim().isNotEmpty
+                                          ? 'لا توجد رسائل تطابق البحث.'
+                                          : 'لا توجد رسائل بعد. ابدأ المحادثة الآن.',
+                                      style: theme.textTheme.bodyMedium,
+                                    ))
                                   : ListView.builder(
                                       padding: const EdgeInsets.all(12),
                                       itemCount: messages.length,
@@ -354,6 +530,25 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                               if (_teamMode)
                                                 Text(mine ? 'أنت' : _senderName(m['sender_uid'] as String?), style: TextStyle(fontSize: 10, color: mine ? Colors.white70 : theme.colorScheme.primary)),
                                               Text(m['body'] as String? ?? '', style: TextStyle(color: mine ? Colors.white : theme.colorScheme.onSurface, height: 1.5)),
+                                              for (final attachment in (_attachmentsByMessage[m['id']] ?? []))
+                                                Padding(
+                                                  padding: const EdgeInsets.only(top: 6),
+                                                  child: InkWell(
+                                                    onTap: () => _openAttachment(attachment),
+                                                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                                      Icon(Icons.attach_file_rounded, size: 16, color: mine ? Colors.white : theme.colorScheme.primary),
+                                                      const SizedBox(width: 5),
+                                                      Flexible(child: Text(
+                                                        attachment['file_name']?.toString() ?? 'ملف مرفق',
+                                                        style: TextStyle(
+                                                          color: mine ? Colors.white : theme.colorScheme.primary,
+                                                          decoration: TextDecoration.underline,
+                                                          fontSize: 12,
+                                                        ),
+                                                      )),
+                                                    ]),
+                                                  ),
+                                                ),
                                               const SizedBox(height: 4),
                                               Row(mainAxisSize: MainAxisSize.min, children: [
                                                 Text(time, style: TextStyle(fontSize: 9, color: mine ? Colors.white70 : theme.colorScheme.onSurfaceVariant)),
@@ -372,8 +567,35 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                             const Divider(height: 1),
                             Padding(
                               padding: const EdgeInsets.all(11),
-                              child: Row(children: [
-                                Expanded(child: TextField(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (_selectedAttachment != null)
+                                    Container(
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: theme.colorScheme.surfaceContainerHighest,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(children: [
+                                        const Icon(Icons.attach_file_rounded, size: 18),
+                                        const SizedBox(width: 7),
+                                        Expanded(child: Text(_selectedAttachment!.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                        if (_selectedAttachmentSize != null) Text('${(_selectedAttachmentSize! / 1024 / 1024).toStringAsFixed(1)} MB'),
+                                        TextButton(
+                                          onPressed: _sending ? null : () => setState(() { _selectedAttachment = null; _selectedAttachmentSize = null; }),
+                                          child: const Text('إزالة'),
+                                        ),
+                                      ]),
+                                    ),
+                                  Row(children: [
+                                    IconButton(
+                                      tooltip: 'إرفاق ملف',
+                                      onPressed: _sending ? null : _pickAttachment,
+                                      icon: const Icon(Icons.attach_file_rounded),
+                                    ),
+                                    Expanded(child: TextField(
                                   controller: _composer,
                                   minLines: 1,
                                   maxLines: 4,
@@ -396,8 +618,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                                         : const Icon(Icons.send_rounded),
                                   ),
-                                ),
-                              ]),
+                                    ),
+                                  ]),
+                                ],
+                              ),
                             ),
                           ]),
                         ),

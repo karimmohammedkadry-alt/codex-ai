@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../core/widgets/codex_workspace_background.dart';
+import '../core/providers/core_providers.dart';
+import '../core/theme/codex_theme.dart';
+import '../core/widgets/codex_loading_skeleton.dart';
 
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({required this.child, super.key});
   final Widget child;
 
@@ -34,7 +38,7 @@ class AppShell extends StatelessWidget {
     return -1;
   }
 
-  void _openMore(BuildContext context) {
+  void _openMore(BuildContext context, WidgetRef ref) {
     final current = GoRouterState.of(context).matchedLocation;
     showModalBottomSheet<void>(
       context: context,
@@ -52,6 +56,15 @@ class AppShell extends StatelessWidget {
                 const Padding(
                   padding: EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: Text('مساحة العمل', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.search_rounded),
+                  title: const Text('بحث في صفحات النظام'),
+                  subtitle: const Text('ابحث عن أي قسم متاح لحسابك'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _openWorkspaceSearch(context, ref);
+                  },
                 ),
                 _MoreGroup(
                   title: 'العملاء والمبيعات',
@@ -92,7 +105,7 @@ class AppShell extends StatelessWidget {
                   icon: Icons.settings_suggest_outlined,
                   expanded: ['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/settings','/profile'].any(current.startsWith),
                   children: [
-                    _MoreItem(icon: Icons.account_tree_outlined, title: 'إدارة CODEX / ERP', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
+                    _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية والتشغيل', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
                     _MoreItem(icon: Icons.assessment_outlined, title: 'التقارير والتحليلات', selected: current.startsWith('/reports'), onTap: () => _navigate(sheetContext, '/reports')),
                     _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _navigate(sheetContext, '/notifications')),
                     _MoreItem(icon: Icons.auto_awesome_outlined, title: 'مساعد CODEX', selected: current.startsWith('/ai'), onTap: () => _navigate(sheetContext, '/ai')),
@@ -130,10 +143,97 @@ class AppShell extends StatelessWidget {
     router.go(path);
   }
 
+  Future<void> _openWorkspaceSearch(BuildContext context, WidgetRef ref) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final entries = _workspaceSearchItems
+        .where((item) => policy?.allowsLocation(item.location) ?? false)
+        .toList();
+    var query = '';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final normalized = query.trim().toLowerCase();
+          final matches = entries.where((item) =>
+              item.label.toLowerCase().contains(normalized) ||
+              item.keywords.toLowerCase().contains(normalized)).toList();
+          return AlertDialog(
+            title: const Text('بحث في صفحات النظام'),
+            content: SizedBox(
+              width: 480,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    autofocus: true,
+                    onChanged: (value) => setDialogState(() => query = value),
+                    textDirection: TextDirection.rtl,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search_rounded),
+                      hintText: 'ابحث عن صفحة أو قسم...',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 320,
+                    child: matches.isEmpty
+                        ? const Center(child: Text('لا توجد صفحات مطابقة.'))
+                        : ListView.builder(
+                            itemCount: matches.length,
+                            itemBuilder: (itemContext, index) {
+                              final item = matches[index];
+                              return ListTile(
+                                leading: Icon(item.icon),
+                                title: Text(item.label),
+                                trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                                onTap: () {
+                                  Navigator.of(dialogContext).pop();
+                                  _CodexUiEffects.tap();
+                                  context.go(item.location);
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('إغلاق'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final accessPolicyState = ref.watch(accessPolicyProvider);
+    final policy = accessPolicyState.valueOrNull;
+    final pageChild = accessPolicyState.isLoading
+        ? const CodexLoadingSkeleton()
+        : child;
     final location = GoRouterState.of(context).matchedLocation;
     final selected = _selectedIndex(location);
+    final visibleDestinations = destinations
+        .where((destination) => policy?.allowsLocation(destination.location) ?? false)
+        .toList();
+    // Keep the shell structurally valid while the permission policy is loading.
+    final safeVisibleDestinations = visibleDestinations.isEmpty
+        ? <_ShellDestination>[destinations.first]
+        : visibleDestinations;
+    final selectedPath = selected < 0 ? null : destinations[selected].location;
+    final visibleSelected = safeVisibleDestinations.indexWhere((destination) => destination.location == selectedPath);
+    final allowedPhoneDestinations = destinations.take(4)
+        .where((destination) => policy?.allowsLocation(destination.location) ?? false)
+        .toList();
+    final phoneDestinations = allowedPhoneDestinations.isEmpty
+        ? <_ShellDestination>[destinations.first]
+        : allowedPhoneDestinations;
     final rtl = Localizations.localeOf(context).languageCode == 'ar';
     return Directionality(
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
@@ -144,52 +244,52 @@ class AppShell extends StatelessWidget {
               _CodexUiEffects.tap();
               context.go(path);
             }),
-            Expanded(child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              child: CodexWorkspaceBackground(key: ValueKey(GoRouterState.of(context).matchedLocation), child: child),
-            )),
+            Expanded(child: Column(children: [
+              _WorkspaceTopBar(onSearch: () => _openWorkspaceSearch(context, ref)),
+              Expanded(child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                child: CodexWorkspaceBackground(key: ValueKey(GoRouterState.of(context).matchedLocation), child: pageChild),
+              )),
+            ])),
           ]));
         }
         if (constraints.maxWidth >= 850) {
           return Scaffold(body: Row(children: [
             NavigationRail(
               backgroundColor: Theme.of(context).colorScheme.surface,
-              selectedIndex: selected < 0 ? null : selected,
+              selectedIndex: visibleSelected < 0 ? null : visibleSelected,
               onDestinationSelected: (i) {
                 _CodexUiEffects.tap();
-                context.go(destinations[i].location);
+                context.go(safeVisibleDestinations[i].location);
               },
               labelType: NavigationRailLabelType.all,
               groupAlignment: -.85,
-              destinations: [for (final d in destinations) NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label))],
+              destinations: [for (final d in safeVisibleDestinations) NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label))],
             ),
             const VerticalDivider(width: 1),
-            Expanded(child: CodexWorkspaceBackground(child: child)),
+            Expanded(child: CodexWorkspaceBackground(child: pageChild)),
           ]));
         }
-        final phoneIndex = selected < 0 ? 4 : selected > 3 ? 4 : selected;
+        final phoneIndex = visibleSelected >= 0 && visibleSelected < phoneDestinations.length ? visibleSelected : phoneDestinations.length;
         return Scaffold(
-          body: CodexWorkspaceBackground(child: child),
+          body: CodexWorkspaceBackground(child: pageChild),
           bottomNavigationBar: NavigationBar(
             height: 68,
             selectedIndex: phoneIndex,
             onDestinationSelected: (i) {
-              if (i == 4) {
-                _openMore(context);
+              if (i == phoneDestinations.length) {
+                _openMore(context, ref);
                 return;
               }
               _CodexUiEffects.tap();
-              const paths = ['/home', '/clients', '/tasks', '/social'];
-              context.go(paths[i]);
+              context.go(phoneDestinations[i].location);
             },
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.space_dashboard_outlined), selectedIcon: Icon(Icons.space_dashboard_rounded), label: 'الرئيسية'),
-              NavigationDestination(icon: Icon(Icons.people_alt_outlined), selectedIcon: Icon(Icons.people_alt_rounded), label: 'العملاء'),
-              NavigationDestination(icon: Icon(Icons.work_outline_rounded), selectedIcon: Icon(Icons.work_rounded), label: 'العمل'),
-              NavigationDestination(icon: Icon(Icons.campaign_outlined), selectedIcon: Icon(Icons.campaign_rounded), label: 'السوشيال'),
-              NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'المزيد'),
+            destinations: [
+              for (final d in phoneDestinations)
+                NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label),
+              const NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'المزيد'),
             ],
           ),
         );
@@ -198,17 +298,100 @@ class AppShell extends StatelessWidget {
   }
 }
 
-class _DesktopSidebar extends StatelessWidget {
+class _WorkspaceTopBar extends StatelessWidget {
+  const _WorkspaceTopBar({required this.onSearch});
+  final VoidCallback onSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      child: Container(
+        height: 76,
+        padding: const EdgeInsets.symmetric(horizontal: 26),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: theme.dividerColor))),
+        child: Row(children: [
+          Expanded(child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('CODEX WORKSPACE', style: theme.textTheme.bodySmall?.copyWith(fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 3),
+              Text('منصة إدارة الأعمال', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            ],
+          )),
+          OutlinedButton.icon(
+            onPressed: onSearch,
+            icon: const Icon(Icons.search_rounded, size: 19),
+            label: const Text('بحث في الصفحات'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(190, 44), foregroundColor: theme.colorScheme.onSurface),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _WorkspaceSearchItem {
+  const _WorkspaceSearchItem(this.label, this.location, this.icon, this.keywords);
+  final String label;
+  final String location;
+  final IconData icon;
+  final String keywords;
+}
+
+const _workspaceSearchItems = <_WorkspaceSearchItem>[
+  _WorkspaceSearchItem('الرئيسية', '/home', Icons.home_outlined, 'dashboard overview'),
+  _WorkspaceSearchItem('العملاء', '/clients', Icons.people_alt_outlined, 'customers clients'),
+  _WorkspaceSearchItem('CRM والمتابعات', '/crm', Icons.hub_outlined, 'crm follow up'),
+  _WorkspaceSearchItem('المبيعات وعروض الأسعار', '/sales', Icons.point_of_sale_outlined, 'sales pipeline quotations'),
+  _WorkspaceSearchItem('المشروعات', '/projects', Icons.account_tree_outlined, 'projects'),
+  _WorkspaceSearchItem('المهام', '/tasks', Icons.task_alt_outlined, 'tasks'),
+  _WorkspaceSearchItem('قاعدة المعرفة', '/knowledge', Icons.menu_book_outlined, 'knowledge'),
+  _WorkspaceSearchItem('الفواتير', '/invoices', Icons.receipt_long_outlined, 'invoices'),
+  _WorkspaceSearchItem('العقود', '/contracts', Icons.description_outlined, 'contracts'),
+  _WorkspaceSearchItem('المالية والتشغيل', '/erp', Icons.account_balance_wallet_outlined, 'erp finance expenses'),
+  _WorkspaceSearchItem('مركز المحادثات', '/chat', Icons.forum_outlined, 'chat messages'),
+  _WorkspaceSearchItem('الموظفون والصلاحيات', '/users', Icons.manage_accounts_outlined, 'users employees permissions'),
+  _WorkspaceSearchItem('الحضور والانصراف', '/attendance', Icons.access_time_outlined, 'attendance'),
+  _WorkspaceSearchItem('الأهداف والأداء', '/targets', Icons.track_changes_outlined, 'targets performance'),
+  _WorkspaceSearchItem('التقارير والتحليلات', '/reports', Icons.assessment_outlined, 'reports analytics'),
+  _WorkspaceSearchItem('الإشعارات', '/notifications', Icons.notifications_none_outlined, 'notifications'),
+  _WorkspaceSearchItem('مساعد CODEX', '/ai', Icons.auto_awesome_outlined, 'ai assistant agents'),
+  _WorkspaceSearchItem('التكاملات', '/integrations', Icons.api_outlined, 'integrations api'),
+  _WorkspaceSearchItem('الأتمتة', '/automation', Icons.bolt_outlined, 'automation'),
+  _WorkspaceSearchItem('مراقبة البنية التحتية', '/infrastructure', Icons.monitor_heart_outlined, 'infrastructure monitoring'),
+  _WorkspaceSearchItem('سجل المراجعة', '/audit', Icons.security_outlined, 'audit logs'),
+  _WorkspaceSearchItem('الإعدادات', '/settings', Icons.settings_outlined, 'settings'),
+  _WorkspaceSearchItem('الملف الشخصي', '/profile', Icons.person_outline_rounded, 'profile account'),
+  _WorkspaceSearchItem('مركز السوشيال', '/social', Icons.campaign_outlined, 'social media marketing'),
+];
+
+class _DesktopSidebar extends ConsumerWidget {
   const _DesktopSidebar({required this.selected, required this.onSelect});
   final int selected;
   final ValueChanged<String> onSelect;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    return Container(
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: theme.colorScheme.copyWith(
+          primary: const Color(0xFF55A5FF),
+          surface: CodexColors.navy,
+          onSurface: Colors.white,
+          onSurfaceVariant: const Color(0xFFB7C5D8),
+        ),
+        textTheme: theme.textTheme.apply(bodyColor: Colors.white, displayColor: Colors.white),
+        dividerColor: const Color(0xFF243B5A),
+        iconTheme: const IconThemeData(color: Color(0xFFB7C5D8)),
+      ),
+      child: Container(
       width: 264,
-      decoration: BoxDecoration(color: theme.colorScheme.surface, border: Border(left: BorderSide(color: theme.dividerColor.withOpacity(.65)))),
+      decoration: const BoxDecoration(color: CodexColors.navy, border: Border(left: BorderSide(color: Color(0xFF243B5A)))),
       child: SafeArea(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(padding: const EdgeInsets.fromLTRB(20, 22, 20, 24), child: Row(children: [
           Container(width: 42, height: 42, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF168BFF), Color(0xFF1646C7)]), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.code_rounded, color: Colors.white, size: 25)),
@@ -219,7 +402,8 @@ class _DesktopSidebar extends StatelessWidget {
           ]),
         ])),
         Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-          _SidebarItem(destination: AppShell.destinations[0], selected: selected == 0, onTap: () => onSelect('/home')),
+          if (policy?.allowsLocation('/home') ?? false)
+            _SidebarItem(destination: AppShell.destinations[0], selected: selected == 0, onTap: () => onSelect('/home')),
           _SidebarGroup(title: 'العملاء والمبيعات', icon: Icons.handshake_outlined, children: [
             _SidebarUtility(icon: Icons.people_alt_outlined, label: 'العملاء', onTap: () => onSelect('/clients')),
             _SidebarUtility(icon: Icons.hub_outlined, label: 'CRM والمتابعات', onTap: () => onSelect('/crm')),
@@ -232,8 +416,7 @@ class _DesktopSidebar extends StatelessWidget {
             _SidebarUtility(icon: Icons.account_tree_outlined, label: 'المشروعات', onTap: () => onSelect('/projects')),
             _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => onSelect('/knowledge')),
             _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => onSelect('/automation')),
-            _SidebarUtility(icon: Icons.account_tree_outlined, label: 'إدارة CODEX / ERP', onTap: () => onSelect('/erp')),
-          ]),
+                      ]),
           _SidebarGroup(title: 'الفريق والموارد البشرية', icon: Icons.groups_2_outlined, children: [
             _SidebarUtility(icon: Icons.forum_outlined, label: 'مركز المحادثات', onTap: () => onSelect('/chat')),
             _SidebarUtility(icon: Icons.track_changes_outlined, label: 'الأهداف والأداء', onTap: () => onSelect('/targets')),
@@ -243,7 +426,8 @@ class _DesktopSidebar extends StatelessWidget {
           _SidebarGroup(title: 'التسويق والسوشيال', icon: Icons.campaign_outlined, children: [
             _SidebarUtility(icon: Icons.campaign_outlined, label: 'مركز السوشيال', onTap: () => onSelect('/social')),
           ]),
-          _SidebarGroup(title: 'الإدارة والتحليلات', icon: Icons.admin_panel_settings_outlined, children: [
+          _SidebarGroup(title: 'المالية والإدارة والتحليلات', icon: Icons.admin_panel_settings_outlined, children: [
+            _SidebarUtility(icon: Icons.account_balance_wallet_outlined, label: 'المالية والتشغيل', onTap: () => onSelect('/erp')),
             _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => onSelect('/reports')),
             _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => onSelect('/notifications')),
             _SidebarUtility(icon: Icons.auto_awesome_outlined, label: 'مساعد CODEX', onTap: () => onSelect('/ai')),
@@ -268,6 +452,7 @@ class _DesktopSidebar extends StatelessWidget {
           ]),
         )),
       ])),
+      ),
     );
   }
 }
@@ -297,70 +482,138 @@ class _SidebarItem extends StatelessWidget {
   }
 }
 
-class _SidebarGroup extends StatelessWidget {
+class _SidebarGroup extends ConsumerWidget {
   const _SidebarGroup({required this.title, required this.icon, required this.children});
   final String title;
   final IconData icon;
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final visibleChildren = children.where((child) {
+      if (child is _SidebarUtility) {
+        return policy?.allowsLocation(_menuRoute(child.label)) ?? false;
+      }
+      return true;
+    }).toList();
+    if (visibleChildren.isEmpty) return const SizedBox.shrink();
+    return Theme(
     data: Theme.of(context).copyWith(dividerColor: Colors.transparent, splashColor: Theme.of(context).colorScheme.primary.withOpacity(.06)),
     child: ExpansionTile(
       leading: Icon(icon, size: 19),
       title: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
       tilePadding: const EdgeInsets.symmetric(horizontal: 8),
       childrenPadding: const EdgeInsets.only(right: 12),
-      children: children,
+      children: visibleChildren,
     ),
   );
+  }
 }
 
-class _SidebarUtility extends StatelessWidget {
+class _SidebarUtility extends ConsumerWidget {
   const _SidebarUtility({required this.icon, required this.label, required this.onTap});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final route = _menuRoute(label);
+    final allowed = ref.watch(accessPolicyProvider).maybeWhen(
+      data: (policy) => policy.allowsLocation(route),
+      orElse: () => false,
+    );
+    if (!allowed) return const SizedBox.shrink();
+    final currentLocation = GoRouterState.of(context).matchedLocation;
+    final selected = currentLocation == route || currentLocation.startsWith('$route/');
+    return ListTile(
     dense: true,
     minLeadingWidth: 22,
+    selected: selected,
+    selectedColor: const Color(0xFF78B8FF),
+    selectedTileColor: const Color(0xFF16365C),
     leading: Icon(icon, size: 18),
-    title: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+    title: Text(label, style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
     onTap: onTap,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
   );
+  }
 }
 
-class _MoreGroup extends StatelessWidget {
+String _menuRoute(String label) => switch (label) {
+  'العملاء' => '/clients',
+  'CRM والمتابعات' => '/crm',
+  'المبيعات وعروض الأسعار' || 'المبيعات والعروض' => '/sales',
+  'العقود' => '/contracts',
+  'فواتير العملاء' || 'الفواتير' => '/invoices',
+  'المهام' => '/tasks',
+  'المشروعات' => '/projects',
+  'قاعدة المعرفة' => '/knowledge',
+  'الأتمتة' => '/automation',
+  'مركز المحادثات' => '/chat',
+  'الأهداف والأداء' => '/targets',
+  'الحضور والانصراف' => '/attendance',
+  'إدارة المستخدمين' || 'المستخدمون' => '/users',
+  'إدارة CODEX / ERP' || 'المالية والتشغيل' => '/erp',
+  'التقارير والتحليلات' => '/reports',
+  'الإشعارات' => '/notifications',
+  'مساعد CODEX' => '/ai',
+  'تكاملات API' => '/integrations',
+  'مراقبة البنية التحتية' => '/infrastructure',
+  'سجل المراجعة' => '/audit',
+  'الملف الشخصي' => '/profile',
+  'الإعدادات' => '/settings',
+  'مركز السوشيال' => '/social',
+  _ => '/__unknown__',
+};
+
+class _MoreGroup extends ConsumerWidget {
   const _MoreGroup({required this.title, required this.icon, required this.children, this.expanded = false});
   final String title;
   final IconData icon;
   final List<Widget> children;
   final bool expanded;
   @override
-  Widget build(BuildContext context) => ExpansionTile(
-    initiallyExpanded: expanded,
-    leading: Icon(icon),
-    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-    children: children,
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final visibleChildren = children.where((child) {
+      if (child is _MoreItem) {
+        return policy?.allowsLocation(_menuRoute(child.title)) ?? false;
+      }
+      return true;
+    }).toList();
+    if (visibleChildren.isEmpty) return const SizedBox.shrink();
+    return ExpansionTile(
+      initiallyExpanded: expanded,
+      leading: Icon(icon),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+      children: visibleChildren,
+    );
+  }
 }
 
-class _MoreItem extends StatelessWidget {
+class _MoreItem extends ConsumerWidget {
   const _MoreItem({required this.icon, required this.title, required this.selected, required this.onTap});
   final IconData icon;
   final String title;
   final bool selected;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final route = _menuRoute(title);
+    final allowed = ref.watch(accessPolicyProvider).maybeWhen(
+      data: (policy) => policy.allowsLocation(route),
+      orElse: () => false,
+    );
+    if (!allowed) return const SizedBox.shrink();
+    return ListTile(
     dense: true,
     selected: selected,
     leading: Icon(icon, size: 20),
     title: Text(title, style: const TextStyle(fontSize: 13)),
     trailing: const Icon(Icons.chevron_left),
     onTap: onTap,
-  );
+    );
+  }
 }
 
 class _ShellDestination {

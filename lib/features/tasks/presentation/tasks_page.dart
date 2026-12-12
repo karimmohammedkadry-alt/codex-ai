@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:storage_client/storage_client.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../../core/widgets/codex_page_header.dart';
 import '../../../core/utils/uuid.dart';
 import '../../clients/domain/client.dart';
 import '../../clients/presentation/clients_providers.dart';
@@ -29,21 +31,36 @@ class TasksPage extends ConsumerWidget {
           label: const Text('مهمة جديدة'),
         ),
         body: tasks.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const CodexLoadingSkeleton(),
           error: (error, _) => Center(child: Text('تعذر تحميل المهام: $error')),
           data: (items) {
             final open = items.where((t) => _isOpen(t)).length;
             final overdue = items.where((t) => _isOpen(t) && t.dueAt.isBefore(DateTime.now())).length;
-            return ListView(
+            var searchQuery = '';
+            var filter = 'all';
+            return StatefulBuilder(builder: (context, setLocalState) {
+              final normalized = searchQuery.trim().toLowerCase();
+              final visibleItems = items.where((task) {
+                final matchesSearch = normalized.isEmpty ||
+                    task.title.toLowerCase().contains(normalized) ||
+                    task.description.toLowerCase().contains(normalized) ||
+                    task.clientName.toLowerCase().contains(normalized);
+                final matchesFilter = switch (filter) {
+                  'open' => _isOpen(task),
+                  'overdue' => _isOpen(task) && task.dueAt.isBefore(DateTime.now()),
+                  'done' => task.status == TaskStatus.done,
+                  _ => true,
+                };
+                return matchesSearch && matchesFilter;
+              }).toList();
+              return ListView(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
               children: [
-                Container(padding: const EdgeInsets.all(21), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF164A91), Color(0xFF087FC3)]), borderRadius: BorderRadius.circular(22)), child: const Row(children: [
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('مركز إدارة المهام', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                    SizedBox(height: 6), Text('خطط، وزّع، وتابع إنجاز العمل ومواعيد التسليم.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 11, height: 1.5)),
-                  ])),
-                  Icon(Icons.task_alt_rounded, color: Colors.white, size: 36),
-                ])),
+                const CodexPageHeader(
+                  icon: Icons.task_alt_rounded,
+                  title: 'مركز إدارة المهام',
+                  subtitle: 'خطط، وزّع، وتابع إنجاز العمل ومواعيد التسليم.',
+                ),
                 const SizedBox(height: 14),
                 LayoutBuilder(builder: (context, box) {
                   final width = (box.maxWidth - 20) / 3;
@@ -54,6 +71,33 @@ class TasksPage extends ConsumerWidget {
                   ]);
                 }),
                 const SizedBox(height: 16),
+                TextField(
+                  onChanged: (value) => setLocalState(() => searchQuery = value),
+                  textDirection: TextDirection.rtl,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search_rounded),
+                    hintText: 'ابحث عن مهمة أو عميل أو وصف...',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final option in const [
+                      ('all', 'كل المهام'),
+                      ('open', 'مفتوحة'),
+                      ('overdue', 'متأخرة'),
+                      ('done', 'مكتملة'),
+                    ])
+                      ChoiceChip(
+                        label: Text(option.$2),
+                        selected: filter == option.$1,
+                        onSelected: (_) => setLocalState(() => filter = option.$1),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
                 if (items.isEmpty)
                   const Card(child: Padding(
                     padding: EdgeInsets.all(28),
@@ -64,8 +108,13 @@ class TasksPage extends ConsumerWidget {
                       Text('أنشئ أول مهمة لتنظيم يومك', style: TextStyle(color: CodexColors.secondary)),
                     ]),
                   ))
+                else if (visibleItems.isEmpty)
+                  const Card(child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: Text('لا توجد مهام تطابق البحث أو التصفية.')),
+                  ))
                 else
-                  ...items.map((task) => Card(
+                  ...visibleItems.map((task) => Card(
                     margin: const EdgeInsets.only(bottom: 9),
                     child: ListTile(
                       leading: Checkbox(
@@ -115,6 +164,7 @@ class TasksPage extends ConsumerWidget {
                   )),
               ],
             );
+            });
           },
         ),
       ),

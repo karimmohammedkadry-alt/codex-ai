@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:typed_data';
+import 'package:excel_plus/excel_plus.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:cross_file/cross_file.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/utils/excel_export_codec.dart';
 
 String _money(num? value, String? currency) =>
     '${(value ?? 0).toStringAsFixed(2)} ${(currency ?? 'EGP').toUpperCase()}';
@@ -60,30 +65,123 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
   Future<_FinanceSnapshot> _load() async {
     final client = ref.read(supabaseClientProvider);
     if (client == null) throw StateError('Supabase غير متصل');
-    final results = await Future.wait([
+    final coreResults = await Future.wait([
       client.from('client_payments')
           .select('id,client_id,project_id,amount,currency,payment_type,milestone_name,status,due_date,paid_at,payment_method,created_at')
           .order('created_at', ascending: false).limit(50),
       client.from('operational_expenses')
           .select('id,title,category,amount,currency,expense_date,payment_method,created_at')
           .order('expense_date', ascending: false).limit(50),
-      client.from('clients').select('id,full_name').order('full_name').limit(500),
-      client.from('projects').select('id,name').order('name').limit(200),
     ]);
+    // Names are display-only enrichments; a missing clients/projects permission
+    // must not make the finance ledger itself unavailable.
+    var clients = <Map<String, dynamic>>[];
+    var projects = <Map<String, dynamic>>[];
+    try {
+      final rows = await client.from('clients').select('id,full_name').order('full_name').limit(500);
+      clients = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (_) {}
+    try {
+      final rows = await client.from('projects').select('id,name').order('name').limit(200);
+      projects = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (_) {}
     final rawSummary = await client.rpc('codex_finance_dashboard_totals');
     final summary = (rawSummary as List)
         .map((row) => Map<String, dynamic>.from(row as Map))
         .toList();
     return _FinanceSnapshot(
-      payments: results[0].map((e) => Map<String, dynamic>.from(e)).toList(),
-      expenses: results[1].map((e) => Map<String, dynamic>.from(e)).toList(),
-      clients: results[2].map((e) => Map<String, dynamic>.from(e)).toList(),
-      projects: results[3].map((e) => Map<String, dynamic>.from(e)).toList(),
+      payments: coreResults[0].map((e) => Map<String, dynamic>.from(e)).toList(),
+      expenses: coreResults[1].map((e) => Map<String, dynamic>.from(e)).toList(),
+      clients: clients,
+      projects: projects,
       summary: summary,
     );
   }
 
   void _refresh() => setState(() => _future = _load());
+
+  Future<List<Map<String, dynamic>>> _fetchAllFinanceRows(String table, String orderColumn) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) throw StateError('اتصال قاعدة البيانات غير متاح.');
+    final output = <Map<String, dynamic>>[];
+    var offset = 0;
+    while (true) {
+      final response = await client
+          .from(table)
+          .select()
+          .order(orderColumn, ascending: false)
+          .range(offset, offset + 999);
+      final page = response.map((row) => Map<String, dynamic>.from(row)).toList();
+      output.addAll(page);
+      if (page.length < 1000) break;
+      offset += page.length;
+    }
+    return output;
+  }
+
+  Future<void> _exportFinanceReports() async {
+    try {
+      final client = ref.read(supabaseClientProvider);
+      if (client == null) throw StateError('اتصال قاعدة البيانات غير متاح.');
+      final results = await Future.wait([
+        _fetchAllFinanceRows('client_payments', 'created_at'),
+        _fetchAllFinanceRows('operational_expenses', 'expense_date'),
+        _fetchAllFinanceRows('project_financials', 'created_at'),
+      ]);
+      final payments = results[0];
+      final expenses = results[1];
+      final projects = results[2];
+
+      final book = Excel.createExcel();
+      book.rename('Sheet1', 'Payments');
+      void writeSheet(String name, Map<String, String> columns, List<Map<String, dynamic>> rows) {
+        final sheet = book[name];
+        sheet.appendRow(excelExportHeaderValues(columns).map((label) => TextCellValue(label)).toList());
+        for (final row in rows) {
+          sheet.appendRow(excelExportRowValues(columns, row).map((value) => TextCellValue(value)).toList());
+        }
+      }
+
+      writeSheet('Payments', financePaymentExcelColumns, payments);
+      writeSheet('Expenses', financeExpenseExcelColumns, expenses);
+      writeSheet('Project Financials', projectFinancialExcelColumns, projects);
+
+      final bytes = book.encode();
+      if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء ملف Excel.');
+      final rowCount = payments.length + expenses.length + projects.length;
+      await client.rpc('log_client_export', params: {
+        'p_export_type': 'report',
+        'p_row_count': rowCount,
+        'p_filters': {
+          'module': 'finance',
+          'tables': ['client_payments','operational_expenses','project_financials'],
+          'pagination': 1000,
+          'scope': 'rows_visible_under_rls',
+        },
+      });
+      await SharePlus.instance.share(ShareParams(
+        files: [
+          XFile.fromData(
+            Uint8List.fromList(bytes),
+            name: 'CODEX_Financial_Reports.xlsx',
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          ),
+        ],
+        text: 'تقارير CODEX المالية — $rowCount سجل',
+      ));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تم تجهيز التقرير المالي بعدد $rowCount سجل.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تصدير التقارير المالية: $error')),
+        );
+      }
+    }
+  }
 
   Future<void> _addPayment(_FinanceSnapshot snapshot) async {
     final client = ref.read(supabaseClientProvider);
@@ -102,6 +200,46 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الدفعة: $error')));
+    }
+  }
+
+  Future<void> _editExpense(Map<String, dynamic> expense) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    final data = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _ExpenseDialog(initial: expense),
+    );
+    if (data == null) return;
+    try {
+      await client.from('operational_expenses').update(data).eq('id', expense['id']);
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث المصروف.')));
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المصروف: $error')));
+    }
+  }
+
+  Future<void> _setPaymentStatus(Map<String, dynamic> payment, String status) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    try {
+      await client.from('client_payments').update({
+        'status': status,
+        'paid_at': status == 'paid' ? DateTime.now().toUtc().toIso8601String() : null,
+      }).eq('id', payment['id']);
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(status == 'paid' ? 'تم تأكيد تحصيل الدفعة.' : 'تم إلغاء الدفعة.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحديث الدفعة: $error')),
+      );
     }
   }
 
@@ -126,6 +264,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageFinance) ?? false;
+    final canExport = (policy?.allows(CodexPermission.viewFinance) ?? false) || canManage;
     return FutureBuilder<_FinanceSnapshot>(
       future: _future,
       builder: (context, snapshot) {
@@ -146,6 +285,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 const Expanded(child: Text('المدفوعات والمصروفات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+                if (canExport) IconButton(onPressed: _exportFinanceReports, tooltip: 'تصدير التقارير المالية Excel', icon: const Icon(Icons.file_download_outlined)),
                 IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
               ]),
               Wrap(spacing: 8, runSpacing: 8, children: [
@@ -172,7 +312,21 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                   leading: const Icon(Icons.receipt_outlined),
                   title: Text(clientNames[payment['client_id']] ?? projectNames[payment['project_id']] ?? 'دفعة مشروع'),
                   subtitle: Text('${_paymentType(payment['payment_type'])} • ${payment['status'] == 'paid' ? 'مدفوعة' : payment['status'] == 'void' ? 'ملغاة' : 'معلقة'}'),
-                  trailing: Text('${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      if (canManage && payment['status'] == 'pending')
+                        PopupMenuButton<String>(
+                          tooltip: 'إدارة الدفعة',
+                          onSelected: (value) => _setPaymentStatus(payment, value),
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(value: 'paid', child: Text('تأكيد التحصيل')),
+                            PopupMenuItem(value: 'void', child: Text('إلغاء الدفعة')),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
               const Divider(height: 26),
               const Text('آخر المصروفات التشغيلية', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -184,7 +338,17 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                   leading: const Icon(Icons.money_off_csred_outlined),
                   title: Text(expense['title'] as String? ?? 'مصروف'),
                   subtitle: Text('${_expenseCategory(expense['category'])} • ${expense['expense_date']}'),
-                  trailing: Text('${(expense['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${expense['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('${(expense['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${expense['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      if (canManage) IconButton(
+                        tooltip: 'تعديل المصروف',
+                        onPressed: () => _editExpense(expense),
+                        icon: const Icon(Icons.edit_outlined, size: 19),
+                      ),
+                    ],
+                  ),
                 ),
             ]),
           ),
@@ -270,11 +434,15 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
             for (final project in projects)
               Builder(builder: (context) {
                 final f = project['financial'] as Map<String, dynamic>?;
+                final currency = f?['currency'] as String?;
+                final contract = (f?['contract_amount'] as num?)?.toDouble() ?? 0;
+                final estimated = (f?['estimated_cost'] as num?)?.toDouble() ?? 0;
+                final actual = (f?['actual_cost'] as num?)?.toDouble() ?? 0;
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(project['name'] as String? ?? 'مشروع'),
                   subtitle: Text(f == null ? 'لم تسجل بيانات مالية لهذا المشروع' :
-                    'قيمة العقد: ${_money(f['contract_amount'] as num?, f['currency'] as String?)} • التكلفة الفعلية: ${_money(f['actual_cost'] as num?, f['currency'] as String?)}'),
+                    'قيمة العقد: ${_money(contract, currency)} • التكلفة المتوقعة: ${_money(estimated, currency)} • التكلفة الفعلية: ${_money(actual, currency)} • الفرق عن التكلفة الفعلية: ${_money(contract - actual, currency)}'),
                   trailing: canManage ? IconButton(onPressed: () => _edit(project), icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل') : null,
                 );
               }),
@@ -284,6 +452,14 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
     );
   }
 }
+
+String _subscriptionStatus(dynamic status) => switch (status?.toString()) {
+  'active' => 'نشط',
+  'paused' => 'متوقف مؤقتًا',
+  'cancelled' => 'ملغي',
+  'expired' => 'منتهي',
+  _ => 'غير محدد',
+};
 
 class SubscriptionsPanel extends ConsumerStatefulWidget {
   const SubscriptionsPanel({super.key});
@@ -300,18 +476,53 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     final client = ref.read(supabaseClientProvider);
     if (client == null) throw StateError('Supabase غير متصل');
     final rows = await client.from('client_subscriptions')
-      .select('id,client_id,service_name,amount,currency,billing_interval,next_billing_date,status,clients(full_name)')
+      .select('id,client_id,service_name,amount,currency,billing_interval,next_billing_date,status')
       .order('next_billing_date');
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final subscriptions = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final clientIds = subscriptions
+        .map((row) => row['client_id']?.toString())
+        .whereType<String>()
+        .toSet()
+        .toList();
+    var clientNames = <String, String>{};
+    if (clientIds.isNotEmpty) {
+      try {
+        final clients = await client.from('clients')
+            .select('id,full_name')
+            .inFilter('id', clientIds);
+        clientNames = {
+          for (final row in clients)
+            row['id'].toString(): row['full_name']?.toString() ?? 'عميل',
+        };
+      } catch (_) {
+        // Subscription visibility must not depend on separate client-list access.
+      }
+    }
+    return subscriptions.map((row) => {
+      ...row,
+      'client_name': clientNames[row['client_id']?.toString()] ?? 'عميل',
+    }).toList();
   }
 
   Future<void> _add() async {
     final client = ref.read(supabaseClientProvider);
     final uid = client?.auth.currentUser?.id;
     if (client == null || uid == null) return;
-    final clients = await client.from('clients').select('id,full_name').order('full_name').limit(500);
+    List<Map<String, dynamic>> clients;
+    try {
+      final rows = await client.from('clients').select('id,full_name').order('full_name').limit(500);
+      clients = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحميل قائمة العملاء: $error')),
+      );
+      return;
+    }
     if (!mounted) return;
-    final data = await showDialog<Map<String, dynamic>>(context: context, builder: (_) => _SubscriptionDialog(clients: clients.map((e) => Map<String, dynamic>.from(e)).toList()));
+    final data = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _SubscriptionDialog(clients: clients),
+    );
     if (data == null) return;
     try {
       await client.from('client_subscriptions').insert({...data, 'created_by_uid': uid});
@@ -321,6 +532,66 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة الاشتراك: $error')));
+    }
+  }
+
+  Future<void> _edit(Map<String, dynamic> row) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    try {
+      final clients = await client.from('clients').select('id,full_name').order('full_name').limit(500);
+      if (!mounted) return;
+      final data = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (_) => _SubscriptionDialog(
+          clients: clients.map((e) => Map<String, dynamic>.from(e)).toList(),
+          initial: row,
+        ),
+      );
+      if (data == null) return;
+      await client.from('client_subscriptions').update({
+        ...data,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', row['id']);
+      if (mounted) {
+        setState(() => _future = _load());
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث الاشتراك.')));
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الاشتراك: $error')));
+    }
+  }
+
+  Future<void> _confirmCancel(Map<String, dynamic> row) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إلغاء الاشتراك؟'),
+        content: Text('سيتم إيقاف الاشتراك "${row['service_name']}". يمكنك مراجعة السجل لاحقًا.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('تأكيد الإلغاء'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await _setStatus(row, 'cancelled');
+  }
+
+  Future<void> _setStatus(Map<String, dynamic> row, String status) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    try {
+      await client.from('client_subscriptions').update({
+        'status': status,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', row['id']);
+      if (mounted) setState(() => _future = _load());
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تغيير حالة الاشتراك: $error')));
     }
   }
 
@@ -347,8 +618,31 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.autorenew_rounded),
                 title: Text(row['service_name'] as String? ?? 'خدمة متكررة'),
-                subtitle: Text('${(row['clients'] as Map?)?['full_name'] ?? 'عميل'} • ${_interval(row['billing_interval'])} • التجديد: ${row['next_billing_date']}'),
-                trailing: Text('${(row['amount'] as num?)?.toStringAsFixed(0) ?? '0'} ${row['currency'] ?? 'EGP'}'),
+                subtitle: Text('${row['client_name'] ?? 'عميل'} • ${_interval(row['billing_interval'])} • الحالة: ${_subscriptionStatus(row['status'])} • التجديد: ${row['next_billing_date']}'),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('${(row['amount'] as num?)?.toStringAsFixed(0) ?? '0'} ${row['currency'] ?? 'EGP'}'),
+                    if (canManage) PopupMenuButton<String>(
+                      tooltip: 'إدارة الاشتراك',
+                      onSelected: (action) {
+                        if (action == 'edit') _edit(row);
+                        if (action == 'pause') _setStatus(row, 'paused');
+                        if (action == 'resume') _setStatus(row, 'active');
+                        if (action == 'cancel') _confirmCancel(row);
+                      },
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(value: 'edit', child: Text('تعديل البيانات')),
+                        if (row['status'] == 'active')
+                          const PopupMenuItem(value: 'pause', child: Text('إيقاف مؤقت')),
+                        if (row['status'] == 'paused')
+                          const PopupMenuItem(value: 'resume', child: Text('استئناف')),
+                        if (row['status'] != 'cancelled' && row['status'] != 'expired')
+                          const PopupMenuItem(value: 'cancel', child: Text('إلغاء الاشتراك')),
+                      ],
+                    ),
+                  ],
+                ),
               ),
           ]),
         ));
@@ -454,23 +748,39 @@ class _PaymentDialogState extends State<_PaymentDialog> {
 }
 
 class _ExpenseDialog extends StatefulWidget {
-  const _ExpenseDialog();
+  const _ExpenseDialog({this.initial});
+  final Map<String, dynamic>? initial;
   @override
   State<_ExpenseDialog> createState() => _ExpenseDialogState();
 }
 class _ExpenseDialogState extends State<_ExpenseDialog> {
-  final _title = TextEditingController();
-  final _amount = TextEditingController();
-  final _date = TextEditingController(text: DateTime.now().toIso8601String().substring(0, 10));
-  final _notes = TextEditingController();
+  late final TextEditingController _title;
+  late final TextEditingController _amount;
+  late final TextEditingController _date;
+  late final TextEditingController _notes;
   String _category = 'hosting';
   String _method = 'instapay';
   String _currency = 'EGP';
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    _title = TextEditingController(text: initial?['title']?.toString() ?? '');
+    _amount = TextEditingController(text: initial?['amount']?.toString() ?? '');
+    _date = TextEditingController(text: initial?['expense_date']?.toString() ??
+        DateTime.now().toIso8601String().substring(0, 10));
+    _notes = TextEditingController(text: initial?['notes']?.toString() ?? '');
+    _category = initial?['category']?.toString() ?? 'hosting';
+    _method = initial?['payment_method']?.toString() ?? 'instapay';
+    _currency = initial?['currency']?.toString() ?? 'EGP';
+  }
+
   @override
   void dispose() { _title.dispose(); _amount.dispose(); _date.dispose(); _notes.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
-    title: const Text('تسجيل مصروف تشغيلي'),
+    title: Text(widget.initial == null ? 'تسجيل مصروف تشغيلي' : 'تعديل مصروف تشغيلي'),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _title, decoration: const InputDecoration(labelText: 'وصف المصروف')),
       const SizedBox(height: 10),
@@ -517,7 +827,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
           'expense_date': _date.text.trim(), 'payment_method': _method,
           'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         });
-      }, child: const Text('حفظ المصروف')),
+      }, child: Text(widget.initial == null ? 'حفظ المصروف' : 'حفظ التعديلات')),
     ],
   ));
 }
@@ -586,23 +896,44 @@ class _ProjectFinancialDialogState extends State<_ProjectFinancialDialog> {
 }
 
 class _SubscriptionDialog extends StatefulWidget {
-  const _SubscriptionDialog({required this.clients});
+  const _SubscriptionDialog({required this.clients, this.initial});
   final List<Map<String, dynamic>> clients;
+  final Map<String, dynamic>? initial;
   @override
   State<_SubscriptionDialog> createState() => _SubscriptionDialogState();
 }
 class _SubscriptionDialogState extends State<_SubscriptionDialog> {
-  final _service = TextEditingController();
-  final _amount = TextEditingController();
-  final _nextDate = TextEditingController(text: DateTime.now().add(const Duration(days: 30)).toIso8601String().substring(0, 10));
+  late final TextEditingController _service;
+  late final TextEditingController _amount;
+  late final TextEditingController _nextDate;
   String? _clientId;
   String _interval = 'monthly';
   String _currency = 'EGP';
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    _service = TextEditingController(text: initial?['service_name']?.toString() ?? '');
+    _amount = TextEditingController(text: (initial?['amount'] ?? '').toString());
+    _nextDate = TextEditingController(
+      text: initial?['next_billing_date']?.toString() ??
+          DateTime.now().add(const Duration(days: 30)).toIso8601String().substring(0, 10),
+    );
+    final availableClientIds = widget.clients.map((client) => client['id']?.toString()).toSet();
+    final initialClientId = initial?['client_id']?.toString();
+    _clientId = availableClientIds.contains(initialClientId) ? initialClientId : null;
+    _interval = initial?['billing_interval']?.toString() ?? 'monthly';
+    const supportedCurrencies = {'EGP', 'USD', 'SAR'};
+    final initialCurrency = initial?['currency']?.toString() ?? 'EGP';
+    _currency = supportedCurrencies.contains(initialCurrency) ? initialCurrency : 'EGP';
+  }
+
   @override
   void dispose() { _service.dispose(); _amount.dispose(); _nextDate.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
-    title: const Text('إضافة اشتراك خدمة'),
+    title: Text(widget.initial == null ? 'إضافة اشتراك خدمة' : 'تعديل اشتراك خدمة'),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       DropdownButtonFormField<String?>(value: _clientId, decoration: const InputDecoration(labelText: 'العميل'), items: [
         for (final c in widget.clients) DropdownMenuItem<String?>(value: c['id'] as String, child: Text(c['full_name'] as String? ?? 'عميل')),
@@ -633,10 +964,13 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
         if (_clientId == null || _service.text.trim().isEmpty || amount == null || amount <= 0 || DateTime.tryParse(_nextDate.text.trim()) == null) return;
         Navigator.pop(context, {
           'client_id': _clientId, 'service_name': _service.text.trim(), 'amount': amount, 'currency': _currency,
-          'billing_interval': _interval, 'start_date': DateTime.now().toIso8601String().substring(0, 10),
-          'next_billing_date': _nextDate.text.trim(), 'status': 'active',
+          'billing_interval': _interval,
+          'start_date': widget.initial?['start_date'] ?? DateTime.now().toIso8601String().substring(0, 10),
+          'next_billing_date': _nextDate.text.trim(),
+          'status': widget.initial?['status'] ?? 'active',
+          'description': widget.initial?['description'],
         });
-      }, child: const Text('حفظ الاشتراك')),
+      }, child: Text(widget.initial == null ? 'حفظ الاشتراك' : 'حفظ التعديلات')),
     ],
   ));
 }

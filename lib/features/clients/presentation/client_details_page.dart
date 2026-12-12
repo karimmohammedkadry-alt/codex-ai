@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,12 +7,121 @@ import '../../../core/theme/codex_theme.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import 'clients_providers.dart';
+import '../domain/client.dart';
+
+final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, clientId) async {
+  final db = ref.watch(supabaseClientProvider);
+  if (db == null) throw StateError('Supabase is not configured.');
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  if (policy == null) throw StateError('تعذر التحقق من صلاحيات سجل العميل.');
+
+  final timeline = <Map<String, dynamic>>[];
+  if (policy.allows(CodexPermission.viewCrm)) {
+    final rows = await db.from('client_activities')
+        .select('id,activity_type,title,description,outcome,occurred_at,follow_up_status,follow_up_at')
+        .eq('client_id', clientId)
+        .order('occurred_at', ascending: false)
+        .limit(50);
+    for (final row in rows) {
+      timeline.add({...Map<String, dynamic>.from(row), 'origin': 'crm'});
+    }
+  }
+  if (policy.allows(CodexPermission.viewSales)) {
+    final activityRows = await db.from('sales_activities')
+        .select('id,opportunity_id,activity_type,title,description,outcome,occurred_at,follow_up_at,follow_up_status')
+        .eq('client_id', clientId)
+        .order('occurred_at', ascending: false)
+        .limit(50);
+    for (final row in activityRows) {
+      timeline.add({...Map<String, dynamic>.from(row), 'origin': 'sales'});
+    }
+    final opportunities = await db.from('sales_opportunities')
+        .select('id,title,stage,amount,currency,expected_close_date,updated_at')
+        .eq('client_id', clientId)
+        .order('updated_at', ascending: false)
+        .limit(30);
+    for (final row in opportunities) {
+      final item = Map<String, dynamic>.from(row);
+      timeline.add({
+        'id': 'opportunity-${item['id']}',
+        'origin': 'opportunity',
+        'activity_type': 'opportunity',
+        'title': 'فرصة بيع: ${item['title']}',
+        'description': 'المرحلة: ${item['stage']} • القيمة: ${item['amount']} ${item['currency']}',
+        'outcome': item['expected_close_date'] == null ? null : 'الإغلاق المتوقع: ${item['expected_close_date']}',
+        'occurred_at': item['updated_at'],
+      });
+    }
+  }
+  if (policy.allows(CodexPermission.viewTasks)) {
+    final tasks = await db.from('tasks')
+        .select('id,title,description,status,priority,due_at,created_at')
+        .eq('client_id', clientId)
+        .order('created_at', ascending: false)
+        .limit(50);
+    for (final row in tasks) {
+      final item = Map<String, dynamic>.from(row);
+      timeline.add({
+        'id': 'task-${item['id']}',
+        'origin': 'task',
+        'activity_type': 'task',
+        'title': 'مهمة: ${item['title']}',
+        'description': item['description'],
+        'outcome': 'الحالة: ${item['status']} • الأولوية: ${item['priority']}',
+        'occurred_at': item['created_at'],
+        'follow_up_at': item['due_at'],
+      });
+    }
+  }
+  timeline.sort((a, b) {
+    final first = DateTime.tryParse(a['occurred_at']?.toString() ?? '') ?? DateTime(1970);
+    final second = DateTime.tryParse(b['occurred_at']?.toString() ?? '') ?? DateTime(1970);
+    return second.compareTo(first);
+  });
+  return timeline.take(100).toList();
+});
 
 class ClientDetailsPage extends ConsumerWidget {
   const ClientDetailsPage({super.key, required this.clientId});
   final String clientId;
 
+  Future<void> _verifyLeadPhone(BuildContext context, WidgetRef ref, Client client) async {
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null) return;
+    try {
+      await db.from('clients').update({
+        'custom_fields': {
+          ...client.customFields,
+          'phone_status': 'تم التحقق يدويًا',
+          'phone_verified_at': DateTime.now().toUtc().toIso8601String(),
+          'phone_verified_by_uid': uid,
+        },
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', client.id);
+      ref.invalidate(clientsProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم تسجيل التحقق اليدوي من رقم الهاتف.')),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تسجيل التحقق: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _openWhatsApp(BuildContext context, WidgetRef ref, dynamic client) async {
+    final phoneStatus = client.customFields['phone_status']?.toString() ?? '';
+    if (client.source == 'CODEX Sales Contact Pack' && phoneStatus != 'تم التحقق يدويًا') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('رقم الهاتف منقول من دليل ولم يتم التحقق منه بعد. تحقّق منه يدويًا أولًا.')),
+      );
+      return;
+    }
     final rawPhone = client.phone.toString().replaceAll(RegExp(r'[^0-9+]'), '');
     var phone = rawPhone.replaceAll('+', '');
     if (phone.startsWith('00')) phone = phone.substring(2);
@@ -73,23 +183,104 @@ class ClientDetailsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final clients = ref.watch(clientsProvider);
     final policy = ref.watch(accessPolicyProvider);
+    final activities = ref.watch(clientActivitiesProvider(clientId));
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(appBar: AppBar(title: const Text('تفاصيل العميل'), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())), body: clients.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const CodexLoadingSkeleton(),
       error: (_, __) => const Center(child: Text('تعذر تحميل البيانات')),
       data: (items) {
         final matches = items.where((item) => item.id == clientId);
         if (matches.isEmpty) return const Center(child: Text('العميل غير موجود'));
         final client = matches.first;
+        final phoneDigits = client.phone.replaceAll(RegExp(r'[^0-9]'), '');
+        final phoneCanBeVerified = phoneDigits.length >= 10 && phoneDigits.length <= 13;
+        final importedLead = client.source == 'CODEX Sales Contact Pack';
+        final phoneVerified = (client.customFields['phone_status']?.toString() ?? '') == 'تم التحقق يدويًا';
+        final canUseWhatsApp = phoneCanBeVerified && (!importedLead || phoneVerified);
         return ListView(padding: const EdgeInsets.all(16), children: [
           Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [CircleAvatar(radius: 32, backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, size: 34, color: CodexColors.primary)), const SizedBox(height: 12), Text(client.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)), Text(client.company, style: const TextStyle(color: CodexColors.secondary)), const SizedBox(height: 8), Chip(label: Text(client.statusLabel))]))),
           const SizedBox(height: 12),
           _DetailTile(icon: Icons.phone_outlined, label: 'رقم الهاتف', value: client.phone),
           _DetailTile(icon: Icons.email_outlined, label: 'البريد الإلكتروني', value: client.email),
+          _DetailTile(icon: Icons.location_on_outlined, label: 'العنوان', value: client.address),
           _DetailTile(icon: Icons.notes_outlined, label: 'ملاحظات', value: client.notes),
+          if (client.source == 'CODEX Sales Contact Pack')
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('بيانات فرصة البيع المستوردة', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                    const SizedBox(height: 8),
+                    _DetailTile(icon: Icons.confirmation_number_outlined, label: 'معرّف السجل الأصلي', value: client.customFields['lead_id']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.category_outlined, label: 'القطاع', value: client.customFields['sector']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.location_city_outlined, label: 'المدينة', value: client.customFields['city']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.verified_user_outlined, label: 'حالة الهاتف', value: client.customFields['phone_status']?.toString() ?? 'يحتاج تحققًا يدويًا'),
+                    _DetailTile(icon: Icons.chat_outlined, label: 'حالة WhatsApp', value: client.customFields['whatsapp_status']?.toString() ?? 'غير متحقق'),
+                    _DetailTile(icon: Icons.language_outlined, label: 'الموقع الإلكتروني', value: client.customFields['website']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.link_outlined, label: 'روابط السوشيال', value: client.customFields['social_links']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.info_outline, label: 'حالة الموقع', value: client.customFields['website_status']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.info_outline, label: 'سبب التواصل', value: client.customFields['contact_reason']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.lightbulb_outline, label: 'الاحتياج / المشكلة', value: client.customFields['problem_or_need']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.code_outlined, label: 'خدمة CODEX المقترحة', value: client.customFields['codex_service']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.payments_outlined, label: 'السعر المرجعي', value: client.customFields['reference_price']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.campaign_outlined, label: 'العرض المبدئي', value: client.customFields['proposed_offer']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.priority_high_rounded, label: 'الأولوية الأولية', value: client.customFields['initial_priority']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.check_circle_outline, label: 'حالة التواصل في المصدر', value: client.customFields['contact_status']?.toString() ?? 'لم يتم التواصل'),
+                    _DetailTile(icon: Icons.arrow_forward_rounded, label: 'الخطوة التالية', value: client.customFields['next_step']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.link_outlined, label: 'رابط دليل النشاط', value: client.customFields['directory_url']?.toString() ?? ''),
+                  ],
+                ),
+              ),
+            ),
           const SizedBox(height: 16),
-          FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16845B)), onPressed: () => _openWhatsApp(context, ref, client), icon: const Icon(Icons.chat), label: const Text('فتح محادثة واتساب')),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16845B)),
+            onPressed: canUseWhatsApp ? () => _openWhatsApp(context, ref, client) : null,
+            icon: const Icon(Icons.chat),
+            label: Text(!phoneCanBeVerified
+                ? 'أضف رقمًا صالحًا أولًا'
+                : importedLead && !phoneVerified
+                    ? 'تحقق من الرقم أولًا'
+                    : 'فتح محادثة واتساب'),
+          ),
+          if (importedLead && !phoneVerified && phoneCanBeVerified &&
+              (policy.valueOrNull?.allows(CodexPermission.manageClients) == true ||
+               policy.valueOrNull?.allows(CodexPermission.updateAssignedClients) == true))
+            OutlinedButton.icon(
+              onPressed: () => _verifyLeadPhone(context, ref, client),
+              icon: const Icon(Icons.verified_user_outlined),
+              label: const Text('تأكيد التحقق اليدوي من الرقم'),
+            ),
           const SizedBox(height: 8),
-          FilledButton.icon(onPressed: () => context.push('/clients/${client.id}/edit', extra: client), icon: const Icon(Icons.edit_outlined), label: const Text('تعديل بيانات العميل')),
+          if (policy.valueOrNull?.allows(CodexPermission.manageClients) == true ||
+              policy.valueOrNull?.allows(CodexPermission.updateAssignedClients) == true)
+            FilledButton.icon(onPressed: () => context.push('/clients/${client.id}/edit', extra: client), icon: const Icon(Icons.edit_outlined), label: const Text('تعديل بيانات العميل')),
+          const SizedBox(height: 18),
+          Text('سجل التواصل والمتابعة', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          activities.when(
+            loading: () => const LinearProgressIndicator(),
+            error: (_, __) => const Text('تعذر تحميل سجل العميل. تحقق من صلاحيات CRM والمبيعات والمهام.'),
+            data: (rows) => rows.isEmpty
+                ? const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد أنشطة تواصل مسجلة لهذا العميل حتى الآن.')))
+                : Column(children: rows.map((activity) {
+                    final occurred = DateTime.tryParse(activity['occurred_at']?.toString() ?? '')?.toLocal();
+                    final date = occurred == null ? '—' : '${occurred.day}/${occurred.month}/${occurred.year} • ${occurred.hour.toString().padLeft(2, '0')}:${occurred.minute.toString().padLeft(2, '0')}';
+                    final details = (activity['description']?.toString() ?? '').trim();
+                    final outcome = (activity['outcome']?.toString() ?? '').trim();
+                    return Card(child: ListTile(
+                      leading: Icon(
+                        activity['origin'] == 'task' ? Icons.task_alt_rounded
+                          : activity['origin'] == 'sales' || activity['origin'] == 'opportunity'
+                            ? Icons.trending_up_rounded : Icons.history_rounded,
+                      ),
+                      title: Text(activity['title']?.toString() ?? 'نشاط تواصل', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text([date, details, if (outcome.isNotEmpty) 'النتيجة: ' + outcome].where((v) => v.isNotEmpty).join('\n')),
+                      isThreeLine: details.isNotEmpty || outcome.isNotEmpty,
+                    ));
+                  }).toList()),
+          ),
           const SizedBox(height: 8),
           if (policy.valueOrNull?.allows(CodexPermission.deleteClients) == true) OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.red), onPressed: () async { final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('حذف العميل؟'), content: const Text('لن تتمكن من استرجاع البيانات بعد الحذف.'), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف'))])); if (confirmed == true && context.mounted) { try { await ref.read(clientsActionsProvider).delete(client.id); if (context.mounted) context.go('/clients'); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر الحذف: $e'))); } } }, icon: const Icon(Icons.delete_outline), label: const Text('حذف العميل')),
         ]);

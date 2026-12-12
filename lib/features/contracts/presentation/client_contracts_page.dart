@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 
 class ClientContractsPage extends ConsumerStatefulWidget {
   const ClientContractsPage({super.key});
@@ -64,6 +66,137 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     }
   }
 
+
+  Future<void> _showSignatures(Map<String,dynamic> contract, {required bool canManage}) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    List<Map<String,dynamic>> signatures;
+    try {
+      final rows = await db.from('contract_signatures')
+          .select('id,signer_name,signer_email,signer_role,status,signature_method,provider_name,provider_reference,evidence_path,signed_at,created_at')
+          .eq('contract_id', contract['id'])
+          .order('created_at', ascending: false);
+      signatures = rows.map((row) => Map<String,dynamic>.from(row)).toList();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحميل التوقيعات: $error')),
+      );
+      return;
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: Text('توقيعات العقد: ${contract['title']}'),
+            content: SizedBox(
+              width: 520,
+              height: 420,
+              child: Column(
+                children: [
+                  if (canManage) Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      onPressed: () async {
+                        final draft = await showDialog<Map<String,dynamic>>(
+                          context: dialogContext,
+                          builder: (_) => const _SignatureFormDialog(),
+                        );
+                        if (draft == null) return;
+                        final uid = db.auth.currentUser?.id;
+                        if (uid == null) return;
+                        try {
+                          final now = DateTime.now().toUtc().toIso8601String();
+                          final saved = await db.from('contract_signatures').insert({
+                            ...draft,
+                            'contract_id': contract['id'],
+                            'created_by_uid': uid,
+                            'signed_at': draft['status'] == 'signed' ? now : null,
+                          }).select('id,signer_name,signer_email,signer_role,status,signature_method,provider_name,provider_reference,evidence_path,signed_at,created_at').single();
+                          setDialogState(() => signatures.insert(0, Map<String,dynamic>.from(saved)));
+                        } catch (error) {
+                          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('تعذر حفظ سجل التوقيع: $error')),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.draw_outlined),
+                      label: const Text('تسجيل توقيع'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'هذا سجل متابعة وتوثيق داخلي. لا ينشئ توقيعًا إلكترونيًا معتمدًا ولا يغني عن مزود توقيع قانوني.',
+                    style: TextStyle(fontSize: 11, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: signatures.isEmpty
+                        ? const Center(child: Text('لا توجد سجلات توقيع لهذا العقد.'))
+                        : ListView.separated(
+                            itemCount: signatures.length,
+                            separatorBuilder: (_, __) => const Divider(height: 1),
+                            itemBuilder: (context, index) {
+                              final item = signatures[index];
+                              final signedAt = DateTime.tryParse(item['signed_at']?.toString() ?? '')?.toLocal();
+                              final date = signedAt == null ? 'لم يوقّع بعد' : '${signedAt.day}/${signedAt.month}/${signedAt.year}';
+                              final status = item['status'] == 'signed' ? 'تم التوقيع' : item['status'] == 'declined' ? 'مرفوض' : 'قيد الانتظار';
+                              final provider = (item['provider_name'] as String?)?.trim() ?? '';
+                              final reference = (item['provider_reference'] as String?)?.trim() ?? '';
+                              return ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(item['status'] == 'signed' ? Icons.verified_outlined : Icons.pending_outlined),
+                                title: Text(item['signer_name']?.toString() ?? 'موقّع'),
+                                subtitle: Text([
+                                  '${item['signer_role'] ?? '—'} • $status • $date',
+                                  if (provider.isNotEmpty) 'المزوّد: $provider',
+                                  if (reference.isNotEmpty) 'المرجع: $reference',
+                                  if ((item['evidence_path'] as String?)?.isNotEmpty == true) 'مسار الإثبات محفوظ',
+                                ].join('\n')),
+                                isThreeLine: true,
+                                trailing: canManage ? IconButton(
+                                  tooltip: 'تحديث حالة التوقيع',
+                                  icon: const Icon(Icons.edit_outlined),
+                                  onPressed: () async {
+                                    final draft = await showDialog<Map<String,dynamic>>(
+                                      context: dialogContext,
+                                      builder: (_) => _SignatureFormDialog(initial: item),
+                                    );
+                                    if (draft == null) return;
+                                    try {
+                                      final signedAt = draft['status'] == 'signed'
+                                          ? (item['signed_at'] ?? DateTime.now().toUtc().toIso8601String())
+                                          : null;
+                                      await db.from('contract_signatures').update({
+                                        ...draft,
+                                        'signed_at': signedAt,
+                                      }).eq('id', item['id']);
+                                      setDialogState(() {
+                                        signatures[index] = {...item, ...draft, 'signed_at': signedAt};
+                                      });
+                                    } catch (error) {
+                                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text('تعذر تحديث سجل التوقيع: $error')),
+                                      );
+                                    }
+                                  },
+                                ) : null,
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _createProjectFromContract(Map<String,dynamic> contract) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -122,7 +255,10 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageContracts) ?? false;
+    final access = ref.watch(accessPolicyProvider).valueOrNull;
+    final canManage = access?.allows(CodexPermission.manageContracts) ?? false;
+    final canViewSignatures = access?.allows(CodexPermission.viewSignatures) ?? false;
+    final canManageSignatures = access?.allows(CodexPermission.manageSignatures) ?? false;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -136,7 +272,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
         body: FutureBuilder<_ContractsData>(
           future: _future,
           builder: (context, snap) {
-            if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+            if (snap.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
             if (snap.hasError) return Center(child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -152,21 +288,10 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
             final active = all.where((e) => e['status'] == 'active').length;
             final pending = all.where((e) => e['status'] == 'pending_signature').length;
             return ListView(padding: const EdgeInsets.fromLTRB(16,16,16,96), children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(begin: Alignment.topRight,end: Alignment.bottomLeft,
-                    colors: [Color(0xFF08172E),Color(0xFF174987),Color(0xFF087FC3)]),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Row(children: [
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('إدارة اتفاقيات العملاء',style: TextStyle(color: Colors.white,fontSize: 19,fontWeight: FontWeight.w900)),
-                    SizedBox(height: 5),
-                    Text('العقود وقيمتها وحالتها والعميل المرتبط بها.',style: TextStyle(color: Color(0xFFDCEBFF),fontSize: 11)),
-                  ])),
-                  Icon(Icons.description_rounded,color: Colors.white,size: 38),
-                ]),
+              const CodexPageHeader(
+                icon: Icons.description_outlined,
+                title: 'إدارة اتفاقيات العملاء',
+                subtitle: 'العقود وقيمتها وحالتها والعميل المرتبط بها.',
               ),
               const SizedBox(height: 12),
               Row(children: [
@@ -186,7 +311,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                 padding: EdgeInsets.symmetric(vertical: 40),
                 child: Center(child: Text('لا توجد عقود مسجلة حتى الآن')),
               ),
-              for (final c in rows) _card(c,data,canManage),
+              for (final c in rows) _card(c,data,canManage,canViewSignatures,canManageSignatures),
             ]);
           },
         ),
@@ -199,7 +324,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     child: ChoiceChip(label: Text(label),selected: _filter == value,onSelected: (_) => setState(() => _filter = value)),
   );
 
-  Widget _card(Map<String,dynamic> c,_ContractsData data,bool canManage) {
+  Widget _card(Map<String,dynamic> c,_ContractsData data,bool canManage,bool canViewSignatures,bool canManageSignatures) {
     final status = c['status'] as String? ?? 'draft';
     final color = status == 'active' ? Colors.green : status == 'pending_signature' ? Colors.orange :
       (status == 'expired' || status == 'terminated') ? Colors.red : Colors.blueGrey;
@@ -217,6 +342,12 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
         if ((c['contract_number'] as String?)?.isNotEmpty == true) Text('رقم العقد: ${c['contract_number']}'),
         if (c['contract_value'] != null) Text('القيمة: ${c['contract_value']} ${c['currency'] ?? 'EGP'}',style: const TextStyle(fontWeight: FontWeight.w800)),
         if ((c['description'] as String?)?.isNotEmpty == true) Text(c['description'] as String,maxLines: 2,overflow: TextOverflow.ellipsis),
+        if (canViewSignatures || canManageSignatures)
+          TextButton.icon(
+            onPressed: () => _showSignatures(c, canManage: canManageSignatures),
+            icon: const Icon(Icons.draw_outlined,size:18),
+            label: const Text('التوقيعات'),
+          ),
         if (canManage) Wrap(alignment: WrapAlignment.start, spacing: 8, children: [
           TextButton.icon(
             onPressed: () => _setStatus(c), icon: const Icon(Icons.sync_alt,size:18), label: const Text('تغيير الحالة'),
@@ -313,5 +444,156 @@ class _ContractDialogState extends State<_ContractDialog> {
         },child:const Text('حفظ كمسودة')),
       ],
     ));
+  }
+}
+
+
+class _SignatureFormDialog extends StatefulWidget {
+  const _SignatureFormDialog({this.initial});
+  final Map<String,dynamic>? initial;
+  @override
+  State<_SignatureFormDialog> createState() => _SignatureFormDialogState();
+}
+
+class _SignatureFormDialogState extends State<_SignatureFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _role = TextEditingController(text: 'ممثل العميل');
+  final _provider = TextEditingController();
+  final _reference = TextEditingController();
+  final _evidence = TextEditingController();
+  late String _status;
+  late String _method;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    _name.text = initial?['signer_name']?.toString() ?? '';
+    _email.text = initial?['signer_email']?.toString() ?? '';
+    _role.text = initial?['signer_role']?.toString() ?? 'ممثل العميل';
+    _provider.text = initial?['provider_name']?.toString() ?? '';
+    _reference.text = initial?['provider_reference']?.toString() ?? '';
+    _evidence.text = initial?['evidence_path']?.toString() ?? '';
+    _status = initial?['status']?.toString() ?? 'pending';
+    _method = initial?['signature_method']?.toString() ?? 'manual';
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _role.dispose();
+    _provider.dispose();
+    _reference.dispose();
+    _evidence.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: Text(widget.initial == null ? 'تسجيل حالة توقيع' : 'تحديث سجل التوقيع'),
+        content: SizedBox(
+          width: 460,
+          child: SingleChildScrollView(
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: _name,
+                    decoration: const InputDecoration(labelText: 'اسم الموقّع'),
+                    validator: (value) => value == null || value.trim().length < 2 ? 'أدخل اسم الموقّع' : null,
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'البريد الإلكتروني (اختياري)'),
+                    validator: (value) {
+                      final email = value?.trim() ?? '';
+                      if (email.isNotEmpty && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+                        return 'أدخل بريدًا إلكترونيًا صحيحًا';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _role,
+                    decoration: const InputDecoration(labelText: 'صفة الموقّع'),
+                    validator: (value) => value == null || value.trim().length < 2 ? 'أدخل صفة الموقّع' : null,
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: _status,
+                    decoration: const InputDecoration(labelText: 'حالة التوقيع'),
+                    items: const [
+                      DropdownMenuItem(value: 'pending', child: Text('بانتظار التوقيع')),
+                      DropdownMenuItem(value: 'signed', child: Text('تم التوقيع')),
+                      DropdownMenuItem(value: 'declined', child: Text('رفض التوقيع')),
+                    ],
+                    onChanged: (value) => setState(() => _status = value ?? 'pending'),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: _method,
+                    decoration: const InputDecoration(labelText: 'طريقة التوقيع'),
+                    items: const [
+                      DropdownMenuItem(value: 'manual', child: Text('يدوي / ورقي')),
+                      DropdownMenuItem(value: 'external_provider', child: Text('منصة توقيع خارجية')),
+                    ],
+                    onChanged: (value) => setState(() => _method = value ?? 'manual'),
+                  ),
+                  if (_method == 'external_provider') ...[
+                    const SizedBox(height: 10),
+                    TextFormField(
+                      controller: _provider,
+                      decoration: const InputDecoration(labelText: 'اسم منصة التوقيع'),
+                      validator: (value) => _method == 'external_provider' && (value == null || value.trim().isEmpty) ? 'اكتب اسم المنصة' : null,
+                    ),
+                    const SizedBox(height: 10),
+                    TextFormField(
+                      controller: _reference,
+                      decoration: const InputDecoration(labelText: 'رقم / مرجع العملية'),
+                      validator: (value) => _method == 'external_provider' && (value == null || value.trim().isEmpty) ? 'اكتب مرجع العملية' : null,
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _evidence,
+                    decoration: const InputDecoration(labelText: 'مسار ملف الإثبات (اختياري)'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          FilledButton(
+            onPressed: () {
+              if (!_formKey.currentState!.validate()) return;
+              Navigator.pop(context, <String,dynamic>{
+                'signer_name': _name.text.trim(),
+                'signer_email': _email.text.trim().isEmpty ? null : _email.text.trim(),
+                'signer_role': _role.text.trim(),
+                'status': _status,
+                'signature_method': _method,
+                'provider_name': _provider.text.trim().isEmpty ? null : _provider.text.trim(),
+                'provider_reference': _reference.text.trim().isEmpty ? null : _reference.text.trim(),
+                'evidence_path': _evidence.text.trim().isEmpty ? null : _evidence.text.trim(),
+              });
+            },
+            child: Text(widget.initial == null ? 'حفظ سجل التوقيع' : 'حفظ التعديلات'),
+          ),
+        ],
+      ),
+    );
   }
 }

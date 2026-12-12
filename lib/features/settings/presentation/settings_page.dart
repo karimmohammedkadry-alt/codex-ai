@@ -5,6 +5,8 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
+
 import 'settings_providers.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -23,20 +25,10 @@ class SettingsPage extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(title: Text(locale == 'ar' ? 'الإعدادات' : 'Settings')),
         body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920), child: ListView(padding: const EdgeInsets.fromLTRB(18, 18, 18, 36), children: [
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF071426), Color(0xFF123C82), Color(0xFF0879C9)]),
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Row(children: [
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(locale == 'ar' ? 'تخصيص CODEX' : 'Customize CODEX', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 6),
-                Text(locale == 'ar' ? 'اضبط اللغة والمظهر والتنبيهات حسب طريقة عملك.' : 'Set language, appearance and notifications for your workflow.', style: const TextStyle(color: Color(0xFFDCEBFF), fontSize: 12, height: 1.5)),
-              ])),
-              const Icon(Icons.tune_rounded, color: Colors.white, size: 36),
-            ]),
+          CodexPageHeader(
+            icon: Icons.tune_rounded,
+            title: locale == 'ar' ? 'تخصيص CODEX' : 'Customize CODEX',
+            subtitle: locale == 'ar' ? 'اضبط اللغة والمظهر والتنبيهات حسب طريقة عملك.' : 'Set language, appearance and notifications for your workflow.',
           ),
           const SizedBox(height: 14),
           Card(child: ListTile(
@@ -172,6 +164,7 @@ class _SystemHealthCardState extends ConsumerState<_SystemHealthCard> {
     final results = await Future.wait([
       table('app_users'), table('clients'), table('tasks'), table('client_activities'),
       table('internal_messages'), table('employee_targets'), table('task_attachments'),
+      table('client_invoices'), table('client_payments'), table('operational_expenses'), table('client_subscriptions'),
     ]);
     return {
       'قاعدة البيانات': results[0],
@@ -181,7 +174,10 @@ class _SystemHealthCardState extends ConsumerState<_SystemHealthCard> {
       'محادثات الفريق': results[4],
       'الأهداف الأسبوعية والشهرية': results[5],
       'مرفقات Word وPDF': results[6],
-      'ERP التشغيلي': 'غير مكتمل — الوحدات المالية والمخزون والمشتريات لم تُفعّل بعد',
+      'الفواتير': results[7],
+      'المدفوعات والتحصيل': results[8],
+      'المصروفات التشغيلية': results[9],
+      'اشتراكات العملاء': results[10],
       'الإرسال الآلي عبر WhatsApp': 'بانتظار إعداد WhatsApp Business Cloud API',
     };
   }
