@@ -109,10 +109,26 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       .replaceAll('آ', 'ا')
       .replaceAll('ة', 'ه');
 
+  String _cellText(Data? cell) {
+    final value = cell?.value;
+    if (value == null) return '';
+    if (value is TextCellValue) return value.value.text ?? '';
+    if (value is IntCellValue) return value.value.toString();
+    if (value is DoubleCellValue) return value.value.toString();
+    if (value is BoolCellValue) return value.value ? 'true' : 'false';
+    if (value is DateCellValue) {
+      return DateTime(value.year, value.month, value.day).toIso8601String().split('T').first;
+    }
+    if (value is DateTimeCellValue) return value.asDateTimeLocal().toIso8601String();
+    if (value is TimeCellValue) return value.asDuration().toString();
+    if (value is FormulaCellValue) return value.formula;
+    return value.toString();
+  }
+
   String _sheetValue(List<Data?> row, Map<String,int> indexes, String key) {
     final index = indexes[key];
     if (index == null || index >= row.length) return '';
-    return row[index]?.value?.toString().trim() ?? '';
+    return _cellText(row[index]).trim();
   }
 
   Future<String?> _chooseSheetName(List<String> sheetNames) async {
@@ -223,7 +239,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       final rows = selectedSheet.rows;
       if (rows.length < 2) throw Exception('الورقة المختارة لا تحتوي على سجلات للاستيراد.');
 
-      final rawHeaders = rows.first.map((cell) => cell?.value?.toString().trim() ?? '').toList();
+      final rawHeaders = rows.first.map((cell) => _cellText(cell).trim()).toList();
       while (rawHeaders.isNotEmpty && rawHeaders.last.isEmpty) {
         rawHeaders.removeLast();
       }
@@ -283,8 +299,8 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         final row = rows[rowIndex];
         final rawData = <String, dynamic>{};
         for (var column = 0; column < rawHeaders.length; column++) {
-          final value = column < row.length ? row[column]?.value : null;
-          rawData[rawHeaders[column]] = value?.toString().trim() ?? '';
+          final value = column < row.length ? _cellText(row[column]) : '';
+          rawData[rawHeaders[column]] = value.trim();
         }
         if (rawData.values.every((value) => value.toString().trim().isEmpty)) {
           preparedRows.add({
