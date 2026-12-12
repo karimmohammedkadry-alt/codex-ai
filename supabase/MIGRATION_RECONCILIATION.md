@@ -205,3 +205,31 @@ All seven live functions were read from PostgreSQL and their ACLs checked. Each 
 3. Prepare and run authenticated Owner/Admin/Member, disabled-user, and concurrency regression tests only in an approved isolated non-production database path. No separate staging project is authorized.
 4. Continue the seven overlapping-index review using full index definitions and workload evidence; do not drop indexes based only on unused-index counters.
 5. Keep Leaked Password Protection deferred. Keep PR #23 unmerged; no app or Edge Function deployment is authorized by this phase.
+
+
+## Phase 1 follow-up — index overlap and workload review (2026-12-12)
+
+### Evidence collected
+
+- Supabase Performance Advisor currently reports **120 INFO-level unused-index observations**. This is a candidate list, not a deletion instruction.
+- PostgreSQL database statistics were last reset **2026-11-13 21:18 UTC**. Index scan counters therefore cover a finite window, but cannot prove that a rarely used index is unnecessary for infrequent workflows, foreign-key cascades, or future features.
+- Health Advisor returned no findings.
+- The seven tables examined directly have current row counts: `automation_runs` 0; `client_assignments` 0; `employee_attendance` 0; `social_campaign_metrics` 0; `social_post_metrics_daily` 0; `social_posts` 0; `weekly_owner_report_files` 4.
+- No exact duplicate index definitions were found by the catalog comparison. Three high-confidence *structural overlap candidates* were found where a non-unique B-tree index has the same key columns as a unique constraint/index, differing only in sort direction. All compared key columns are NOT NULL, so the unique B-tree can be scanned backward for the opposite order:
+  1. `employee_attendance_employee_idx(employee_uid, work_date DESC)` overlaps `employee_attendance_one_record_per_day(employee_uid, work_date)`.
+  2. `social_campaign_metrics_date_idx(campaign_id, metric_date DESC)` overlaps `social_campaign_metrics_campaign_id_metric_date_key(campaign_id, metric_date)`.
+  3. `social_post_metrics_daily_post_idx(social_post_id, metric_date DESC)` overlaps `social_post_metrics_daily_social_post_id_metric_date_key(social_post_id, metric_date)`.
+- The three unique indexes are required for their uniqueness constraints and must remain. The three non-unique counterparts are review candidates only. The two social tables currently have zero rows and social provider sync is not configured, so their live usage counters cannot validate future query workload.
+- Other nearby indexes were checked and are not duplicates merely because they share a leading column:
+  - `employee_attendance_date_idx(work_date DESC)` supports date-only queries and is not covered by the employee/date composite unique index.
+  - `social_post_metrics_daily_date_idx(social_account_id, metric_date DESC)` and `social_post_metrics_daily_post_account_fk_idx(social_post_id, social_account_id)` support different query/FK shapes.
+  - `weekly_owner_report_files` has a full `report_id` index for its FK plus partial unique indexes for aggregate and employee rows; the partial unique indexes do not replace the full FK index.
+  - `client_assignments` has separate historical/current assignment and FK access paths; the partial current-assignment index does not replace the full `client_id` FK index.
+  - `automation_runs_queue_idx` is a partial queued-work index; it is not treated as redundant with the full status/time index without checking queue query plans and workload.
+- No index was dropped, altered, or rebuilt. No migration was created or applied in this review.
+
+### Index decision
+
+- **Do not drop any of the three overlap candidates yet.** Before removal, inspect application query patterns and scheduled jobs, collect representative production workload/EXPLAIN evidence after the relevant features contain data, and verify constraint/FK dependencies. For social indexes, wait until provider sync and analytics queries are actually exercised.
+- Keep all FK-supporting indexes unless a replacement is proven to cover the complete FK column sequence and delete/update paths.
+- Revisit the 120 Advisor observations only after representative feature usage has occurred; low-volume and newly created tables make current "unused" signals particularly weak.
