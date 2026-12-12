@@ -13,7 +13,6 @@ SET search_path = ''
 AS $$
 DECLARE
   v_aggregate_count integer;
-  v_file_count integer;
 BEGIN
   IF COALESCE(auth.role(), '') <> 'service_role' THEN
     RAISE EXCEPTION 'service_role required' USING ERRCODE = '42501';
@@ -29,12 +28,11 @@ BEGIN
   END IF;
 
   SELECT
-    count(*),
     count(*) FILTER (WHERE item.value->>'file_type' = 'aggregate')
-  INTO v_file_count, v_aggregate_count
+  INTO v_aggregate_count
   FROM jsonb_array_elements(p_files) AS item(value);
 
-  IF v_aggregate_count <> 1 OR v_file_count <> jsonb_array_length(p_files) THEN
+  IF v_aggregate_count <> 1 THEN
     RAISE EXCEPTION 'Exactly one aggregate PDF is required' USING ERRCODE = '22023';
   END IF;
 
@@ -42,10 +40,11 @@ BEGIN
     SELECT 1
     FROM jsonb_array_elements(p_files) AS item(value)
     WHERE jsonb_typeof(item.value) IS DISTINCT FROM 'object'
-       OR item.value->>'file_type' NOT IN ('aggregate', 'employee')
+       OR COALESCE(item.value->>'file_type', '') NOT IN ('aggregate', 'employee')
        OR COALESCE(item.value->>'storage_path', '') = ''
        OR length(item.value->>'storage_path') > 1024
-       OR item.value->>'storage_path' NOT LIKE '%/' || p_report_id::text || '/runs/%'
+       OR position('/' || p_report_id::text || '/runs/' IN item.value->>'storage_path') = 0
+       OR item.value->>'storage_path' ~ '(^/|(^|/)\\.\\.?(/|$))'
        OR (item.value->>'file_type' = 'aggregate' AND item.value->>'employee_uid' IS NOT NULL)
        OR (item.value->>'file_type' = 'employee' AND COALESCE(item.value->>'employee_uid', '') = '')
   ) THEN
@@ -76,15 +75,20 @@ BEGIN
     RAISE EXCEPTION 'Duplicate report file path or employee entry' USING ERRCODE = '22023';
   END IF;
 
+  PERFORM 1
+  FROM public.weekly_owner_reports
+  WHERE id = p_report_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Weekly owner report not found' USING ERRCODE = 'P0002';
+  END IF;
+
   UPDATE public.weekly_owner_reports
   SET pdf_storage_path = p_owner_path,
       pdf_status = 'generated',
       generated_at = pg_catalog.now()
   WHERE id = p_report_id;
-
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Weekly owner report not found' USING ERRCODE = 'P0002';
-  END IF;
 
   DELETE FROM public.weekly_owner_report_files
   WHERE report_id = p_report_id;
