@@ -30,3 +30,23 @@ Reviewed the client XLSX import/export implementation, its current migrations, l
 - Audit only; no source-code behavior or Production data changed in this review.
 - Prioritize lockfile/build validation, paginated lossless export, server-side audit logging, explicit sheet selection, row-level dry-run validation, and a transaction-safe/idempotent import RPC.
 - Keep IFC Academy import separate until its player/subscription/payment/payroll entities and mappings are defined.
+
+
+## Excel Import / Export remediation — implementation branch
+
+Implemented on `feat/full-audit-remediation-dec-2026`:
+- Null-safe Supabase access and null-safe template mapping in the importer.
+- Typed XLSX cell decoder; dates/times and text/numeric/boolean cells handled explicitly.
+- Explicit worksheet selection and pre-import row/error preview.
+- Atomic `import_clients_excel_atomic` RPC with server-side permission checks, serialized duplicate detection, per-row audit records and same-batch idempotent retry.
+- Downloadable XLSX import-error report.
+- Paginated client loading/export; expanded 19-column export includes custom fields and ownership/lifecycle metadata.
+- Server-side export audit function permission alignment.
+- Dart unit tests and SQL security/regression assertions added.
+
+Still gated:
+- Apply pending migrations to Production in version order (weekly report migration then Excel migration).
+- Run Flutter analyze, unit/widget tests, Web build and Windows build successfully.
+- Run SQL regression test after migration application and verify export/import audit records.
+- Deploy and smoke-test the released app. The current PR remains draft; do not merge while checks are failing.
+- Employee, inventory/product and finance Excel import/export are explicitly deferred to the next phase.
