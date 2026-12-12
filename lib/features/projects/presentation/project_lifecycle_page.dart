@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -144,7 +145,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
         body: FutureBuilder<_LifecycleData>(
           future: _future,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+            if (snapshot.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
             if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Text('تعذر تحميل دورة حياة المشروع'),
               TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
