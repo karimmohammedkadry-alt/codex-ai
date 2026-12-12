@@ -8,8 +8,8 @@ Owner decision: no separate Supabase staging project; social account linking rem
 ## Verified production state
 
 - Supabase project status: `ACTIVE_HEALTHY`.
-- Applied migration history: **89** versions; latest version: `20261212012805`.
-- Branch migration files: **94**.
+- Applied migration history: **90** versions; latest version: `20261212153358`.
+- Branch migration files: **95**.
 - The 7 core remediation migrations were applied to production after explicit Owner approval, followed by the policy-consolidation migration `20261212000625_merge_clients_insert_permission_policies.sql`.
 - The seven core migrations cover Excel-import permissions, profile-name update RPC, client assignment RPC, private chat attachments, imported-lead phone verification reset, nullable client phone, and SECURITY DEFINER search-path hardening.
 - The policy migration merges the two `clients` INSERT policies into one while preserving the effective permission rule (`clients.import` OR `clients.manage`) and creator ownership check.
@@ -23,7 +23,7 @@ Owner decision: no separate Supabase staging project; social account linking rem
 - Performance advisor currently reports **111 informational unused-index observations**. These are not automatically dropped: usage statistics are currently zero for sampled business tables, and removing indexes without representative workload evidence can harm queries and foreign-key operations.
 - A live catalog audit found **no foreign-key constraint lacking a supporting leading-column index**.
 - Two potential duplicate/overlapping indexes were identified for later workload review: `employee_attendance_employee_idx` overlaps the unique `employee_attendance_one_record_per_day` index; `social_campaign_metrics_date_idx` overlaps the unique `social_campaign_metrics_campaign_id_metric_date_key` index. Neither was dropped. The social index is additionally left untouched because social-account work is deferred.
-- No intentional business records were modified by these schema changes.
+- Migration `20261212153358_allow_client_assigners_to_read_directory.sql` adds a separate SELECT policy on `chat_contacts` for active users with `clients.assign`, while retaining the existing `chat.view` policy. This fixes the client assignment picker dependency without exposing chat messages or attachments. Post-apply read-only checks confirmed RLS remains enabled, both SELECT policies are present with their separate permission predicates, and `authenticated` retains SELECT access.\n- No intentional business records were modified by these schema changes.
 
 ## Latest application/database cross-audit
 
