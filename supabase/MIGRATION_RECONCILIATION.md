@@ -8,6 +8,6 @@ Excel audit is documented in `docs/backend/03_EXCEL_IMPORT_AND_EXPORT.md`. No Ex
 
 ## Client Excel remediation — 2026-12-12
 
-A new branch-only migration `20261212193000_atomic_client_excel_import_and_export_audit.sql` adds an atomic, permission-checked client import RPC and corrects export audit execution grants. It writes one row-level result per input row, serializes duplicate checks and makes same-batch retries idempotent. The Flutter branch now explicitly selects worksheets, previews rows/errors, parses typed Excel cells, downloads error reports, paginates client reads and exports custom and lifecycle metadata.
+The migration file was renamed to `20261212172505_atomic_client_excel_import_and_export_audit.sql` to match the version recorded by Supabase. It was applied to Production after the preceding atomic weekly report migration (`20261212172503`). The RPC writes one row-level result per input row, serializes duplicate checks and makes same-batch retries idempotent. The Flutter branch explicitly selects worksheets, previews rows/errors, parses typed Excel cells, downloads error reports, paginates client reads and exports custom and lifecycle metadata.
 
-This migration has not been applied to Production. Do not deploy the matching Flutter importer before the RPC exists. Employee, inventory/product and finance XLSX flows are not included yet.
+SQL regression assertions passed. The production function definitions have empty search_path, authenticated execute is granted and anon execute is denied. Production clients, import batches, import rows and export logs remain empty; no test or customer data was inserted. Employee, inventory/product and finance XLSX flows are not included yet.
