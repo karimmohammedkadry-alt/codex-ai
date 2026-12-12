@@ -38,4 +38,18 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.binding.setSurfaceSize(null);
   });
+  testWidgets('CODEX loading skeleton lays out without overflow at common widths', (tester) async {
+    for (final width in [640.0, 768.0, 1024.0, 1280.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 900));
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: CodexLoadingSkeleton()),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull, reason: 'Failed at width $width');
+    }
+    await tester.binding.setSurfaceSize(null);
+  });
+
 }
