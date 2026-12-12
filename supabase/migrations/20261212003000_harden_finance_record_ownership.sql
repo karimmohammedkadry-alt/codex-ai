@@ -9,7 +9,6 @@ to authenticated
 with check (
   public.is_active_codex_user()
   and public.has_codex_permission('finance.manage')
-  and created_by_uid = public.current_firebase_uid()
 );
 
 drop policy if exists client_payments_update on public.client_payments;
@@ -24,7 +23,6 @@ using (
 with check (
   public.is_active_codex_user()
   and public.has_codex_permission('finance.manage')
-  and created_by_uid = public.current_firebase_uid()
 );
 
 drop policy if exists client_payments_delete on public.client_payments;
@@ -141,3 +139,32 @@ using (
   and public.has_codex_permission('finance.view')
   and exists (select 1 from public.projects p where p.id = project_financials.project_id)
 );
+
+-- Keep creator audit fields immutable for authenticated users while allowing
+-- finance managers to edit records created by other team members.
+create or replace function public.prevent_finance_creator_reassignment()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if auth.role() is distinct from 'service_role'
+     and new.created_by_uid is distinct from old.created_by_uid then
+    raise exception 'created_by_uid is immutable';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists client_payments_creator_immutable on public.client_payments;
+create trigger client_payments_creator_immutable
+before update of created_by_uid on public.client_payments
+for each row execute function public.prevent_finance_creator_reassignment();
+
+drop trigger if exists operational_expenses_creator_immutable on public.operational_expenses;
+create trigger operational_expenses_creator_immutable
+before update of created_by_uid on public.operational_expenses
+for each row execute function public.prevent_finance_creator_reassignment();
+
+revoke all on function public.prevent_finance_creator_reassignment() from public, anon, authenticated;
+grant execute on function public.prevent_finance_creator_reassignment() to service_role;
