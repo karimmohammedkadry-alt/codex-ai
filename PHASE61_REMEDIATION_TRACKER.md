@@ -15,7 +15,8 @@ PR: #23 (open, draft, unmerged)
   - `20261212153358_allow_client_assigners_to_read_directory.sql`: adds a separate SELECT policy for active users with `clients.assign` on the employee directory table `public.chat_contacts`; preserves the existing `chat.view` policy.
   - `20261212153516_serialize_owner_deactivation_with_advisory_lock.sql`: serializes deactivation attempts with a transaction-scoped advisory lock before checking caller and target state; preserves Owner-only checks, last-Owner protection, audit logging, and empty search_path.
 - Read-only verification confirmed both directory SELECT policies, RLS enabled, authenticated SELECT grant, and the latest migration history.
-- Read-only verification of `set_codex_user_active` confirmed `SECURITY DEFINER`, empty search_path, expected authenticated/service_role ACL, and advisory-lock call.\n- Migration `20261212153729_enforce_client_assignment_rpc_boundary.sql` changes `guard_client_assignment_fields()` to `SECURITY INVOKER` with an empty search path, and blocks authenticated direct inserts/updates that change `assigned_to_user_id`; the approved definer assignment RPCs and trusted backend roles remain able to change it.
+- Read-only verification of `set_codex_user_active` confirmed `SECURITY DEFINER`, empty search_path, expected authenticated/service_role ACL, and advisory-lock call.
+- Migration `20261212153729_enforce_client_assignment_rpc_boundary.sql` changes `guard_client_assignment_fields()` to `SECURITY INVOKER` with an empty search path, and blocks authenticated direct inserts/updates that change `assigned_to_user_id`; the approved definer assignment RPCs and trusted backend roles remain able to change it.
 - No intentional production business records were modified by these schema changes.
 - Finance hardening, client assignment hardening, Owner role protection, private chat attachment storage, import permission hardening, and other previously documented remediations remain applied; see `supabase/MIGRATION_RECONCILIATION.md`.
 
@@ -34,7 +35,8 @@ PR: #23 (open, draft, unmerged)
 3. Reviewed the Owner deactivation RPC and found a lock-order risk: it locked the requested target before locking all active Owners in a stable order. Concurrent deactivation requests could deadlock even though they would not silently remove the last Owner.
 4. Replaced the deactivation locking strategy with a transaction-scoped advisory lock acquired before caller/target row locks. Added a no-op return when the requested active state already matches, avoiding duplicate audit events.
 5. Added `supabase/tests/owner_deactivation_guard.sql` for Owner self-deactivation protection, deactivation of another Owner while the caller remains active, and repeated no-op requests. It has **not** been executed; a two-session concurrency test is still outstanding.
-6. Added `supabase/tests/client_assignment_rpc_boundary.sql` to verify that direct assignment writes are blocked while `assign_client_to_user` still updates the client and assignment history.\n7. Updated `supabase/MIGRATION_RECONCILIATION.md` to match the live 92-version migration history and 97 local migration files.
+6. Added `supabase/tests/client_assignment_rpc_boundary.sql` to verify that direct assignment writes are blocked while `assign_client_to_user` still updates the client and assignment history.
+7. Updated `supabase/MIGRATION_RECONCILIATION.md` to match the live 92-version migration history and 97 local migration files.
 
 ## Important review findings not changed
 
