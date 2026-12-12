@@ -178,7 +178,7 @@ class AttendancePage extends ConsumerWidget {
           ],
         ),
         body: records.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const CodexLoadingSkeleton(),
           error: (error, _) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('تعذر تحميل سجل الحضور: $error', textAlign: TextAlign.center))),
           data: (items) {
             final presentToday = items.where((r) => r['work_date'] == todayKey && r['status'] != 'absent').length;
