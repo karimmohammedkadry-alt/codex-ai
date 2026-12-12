@@ -34,3 +34,10 @@ This validates the database transaction, duplicate, idempotency, audit and anony
 
 ## Employee / Finance Excel export scope — 2026-12-12
 Employee and finance XLSX exports have been added in the application branch. They paginate all records returned by RLS and write an audit row through `log_client_export('report', ...)`. Employee exports omit email. Bulk employee-auth and finance-ledger import are not enabled. Inventory export/import remains blocked until a real inventory schema is approved and deployed. No Production business rows were modified by these UI additions.
+
+
+### Final database regression after idempotency hardening — 2026-12-12
+- Re-ran the owner-authenticated import transaction against the updated Production RPC, with a two-row duplicate workbook, a same-batch retry, a NULL payload, and a non-object row.
+- Verified one client inserted, one duplicate skipped, two row-audit entries, retry returned idempotent replay, and malformed payloads were rejected.
+- Rolled the transaction back. Production counts remained clients=0, batches=0, import rows=0, export logs=0.
+- Flutter dependency lockfile still requires regeneration with `flutter pub get`; this environment has no Flutter/Dart SDK. GitHub Actions jobs are failing before steps/logs become available. Vercel API deployment limit remains 24 hours. No app release is claimed.
