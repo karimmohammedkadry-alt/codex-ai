@@ -34,6 +34,22 @@ void main() {
     });
   });
 
+  test('preserves separate worksheets in a workbook round trip', () {
+    final workbook = Excel.createExcel();
+    final clients = workbook['Clients'];
+    clients.appendRow([TextCellValue('Name'), TextCellValue('Phone')]);
+    clients.appendRow([TextCellValue('عميل'), TextCellValue('01012345678')]);
+    final errors = workbook['Import Errors'];
+    errors.appendRow([TextCellValue('Row'), TextCellValue('Error')]);
+    final bytes = workbook.encode();
+    expect(bytes, isNotNull);
+    if (bytes == null) return;
+    final decoded = Excel.decodeBytes(bytes);
+    expect(decoded.tables.keys, contains('Clients'));
+    expect(decoded.tables.keys, contains('Import Errors'));
+    expect(decoded.tables['Clients']?.rows.length, 2);
+  });
+
   group('Excel export', () {
     test('exports identity, ownership, source and custom fields', () {
       const client = Client(
