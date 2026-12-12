@@ -25,6 +25,15 @@ Owner decision: no separate Supabase staging project; social account linking rem
 - Two potential duplicate/overlapping indexes were identified for later workload review: `employee_attendance_employee_idx` overlaps the unique `employee_attendance_one_record_per_day` index; `social_campaign_metrics_date_idx` overlaps the unique `social_campaign_metrics_campaign_id_metric_date_key` index. Neither was dropped. The social index is additionally left untouched because social-account work is deferred.
 - No intentional business records were modified by these schema changes.
 
+## Latest application/database cross-audit
+
+- The single-client assignment UI calls `assign_client_to_user`; the RPC checks `clients.assign` and an active target account, then updates the assignment-history table and the client row under a client-row lock.
+- The single-client RPC currently accepts any active CODEX account as an assignee, while the bulk RPC currently restricts the assignee to an active `member`. This difference is documented but not changed: no product rule or UI test currently proves that Owner/Admin accounts must be excluded from single assignment.
+- The assignment picker reads `public.chat_contacts`. Its current SELECT policy requires `chat.view`, while the UI exposes the picker based on `clients.assign`. Because Owner-defined permission overrides can grant `clients.assign` without `chat.view`, the picker can fail for a user who is allowed to assign clients but not allowed to open chat. This is a confirmed permission-coupling defect to fix in a dedicated migration/API boundary, after regression coverage is added. No production policy was changed in this review.
+- The picker reads a team directory table containing employee identity/work metadata; any policy change must be narrowly limited to active users with `clients.assign` and must not expose chat messages or attachments.
+- The client edit form preserves the existing assignee and does not itself change assignment ownership. Assignment changes use the dedicated RPC, which maintains `client_assignments` history.
+- The current assignment RLS test is a manual transaction-based test and does not yet cover bulk assignment with archived client IDs, permission override combinations, or the assignment picker directory policy. It has not been run against a disposable database.
+
 ## Remaining local-only migrations
 
 The following five migrations remain pending because the Owner deferred Facebook, Instagram, and TikTok account linking. Do not apply them until that work is resumed and reviewed:
@@ -50,7 +59,7 @@ The following five migrations remain pending because the Owner deferred Facebook
 - Database migration application and read-only post-change checks succeeded.
 - These checks do not prove full app-level behavior. Authenticated workflow tests, Flutter tests, and Web/Windows builds still need a working CI runner and a non-production database test path.
 - No separate staging project was created. Do not use production as a substitute for staging when testing unrelated or unreviewed migrations.
-- Do not merge PR #23, deploy the app, deploy Edge Functions, or change production business data without separate explicit approval.
+- No merge, app production deployment, or Edge Function deployment was performed.
 
 ## Reconciliation rules
 
