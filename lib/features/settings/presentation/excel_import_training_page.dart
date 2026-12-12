@@ -371,7 +371,9 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           final value = _sheetValue(row, indexes, key);
           if (value.isNotEmpty) customFields[key] = value;
         }
-        if (isCodexSalesPack && phoneValue.isEmpty) {
+        if (isCodexSalesPack && phoneStoredAsNumber) {
+          customFields['phone_status'] = 'رقم الهاتف مخزن كرقم؛ يحتاج مراجعة الصفر الأول من المصدر';
+        } else if (isCodexSalesPack && phoneValue.isEmpty) {
           customFields['phone_status'] = 'لا يوجد رقم هاتف في المصدر';
         } else if (isCodexSalesPack && normalizedPhone.length < 10) {
           customFields['phone_status'] = 'رقم قصير/غير مكتمل؛ يحتاج مراجعة يدوية';
@@ -379,7 +381,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
 
         final clientData = <String, dynamic>{
           'full_name': nameValue,
-          'phone': normalizedPhone.isEmpty ? null : normalizedPhone,
+          'phone': phoneStoredAsNumber || normalizedPhone.isEmpty ? null : normalizedPhone,
           'company_name': _sheetValue(row, indexes, 'company_name').isEmpty
               ? nameValue
               : _sheetValue(row, indexes, 'company_name'),
