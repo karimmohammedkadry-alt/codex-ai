@@ -183,7 +183,7 @@ BEGIN
   END LOOP;
 
   UPDATE public.client_import_batches
-     SET status = CASE WHEN v_inserted > 0 THEN 'completed' ELSE 'failed' END,
+     SET status = 'completed',
          imported_rows = v_inserted,
          skipped_rows = v_skipped,
          error_rows = v_errors_count,
@@ -199,7 +199,7 @@ BEGIN
 
   RETURN jsonb_build_object(
     'batch_id', p_batch_id,
-    'status', CASE WHEN v_inserted > 0 THEN 'completed' ELSE 'failed' END,
+    'status', 'completed',
     'total_rows', v_total,
     'imported_rows', v_inserted,
     'skipped_rows', v_skipped,
