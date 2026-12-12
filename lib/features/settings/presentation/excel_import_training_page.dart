@@ -109,21 +109,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       .replaceAll('آ', 'ا')
       .replaceAll('ة', 'ه');
 
-  String _cellText(Data? cell) {
-    final value = cell?.value;
-    if (value == null) return '';
-    if (value is TextCellValue) return value.value.text ?? '';
-    if (value is IntCellValue) return value.value.toString();
-    if (value is DoubleCellValue) return value.value.toString();
-    if (value is BoolCellValue) return value.value ? 'true' : 'false';
-    if (value is DateCellValue) {
-      return DateTime(value.year, value.month, value.day).toIso8601String().split('T').first;
-    }
-    if (value is DateTimeCellValue) return value.asDateTimeLocal().toIso8601String();
-    if (value is TimeCellValue) return value.asDuration().toString();
-    if (value is FormulaCellValue) return value.formula;
-    return value.toString();
-  }
+  String _cellText(Data? cell) => excelCellToText(cell?.value);
 
   String _sheetValue(List<Data?> row, Map<String,int> indexes, String key) {
     final index = indexes[key];
