@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -227,7 +228,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    appBar:AppBar(title:const Text('فواتير العملاء'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:()async{final d=await _future;if(mounted)_create(d);},icon:const Icon(Icons.add),label:const Text('فاتورة جديدة')):null,
    body:FutureBuilder<_InvoiceData>(future:_future,builder:(context,snap){
-    if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+    if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
     if(snap.hasError)return Center(child:Text('تعذر تحميل الفواتير: ${snap.error}'));
     final d=snap.data!;
     final totalByCurrency = _invoiceTotalsByCurrency(d.invoices, 'total_amount');
