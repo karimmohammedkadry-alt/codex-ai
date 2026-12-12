@@ -139,27 +139,30 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
 
       final book = Excel.createExcel();
       book.rename('Sheet1', 'Payments');
-      void writeSheet(String name, List<String> headers, List<Map<String, dynamic>> rows) {
+      void writeSheet(String name, Map<String, String> columns, List<Map<String, dynamic>> rows) {
         final sheet = book[name];
-        sheet.appendRow(headers.map((value) => TextCellValue(value)).toList());
+        sheet.appendRow(columns.keys.map((label) => TextCellValue(label)).toList());
         for (final row in rows) {
-          sheet.appendRow(headers.map((key) => TextCellValue(_financeExcelValue(row[key]))).toList());
+          sheet.appendRow(columns.values.map((key) => TextCellValue(_financeExcelValue(row[key]))).toList());
         }
       }
 
-      writeSheet('Payments', [
-        'ID','Client ID','Project ID','Amount','Currency','Payment Type','Milestone',
-        'Status','Due Date','Paid At','Payment Method','Reference','Notes',
-        'Created By UID','Created At','Invoice ID',
-      ], payments);
-      writeSheet('Expenses', [
-        'ID','Title','Category','Amount','Currency','Expense Date','Payment Method',
-        'Reference','Notes','Created By UID','Created At',
-      ], expenses);
-      writeSheet('Project Financials', [
-        'ID','Project ID','Contract Amount','Estimated Cost','Actual Cost','Currency',
-        'Payment Terms','Notes','Updated By UID','Created At','Updated At',
-      ], projects);
+      writeSheet('Payments', {
+        'ID':'id','Client ID':'client_id','Project ID':'project_id','Amount':'amount','Currency':'currency',
+        'Payment Type':'payment_type','Milestone':'milestone_name','Status':'status','Due Date':'due_date',
+        'Paid At':'paid_at','Payment Method':'payment_method','Reference':'reference','Notes':'notes',
+        'Created By UID':'created_by_uid','Created At':'created_at','Invoice ID':'invoice_id',
+      }, payments);
+      writeSheet('Expenses', {
+        'ID':'id','Title':'title','Category':'category','Amount':'amount','Currency':'currency',
+        'Expense Date':'expense_date','Payment Method':'payment_method','Reference':'reference',
+        'Notes':'notes','Created By UID':'created_by_uid','Created At':'created_at',
+      }, expenses);
+      writeSheet('Project Financials', {
+        'ID':'id','Project ID':'project_id','Contract Amount':'contract_amount','Estimated Cost':'estimated_cost',
+        'Actual Cost':'actual_cost','Currency':'currency','Payment Terms':'payment_terms','Notes':'notes',
+        'Updated By UID':'updated_by_uid','Created At':'created_at','Updated At':'updated_at',
+      }, projects);
 
       final bytes = book.encode();
       if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء ملف Excel.');
