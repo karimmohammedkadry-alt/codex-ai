@@ -149,10 +149,8 @@ class AppLockService {
       final windows = defaultTargetPlatform == TargetPlatform.windows;
       return await _authentication.authenticate(
         localizedReason: 'تحقق من هويتك لفتح CODEX SYSTEM',
-        options: AuthenticationOptions(
-          biometricOnly: !windows,
-          persistAcrossBackgrounding: true,
-        ),
+        biometricOnly: !windows,
+        persistAcrossBackgrounding: true,
       );
     } catch (_) {
       return false;
