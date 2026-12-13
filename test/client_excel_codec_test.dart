@@ -17,12 +17,19 @@ void main() {
       expect(isValidExcelPhone('+20 10 1234 5678'), isTrue);
       expect(isValidExcelPhone('٠١٠١٢٣٤٥٦٧٨'), isTrue);
       expect(isValidExcelPhone('022603244'), isFalse);
+      expect(isValidExcelPhone('+20 2 0216365'), isFalse);
       expect(isValidExcelPhone(''), isFalse);
     });
 
-    test('normalizes Egyptian international phone prefixes', () {
+    test('normalizes Egyptian international mobile and landline prefixes', () {
       expect(normalizeExcelPhone('+20 10 1234 5678'), '01012345678');
       expect(normalizeExcelPhone('00201012345678'), '01012345678');
+      expect(normalizeExcelPhone('+20 2 25198403'), '0225198403');
+      expect(normalizeExcelPhone('+20 3 5621319'), '035621319');
+      expect(normalizeExcelPhone('+20 95 2256086'), '0952256086');
+      expect(isValidExcelPhone('+20 2 25198403'), isTrue);
+      expect(isValidExcelPhone('+20 3 5621319'), isTrue);
+      expect(isValidExcelPhone('+20 95 2256086'), isTrue);
     });
 
     test('normalizes business names consistently', () {
