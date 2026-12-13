@@ -148,8 +148,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           );
         }),
       ),
-    ));
-  }
+    ),
+  );
 }
 
 class _HeroPanel extends StatelessWidget {
