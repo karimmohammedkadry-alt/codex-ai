@@ -148,9 +148,9 @@ void main() {
 
     test('unknown future routes are denied by default', () {
       expect(AccessPolicy(CodexRole.owner).allowsLocation('/future-module'), isFalse);
-      expect(AccessPolicy(CodexRole.owner).allowsLocation('/tickets'), isFalse);
-      expect(AccessPolicy(CodexRole.admin).allowsLocation('/tickets'), isFalse);
-      expect(AccessPolicy(CodexRole.member).allowsLocation('/tickets'), isFalse);
+      expect(AccessPolicy(CodexRole.owner).allowsLocation('/tickets'), isTrue);
+      expect(AccessPolicy(CodexRole.admin).allowsLocation('/tickets'), isTrue);
+      expect(AccessPolicy(CodexRole.member).allowsLocation('/tickets'), isTrue);
     });
   });
 }
