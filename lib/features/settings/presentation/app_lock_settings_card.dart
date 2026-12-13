@@ -221,8 +221,8 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
                         biometrics.isEmpty
                             ? (arabic ? 'لا توجد وسيلة تحقق مسجلة أو مدعومة على الجهاز.' : 'No enrolled or supported device authentication method found.')
                             : windowsHello
-                                ? (arabic ? 'يستخدم Windows Hello الوجه أو البصمة أو PIN الجهاز حسب إعدادات ويندوز.' : 'Windows Hello may use face, fingerprint, or the Windows device PIN.')
-                                : (arabic ? 'يتم التحقق بواسطة نظام الجهاز، دون تخزين بيانات البصمة داخل CODEX.' : 'Verified by the device OS; CODEX never stores biometric data.'),
+                                ? (arabic ? 'اختياري: Windows Hello يتحقق من الوجه أو البصمة أو PIN الجهاز. CODEX لا يرى ولا يخزن بيانات التحقق.' : 'Optional: Windows Hello verifies face, fingerprint, or device PIN. CODEX never receives or stores biometric data.')
+                                : (arabic ? 'اختياري: نظام الهاتف نفسه يتحقق من البصمة أو الوجه. CODEX لا يرى ولا يخزن بيانات البصمة.' : 'Optional: your device OS verifies fingerprint or face. CODEX never receives or stores biometric data.'),
                       ),
                     ),
                     if (error != null) ...[
