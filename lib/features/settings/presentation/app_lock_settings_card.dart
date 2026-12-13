@@ -281,6 +281,7 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
       ),
     );
     if (saved == true && mounted) {
+      ref.read(appLockConfigRevisionProvider.notifier).state++;
       await _load(userId);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(arabic ? 'تم تحديث إعداد قفل التطبيق على هذا الجهاز.' : 'App Lock settings updated on this device.')),
