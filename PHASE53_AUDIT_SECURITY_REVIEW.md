@@ -53,6 +53,7 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 ### Login abuse controls
 - `codex-username-login` returns a generic invalid-credentials response for missing, inactive, and password-mismatch cases, reducing direct username enumeration.
 - No application-level rate limiter or lockout is implemented in this function. Supabase Auth's password sign-in protections still apply when the function calls `signInWithPassword`, but this review did not retrieve the project's effective Auth rate-limit configuration or verify abuse thresholds.
+- Added an 8 KiB streaming request-body limit to `codex-username-login`; oversized payloads are rejected with HTTP 413 before JSON parsing. This limits memory/CPU abuse from oversized login requests but is not a substitute for rate limiting.
 - Treat per-username and per-source throttling, plus monitoring/alerting, as an open hardening item. Do not claim brute-force protection is fully verified.
 
 - Added `supabase/tests/phase64_active_account_rls_regression.sql` to verify active, disabled, and unknown accounts against the new helper. It is a disposable-project regression script only; it has not been executed against Production or any other database.
