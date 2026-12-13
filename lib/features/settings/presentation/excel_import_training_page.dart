@@ -175,11 +175,17 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       }
       final bytes = book.encode();
       if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء تقرير الأخطاء.');
-      await db.rpc('log_client_export', params: {
-        'p_export_type': 'client_import_errors',
-        'p_row_count': rows.length,
-        'p_filters': {'batch_id': batchId},
-      });
+      String? auditWarning;
+      try {
+        await db.rpc('log_client_export', params: {
+          'p_export_type': 'client_import_errors',
+          'p_row_count': rows.length,
+          'p_filters': {'batch_id': batchId},
+        });
+      } catch (error) {
+        // Audit logging must not prevent the user from receiving the error report.
+        auditWarning = error.toString();
+      }
       await SharePlus.instance.share(ShareParams(
         files: [
           XFile.fromData(
@@ -191,7 +197,9 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         text: 'تقرير أخطاء استيراد CODEX',
         fileNameOverrides: const ['CODEX_Import_Errors.xlsx'],
       ));
-      notify('تم تجهيز تقرير الأخطاء: ' + rows.length.toString() + ' صف.');
+      notify(auditWarning == null
+          ? 'تم تجهيز تقرير الأخطاء: ' + rows.length.toString() + ' صف.'
+          : 'تم تجهيز التقرير، لكن تعذر تسجيل عملية التصدير في سجل التدقيق.');
     } catch (error) {
       notify('تعذر تنزيل تقرير الأخطاء: $error', error: true);
     }
@@ -403,7 +411,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
             nameValue,
             phoneValue,
             clientData['company_name']?.toString() ?? '',
-            rowStatus == 'valid' ? 'جاهز' : errors.join('؛ '),
+            rowStatus == 'valid' && errors.isEmpty ? 'جاهز' : errors.join('؛ '),
           ]);
         }
         preparedRows.add({
