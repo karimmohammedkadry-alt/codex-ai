@@ -20,11 +20,10 @@
 - Unused legacy `is_codex_admin_or_manager()` RPC execution was revoked.
 - Internal audit/automation/secret helper functions remain non-executable by authenticated users.
 
-## Remaining Security Advisor items
-The current advisor reports:
-- 11 authenticated-callable SECURITY DEFINER functions.
-  - Role/identity/permission helpers are used by RLS policies and cannot be revoked without redesigning those policies.
-  - Client assignment and Owner-only user-management RPCs enforce explicit permission/Owner checks before making changes.
+## Remaining Security Advisor items (historical Phase 53 snapshot)
+At the original Phase 53 review, the advisor reported 11 authenticated-callable SECURITY DEFINER functions. A later read-only snapshot on 2026-12-14 reports 9:
+- Role/identity/permission helpers are used by RLS policies and cannot be revoked without redesigning those policies.
+- Client assignment and Owner-only user-management RPCs enforce explicit permission/Owner checks before making changes.
 - Leaked Password Protection remains disabled.
 
 ## Manual Auth setting still required
