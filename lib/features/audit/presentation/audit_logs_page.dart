@@ -24,12 +24,13 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
   Future<List<Map<String,dynamic>>> _load() async {
     final db=ref.read(supabaseClientProvider);
     if(db==null) throw StateError('Supabase غير متصل');
-    var query = db.from('audit_logs')
-        .select('id,actor_uid,action,entity_type,entity_id,before_data,after_data,created_at');
-    if (!_includeMonitorEvents) {
-      query = query.neq('entity_type', 'infrastructure_monitors');
-    }
-    final rows=await query.order('created_at',ascending:false).limit(300);
+    final columns = 'id,actor_uid,action,entity_type,entity_id,before_data,after_data,created_at';
+    final rows = _includeMonitorEvents
+        ? await db.from('audit_logs').select(columns)
+            .order('created_at', ascending: false).limit(300)
+        : await db.from('audit_logs').select(columns)
+            .neq('entity_type', 'infrastructure_monitors')
+            .order('created_at', ascending: false).limit(300);
     return rows.map((e)=>Map<String,dynamic>.from(e)).toList();
   }
   void _refresh()=>setState(()=>_future=_load());
