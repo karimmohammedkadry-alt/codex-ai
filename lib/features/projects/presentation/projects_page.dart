@@ -372,8 +372,11 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
 
   Future<void> _addTask(_WorkspaceData data) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
-    final canCreateTask = widget.canManage &&
-        policy?.allows(CodexPermission.manageTasks) == true;
+    final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final isProjectMember = widget.project['owner_uid']?.toString() == uid ||
+        data.members.any((member) => member['employee_uid']?.toString() == uid);
+    final canCreateTask = policy?.allows(CodexPermission.manageTasks) == true &&
+        (policy?.allows(CodexPermission.manageTeamTasks) == true || isProjectMember);
     if (!canCreateTask) return;
     final canAssignTeam = policy?.allows(CodexPermission.manageTeamTasks) == true;
     final db = ref.read(supabaseClientProvider);
@@ -478,8 +481,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
-    final canCreateProjectTask = widget.canManage &&
-        policy?.allows(CodexPermission.manageTasks) == true;
+    final canCreateProjectTask = policy?.allows(CodexPermission.manageTasks) == true;
     final canManageTeamTasks =
         policy?.allows(CodexPermission.manageTeamTasks) == true;
     final projectStatus = widget.project['status']?.toString() ?? 'planned';
@@ -556,7 +558,11 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   const SizedBox(height: 18),
                   Row(children: [
                     const Expanded(child: Text('مهام المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-                    if (canCreateProjectTask) FilledButton.tonalIcon(onPressed: () => _addTask(data), icon: const Icon(Icons.add, size: 17), label: const Text('مهمة')),
+                    if (canCreateProjectTask &&
+                        (canManageTeamTasks ||
+                            widget.project['owner_uid']?.toString() == currentUid ||
+                            data.members.any((member) => member['employee_uid']?.toString() == currentUid)))
+                      FilledButton.tonalIcon(onPressed: () => _addTask(data), icon: const Icon(Icons.add, size: 17), label: const Text('مهمة')),
                   ]),
                   const SizedBox(height: 8),
                   if (items.isEmpty)
