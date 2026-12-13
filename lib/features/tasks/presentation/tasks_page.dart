@@ -21,15 +21,20 @@ class TasksPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tasks = ref.watch(tasksProvider);
     final policy = ref.watch(accessPolicyProvider);
+    final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
+    final canManageTasks = policy.valueOrNull?.allows(CodexPermission.manageTasks) == true;
+    final canManageTeamTasks = policy.valueOrNull?.allows(CodexPermission.manageTeamTasks) == true;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(title: const Text('المهام والأنشطة')),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => _createTask(context, ref),
-          icon: const Icon(Icons.add_task),
-          label: const Text('مهمة جديدة'),
-        ),
+        floatingActionButton: canManageTasks
+            ? FloatingActionButton.extended(
+                onPressed: () => _createTask(context, ref),
+                icon: const Icon(Icons.add_task),
+                label: const Text('مهمة جديدة'),
+              )
+            : null,
         body: tasks.when(
           loading: () => const CodexLoadingSkeleton(),
           error: (error, _) => Center(child: Text('تعذر تحميل المهام: $error')),
@@ -119,9 +124,12 @@ class TasksPage extends ConsumerWidget {
                     child: ListTile(
                       leading: Checkbox(
                         value: task.status == TaskStatus.done,
-                        onChanged: (checked) async {
-                          await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
-                        },
+                        onChanged: canManageTasks &&
+                                (canManageTeamTasks || task.assignedToUid == currentUid)
+                            ? (checked) async {
+                                await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
+                              }
+                            : null,
                       ),
                       onTap: () => _manageAttachments(context, ref, task),
                       title: Text(task.title, style: TextStyle(
@@ -173,6 +181,11 @@ class TasksPage extends ConsumerWidget {
 
 
   Future<void> _manageAttachments(BuildContext context, WidgetRef ref, TaskItem task) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final currentUid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final canUpload = policy?.allows(CodexPermission.manageTasks) == true &&
+        (policy?.allows(CodexPermission.manageTeamTasks) == true ||
+            task.assignedToUid == currentUid);
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
     Future<List<Map<String, dynamic>>> loadFiles() async {
@@ -194,7 +207,7 @@ class TasksPage extends ConsumerWidget {
               Text('ملفات المهمة: ${task.title}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900), maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 12),
               FilledButton.icon(
-                onPressed: () async {
+                onPressed: canUpload ? () async {
                   try {
                     final file = await FilePicker.pickFile(
                       type: FileType.custom,
@@ -229,7 +242,7 @@ class TasksPage extends ConsumerWidget {
                   } catch (error) {
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر رفع الملف: $error')));
                   }
-                },
+                } : null,
                 icon: const Icon(Icons.upload_file_rounded),
                 label: const Text('رفع ملف Word أو PDF'),
               ),
@@ -265,6 +278,10 @@ class TasksPage extends ConsumerWidget {
   }
 
   Future<void> _createTask(BuildContext context, WidgetRef ref) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final canCreate = policy?.allows(CodexPermission.manageTasks) == true;
+    if (!canCreate) return;
+    final canAssignTeam = policy?.allows(CodexPermission.manageTeamTasks) == true;
     final clients = ref.read(clientsProvider).valueOrNull ?? const <Client>[];
     final supabase = ref.read(supabaseClientProvider);
     if (supabase == null) return;
@@ -272,13 +289,21 @@ class TasksPage extends ConsumerWidget {
     try {
       final response = await supabase.from('chat_contacts').select('firebase_uid,full_name,username,role,job_title,department');
       employees = (response as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      if (!canAssignTeam) {
+        employees = employees.where((employee) =>
+            employee['firebase_uid'] == supabase.auth.currentUser?.id).toList();
+      }
     } catch (error) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحميل قائمة الموظفين: $error')));
       return;
     }
     final task = await showDialog<TaskItem>(
       context: context,
-      builder: (_) => _TaskFormDialog(clients: clients, employees: employees, currentUid: supabase.auth.currentUser?.id),
+      builder: (_) => _TaskFormDialog(
+        clients: clients,
+        employees: employees,
+        currentUid: supabase.auth.currentUser?.id,
+      ),
     );
     if (task == null) return;
     try {
