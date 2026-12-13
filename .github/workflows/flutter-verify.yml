@@ -1,4 +1,4 @@
-﻿name: CODEX Flutter Verification
+name: CODEX Flutter Verification
 
 on:
   workflow_dispatch:
@@ -7,6 +7,9 @@ on:
     paths:
       - 'lib/**'
       - 'test/**'
+      - 'assets/**'
+      - 'android/**'
+      - 'windows/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/flutter-verify.yml'
@@ -15,6 +18,9 @@ on:
     paths:
       - 'lib/**'
       - 'test/**'
+      - 'assets/**'
+      - 'android/**'
+      - 'windows/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/flutter-verify.yml'
@@ -52,10 +58,3 @@ jobs:
           fi
       - name: Run widget and unit tests
         run: flutter test --no-pub --reporter expanded
-      - name: Configure Web platform
-        run: |
-          flutter config --enable-web
-          if [ ! -f web/index.html ]; then flutter create --platforms=web .; fi
-      - name: Build Web release
-        run: flutter build web --release --no-pub --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
-
