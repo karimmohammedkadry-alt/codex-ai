@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { readJsonObject } from "../_shared/request.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -153,7 +154,15 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const body = await req.json().catch(() => ({}));
+    let body: Record<string, unknown>;
+    try {
+      body = await readJsonObject(req, 2 * 1024);
+    } catch (error) {
+      return new Response(JSON.stringify({ error: error instanceof RangeError ? "Request body is too large" : "Invalid request body" }), {
+        status: error instanceof RangeError ? 413 : 400,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
     let query = admin.from("infrastructure_monitors")
       .select("id,name,monitor_type,target_url,expected_status,is_active,interval_minutes,last_checked_at,last_status,last_details")
       .eq("is_active", true)
