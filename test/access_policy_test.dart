@@ -37,11 +37,9 @@ void main() {
       });
       expect(restrictedMember.allowsLocation('/clients/123/edit'), isFalse);
       expect(policy.allowsLocation('/settings/excel-training'), isFalse);
-      for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/knowledge']) {
+      for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/knowledge', '/targets']) {
         expect(policy.allowsLocation(route), isTrue, reason: 'Member should access $route');
       }
-      expect(policy.allowsLocation('/targets'), isFalse,
-          reason: 'Target management is not granted to Members by the database role defaults');
       for (final route in ['/clients/new', '/team', '/users', '/audit', '/contracts', '/automation', '/ai', '/integrations', '/unknown']) {
         expect(policy.allowsLocation(route), isFalse, reason: 'Member must not access $route');
       }
