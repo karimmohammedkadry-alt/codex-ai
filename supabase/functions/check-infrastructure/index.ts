@@ -105,10 +105,6 @@ async function checkTarget(raw: string, expectedStatus: number | null, monitorTy
       validated = await validatePublicHttps(new URL(location, url).toString());
       url = validated.url; host = validated.host; addresses = validated.addresses; continue;
     }
-    if (response.status === 405) {
-      await response.body?.cancel();
-      response = await fetch(url, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0", "Range": "bytes=0-0" } });
-    }
     break;
   }
   const elapsed = Date.now() - started, statusCode = response?.status ?? 0;
