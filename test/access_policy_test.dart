@@ -22,6 +22,11 @@ void main() {
       expect(policy.allows(CodexPermission.manageKnowledge), isFalse);
       expect(policy.allows(CodexPermission.viewSales), isTrue);
       expect(policy.allows(CodexPermission.manageSales), isFalse);
+      expect(policy.allows(CodexPermission.viewTasks), isTrue);
+      expect(policy.allows(CodexPermission.manageTasks), isTrue);
+      expect(policy.allows(CodexPermission.manageTeamTasks), isFalse);
+      expect(policy.allows(CodexPermission.viewProjects), isTrue);
+      expect(policy.allows(CodexPermission.manageProjects), isFalse);
       expect(policy.allows(CodexPermission.viewInfrastructure), isFalse);
       expect(policy.allowsLocation('/infrastructure'), isFalse);
       expect(policy.allowsLocation('/invoices'), isFalse);
