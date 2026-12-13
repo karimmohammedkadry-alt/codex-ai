@@ -321,15 +321,25 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   Future<_WorkspaceData> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
-    final tasks = await db.from('tasks')
-        .select('id,title,description,status,priority,assigned_to_uid,due_at,created_by_uid')
-        .eq('project_id', widget.project['id'])
-        .order('due_at');
-    final members = await db.from('project_members')
-        .select('employee_uid')
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final uid = db.auth.currentUser?.id;
+    final tasks = policy?.allows(CodexPermission.viewTasks) == true
+        ? await db.from('tasks')
+            .select('id,title,description,status,priority,assigned_to_uid,due_at,created_by_uid')
+            .eq('project_id', widget.project['id'])
+            .order('due_at')
+        : <Map<String, dynamic>>[];
+    final membersQuery = db.from('project_members').select('employee_uid')
         .eq('project_id', widget.project['id']);
-    final contacts = await db.from('chat_contacts')
-        .select('firebase_uid,full_name,username,role,job_title,department');
+    final members = policy?.allows(CodexPermission.viewTeam) == true
+        ? await membersQuery
+        : uid == null ? <Map<String, dynamic>>[] : await membersQuery.eq('employee_uid', uid);
+    final canViewDirectory = policy?.allows(CodexPermission.viewTeam) == true ||
+        policy?.allows(CodexPermission.viewChat) == true ||
+        policy?.allows(CodexPermission.assignClients) == true;
+    final contacts = canViewDirectory
+        ? await db.from('chat_contacts').select('firebase_uid,full_name,username,role,job_title,department')
+        : <Map<String, dynamic>>[];
     final employees = (contacts as List)
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
@@ -352,6 +362,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   }
 
   Future<void> _changeProject() async {
+    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageProjects) != true) return;
     final values = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (_) => _ProjectFormDialog(existing: widget.project),
@@ -377,7 +388,8 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     final canCreateTask = policy?.allows(CodexPermission.manageTasks) == true &&
         (policy?.allows(CodexPermission.manageTeamTasks) == true || isProjectMember);
     if (!canCreateTask) return;
-    final canAssignTeam = policy?.allows(CodexPermission.manageTeamTasks) == true;
+    final canAssignTeam = policy?.allows(CodexPermission.manageTeamTasks) == true &&
+        policy?.allows(CodexPermission.viewTeam) == true;
     final db = ref.read(supabaseClientProvider);
     if (db == null || uid == null) return;
     final values = await showDialog<Map<String, dynamic>>(
@@ -414,6 +426,9 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   }
 
   Future<void> _addMember(_WorkspaceData data) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.manageProjects) != true ||
+        policy?.allows(CodexPermission.viewTeam) != true) return;
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -542,7 +557,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   const SizedBox(height: 20),
                   Row(children: [
                     const Expanded(child: Text('فريق المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-                    if (widget.canManage) TextButton.icon(onPressed: () => _addMember(data), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عضو')),
+                    if (widget.canManage && policy?.allows(CodexPermission.viewTeam) == true) TextButton.icon(onPressed: () => _addMember(data), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عضو')),
                   ]),
                   if (data.members.isEmpty)
                     const Text('لم يتم تعيين أعضاء إضافيين للمشروع.'),
