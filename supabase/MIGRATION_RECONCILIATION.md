@@ -109,3 +109,10 @@ Employee and finance workbook exports were added in the application branch. They
 - `check-infrastructure` accepts either a verified Vault cron secret or an authenticated caller with `infrastructure.manage`. The scheduled flag is a workload filter, not an authorization bypass: interactive callers still pass the permission check. The endpoint is bounded to 20 checks per invocation (200 loaded monitors). Its per-monitor error path still returns/stores a truncated raw error message in the result and notifications; verify these diagnostics cannot contain sensitive URLs, headers, or provider details before exposing them to Owner notifications.
 - `codex-automation-engine` is a minimal retired stub returning HTTP 410 with no privileged operation; no remediation was indicated by the inspected source.
 - No Production Auth settings, schema, data, or Edge Functions were changed. No tests or workflows were run. Social remains excluded.
+
+
+### Follow-up verification — account status and username uniqueness
+
+- Read-only Production catalog inspection confirms a unique partial index `app_users_username_lower_uq` on `lower(username)` for non-NULL usernames. This prevents case-insensitive duplicate usernames; the duplicate-username concern above is therefore **closed for the current Production schema**.
+- Read-only Production function inspection confirms `private.current_firebase_uid()` returns a UID only when the matching `app_users.is_active = true`, and `private.current_codex_role_key()` returns `disabled` otherwise. `private.has_codex_permission()` relies on those helpers. Therefore the general concern that this permission RPC accepts inactive users is **not supported by the live function definitions**; the active-account check is already present in this path.
+- This does not prove every Edge Function is protected: functions that perform privileged work through the service role without calling `has_codex_permission` or checking the active profile must still be reviewed individually. The branch-only RLS helper remains a defense-in-depth change, not evidence that the live helper was session-only.
