@@ -2,10 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:local_auth/local_auth.dart';
 
 enum AppLockMethod { pin, pattern, password }
 
@@ -13,17 +11,14 @@ class AppLockConfig {
   const AppLockConfig({
     required this.method,
     required this.timeoutMinutes,
-    required this.biometricEnabled,
   });
 
   final AppLockMethod method;
   final int timeoutMinutes;
-  final bool biometricEnabled;
 
   Map<String, Object?> toJson() => {
         'method': method.name,
         'timeoutMinutes': timeoutMinutes,
-        'biometricEnabled': biometricEnabled,
       };
 
   factory AppLockConfig.fromJson(Map<String, dynamic> json) {
@@ -39,23 +34,18 @@ class AppLockConfig {
     return AppLockConfig(
       method: method.first,
       timeoutMinutes: timeoutMinutes,
-      biometricEnabled: json['biometricEnabled'] == true,
     );
   }
 }
 
 /// Stores per-account lock verifiers only in device secure storage.
-/// Biometric matching is delegated to the operating system; no biometric data
-/// or raw PIN/password/pattern is stored by CODEX.
+/// Only a salted verifier is stored in device secure storage; raw secrets
+/// are never stored by CODEX.
 class AppLockService {
-  AppLockService({
-    FlutterSecureStorage? storage,
-    LocalAuthentication? authentication,
-  })  : _storage = storage ?? const FlutterSecureStorage(),
-        _authentication = authentication ?? LocalAuthentication();
+  AppLockService({FlutterSecureStorage? storage})
+      : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
-  final LocalAuthentication _authentication;
   static const _kdf = Pbkdf2(
     macAlgorithm: Hmac.sha256(),
     iterations: 120000,
@@ -184,7 +174,6 @@ class AppLockService {
     required AppLockMethod method,
     required String secret,
     required int timeoutMinutes,
-    required bool biometricEnabled,
   }) async {
     if (userId.isEmpty ||
         ![0, 1, 5, 15].contains(timeoutMinutes) ||
@@ -201,7 +190,6 @@ class AppLockService {
       ...AppLockConfig(
         method: method,
         timeoutMinutes: timeoutMinutes,
-        biometricEnabled: biometricEnabled,
       ).toJson(),
       'salt': base64Encode(salt),
       'verifier': base64Encode(verifier),
@@ -234,33 +222,6 @@ class AppLockService {
   Future<void> disable(String userId) async {
     await _storage.delete(key: _key(userId));
     await clearFailedAttempts(userId);
-  }
-
-  Future<List<BiometricType>> availableBiometrics() async {
-    if (kIsWeb) return const [];
-    try {
-      final supported = await _authentication.isDeviceSupported();
-      if (!supported) return const [];
-      return await _authentication.getAvailableBiometrics();
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  Future<bool> authenticateBiometric() async {
-    if (kIsWeb) return false;
-    try {
-      final available = await availableBiometrics();
-      if (available.isEmpty) return false;
-      final windows = defaultTargetPlatform == TargetPlatform.windows;
-      return await _authentication.authenticate(
-        localizedReason: 'تحقق من هويتك لفتح CODEX SYSTEM',
-        biometricOnly: !windows,
-        persistAcrossBackgrounding: true,
-      );
-    } catch (_) {
-      return false;
-    }
   }
 
   Future<List<int>> _derive(String secret, List<int> salt) async {
