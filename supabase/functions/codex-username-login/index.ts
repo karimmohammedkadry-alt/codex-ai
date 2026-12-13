@@ -66,6 +66,9 @@ Deno.serve(async (req: Request) => {
 
   const publicClient = createClient(url, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data: signInData, error: signInError } = await publicClient.auth.signInWithPassword({ email, password });
+  if (signInError?.status === 429) {
+    return json({ error: 'Too many login attempts. Please wait and try again.' }, 429, origin);
+  }
   if (signInError || !signInData.session || !signInData.user) {
     return json({ error: 'Invalid username or password' }, 401, origin);
   }
