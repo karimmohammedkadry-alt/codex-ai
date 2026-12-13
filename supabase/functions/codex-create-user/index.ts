@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
     user_metadata: { username, full_name: fullName },
     app_metadata: { provider: 'codex_username_password' },
   });
-  if (createError || !created.user) return json({ error: createError?.message ?? 'Could not create account' }, 400, origin);
+  if (createError || !created.user) return json({ error: 'تعذر إنشاء الحساب. راجع البيانات وحاول مرة أخرى.' }, 400, origin);
 
   const { error: insertError } = await admin.from('app_users').insert({
     firebase_uid: created.user.id,
@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
   });
   if (insertError) {
     await admin.auth.admin.deleteUser(created.user.id);
-    return json({ error: insertError.message }, 400, origin);
+    return json({ error: 'تعذر حفظ بيانات الحساب. لم يكتمل إنشاء الحساب.' }, 400, origin);
   }
   const { error: auditError } = await admin.from('audit_logs').insert({
     actor_uid: caller.id,
