@@ -371,12 +371,22 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   }
 
   Future<void> _addTask(_WorkspaceData data) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final canCreateTask = widget.canManage &&
+        policy?.allows(CodexPermission.manageTasks) == true;
+    if (!canCreateTask) return;
+    final canAssignTeam = policy?.allows(CodexPermission.manageTeamTasks) == true;
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
     final values = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => _ProjectTaskDialog(employees: data.employees, currentUid: uid),
+      builder: (_) => _ProjectTaskDialog(
+        employees: canAssignTeam
+            ? data.employees
+            : data.employees.where((employee) => employee['firebase_uid'] == uid).toList(),
+        currentUid: uid,
+      ),
     );
     if (values == null || !mounted) return;
     try {
@@ -448,6 +458,12 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   }
 
   Future<void> _changeTaskStatus(Map<String, dynamic> task, String status) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final canUpdate = policy?.allows(CodexPermission.manageTasks) == true &&
+        (policy?.allows(CodexPermission.manageTeamTasks) == true ||
+            task['assigned_to_uid']?.toString() == uid);
+    if (!canUpdate) return;
     try {
       await ref.read(supabaseClientProvider)!.from('tasks')
           .update({'status': status})
@@ -460,6 +476,12 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
 
   @override
   Widget build(BuildContext context) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
+    final canCreateProjectTask = widget.canManage &&
+        policy?.allows(CodexPermission.manageTasks) == true;
+    final canManageTeamTasks =
+        policy?.allows(CodexPermission.manageTeamTasks) == true;
     final projectStatus = widget.project['status']?.toString() ?? 'planned';
     final tasks = _future;
     return Directionality(
@@ -534,7 +556,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   const SizedBox(height: 18),
                   Row(children: [
                     const Expanded(child: Text('مهام المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-                    if (widget.canManage) FilledButton.tonalIcon(onPressed: () => _addTask(data), icon: const Icon(Icons.add, size: 17), label: const Text('مهمة')),
+                    if (canCreateProjectTask) FilledButton.tonalIcon(onPressed: () => _addTask(data), icon: const Icon(Icons.add, size: 17), label: const Text('مهمة')),
                   ]),
                   const SizedBox(height: 8),
                   if (items.isEmpty)
@@ -544,7 +566,9 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                       child: ListTile(
                         title: Text(task['title']?.toString() ?? 'مهمة'),
                         subtitle: Text('${_employeeName(data, task['assigned_to_uid']?.toString())} • ${task['due_at']?.toString().substring(0, 10) ?? 'بدون موعد'}'),
-                        trailing: PopupMenuButton<String>(
+                        trailing: (policy?.allows(CodexPermission.manageTasks) == true &&
+                                (canManageTeamTasks || task['assigned_to_uid']?.toString() == currentUid))
+                            ? PopupMenuButton<String>(
                           tooltip: 'حالة المهمة',
                           onSelected: (value) => _changeTaskStatus(task, value),
                           itemBuilder: (_) => const [
@@ -560,7 +584,14 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                             'cancelled' => 'ملغاة',
                             _ => 'لم تبدأ',
                           })),
-                        ),
+                        )
+                            : Chip(label: Text(switch (task['status']) {
+                                'in_progress' => 'قيد التنفيذ',
+                                'blocked' => 'متوقفة',
+                                'done' => 'مكتملة',
+                                'cancelled' => 'ملغاة',
+                                _ => 'لم تبدأ',
+                              })),
                       ),
                     ),
                 ])),
