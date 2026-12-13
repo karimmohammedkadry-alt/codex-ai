@@ -167,3 +167,4 @@ class AppLockService {
 }
 
 final appLockServiceProvider = Provider<AppLockService>((ref) => AppLockService());
+final appLockConfigRevisionProvider = StateProvider<int>((ref) => 0);
