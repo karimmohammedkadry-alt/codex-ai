@@ -535,6 +535,15 @@ class _ReviewCard extends StatelessWidget {
         Text('كمية الإنجاز: ${entry['progress_value']}'),
         if ((entry['note'] as String? ?? '').isNotEmpty)
           Padding(padding: const EdgeInsets.only(top: 4), child: Text(entry['note'] as String)),
+        if ((entry['evidence_url'] as String? ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: SelectableText(
+              'رابط الإثبات: ${entry['evidence_url']}',
+              textDirection: TextDirection.ltr,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         const SizedBox(height: 8),
         Row(children: [
           Expanded(child: OutlinedButton.icon(onPressed: onReject, icon: const Icon(Icons.close), label: const Text('رفض'))),
