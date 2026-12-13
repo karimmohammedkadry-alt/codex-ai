@@ -252,7 +252,7 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
                   TextButton.icon(
                     onPressed: _busy ? null : _signOut,
                     icon: const Icon(Icons.logout_rounded),
-                    label: Text(arabic ? 'تسجيل الخروج' : 'Sign out'),
+                    label: Text(arabic ? 'تسجيل الخروج وإعادة ضبط القفل' : 'Sign out & reset local lock'),
                   ),
                 ],
               ),
@@ -295,7 +295,7 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
                   FilledButton.icon(
                     onPressed: _signOut,
                     icon: const Icon(Icons.logout_rounded),
-                    label: Text(arabic ? 'تسجيل الخروج' : 'Sign out'),
+                    label: Text(arabic ? 'تسجيل الخروج وإعادة ضبط القفل' : 'Sign out & reset local lock'),
                   ),
                 ],
               ),
@@ -308,6 +308,14 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
 
   Future<void> _signOut() async {
     try {
+      final userId = _userId;
+      if (userId != null) {
+        try {
+          await ref.read(appLockServiceProvider).disable(userId);
+        } catch (_) {
+          // Continue to account sign-out; the next launch will remain fail-closed if storage is still unreadable.
+        }
+      }
       await ref.read(supabaseClientProvider)?.auth.signOut();
     } catch (_) {
       if (mounted) {
@@ -321,7 +329,19 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
   Future<void> _verify(String secret) async {
     if (_busy || _cooldownSeconds > 0 || secret.isEmpty || _userId == null) return;
     setState(() { _busy = true; _error = null; });
-    final valid = await ref.read(appLockServiceProvider).verify(_userId!, secret);
+    bool valid;
+    try {
+      valid = await ref.read(appLockServiceProvider).verify(_userId!, secret);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = Localizations.localeOf(context).languageCode == 'ar'
+            ? 'تعذر التحقق من بيانات القفل الآمن. سجّل الخروج وأعد ضبط القفل.'
+            : 'Secure lock verification failed. Sign out and reset the lock.';
+      });
+      return;
+    }
     if (!mounted) return;
     setState(() => _busy = false);
     if (valid) {
@@ -362,7 +382,7 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
       _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
         if (!mounted) { timer.cancel(); return; }
         final remaining = _blockedUntil!.difference(DateTime.now()).inSeconds;
-        setState(() => _cooldownSeconds = remaining.clamp(0, 30));
+        setState(() => _cooldownSeconds = remaining.clamp(0, 30).toInt());
         if (remaining <= 0) {
           timer.cancel();
           setState(() { _error = null; _blockedUntil = null; });
