@@ -49,17 +49,17 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('قاعدة البيانات غير متصلة');
     final policy = ref.read(accessPolicyProvider).valueOrNull;
-    Future<List<dynamic>> rows(String viewKey, CodexPermission viewPermission, CodexPermission managePermission, Future<List<dynamic>> Function() query) async {
+    Future<List<dynamic>> rows(CodexPermission viewPermission, CodexPermission managePermission, Future<List<dynamic>> Function() query) async {
       if (policy?.allows(viewPermission) != true && policy?.allows(managePermission) != true) return <dynamic>[];
       return query();
     }
-    final phases = await rows('phases', CodexPermission.viewPhases, CodexPermission.managePhases,
+    final phases = await rows(CodexPermission.viewPhases, CodexPermission.managePhases,
         () => db.from('project_phases').select().eq('project_id', widget.projectId).order('sort_order'));
-    final qa = await rows('qa', CodexPermission.viewQa, CodexPermission.manageQa,
+    final qa = await rows(CodexPermission.viewQa, CodexPermission.manageQa,
         () => db.from('project_qa_cases').select().eq('project_id', widget.projectId).order('created_at', ascending: false));
-    final bugs = await rows('bugs', CodexPermission.viewBugs, CodexPermission.manageBugs,
+    final bugs = await rows(CodexPermission.viewBugs, CodexPermission.manageBugs,
         () => db.from('project_bugs').select().eq('project_id', widget.projectId).order('created_at', ascending: false));
-    final deployments = await rows('deployments', CodexPermission.viewDeployments, CodexPermission.manageDeployments,
+    final deployments = await rows(CodexPermission.viewDeployments, CodexPermission.manageDeployments,
         () => db.from('project_deployments').select().eq('project_id', widget.projectId).order('created_at', ascending: false));
     return _LifecycleData(
       phases.map((e) => Map<String, dynamic>.from(e)).toList(),
