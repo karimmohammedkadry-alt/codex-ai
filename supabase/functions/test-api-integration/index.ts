@@ -32,7 +32,7 @@ function isPrivateIp(ip: string): boolean {
   return p[0] === 0 || p[0] === 10 || p[0] === 127 ||
     (p[0] === 169 && p[1] === 254) ||
     (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-    (p[0] === 192 && (p[1] === 168 || (p[1] === 0 && (p[2] === 0 || p[2] === 2)) || (p[1] === 88 && p[2] === 99))) ||
+    (p[0] === 192 && (p[1] === 168 || (p[1] === 0) || (p[1] === 88 && p[2] === 99))) ||
     (p[0] === 198 && (p[1] === 18 || p[1] === 19 || (p[1] === 51 && p[2] === 100))) ||
     (p[0] === 203 && p[1] === 0 && p[2] === 113) ||
     (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
@@ -53,8 +53,9 @@ async function validatePublicUrl(raw: string): Promise<{ url: URL; host: string;
     const response = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(host)}&type=${type}`, {
       signal: AbortSignal.timeout(4000),
     });
-    if (!response.ok) continue;
+    if (!response.ok) throw new Error("Public DNS resolution failed.");
     const data = await response.json();
+    if (data.Status !== 0 || data.TC === true) throw new Error("Public DNS resolution was incomplete or unsuccessful.");
     for (const answer of data.Answer ?? []) {
       if (answer.type === (type === "A" ? 1 : 28)) addresses.push(String(answer.data));
     }
