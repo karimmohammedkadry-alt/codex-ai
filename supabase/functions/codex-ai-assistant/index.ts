@@ -16,6 +16,8 @@ function sumByCurrency(rows: any[], amount: (row: any) => number) {
   return totals;
 }
 
+class SafeClientError extends Error {}
+
 function monthlyEquivalent(row: any) {
   const amount = Number(row.amount ?? 0);
   if (row.billing_interval === "quarterly") return amount / 3;
@@ -220,13 +222,15 @@ Deno.serve(async (req) => {
       },
     );
     if (!aiResponse.ok) {
-      const errorText = await aiResponse.text();
-      const providerMessage = aiResponse.status === 429
-        ? "تم الوصول إلى حد الاستخدام المجاني مؤقتًا. حاول لاحقًا."
-        : aiResponse.status === 403
-          ? "مشروع Google AI Studio غير مؤهل حاليًا لاستخدام Gemini API Free Tier أو لا يملك صلاحية هذا النموذج."
-          : `Gemini API returned HTTP ${aiResponse.status}: ${errorText.slice(0, 400)}`;
-      throw new Error(providerMessage);
+      console.error("Gemini API request failed", { status: aiResponse.status });
+      await aiResponse.body?.cancel();
+      if (aiResponse.status === 429) {
+        throw new SafeClientError("تم الوصول إلى حد الاستخدام مؤقتًا. حاول لاحقًا.");
+      }
+      if (aiResponse.status === 403) {
+        throw new SafeClientError("خدمة الذكاء الاصطناعي غير متاحة لهذا المشروع حاليًا.");
+      }
+      throw new Error("AI provider request failed");
     }
     const completion = await aiResponse.json();
     const raw = completion.candidates?.[0]?.content?.parts
@@ -280,8 +284,14 @@ Deno.serve(async (req) => {
       status: 200, headers: { ...cors, "Content-Type": "application/json" },
     });
   } catch (error) {
-    return new Response(JSON.stringify({ error: String(error).slice(0, 1200) }), {
-      status: 500, headers: { ...cors, "Content-Type": "application/json" },
+    if (error instanceof SafeClientError) {
+      return new Response(JSON.stringify({ error: error.message }), {
+        status: 503, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
+    }
+    console.error("codex-ai-assistant failed", error);
+    return new Response(JSON.stringify({ error: "تعذر إكمال طلب مساعد CODEX. حاول مرة أخرى لاحقًا." }), {
+      status: 500, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
   }
 });
