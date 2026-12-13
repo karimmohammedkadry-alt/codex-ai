@@ -23,7 +23,9 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
     final user = ref.watch(sessionUserProvider).valueOrNull;
     if (user?.id != _loadedUserId) {
       _loadedUserId = user?.id;
-      _load(user?.id);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _load(user?.id);
+      });
     }
     final locale = Localizations.localeOf(context).languageCode;
     final arabic = locale == 'ar';
