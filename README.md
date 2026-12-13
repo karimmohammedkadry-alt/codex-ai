@@ -85,14 +85,14 @@ The following functions were confirmed active in the connected Supabase project 
 
 `codex-automation-engine` source is intentionally retired and returns HTTP 410; automation processing is implemented through database event triggers. Confirm the deployed function version matches this source before relying on the retired response.
 
-The repository contains these social OAuth/sync functions. Their production deployment and provider configuration must be checked independently:
+The following social OAuth/sync functions were deployed to production in Phase 63:
 
 - `social-oauth-start`
 - `social-oauth-callback`
 - `social-sync`
 - `social-sync-scheduler`
 
-Do not treat Meta/TikTok account authorization or provider synchronization as production-ready until the functions are deployed, their required server-side secrets are configured, and a real account connection/sync is tested. Required secrets include META_APP_ID, META_APP_SECRET, META_GRAPH_API_VERSION, TIKTOK_CLIENT_KEY, and TIKTOK_CLIENT_SECRET.
+Do not treat Meta/TikTok account authorization or provider synchronization as production-ready until their required server-side secrets are configured and a real account connection/sync is tested. Required secrets include META_APP_ID, META_APP_SECRET, META_GRAPH_API_VERSION, TIKTOK_CLIENT_KEY, and TIKTOK_CLIENT_SECRET.
 
 The AI assistant requires the `GEMINI_API_KEY` Edge Function secret. Never place service-role or secret keys in Flutter, Web assets, GitHub source files, or client build arguments. Only a publishable/legacy anon key belongs in the client.
 
