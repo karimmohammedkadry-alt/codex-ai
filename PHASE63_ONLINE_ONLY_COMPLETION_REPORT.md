@@ -61,7 +61,7 @@ pubspec.yaml declares cryptography, flutter_secure_storage, and local_auth as di
 - Deployed `social-sync` (JWT required).
 - Deployed `social-sync-scheduler` (dedicated Vault-backed secret validation; JWT verification disabled only because it uses its own high-entropy secret).
 - Redeployed `codex-automation-engine` so production code now matches the retired HTTP 410 implementation in source.
-- Database cron, pg_cron, pg_net, and pgcrypto are available. At the time of the snapshot, the active jobs were infrastructure checks every five minutes, invoice overdue processing daily, and weekly Owner reports. Phase 63 adds a six-hour social sync schedule.
+- Database cron, pg_cron, pg_net, and pgcrypto are available. Phase 63 created a dedicated random Vault secret, a service-role-only verifier RPC, and an active six-hour social sync cron job. A negative authorization check confirmed that an invalid secret is rejected.
 - The production Social Hub currently contains one Instagram account in `link_only` state; no OAuth-connected provider account was found.
 
 ## Verification deliberately not performed
@@ -82,7 +82,7 @@ pubspec.yaml declares cryptography, flutter_secure_storage, and local_auth as di
 This is a source-and-configuration readiness estimate, not a test pass:
 - Product/source completeness: approximately 82%.
 - Production operational readiness: approximately 65%.
-- Overall estimated readiness: approximately 76%.
+- Overall estimated readiness: approximately 74%.
 
 The estimate is intentionally conservative because the Flutter dependency lock is stale, the social provider functions/secrets are not confirmed active, Vercel deployment is blocked, and native/platform builds were not run. This is not a claim that CODEX is release-ready.
 
