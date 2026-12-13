@@ -96,13 +96,13 @@ Deno.serve(async (req) => {
       taskResult, projectResult, salesResult, paymentResult,
       expenseResult, subscriptionResult, targetResult,
     ] = await Promise.all([
-      userClient.from("tasks").select("id,status,priority,due_at").limit(1500),
-      userClient.from("projects").select("id,status,due_date").limit(750),
-      userClient.from("sales_opportunities").select("id,stage,amount,currency,probability,expected_close_date").limit(1000),
-      userClient.from("client_payments").select("amount,currency,status,paid_at,due_date").limit(2000),
-      userClient.from("operational_expenses").select("amount,currency,expense_date").limit(2000),
-      userClient.from("client_subscriptions").select("amount,currency,billing_interval,status,next_billing_date").limit(1000),
-      userClient.from("employee_targets").select("target_value,actual_value,period_start,period_end").limit(1500),
+      userClient.from("tasks").select("id,status,priority,due_at").limit(1501),
+      userClient.from("projects").select("id,status,due_date").limit(751),
+      userClient.from("sales_opportunities").select("id,stage,amount,currency,probability,expected_close_date").limit(1001),
+      userClient.from("client_payments").select("amount,currency,status,paid_at,due_date").limit(2001),
+      userClient.from("operational_expenses").select("amount,currency,expense_date").limit(2001),
+      userClient.from("client_subscriptions").select("amount,currency,billing_interval,status,next_billing_date").limit(1001),
+      userClient.from("employee_targets").select("target_value,actual_value,period_start,period_end").limit(1501),
     ]);
     for (const result of [taskResult, projectResult, salesResult, paymentResult, expenseResult, subscriptionResult, targetResult]) {
       if (result.error) throw result.error;
@@ -114,13 +114,29 @@ Deno.serve(async (req) => {
     const cairoToday = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit",
     }).format(now);
-    const tasks = taskResult.data ?? [];
-    const projects = projectResult.data ?? [];
-    const opportunities = salesResult.data ?? [];
-    const payments = paymentResult.data ?? [];
-    const expenses = expenseResult.data ?? [];
-    const subscriptions = subscriptionResult.data ?? [];
-    const targets = targetResult.data ?? [];
+    const taskRows = taskResult.data ?? [];
+    const projectRows = projectResult.data ?? [];
+    const opportunityRows = salesResult.data ?? [];
+    const paymentRows = paymentResult.data ?? [];
+    const expenseRows = expenseResult.data ?? [];
+    const subscriptionRows = subscriptionResult.data ?? [];
+    const targetRows = targetResult.data ?? [];
+    const tasks = taskRows.slice(0, 1500);
+    const projects = projectRows.slice(0, 750);
+    const opportunities = opportunityRows.slice(0, 1000);
+    const payments = paymentRows.slice(0, 2000);
+    const expenses = expenseRows.slice(0, 2000);
+    const subscriptions = subscriptionRows.slice(0, 1000);
+    const targets = targetRows.slice(0, 1500);
+    const dataCompleteness = {
+      tasks: { complete: taskRows.length <= 1500, returned: tasks.length, limit: 1500 },
+      projects: { complete: projectRows.length <= 750, returned: projects.length, limit: 750 },
+      sales_opportunities: { complete: opportunityRows.length <= 1000, returned: opportunities.length, limit: 1000 },
+      client_payments: { complete: paymentRows.length <= 2000, returned: payments.length, limit: 2000 },
+      operational_expenses: { complete: expenseRows.length <= 2000, returned: expenses.length, limit: 2000 },
+      client_subscriptions: { complete: subscriptionRows.length <= 1000, returned: subscriptions.length, limit: 1000 },
+      employee_targets: { complete: targetRows.length <= 1500, returned: targets.length, limit: 1500 },
+    };
 
     const openOpportunities = opportunities.filter((o: any) => !["won", "lost"].includes(o.stage));
     const cashReceived30d = sumByCurrency(payments.filter((p: any) =>
@@ -156,6 +172,7 @@ Deno.serve(async (req) => {
       : 0;
 
     const context = {
+      data_completeness: dataCompleteness,
       period: { currency_policy: "All financial amounts remain grouped by currency; never add unlike currencies.", cash_window_days: 30, forecast_window_days: 90 },
       operations: {
         tasks_total: tasks.length,
@@ -193,6 +210,7 @@ Deno.serve(async (req) => {
       "لا تجمع أبدًا مبالغ بعملات مختلفة. اعرض كل عملة مستقلة.",
       "صافي الحركة النقدية المسجلة ليس صافي ربح محاسبي؛ لا تصفه بالربح.",
       "توقعات المبيعات مبنية على قيمة الفرص مضروبة في احتمال الإغلاق، وليست إيرادًا مضمونًا.",
+      "إذا كانت data_completeness تشير إلى أي مجموعة غير مكتملة، صرّح بوضوح أن الأرقام المرتبطة بها جزئية ولا تعرضها كإجماليات نهائية.",
       "لا تدّع تنفيذ أي إجراء. يمكنك اقتراح إجراءات فقط.",
       "أعد JSON فقط بالشكل: {response:string, proposed_actions:Array}.",
       "الإجراءات المسموحة فقط: create_task {type,title,description,priority,due_at?} و notify_owner {type,title,body}.",
