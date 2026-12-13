@@ -74,18 +74,20 @@ export async function pinnedHttpsRequest(args: {
 
   let lastError: unknown = null;
   for (const address of args.addresses) {
-    let raw: Deno.Conn | null = null;
+    let raw: Deno.TcpConn | null = null;
     let tls: Deno.TlsConn | null = null;
     let timeoutId: number | undefined;
     try {
       const attempt = (async () => {
-        raw = await Deno.connect({
+        const connected = await Deno.connect({
           hostname: address.includes(":") ? `[${address}]` : address,
           port: 443,
           transport: "tcp",
           signal: AbortSignal.timeout(args.timeoutMs),
         });
-        tls = await Deno.startTls(raw, { hostname });
+        raw = connected;
+        const secure = await Deno.startTls(connected, { hostname });
+        tls = secure;
         raw = null; // startTls consumes the TCP connection.
         const outbound = new Headers(args.headers);
         outbound.delete("host");
