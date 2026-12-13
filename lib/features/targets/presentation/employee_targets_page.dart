@@ -111,6 +111,11 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   }
 
   Future<void> _createTarget() async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (!policy.allows(CodexPermission.manageTargets)) {
+      _message('لا تملك صلاحية إنشاء أهداف الموظفين.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -141,6 +146,13 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   }
 
   Future<void> _submitProgress(Map<String, dynamic> target) async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    final currentUid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    if (!policy.allows(CodexPermission.viewTargets) ||
+        target['employee_uid']?.toString() != currentUid) {
+      _message('يمكنك إرسال إنجاز للأهداف المسندة إليك فقط.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -166,6 +178,11 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   }
 
   Future<void> _review(Map<String, dynamic> update, bool approve) async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (!policy.allows(CodexPermission.manageTargets)) {
+      _message('لا تملك صلاحية مراجعة إنجازات الموظفين.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
