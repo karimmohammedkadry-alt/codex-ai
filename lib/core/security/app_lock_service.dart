@@ -56,7 +56,16 @@ class AppLockService {
 
   String _key(String userId) => 'codex_app_lock_v1_$userId';
 
+  bool get _hasSecureWebContext {
+    if (!kIsWeb) return true;
+    final uri = Uri.base;
+    return uri.scheme == 'https' ||
+        uri.host == 'localhost' ||
+        uri.host == '127.0.0.1';
+  }
+
   Future<AppLockConfig?> readConfig(String userId) async {
+    if (!_hasSecureWebContext) return null;
     final raw = await _storage.read(key: _key(userId));
     if (raw == null) return null;
     try {
@@ -92,6 +101,9 @@ class AppLockService {
     required int timeoutMinutes,
     required bool biometricEnabled,
   }) async {
+    if (!_hasSecureWebContext) {
+      throw StateError('Web App Lock requires HTTPS or localhost.');
+    }
     final salt = List<int>.generate(16, (_) => Random.secure().nextInt(256));
     final verifier = await _derive(secret, salt);
     final data = <String, Object?>{
