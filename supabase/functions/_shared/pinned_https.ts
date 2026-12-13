@@ -28,6 +28,7 @@ async function readHeaders(conn: Deno.Conn): Promise<string> {
     for (const part of chunks) { all.set(part, offset); offset += part.length; }
     for (let i = 0; i <= all.length - 4; i++) {
       if (all[i] === 13 && all[i + 1] === 10 && all[i + 2] === 13 && all[i + 3] === 10) {
+        if (i > 16 * 1024) throw new Error("HTTPS response headers exceeded 16 KiB");
         return new TextDecoder("utf-8", { fatal: true }).decode(all.subarray(0, i));
       }
     }
