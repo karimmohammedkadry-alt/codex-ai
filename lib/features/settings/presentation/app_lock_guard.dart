@@ -99,6 +99,8 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
       _cooldownSeconds = 0;
       _blockedUntil = null;
       _userId = nextUserId;
+      _busy = false;
+      _secretController.clear();
       _config = null;
       _loadFailed = false;
       _locked = false;
@@ -352,13 +354,14 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
   }
 
   Future<void> _verify(String secret) async {
-    if (_busy || _cooldownSeconds > 0 || secret.isEmpty || _userId == null) return;
+    final userId = _userId;
+    if (_busy || _cooldownSeconds > 0 || secret.isEmpty || userId == null) return;
     setState(() { _busy = true; _error = null; });
     bool valid;
     try {
-      valid = await ref.read(appLockServiceProvider).verify(_userId!, secret);
+      valid = await ref.read(appLockServiceProvider).verify(userId, secret);
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || _userId != userId) return;
       setState(() {
         _busy = false;
         _error = Localizations.localeOf(context).languageCode == 'ar'
@@ -367,23 +370,24 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
       });
       return;
     }
-    if (!mounted) return;
+    if (!mounted || _userId != userId) return;
     setState(() => _busy = false);
     if (valid) {
-      await _unlock();
+      await _unlock(userId);
     } else {
-      await _registerFailure();
+      await _registerFailure(userId);
     }
   }
 
   Future<void> _verifyBiometric() async {
-    if (_busy || _cooldownSeconds > 0) return;
+    final userId = _userId;
+    if (_busy || _cooldownSeconds > 0 || userId == null) return;
     setState(() { _busy = true; _error = null; });
     final valid = await ref.read(appLockServiceProvider).authenticateBiometric();
-    if (!mounted) return;
+    if (!mounted || _userId != userId) return;
     setState(() => _busy = false);
     if (valid) {
-      await _unlock();
+      await _unlock(userId);
     } else {
       setState(() => _error = Localizations.localeOf(context).languageCode == 'ar'
           ? 'لم ينجح التحقق. استخدم وسيلة القفل الأساسية.'
@@ -391,20 +395,19 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
     }
   }
 
-  Future<void> _registerFailure() async {
-    final userId = _userId;
-    if (userId == null) return;
+  Future<void> _registerFailure(String userId) async {
+    if (_userId != userId) return;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     try {
       final cooldown = await ref.read(appLockServiceProvider).recordFailedAttempt(userId);
-      if (!mounted) return;
+      if (!mounted || _userId != userId) return;
       setState(() {
         _secretController.clear();
         _error = arabic ? 'وسيلة القفل غير صحيحة. حاول مرة أخرى.' : 'Incorrect lock method. Try again.';
       });
       if (cooldown > 0) _startCooldown(cooldown);
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || _userId != userId) return;
       setState(() {
         _secretController.clear();
         _error = arabic
@@ -436,12 +439,11 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
     });
   }
 
-  Future<void> _unlock() async {
-    final userId = _userId;
-    if (userId == null) return;
+  Future<void> _unlock(String userId) async {
+    if (_userId != userId) return;
     try {
       await ref.read(appLockServiceProvider).clearFailedAttempts(userId);
-      if (!mounted) return;
+      if (!mounted || _userId != userId) return;
       _cooldownTimer?.cancel();
       setState(() {
         _locked = false;
@@ -451,7 +453,7 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
         _secretController.clear();
       });
     } catch (_) {
-      if (mounted) {
+      if (mounted && _userId == userId) {
         setState(() => _error = Localizations.localeOf(context).languageCode == 'ar'
             ? 'تعذر تحديث سجل محاولات القفل الآمن؛ لم يتم فتح التطبيق.'
             : 'Could not update secure lock attempts; the app remains locked.');
