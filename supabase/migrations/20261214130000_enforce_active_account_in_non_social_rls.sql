@@ -28,7 +28,18 @@ BEGIN
     SELECT schemaname, tablename, policyname, qual, with_check
     FROM pg_policies
     WHERE schemaname = 'public'
-      AND tablename NOT LIKE 'social_%'
+      AND (
+        (
+          schemaname = 'public'
+          AND tablename NOT LIKE 'social_%'
+        )
+        OR (
+          schemaname = 'storage'
+          AND tablename = 'objects'
+          AND coalesce(qual, '') NOT ILIKE '%social%'
+          AND coalesce(with_check, '') NOT ILIKE '%social%'
+        )
+      )
       AND (
         coalesce(qual, '') LIKE '%private.is_active_codex_user()%'
         OR coalesce(with_check, '') LIKE '%private.is_active_codex_user()%'
