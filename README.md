@@ -117,4 +117,4 @@ The AI assistant requires the `GEMINI_API_KEY` Edge Function secret. Never place
 
 ## Current verification limits
 
-Flutter analyze, Flutter tests, and platform builds were intentionally not run in the Phase 63 completion pass, per the project owner's instruction. No successful Web, Windows, or Android artifact is claimed. The pubspec.lock file must be regenerated with Flutter pub get because `cryptography` and `flutter_secure_storage` are declared but absent from the lockfile. This was not hand-edited.
+Flutter analyze, Flutter tests, and platform builds were intentionally not run in the Phase 63 completion pass, per the project owner's instruction. No successful Web, Windows, or Android artifact is claimed. The stale-lockfile issue identified in Phase 63 was resolved on 2026-12-14: `flutter pub get` ran with Flutter 3.50.3, and the generated `pubspec.lock` was committed as `272384f`. The lockfile now contains `cryptography` 2.9.0 and `flutter_secure_storage` 11.2.0. No analyze, test, or build result is implied.
