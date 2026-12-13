@@ -80,14 +80,17 @@ class _StartupGateState extends State<_StartupGate> {
         throw StateError('Supabase URL or publishable key is missing.');
       }
 
+      SupabaseClient client;
       try {
-        Supabase.instance.client;
+        client = Supabase.instance.client;
       } catch (_) {
         await Supabase.initialize(
           url: AppConfig.supabaseUrl,
           publishableKey: AppConfig.supabasePublishableKey,
         ).timeout(const Duration(seconds: 12));
+        client = Supabase.instance.client;
       }
+      AppLogger.info('Supabase client initialized; savedSession=${client.auth.currentSession != null}');
 
       // Initialization alone does not prove that the backend is reachable.
       // Require a successful live Supabase Auth health response before opening CODEX.
