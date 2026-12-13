@@ -89,7 +89,8 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
       }
       final policy = await ref.read(accessPolicyProvider.future);
       List<Map<String, dynamic>> employees = [];
-      if (policy.allows(CodexPermission.manageTargets)) {
+      if (policy.allows(CodexPermission.manageTargets) &&
+          policy.allows(CodexPermission.viewTeam)) {
         final rows = await db.from('app_users')
             .select('firebase_uid,full_name,job_title,department')
             .eq('is_active', true)
@@ -112,8 +113,9 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
 
   Future<void> _createTarget() async {
     final policy = await ref.read(accessPolicyProvider.future);
-    if (!policy.allows(CodexPermission.manageTargets)) {
-      _message('لا تملك صلاحية إنشاء أهداف الموظفين.');
+    if (!policy.allows(CodexPermission.manageTargets) ||
+        !policy.allows(CodexPermission.viewTeam)) {
+      _message('إنشاء أهداف الفريق يتطلب صلاحية إدارة الأهداف وعرض الفريق.');
       return;
     }
     final db = ref.read(supabaseClientProvider);
@@ -209,6 +211,8 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageTargets) ?? false;
+    final canCreateTarget = canManage &&
+        (policy?.allows(CodexPermission.viewTeam) ?? false);
     final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     final pending = _updates.where((e) => e['status'] == 'pending').toList();
     final completed = _targets.where((e) => (e['actual_value'] as num? ?? 0) >= (e['target_value'] as num? ?? 1)).length;
@@ -220,7 +224,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
           title: const Text('أهداف الموظفين والأداء'),
           actions: [IconButton(onPressed: _load, tooltip: 'تحديث', icon: const Icon(Icons.refresh))],
         ),
-        floatingActionButton: canManage
+        floatingActionButton: canCreateTarget
             ? FloatingActionButton.extended(
                 onPressed: _createTarget,
                 icon: const Icon(Icons.add_task),
