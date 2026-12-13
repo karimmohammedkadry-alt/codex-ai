@@ -146,16 +146,6 @@ Deno.serve(async (req: Request) => {
     if (loadError) throw loadError;
     if (!integration) return json({ error: "Integration not found" }, 404);
 
-    if (typeof body.secret === "string" && body.secret.length > 0) {
-      if (body.secret.length > 4096) return json({ error: "Secret is too long" }, 400);
-      const { error: storeError } = await admin.rpc("store_codex_api_integration_secret", {
-        p_integration_id: integration.id,
-        p_secret: body.secret,
-        p_actor_uid: authData.user.id,
-      });
-      if (storeError) throw new Error("Could not store the integration secret securely");
-    }
-
     const config = (integration.public_config ?? {}) as Record<string, unknown>;
     const healthUrl = typeof config.health_url === "string" ? config.health_url : "";
     const authMode = typeof config.auth_mode === "string" ? config.auth_mode : "none";
@@ -179,6 +169,16 @@ Deno.serve(async (req: Request) => {
     }
 
     const validated = await validatePublicUrl(healthUrl);
+    if (typeof body.secret === "string" && body.secret.length > 0) {
+      if (body.secret.length > 4096) return json({ error: "Secret is too long" }, 400);
+      const { error: storeError } = await admin.rpc("store_codex_api_integration_secret", {
+        p_integration_id: integration.id,
+        p_secret: body.secret,
+        p_actor_uid: authData.user.id,
+      });
+      if (storeError) throw new Error("Could not store the integration secret securely");
+    }
+
     const headers = new Headers({ "User-Agent": "CODEX-API-Integration-Check/1.0", "Accept": "application/json, */*" });
     if (authMode === "bearer" && secret) headers.set("Authorization", `Bearer ${secret}`);
     if (authMode === "api_key_header" && secret) {
