@@ -168,6 +168,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
         'submitted_by_uid': uid,
         'progress_value': values['progress_value'],
         'note': values['note'],
+        'evidence_url': values['evidence_url'],
         'status': 'pending',
       });
       _message('تم إرسال الإنجاز للمراجعة.');
@@ -406,8 +407,14 @@ class _ProgressDialog extends StatefulWidget {
 class _ProgressDialogState extends State<_ProgressDialog> {
   final _value = TextEditingController(text: '1');
   final _note = TextEditingController();
+  final _evidenceUrl = TextEditingController();
   @override
-  void dispose() { _value.dispose(); _note.dispose(); super.dispose(); }
+  void dispose() {
+    _value.dispose();
+    _note.dispose();
+    _evidenceUrl.dispose();
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
@@ -417,14 +424,38 @@ class _ProgressDialogState extends State<_ProgressDialog> {
         TextField(controller: _value, keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: const InputDecoration(labelText: 'الكمية المنجزة')),
         const SizedBox(height: 10),
-        TextField(controller: _note, maxLines: 3, decoration: const InputDecoration(labelText: 'تفاصيل أو رابط إثبات (اختياري)')),
+        TextField(controller: _note, maxLines: 3, decoration: const InputDecoration(labelText: 'تفاصيل الإنجاز (اختياري)')),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _evidenceUrl,
+          keyboardType: TextInputType.url,
+          decoration: const InputDecoration(
+            labelText: 'رابط إثبات الإنجاز (اختياري)',
+            hintText: 'https://...',
+          ),
+        ),
       ])),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(onPressed: () {
           final value = double.tryParse(_value.text.trim());
           if (value == null || value <= 0) return;
-          Navigator.pop(context, {'progress_value': value, 'note': _note.text.trim().isEmpty ? null : _note.text.trim()});
+          final evidence = _evidenceUrl.text.trim();
+          if (evidence.isNotEmpty) {
+            final uri = Uri.tryParse(evidence);
+            if (uri == null || !uri.hasAuthority ||
+                (uri.scheme != 'https' && uri.scheme != 'http')) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('اكتب رابط إثبات صحيحًا يبدأ بـ http أو https.')),
+              );
+              return;
+            }
+          }
+          Navigator.pop(context, {
+            'progress_value': value,
+            'note': _note.text.trim().isEmpty ? null : _note.text.trim(),
+            'evidence_url': evidence.isEmpty ? null : evidence,
+          });
         }, child: const Text('إرسال للمراجعة')),
       ],
     ),
