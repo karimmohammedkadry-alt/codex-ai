@@ -12,6 +12,46 @@
 
 **Do not run `supabase db push` when local and remote migration versions do not match.** Resolve version drift deliberately first.
 
-## Historical notes
+## Historical audit and implementation notes
 
-The sections below preserve earlier audit observations and implementation history. Some statements describe the state at the time they were written and are superseded by the current status above.
+The sections below preserve earlier audit observations. Some findings were superseded by later implementation entries.
+
+## Excel Import/Export audit note — 2026-12-12
+
+Excel audit is documented in `docs/backend/03_EXCEL_IMPORT_AND_EXPORT.md`. The initial audit found that the importer wrote batch summary and client records without populating the row-level `client_import_rows` table, and that the export UI was not connected to `log_client_export`. Do not treat the current XLSX functionality as a completed company-wide import/export platform.
+
+## Client Excel remediation — 2026-12-12
+
+The migration `20261212172505_atomic_client_excel_import_and_export_audit.sql` was applied to Production after the preceding atomic weekly report migration (`20261212172503`). The RPC writes one row-level result per input row, serializes duplicate checks, and makes same-batch retries idempotent. The Flutter implementation explicitly selects worksheets, previews rows/errors, parses typed Excel cells, downloads error reports, paginates client reads, and exports custom and lifecycle metadata.
+
+SQL regression assertions passed. The production function definitions have empty search_path, authenticated execute is granted, and anon execute is denied. Production clients, import batches, import rows, and export logs remained empty after the rolled-back regression tests. Employee, inventory/product, and finance XLSX import flows are not included.
+
+### Production transactional regression run — 2026-12-12
+
+A temporary owner-authenticated SQL integration test was executed inside an explicit transaction and rolled back:
+
+- A two-row workbook payload with the same client phone/name inserted exactly one client and marked the second row duplicate.
+- Two per-row audit records were written for the test batch.
+- Repeating the same request with the same batch UUID returned `idempotent_replay=true` and did not insert additional rows.
+- `log_client_export('all_clients', ...)` created an audit record during the test transaction.
+- A separate anonymous-context transaction confirmed that both import and export-audit RPCs reject unauthenticated callers.
+- Both transactions were rolled back. Follow-up Production counts remained clients=0, import batches=0, import rows=0, and export logs=0.
+
+This validates the database transaction, duplicate, idempotency, audit, and anonymous-denial paths. It does not replace Flutter client integration or UI testing.
+
+## Excel parser and atomic import hardening — 2026-12-12
+
+- Switched the app dependency to `excel_plus 2.29.4` to address a shared-string parser failure involving empty/duplicate shared-string entries. A regression XLSX fixture covers this format.
+- The idempotency migration adds a post-advisory-lock idempotency recheck and rejects NULL/non-object payloads.
+- Production business data was not changed by the regression tests. Flutter release verification remained pending CI.
+
+## Employee / Finance Excel export scope — 2026-12-12
+
+Employee and finance workbook exports were added in the application branch. They paginate records returned by RLS and write an audit row through `log_client_export('report', ...)`. Employee exports omit email. Bulk employee-auth and finance-ledger import are not enabled. Inventory export/import remains blocked until a real inventory schema is approved and deployed. No Production business rows were modified by these UI additions.
+
+### Final database regression after idempotency hardening — 2026-12-12
+
+- Re-ran the owner-authenticated import transaction with a two-row duplicate workbook, a same-batch retry, a NULL payload, and a non-object row.
+- Verified one client inserted, one duplicate skipped, two row-audit entries, retry returned idempotent replay, and malformed payloads were rejected.
+- Rolled the transaction back. Production counts remained clients=0, batches=0, import rows=0, and export logs=0.
+- These SQL tests do not establish that Flutter analyze, Flutter tests, or platform builds pass.
