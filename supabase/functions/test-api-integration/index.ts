@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { readJsonObject } from "../_shared/request.ts";
+import { pinnedHttpsRequest } from "../_shared/pinned_https.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -37,7 +38,7 @@ function isPrivateIp(ip: string): boolean {
     (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
     p[0] >= 224;
 }
-async function validatePublicUrl(raw: string): Promise<{ url: URL; host: string }> {
+async function validatePublicUrl(raw: string): Promise<{ url: URL; host: string; addresses: string[] }> {
   const url = new URL(raw);
   if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
       (url.port && url.port !== "443")) throw new Error("استخدم رابط HTTPS عام بدون بيانات دخول أو query tokens.");
@@ -59,11 +60,12 @@ async function validatePublicUrl(raw: string): Promise<{ url: URL; host: string 
     }
   }
   if (!addresses.length || addresses.some(isPrivateIp)) throw new Error("الرابط لا يشير حصريًا إلى عنوان IP عام.");
-  return { url, host };
+  return { url, host, addresses: [...new Set(addresses)] };
 }
 
 async function requestHealth(
   url: URL,
+  addresses: string[],
   headers: Headers,
   expectedStatus: number | null,
   checkMode: string,
@@ -72,30 +74,29 @@ async function requestHealth(
   let current = url;
   let response: Response | null = null;
   for (let redirects = 0; redirects <= 3; redirects++) {
-    response = await fetch(current, {
-      method: checkMode === "webhook" ? "POST" : "HEAD",
-      redirect: "manual",
-      headers: checkMode === "webhook"
-        ? new Headers([...headers.entries(), ["Content-Type", "application/json"]])
-        : headers,
-      ...(checkMode === "webhook" ? {
-        body: JSON.stringify({
-          event: "codex.integration.test",
-          test: true,
-          source: "CODEX",
-          integration: { id: integration.id, provider_key: integration.provider_key, display_name: integration.display_name },
-          sent_at: new Date().toISOString(),
-        }),
-      } : {}),
-      signal: AbortSignal.timeout(9000),
+    const webhookBody = checkMode === "webhook" ? JSON.stringify({
+      event: "codex.integration.test",
+      test: true,
+      source: "CODEX",
+      integration: { id: integration.id, provider_key: integration.provider_key, display_name: integration.display_name },
+      sent_at: new Date().toISOString(),
+    }) : undefined;
+    const outboundHeaders = new Headers(headers);
+    if (checkMode === "webhook") outboundHeaders.set("Content-Type", "application/json");
+    const pinned = await pinnedHttpsRequest({
+      url: current, addresses, method: checkMode === "webhook" ? "POST" : "HEAD",
+      headers: outboundHeaders, body: webhookBody, timeoutMs: 9000,
     });
+    response = new Response(null, { status: pinned.status, headers: pinned.location ? { location: pinned.location } : {} });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
       await response.body?.cancel();
       if (!location || redirects === 3) throw new Error("عدد التحويلات أكبر من المسموح.");
       const nextUrl = new URL(location, current);
       if (nextUrl.origin !== current.origin) throw new Error("Cross-origin redirects are blocked to protect API credentials.");
-      current = (await validatePublicUrl(nextUrl.toString())).url;
+      const next = await validatePublicUrl(nextUrl.toString());
+      current = next.url;
+      addresses = next.addresses;
       continue;
     }
     break;
@@ -202,7 +203,7 @@ Deno.serve(async (req: Request) => {
     const expectedStatus = Number.isInteger(config.expected_status) && Number(config.expected_status) >= 100 && Number(config.expected_status) <= 599
       ? Number(config.expected_status) : null;
     const started = Date.now();
-    const result = await requestHealth(validated.url, headers, expectedStatus, checkMode, integration);
+    const result = await requestHealth(validated.url, validated.addresses, headers, expectedStatus, checkMode, integration);
     checkedAt = new Date().toISOString();
     const connectionStatus = result.connected ? "connected" : "error";
     const lastError = result.connected ? null : `Unexpected HTTP status ${result.status_code}`;
