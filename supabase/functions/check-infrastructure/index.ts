@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { readJsonObject } from "../_shared/request.ts";
+import { pinnedHttpsRequest } from "../_shared/pinned_https.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -96,19 +97,22 @@ async function checkTarget(raw: string, expectedStatus: number | null, monitorTy
   }
   let certificate: any = null, registration: any = null;
   if (monitorType === "ssl") [registration, certificate] = await Promise.all([getDomainRegistration(host), getCertificateTransparency(host)]);
-  let response: Response | null = null;
+  let statusCode = 0;
   for (let redirects = 0; redirects <= 3; redirects++) {
-    response = await fetch(url, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0" } });
-    if ([301,302,303,307,308].includes(response.status)) {
-      const location = response.headers.get("location"); await response.body?.cancel();
-      if (!location || redirects === 3) throw new Error("Too many or invalid redirects.");
-      validated = await validatePublicHttps(new URL(location, url).toString());
+    const response = await pinnedHttpsRequest({
+      url, addresses, method: "HEAD",
+      headers: new Headers({ "User-Agent": "CODEX-Infrastructure-Monitor/1.0" }),
+      timeoutMs: 8000,
+    });
+    statusCode = response.status;
+    if ([301,302,303,307,308].includes(statusCode)) {
+      if (!response.location || redirects === 3) throw new Error("Too many or invalid redirects.");
+      validated = await validatePublicHttps(new URL(response.location, url).toString());
       url = validated.url; host = validated.host; addresses = validated.addresses; continue;
     }
     break;
   }
-  const elapsed = Date.now() - started, statusCode = response?.status ?? 0;
-  await response?.body?.cancel();
+  const elapsed = Date.now() - started;
   const up = expectedStatus !== null ? statusCode === expectedStatus : statusCode >= 200 && statusCode < 400;
   const details: Record<string, unknown> = { monitor_type: monitorType, host, resolved_addresses: addresses };
   if (monitorType === "ssl") {
