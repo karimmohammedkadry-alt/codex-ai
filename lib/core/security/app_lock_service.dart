@@ -62,6 +62,12 @@ class AppLockService {
     bits: 256,
   );
 
+  static int cooldownForAttempt(int attempts) {
+    if (attempts < 5) return 0;
+    final escalation = ((attempts - 5) ~/ 5).clamp(0, 4);
+    return 30 * (1 << escalation);
+  }
+
   static bool isValidSecret(AppLockMethod method, String secret) {
     switch (method) {
       case AppLockMethod.pin:
@@ -115,11 +121,7 @@ class AppLockService {
       }
     }
     attempts++;
-    var cooldown = 0;
-    if (attempts >= 5) {
-      final escalation = ((attempts - 5) ~/ 5).clamp(0, 4);
-      cooldown = 30 * (1 << escalation);
-    }
+    final cooldown = cooldownForAttempt(attempts);
     final blockedUntil = cooldown == 0
         ? 0
         : DateTime.now().add(Duration(seconds: cooldown)).millisecondsSinceEpoch;
