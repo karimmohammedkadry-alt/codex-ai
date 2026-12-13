@@ -68,10 +68,8 @@ class AppLockService {
         return null;
       }
       return AppLockConfig.fromJson(data);
-    } on FormatException {
-      return null;
-    } on TypeError {
-      return null;
+    } catch (_) {
+      throw StateError('App Lock secure configuration is unreadable.');
     }
   }
 
@@ -139,9 +137,7 @@ class AppLockService {
       final supported = await _authentication.isDeviceSupported();
       if (!supported) return const [];
       return await _authentication.getAvailableBiometrics();
-    } on PlatformException {
-      return const [];
-    } on MissingPluginException {
+    } catch (_) {
       return const [];
     }
   }
@@ -159,9 +155,7 @@ class AppLockService {
           persistAcrossBackgrounding: true,
         ),
       );
-    } on PlatformException {
-      return false;
-    } on MissingPluginException {
+    } catch (_) {
       return false;
     }
   }
