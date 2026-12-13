@@ -38,6 +38,11 @@ String normalizeExcelPhone(String raw) {
   return normalized;
 }
 
+bool isValidExcelPhone(String raw) {
+  final normalized = normalizeExcelPhone(raw);
+  return normalized.length >= 10 && normalized.length <= 13;
+}
+
 String normalizeExcelBusinessName(String value) => value
     .trim()
     .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
