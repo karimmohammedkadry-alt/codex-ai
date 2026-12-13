@@ -61,7 +61,7 @@ pubspec.yaml declares cryptography, flutter_secure_storage, and local_auth as di
 - Deployed `social-sync` (JWT required).
 - Deployed `social-sync-scheduler` (dedicated Vault-backed secret validation; JWT verification disabled only because it uses its own high-entropy secret).
 - Redeployed `codex-automation-engine` so production code now matches the retired HTTP 410 implementation in source.
-- Database cron, pg_cron, pg_net, and pgcrypto are available. Phase 63 created a dedicated random Vault secret, a service-role-only verifier RPC, and an active six-hour social sync cron job. A negative authorization check confirmed that an invalid secret is rejected.
+- Database cron, pg_cron, pg_net, and pgcrypto are available. Phase 63 created a dedicated random Vault secret, a service-role-only verifier RPC, and an active six-hour social sync cron job. A negative authorization check confirmed that an invalid secret is rejected. A live scheduler invocation returned HTTP 200 with processed=0, succeeded=0, failed=0; this is expected because the only current Instagram account is link_only and there are no OAuth-connected accounts.
 - The production Social Hub currently contains one Instagram account in `link_only` state; no OAuth-connected provider account was found.
 
 ## Verification deliberately not performed
@@ -84,7 +84,7 @@ This is a source-and-configuration readiness estimate, not a test pass:
 - Production operational readiness: approximately 65%.
 - Overall estimated readiness: approximately 74%.
 
-The estimate is intentionally conservative because the Flutter dependency lock is stale, the social provider functions/secrets are not confirmed active, Vercel deployment is blocked, and native/platform builds were not run. This is not a claim that CODEX is release-ready.
+The estimate is intentionally conservative because the Flutter dependency lock is stale, Meta/TikTok provider credentials and live OAuth are still missing, the new Vercel deployment is blocked, and native/platform builds were not run. This is not a claim that CODEX is release-ready.
 
 ## Acceptance criteria before calling CODEX production-ready
 1. Regenerate and commit pubspec.lock with Flutter 3.50.3 or the project's agreed SDK.
