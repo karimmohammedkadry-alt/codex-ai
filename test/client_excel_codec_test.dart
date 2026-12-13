@@ -12,6 +12,14 @@ void main() {
       expect(normalizeExcelPhone('۰۱۰۱۲۳۴۵۶۷۸'), '01012345678');
     });
 
+    test('accepts only usable normalized phone lengths', () {
+      expect(isValidExcelPhone('01012345678'), isTrue);
+      expect(isValidExcelPhone('+20 10 1234 5678'), isTrue);
+      expect(isValidExcelPhone('٠١٠١٢٣٤٥٦٧٨'), isTrue);
+      expect(isValidExcelPhone('022603244'), isFalse);
+      expect(isValidExcelPhone(''), isFalse);
+    });
+
     test('normalizes Egyptian international phone prefixes', () {
       expect(normalizeExcelPhone('+20 10 1234 5678'), '01012345678');
       expect(normalizeExcelPhone('00201012345678'), '01012345678');
