@@ -22,6 +22,9 @@ class ClientsPage extends ConsumerStatefulWidget {
 class _ClientsPageState extends ConsumerState<ClientsPage> {
   final _search = TextEditingController();
   ClientStatus? _status;
+  String? _sector;
+  String? _city;
+  String? _priority;
   @override
   void dispose() { _search.dispose(); super.dispose(); }
 
@@ -44,15 +47,21 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       }
       final policy = ref.read(accessPolicyProvider).valueOrNull;
       final canViewAll = policy?.allows(CodexPermission.viewAllClients) ?? false;
-      await db.rpc('log_client_export', params: {
-        'p_export_type': canViewAll ? 'all_clients' : 'assigned_clients',
-        'p_row_count': clients.length,
-        'p_filters': {
-          'is_archived': false,
-          'scope': canViewAll ? 'all_clients_visible_under_rls' : 'assigned_clients_visible_under_rls',
-          'columns_version': 2,
-        },
-      });
+      String? auditWarning;
+      try {
+        await db.rpc('log_client_export', params: {
+          'p_export_type': canViewAll ? 'all_clients' : 'assigned_clients',
+          'p_row_count': clients.length,
+          'p_filters': {
+            'is_archived': false,
+            'scope': canViewAll ? 'all_clients_visible_under_rls' : 'assigned_clients_visible_under_rls',
+            'columns_version': 2,
+          },
+        });
+      } catch (error) {
+        // Audit failure must not discard an already generated export.
+        auditWarning = error.toString();
+      }
       await SharePlus.instance.share(ShareParams(
         files: [
           XFile.fromData(
@@ -65,7 +74,12 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       ));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تم تجهيز ملف Excel بعدد ' + clients.length.toString() + ' عميلًا.')),
+          SnackBar(
+            content: Text(auditWarning == null
+                ? 'تم تجهيز ملف Excel بعدد ' + clients.length.toString() + ' عميلًا.'
+                : 'تم تجهيز الملف، لكن تعذر تسجيل عملية التصدير في سجل التدقيق.'),
+            duration: const Duration(seconds: 5),
+          ),
         );
       }
     } catch (error) {
@@ -136,6 +150,14 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         error: (error, stack) => Center(child: Text('تعذر تحميل العملاء: $error')),
         data: (clients) {
           final query = _search.text.trim().toLowerCase();
+          String field(Client client, String key) =>
+              client.customFields[key]?.toString().trim() ?? '';
+          final sectors = clients.map((c) => field(c, 'sector'))
+              .where((v) => v.isNotEmpty).toSet().toList()..sort();
+          final cities = clients.map((c) => field(c, 'city'))
+              .where((v) => v.isNotEmpty).toSet().toList()..sort();
+          final priorities = clients.map((c) => field(c, 'initial_priority'))
+              .where((v) => v.isNotEmpty).toSet().toList()..sort();
           final filtered = clients.where((c) {
             final customSearch = c.customFields.values.any((value) =>
                 value.toString().toLowerCase().contains(query));
@@ -143,7 +165,11 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 c.company.toLowerCase().contains(query) || c.phone.contains(query) ||
                 c.email.toLowerCase().contains(query) || c.address.toLowerCase().contains(query) ||
                 customSearch;
-            return matchesSearch && (_status == null || c.status == _status);
+            return matchesSearch &&
+                (_status == null || c.status == _status) &&
+                (_sector == null || field(c, 'sector') == _sector) &&
+                (_city == null || field(c, 'city') == _city) &&
+                (_priority == null || field(c, 'initial_priority') == _priority);
           }).toList();
           final activeCount = clients.where((c) => c.status != ClientStatus.inactive && c.status != ClientStatus.notInterested).length;
           final convertedCount = clients.where((c) => c.status == ClientStatus.converted).length;
@@ -183,7 +209,87 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             const SizedBox(height: 16),
             TextField(controller: _search, onChanged: (_) => setState(() {}), textDirection: TextDirection.rtl, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث بالاسم أو الشركة أو الهاتف', suffixIcon: Icon(Icons.tune))),
             const SizedBox(height: 10),
-            DropdownButtonFormField<ClientStatus?>(value: _status, decoration: const InputDecoration(labelText: 'تصفية حسب الحالة'), items: const [DropdownMenuItem(value: null, child: Text('كل الحالات')), DropdownMenuItem(value: ClientStatus.newLead, child: Text('جديد')), DropdownMenuItem(value: ClientStatus.contacted, child: Text('تم التواصل')), DropdownMenuItem(value: ClientStatus.interested, child: Text('مهتم')), DropdownMenuItem(value: ClientStatus.notInterested, child: Text('غير مهتم')), DropdownMenuItem(value: ClientStatus.qualified, child: Text('مؤهل')), DropdownMenuItem(value: ClientStatus.converted, child: Text('تم التحويل')), DropdownMenuItem(value: ClientStatus.inactive, child: Text('غير نشط'))], onChanged: (value) => setState(() => _status = value)),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                SizedBox(
+                  width: 210,
+                  child: DropdownButtonFormField<ClientStatus?>(
+                    initialValue: _status,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'حالة العميل'),
+                    items: const [
+                      DropdownMenuItem<ClientStatus?>(value: null, child: Text('كل الحالات')),
+                      DropdownMenuItem(value: ClientStatus.newLead, child: Text('جديد')),
+                      DropdownMenuItem(value: ClientStatus.contacted, child: Text('تم التواصل')),
+                      DropdownMenuItem(value: ClientStatus.interested, child: Text('مهتم')),
+                      DropdownMenuItem(value: ClientStatus.notInterested, child: Text('غير مهتم')),
+                      DropdownMenuItem(value: ClientStatus.qualified, child: Text('مؤهل')),
+                      DropdownMenuItem(value: ClientStatus.converted, child: Text('تم التحويل')),
+                      DropdownMenuItem(value: ClientStatus.inactive, child: Text('غير نشط')),
+                    ],
+                    onChanged: (value) => setState(() => _status = value),
+                  ),
+                ),
+                if (sectors.isNotEmpty)
+                  SizedBox(
+                    width: 210,
+                    child: DropdownButtonFormField<String?>(
+                      initialValue: _sector,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'القطاع'),
+                      items: [
+                        const DropdownMenuItem<String?>(value: null, child: Text('كل القطاعات')),
+                        ...sectors.map((v) => DropdownMenuItem<String?>(value: v, child: Text(v, overflow: TextOverflow.ellipsis))),
+                      ],
+                      onChanged: (value) => setState(() => _sector = value),
+                    ),
+                  ),
+                if (cities.isNotEmpty)
+                  SizedBox(
+                    width: 210,
+                    child: DropdownButtonFormField<String?>(
+                      initialValue: _city,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'المحافظة / المدينة'),
+                      items: [
+                        const DropdownMenuItem<String?>(value: null, child: Text('كل المدن')),
+                        ...cities.map((v) => DropdownMenuItem<String?>(value: v, child: Text(v, overflow: TextOverflow.ellipsis))),
+                      ],
+                      onChanged: (value) => setState(() => _city = value),
+                    ),
+                  ),
+                if (priorities.isNotEmpty)
+                  SizedBox(
+                    width: 210,
+                    child: DropdownButtonFormField<String?>(
+                      initialValue: _priority,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'أولوية الفرصة'),
+                      items: [
+                        const DropdownMenuItem<String?>(value: null, child: Text('كل الأولويات')),
+                        ...priorities.map((v) => DropdownMenuItem<String?>(value: v, child: Text(v, overflow: TextOverflow.ellipsis))),
+                      ],
+                      onChanged: (value) => setState(() => _priority = value),
+                    ),
+                  ),
+                if (_status != null || _sector != null || _city != null || _priority != null || query.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: () {
+                      _search.clear();
+                      setState(() {
+                        _status = null;
+                        _sector = null;
+                        _city = null;
+                        _priority = null;
+                      });
+                    },
+                    icon: const Icon(Icons.filter_alt_off_outlined),
+                    label: const Text('مسح الفلاتر'),
+                  ),
+              ],
+            ),
             const SizedBox(height: 14),
             Row(children: [Text('قائمة العملاء', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)), const Spacer(), Text('${filtered.length} نتيجة', style: Theme.of(context).textTheme.bodySmall)]),
             const SizedBox(height: 8),
