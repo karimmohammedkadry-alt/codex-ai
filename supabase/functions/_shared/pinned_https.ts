@@ -104,8 +104,8 @@ export async function pinnedHttpsRequest(args: {
         })];
         const request = args.method + " " + requestTarget + " HTTP/1.1\r\n" +
           headerLines.join("\r\n") + "\r\n\r\n" + (args.body ?? "");
-        await writeAll(tls, new TextEncoder().encode(request));
-        return parseResponseHeaders(await readHeaders(tls));
+        await writeAll(secure, new TextEncoder().encode(request));
+        return parseResponseHeaders(await readHeaders(secure));
       })();
       const timeout = new Promise<never>((_, reject) => {
         timeoutId = setTimeout(() => reject(new Error("HTTPS request timed out")), args.timeoutMs);
