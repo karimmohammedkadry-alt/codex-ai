@@ -26,7 +26,7 @@ A screen being present does not by itself prove that its external provider or pr
 
 ## Latest production database cleanup
 
-- Consolidated 11 duplicate permissive SELECT policy pairs into 11 single policies while preserving the original visibility predicates.
+- Consolidated 11 duplicate permissive SELECT policy pairs into 11 single policies while preserving the original visibility predicates. Also revoked direct API execution of the trigger-only `notify_task_assignee()` function from PUBLIC/anon/authenticated while retaining its task trigger.
 - Applied to production and verified: 70/70 public tables retain RLS; no table/action/role group has multiple permissive policies.
 - Migration source: `supabase/migrations/20261213210000_merge_duplicate_select_policies_phase63.sql`.
 
