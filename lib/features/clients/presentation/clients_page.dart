@@ -294,7 +294,15 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             const SizedBox(height: 14),
             Row(children: [Text('قائمة العملاء', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)), const Spacer(), Text('${filtered.length} نتيجة', style: Theme.of(context).textTheme.bodySmall)]),
             const SizedBox(height: 8),
-            if (filtered.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(children: [const Icon(Icons.search_off, size: 36, color: CodexColors.secondary), const SizedBox(height: 8), const Text('لا توجد نتائج مطابقة'), TextButton(onPressed: () { _search.clear(); setState(() => _status = null); }, child: const Text('مسح البحث والفلاتر'))])))
+            if (filtered.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(children: [const Icon(Icons.search_off, size: 36, color: CodexColors.secondary), const SizedBox(height: 8), const Text('لا توجد نتائج مطابقة'), TextButton(onPressed: () {
+              _search.clear();
+              setState(() {
+                _status = null;
+                _sector = null;
+                _city = null;
+                _priority = null;
+              });
+            }, child: const Text('مسح البحث والفلاتر'))])))
             else ...filtered.map((client) => _ClientCard(
               client: client,
               onTap: () => context.push('/clients/${client.id}'),
