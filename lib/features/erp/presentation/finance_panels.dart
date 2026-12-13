@@ -476,7 +476,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     final client = ref.read(supabaseClientProvider);
     if (client == null) throw StateError('Supabase غير متصل');
     final rows = await client.from('client_subscriptions')
-      .select('id,client_id,service_name,amount,currency,billing_interval,next_billing_date,status')
+      .select('id,client_id,service_name,amount,currency,billing_interval,next_billing_date,status,notes')
       .order('next_billing_date');
     final subscriptions = rows.map((row) => Map<String, dynamic>.from(row)).toList();
     final clientIds = subscriptions
@@ -505,6 +505,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
   }
 
   Future<void> _add() async {
+    if (!(ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageSubscriptions) ?? false)) return;
     final client = ref.read(supabaseClientProvider);
     final uid = client?.auth.currentUser?.id;
     if (client == null || uid == null) return;
@@ -536,6 +537,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
   }
 
   Future<void> _edit(Map<String, dynamic> row) async {
+    if (!(ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageSubscriptions) ?? false)) return;
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
     try {
@@ -582,6 +584,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
   }
 
   Future<void> _setStatus(Map<String, dynamic> row, String status) async {
+    if (!(ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageSubscriptions) ?? false)) return;
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
     try {
@@ -909,6 +912,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
   String? _clientId;
   String _interval = 'monthly';
   String _currency = 'EGP';
+  late final TextEditingController _notes;
 
   @override
   void initState() {
@@ -920,6 +924,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
       text: initial?['next_billing_date']?.toString() ??
           DateTime.now().add(const Duration(days: 30)).toIso8601String().substring(0, 10),
     );
+    _notes = TextEditingController(text: initial?['notes']?.toString() ?? '');
     final availableClientIds = widget.clients.map((client) => client['id']?.toString()).toSet();
     final initialClientId = initial?['client_id']?.toString();
     _clientId = availableClientIds.contains(initialClientId) ? initialClientId : null;
@@ -930,7 +935,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
   }
 
   @override
-  void dispose() { _service.dispose(); _amount.dispose(); _nextDate.dispose(); super.dispose(); }
+  void dispose() { _service.dispose(); _amount.dispose(); _nextDate.dispose(); _notes.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
     title: Text(widget.initial == null ? 'إضافة اشتراك خدمة' : 'تعديل اشتراك خدمة'),
@@ -956,6 +961,8 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
       ], onChanged: (v) => setState(() => _interval = v ?? 'monthly')),
       const SizedBox(height: 10),
       TextField(controller: _nextDate, decoration: const InputDecoration(labelText: 'موعد التجديد YYYY-MM-DD')),
+      const SizedBox(height: 10),
+      TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
     ]))),
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
@@ -968,7 +975,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
           'start_date': widget.initial?['start_date'] ?? DateTime.now().toIso8601String().substring(0, 10),
           'next_billing_date': _nextDate.text.trim(),
           'status': widget.initial?['status'] ?? 'active',
-          'description': widget.initial?['description'],
+          'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         });
       }, child: Text(widget.initial == null ? 'حفظ الاشتراك' : 'حفظ التعديلات')),
     ],
