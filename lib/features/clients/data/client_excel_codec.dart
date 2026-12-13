@@ -29,10 +29,16 @@ String normalizeExcelPhone(String raw) {
     );
   });
   final normalized = asciiDigits.replaceAll(RegExp(r'[^0-9]'), '');
-  if (normalized.startsWith('0020') && normalized.length == 14) {
+  // Egyptian numbers may be supplied in international form. Convert the
+  // country code to the local leading zero for mobile and landline numbers.
+  if (normalized.startsWith('0020') &&
+      normalized.length >= 12 &&
+      normalized.length <= 14) {
     return '0' + normalized.substring(4);
   }
-  if (normalized.startsWith('20') && normalized.length == 12) {
+  if (normalized.startsWith('20') &&
+      normalized.length >= 10 &&
+      normalized.length <= 12) {
     return '0' + normalized.substring(2);
   }
   return normalized;
@@ -40,6 +46,12 @@ String normalizeExcelPhone(String raw) {
 
 bool isValidExcelPhone(String raw) {
   final normalized = normalizeExcelPhone(raw);
+  if (normalized.startsWith('01')) return normalized.length == 11;
+  if (normalized.startsWith('02')) return normalized.length == 10;
+  if (normalized.startsWith('03')) return normalized.length == 9;
+  if (normalized.startsWith('0')) {
+    return normalized.length >= 10 && normalized.length <= 11;
+  }
   return normalized.length >= 10 && normalized.length <= 13;
 }
 
