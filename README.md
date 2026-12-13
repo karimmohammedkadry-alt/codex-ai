@@ -83,7 +83,7 @@ The following functions were confirmed active in the connected Supabase project 
 - `generate-owner-weekly-pdf`
 - `test-api-integration`
 
-`codex-automation-engine` source is intentionally retired and returns HTTP 410; automation processing is implemented through database event triggers. Confirm the deployed function version matches this source before relying on the retired response.
+`codex-automation-engine` is intentionally retired and returns HTTP 410; its production function was redeployed in Phase 63 to match the repository source. Automation processing is implemented through database event triggers.
 
 The following social OAuth/sync functions were deployed to production in Phase 63:
 
