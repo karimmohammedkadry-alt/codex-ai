@@ -71,6 +71,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           ),
         ],
         text: 'بيانات عملاء CODEX — ' + clients.length.toString() + ' سجل',
+        fileNameOverrides: const ['CODEX_Clients_Export.xlsx'],
       ));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
