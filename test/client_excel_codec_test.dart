@@ -106,4 +106,66 @@ void main() {
       expect(values, hasLength(19));
     });
   });
+
+  group('Client WhatsApp contact policy', () {
+    const importedUnverified = Client(
+      id: 'lead-1',
+      name: 'Imported lead',
+      company: '',
+      phone: '01012345678',
+      email: '',
+      status: ClientStatus.newLead,
+      notes: '',
+      source: 'CODEX Sales Contact Pack',
+    );
+
+    test('blocks WhatsApp for imported leads until manual verification', () {
+      expect(importedUnverified.isImportedLead, isTrue);
+      expect(importedUnverified.isPhoneManuallyVerified, isFalse);
+      expect(importedUnverified.canUseWhatsApp, isFalse);
+    });
+
+    test('allows WhatsApp for an imported lead after manual verification', () {
+      const verified = Client(
+        id: 'lead-2',
+        name: 'Verified lead',
+        company: '',
+        phone: '01012345678',
+        email: '',
+        status: ClientStatus.newLead,
+        notes: '',
+        source: 'CODEX Sales Contact Pack',
+        customFields: {'phone_status': 'تم التحقق يدويًا'},
+      );
+      expect(verified.canUseWhatsApp, isTrue);
+    });
+
+    test('allows a valid phone for a non-imported client', () {
+      const regular = Client(
+        id: 'client-1',
+        name: 'Regular client',
+        company: '',
+        phone: '01012345678',
+        email: '',
+        status: ClientStatus.newLead,
+        notes: '',
+      );
+      expect(regular.canUseWhatsApp, isTrue);
+    });
+
+    test('blocks WhatsApp when the phone number is incomplete', () {
+      const incomplete = Client(
+        id: 'client-2',
+        name: 'Incomplete client',
+        company: '',
+        phone: '01012',
+        email: '',
+        status: ClientStatus.newLead,
+        notes: '',
+      );
+      expect(incomplete.hasUsablePhone, isFalse);
+      expect(incomplete.canUseWhatsApp, isFalse);
+    });
+  });
+
 }
