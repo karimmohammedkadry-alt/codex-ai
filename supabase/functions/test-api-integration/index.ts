@@ -151,6 +151,12 @@ Deno.serve(async (req: Request) => {
     const authMode = typeof config.auth_mode === "string" ? config.auth_mode : "none";
     checkMode = typeof config.check_mode === "string" ? config.check_mode : "health";
     if (!["health", "webhook"].includes(checkMode)) throw new Error("نوع اختبار التكامل غير مدعوم.");
+    if (checkMode === "webhook" && body.confirm_webhook_delivery !== true) {
+      return json({
+        error: "Webhook delivery requires explicit confirmation",
+        message: "اختبار Webhook يرسل POST حقيقيًا إلى الخدمة الخارجية؛ قد ينفذ الطرف المستقبل إجراءً فعليًا رغم علامة test.",
+      }, 409);
+    }
     if (!healthUrl) throw new Error("أضف Health Check URL أولًا.");
     if (!["none", "bearer", "api_key_header", "basic"].includes(authMode)) throw new Error("نوع المصادقة غير مدعوم.");
 
