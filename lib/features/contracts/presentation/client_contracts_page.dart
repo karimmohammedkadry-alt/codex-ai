@@ -56,7 +56,8 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
   }
 
   Future<void> _create(_ContractsData data) async {
-    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageContracts) != true) return;
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.manageContracts) != true || data.clients.isEmpty) return;
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -274,6 +275,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
   Widget build(BuildContext context) {
     final access = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = access?.allows(CodexPermission.manageContracts) ?? false;
+    final canCreate = canManage && (access?.allows(CodexPermission.viewClients) == true || access?.allows(CodexPermission.manageClients) == true);
     final canViewSignatures = access?.allows(CodexPermission.viewSignatures) ?? false;
     final canManageSignatures = access?.allows(CodexPermission.manageSignatures) ?? false;
     return Directionality(
@@ -282,7 +284,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
         appBar: AppBar(title: const Text('عقود العملاء'), actions: [
           IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
         ]),
-        floatingActionButton: canManage ? FloatingActionButton.extended(
+        floatingActionButton: canCreate ? FloatingActionButton.extended(
           onPressed: () async { final data = await _future; if (mounted) _create(data); },
           icon: const Icon(Icons.add), label: const Text('عقد جديد'),
         ) : null,
