@@ -223,9 +223,22 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               selectedIds.contains(post['social_account_id']);
         }).toList();
 
-        final campaignSpend = _sumCurrency(data.campaigns, data.campaignMetrics, 'spend');
-        final campaignRevenue = _sumCurrency(data.campaigns, data.campaignMetrics, 'revenue');
-        final campaignLeads = _sumCurrency(data.campaigns, data.campaignMetrics, 'leads');
+        // Campaign figures must follow the currently selected social account(s).
+        // Campaigns are currently associated with a platform, not a specific account.
+        final selectedPlatforms = selectedAccounts
+            .map((account) => account['platform'])
+            .whereType<String>()
+            .toSet();
+        final visibleCampaigns = data.campaigns
+            .where((campaign) => selectedPlatforms.contains(campaign['platform']))
+            .toList();
+        final visibleCampaignIds = visibleCampaigns.map((campaign) => campaign['id']).toSet();
+        final visibleCampaignMetrics = data.campaignMetrics
+            .where((metric) => visibleCampaignIds.contains(metric['campaign_id']))
+            .toList();
+        final campaignSpend = _sumCurrency(visibleCampaigns, visibleCampaignMetrics, 'spend');
+        final campaignRevenue = _sumCurrency(visibleCampaigns, visibleCampaignMetrics, 'revenue');
+        final campaignLeads = _sumCurrency(visibleCampaigns, visibleCampaignMetrics, 'leads');
         final campaignRoas = <String, double>{};
         for (final currency in {...campaignSpend.keys, ...campaignRevenue.keys}) {
           final spend = campaignSpend[currency] ?? 0;
