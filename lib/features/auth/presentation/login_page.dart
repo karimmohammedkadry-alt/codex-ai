@@ -21,6 +21,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _english = false;
   bool _darkPanel = false;
   String? _errorMessage;
+  bool _showContent = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _showContent = true);
+    });
+  }
 
   @override
   void dispose() {
@@ -56,7 +65,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final configured = ref.watch(supabaseReadyProvider);
-    return Scaffold(
+    return AnimatedOpacity(
+      opacity: _showContent ? 1 : 0,
+      duration: const Duration(milliseconds: 520),
+      curve: Curves.easeOutCubic,
+      child: Scaffold(
       backgroundColor: _darkPanel ? const Color(0xFF0A1425) : const Color(0xFFF2F6FC),
       body: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
@@ -131,7 +144,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           );
         }),
       ),
-    );
+    ));
   }
 }
 
