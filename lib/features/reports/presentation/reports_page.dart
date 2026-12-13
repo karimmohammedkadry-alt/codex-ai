@@ -38,14 +38,10 @@ final operationsSnapshotProvider = FutureProvider<_OperationsSnapshot>((ref) asy
   final tasksRepository = ref.watch(tasksRepositoryProvider);
   final crmRepository = ref.watch(crmRepositoryProvider);
   final policy = await policyFuture;
-  final canViewClients = policy.allows(CodexPermission.viewClients) ||
-      policy.allows(CodexPermission.manageClients) ||
-      policy.allows(CodexPermission.viewAllClients);
+  final canViewClients = policy.allows(CodexPermission.viewClients);
   final canViewTasks = policy.allows(CodexPermission.viewTasks) ||
-      policy.allows(CodexPermission.manageTasks) ||
-      policy.allows(CodexPermission.manageTeamTasks);
-  final canViewCrm = policy.allows(CodexPermission.viewCrm) ||
-      policy.allows(CodexPermission.manageCrm);
+      policy.allows(CodexPermission.manageTasks);
+  final canViewCrm = policy.allows(CodexPermission.viewCrm);
 
   final clients = canViewClients
       ? await clientsRepository.getClients()
