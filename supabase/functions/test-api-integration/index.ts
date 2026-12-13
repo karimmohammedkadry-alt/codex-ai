@@ -231,11 +231,12 @@ Deno.serve(async (req: Request) => {
       checked_at: checkedAt,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Integration check failed";
+    console.error("API integration check failed", { integrationId, checkMode, error });
+    const safeMessage = "Integration check failed";
     if (integrationId) {
       await admin.from("api_integrations").update({
         connection_status: "error", last_checked_at: checkedAt,
-        last_error: message.slice(0, 300), last_response_ms: null, last_status_code: null,
+        last_error: safeMessage, last_response_ms: null, last_status_code: null,
         last_result_details: { check_failed: true, check_mode: checkMode }, updated_at: checkedAt,
       }).eq("id", integrationId);
       await admin.from("api_integration_checks").insert({
@@ -243,7 +244,7 @@ Deno.serve(async (req: Request) => {
         checked_at: checkedAt,
         check_mode: checkMode,
         status: "error",
-        error_message: message.slice(0, 300),
+        error_message: safeMessage,
         details: { check_failed: true },
       });
     }
