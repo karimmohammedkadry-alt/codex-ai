@@ -231,3 +231,20 @@ Employee and finance workbook exports were added in the application branch. They
 - This is a materially stronger source-level design than preflight DNS followed by ordinary `fetch()`; it removes the hostname re-resolution window for the actual outbound connection. However, it is **not yet marked as a closed SSRF finding**: no Deno type-check, unit/HTTP regression suite, or hosted Supabase Edge Runtime invocation has been run. Confirm TCP egress permissions and the behavior of literal IPv4/IPv6 connections plus TLS hostname verification in a disposable Supabase project. Then test DNS rebinding, mixed public/private answers, redirect chains, malformed/oversized headers, timeout cleanup, and webhook redirect suppression.
 - Deno's official API documents `Deno.connect` as a TCP connection API and `Deno.startTls` as a TLS upgrade with a hostname option and default hostname verification. Supabase documents that Edge Functions use Deno and support native TCP connections. References: https://docs.deno.com/api/deno/network/ and https://supabase.com/docs/guides/database/connecting-to-postgres/serverless-drivers.
 - Branch-only changes. No Edge Function was deployed, no Production setting/secret/schema/data was changed, no tests or workflows were run, and Social remains untouched.
+
+
+### Non-social Edge Function authorization matrix — source review — 2026-12-14
+
+| Function | Interactive authorization | Scheduled / pre-session path | Review result |
+|---|---|---|---|
+| `codex-create-user` | Requires a valid session and an active `app_users` row with role `owner`. Only `admin` and `member` can be created. | None | Owner-only restriction is explicit; creation of another Owner is rejected. |
+| `codex-username-login` | Pre-session credential exchange; looks up an active username profile before password sign-in. | Public by design because no session exists yet. | Must be protected by rate limiting; Auth 429 is preserved, but no app-level limiter is implemented. |
+| `codex-ai-assistant` | Valid user session plus `has_codex_permission('ai.view')`. The live helper path checks active-account status. | None | Permission-based; Owner/Admin/Member defaults and custom per-user overrides remain governed by the live permission catalog. |
+| `test-api-integration` | Valid user session plus `has_codex_permission('integrations.manage')`. | None | Permission-based; active status is enforced through the helper path. |
+| `check-infrastructure` | Valid user session plus `has_codex_permission('infrastructure.manage')`. | Verified Vault cron secret | Two explicit authorization modes; the scheduled flag does not bypass interactive authorization. |
+| `generate-owner-weekly-pdf` | Valid JWT, active account, and role `owner`. | Verified `WEEKLY_REPORT_CRON_SECRET` | Owner-only interactive access; cron is a separate machine identity. Deployment still requires coordinated secret + scheduler configuration. |
+| `codex-automation-engine` | No privileged path | Retired endpoint returns HTTP 410 | No active operation to authorize. |
+
+- This is a source-level route matrix, not an exhaustive end-to-end RBAC proof. Existing Owner/Admin/Member defaults and per-user permission overrides must still be tested against each endpoint, including denied permissions, inactive users, invalid JWTs, and custom grants.
+- Owner-only endpoints (`codex-create-user` and interactive weekly PDF generation) intentionally require the Owner role rather than a generic permission key. AI, integration, and infrastructure operations use permission keys and therefore may vary by the live Owner/Admin/Member catalog and custom overrides.
+- No HTTP tests were run. The source review does not establish the live role catalog's full behavior for every endpoint, nor prove immediate revocation of an already-issued token outside the inspected Edge Function checks.
