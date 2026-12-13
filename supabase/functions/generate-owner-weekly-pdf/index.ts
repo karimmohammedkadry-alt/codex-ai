@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.58.0";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
+import { readJsonObject } from "../_shared/request.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,18 +9,15 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const encoder = new TextEncoder();
-const CRON_SECRET_SHA256 = "105605e726159f72616240e97e6a796586c4d048536542777dc33af994dbef9e";
-
-function hex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function matchesCronSecret(value: string): Promise<boolean> {
-  const digest = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value))));
-  let diff = digest.length ^ CRON_SECRET_SHA256.length;
-  for (let i = 0; i < Math.max(digest.length, CRON_SECRET_SHA256.length); i++) {
-    diff |= (digest.charCodeAt(i) || 0) ^ (CRON_SECRET_SHA256.charCodeAt(i) || 0);
+function matchesCronSecret(value: string): boolean {
+  const expected = Deno.env.get("WEEKLY_REPORT_CRON_SECRET") ?? "";
+  if (expected.length < 32 || value.length < 32) return false;
+  const actualBytes = new TextEncoder().encode(value);
+  const expectedBytes = new TextEncoder().encode(expected);
+  let diff = actualBytes.length ^ expectedBytes.length;
+  const length = Math.max(actualBytes.length, expectedBytes.length);
+  for (let i = 0; i < length; i++) {
+    diff |= (actualBytes[i] ?? 0) ^ (expectedBytes[i] ?? 0);
   }
   return diff === 0;
 }
@@ -151,9 +149,23 @@ Deno.serve(async (req: Request) => {
   try {
     const url = Deno.env.get("SUPABASE_URL");
     if (!url) throw new Error("SUPABASE_URL is not configured");
-    const body = await req.json().catch(() => ({}));
+    let body: Record<string, unknown>;
+    try {
+      body = await readJsonObject(req, 4 * 1024);
+    } catch (error) {
+      return new Response(JSON.stringify({ error: error instanceof RangeError ? "Request body is too large" : "Invalid request body" }), {
+        status: error instanceof RangeError ? 413 : 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
+    }
+    if (Object.keys(body).some((key) => key !== "report_id") ||
+      (body.report_id !== undefined && (typeof body.report_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.report_id)))) {
+      return new Response(JSON.stringify({ error: "Invalid request body" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
+    }
     const cronSecret = req.headers.get("x-cron-secret") ?? "";
-    const isCron = cronSecret.length > 20 && await matchesCronSecret(cronSecret);
+    const isCron = matchesCronSecret(cronSecret);
     const serverKey = secretKey();
     const admin = createClient(url, serverKey, { auth: { persistSession: false, autoRefreshToken: false } });
     storageAdmin = admin;
