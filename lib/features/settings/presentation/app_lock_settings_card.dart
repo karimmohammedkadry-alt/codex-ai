@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +41,7 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
     }
     final locale = Localizations.localeOf(context).languageCode;
     final arabic = locale == 'ar';
+    final windowsHello = defaultTargetPlatform == TargetPlatform.windows;
     return Card(
       child: ListTile(
         leading: const Icon(Icons.lock_outline_rounded, color: Color(0xFF5478D4)),
@@ -212,11 +214,15 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
                       onChanged: biometrics.isEmpty
                           ? null
                           : (value) => setDialogState(() => biometricEnabled = value),
-                      title: Text(arabic ? 'استخدام بصمة الجهاز / الوجه' : 'Use device fingerprint / face'),
+                      title: Text(windowsHello
+                          ? (arabic ? 'استخدام Windows Hello' : 'Use Windows Hello')
+                          : (arabic ? 'استخدام بصمة الجهاز / الوجه' : 'Use device fingerprint / face')),
                       subtitle: Text(
                         biometrics.isEmpty
-                            ? (arabic ? 'لا توجد وسيلة تحقق بيومترية مسجلة أو مدعومة.' : 'No enrolled or supported biometric method found.')
-                            : (arabic ? 'يتم التحقق بواسطة نظام الجهاز، دون تخزين بيانات البصمة داخل CODEX.' : 'Verified by the device OS; CODEX never stores biometric data.'),
+                            ? (arabic ? 'لا توجد وسيلة تحقق مسجلة أو مدعومة على الجهاز.' : 'No enrolled or supported device authentication method found.')
+                            : windowsHello
+                                ? (arabic ? 'يستخدم Windows Hello الوجه أو البصمة أو PIN الجهاز حسب إعدادات ويندوز.' : 'Windows Hello may use face, fingerprint, or the Windows device PIN.')
+                                : (arabic ? 'يتم التحقق بواسطة نظام الجهاز، دون تخزين بيانات البصمة داخل CODEX.' : 'Verified by the device OS; CODEX never stores biometric data.'),
                       ),
                     ),
                     if (error != null) ...[
