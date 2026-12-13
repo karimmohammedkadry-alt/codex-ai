@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { readJsonObject } from "../_shared/request.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -73,7 +74,15 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const body = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      body = await readJsonObject(req, 8 * 1024);
+    } catch (error) {
+      return new Response(JSON.stringify({ error: error instanceof RangeError ? "Request body is too large" : "Invalid request body" }), {
+        status: error instanceof RangeError ? 413 : 400,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (prompt.length < 3 || prompt.length > 3000) {
       return new Response(JSON.stringify({ error: "اكتب سؤالًا من 3 إلى 3000 حرف." }), {
