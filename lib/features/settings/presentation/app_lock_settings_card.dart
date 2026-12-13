@@ -246,7 +246,7 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
                         final valid = isPattern
                             ? chosenSecret.isNotEmpty && chosenSecret == confirmed
                             : isPin
-                                ? RegExp(r'^\d{4,8}.hasMatch(chosenSecret) && chosenSecret == confirmed
+                                ? RegExp(r'^\d{4,8}$').hasMatch(chosenSecret) && chosenSecret == confirmed
                                 : chosenSecret.length >= 8 && chosenSecret == confirmed;
                         if (!valid) {
                           setDialogState(() => error = isPattern
