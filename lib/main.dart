@@ -2,9 +2,11 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'core/config/app_config.dart';
+
 import 'app/codex_app.dart';
+import 'core/config/app_config.dart';
 import 'core/logging/app_logger.dart';
 import 'core/widgets/codex_loading_skeleton.dart';
 
@@ -28,11 +30,17 @@ Future<void> main() async {
               children: const [
                 Icon(Icons.warning_amber_rounded, color: Color(0xFF168BFF), size: 44),
                 SizedBox(height: 14),
-                Text('حدث خطأ أثناء عرض الصفحة', textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                Text(
+                  'حدث خطأ أثناء عرض الصفحة',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                ),
                 SizedBox(height: 8),
-                Text('أعد تحميل CODEX. إذا استمرت المشكلة، راجع سجل الأخطاء.',
-                    textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
+                Text(
+                  'أعد تحميل CODEX. إذا استمرت المشكلة، راجع سجل الأخطاء.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70),
+                ),
               ],
             ),
           ),
@@ -60,43 +68,59 @@ class _StartupGateState extends State<_StartupGate> {
   }
 
   Future<void> _initialize() async {
-    if (_starting) return;
+    if (_starting || _ready) return;
     setState(() {
       _starting = true;
       _failed = false;
     });
-    var initialized = false;
-    if (!AppConfig.hasSupabaseConfig) {
-      initialized = true; // The public landing page and login can still render.
-    } else {
-      try {
-        try {
-          Supabase.instance.client;
-        } catch (_) {
-          await Supabase.initialize(
-            url: AppConfig.supabaseUrl,
-            publishableKey: AppConfig.supabasePublishableKey,
-          ).timeout(const Duration(seconds: 12));
-        }
-        initialized = true;
-      } catch (error, stackTrace) {
-        AppLogger.error('Supabase initialization failed or timed out', error, stackTrace);
+
+    var connected = false;
+    try {
+      if (!AppConfig.hasSupabaseConfig) {
+        throw StateError('Supabase URL or publishable key is missing.');
       }
+
+      SupabaseClient client;
+      try {
+        client = Supabase.instance.client;
+      } catch (_) {
+        await Supabase.initialize(
+          url: AppConfig.supabaseUrl,
+          publishableKey: AppConfig.supabasePublishableKey,
+        ).timeout(const Duration(seconds: 12));
+        client = Supabase.instance.client;
+      }
+
+      // Initialization alone does not prove that the backend is reachable.
+      // Require a successful live Supabase Auth health response before opening CODEX.
+      final healthUri = Uri.parse(
+        '${AppConfig.supabaseUrl.replaceAll(RegExp(r'/+$'), '')}/auth/v1/health',
+      );
+      final response = await http.get(
+        healthUri,
+        headers: {'apikey': AppConfig.supabasePublishableKey},
+      ).timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) {
+        throw StateError('Supabase health check returned HTTP ${response.statusCode}.');
+      }
+      connected = true;
+      AppLogger.info('Online-only startup verified against Supabase.');
+    } catch (error, stackTrace) {
+      AppLogger.error('Online-only startup failed', error, stackTrace);
     }
+
     if (!mounted) return;
-    // Never hold the entire application behind a network-dependent startup gate.
-    // The landing page remains available; authentication reports unavailable state.
     setState(() {
-      _ready = true;
-      _failed = !initialized;
+      _ready = connected;
+      _failed = !connected;
       _starting = false;
     });
-    AppLogger.info('Startup UI released; Supabase=$initialized');
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_ready) return CodexApp(startupFailed: _failed, onRetryStartup: _initialize);
+    if (_ready) return const CodexApp();
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -108,14 +132,14 @@ class _StartupGateState extends State<_StartupGate> {
         body: CodexLoadingSkeleton(
           title: 'CODEX SYSTEM',
           subtitle: _failed
-              ? 'تعذر الاتصال بالخدمة. يمكنك إعادة المحاولة.'
-              : 'جارٍ تجهيز مساحة العمل والتحقق من الاتصال…',
+              ? 'لا يمكن فتح CODEX بدون اتصال مباشر بالخادم. تحقق من الإنترنت وإعدادات الاتصال ثم أعد المحاولة.'
+              : 'جارٍ الاتصال بخدمات CODEX والتحقق من جاهزية الخادم…',
         ),
         floatingActionButton: _failed
             ? FloatingActionButton.extended(
-                onPressed: _initialize,
+                onPressed: _starting ? null : _initialize,
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('إعادة المحاولة'),
+                label: const Text('إعادة الاتصال'),
               )
             : null,
       ),
