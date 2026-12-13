@@ -39,7 +39,7 @@ async function readHeaders(conn: Deno.Conn): Promise<string> {
 function parseResponseHeaders(raw: string): PinnedHttpsResult {
   const lines = raw.split("\r\n");
   const match = /^HTTP\/1\.[01] ([1-5][0-9]{2})(?: .*)?$/.exec(lines.shift() ?? "");
-  if (!match || Number(match[1]) === 101) throw new Error("Invalid HTTPS response status line");
+  if (!match || Number(match[1]) < 200) throw new Error("Invalid HTTPS response status line");
   let location: string | null = null;
   for (const line of lines) {
     if (!line || /^[ \t]/.test(line)) throw new Error("Invalid HTTPS response header");
