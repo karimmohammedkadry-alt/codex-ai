@@ -31,6 +31,8 @@ export async function readJsonObject(
     reader.releaseLock();
   }
 
+  if (total === 0) return {};
+
   const bytes = new Uint8Array(total);
   let offset = 0;
   for (const chunk of chunks) {
