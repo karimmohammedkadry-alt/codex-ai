@@ -308,6 +308,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         final phoneStoredAsNumber = phoneCell?.value is IntCellValue ||
             phoneCell?.value is DoubleCellValue;
         final normalizedPhone = normalizePhone(phoneValue);
+        final phoneIsValid = isValidExcelPhone(phoneValue);
         final nameKey = normalizeExcelBusinessName(nameValue);
         final leadId = _sheetValue(row, indexes, 'lead_id');
         final errors = <String>[];
@@ -321,7 +322,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         if (phoneValue.isEmpty) {
           missingPhones++;
           if (isCodexSalesPack) errors.add('رقم الهاتف غير موجود؛ يحتاج استكمالًا يدويًا');
-        } else if (normalizedPhone.length < 10 || normalizedPhone.length > 13) {
+        } else if (!phoneIsValid) {
           invalidPhones++;
           if (isCodexSalesPack) {
             errors.add('رقم الهاتف قصير أو غير مكتمل؛ يحتاج مراجعة يدوية');
@@ -375,16 +376,13 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           customFields['phone_status'] = 'رقم الهاتف مخزن كرقم؛ يحتاج مراجعة الصفر الأول من المصدر';
         } else if (isCodexSalesPack && phoneValue.isEmpty) {
           customFields['phone_status'] = 'لا يوجد رقم هاتف في المصدر';
-        } else if (isCodexSalesPack && (normalizedPhone.length < 10 || normalizedPhone.length > 13)) {
+        } else if (isCodexSalesPack && !phoneIsValid) {
           customFields['phone_status'] = 'رقم قصير/غير مكتمل؛ يحتاج مراجعة يدوية';
         }
 
         final clientData = <String, dynamic>{
           'full_name': nameValue,
-          'phone': phoneStoredAsNumber || normalizedPhone.isEmpty ||
-              normalizedPhone.length < 10 || normalizedPhone.length > 13
-              ? null
-              : normalizedPhone,
+          'phone': phoneStoredAsNumber || !phoneIsValid ? null : normalizedPhone,
           'company_name': _sheetValue(row, indexes, 'company_name').isEmpty
               ? nameValue
               : _sheetValue(row, indexes, 'company_name'),
