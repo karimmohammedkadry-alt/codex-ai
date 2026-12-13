@@ -58,7 +58,6 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
 
   Future<void> _createProject() async {
     final db = ref.read(supabaseClientProvider);
-    final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
     final values = await showDialog<Map<String, dynamic>>(
       context: context,
