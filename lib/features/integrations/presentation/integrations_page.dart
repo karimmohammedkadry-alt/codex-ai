@@ -224,7 +224,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('سجل الخدمات الخارجية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                     const SizedBox(height: 6),
-                    const Text('أضف رابط HTTPS عامًّا لاختبار Health Check أو Webhook تجريبي. مفاتيح API وكلمات المرور تُحفظ في Supabase Vault ولا تُعرض مرة أخرى. اختبار Webhook يرسل حدثًا تجريبيًا فقط؛ لا توجد بعد عمليات إرسال تلقائية لأحداث العمل.'),
+                    const Text('أضف رابط HTTPS عامًّا لاختبار Health Check أو Webhook. مفاتيح API وكلمات المرور تُحفظ في Supabase Vault ولا تُعرض مرة أخرى. اختبار Webhook يرسل POST حقيقيًا إلى الطرف الخارجي، وقد ينفذ الطرف المستقبل إجراءً فعليًا؛ لذلك يتطلب تأكيدًا صريحًا قبل الإرسال.'),
                     const SizedBox(height: 8),
                     Text('عدد التكاملات: ${rows.length}', style: Theme.of(context).textTheme.bodySmall),
                   ]),
