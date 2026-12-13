@@ -12,9 +12,24 @@ void main() {
       expect(normalizeExcelPhone('۰۱۰۱۲۳۴۵۶۷۸'), '01012345678');
     });
 
-    test('normalizes Egyptian international phone prefixes', () {
+    test('accepts only usable normalized phone lengths', () {
+      expect(isValidExcelPhone('01012345678'), isTrue);
+      expect(isValidExcelPhone('+20 10 1234 5678'), isTrue);
+      expect(isValidExcelPhone('٠١٠١٢٣٤٥٦٧٨'), isTrue);
+      expect(isValidExcelPhone('022603244'), isFalse);
+      expect(isValidExcelPhone('+20 2 0216365'), isFalse);
+      expect(isValidExcelPhone(''), isFalse);
+    });
+
+    test('normalizes Egyptian international mobile and landline prefixes', () {
       expect(normalizeExcelPhone('+20 10 1234 5678'), '01012345678');
       expect(normalizeExcelPhone('00201012345678'), '01012345678');
+      expect(normalizeExcelPhone('+20 2 25198403'), '0225198403');
+      expect(normalizeExcelPhone('+20 3 5621319'), '035621319');
+      expect(normalizeExcelPhone('+20 95 2256086'), '0952256086');
+      expect(isValidExcelPhone('+20 2 25198403'), isTrue);
+      expect(isValidExcelPhone('+20 3 5621319'), isTrue);
+      expect(isValidExcelPhone('+20 95 2256086'), isTrue);
     });
 
     test('normalizes business names consistently', () {
@@ -91,4 +106,66 @@ void main() {
       expect(values, hasLength(19));
     });
   });
+
+  group('Client WhatsApp contact policy', () {
+    const importedUnverified = Client(
+      id: 'lead-1',
+      name: 'Imported lead',
+      company: '',
+      phone: '01012345678',
+      email: '',
+      status: ClientStatus.newLead,
+      notes: '',
+      source: 'CODEX Sales Contact Pack',
+    );
+
+    test('blocks WhatsApp for imported leads until manual verification', () {
+      expect(importedUnverified.isImportedLead, isTrue);
+      expect(importedUnverified.isPhoneManuallyVerified, isFalse);
+      expect(importedUnverified.canUseWhatsApp, isFalse);
+    });
+
+    test('allows WhatsApp for an imported lead after manual verification', () {
+      const verified = Client(
+        id: 'lead-2',
+        name: 'Verified lead',
+        company: '',
+        phone: '01012345678',
+        email: '',
+        status: ClientStatus.newLead,
+        notes: '',
+        source: 'CODEX Sales Contact Pack',
+        customFields: {'phone_status': 'تم التحقق يدويًا'},
+      );
+      expect(verified.canUseWhatsApp, isTrue);
+    });
+
+    test('allows a valid phone for a non-imported client', () {
+      const regular = Client(
+        id: 'client-1',
+        name: 'Regular client',
+        company: '',
+        phone: '01012345678',
+        email: '',
+        status: ClientStatus.newLead,
+        notes: '',
+      );
+      expect(regular.canUseWhatsApp, isTrue);
+    });
+
+    test('blocks WhatsApp when the phone number is incomplete', () {
+      const incomplete = Client(
+        id: 'client-2',
+        name: 'Incomplete client',
+        company: '',
+        phone: '01012',
+        email: '',
+        status: ClientStatus.newLead,
+        notes: '',
+      );
+      expect(incomplete.hasUsablePhone, isFalse);
+      expect(incomplete.canUseWhatsApp, isFalse);
+    });
+  });
+
 }

@@ -19,7 +19,27 @@ final attendanceRecordsProvider = FutureProvider.autoDispose<List<Map<String, dy
       .order('work_date', ascending: false)
       .order('check_in_at', ascending: false)
       .limit(60);
-  return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  final output = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+
+  // Keep the current user's attendance available for check-out even when
+  // the 60 most recent team rows do not include their record.
+  final uid = client.auth.currentUser?.id;
+  if (uid != null) {
+    final now = DateTime.now();
+    final todayKey =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final ownToday = await client
+        .from('employee_attendance')
+        .select('id,employee_uid,work_date,check_in_at,check_out_at,status,notes')
+        .eq('employee_uid', uid)
+        .eq('work_date', todayKey)
+        .maybeSingle();
+    if (ownToday != null &&
+        !output.any((row) => row['id'] == ownToday['id'])) {
+      output.insert(0, Map<String, dynamic>.from(ownToday));
+    }
+  }
+  return output;
 });
 
 final attendanceUsersProvider = FutureProvider.autoDispose<Map<String, String>>((ref) async {
@@ -204,7 +224,7 @@ class AttendancePage extends ConsumerWidget {
                   ]),
                   const Padding(
                     padding: EdgeInsets.only(top: 5),
-                    child: Text('* أرقام الحضور والانصراف محسوبة من آخر 60 سجلًا معروضًا، وليست إجماليًا يوميًا شاملًا.', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                    child: Text('* الأرقام محسوبة من آخر 60 سجلًا، مع إضافة سجل حضورك اليوم إذا لم يكن ضمنها؛ وليست إجماليًا يوميًا شاملًا.', style: TextStyle(fontSize: 10, color: Colors.grey)),
                   ),
                   const SizedBox(height: 14),
                   Card(

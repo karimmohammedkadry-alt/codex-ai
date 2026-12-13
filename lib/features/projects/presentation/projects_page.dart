@@ -58,7 +58,6 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
 
   Future<void> _createProject() async {
     final db = ref.read(supabaseClientProvider);
-    final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
     final values = await showDialog<Map<String, dynamic>>(
       context: context,
@@ -322,15 +321,25 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   Future<_WorkspaceData> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
-    final tasks = await db.from('tasks')
-        .select('id,title,description,status,priority,assigned_to_uid,due_at,created_by_uid')
-        .eq('project_id', widget.project['id'])
-        .order('due_at');
-    final members = await db.from('project_members')
-        .select('employee_uid')
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final uid = db.auth.currentUser?.id;
+    final tasks = policy?.allows(CodexPermission.viewTasks) == true
+        ? await db.from('tasks')
+            .select('id,title,description,status,priority,assigned_to_uid,due_at,created_by_uid')
+            .eq('project_id', widget.project['id'])
+            .order('due_at')
+        : <Map<String, dynamic>>[];
+    final membersQuery = db.from('project_members').select('employee_uid')
         .eq('project_id', widget.project['id']);
-    final contacts = await db.from('chat_contacts')
-        .select('firebase_uid,full_name,username,role,job_title,department');
+    final members = policy?.allows(CodexPermission.viewTeam) == true
+        ? await membersQuery
+        : uid == null ? <Map<String, dynamic>>[] : await membersQuery.eq('employee_uid', uid);
+    final canViewDirectory = policy?.allows(CodexPermission.viewTeam) == true ||
+        policy?.allows(CodexPermission.viewChat) == true ||
+        policy?.allows(CodexPermission.assignClients) == true;
+    final contacts = canViewDirectory
+        ? await db.from('chat_contacts').select('firebase_uid,full_name,username,role,job_title,department')
+        : <Map<String, dynamic>>[];
     final employees = (contacts as List)
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
@@ -353,6 +362,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   }
 
   Future<void> _changeProject() async {
+    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageProjects) != true) return;
     final values = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (_) => _ProjectFormDialog(existing: widget.project),
@@ -371,19 +381,35 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   }
 
   Future<void> _addTask(_WorkspaceData data) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final isProjectMember = widget.project['owner_uid']?.toString() == uid ||
+        data.members.any((member) => member['employee_uid']?.toString() == uid);
+    final canCreateTask = policy?.allows(CodexPermission.manageTasks) == true &&
+        (policy?.allows(CodexPermission.manageTeamTasks) == true || isProjectMember);
+    if (!canCreateTask) return;
+    final canAssignTeam = policy?.allows(CodexPermission.manageTeamTasks) == true &&
+        policy?.allows(CodexPermission.viewTeam) == true;
     final db = ref.read(supabaseClientProvider);
-    final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
     final values = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => _ProjectTaskDialog(employees: data.employees, currentUid: uid),
+      builder: (_) => _ProjectTaskDialog(
+        employees: canAssignTeam
+            ? data.employees
+            : data.employees.where((employee) => employee['firebase_uid'] == uid).toList(),
+        currentUid: uid,
+      ),
     );
     if (values == null || !mounted) return;
     try {
       final assignee = values['assigned_to_uid'] as String?;
       final projectOwner = widget.project['owner_uid']?.toString();
       final knownMembers = data.members.map((m) => m['employee_uid']?.toString()).toSet();
-      if (assignee != null && assignee != projectOwner && !knownMembers.contains(assignee)) {
+      if (assignee != null &&
+          assignee != projectOwner &&
+          !knownMembers.contains(assignee) &&
+          policy?.allows(CodexPermission.manageProjects) == true) {
         await db.from('project_members').insert({
           'project_id': widget.project['id'],
           'employee_uid': assignee,
@@ -403,6 +429,9 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   }
 
   Future<void> _addMember(_WorkspaceData data) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.manageProjects) != true ||
+        policy?.allows(CodexPermission.viewTeam) != true) return;
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -448,9 +477,20 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   }
 
   Future<void> _changeTaskStatus(Map<String, dynamic> task, String status) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final canUpdate = policy?.allows(CodexPermission.manageTasks) == true &&
+        (policy?.allows(CodexPermission.manageTeamTasks) == true ||
+            task['assigned_to_uid']?.toString() == uid);
+    if (!canUpdate) return;
     try {
       await ref.read(supabaseClientProvider)!.from('tasks')
-          .update({'status': status})
+          .update({
+            'status': status,
+            'completed_at': status == 'done'
+                ? DateTime.now().toUtc().toIso8601String()
+                : null,
+          })
           .eq('id', task['id']);
       _refresh();
     } catch (error) {
@@ -460,6 +500,11 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
 
   @override
   Widget build(BuildContext context) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
+    final canCreateProjectTask = policy?.allows(CodexPermission.manageTasks) == true;
+    final canManageTeamTasks =
+        policy?.allows(CodexPermission.manageTeamTasks) == true;
     final projectStatus = widget.project['status']?.toString() ?? 'planned';
     final tasks = _future;
     return Directionality(
@@ -520,7 +565,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   const SizedBox(height: 20),
                   Row(children: [
                     const Expanded(child: Text('فريق المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-                    if (widget.canManage) TextButton.icon(onPressed: () => _addMember(data), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عضو')),
+                    if (widget.canManage && policy?.allows(CodexPermission.viewTeam) == true) TextButton.icon(onPressed: () => _addMember(data), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عضو')),
                   ]),
                   if (data.members.isEmpty)
                     const Text('لم يتم تعيين أعضاء إضافيين للمشروع.'),
@@ -534,7 +579,11 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   const SizedBox(height: 18),
                   Row(children: [
                     const Expanded(child: Text('مهام المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-                    if (widget.canManage) FilledButton.tonalIcon(onPressed: () => _addTask(data), icon: const Icon(Icons.add, size: 17), label: const Text('مهمة')),
+                    if (canCreateProjectTask &&
+                        (canManageTeamTasks ||
+                            widget.project['owner_uid']?.toString() == currentUid ||
+                            data.members.any((member) => member['employee_uid']?.toString() == currentUid)))
+                      FilledButton.tonalIcon(onPressed: () => _addTask(data), icon: const Icon(Icons.add, size: 17), label: const Text('مهمة')),
                   ]),
                   const SizedBox(height: 8),
                   if (items.isEmpty)
@@ -544,7 +593,9 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                       child: ListTile(
                         title: Text(task['title']?.toString() ?? 'مهمة'),
                         subtitle: Text('${_employeeName(data, task['assigned_to_uid']?.toString())} • ${task['due_at']?.toString().substring(0, 10) ?? 'بدون موعد'}'),
-                        trailing: PopupMenuButton<String>(
+                        trailing: (policy?.allows(CodexPermission.manageTasks) == true &&
+                                (canManageTeamTasks || task['assigned_to_uid']?.toString() == currentUid))
+                            ? PopupMenuButton<String>(
                           tooltip: 'حالة المهمة',
                           onSelected: (value) => _changeTaskStatus(task, value),
                           itemBuilder: (_) => const [
@@ -560,7 +611,14 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                             'cancelled' => 'ملغاة',
                             _ => 'لم تبدأ',
                           })),
-                        ),
+                        )
+                            : Chip(label: Text(switch (task['status']) {
+                                'in_progress' => 'قيد التنفيذ',
+                                'blocked' => 'متوقفة',
+                                'done' => 'مكتملة',
+                                'cancelled' => 'ملغاة',
+                                _ => 'لم تبدأ',
+                              })),
                       ),
                     ),
                 ])),

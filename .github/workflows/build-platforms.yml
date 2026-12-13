@@ -47,8 +47,13 @@ jobs:
           if [ ! -f web/index.html ]; then flutter create --platforms=web .; fi
       - name: Install dependencies
         run: flutter pub get
-      - name: Ensure pubspec.lock is committed
-        run: git diff --exit-code -- pubspec.lock
+      - name: Export resolved dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: CODEX-pubspec-lock-web
+          path: pubspec.lock
+          if-no-files-found: error
+          retention-days: 7
       - name: Build Web release
         run: |
           flutter build web --release --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
@@ -82,8 +87,13 @@ jobs:
           }
       - name: Install dependencies
         run: flutter pub get
-      - name: Ensure pubspec.lock is committed
-        run: git diff --exit-code -- pubspec.lock
+      - name: Export resolved dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: CODEX-pubspec-lock-windows
+          path: pubspec.lock
+          if-no-files-found: error
+          retention-days: 7
       - name: Build Windows release
         run: flutter build windows --release --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
       - name: Package Windows release

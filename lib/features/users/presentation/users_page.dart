@@ -103,6 +103,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                   _PermissionTile(
                     permission: permission,
                     current: overrides[permissionKey(permission)],
+                    locked: permission == CodexPermission.manageUsers,
                     onChanged: (value) async {
                       Navigator.of(dialogContext).pop();
                       await _run(() async {
@@ -224,16 +225,21 @@ class _UsersPageState extends ConsumerState<UsersPage> {
 }
 
 class _PermissionTile extends StatelessWidget {
-  const _PermissionTile({required this.permission, required this.current, required this.onChanged});
+  const _PermissionTile({required this.permission, required this.current, required this.onChanged, this.locked = false});
   final CodexPermission permission;
   final bool? current;
   final ValueChanged<bool?> onChanged;
+  final bool locked;
   @override
   Widget build(BuildContext context) => ListTile(
         dense: true,
         title: Text(permissionKey(permission)),
-        subtitle: Text(current == null ? 'افتراضي حسب الدور' : current! ? 'مسموح بتجاوز الدور' : 'ممنوع بتجاوز الدور'),
-        trailing: DropdownButton<bool?>(value: current, items: const [DropdownMenuItem(value: null, child: Text('افتراضي')), DropdownMenuItem(value: true, child: Text('سماح')), DropdownMenuItem(value: false, child: Text('منع'))], onChanged: onChanged),
+        subtitle: Text(locked
+            ? 'مخصصة للمالك فقط ولا يمكن تفويضها'
+            : current == null ? 'افتراضي حسب الدور' : current! ? 'مسموح بتجاوز الدور' : 'ممنوع بتجاوز الدور'),
+        trailing: locked
+            ? const Icon(Icons.lock_outline)
+            : DropdownButton<bool?>(value: current, items: const [DropdownMenuItem(value: null, child: Text('افتراضي')), DropdownMenuItem(value: true, child: Text('سماح')), DropdownMenuItem(value: false, child: Text('منع'))], onChanged: onChanged),
       );
 }
 

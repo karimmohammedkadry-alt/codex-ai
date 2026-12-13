@@ -14,10 +14,18 @@ class CrmPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activities = ref.watch(crmActivitiesProvider);
     final policy = ref.watch(accessPolicyProvider);
+    final canManageCrm = policy.valueOrNull?.allows(CodexPermission.manageCrm) == true;
+    final canCreateActivity = canManageCrm &&
+        (policy.valueOrNull?.allows(CodexPermission.viewClients) == true);
     final clients = ref.watch(clientsProvider);
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
-      appBar: AppBar(title: const Text('CRM والمتابعات', style: TextStyle(fontWeight: FontWeight.w900)), actions: [IconButton(tooltip: 'إضافة نشاط', onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add_circle_outline))]),
-      floatingActionButton: FloatingActionButton.extended(onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add), label: const Text('إضافة نشاط')),
+      appBar: AppBar(title: const Text('CRM والمتابعات', style: TextStyle(fontWeight: FontWeight.w900)), actions: [
+        if (canCreateActivity)
+          IconButton(tooltip: 'إضافة نشاط', onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add_circle_outline)),
+      ]),
+      floatingActionButton: canCreateActivity
+          ? FloatingActionButton.extended(onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add), label: const Text('إضافة نشاط'))
+          : null,
       body: activities.when(
         loading: () => const CodexLoadingSkeleton(),
         error: (e, _) => Center(child: Text('تعذر تحميل سجل العملاء: $e')),
@@ -105,6 +113,7 @@ class CrmPage extends ConsumerWidget {
                       },
                       onDelete: () => _confirmDelete(context, ref, item),
                       canDelete: policy.valueOrNull?.allows(CodexPermission.deleteCrmActivities) == true,
+                      canComplete: canManageCrm,
                     )),
                   const SizedBox(height: 14),
                   clients.when(
@@ -122,6 +131,17 @@ class CrmPage extends ConsumerWidget {
   }
 
   Future<void> _showCreateDialog(BuildContext context, WidgetRef ref) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final canCreate = policy?.allows(CodexPermission.manageCrm) == true &&
+        policy?.allows(CodexPermission.viewClients) == true;
+    if (!canCreate) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('لا تملك صلاحية إدارة CRM وعرض العملاء لإضافة نشاط.')),
+        );
+      }
+      return;
+    }
     final clients = await ref.read(clientsProvider.future);
     if (!context.mounted) return;
     if (clients.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أضف عميلًا أولًا حتى تتمكن من ربط النشاط به.'))); return; }
@@ -158,8 +178,8 @@ class _Metric extends StatelessWidget {
   @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: danger ? Colors.red : Theme.of(context).colorScheme.primary), const SizedBox(height: 8), Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold, color: danger ? Colors.red : null)), Text(title, maxLines: 2, style: Theme.of(context).textTheme.bodySmall)])));
 }
 class _ActivityCard extends StatelessWidget {
-  const _ActivityCard({required this.item, required this.onComplete, required this.onDelete, required this.canDelete});
-  final CrmActivity item; final VoidCallback onComplete, onDelete; final bool canDelete;
+  const _ActivityCard({required this.item, required this.onComplete, required this.onDelete, required this.canDelete, required this.canComplete});
+  final CrmActivity item; final VoidCallback onComplete, onDelete; final bool canDelete, canComplete;
   @override Widget build(BuildContext context) {
     final overdue = item.isFollowUp && item.status == CrmFollowUpStatus.pending && item.followUpAt != null && item.followUpAt!.isBefore(DateTime.now());
     final icon = switch(item.type) { CrmActivityType.call => Icons.call_outlined, CrmActivityType.whatsapp => Icons.chat_outlined, CrmActivityType.email => Icons.email_outlined, CrmActivityType.meeting => Icons.groups_outlined, CrmActivityType.note => Icons.sticky_note_2_outlined, CrmActivityType.followUp => Icons.event_repeat_outlined };
@@ -167,7 +187,7 @@ class _ActivityCard extends StatelessWidget {
       Row(children: [CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(icon, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)), Text('${item.clientName} • ${item.typeLabel}', style: Theme.of(context).textTheme.bodySmall)])), if (canDelete) PopupMenuButton<String>(onSelected: (v) { if(v == 'delete') onDelete(); }, itemBuilder: (_) => const [PopupMenuItem(value: 'delete', child: Text('حذف النشاط'))])]),
       if (item.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(item.description)),
       const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [Text('أُضيف ${CrmPage._date(item.createdAt)}', style: Theme.of(context).textTheme.bodySmall), if(item.isFollowUp) Chip(visualDensity: VisualDensity.compact, label: Text(item.statusLabel), backgroundColor: overdue ? Colors.red.withOpacity(.1) : null), if(item.followUpAt != null) Chip(visualDensity: VisualDensity.compact, avatar: const Icon(Icons.event, size: 16), label: Text('الموعد ${CrmPage._date(item.followUpAt!)}')), if(item.isFollowUp) Chip(visualDensity: VisualDensity.compact, label: Text('أولوية ${item.priorityLabel}'))]),
-      if(item.isFollowUp && item.status == CrmFollowUpStatus.pending) Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(onPressed: onComplete, icon: const Icon(Icons.check_circle_outline), label: const Text('تحديد كمكتملة'))),
+      if(canComplete && item.isFollowUp && item.status == CrmFollowUpStatus.pending) Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(onPressed: onComplete, icon: const Icon(Icons.check_circle_outline), label: const Text('تحديد كمكتملة'))),
     ])));
   }
 }

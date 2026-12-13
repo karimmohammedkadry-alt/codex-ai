@@ -15,6 +15,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
   late Future<List<Map<String,dynamic>>> _future;
   String _filter='all';
   String _entityFilter='all';
+  bool _includeMonitorEvents = false;
   final TextEditingController _search=TextEditingController();
   @override
   void initState(){super.initState();_future=_load();}
@@ -23,7 +24,13 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
   Future<List<Map<String,dynamic>>> _load() async {
     final db=ref.read(supabaseClientProvider);
     if(db==null) throw StateError('Supabase غير متصل');
-    final rows=await db.from('audit_logs').select('id,actor_uid,action,entity_type,entity_id,before_data,after_data,created_at').order('created_at',ascending:false).limit(300);
+    final columns = 'id,actor_uid,action,entity_type,entity_id,before_data,after_data,created_at';
+    final rows = _includeMonitorEvents
+        ? await db.from('audit_logs').select(columns)
+            .order('created_at', ascending: false).limit(300)
+        : await db.from('audit_logs').select(columns)
+            .neq('entity_type', 'infrastructure_monitors')
+            .order('created_at', ascending: false).limit(300);
     return rows.map((e)=>Map<String,dynamic>.from(e)).toList();
   }
   void _refresh()=>setState(()=>_future=_load());
@@ -52,7 +59,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
         content:SizedBox(width:620,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('الإجراء: ${row['action']}'),
           Text('المعرف: ${row['entity_id']??'—'}'),
-          Text('المنفذ: ${row['actor_uid']??'غير محدد'}'),
+          Text('المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}'),
           const SizedBox(height:12),
           const Text('قبل التعديل',style:TextStyle(fontWeight:FontWeight.w900)),
           SelectableText(before==null?'—':const JsonEncoder.withIndent('  ').convert(_redact(before))),
@@ -79,7 +86,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
           final rows=all.where((e){
             final actionOk=_filter=='all'||e['action']==_filter;
             final entityOk=_entityFilter=='all'||e['entity_type']==_entityFilter;
-            final haystack='${e['actor_uid']??''} ${e['entity_id']??''} ${e['entity_type']} ${e['action']}'.toLowerCase();
+            final haystack='${e['actor_uid']??'النظام آلي'} ${e['entity_id']??''} ${e['entity_type']} ${e['action']}'.toLowerCase();
             return actionOk&&entityOk&&(query.isEmpty||haystack.contains(query));
           }).toList();
           final entityTypes=<String>{'all',...all.map((e)=>e['entity_type'] as String? ?? 'unknown')}.toList()..sort();
@@ -95,7 +102,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
               const SizedBox(width:12),
               Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 const Text('سجل مركزي للعمليات الحساسة',style:TextStyle(fontWeight:FontWeight.w900)),
-                Text('آخر ${all.length} عملية مسجلة • العرض يتطلب صلاحية audit.view',style:Theme.of(context).textTheme.bodySmall),
+                Text('آخر ${all.length} عملية مسجلة • فحوصات المراقبة الروتينية مخفية افتراضيًا',style:Theme.of(context).textTheme.bodySmall),
               ])),
             ]))),
             const SizedBox(height:10),
@@ -107,6 +114,16 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
                 hintText:'بحث بالمنفذ أو نوع السجل أو المعرف أو الإجراء',
                 border:OutlineInputBorder(),
               ),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _includeMonitorEvents,
+              title: const Text('إظهار فحوصات البنية التحتية'),
+              subtitle: const Text('تشمل تحديثات المراقبة الآلية المتكررة.'),
+              onChanged: (value) {
+                setState(() => _includeMonitorEvents = value);
+                _refresh();
+              },
             ),
             const SizedBox(height:8),
             DropdownButtonFormField<String>(
@@ -133,7 +150,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(row['action']){'insert'=>Icons.add,'update'=>Icons.edit_outlined,'delete'=>Icons.delete_outline,_=>Icons.history})),
                 title:Text('${row['entity_type']} • ${row['action']}',style:const TextStyle(fontWeight:FontWeight.w800)),
-                subtitle:Text('UID: ${row['actor_uid']??'غير محدد'}\n${row['created_at']}'),
+                subtitle:Text('المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}\n${row['created_at']}'),
                 isThreeLine:true,
                 trailing:const Icon(Icons.chevron_left),
                 onTap:()=>_details(row),

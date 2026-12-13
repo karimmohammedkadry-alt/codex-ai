@@ -3,7 +3,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/router/app_router.dart';
 import '../core/theme/codex_theme.dart';
+import '../core/widgets/codex_loading_skeleton.dart';
 import '../features/settings/presentation/settings_providers.dart';
+import '../features/settings/presentation/app_lock_guard.dart';
 
 
 class CodexApp extends ConsumerWidget {
@@ -37,9 +39,25 @@ class CodexApp extends ConsumerWidget {
       darkTheme: CodexTheme.dark,
       themeMode: themePreference == 'dark' ? ThemeMode.dark : themePreference == 'system' ? ThemeMode.system : ThemeMode.light,
       routerConfig: ref.watch(appRouterProvider),
-      builder: (context, child) => Stack(
+      builder: (context, child) => AppLockGuard(child: Stack(
         children: [
-          child ?? const SizedBox.shrink(),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(begin: const Offset(0, .012), end: Offset.zero).animate(animation),
+                child: child,
+              ),
+            ),
+            child: child ?? const CodexLoadingSkeleton(
+              key: ValueKey('codex-router-loading'),
+              title: 'CODEX SYSTEM',
+              subtitle: 'جارٍ تجهيز الصفحة…',
+            ),
+          ),
           if (startupFailed)
             Positioned(
               top: 0,
@@ -75,7 +93,7 @@ class CodexApp extends ConsumerWidget {
               ),
             ),
         ],
-      ),
+      )),
       locale: Locale(localePreference),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [

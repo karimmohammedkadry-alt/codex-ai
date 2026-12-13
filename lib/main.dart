@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -8,6 +10,34 @@ import 'core/widgets/codex_loading_skeleton.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    AppLogger.error('Flutter framework error', details.exception, details.stack);
+  };
+  PlatformDispatcher.instance.onError = (error, stackTrace) {
+    AppLogger.error('Uncaught platform error', error, stackTrace);
+    return true;
+  };
+  ErrorWidget.builder = (details) => Material(
+        color: const Color(0xFF071426),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Icon(Icons.warning_amber_rounded, color: Color(0xFF168BFF), size: 44),
+                SizedBox(height: 14),
+                Text('حدث خطأ أثناء عرض الصفحة', textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                SizedBox(height: 8),
+                Text('أعد تحميل CODEX. إذا استمرت المشكلة، راجع سجل الأخطاء.',
+                    textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
+              ],
+            ),
+          ),
+        ),
+      );
   runApp(const ProviderScope(child: _StartupGate()));
 }
 

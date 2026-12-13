@@ -13,22 +13,55 @@ import '../../tasks/domain/task_item.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 
 class _OperationsSnapshot {
-  const _OperationsSnapshot({required this.clients, required this.tasks, required this.activities});
+  const _OperationsSnapshot({
+    required this.clients,
+    required this.tasks,
+    required this.activities,
+    required this.canViewClients,
+    required this.canViewTasks,
+    required this.canViewCrm,
+    required this.canViewOwnerWeeklyReports,
+  });
+
   final int clients;
   final List<TaskItem> tasks;
   final int activities;
+  final bool canViewClients;
+  final bool canViewTasks;
+  final bool canViewCrm;
+  final bool canViewOwnerWeeklyReports;
 }
 
 final operationsSnapshotProvider = FutureProvider<_OperationsSnapshot>((ref) async {
-  final results = await Future.wait<Object>([
-    ref.watch(clientsRepositoryProvider).getClients(),
-    ref.watch(tasksRepositoryProvider).getTasks(),
-    ref.watch(crmRepositoryProvider).getActivities(),
-  ]);
+  final policyFuture = ref.watch(accessPolicyProvider.future);
+  final clientsRepository = ref.watch(clientsRepositoryProvider);
+  final tasksRepository = ref.watch(tasksRepositoryProvider);
+  final crmRepository = ref.watch(crmRepositoryProvider);
+  final policy = await policyFuture;
+  final canViewClients = policy.allows(CodexPermission.viewClients);
+  final canViewTasks = policy.allows(CodexPermission.viewTasks) ||
+      policy.allows(CodexPermission.manageTasks);
+  final canViewCrm = policy.allows(CodexPermission.viewCrm);
+
+  final clients = canViewClients
+      ? await clientsRepository.getClients()
+      : const [];
+  final tasks = canViewTasks
+      ? await tasksRepository.getTasks()
+      : const <TaskItem>[];
+  final activities = canViewCrm
+      ? await crmRepository.getActivities()
+      : const [];
+
   return _OperationsSnapshot(
-    clients: (results[0] as List).length,
-    tasks: results[1] as List<TaskItem>,
-    activities: (results[2] as List).length,
+    clients: clients.length,
+    tasks: tasks,
+    activities: activities.length,
+    canViewClients: canViewClients,
+    canViewTasks: canViewTasks,
+    canViewCrm: canViewCrm,
+    canViewOwnerWeeklyReports: policy.allows(CodexPermission.viewOwnerWeeklyReports) &&
+        policy.role == CodexRole.owner,
   );
 });
 
@@ -54,7 +87,8 @@ class ReportsPage extends ConsumerWidget {
             final completed = data.tasks.where((t) => t.status == TaskStatus.done).length;
             final overdue = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt.isBefore(now)).length;
             final dueToday = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt.year == now.year && t.dueAt.month == now.month && t.dueAt.day == now.day).length;
-            final completion = data.tasks.isEmpty ? 0.0 : completed / data.tasks.length;
+            final countableTasks = data.tasks.where((t) => t.status != TaskStatus.cancelled).length;
+            final completion = countableTasks == 0 ? 0.0 : completed / countableTasks;
             return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 32), children: [
               const CodexPageHeader(
                 icon: Icons.query_stats_rounded,
@@ -62,34 +96,42 @@ class ReportsPage extends ConsumerWidget {
                 subtitle: 'قراءة سريعة لمؤشرات التشغيل والأداء.',
               ),
               const SizedBox(height: 10),
-              const Text('البيانات المعروضة تُقرأ مباشرة من جداول العملاء والمهام وأنشطة CRM في Supabase، وفق صلاحيات حسابك.', style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
+              const Text('تُعرض المؤشرات التي تسمح بها صلاحيات حسابك فقط.', style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
               const SizedBox(height: 14),
               LayoutBuilder(builder: (context, box) {
                 final columns = box.maxWidth >= 900 ? 3 : box.maxWidth >= 520 ? 2 : 1;
                 final itemWidth = (box.maxWidth - (columns - 1) * 10) / columns;
-                final metrics = [
-                  _Metric(label: 'العملاء الظاهرون للمستخدم', value: '${data.clients}', icon: Icons.people_outline),
-                  _Metric(label: 'إجمالي المهام', value: '${data.tasks.length}', icon: Icons.task_alt),
-                  _Metric(label: 'مهام مكتملة', value: '$completed', icon: Icons.check_circle_outline),
-                  _Metric(label: 'مهام متأخرة', value: '$overdue', icon: Icons.warning_amber_outlined),
-                  _Metric(label: 'مهام مستحقة اليوم', value: '$dueToday', icon: Icons.today_outlined),
-                  _Metric(label: 'أنشطة CRM', value: '${data.activities}', icon: Icons.forum_outlined),
+                final metrics = <_Metric>[
+                  if (data.canViewClients)
+                    _Metric(label: 'العملاء الظاهرون للمستخدم', value: '${data.clients}', icon: Icons.people_outline),
+                  if (data.canViewTasks) ...[
+                    _Metric(label: 'إجمالي المهام', value: '${data.tasks.length}', icon: Icons.task_alt),
+                    _Metric(label: 'مهام مكتملة', value: '$completed', icon: Icons.check_circle_outline),
+                    _Metric(label: 'مهام متأخرة', value: '$overdue', icon: Icons.warning_amber_outlined),
+                    _Metric(label: 'مهام مستحقة اليوم', value: '$dueToday', icon: Icons.today_outlined),
+                  ],
+                  if (data.canViewCrm)
+                    _Metric(label: 'أنشطة CRM', value: '${data.activities}', icon: Icons.forum_outlined),
                 ];
+                if (metrics.isEmpty) {
+                  return const Text('لا توجد صلاحيات إضافية لعرض مؤشرات العملاء أو المهام أو CRM.');
+                }
                 return Wrap(spacing: 10, runSpacing: 10, children: [
                   for (final metric in metrics) SizedBox(width: itemWidth, child: metric),
                 ]);
               }),
               const SizedBox(height: 16),
-              Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('معدل إنجاز المهام', style: TextStyle(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 12),
-                LinearProgressIndicator(value: completion, minHeight: 9, borderRadius: BorderRadius.circular(9)),
-                const SizedBox(height: 8),
-                Text('${(completion * 100).toStringAsFixed(0)}%'),
-              ]))),
-              const SizedBox(height: 18),
-              if (ref.watch(accessPolicyProvider).valueOrNull?.role == CodexRole.owner)
-                const OwnerWeeklyReportsPanel(),
+              if (data.canViewTasks) ...[
+                Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('معدل إنجاز المهام (باستثناء الملغاة)', style: TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 12),
+                  LinearProgressIndicator(value: completion, minHeight: 9, borderRadius: BorderRadius.circular(9)),
+                  const SizedBox(height: 8),
+                  Text('${(completion * 100).toStringAsFixed(0)}%'),
+                ]))),
+                const SizedBox(height: 18),
+              ],
+              if (data.canViewOwnerWeeklyReports) const OwnerWeeklyReportsPanel(),
             ]);
           },
         ),
@@ -250,7 +292,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                 if (reports.isEmpty) {
                   return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('لم يُنشأ تقرير أسبوعي بعد. موعد الإنشاء التلقائي كل يوم خميس.'),
+                    child: Text('لم يُنشأ تقرير أسبوعي بعد. موعد الإنشاء التلقائي كل يوم جمعة صباحًا بعد اكتمال أسبوع العمل.'),
                   );
                 }
                 return Column(

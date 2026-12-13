@@ -175,11 +175,17 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       }
       final bytes = book.encode();
       if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء تقرير الأخطاء.');
-      await db.rpc('log_client_export', params: {
-        'p_export_type': 'client_import_errors',
-        'p_row_count': rows.length,
-        'p_filters': {'batch_id': batchId},
-      });
+      String? auditWarning;
+      try {
+        await db.rpc('log_client_export', params: {
+          'p_export_type': 'client_import_errors',
+          'p_row_count': rows.length,
+          'p_filters': {'batch_id': batchId},
+        });
+      } catch (error) {
+        // Audit logging must not prevent the user from receiving the error report.
+        auditWarning = error.toString();
+      }
       await SharePlus.instance.share(ShareParams(
         files: [
           XFile.fromData(
@@ -189,14 +195,17 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           ),
         ],
         text: 'تقرير أخطاء استيراد CODEX',
+        fileNameOverrides: const ['CODEX_Import_Errors.xlsx'],
       ));
-      notify('تم تجهيز تقرير الأخطاء: ' + rows.length.toString() + ' صف.');
+      notify(auditWarning == null
+          ? 'تم تجهيز تقرير الأخطاء: ' + rows.length.toString() + ' صف.'
+          : 'تم تجهيز التقرير، لكن تعذر تسجيل عملية التصدير في سجل التدقيق.');
     } catch (error) {
       notify('تعذر تنزيل تقرير الأخطاء: $error', error: true);
     }
   }
 
-  Future<void> importUsing(Map<String,dynamic> template) async {
+  Future<void> importUsing([Map<String,dynamic>? template]) async {
     final access = await ref.read(accessPolicyProvider.future);
     if (!access.allows(CodexPermission.importClients)) {
       return notify('حسابك لا يملك صلاحية استيراد العملاء. اطلب تفعيل clients.import.', error: true);
@@ -214,7 +223,10 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       }
       final book = await Excel.decodeBytesAsync(bytes);
       if (book.tables.isEmpty) throw Exception('لا توجد أوراق بيانات في الملف.');
-      final sheetName = await _chooseSheetName(book.tables.keys.toList());
+      final sheetNames = book.tables.keys.toList();
+      final sheetName = sheetNames.contains('قاعدة البيانات الكاملة')
+          ? 'قاعدة البيانات الكاملة'
+          : await _chooseSheetName(sheetNames);
       if (sheetName == null) return;
       final selectedSheet = book.tables[sheetName];
       if (selectedSheet == null) throw Exception('تعذر فتح ورقة Excel المختارة.');
@@ -252,7 +264,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           if (index >= 0) indexes[entry.key] = index;
         }
       } else {
-        final savedMapping = template['column_mapping'];
+        final savedMapping = template?['column_mapping'];
         final saved = savedMapping is Map
             ? Map<String, dynamic>.from(savedMapping)
             : <String, dynamic>{};
@@ -304,6 +316,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         final phoneStoredAsNumber = phoneCell?.value is IntCellValue ||
             phoneCell?.value is DoubleCellValue;
         final normalizedPhone = normalizePhone(phoneValue);
+        final phoneIsValid = isValidExcelPhone(phoneValue);
         final nameKey = normalizeExcelBusinessName(nameValue);
         final leadId = _sheetValue(row, indexes, 'lead_id');
         final errors = <String>[];
@@ -317,7 +330,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         if (phoneValue.isEmpty) {
           missingPhones++;
           if (isCodexSalesPack) errors.add('رقم الهاتف غير موجود؛ يحتاج استكمالًا يدويًا');
-        } else if (normalizedPhone.length < 10 || normalizedPhone.length > 13) {
+        } else if (!phoneIsValid) {
           invalidPhones++;
           if (isCodexSalesPack) {
             errors.add('رقم الهاتف قصير أو غير مكتمل؛ يحتاج مراجعة يدوية');
@@ -371,13 +384,13 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           customFields['phone_status'] = 'رقم الهاتف مخزن كرقم؛ يحتاج مراجعة الصفر الأول من المصدر';
         } else if (isCodexSalesPack && phoneValue.isEmpty) {
           customFields['phone_status'] = 'لا يوجد رقم هاتف في المصدر';
-        } else if (isCodexSalesPack && normalizedPhone.length < 10) {
+        } else if (isCodexSalesPack && !phoneIsValid) {
           customFields['phone_status'] = 'رقم قصير/غير مكتمل؛ يحتاج مراجعة يدوية';
         }
 
         final clientData = <String, dynamic>{
           'full_name': nameValue,
-          'phone': phoneStoredAsNumber || normalizedPhone.isEmpty ? null : normalizedPhone,
+          'phone': phoneStoredAsNumber || !phoneIsValid ? null : normalizedPhone,
           'company_name': _sheetValue(row, indexes, 'company_name').isEmpty
               ? nameValue
               : _sheetValue(row, indexes, 'company_name'),
@@ -398,7 +411,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
             nameValue,
             phoneValue,
             clientData['company_name']?.toString() ?? '',
-            rowStatus == 'valid' ? 'جاهز' : errors.join('؛ '),
+            rowStatus == 'valid' && errors.isEmpty ? 'جاهز' : errors.join('؛ '),
           ]);
         }
         preparedRows.add({
@@ -532,6 +545,16 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         if(p.allows(CodexPermission.importClients)) ...[
           const SizedBox(height:14),
           Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('استيراد ملف العملاء',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+            const SizedBox(height:8),
+            const Text('يمكنك استيراد ملف CODEX Sales Contact Pack مباشرة دون إنشاء قالب مسبق. سيختار النظام ورقة «قاعدة البيانات الكاملة» تلقائيًا إن وُجدت.'),
+            const SizedBox(height:10),
+            FilledButton.icon(
+              onPressed: busy ? null : () => importUsing(),
+              icon: const Icon(Icons.file_upload_outlined),
+              label: const Text('استيراد ملف Excel مباشرة'),
+            ),
+            const Divider(height:28),
             const Text('القوالب المحفوظة',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),const SizedBox(height:8),
             if(loading)const LinearProgressIndicator()else if(templates.isEmpty)const Text('لا توجد قوالب محفوظة بعد.')
             else ...templates.map((t)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.table_chart_outlined),title:Text(t['name']?.toString()??'قالب'),subtitle:Text('مطابقة ${(t['column_mapping'] as Map?)?.length ?? 0} أعمدة'),trailing:IconButton(onPressed:busy?null:()=>importUsing(t),tooltip:'استيراد بهذا القالب',icon:const Icon(Icons.file_upload_outlined))))

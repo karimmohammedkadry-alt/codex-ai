@@ -1,36 +1,66 @@
 # CODEX Supabase connection configuration
 
-Configured project URL: `https://oogqvkespiaevnmuvozb.supabase.co`
+Production Supabase project: `CODEX SYSTEM`
+Project ref: `oogqvkespiaevnmuvozb`
+Region: `eu-west-1`
+URL: `https://oogqvkespiaevnmuvozb.supabase.co`
 
-The Flutter launch/build scripts in this folder pass the public publishable key through Dart compile-time defines. This key is intended for client applications; database access must still be protected by RLS.
+The Flutter client receives only the Supabase URL and a publishable key (or legacy anon key) through Dart compile-time defines. The service-role/secret key must remain server-side in Edge Function secrets.
 
-## Run on Windows
-Double-click `run_windows.bat` or run it from Command Prompt.
+## Run the Flutter application
 
-## Run on Android
-Connect an Android device with USB debugging enabled, then run `run_android.bat`.
+Install dependencies:
 
-## Release builds
-- Windows: `build_windows.bat`
-- Android APK: `build_android_apk.bat`
+```sh
+flutter pub get
+```
 
-## Live Supabase project status (26 Nov 2026)
-- Target project: `oogqvkespiaevnmuvozb`.
-- The four schema migrations have been applied to the live database in order, with the multi-Owner correction: the role conversion preserves existing `owner` rows, and the single-Owner unique index is intentionally omitted.
-- The live database currently contains the full 21-table CODEX schema, the Owner/Admin/Member permission matrix, and RLS policies.
-- KARIM and Hema are both active Owners in `app_users`.
-- `codex-create-user` exists and is ACTIVE with JWT verification enabled. The source wording has been corrected in this package; the deployed function version has not yet been replaced with that wording update.
+Run Web:
 
-## Remaining Dashboard / release checks
-1. Disable public sign-ups in Supabase Auth.
-2. Confirm the Edge Function secrets are configured server-side (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`).
-3. Enable leaked-password protection in Supabase Auth security settings.
-4. Build and test the Web target on a machine with Flutter installed. This source archive does not yet contain a generated `web/` platform directory.
-5. Run the regression SQL tests in a disposable/staging project, then perform authenticated Owner/Admin/Member tests against the live project.
-6. Never place the service-role key in Flutter, scripts, or source control.
+```sh
+flutter run -d chrome \
+  --dart-define=APP_ENV=development \
+  --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+```
 
-SQL was applied directly to the live project and is not yet reconciled into the Supabase CLI migration-history table. Before using `supabase db push`, synchronize the live schema with local migrations to avoid replaying already-applied migrations.
+For Windows or Android, use the same Dart defines with the appropriate device target. The repository includes platform runner files for Web, Windows, and Android.
 
+## Current production database status
 
-## Username identity mapping
-The Flutter login converts a username to `<normalized-username>@codex.invalid`. The Auth email for each existing account must match that identity; the real contact email remains in `public.app_users.email`. See `AUTH_USERNAME_MAPPING.md` for the two initial Owner accounts and the verification query.
+- PostgreSQL 17 is active and healthy.
+- The public schema currently has 70 tables; all 70 have Row Level Security enabled.
+- Authentication uses private username/password login through the `codex-username-login` Edge Function.
+- Supported application roles are Owner, Admin, and Member.
+- Supabase is the only application authentication/database backend. The legacy `firebase_uid` column name stores the Supabase Auth UUID and is retained for compatibility; it is not a Firebase connection.
+
+## Current Edge Function status
+
+Confirmed active in production:
+- `codex-create-user`
+- `codex-username-login`
+- `codex-ai-assistant`
+- `check-infrastructure`
+- `generate-owner-weekly-pdf`
+- `test-api-integration`
+
+`codex-automation-engine` is intentionally retired (HTTP 410); database event triggers process automation.
+
+Social OAuth/sync functions exist in the repository but are not yet deployed to production. See `SOCIAL_ACCOUNT_CONNECTION_GUIDE.md`. Do not attempt provider authorization until the functions and Meta/TikTok secrets are deployed and verified.
+
+## Required security settings
+
+1. Keep public sign-up disabled.
+2. Enable leaked-password protection in Supabase Auth password security. It was reported disabled during the latest audit.
+3. Keep `SUPABASE_SERVICE_ROLE_KEY` and all provider secrets in Supabase server-side secrets only.
+4. Keep RLS enabled and test each role against the live policies before release.
+
+## Migration safety
+
+Migration files are under `supabase/migrations/`. Compare local and remote history before any deployment. The Phase 62 audit branch reconciles the local filename for `harden_client_excel_import_idempotency` with the version already recorded remotely. No production schema or business data was changed by that filename correction.
+
+Do not run `supabase db push` if local and remote migration versions differ. Review `supabase/MIGRATION_RECONCILIATION.md` first.
+
+## Release verification
+
+GitHub Actions builds Web, Windows, and an Android debug/internal-test APK. The Android workflow is not a signed Play Store release. A successful artifact must only be claimed after the relevant GitHub Actions run completes successfully.

@@ -30,11 +30,24 @@ class NotificationsRepository {
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     final now = DateTime.now();
     final notices = <Map<String, dynamic>>[];
+    final overdueIds = <String>[];
+    final dueSoonIds = <String>[];
+    final inactiveIds = <String>[];
 
-    for (final task in tasks.where((t) =>
-        t.status != TaskStatus.done && t.status != TaskStatus.cancelled)) {
+    for (final task in tasks) {
+      if (task.status == TaskStatus.done || task.status == TaskStatus.cancelled) {
+        inactiveIds.add(task.id);
+        continue;
+      }
       final overdue = task.dueAt.isBefore(now);
       final dueSoon = !overdue && task.dueAt.difference(now).inHours <= 24;
+      if (overdue) {
+        overdueIds.add(task.id);
+      } else if (dueSoon) {
+        dueSoonIds.add(task.id);
+      } else {
+        inactiveIds.add(task.id);
+      }
       if (!overdue && !dueSoon) continue;
       final category = overdue ? 'task_overdue' : 'task_due_soon';
       notices.add({
@@ -49,6 +62,22 @@ class NotificationsRepository {
       });
     }
 
+    final readAt = now.toUtc().toIso8601String();
+    Future<void> retire(String category, List<String> ids) async {
+      if (ids.isEmpty) return;
+      await _client.from('notifications')
+          .update({'read_at': readAt})
+          .eq('recipient_uid', uid)
+          .eq('category', category)
+          .inFilter('related_entity_id', ids);
+    }
+
+    // Keep only the currently relevant due-state notice unread for visible tasks.
+    await retire('task_due_soon', overdueIds);
+    await retire('task_overdue', dueSoonIds);
+    await retire('task_due_soon', inactiveIds);
+    await retire('task_overdue', inactiveIds);
+
     if (notices.isNotEmpty) {
       await _client.from('notifications').upsert(
         notices,
@@ -57,6 +86,12 @@ class NotificationsRepository {
       );
     }
 
+    return fetchNotifications();
+  }
+
+  Future<List<CodexNotification>> fetchNotifications() async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     final rows = await _client.from('notifications')
         .select('id,title,body,category,related_entity_id,read_at,created_at')
         .order('created_at', ascending: false)

@@ -89,7 +89,8 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
       }
       final policy = await ref.read(accessPolicyProvider.future);
       List<Map<String, dynamic>> employees = [];
-      if (policy.allows(CodexPermission.manageTargets)) {
+      if (policy.allows(CodexPermission.manageTargets) &&
+          policy.allows(CodexPermission.viewTeam)) {
         final rows = await db.from('app_users')
             .select('firebase_uid,full_name,job_title,department')
             .eq('is_active', true)
@@ -111,6 +112,12 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   }
 
   Future<void> _createTarget() async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (!policy.allows(CodexPermission.manageTargets) ||
+        !policy.allows(CodexPermission.viewTeam)) {
+      _message('إنشاء أهداف الفريق يتطلب صلاحية إدارة الأهداف وعرض الفريق.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -141,6 +148,13 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   }
 
   Future<void> _submitProgress(Map<String, dynamic> target) async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    final currentUid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    if (!policy.allows(CodexPermission.viewTargets) ||
+        target['employee_uid']?.toString() != currentUid) {
+      _message('يمكنك إرسال إنجاز للأهداف المسندة إليك فقط.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -156,6 +170,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
         'submitted_by_uid': uid,
         'progress_value': values['progress_value'],
         'note': values['note'],
+        'evidence_url': values['evidence_url'],
         'status': 'pending',
       });
       _message('تم إرسال الإنجاز للمراجعة.');
@@ -166,6 +181,11 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   }
 
   Future<void> _review(Map<String, dynamic> update, bool approve) async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (!policy.allows(CodexPermission.manageTargets)) {
+      _message('لا تملك صلاحية مراجعة إنجازات الموظفين.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -191,6 +211,8 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageTargets) ?? false;
+    final canCreateTarget = canManage &&
+        (policy?.allows(CodexPermission.viewTeam) ?? false);
     final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     final pending = _updates.where((e) => e['status'] == 'pending').toList();
     final completed = _targets.where((e) => (e['actual_value'] as num? ?? 0) >= (e['target_value'] as num? ?? 1)).length;
@@ -202,7 +224,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
           title: const Text('أهداف الموظفين والأداء'),
           actions: [IconButton(onPressed: _load, tooltip: 'تحديث', icon: const Icon(Icons.refresh))],
         ),
-        floatingActionButton: canManage
+        floatingActionButton: canCreateTarget
             ? FloatingActionButton.extended(
                 onPressed: _createTarget,
                 icon: const Icon(Icons.add_task),
@@ -389,8 +411,14 @@ class _ProgressDialog extends StatefulWidget {
 class _ProgressDialogState extends State<_ProgressDialog> {
   final _value = TextEditingController(text: '1');
   final _note = TextEditingController();
+  final _evidenceUrl = TextEditingController();
   @override
-  void dispose() { _value.dispose(); _note.dispose(); super.dispose(); }
+  void dispose() {
+    _value.dispose();
+    _note.dispose();
+    _evidenceUrl.dispose();
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
@@ -400,14 +428,38 @@ class _ProgressDialogState extends State<_ProgressDialog> {
         TextField(controller: _value, keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: const InputDecoration(labelText: 'الكمية المنجزة')),
         const SizedBox(height: 10),
-        TextField(controller: _note, maxLines: 3, decoration: const InputDecoration(labelText: 'تفاصيل أو رابط إثبات (اختياري)')),
+        TextField(controller: _note, maxLines: 3, decoration: const InputDecoration(labelText: 'تفاصيل الإنجاز (اختياري)')),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _evidenceUrl,
+          keyboardType: TextInputType.url,
+          decoration: const InputDecoration(
+            labelText: 'رابط إثبات الإنجاز (اختياري)',
+            hintText: 'https://...',
+          ),
+        ),
       ])),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(onPressed: () {
           final value = double.tryParse(_value.text.trim());
           if (value == null || value <= 0) return;
-          Navigator.pop(context, {'progress_value': value, 'note': _note.text.trim().isEmpty ? null : _note.text.trim()});
+          final evidence = _evidenceUrl.text.trim();
+          if (evidence.isNotEmpty) {
+            final uri = Uri.tryParse(evidence);
+            if (uri == null || !uri.hasAuthority ||
+                (uri.scheme != 'https' && uri.scheme != 'http')) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('اكتب رابط إثبات صحيحًا يبدأ بـ http أو https.')),
+              );
+              return;
+            }
+          }
+          Navigator.pop(context, {
+            'progress_value': value,
+            'note': _note.text.trim().isEmpty ? null : _note.text.trim(),
+            'evidence_url': evidence.isEmpty ? null : evidence,
+          });
         }, child: const Text('إرسال للمراجعة')),
       ],
     ),
@@ -487,6 +539,15 @@ class _ReviewCard extends StatelessWidget {
         Text('كمية الإنجاز: ${entry['progress_value']}'),
         if ((entry['note'] as String? ?? '').isNotEmpty)
           Padding(padding: const EdgeInsets.only(top: 4), child: Text(entry['note'] as String)),
+        if ((entry['evidence_url'] as String? ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: SelectableText(
+              'رابط الإثبات: ${entry['evidence_url']}',
+              textDirection: TextDirection.ltr,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         const SizedBox(height: 8),
         Row(children: [
           Expanded(child: OutlinedButton.icon(onPressed: onReject, icon: const Icon(Icons.close), label: const Text('رفض'))),
