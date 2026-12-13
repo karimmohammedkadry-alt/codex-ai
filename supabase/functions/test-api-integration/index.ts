@@ -177,6 +177,8 @@ Deno.serve(async (req: Request) => {
         p_actor_uid: authData.user.id,
       });
       if (storeError) throw new Error("Could not store the integration secret securely");
+      // Use the newly supplied credential for this same test request.
+      secret = body.secret;
     }
 
     const headers = new Headers({ "User-Agent": "CODEX-API-Integration-Check/1.0", "Accept": "application/json, */*" });
