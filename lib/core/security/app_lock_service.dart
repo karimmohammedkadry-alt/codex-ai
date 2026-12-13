@@ -39,6 +39,9 @@ class AppLockConfig {
   }
 }
 
+/// Stores per-account lock verifiers only in device secure storage.
+/// Biometric matching is delegated to the operating system; no biometric data
+/// or raw PIN/password/pattern is stored by CODEX.
 class AppLockService {
   AppLockService({
     FlutterSecureStorage? storage,
