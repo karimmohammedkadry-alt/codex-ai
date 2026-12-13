@@ -1,0 +1,65 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:codex_system/core/security/app_lock_service.dart';
+
+void main() {
+  group('AppLockConfig', () {
+    test('parses a valid PIN configuration', () {
+      final config = AppLockConfig.fromJson({
+        'method': 'pin',
+        'timeoutMinutes': 5,
+        'biometricEnabled': true,
+      });
+
+      expect(config.method, AppLockMethod.pin);
+      expect(config.timeoutMinutes, 5);
+      expect(config.biometricEnabled, isTrue);
+    });
+
+    test('parses all supported lock methods', () {
+      for (final method in AppLockMethod.values) {
+        final config = AppLockConfig.fromJson({
+          'method': method.name,
+          'timeoutMinutes': 1,
+          'biometricEnabled': false,
+        });
+        expect(config.method, method);
+      }
+    });
+
+    test('rejects unknown lock methods', () {
+      expect(
+        () => AppLockConfig.fromJson({
+          'method': 'face_image',
+          'timeoutMinutes': 1,
+        }),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects unsupported auto-lock durations', () {
+      for (final timeout in [-1, 2, 10, 60]) {
+        expect(
+          () => AppLockConfig.fromJson({
+            'method': 'password',
+            'timeoutMinutes': timeout,
+          }),
+          throwsFormatException,
+        );
+      }
+    });
+
+    test('round-trips the lock configuration', () {
+      const original = AppLockConfig(
+        method: AppLockMethod.pattern,
+        timeoutMinutes: 15,
+        biometricEnabled: false,
+      );
+
+      final restored = AppLockConfig.fromJson(original.toJson());
+
+      expect(restored.method, original.method);
+      expect(restored.timeoutMinutes, original.timeoutMinutes);
+      expect(restored.biometricEnabled, original.biometricEnabled);
+    });
+  });
+}
