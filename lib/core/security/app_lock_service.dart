@@ -1,0 +1,175 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:local_auth/local_auth.dart';
+
+enum AppLockMethod { pin, pattern, password }
+
+class AppLockConfig {
+  const AppLockConfig({
+    required this.method,
+    required this.timeoutMinutes,
+    required this.biometricEnabled,
+  });
+
+  final AppLockMethod method;
+  final int timeoutMinutes;
+  final bool biometricEnabled;
+
+  Map<String, Object?> toJson() => {
+        'method': method.name,
+        'timeoutMinutes': timeoutMinutes,
+        'biometricEnabled': biometricEnabled,
+      };
+
+  factory AppLockConfig.fromJson(Map<String, dynamic> json) {
+    final methodName = json['method'] as String?;
+    return AppLockConfig(
+      method: AppLockMethod.values.firstWhere(
+        (value) => value.name == methodName,
+        orElse: () => AppLockMethod.pin,
+      ),
+      timeoutMinutes: (json['timeoutMinutes'] as num?)?.toInt() ?? 1,
+      biometricEnabled: json['biometricEnabled'] == true,
+    );
+  }
+}
+
+class AppLockService {
+  AppLockService({
+    FlutterSecureStorage? storage,
+    LocalAuthentication? authentication,
+  })  : _storage = storage ?? const FlutterSecureStorage(),
+        _authentication = authentication ?? LocalAuthentication();
+
+  final FlutterSecureStorage _storage;
+  final LocalAuthentication _authentication;
+  static const _kdf = Pbkdf2(
+    macAlgorithm: Hmac.sha256(),
+    iterations: 120000,
+    bits: 256,
+  );
+
+  String _key(String userId) => 'codex_app_lock_v1_$userId';
+
+  Future<AppLockConfig?> readConfig(String userId) async {
+    final raw = await _storage.read(key: _key(userId));
+    if (raw == null) return null;
+    try {
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      if (data['enabled'] != true ||
+          data['salt'] is! String ||
+          data['verifier'] is! String) {
+        return null;
+      }
+      return AppLockConfig.fromJson(data);
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
+  }
+
+  Future<bool> isConfigured(String userId) async {
+    final raw = await _storage.read(key: _key(userId));
+    if (raw == null) return false;
+    try {
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      return data['enabled'] == true &&
+          data['salt'] is String &&
+          data['verifier'] is String;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> configure({
+    required String userId,
+    required AppLockMethod method,
+    required String secret,
+    required int timeoutMinutes,
+    required bool biometricEnabled,
+  }) async {
+    final salt = List<int>.generate(16, (_) => Random.secure().nextInt(256));
+    final verifier = await _derive(secret, salt);
+    final data = <String, Object?>{
+      'enabled': true,
+      ...AppLockConfig(
+        method: method,
+        timeoutMinutes: timeoutMinutes,
+        biometricEnabled: biometricEnabled,
+      ).toJson(),
+      'salt': base64Encode(salt),
+      'verifier': base64Encode(verifier),
+      'version': 1,
+    };
+    await _storage.write(key: _key(userId), value: jsonEncode(data));
+  }
+
+  Future<bool> verify(String userId, String secret) async {
+    final raw = await _storage.read(key: _key(userId));
+    if (raw == null) return false;
+    try {
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      if (data['enabled'] != true) return false;
+      final salt = base64Decode(data['salt'] as String);
+      final expected = base64Decode(data['verifier'] as String);
+      final actual = await _derive(secret, salt);
+      if (actual.length != expected.length) return false;
+      var difference = 0;
+      for (var i = 0; i < actual.length; i++) {
+        difference |= actual[i] ^ expected[i];
+      }
+      return difference == 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> disable(String userId) => _storage.delete(key: _key(userId));
+
+  Future<List<BiometricType>> availableBiometrics() async {
+    if (kIsWeb) return const [];
+    try {
+      final supported = await _authentication.isDeviceSupported();
+      if (!supported) return const [];
+      return await _authentication.getAvailableBiometrics();
+    } on PlatformException {
+      return const [];
+    } on MissingPluginException {
+      return const [];
+    }
+  }
+
+  Future<bool> authenticateBiometric() async {
+    if (kIsWeb) return false;
+    try {
+      final available = await availableBiometrics();
+      if (available.isEmpty) return false;
+      final windows = defaultTargetPlatform == TargetPlatform.windows;
+      return await _authentication.authenticate(
+        localizedReason: 'تحقق من هويتك لفتح CODEX SYSTEM',
+        options: AuthenticationOptions(
+          biometricOnly: !windows,
+          persistAcrossBackgrounding: true,
+        ),
+      );
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  Future<List<int>> _derive(String secret, List<int> salt) async {
+    final key = await _kdf.deriveKey(
+      secretKey: SecretKey(utf8.encode(secret)),
+      nonce: salt,
+    );
+    return key.extractBytes();
+  }
+}
