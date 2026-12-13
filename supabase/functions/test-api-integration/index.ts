@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { readJsonObject } from "../_shared/request.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -128,7 +129,12 @@ Deno.serve(async (req: Request) => {
   let checkMode = "health";
   let checkedAt = new Date().toISOString();
   try {
-    const body = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      body = await readJsonObject(req, 8 * 1024);
+    } catch (error) {
+      return json({ error: error instanceof RangeError ? "Request body is too large" : "Invalid request body" }, error instanceof RangeError ? 413 : 400);
+    }
     integrationId = typeof body.integration_id === "string" ? body.integration_id : null;
     if (!integrationId) return json({ error: "integration_id is required" }, 400);
 
