@@ -194,3 +194,10 @@ Employee and finance workbook exports were added in the application branch. They
 - Fixed a credential-flow bug in the non-social `test-api-integration` function: when a caller submits a replacement secret, the function now uses that newly stored value for the outbound test request in the same invocation instead of continuing with the previously loaded vault value.
 - This change does not expose the secret in responses or logs. The normal request-size cap and URL validation still apply.
 - Branch-only source change. No HTTP tests or type checks were run, no Edge Function was deployed, and no Production secret/data/settings were changed. Social remains untouched.
+
+### Phase 1 progress — AI aggregate completeness signaling — 2026-12-14
+
+- Updated `codex-ai-assistant` to fetch one record beyond each existing dataset cap, retain the original calculation caps, and add per-dataset completeness metadata to the context returned to the model/client.
+- If a dataset exceeds its previous cap, the context now marks it incomplete and reports the bounded returned count and cap. The system instruction tells the model to explicitly qualify affected metrics as partial rather than present them as final totals.
+- This is a bounded safety/accuracy improvement, not full pagination or server-side aggregation. Complete totals for datasets above the caps remain unresolved and should be addressed with aggregate RPCs or deterministic pagination after query semantics and performance are reviewed.
+- Branch-only source change. No Deno/HTTP tests or type checks were run, no function was deployed, and no Production data/settings were changed. Social remains untouched.
