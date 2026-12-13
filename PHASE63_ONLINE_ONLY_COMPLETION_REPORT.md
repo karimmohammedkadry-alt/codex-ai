@@ -28,16 +28,14 @@ The App Lock biometric option delegates verification to the device operating sys
 - The local secure storage used for App Lock configuration is not an offline business-data store and does not make the application usable offline.
 
 ## Production backend snapshot observed
-Active Edge Functions returned by Supabase:
+Active Edge Functions confirmed after Phase 63:
 - codex-create-user
+- codex-username-login
 - codex-ai-assistant
-- codex-automation-engine
+- codex-automation-engine (redeployed as version 4)
 - test-api-integration
 - generate-owner-weekly-pdf
 - check-infrastructure
-- codex-username-login
-
-The connected production project initially did not list the four social functions. Phase 63 deployed all four successfully:
 - social-oauth-start
 - social-oauth-callback
 - social-sync
@@ -68,12 +66,12 @@ pubspec.yaml declares cryptography, flutter_secure_storage, and local_auth as di
 - Flutter analyze: not run (owner instruction).
 - Flutter test: not run (owner instruction).
 - Web/Windows/Android builds: not run (owner instruction).
-- Vercel deployment: not triggered.
+- No manual Vercel deployment was triggered. The GitHub/Vercel integration automatically attempted a deployment for the PR and returned BLOCKED because the GitHub author is not a member of the linked Vercel team. The existing production website passed the infrastructure monitor with HTTP 200.
 - Social provider OAuth: not tested against real provider credentials/accounts; no Meta/TikTok credentials were found in Vault.
 - Runtime UI/device verification: not performed.
 
 ## External blockers that code changes alone cannot remove
-- Vercel production deployment previously returned BLOCKED because Git author karimmohammedkadry-alt did not have project access in Vercel. No team permissions or billing were changed.
+- Vercel's automatic PR deployment returned BLOCKED because GitHub author karimmohammedkadry-alt is not a member of the linked Vercel team. The existing production website remains reachable (HTTP 200); no team permissions or billing were changed.
 - GitHub Actions runner startup had previously been blocked before executing jobs. No billing or paid service was changed.
 - Meta/TikTok OAuth requires provider-owned app registration, valid credentials, redirect URI registration, and possibly provider review/approved scopes.
 - A true end-to-end release claim requires manual device/browser acceptance checks and successful platform artifacts.
