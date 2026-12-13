@@ -204,23 +204,6 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
                       onChanged: (value) => setDialogState(() => timeout = value ?? 1),
                     ),
                     const SizedBox(height: 8),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: biometricEnabled,
-                      onChanged: biometrics.isEmpty
-                          ? null
-                          : (value) => setDialogState(() => biometricEnabled = value),
-                      title: Text(windowsHello
-                          ? (arabic ? 'استخدام Windows Hello' : 'Use Windows Hello')
-                          : (arabic ? 'استخدام بصمة الجهاز / الوجه' : 'Use device fingerprint / face')),
-                      subtitle: Text(
-                        biometrics.isEmpty
-                            ? (arabic ? 'لا توجد وسيلة تحقق مسجلة أو مدعومة على الجهاز.' : 'No enrolled or supported device authentication method found.')
-                            : windowsHello
-                                ? (arabic ? 'اختياري: Windows Hello يتحقق من الوجه أو البصمة أو PIN الجهاز. CODEX لا يرى ولا يخزن بيانات التحقق.' : 'Optional: Windows Hello verifies face, fingerprint, or device PIN. CODEX never receives or stores biometric data.')
-                                : (arabic ? 'اختياري: نظام الهاتف نفسه يتحقق من البصمة أو الوجه. CODEX لا يرى ولا يخزن بيانات البصمة.' : 'Optional: your device OS verifies fingerprint or face. CODEX never receives or stores biometric data.'),
-                      ),
-                    ),
                     if (error != null) ...[
                       const SizedBox(height: 8),
                       Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error)),
