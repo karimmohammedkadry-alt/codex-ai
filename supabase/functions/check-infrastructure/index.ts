@@ -10,21 +10,30 @@ const cors = {
 function isPrivateIp(ip: string): boolean {
   if (ip.includes(":")) {
     const value = ip.toLowerCase();
-    return value === "::1" || value === "::" || value.startsWith("fc") ||
-      value.startsWith("fd") || value.startsWith("fe80:") ||
-      value.startsWith("::ffff:") || value.startsWith("2001:db8:");
+    const parts = value.split(":");
+    const first = Number.parseInt(parts[0] || "0", 16);
+    const second = Number.parseInt(parts[1] || "0", 16);
+    // Only allow global-unicast IPv6 (2000::/3); reject transition,
+    // documentation, link-local, unique-local, site-local and multicast space.
+    return !Number.isInteger(first) || first < 0x2000 || first > 0x3fff ||
+      value.startsWith("2001:db8:") || value.startsWith("2002:") ||
+      (first === 0x2001 && second <= 0x01ff) ||
+      value.startsWith("3fff:") || value.startsWith("fc") ||
+      value.startsWith("fd") || /^fe[89a-f]/.test(value) ||
+      /^fe[c-f]/.test(value) || value.startsWith("ff") ||
+      value.startsWith("::ffff:");
   }
   const p = ip.split(".").map(Number);
   if (p.length !== 4 || p.some((v) => !Number.isInteger(v) || v < 0 || v > 255)) return true;
   return p[0] === 0 || p[0] === 10 || p[0] === 127 ||
     (p[0] === 169 && p[1] === 254) ||
     (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-    (p[0] === 192 && p[1] === 168) ||
+    (p[0] === 192 && (p[1] === 168 || (p[1] === 0 && (p[2] === 0 || p[2] === 2)) || (p[1] === 88 && p[2] === 99))) ||
+    (p[0] === 198 && (p[1] === 18 || p[1] === 19 || (p[1] === 51 && p[2] === 100))) ||
+    (p[0] === 203 && p[1] === 0 && p[2] === 113) ||
     (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-    (p[0] === 198 && (p[1] === 18 || p[1] === 19)) ||
     p[0] >= 224;
 }
-
 async function validatePublicHttps(raw: string): Promise<{ url: URL; host: string; addresses: string[] }> {
   const url = new URL(raw);
   if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) throw new Error("Only public HTTPS targets on port 443 are allowed.");
