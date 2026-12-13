@@ -259,8 +259,9 @@ Deno.serve(async (req) => {
       status: 200, headers: { ...cors, "Content-Type": "application/json" },
     });
   } catch (error) {
-    return new Response(JSON.stringify({ error: String(error) }), {
-      status: 500, headers: { ...cors, "Content-Type": "application/json" },
+    console.error("check-infrastructure failed", error);
+    return new Response(JSON.stringify({ error: "تعذر إكمال فحص البنية التحتية. راجع سجل النظام وحاول مرة أخرى." }), {
+      status: 500, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
   }
 });
