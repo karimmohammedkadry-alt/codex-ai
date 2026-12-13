@@ -90,6 +90,7 @@ async function requestHealth(
     });
     response = new Response(null, { status: pinned.status, headers: pinned.location ? { location: pinned.location } : {} });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
+      if (checkMode === "webhook") throw new Error("Webhook redirects are blocked to prevent duplicate deliveries.");
       const location = response.headers.get("location");
       await response.body?.cancel();
       if (!location || redirects === 3) throw new Error("عدد التحويلات أكبر من المسموح.");
