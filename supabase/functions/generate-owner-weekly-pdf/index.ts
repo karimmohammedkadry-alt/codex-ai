@@ -261,7 +261,7 @@ Deno.serve(async (req: Request) => {
       }
     }
     console.error("generate-owner-weekly-pdf failed", error);
-    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Unexpected error" }), {
+    return new Response(JSON.stringify({ error: "تعذر إنشاء التقرير الأسبوعي. راجع سجل النظام أو أعد المحاولة لاحقًا." }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
