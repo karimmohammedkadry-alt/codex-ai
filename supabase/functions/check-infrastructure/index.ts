@@ -60,7 +60,10 @@ async function getDomainRegistration(host: string) {
     const expiresAt = new Date(Math.min(...expirations)).toISOString();
     const daysRemaining = Math.ceil((Date.parse(expiresAt) - Date.now()) / 86400000);
     return { status: "known", source: "RDAP", expires_at: expiresAt, days_remaining: daysRemaining };
-  } catch (error) { return { status: "unknown", source: "RDAP", reason: String(error).slice(0, 180) }; }
+  } catch (error) {
+    console.error("RDAP lookup failed", error);
+    return { status: "unknown", source: "RDAP", reason: "Lookup unavailable" };
+  }
 }
 
 async function getCertificateTransparency(host: string) {
@@ -76,7 +79,10 @@ async function getCertificateTransparency(host: string) {
     const expiresAt = new Date(Math.max(...expirations)).toISOString();
     const daysRemaining = Math.ceil((Date.parse(expiresAt) - Date.now()) / 86400000);
     return { status: "known", source: "Certificate Transparency (crt.sh)", expires_at: expiresAt, days_remaining: daysRemaining, records_found: records.length, advisory_only: true };
-  } catch (error) { return { status: "unknown", source: "crt.sh", reason: String(error).slice(0, 180), advisory_only: true }; }
+  } catch (error) {
+    console.error("Certificate transparency lookup failed", error);
+    return { status: "unknown", source: "crt.sh", reason: "Lookup unavailable", advisory_only: true };
+  }
 }
 
 async function checkTarget(raw: string, expectedStatus: number | null, monitorType: string) {
@@ -231,12 +237,13 @@ Deno.serve(async (req) => {
         }
         results.push({ id: monitor.id, name: monitor.name, ...result });
       } catch (error) {
-        const message = String(error).slice(0, 800);
+        console.error("Infrastructure monitor check failed", { monitorId: monitor.id, error });
+        const safeMessage = "تعذر فحص الخدمة. راجع سجل الخادم للتفاصيل.";
         await admin.from("infrastructure_checks").insert({
-          monitor_id: monitor.id, checked_at: checkedAt, status: "error", error_message: message, details: { monitor_type: monitor.monitor_type, check_error: true },
+          monitor_id: monitor.id, checked_at: checkedAt, status: "error", error_message: "Infrastructure check failed", details: { monitor_type: monitor.monitor_type, check_error: true },
         });
         await admin.from("infrastructure_monitors").update({
-          last_checked_at: checkedAt, last_status: "error", last_error: message, last_details: { monitor_type: monitor.monitor_type, check_error: true },
+          last_checked_at: checkedAt, last_status: "error", last_error: "Infrastructure check failed", last_details: { monitor_type: monitor.monitor_type, check_error: true },
         }).eq("id", monitor.id);
         if (monitor.last_status !== "error") {
           const { data: owners } = await admin.from("app_users")
@@ -245,14 +252,14 @@ Deno.serve(async (req) => {
             await admin.from("notifications").insert(owners.map((owner) => ({
               recipient_uid: owner.firebase_uid,
               title: "تعذر فحص خدمة",
-              body: `${monitor.name}: ${message.slice(0, 220)}`,
+              body: `${monitor.name}: ${safeMessage}`,
               category: "infrastructure",
               related_entity_type: "infrastructure_monitor",
               related_entity_id: monitor.id,
             })));
           }
         }
-        results.push({ id: monitor.id, name: monitor.name, status: "error", error: message });
+        results.push({ id: monitor.id, name: monitor.name, status: "error", error: safeMessage });
       }
     }
     return new Response(JSON.stringify({ checked: results.length, results }), {
