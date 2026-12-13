@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/router/app_router.dart';
 import '../core/theme/codex_theme.dart';
+import '../core/widgets/codex_loading_skeleton.dart';
 import '../features/settings/presentation/settings_providers.dart';
 
 
@@ -39,7 +40,23 @@ class CodexApp extends ConsumerWidget {
       routerConfig: ref.watch(appRouterProvider),
       builder: (context, child) => Stack(
         children: [
-          child ?? const SizedBox.shrink(),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(begin: const Offset(0, .012), end: Offset.zero).animate(animation),
+                child: child,
+              ),
+            ),
+            child: child ?? const CodexLoadingSkeleton(
+              key: ValueKey('codex-router-loading'),
+              title: 'CODEX SYSTEM',
+              subtitle: 'جارٍ تجهيز الصفحة…',
+            ),
+          ),
           if (startupFailed)
             Positioned(
               top: 0,
