@@ -18,6 +18,11 @@ The current Flutter source includes:
 
 A screen being present does not by itself prove that its external provider or production integration is live. See **Production integration status** below.
 
+## Latest production database cleanup
+
+- Consolidated 11 duplicate permissive SELECT policy pairs into 11 single policies using OR-combined predicates. The migration is tracked at `supabase/migrations/20261213210000_merge_duplicate_select_policies_phase63.sql`.
+- Verified after application: all 70/70 public tables retain RLS enabled, and no table/action/role group has more than one permissive policy.
+
 ## Operating mode
 
 - Business records, CRM, finance, tasks, projects, reporting, and integrations are cloud-backed through Supabase and require an active network connection. No offline-first business-data mode is part of the intended product behavior.
