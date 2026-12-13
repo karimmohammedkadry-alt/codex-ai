@@ -160,3 +160,12 @@ Employee and finance workbook exports were added in the application branch. They
 - Added `supabase/functions/_shared/request_test.ts` with Deno tests for valid object parsing, empty bodies, malformed JSON, rejection of arrays/primitives, declared Content-Length overflow, invalid Content-Length, and streamed-body overflow.
 - These tests target the shared bounded JSON reader used by the non-social Edge Functions. They are source additions only: **they have not been executed or type-checked** in this pass. No claim is made that they pass in the hosted Edge Runtime.
 - The test file is outside Social directories and does not modify any Social source, configuration, data, or workflows.
+
+
+### Username-login rate-limit design clarification — 2026-12-14
+
+- Current branch source calls `signInWithPassword` from `codex-username-login` using the legacy `SUPABASE_ANON_KEY`. Supabase's current Auth documentation says token-endpoint requests are IP-rate-limited (documented default: 150 requests per 5 minutes, with bursts up to 30) and supports forwarding an end-user address through `Sb-Forwarded-For`.
+- Supabase documents important prerequisites for that forwarding feature: it must be explicitly enabled for the project, and the Auth request must use a Supabase secret API key (the `sb_secret_...` key type); publishable keys and legacy `anon` / `service_role` keys are not supported for this feature.
+- Therefore, the current anon-key sign-in call cannot be assumed to preserve the original user's IP for Auth rate limiting. A possible supported design is to configure the project-level forwarding setting, provision a dedicated secret API key as an Edge Function secret, and pass only a trusted client IP in `Sb-Forwarded-For`. This has **not** been implemented: the Production Auth forwarding setting and secret-key availability were not verified, and no project Auth setting or secret was changed.
+- Do not copy an arbitrary client-supplied `X-Forwarded-For` value into `Sb-Forwarded-For`. The Edge Function must use a verified gateway-provided client-IP header only after its trust contract is confirmed for the hosted project. Until then, no application-level per-IP limiter has been added.
+- Reference: Supabase Auth rate-limit and IP-forwarding documentation: https://supabase.com/docs/guides/auth/rate-limits and https://supabase.com/docs/guides/auth/rate-limits/ip-forwarding.
