@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { readJsonObject } from '../_shared/request.ts';
 
 const allowedOrigins = new Set([
   'https://codex-system-three.vercel.app',
@@ -46,7 +47,11 @@ Deno.serve(async (req) => {
   }
 
   let input: Record<string, unknown>;
-  try { input = await req.json(); } catch { return json({ error: 'Invalid JSON' }, 400, origin); }
+  try {
+    input = await readJsonObject(req, 8 * 1024);
+  } catch (error) {
+    return json({ error: error instanceof RangeError ? 'Request body is too large' : 'Invalid JSON' }, error instanceof RangeError ? 413 : 400, origin);
+  }
   const username = String(input.username ?? '').trim().toLowerCase();
   const fullName = String(input.full_name ?? '').trim();
   const password = String(input.password ?? '');
@@ -56,7 +61,7 @@ Deno.serve(async (req) => {
 
   if (!/^[a-z0-9._-]{3,40}$/.test(username)) return json({ error: 'Username must be 3-40 chars: a-z, 0-9, dot, underscore, hyphen' }, 400, origin);
   if (fullName.length < 2 || fullName.length > 100) return json({ error: 'Full name is required' }, 400, origin);
-  if (password.length < 10) return json({ error: 'Password must contain at least 10 characters' }, 400, origin);
+  if (password.length < 10 || password.length > 1024) return json({ error: 'Password must contain 10-1024 characters' }, 400, origin);
   if (!['admin', 'member'].includes(role)) return json({ error: 'Only Admin or Member can be created; Owners are provisioned separately' }, 400, origin);
 
   const identityEmail = `${username}@codex.invalid`;
