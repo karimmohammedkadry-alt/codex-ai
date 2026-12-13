@@ -37,9 +37,11 @@ void main() {
       });
       expect(restrictedMember.allowsLocation('/clients/123/edit'), isFalse);
       expect(policy.allowsLocation('/settings/excel-training'), isFalse);
-      for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/knowledge', '/targets']) {
+      for (final route in ['/home', '/clients', '/crm', '/tasks', '/notifications', '/settings', '/reports', '/projects', '/attendance', '/knowledge']) {
         expect(policy.allowsLocation(route), isTrue, reason: 'Member should access $route');
       }
+      expect(policy.allowsLocation('/targets'), isFalse,
+          reason: 'Target management is not granted to Members by the database role defaults');
       for (final route in ['/clients/new', '/team', '/users', '/audit', '/contracts', '/automation', '/ai', '/integrations', '/unknown']) {
         expect(policy.allowsLocation(route), isFalse, reason: 'Member must not access $route');
       }
@@ -77,6 +79,7 @@ void main() {
       expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
       expect(policy.allows(CodexPermission.manageSales), isTrue);
       expect(policy.allowsLocation('/infrastructure'), isTrue);
+      expect(policy.allowsLocation('/targets'), isTrue);
       expect(policy.allowsLocation('/invoices'), isFalse);
       expect(policy.allowsLocation('/automation'), isTrue);
       expect(policy.allows(CodexPermission.viewInfrastructure), isTrue);
@@ -91,6 +94,26 @@ void main() {
       expect(policy.allows(CodexPermission.manageIntegrations), isFalse);
       expect(policy.allows(CodexPermission.viewKnowledge), isTrue);
       expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
+    });
+
+    test('database role defaults are authoritative and missing rows fail closed', () {
+      final policy = AccessPolicy(CodexRole.member, rolePermissions: {
+        CodexPermission.viewReports: true,
+        CodexPermission.viewTickets: true,
+        CodexPermission.createTickets: true,
+        CodexPermission.manageTargets: false,
+        CodexPermission.manageTickets: false,
+      });
+      expect(policy.allows(CodexPermission.viewReports), isTrue);
+      expect(policy.allows(CodexPermission.viewTickets), isTrue);
+      expect(policy.allows(CodexPermission.createTickets), isTrue);
+      expect(policy.allows(CodexPermission.manageTargets), isFalse);
+      expect(policy.allows(CodexPermission.manageTickets), isFalse);
+      expect(policy.allows(CodexPermission.viewSocial), isFalse,
+          reason: 'A missing database role permission must not fall back to a broader client default');
+      expect(permissionKey(CodexPermission.generateWeeklyReports), 'reports.generate_weekly');
+      expect(permissionKey(CodexPermission.viewOwnerWeeklyReports), 'reports.owner_weekly');
+      expect(permissionKey(CodexPermission.manageWhatsapp), 'whatsapp.manage');
     });
 
     test('owner has every declared permission', () {
