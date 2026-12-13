@@ -253,6 +253,6 @@ Deno.serve(async (req: Request) => {
         details: { check_failed: true },
       });
     }
-    return json({ connected: false, status: "error", message: message.slice(0, 500), checked_at: checkedAt }, 200);
+    return json({ connected: false, status: "error", message: "تعذر إتمام اختبار التكامل. راجع إعدادات الاتصال وسجل الفحص.", checked_at: checkedAt }, 200);
   }
 });
