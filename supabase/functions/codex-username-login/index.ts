@@ -21,6 +21,44 @@ const json = (body: unknown, status = 200, origin: string | null = null) => {
   return new Response(JSON.stringify(body), { status, headers });
 };
 
+async function readJsonBody(req: Request, maxBytes: number): Promise<Record<string, unknown>> {
+  const contentLength = req.headers.get('Content-Length');
+  if (contentLength && (!/^\\d+$/.test(contentLength) || Number(contentLength) > maxBytes)) {
+    throw new RangeError('Request body is too large');
+  }
+
+  const reader = req.body?.getReader();
+  if (!reader) return {};
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new RangeError('Request body is too large');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new TypeError('Invalid request body');
+  }
+  return parsed as Record<string, unknown>;
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get('Origin');
   if (origin && !allowedOrigins.has(origin)) return json({ error: 'Origin not allowed' }, 403);
@@ -33,7 +71,12 @@ Deno.serve(async (req: Request) => {
   if (!url || !anonKey || !serviceRoleKey) return json({ error: 'Authentication service unavailable' }, 500, origin);
 
   let input: Record<string, unknown>;
-  try { input = await req.json(); } catch { return json({ error: 'Invalid request' }, 400, origin); }
+  try {
+    input = await readJsonBody(req, 8 * 1024);
+  } catch (error) {
+    if (error instanceof RangeError) return json({ error: 'Request body is too large' }, 413, origin);
+    return json({ error: 'Invalid request' }, 400, origin);
+  }
 
   const username = String(input.username ?? '').trim();
   const password = String(input.password ?? '');
