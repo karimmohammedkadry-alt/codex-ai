@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,7 +40,6 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
     }
     final locale = Localizations.localeOf(context).languageCode;
     final arabic = locale == 'ar';
-    final windowsHello = defaultTargetPlatform == TargetPlatform.windows;
     return Card(
       child: ListTile(
         leading: const Icon(Icons.lock_outline_rounded, color: Color(0xFF5478D4)),
@@ -79,11 +77,9 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
 
   Future<void> _openDialog(String userId, bool arabic) async {
     final service = ref.read(appLockServiceProvider);
-    final biometrics = await service.availableBiometrics();
     if (!mounted) return;
     var method = _config?.method ?? AppLockMethod.pin;
     var timeout = _config?.timeoutMinutes ?? 1;
-    var biometricEnabled = _config?.biometricEnabled == true && biometrics.isNotEmpty;
     var secret = '';
     var confirmation = '';
     var firstPattern = '';
@@ -113,8 +109,8 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
                   children: [
                     Text(
                       arabic
-                          ? 'اختر وسيلة القفل الأساسية. يمكنك إضافة تحقق الجهاز كبصمة أو وجه إذا كان مدعومًا.'
-                          : 'Choose a primary lock method. Device biometrics can be added when supported.',
+                          ? 'اختر وسيلة القفل الأساسية لحماية مساحة العمل على هذا الجهاز.'
+                          : 'Choose the primary lock method to protect this workspace on this device.',
                     ),
                     const SizedBox(height: 14),
                     DropdownButtonFormField<AppLockMethod>(
@@ -280,7 +276,6 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
                             method: method,
                             secret: chosenSecret,
                             timeoutMinutes: timeout,
-                            biometricEnabled: biometricEnabled,
                           );
                           if (dialogContext.mounted) Navigator.of(dialogContext).pop(true);
                         } catch (_) {
