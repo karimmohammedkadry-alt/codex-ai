@@ -379,7 +379,6 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     if (!canCreateTask) return;
     final canAssignTeam = policy?.allows(CodexPermission.manageTeamTasks) == true;
     final db = ref.read(supabaseClientProvider);
-    final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
     final values = await showDialog<Map<String, dynamic>>(
       context: context,
