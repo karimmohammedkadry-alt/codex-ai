@@ -246,7 +246,61 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
                         final valid = isPattern
                             ? chosenSecret.isNotEmpty && chosenSecret == confirmed
                             : isPin
-                                ? RegExp(r'^\\d{4,8}$').hasMatch(chosenSecret) && chosenSecret == confirmed
+                                ? RegExp(r'^\d{4,8}.hasMatch(chosenSecret) && chosenSecret == confirmed
+                                : chosenSecret.length >= 8 && chosenSecret == confirmed;
+                        if (!valid) {
+                          setDialogState(() => error = isPattern
+                              ? (arabic ? 'ارسم نمطًا من 4 نقاط على الأقل وأعد رسمه بنفس الترتيب.' : 'Draw at least 4 dots and repeat the same pattern.')
+                              : isPin
+                                  ? (arabic ? 'أدخل PIN من 4 إلى 8 أرقام متطابقة.' : 'Enter a matching PIN of 4 to 8 digits.')
+                                  : (arabic ? 'كلمة المرور يجب أن تكون 8 أحرف على الأقل ومتطابقة.' : 'Password must be at least 8 characters and match.'));
+                          return;
+                        }
+                        setDialogState(() => saving = true);
+                        try {
+                          await service.configure(
+                            userId: userId,
+                            method: method,
+                            secret: chosenSecret,
+                            timeoutMinutes: timeout,
+                            biometricEnabled: biometricEnabled,
+                          );
+                          if (dialogContext.mounted) Navigator.of(dialogContext).pop(true);
+                        } catch (_) {
+                          setDialogState(() {
+                            saving = false;
+                            error = arabic ? 'تعذر حفظ إعداد القفل على هذا الجهاز.' : 'Could not securely save the lock on this device.';
+                          });
+                        }
+                      },
+                child: Text(arabic ? 'حفظ وتفعيل' : 'Save & enable'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (saved == true && mounted) {
+      ref.read(appLockConfigRevisionProvider.notifier).state++;
+      await _load(userId);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(arabic ? 'تم تحديث إعداد قفل التطبيق على هذا الجهاز.' : 'App Lock settings updated on this device.')),
+      );
+    }
+  }
+
+  String _methodLabel(AppLockMethod method, bool arabic) {
+    switch (method) {
+      case AppLockMethod.pin:
+        return arabic ? 'PIN' : 'PIN';
+      case AppLockMethod.pattern:
+        return arabic ? 'نمط' : 'Pattern';
+      case AppLockMethod.password:
+        return arabic ? 'كلمة مرور' : 'Password';
+    }
+  }
+}
+).hasMatch(chosenSecret) && chosenSecret == confirmed
                                 : chosenSecret.length >= 8 && chosenSecret == confirmed;
                         if (!valid) {
                           setDialogState(() => error = isPattern
