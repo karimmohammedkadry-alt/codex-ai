@@ -185,7 +185,8 @@ class TasksPage extends ConsumerWidget {
     final currentUid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     final canUpload = policy?.allows(CodexPermission.manageTasks) == true &&
         (policy?.allows(CodexPermission.manageTeamTasks) == true ||
-            task.assignedToUid == currentUid);
+            task.assignedToUid == currentUid ||
+            task.createdByUid == currentUid);
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
     Future<List<Map<String, dynamic>>> loadFiles() async {
