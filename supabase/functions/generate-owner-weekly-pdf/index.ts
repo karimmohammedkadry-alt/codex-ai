@@ -92,6 +92,10 @@ async function createPdf(report: Record<string, any>, employeeOnly?: Record<stri
     metric("CRM activities logged", summary.client_activities ?? 0);
     metric("Tasks completed", summary.completed_tasks ?? 0);
     metric("Open overdue tasks", summary.overdue_open_tasks ?? 0);
+    metric("Present employee-days", summary.present_employee_days ?? 0);
+    metric("Late employee-days", summary.late_employee_days ?? 0);
+    metric("Recorded absences", summary.recorded_absences ?? 0);
+    metric("Excused employee-days", summary.excused_employee_days ?? 0);
   }
 
   heading(employeeOnly ? "INDIVIDUAL PERFORMANCE" : "EMPLOYEE PERFORMANCE");
@@ -107,6 +111,11 @@ async function createPdf(report: Record<string, any>, employeeOnly?: Record<stri
     metric("Tasks assigned", employee.tasks_assigned ?? 0);
     metric("Tasks completed", employee.tasks_completed ?? 0);
     metric("Overdue tasks", employee.tasks_overdue ?? 0);
+    metric("Attendance days recorded", employee.attendance_days_recorded ?? 0);
+    metric("Present days", employee.attendance_present_days ?? 0);
+    metric("Late days", employee.attendance_late_days ?? 0);
+    metric("Recorded absences", employee.attendance_absent_days ?? 0);
+    metric("Excused days", employee.attendance_excused_days ?? 0);
     const targets = Array.isArray(employee.weekly_targets) ? employee.weekly_targets : [];
     if (targets.length) {
       text("Weekly targets (actual / target):", 54, 9, bold, blue);
