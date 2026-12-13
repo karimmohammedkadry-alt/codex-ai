@@ -6,6 +6,17 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/security/app_lock_service.dart';
 import 'app_lock_pattern_pad.dart';
 
+String _normalizePinDigits(String value) => value.replaceAllMapped(
+      RegExp('[٠-٩۰-۹]'),
+      (match) {
+        final code = match[0]!.codeUnitAt(0);
+        final digit = code >= 0x0660 && code <= 0x0669
+            ? code - 0x0660
+            : code - 0x06F0;
+        return String.fromCharCode(0x30 + digit);
+      },
+    );
+
 class AppLockSettingsCard extends ConsumerStatefulWidget {
   const AppLockSettingsCard({super.key});
 
@@ -157,9 +168,9 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
                         obscureText: true,
                         keyboardType: isPin ? TextInputType.number : TextInputType.visiblePassword,
                         inputFormatters: isPin
-                            ? [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8)]
+                            ? [FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩۰-۹]')), LengthLimitingTextInputFormatter(8)]
                             : const [],
-                        onChanged: (value) => secret = value,
+                        onChanged: (value) => secret = isPin ? _normalizePinDigits(value) : value,
                         decoration: InputDecoration(
                           labelText: secretLabel,
                           border: const OutlineInputBorder(),
@@ -172,7 +183,7 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
                         inputFormatters: isPin
                             ? [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8)]
                             : const [],
-                        onChanged: (value) => confirmation = value,
+                        onChanged: (value) => confirmation = isPin ? _normalizePinDigits(value) : value,
                         decoration: InputDecoration(
                           labelText: arabic ? 'تأكيد وسيلة القفل' : 'Confirm lock method',
                           border: const OutlineInputBorder(),
