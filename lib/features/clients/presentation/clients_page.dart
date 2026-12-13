@@ -370,6 +370,7 @@ class _ClientCard extends StatelessWidget {
         ? [leadSector, leadCity, _phone].where((value) => value.isNotEmpty).join(' • ')
         : '${client.company}\\n${_phone}';
     final hasPhone = _phone.isNotEmpty && _whatsAppNumber.isNotEmpty;
+    final canUseWhatsApp = client.canUseWhatsApp;
     final hasEmail = client.email.trim().isNotEmpty;
 
     return Card(
@@ -410,9 +411,13 @@ class _ClientCard extends StatelessWidget {
                 children: [
                   if (hasPhone)
                     OutlinedButton.icon(
-                      onPressed: () => _launchContact(context, Uri.https('wa.me', '/$_whatsAppNumber'), 'واتساب'),
+                      onPressed: canUseWhatsApp
+                          ? () => _launchContact(context, Uri.https('wa.me', '/$_whatsAppNumber'), 'واتساب')
+                          : null,
                       icon: const Icon(Icons.chat_outlined, size: 17),
-                      label: const Text('واتساب'),
+                      label: Text(client.isImportedLead && !client.isPhoneManuallyVerified
+                          ? 'تحقق من الرقم أولًا'
+                          : client.hasUsablePhone ? 'واتساب' : 'رقم غير صالح'),
                       style: OutlinedButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         foregroundColor: const Color(0xFF168A55),
