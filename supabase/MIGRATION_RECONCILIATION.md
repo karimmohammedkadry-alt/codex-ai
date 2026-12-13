@@ -214,3 +214,10 @@ Employee and finance workbook exports were added in the application branch. They
 - The UI sends `confirm_webhook_delivery: true` only after the user explicitly confirms. The non-social `test-api-integration` Edge Function rejects webhook-mode requests without that explicit flag (HTTP 409), so non-UI callers cannot accidentally trigger the delivery by omitting the confirmation.
 - Health-check mode is unchanged. This is an explicit-consent safeguard, not a guarantee that the remote receiver will treat the test event as harmless.
 - Branch-only source changes. No Flutter analyze/tests/builds or Deno tests/type checks were run; no function was deployed and no Production data/settings were changed. Social remains untouched.
+
+### Phase 1 progress — preserve Auth throttling signal — 2026-12-14
+
+- Updated `codex-username-login` to preserve Supabase Auth HTTP 429 throttling as HTTP 429 to the caller, with a generic wait-and-retry message. Invalid username/password and inactive-account responses remain indistinguishable (401).
+- This does **not** add an application-level per-user/per-IP limiter. Supabase documents the password token endpoint default as 150 requests per 5 minutes, IP-based, with bursts up to 30. Because this function calls Auth server-side using the legacy anon key, requests may be aggregated under the Edge Function egress IP. End-user IP forwarding requires a Supabase secret API key and explicit project enablement; neither was configured or changed here.
+- Next decision: inspect/confirm the project's Auth IP-forwarding feature and secret-key availability before changing the login credential path. Do not add account lockout keyed only by username because that enables targeted denial of service.
+- Branch-only source change. No tests/type checks were run, no Auth settings/secrets changed, no function deployed, and no Production data/settings changed. Social remains untouched.
