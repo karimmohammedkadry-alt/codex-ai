@@ -2,7 +2,7 @@
 enum CodexRole { owner, admin, member }
 
 enum CodexPermission {
-  viewHome, viewClients, viewAllClients, updateAssignedClients, manageClients,
+  viewHome, viewClients, viewAllClients, viewTargets, updateAssignedClients, manageClients,
   deleteClients, exportAllClients, importClients, assignClients, viewCrm,
   manageCrm, deleteCrmActivities, viewTasks, manageTasks, manageTeamTasks,
   viewProjects, manageProjects, viewTeam, manageUsers, viewReports,
@@ -19,6 +19,7 @@ String permissionKey(CodexPermission permission) {
   switch (permission) {
     case CodexPermission.viewHome: return 'home.view';
     case CodexPermission.viewClients: return 'clients.view';
+    case CodexPermission.viewTargets: return 'targets.view';
     case CodexPermission.viewAllClients: return 'clients.view_all';
     case CodexPermission.updateAssignedClients: return 'clients.update_assigned';
     case CodexPermission.manageClients: return 'clients.manage';
@@ -129,6 +130,7 @@ class AccessPolicy {
     switch (permission) {
       case CodexPermission.viewHome:
       case CodexPermission.viewClients:
+      case CodexPermission.viewTargets:
       case CodexPermission.viewCrm:
       case CodexPermission.viewTasks:
       case CodexPermission.viewProjects:
@@ -222,8 +224,8 @@ class AccessPolicy {
     if (location.startsWith('/projects')) return allows(CodexPermission.viewProjects);
     if (location.startsWith('/team')) return allows(CodexPermission.viewTeam);
     if (location.startsWith('/users')) return allows(CodexPermission.manageUsers);
-    if (location.startsWith('/reports') || location.startsWith('/targets')) return allows(CodexPermission.viewReports);
-    if (location.startsWith('/tickets')) return allows(CodexPermission.viewTickets);
+    if (location.startsWith('/reports')) return allows(CodexPermission.viewReports);
+    if (location.startsWith('/targets')) return allows(CodexPermission.viewTargets);
     if (location.startsWith('/audit')) return allows(CodexPermission.viewAuditLogs);
     if (location.startsWith('/notifications')) return allows(CodexPermission.viewNotifications);
     if (location.startsWith('/chat')) return allows(CodexPermission.viewChat);
