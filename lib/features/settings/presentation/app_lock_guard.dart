@@ -209,7 +209,6 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
                       key: ValueKey('unlock-${_userId ?? ''}'),
                       enabled: !_busy && !blocked,
                       onComplete: (value) {
-                        _pattern = value;
                         if (value.isNotEmpty) _verify(value);
                       },
                     ),
@@ -415,7 +414,6 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
       _error = null;
       _failedAttempts = 0;
       _secretController.clear();
-      _pattern = '';
     });
   }
 }
