@@ -20,13 +20,13 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
     with WidgetsBindingObserver {
   AppLockConfig? _config;
   String? _userId;
+  int _seenConfigRevision = -1;
   bool _loading = false;
   bool _loadFailed = false;
   bool _locked = false;
   bool _privacyShield = false;
   bool _busy = false;
   String? _error;
-  String _pattern = '';
   final _secretController = TextEditingController();
   DateTime? _backgroundedAt;
   int _failedAttempts = 0;
@@ -73,7 +73,6 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
             _locked = true;
             _error = null;
             _secretController.clear();
-            _pattern = '';
           }
         });
       }
@@ -83,6 +82,7 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(sessionUserProvider).valueOrNull;
+    final configRevision = ref.watch(appLockConfigRevisionProvider);
     final nextUserId = user?.id;
     if (nextUserId != _userId) {
       _userId = nextUserId;
@@ -90,11 +90,19 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
       _loadFailed = false;
       _locked = false;
       _loading = nextUserId != null;
+      _seenConfigRevision = configRevision;
       _error = null;
       _backgroundedAt = null;
       if (nextUserId != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _load(nextUserId));
       }
+    } else if (configRevision != _seenConfigRevision) {
+      _seenConfigRevision = configRevision;
+      _loading = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final currentUserId = _userId;
+        if (currentUserId != null) _load(currentUserId);
+      });
     }
 
     if (user == null) return widget.child;
@@ -371,7 +379,6 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     setState(() {
       _secretController.clear();
-      _pattern = '';
       _error = arabic ? 'وسيلة القفل غير صحيحة. حاول مرة أخرى.' : 'Incorrect lock method. Try again.';
     });
     if (_failedAttempts >= 5) {
