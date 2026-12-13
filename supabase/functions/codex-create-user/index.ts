@@ -21,6 +21,38 @@ const json = (body: unknown, status = 200, origin: string | null = null) => {
   return new Response(JSON.stringify(body), { status, headers });
 };
 
+async function rollbackCreatedAccount(
+  admin: ReturnType<typeof createClient>,
+  userId: string,
+  removeProfile: boolean,
+): Promise<{ profileRemoved: boolean; authUserRemoved: boolean }> {
+  let profileRemoved = !removeProfile;
+  let authUserRemoved = false;
+
+  if (removeProfile) {
+    const { error } = await admin.from('app_users').delete().eq('firebase_uid', userId);
+    profileRemoved = !error;
+    if (error) {
+      console.error('Account rollback could not remove app_users profile', {
+        userId,
+        error: error.message,
+      });
+    }
+  }
+
+  const { error: authDeleteError } = await admin.auth.admin.deleteUser(userId);
+  authUserRemoved = !authDeleteError;
+  if (authDeleteError) {
+    console.error('Account rollback could not remove Auth user', {
+      userId,
+      profileRemoved,
+      error: authDeleteError.message,
+    });
+  }
+
+  return { profileRemoved, authUserRemoved };
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin');
   if (origin && !allowedOrigins.has(origin)) {
@@ -84,7 +116,13 @@ Deno.serve(async (req) => {
     job_title: jobTitle,
   });
   if (insertError) {
-    await admin.auth.admin.deleteUser(created.user.id);
+    const cleanup = await rollbackCreatedAccount(admin, created.user.id, false);
+    if (!cleanup.authUserRemoved) {
+      console.error('Account creation left an Auth user requiring reconciliation', {
+        userId: created.user.id,
+        stage: 'profile_insert_failed',
+      });
+    }
     return json({ error: 'تعذر حفظ بيانات الحساب. لم يكتمل إنشاء الحساب.' }, 400, origin);
   }
   const { error: auditError } = await admin.from('audit_logs').insert({
@@ -95,9 +133,16 @@ Deno.serve(async (req) => {
     after_data: { username, full_name: fullName, role, department, job_title: jobTitle },
   });
   if (auditError) {
-    await admin.from('app_users').delete().eq('firebase_uid', created.user.id);
-    await admin.auth.admin.deleteUser(created.user.id);
-    return json({ error: 'Could not write the audit record; account creation was rolled back' }, 500, origin);
+    const cleanup = await rollbackCreatedAccount(admin, created.user.id, true);
+    if (!cleanup.profileRemoved || !cleanup.authUserRemoved) {
+      console.error('Account creation rollback incomplete; manual reconciliation required', {
+        userId: created.user.id,
+        stage: 'audit_insert_failed',
+        profileRemoved: cleanup.profileRemoved,
+        authUserRemoved: cleanup.authUserRemoved,
+      });
+    }
+    return json({ error: 'تعذر إكمال تسجيل العملية. جارٍ التحقق من حالة الحساب.' }, 500, origin);
   }
   return json({ id: created.user.id, username, role, is_active: true }, 201, origin);
 });
