@@ -174,6 +174,7 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     final isPin = config.method == AppLockMethod.pin;
     final isPattern = config.method == AppLockMethod.pattern;
+    final windowsHello = defaultTargetPlatform == TargetPlatform.windows;
     final blocked = _cooldownSeconds > 0;
     final colorScheme = Theme.of(context).colorScheme;
     return Material(
@@ -245,7 +246,9 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
                     OutlinedButton.icon(
                       onPressed: _busy || blocked ? null : _verifyBiometric,
                       icon: const Icon(Icons.fingerprint_rounded),
-                      label: Text(arabic ? 'استخدام بصمة الجهاز / الوجه' : 'Use fingerprint / face'),
+                      label: Text(windowsHello
+                          ? (arabic ? 'استخدام Windows Hello' : 'Use Windows Hello')
+                          : (arabic ? 'استخدام بصمة الجهاز / الوجه' : 'Use fingerprint / face')),
                     ),
                   ],
                   if (_busy) ...[
