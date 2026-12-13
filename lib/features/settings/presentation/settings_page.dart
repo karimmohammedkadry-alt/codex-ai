@@ -8,6 +8,7 @@ import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_page_header.dart';
 
 import 'settings_providers.dart';
+import 'app_lock_settings_card.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -45,6 +46,8 @@ class SettingsPage extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/profile'),
           )),
+          const SizedBox(height: 12),
+          const AppLockSettingsCard(),
           const SizedBox(height: 12),
           if (access.maybeWhen(data: (p) => p.allows(CodexPermission.manageSettings), orElse: () => false))
             Card(child: ListTile(
