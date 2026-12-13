@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:excel_plus/excel_plus.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:typed_data';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/providers/core_providers.dart';
@@ -325,42 +326,129 @@ class _ClientStat extends StatelessWidget {
   @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Icon(icon, color: CodexColors.primary, size: 19), const SizedBox(height: 8),
     Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
-  ])));
-}
-
-class _ClientCard extends StatelessWidget {
+    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textThemclass _ClientCard extends StatelessWidget {
   const _ClientCard({required this.client, required this.onTap, this.onAssign});
   final Client client;
   final VoidCallback onTap;
   final VoidCallback? onAssign;
+
+  String get _phone => client.phone.trim();
+
+  String get _whatsAppNumber {
+    var digits = _phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.startsWith('00')) digits = digits.substring(2);
+    // Imported CODEX prospect lists use Egyptian local phone numbers.
+    if (digits.startsWith('0')) digits = '20${digits.substring(1)}';
+    return digits;
+  }
+
+  Future<void> _launchContact(BuildContext context, Uri uri, String label) async {
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر فتح تطبيق $label على هذا الجهاز.')),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر فتح $label. تأكد من وجود التطبيق أو إعداد البريد.')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final leadSector = client.customFields['sector']?.toString() ?? '';
     final leadCity = client.customFields['city']?.toString() ?? '';
     final subtitle = client.source == 'CODEX Sales Contact Pack'
-        ? [leadSector, leadCity, client.phone].where((value) => value.isNotEmpty).join(' • ')
-        : '${client.company}\n${client.phone}';
-    return Card(child: ListTile(
-    onTap: onTap,
-    leading: CircleAvatar(backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, color: CodexColors.primary)),
-    title: Text(client.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-    subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-    isThreeLine: true,
-    trailing: onAssign == null
-        ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(client.statusLabel, style: const TextStyle(fontSize: 11, color: CodexColors.secondary)),
-            const Icon(Icons.chevron_left),
-          ])
-        : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(client.statusLabel, style: const TextStyle(fontSize: 10, color: CodexColors.secondary)),
-            SizedBox(height: 30, child: IconButton(
-              padding: EdgeInsets.zero,
-              tooltip: 'تعيين المسؤول',
-              onPressed: onAssign,
-              icon: const Icon(Icons.assignment_ind_outlined, size: 19),
-            )),
-          ]),
-  ));
+        ? [leadSector, leadCity, _phone].where((value) => value.isNotEmpty).join(' • ')
+        : '${client.company}\\n${_phone}';
+    final hasPhone = _phone.isNotEmpty && _whatsAppNumber.isNotEmpty;
+    final hasEmail = client.email.trim().isNotEmpty;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ListTile(
+              onTap: onTap,
+              leading: CircleAvatar(
+                backgroundColor: CodexColors.primary.withOpacity(.10),
+                child: const Icon(Icons.person_outline, color: CodexColors.primary),
+              ),
+              title: Text(client.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+              isThreeLine: true,
+              trailing: onAssign == null
+                  ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text(client.statusLabel, style: const TextStyle(fontSize: 11, color: CodexColors.secondary)),
+                      const Icon(Icons.chevron_left),
+                    ])
+                  : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text(client.statusLabel, style: const TextStyle(fontSize: 10, color: CodexColors.secondary)),
+                      SizedBox(height: 30, child: IconButton(
+                        padding: EdgeInsets.zero,
+                        tooltip: 'تعيين المسؤول',
+                        onPressed: onAssign,
+                        icon: const Icon(Icons.assignment_ind_outlined, size: 19),
+                      )),
+                    ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if (hasPhone)
+                    OutlinedButton.icon(
+                      onPressed: () => _launchContact(
+                        context,
+                        Uri.https('wa.me', '/$_whatsAppNumber'),
+                        'واتساب',
+                      ),
+                      icon: const Icon(Icons.chat_outlined, size: 17),
+                      label: const Text('واتساب'),
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        foregroundColor: const Color(0xFF168A55),
+                      ),
+                    ),
+                  if (hasPhone)
+                    OutlinedButton.icon(
+                      onPressed: () => _launchContact(
+                        context,
+                        Uri(scheme: 'tel', path: _phone.replaceAll(RegExp(r'[^0-9+]'), '')),
+                        'الاتصال',
+                      ),
+                      icon: const Icon(Icons.call_outlined, size: 17),
+                      label: const Text('اتصال'),
+                    ),
+                  if (hasEmail)
+                    OutlinedButton.icon(
+                      onPressed: () => _launchContact(
+                        context,
+                        Uri(
+                          scheme: 'mailto',
+                          path: client.email.trim(),
+                          queryParameters: {'subject': 'تواصل من CODEX'},
+                        ),
+                        'البريد الإلكتروني',
+                      ),
+                      icon: const Icon(Icons.email_outlined, size: 17),
+                      label: const Text('إيميل'),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
