@@ -109,6 +109,11 @@ void main() {
       expect(policy.allows(CodexPermission.manageTickets), isFalse);
       expect(policy.allows(CodexPermission.viewSocial), isFalse,
           reason: 'A missing database role permission must not fall back to a broader client default');
+      final overridden = AccessPolicy(CodexRole.member,
+        rolePermissions: {CodexPermission.manageClients: false, CodexPermission.viewReports: true},
+        overrides: {CodexPermission.manageClients: true, CodexPermission.viewReports: false});
+      expect(overridden.allows(CodexPermission.manageClients), isTrue);
+      expect(overridden.allows(CodexPermission.viewReports), isFalse);
       expect(permissionKey(CodexPermission.generateWeeklyReports), 'reports.generate_weekly');
       expect(permissionKey(CodexPermission.viewOwnerWeeklyReports), 'reports.owner_weekly');
       expect(permissionKey(CodexPermission.manageWhatsapp), 'whatsapp.manage');
