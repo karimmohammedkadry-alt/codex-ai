@@ -15,8 +15,7 @@ final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) asyn
   final repository = ref.watch(notificationsRepositoryProvider);
   final canViewTasks = policy != null &&
       (policy.allows(CodexPermission.viewTasks) ||
-          policy.allows(CodexPermission.manageTasks) ||
-          policy.allows(CodexPermission.manageTeamTasks));
+          policy.allows(CodexPermission.manageTasks));
   if (!canViewTasks) return repository.fetchNotifications();
   final tasks = await ref.watch(tasksProvider.future);
   return repository.syncTaskNotices(tasks);
