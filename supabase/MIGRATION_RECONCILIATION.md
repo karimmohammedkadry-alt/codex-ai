@@ -9,6 +9,8 @@ Read-only comparison of the current repository migration directory against Produ
 - One additional local migration, `20261213170000_add_erp_view_permission.sql`, is not recorded in Production. Its `erp.view` and `targets.view` catalog rows and Owner/Admin/Member grants already exist in the live database, but the migration version is absent from history. Do not run it or repair migration history automatically; establish how the live state was applied before reconciling.
 - The two-file duplicate version prefix `20261213210000` has been eliminated by the filename reconciliation.
 
+- A new non-social hardening migration, `20261214120000_revoke_anon_table_privileges.sql`, has been added to this branch only. It revokes direct privileges from `anon` on 18 private application tables where RLS is enabled and no anon/PUBLIC policies exist. It deliberately leaves authenticated grants and Social tables unchanged. This migration is **not applied** to Production and must be reviewed/deployed through the normal approved migration process.
+
 **Safety decision:** migration history is not fully reconciled because the Social migration is intentionally out of scope and the ERP migration requires provenance review. Do not run `supabase db push`, apply migrations, or alter Production migration history. The reconciliation commit changes filenames only and does not change SQL contents, schema, users, permissions, or business data.
 
 ## Historical status — Phase 62 audit branch
