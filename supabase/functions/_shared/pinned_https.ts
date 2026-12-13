@@ -47,6 +47,7 @@ function parseResponseHeaders(raw: string): PinnedHttpsResult {
     if (colon <= 0) throw new Error("Invalid HTTPS response header");
     const name = line.slice(0, colon).trim().toLowerCase();
     const value = line.slice(colon + 1).trim();
+    if (!/^[a-z0-9!#$%&*+.^_|~-]+$/.test(name)) throw new Error("Invalid HTTPS response header name");
     if (/[\r\n\0]/.test(value)) throw new Error("Invalid HTTPS response header value");
     if (name === "location") {
       if (location !== null) throw new Error("Ambiguous HTTPS redirect location");
