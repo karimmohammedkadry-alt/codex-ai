@@ -65,11 +65,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final configured = ref.watch(supabaseReadyProvider);
-    return AnimatedOpacity(
-      opacity: _showContent ? 1 : 0,
+    return AnimatedSlide(
+      offset: _showContent ? Offset.zero : const Offset(0, .025),
       duration: const Duration(milliseconds: 520),
       curve: Curves.easeOutCubic,
-      child: Scaffold(
+      child: AnimatedOpacity(
+        opacity: _showContent ? 1 : 0,
+        duration: const Duration(milliseconds: 520),
+        curve: Curves.easeOutCubic,
+        child: Scaffold(
       backgroundColor: _darkPanel ? const Color(0xFF0A1425) : const Color(0xFFF2F6FC),
       body: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
@@ -367,6 +371,7 @@ class _LoginPanel extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
