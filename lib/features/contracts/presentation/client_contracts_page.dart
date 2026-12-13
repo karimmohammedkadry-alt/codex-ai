@@ -24,15 +24,22 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
   void initState() { super.initState(); _future = _load(); }
 
   Future<_ContractsData> _load() async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.viewContracts) != true &&
+        policy?.allows(CodexPermission.manageContracts) != true) {
+      throw StateError('ليس لديك صلاحية عرض العقود');
+    }
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
-    final result = await Future.wait([
-      db.from('client_contracts').select().order('created_at', ascending: false).limit(200),
-      db.from('clients').select('id,full_name,company_name').order('full_name'),
-    ]);
+    final contracts = await db.from('client_contracts').select().order('created_at', ascending: false).limit(200);
+    final canViewClients = policy?.allows(CodexPermission.viewClients) == true ||
+        policy?.allows(CodexPermission.manageClients) == true;
+    final clients = canViewClients
+        ? await db.from('clients').select('id,full_name,company_name').order('full_name')
+        : <Map<String, dynamic>>[];
     return _ContractsData(
-      result[0].map((e) => Map<String,dynamic>.from(e)).toList(),
-      result[1].map((e) => Map<String,dynamic>.from(e)).toList(),
+      contracts.map((e) => Map<String,dynamic>.from(e)).toList(),
+      clients.map((e) => Map<String,dynamic>.from(e)).toList(),
     );
   }
 
@@ -49,6 +56,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
   }
 
   Future<void> _create(_ContractsData data) async {
+    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageContracts) != true) return;
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -68,6 +76,9 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
 
 
   Future<void> _showSignatures(Map<String,dynamic> contract, {required bool canManage}) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.viewSignatures) != true &&
+        policy?.allows(CodexPermission.manageSignatures) != true) return;
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     List<Map<String,dynamic>> signatures;
@@ -105,6 +116,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                           builder: (_) => const _SignatureFormDialog(),
                         );
                         if (draft == null) return;
+                        if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageSignatures) != true) return;
                         final uid = db.auth.currentUser?.id;
                         if (uid == null) return;
                         try {
@@ -165,6 +177,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                                       builder: (_) => _SignatureFormDialog(initial: item),
                                     );
                                     if (draft == null) return;
+                                    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageSignatures) != true) return;
                                     try {
                                       final signedAt = draft['status'] == 'signed'
                                           ? (item['signed_at'] ?? DateTime.now().toUtc().toIso8601String())
@@ -198,6 +211,9 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
   }
 
   Future<void> _createProjectFromContract(Map<String,dynamic> contract) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.manageContracts) != true ||
+        policy?.allows(CodexPermission.manageProjects) != true) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
@@ -228,6 +244,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
   }
 
   Future<void> _setStatus(Map<String,dynamic> contract) async {
+    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageContracts) != true) return;
     final current = contract['status'] as String? ?? 'draft';
     final next = await showDialog<String>(
       context: context,
