@@ -3,7 +3,7 @@ import 'package:codex_system/core/security/app_lock_service.dart';
 
 void main() {
   group('AppLockConfig', () {
-    test('parses a valid PIN configuration', () {
+    test('parses a valid PIN configuration and ignores legacy biometric flags', () {
       final config = AppLockConfig.fromJson({
         'method': 'pin',
         'timeoutMinutes': 5,
@@ -12,7 +12,6 @@ void main() {
 
       expect(config.method, AppLockMethod.pin);
       expect(config.timeoutMinutes, 5);
-      expect(config.biometricEnabled, isTrue);
     });
 
     test('parses all supported lock methods', () {
@@ -20,7 +19,6 @@ void main() {
         final config = AppLockConfig.fromJson({
           'method': method.name,
           'timeoutMinutes': 1,
-          'biometricEnabled': false,
         });
         expect(config.method, method);
       }
@@ -76,14 +74,12 @@ void main() {
       const original = AppLockConfig(
         method: AppLockMethod.pattern,
         timeoutMinutes: 15,
-        biometricEnabled: false,
       );
 
       final restored = AppLockConfig.fromJson(original.toJson());
 
       expect(restored.method, original.method);
       expect(restored.timeoutMinutes, original.timeoutMinutes);
-      expect(restored.biometricEnabled, original.biometricEnabled);
     });
   });
 }

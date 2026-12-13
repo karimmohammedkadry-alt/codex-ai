@@ -176,7 +176,6 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     final isPin = config.method == AppLockMethod.pin;
     final isPattern = config.method == AppLockMethod.pattern;
-    final windowsHello = defaultTargetPlatform == TargetPlatform.windows;
     final blocked = _cooldownSeconds > 0;
     final colorScheme = Theme.of(context).colorScheme;
     return Material(
@@ -241,16 +240,6 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
                     FilledButton(
                       onPressed: _busy || blocked ? null : () => _verify(isPin ? _normalizeLockPinDigits(_secretController.text) : _secretController.text),
                       child: Text(arabic ? 'فتح التطبيق' : 'Unlock'),
-                    ),
-                  ],
-                  if (config.biometricEnabled) ...[
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: _busy || blocked ? null : _verifyBiometric,
-                      icon: const Icon(Icons.fingerprint_rounded),
-                      label: Text(windowsHello
-                          ? (arabic ? 'استخدام Windows Hello' : 'Use Windows Hello')
-                          : (arabic ? 'استخدام بصمة الجهاز / الوجه' : 'Use fingerprint / face')),
                     ),
                   ],
                   if (_busy) ...[
@@ -376,22 +365,6 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
       await _unlock(userId);
     } else {
       await _registerFailure(userId);
-    }
-  }
-
-  Future<void> _verifyBiometric() async {
-    final userId = _userId;
-    if (_busy || _cooldownSeconds > 0 || userId == null) return;
-    setState(() { _busy = true; _error = null; });
-    final valid = await ref.read(appLockServiceProvider).authenticateBiometric();
-    if (!mounted || _userId != userId) return;
-    setState(() => _busy = false);
-    if (valid) {
-      await _unlock(userId);
-    } else {
-      setState(() => _error = Localizations.localeOf(context).languageCode == 'ar'
-          ? 'لم ينجح التحقق. استخدم وسيلة القفل الأساسية.'
-          : 'Verification failed. Use your primary lock method.');
     }
   }
 

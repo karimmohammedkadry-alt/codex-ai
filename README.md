@@ -18,6 +18,18 @@ The current Flutter source includes:
 
 A screen being present does not by itself prove that its external provider or production integration is live. See **Production integration status** below.
 
+## Online-only operating rule
+
+- The app startup gate requires valid Supabase configuration and a successful live Supabase Auth health response before the application shell is released. When the service is unreachable, users remain on a retry connection screen; no offline/public workspace fallback is provided.
+- Business data remains cloud-backed through Supabase. Device secure storage is used only for the optional App Lock verifier and attempt throttling, never as an offline business-data store.
+- App Lock supports PIN, pattern, and password. Biometric/face/Windows Hello unlock has been removed.
+
+## Latest production database cleanup
+
+- Consolidated 11 duplicate permissive SELECT policy pairs into 11 single policies while preserving the original visibility predicates. Also revoked direct API execution of the trigger-only `notify_task_assignee()` function from PUBLIC/anon/authenticated while retaining its task trigger.
+- Applied to production and verified: 70/70 public tables retain RLS; no table/action/role group has multiple permissive policies.
+- Migration source: `supabase/migrations/20261213210000_merge_duplicate_select_policies_phase63.sql`.
+
 ## Platforms and build status
 
 - **Web:** release build is configured in GitHub Actions.
@@ -67,7 +79,7 @@ flutter test
 ## Supabase backend
 
 - Production project: `CODEX SYSTEM` (`oogqvkespiaevnmuvozb`), region `eu-west-1`.
-- The current production database has **70 public tables; all 70 have RLS enabled**.
+- The current production database has **70 public tables; all 70 have RLS enabled**. CODEX is online-only: the application requires a live Supabase Auth health response before opening the product UI; no offline workspace or local business-data mode is supported.
 - SQL migrations are stored in `supabase/migrations/`.
 - Before applying migrations, compare local and remote history with `supabase migration list`. Never run `supabase db push` while versions are out of sync.
 - The Phase 62 audit branch reconciles the local filename for `harden_client_excel_import_idempotency` with the version already recorded remotely. No production schema or business data was changed by that filename correction.
@@ -83,16 +95,16 @@ The following functions were confirmed active in the connected Supabase project 
 - `generate-owner-weekly-pdf`
 - `test-api-integration`
 
-`codex-automation-engine` is intentionally retired and returns HTTP 410; automation processing is implemented through database event triggers.
+`codex-automation-engine` is intentionally retired and returns HTTP 410; its production function was redeployed in Phase 63 to match the repository source. Automation processing is implemented through database event triggers.
 
-The repository also contains these social OAuth/sync functions, but they were **not deployed** in the connected production project during the audit:
+The following social OAuth/sync functions were deployed to production in Phase 63:
 
 - `social-oauth-start`
 - `social-oauth-callback`
 - `social-sync`
 - `social-sync-scheduler`
 
-Therefore, do not treat Meta/TikTok account authorization or provider synchronization as production-ready until those functions are deployed, their required server-side secrets are configured, and a real account connection/sync is tested.
+Do not treat Meta/TikTok account authorization or provider synchronization as production-ready until their required server-side secrets are configured and a real account connection/sync is tested. Required secrets include META_APP_ID, META_APP_SECRET, META_GRAPH_API_VERSION, TIKTOK_CLIENT_KEY, and TIKTOK_CLIENT_SECRET.
 
 The AI assistant requires the `GEMINI_API_KEY` Edge Function secret. Never place service-role or secret keys in Flutter, Web assets, GitHub source files, or client build arguments. Only a publishable/legacy anon key belongs in the client.
 
@@ -105,4 +117,4 @@ The AI assistant requires the `GEMINI_API_KEY` Edge Function secret. Never place
 
 ## Current verification limits
 
-GitHub Actions runs were blocked before runner startup by the GitHub account's billing/spending-limit restriction. This is an account-level runner-start blocker, not evidence of a Flutter source/build failure. Local native Flutter build/test commands were also blocked by Windows Smart App Control on SDK compiler binaries; Smart App Control should remain enabled. A successful Web, Windows, or Android artifact must not be claimed until the corresponding workflow completes successfully.
+Flutter analyze, Flutter tests, and platform builds were intentionally not run in the Phase 63 completion pass, per the project owner's instruction. No successful Web, Windows, or Android artifact is claimed. The pubspec.lock file must be regenerated with Flutter pub get because `cryptography` and `flutter_secure_storage` are declared but absent from the lockfile. This was not hand-edited.
