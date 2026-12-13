@@ -194,7 +194,7 @@ Deno.serve(async (req: Request) => {
     if (authMode === "bearer" && secret) headers.set("Authorization", `Bearer ${secret}`);
     if (authMode === "api_key_header" && secret) {
       const headerName = typeof config.header_name === "string" ? config.header_name : "x-api-key";
-      if (!/^[A-Za-z0-9-]{1,64}$/.test(headerName) || ["host","cookie","set-cookie","content-length","connection","origin","referer"].includes(headerName.toLowerCase())) throw new Error("اسم Header غير صالح.");
+      if (!/^[A-Za-z0-9-]{1,64}$/.test(headerName) || ["host","cookie","set-cookie","content-length","connection","origin","referer","expect","transfer-encoding","upgrade","te","trailer","keep-alive","proxy-connection","proxy-authorization"].includes(headerName.toLowerCase())) throw new Error("اسم Header غير صالح.");
       headers.set(headerName, secret);
     }
     if (authMode === "basic" && secret) {
