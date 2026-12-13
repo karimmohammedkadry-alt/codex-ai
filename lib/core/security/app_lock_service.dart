@@ -28,12 +28,17 @@ class AppLockConfig {
 
   factory AppLockConfig.fromJson(Map<String, dynamic> json) {
     final methodName = json['method'] as String?;
+    final method = AppLockMethod.values.where((value) => value.name == methodName);
+    if (method.isEmpty) {
+      throw const FormatException('Unknown App Lock method.');
+    }
+    final timeoutMinutes = (json['timeoutMinutes'] as num?)?.toInt() ?? 1;
+    if (![0, 1, 5, 15].contains(timeoutMinutes)) {
+      throw const FormatException('Invalid App Lock timeout.');
+    }
     return AppLockConfig(
-      method: AppLockMethod.values.firstWhere(
-        (value) => value.name == methodName,
-        orElse: () => AppLockMethod.pin,
-      ),
-      timeoutMinutes: (json['timeoutMinutes'] as num?)?.toInt() ?? 1,
+      method: method.first,
+      timeoutMinutes: timeoutMinutes,
       biometricEnabled: json['biometricEnabled'] == true,
     );
   }
