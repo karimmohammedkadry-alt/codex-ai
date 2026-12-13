@@ -33,7 +33,11 @@ class _OperationsSnapshot {
 }
 
 final operationsSnapshotProvider = FutureProvider<_OperationsSnapshot>((ref) async {
-  final policy = await ref.watch(accessPolicyProvider.future);
+  final policyFuture = ref.watch(accessPolicyProvider.future);
+  final clientsRepository = ref.watch(clientsRepositoryProvider);
+  final tasksRepository = ref.watch(tasksRepositoryProvider);
+  final crmRepository = ref.watch(crmRepositoryProvider);
+  final policy = await policyFuture;
   final canViewClients = policy.allows(CodexPermission.viewClients) ||
       policy.allows(CodexPermission.manageClients) ||
       policy.allows(CodexPermission.viewAllClients);
@@ -44,13 +48,13 @@ final operationsSnapshotProvider = FutureProvider<_OperationsSnapshot>((ref) asy
       policy.allows(CodexPermission.manageCrm);
 
   final clients = canViewClients
-      ? await ref.watch(clientsRepositoryProvider).getClients()
+      ? await clientsRepository.getClients()
       : const [];
   final tasks = canViewTasks
-      ? await ref.watch(tasksRepositoryProvider).getTasks()
+      ? await tasksRepository.getTasks()
       : const <TaskItem>[];
   final activities = canViewCrm
-      ? await ref.watch(crmRepositoryProvider).getActivities()
+      ? await crmRepository.getActivities()
       : const [];
 
   return _OperationsSnapshot(
