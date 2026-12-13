@@ -35,3 +35,28 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - No users, passwords, permissions, or business records were changed.
 - No audit rows were edited or deleted.
 - No sample audit events were inserted.
+
+## Follow-up review — 2026-12-14
+
+### Live Edge Function parity
+- Read-only inspection confirms the deployed source exactly matches this branch for:
+  - `test-api-integration` v5 (`verify_jwt = true`)
+  - `codex-username-login` v4 (`verify_jwt = false`)
+  - `check-infrastructure` v8 (`verify_jwt = false`)
+- `generate-owner-weekly-pdf` remains a known deployment drift item: deployed v5 is older than the branch implementation. Do not deploy without a separate release review.
+
+### Open SSRF hardening item
+- `test-api-integration` and `check-infrastructure` resolve A/AAAA records and reject many private/reserved addresses before making outbound HTTPS requests.
+- The outbound request still uses the hostname, allowing the HTTP runtime to resolve it again. The validated DNS answer is not pinned to the socket/TLS connection. This leaves a DNS-rebinding/time-of-check-to-time-of-use gap; same-origin redirects are revalidated but have the same gap.
+- Do not mark SSRF protection complete. A correct remediation must pin the validated destination IP for the connection while preserving TLS SNI, hostname certificate validation, redirect validation, and rejection of all non-public IPv4/IPv6 ranges. A simple string check or one more DNS lookup is not sufficient.
+- No outbound request was made to any user-configured integration or monitor during this review.
+
+### Login abuse controls
+- `codex-username-login` returns a generic invalid-credentials response for missing, inactive, and password-mismatch cases, reducing direct username enumeration.
+- No application-level rate limiter or lockout is implemented in this function. Supabase Auth's password sign-in protections still apply when the function calls `signInWithPassword`, but this review did not retrieve the project's effective Auth rate-limit configuration or verify abuse thresholds.
+- Treat per-username and per-source throttling, plus monitoring/alerting, as an open hardening item. Do not claim brute-force protection is fully verified.
+
+### Current Security Advisor snapshot
+- 9 authenticated-callable SECURITY DEFINER warnings remain. These are the reviewed permission-gated RPCs and should not be blanket-revoked without redesigning their callers and policies.
+- 1 warning remains for disabled leaked-password protection. It requires an explicit Auth dashboard setting change; it was not changed here.
+- No production settings, Edge Functions, database objects, or user data were changed during this follow-up review.
