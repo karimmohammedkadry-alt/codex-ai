@@ -58,6 +58,24 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 
 - Added `supabase/tests/phase64_active_account_rls_regression.sql` to verify active, disabled, and unknown accounts against the new helper. It is a disposable-project regression script only; it has not been executed against Production or any other database.
 
+
+### Bounded Edge Function request bodies
+- Added shared `supabase/functions/_shared/request.ts` streaming JSON reader with a strict byte cap, malformed-body handling, and compatibility for empty request bodies.
+- Applied limits to:
+  - `codex-username-login`: 8 KiB
+  - `codex-create-user`: 8 KiB; password length is now capped at 1,024 characters
+  - `codex-ai-assistant`: 8 KiB (the prompt itself remains capped at 3,000 characters)
+  - `test-api-integration`: 8 KiB
+  - `check-infrastructure`: 2 KiB
+- Oversized requests are rejected with HTTP 413. This limits request-body memory abuse; it is not a rate limiter.
+- No Edge Function was deployed. Production continues to run the previously inspected versions until a separately approved deployment.
+
+### Expanded special-use IP rejection
+- Updated both `test-api-integration` and `check-infrastructure` validators to reject additional special-use IPv4 ranges and non-global/special-use IPv6 ranges, including IPv6 link-local/site-local and transition/documentation ranges.
+- This narrows the address-classification gaps found in the previous review.
+- **SSRF is still not considered fully remediated:** the runtime fetch still connects by hostname after the DNS check, so DNS rebinding/TOCTOU remains possible. A connection-pinned transport with correct TLS hostname validation is still required before closing this finding.
+- The new request parsing and IP-range changes are repository-only changes and have not been executed or tested in Production.
+
 ### Current Security Advisor snapshot
 - 9 authenticated-callable SECURITY DEFINER warnings remain. These are the reviewed permission-gated RPCs and should not be blanket-revoked without redesigning their callers and policies.
 - 1 warning remains for disabled leaked-password protection. It requires an explicit Auth dashboard setting change; it was not changed here.
