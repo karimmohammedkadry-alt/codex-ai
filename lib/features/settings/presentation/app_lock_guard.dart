@@ -21,6 +21,7 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
   AppLockConfig? _config;
   String? _userId;
   bool _loading = false;
+  bool _loadFailed = false;
   bool _locked = false;
   bool _privacyShield = false;
   bool _busy = false;
@@ -86,6 +87,7 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
     if (nextUserId != _userId) {
       _userId = nextUserId;
       _config = null;
+      _loadFailed = false;
       _locked = false;
       _loading = nextUserId != null;
       _error = null;
@@ -101,6 +103,9 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
         fit: StackFit.expand,
         children: [widget.child, const ColoredBox(color: Colors.black)],
       );
+    }
+    if (_loadFailed) {
+      return _buildRecoveryScreen(context);
     }
     if (_locked && _config != null) {
       return Stack(
@@ -134,7 +139,8 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
       setState(() {
         _config = null;
         _loading = false;
-        _locked = false;
+        _loadFailed = true;
+        _locked = true;
       });
     }
   }
@@ -242,6 +248,12 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  const SizedBox(height: 10),
+                  TextButton.icon(
+                    onPressed: _busy ? null : _signOut,
+                    icon: const Icon(Icons.logout_rounded),
+                    label: Text(arabic ? 'تسجيل الخروج' : 'Sign out'),
+                  ),
                 ],
               ),
             ),
@@ -249,6 +261,61 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
         ),
       ),
     );
+  }
+
+
+  Widget _buildRecoveryScreen(BuildContext context) {
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      child: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.shield_outlined, size: 56),
+                  const SizedBox(height: 16),
+                  Text(
+                    arabic ? 'تعذر قراءة إعداد القفل الآمن' : 'Secure lock settings could not be read',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    arabic
+                        ? 'تم إخفاء مساحة العمل احتياطيًا. سجّل الخروج ثم ادخل مجددًا، وبعدها أعد إعداد قفل التطبيق من هذا الجهاز.'
+                        : 'The workspace is hidden for safety. Sign out, sign in again, then configure App Lock again on this device.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: _signOut,
+                    icon: const Icon(Icons.logout_rounded),
+                    label: Text(arabic ? 'تسجيل الخروج' : 'Sign out'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _signOut() async {
+    try {
+      await ref.read(supabaseClientProvider)?.auth.signOut();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = Localizations.localeOf(context).languageCode == 'ar'
+            ? 'تعذر تسجيل الخروج. أغلق التطبيق ثم أعد المحاولة.'
+            : 'Sign out failed. Close the app and try again.');
+      }
+    }
   }
 
   Future<void> _verify(String secret) async {
