@@ -406,7 +406,10 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       final assignee = values['assigned_to_uid'] as String?;
       final projectOwner = widget.project['owner_uid']?.toString();
       final knownMembers = data.members.map((m) => m['employee_uid']?.toString()).toSet();
-      if (assignee != null && assignee != projectOwner && !knownMembers.contains(assignee)) {
+      if (assignee != null &&
+          assignee != projectOwner &&
+          !knownMembers.contains(assignee) &&
+          policy?.allows(CodexPermission.manageProjects) == true) {
         await db.from('project_members').insert({
           'project_id': widget.project['id'],
           'employee_uid': assignee,
@@ -482,7 +485,12 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     if (!canUpdate) return;
     try {
       await ref.read(supabaseClientProvider)!.from('tasks')
-          .update({'status': status})
+          .update({
+            'status': status,
+            'completed_at': status == 'done'
+                ? DateTime.now().toUtc().toIso8601String()
+                : null,
+          })
           .eq('id', task['id']);
       _refresh();
     } catch (error) {
