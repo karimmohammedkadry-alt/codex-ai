@@ -296,7 +296,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                 if (reports.isEmpty) {
                   return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('لم يُنشأ تقرير أسبوعي بعد. موعد الإنشاء التلقائي كل يوم خميس.'),
+                    child: Text('لم يُنشأ تقرير أسبوعي بعد. موعد الإنشاء التلقائي كل يوم جمعة صباحًا بعد اكتمال أسبوع العمل.'),
                   );
                 }
                 return Column(
