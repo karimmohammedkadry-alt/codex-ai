@@ -3,3 +3,8 @@
 # the browser here. The function validates a one-time, expiring state value.
 [functions.social-oauth-callback]
 verify_jwt = false
+
+# The scheduler uses a dedicated high-entropy Vault secret validated by a
+# service-role-only RPC; it does not accept anonymous or user JWT requests.
+[functions.social-sync-scheduler]
+verify_jwt = false
