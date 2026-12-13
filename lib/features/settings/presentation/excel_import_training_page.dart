@@ -189,6 +189,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           ),
         ],
         text: 'تقرير أخطاء استيراد CODEX',
+        fileNameOverrides: const ['CODEX_Import_Errors.xlsx'],
       ));
       notify('تم تجهيز تقرير الأخطاء: ' + rows.length.toString() + ' صف.');
     } catch (error) {
