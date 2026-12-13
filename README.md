@@ -18,6 +18,11 @@ The current Flutter source includes:
 
 A screen being present does not by itself prove that its external provider or production integration is live. See **Production integration status** below.
 
+## Operating mode
+
+- Business records, CRM, finance, tasks, projects, reporting, and integrations are cloud-backed through Supabase and require an active network connection. No offline-first business-data mode is part of the intended product behavior.
+- The App Lock is a device-local privacy gate only; it does not store business records or enable offline business workflows. Supported methods are PIN, pattern, and password. Biometric/Windows Hello unlock has been removed.
+
 ## Platforms and build status
 
 - **Web:** release build is configured in GitHub Actions.
@@ -85,14 +90,14 @@ The following functions were confirmed active in the connected Supabase project 
 
 `codex-automation-engine` is intentionally retired and returns HTTP 410; automation processing is implemented through database event triggers.
 
-The repository also contains these social OAuth/sync functions, but they were **not deployed** in the connected production project during the audit:
+The following social OAuth/sync Edge Functions are now **deployed and ACTIVE** in the connected production project:
 
 - `social-oauth-start`
 - `social-oauth-callback`
 - `social-sync`
 - `social-sync-scheduler`
 
-Therefore, do not treat Meta/TikTok account authorization or provider synchronization as production-ready until those functions are deployed, their required server-side secrets are configured, and a real account connection/sync is tested.
+Deployment status is not the same as a live provider connection. The production database currently has one Instagram account in `link_only` state and no matching OAuth connection record; no provider sync has been demonstrated. Meta requires `META_APP_ID`, `META_APP_SECRET`, and `META_GRAPH_API_VERSION`; TikTok requires `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET`. These must be configured as Supabase Edge Function secrets, then a real provider OAuth connection and sync must be completed before social integrations can be marked production-ready.
 
 The AI assistant requires the `GEMINI_API_KEY` Edge Function secret. Never place service-role or secret keys in Flutter, Web assets, GitHub source files, or client build arguments. Only a publishable/legacy anon key belongs in the client.
 
