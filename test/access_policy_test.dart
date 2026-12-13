@@ -114,10 +114,19 @@ void main() {
       expect(policy.allows(CodexPermission.viewSocial), isFalse,
           reason: 'A missing database role permission must not fall back to a broader client default');
       final overridden = AccessPolicy(CodexRole.member,
-        rolePermissions: {CodexPermission.manageClients: false, CodexPermission.viewReports: true},
-        overrides: {CodexPermission.manageClients: true, CodexPermission.viewReports: false});
+        rolePermissions: {
+          CodexPermission.manageClients: false,
+          CodexPermission.viewReports: true,
+          CodexPermission.manageCrm: true,
+        },
+        overrides: {
+          CodexPermission.manageClients: true,
+          CodexPermission.viewReports: false,
+          CodexPermission.manageCrm: false,
+        });
       expect(overridden.allows(CodexPermission.manageClients), isTrue);
       expect(overridden.allows(CodexPermission.viewReports), isFalse);
+      expect(overridden.allows(CodexPermission.manageCrm), isFalse);
       expect(AccessPolicy(CodexRole.member, rolePermissions: {
         CodexPermission.viewTargets: false,
       }).allowsLocation('/targets'), isFalse);
