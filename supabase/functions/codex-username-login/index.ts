@@ -23,7 +23,7 @@ const json = (body: unknown, status = 200, origin: string | null = null) => {
 
 async function readJsonBody(req: Request, maxBytes: number): Promise<Record<string, unknown>> {
   const contentLength = req.headers.get('Content-Length');
-  if (contentLength && (!/^\\d+$/.test(contentLength) || Number(contentLength) > maxBytes)) {
+  if (contentLength && (!/^\d+$/.test(contentLength) || Number(contentLength) > maxBytes)) {
     throw new RangeError('Request body is too large');
   }
 
