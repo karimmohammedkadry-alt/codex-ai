@@ -180,3 +180,11 @@ Employee and finance workbook exports were added in the application branch. They
 - The webhook mode still sends a real POST carrying a `test: true` marker. That marker does not guarantee a receiver will suppress side effects. Treat webhook testing as a real delivery and require explicit operator awareness/opt-in before using it against production endpoints.
 - These code changes are branch-only. No tests/type checks were run, no Edge Functions deployed, no Production secrets/settings/data changed, and Social remains untouched.
 - References reviewed: Supabase Edge Functions overview (https://supabase.com/docs/guides/functions); Supabase Edge Functions TCP support context (https://supabase.com/docs/guides/database/connecting-to-postgres/serverless-drivers); Deno networking and `Deno.startTls` API (https://docs.deno.com/api/deno/network/).
+
+### Phase 1 progress — account-creation rollback observability — 2026-12-14
+
+- Updated the non-social `codex-create-user` Edge Function on the remediation branch. Auth-user cleanup and profile cleanup now inspect returned Supabase errors instead of silently ignoring them.
+- When cleanup fails, the function emits a structured server-side diagnostic containing the affected Auth UID, failed stage, and cleanup outcomes; it does not log passwords, tokens, or submitted profile secrets.
+- The client response remains generic and does not claim rollback succeeded when cleanup is incomplete. An incomplete cleanup is explicitly marked for manual reconciliation in server logs.
+- This improves detection and incident follow-up; it does **not** make Auth + Postgres writes atomic. Failure-injection tests and a durable reconciliation mechanism are still required before this path can be considered fully reliable.
+- Branch-only source change. No tests or type checks were run, no function was deployed, and no Production data/settings were changed. Social remains untouched.
