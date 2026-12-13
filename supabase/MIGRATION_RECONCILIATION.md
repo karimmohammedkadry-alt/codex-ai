@@ -251,3 +251,6 @@ Employee and finance workbook exports were added in the application branch. They
 
 
 - Environment check for the required hosted-runtime verification: the CODEX SYSTEM Supabase project currently has only its default `main` branch; no disposable development branch is available. The other listed Supabase projects are inactive or unrelated. I did not create a new Supabase branch/project because branch creation can incur compute charges and requires a separate cost review/confirmation. Do not test this transport against Production.
+
+
+- Additional retry-safety rule: the pinned transport may try multiple vetted addresses for idempotent `HEAD` probes, but it attempts only the first vetted address for webhook `POST`. It never retries a POST after an ambiguous connection/write/read failure, because the receiver may already have performed the action.
