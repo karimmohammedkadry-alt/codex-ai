@@ -91,8 +91,8 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
               : (arabic ? 'كلمة المرور' : 'Password');
           return AlertDialog(
             title: Text(title),
-            content: SizedBox(
-              width: 420,
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
