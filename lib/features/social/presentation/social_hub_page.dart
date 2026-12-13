@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -60,31 +61,6 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
     final uri = Uri.tryParse(value);
     if (uri == null || !{'https', 'http'}.contains(uri.scheme)) return;
     await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
-  Future<void> _addMetric(Map<String, dynamic> account) async {
-    final db = ref.read(supabaseClientProvider);
-    final uid = db?.auth.currentUser?.id;
-    if (db == null || uid == null) return;
-    final values = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (_) => const _SocialMetricDialog(),
-    );
-    if (values == null || !mounted) return;
-    try {
-      await db.from('social_account_metrics').insert({
-        ...values,
-        'social_account_id': account['id'],
-        'recorded_by_uid': uid,
-        'source': 'manual',
-      });
-      if (mounted) {
-        await _refresh();
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ مؤشرات الحساب.')));
-      }
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ المؤشرات: $error')));
-    }
   }
 
   Future<void> _showMetrics(Map<String, dynamic> account) async {
@@ -173,7 +149,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: _future,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        if (snapshot.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
         if (snapshot.hasError) return Center(child: Text('تعذر تحميل الحسابات: ${snapshot.error}'));
         final accounts = snapshot.data ?? [];
         return ListView(
@@ -210,19 +186,23 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                     title: Text(account['display_name'] as String? ?? 'حساب سوشيال', style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(
                       '${account['platform']} • ${account['handle'] ?? 'اسم المستخدم غير متاح'}\n'
-                      'الحالة: ${account['connection_status'] == 'oauth_connected' ? 'ربط رسمي' : account['connection_status'] == 'needs_attention' ? 'يحتاج مراجعة' : 'رابط فقط / غير متصل'}',
+                      'الحالة: ${switch (account['connection_status']) {
+                        'oauth_connected' => 'متصل رسميًا',
+                        'needs_attention' => 'يحتاج مراجعة',
+                        'disconnected' => 'غير متصل',
+                        'authorization_required' => 'بانتظار التفويض',
+                        _ => 'رابط فقط',
+                      }}',
                     ),
                     isThreeLine: false,
                     trailing: PopupMenuButton<String>(
                       tooltip: 'إجراءات الصفحة',
                       onSelected: (action) {
                         if (action == 'metrics') _showMetrics(account);
-                        if (action == 'add_metric' && canManage) _addMetric(account);
                         if (action == 'open') _open(account['profile_url'] as String);
                       },
                       itemBuilder: (_) => [
                         const PopupMenuItem(value: 'metrics', child: Text('عرض القياسات')),
-                        if (canManage) const PopupMenuItem(value: 'add_metric', child: Text('إضافة قياس')),
                         const PopupMenuItem(value: 'open', child: Text('فتح الصفحة الأصلية')),
                       ],
                     ),

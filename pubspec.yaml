@@ -4,8 +4,8 @@ publish_to: 'none'
 version: 2.0.0+1
 
 environment:
-  sdk: '>=3.4.0 <4.0.0'
-  flutter: '>=3.22.0'
+  sdk: '>=3.13.0 <4.0.0'
+  flutter: '>=3.44.0'
 
 dependencies:
   flutter:
@@ -16,11 +16,13 @@ dependencies:
   go_router: ^14.8.1
   supabase_flutter: ^2.8.4
   storage_client: ^2.8.1
-  excel: ^4.0.6
+  excel_plus: ^2.29.4
   file_picker: 13.5.0
   url_launcher: ^6.3.1
   share_plus: 13.3.1
   cross_file: ^0.3.4+2
+  pdf: ^3.13.1
+  printing: 5.14.3
 
 dev_dependencies:
   flutter_test:
@@ -32,4 +34,6 @@ flutter:
   assets:
     - assets/images/codex-login-hero.jpg
     - assets/images/codex-login-hero-vertical.jpg
+    - assets/fonts/NotoNaskhArabic-Regular.ttf
+    - assets/fonts/NotoNaskhArabic-Bold.ttf
     - android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png

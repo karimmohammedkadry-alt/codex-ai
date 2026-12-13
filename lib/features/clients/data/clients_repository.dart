@@ -14,22 +14,41 @@ class SupabaseClientsRepository implements ClientsRepository {
 
   @override
   Future<List<Client>> getClients() async {
-    final rows = await _client.from('clients').select(
-      'id,full_name,company_name,phone,email,address,status,notes,assigned_to_user_id,created_by_user_id,source',
-    ).eq('is_archived', false).order('created_at', ascending: false);
-    return rows.map((row) => Client(
-      id: row['id'] as String,
-      name: row['full_name'] as String? ?? '',
-      company: row['company_name'] as String? ?? '',
-      phone: row['phone'] as String? ?? '',
-      email: row['email'] as String? ?? '',
-      status: _statusFromDb(row['status'] as String?),
-      notes: row['notes'] as String? ?? '',
-      assignedToUserId: row['assigned_to_user_id'] as String?,
-      createdByUserId: row['created_by_user_id'] as String?,
-      source: row['source'] as String?,
-      address: row['address'] as String? ?? '',
-    )).toList();
+    const pageSize = 1000;
+    var offset = 0;
+    final clients = <Client>[];
+    while (true) {
+      final rows = await _client.from('clients').select(
+        'id,full_name,company_name,phone,email,address,status,notes,assigned_to_user_id,created_by_user_id,source,custom_fields,import_batch_id,last_contacted_at,next_follow_up_at,created_at,updated_at,is_archived',
+      ).eq('is_archived', false)
+        .order('created_at', ascending: false)
+        .range(offset, offset + pageSize - 1);
+      clients.addAll(rows.map((row) => Client(
+        id: row['id'] as String,
+        name: row['full_name'] as String? ?? '',
+        company: row['company_name'] as String? ?? '',
+        phone: row['phone'] as String? ?? '',
+        email: row['email'] as String? ?? '',
+        status: _statusFromDb(row['status'] as String?),
+        notes: row['notes'] as String? ?? '',
+        assignedToUserId: row['assigned_to_user_id'] as String?,
+        createdByUserId: row['created_by_user_id'] as String?,
+        source: row['source'] as String?,
+        address: row['address'] as String? ?? '',
+        customFields: row['custom_fields'] is Map
+            ? Map<String, dynamic>.from(row['custom_fields'] as Map)
+            : const {},
+        importBatchId: row['import_batch_id'] as String?,
+        lastContactedAt: row['last_contacted_at'] as String?,
+        nextFollowUpAt: row['next_follow_up_at'] as String?,
+        createdAt: row['created_at'] as String?,
+        updatedAt: row['updated_at'] as String?,
+        isArchived: row['is_archived'] as bool? ?? false,
+      )));
+      if (rows.length < pageSize) break;
+      offset += pageSize;
+    }
+    return clients;
   }
 
   @override
@@ -39,7 +58,7 @@ class SupabaseClientsRepository implements ClientsRepository {
     final values = <String, dynamic>{
       'full_name': client.name.trim(),
       'company_name': client.company.trim().isEmpty ? null : client.company.trim(),
-      'phone': client.phone.trim(),
+      'phone': client.phone.trim().isEmpty ? null : client.phone.trim(),
       'email': client.email.trim().isEmpty ? null : client.email.trim(),
       'address': client.address.trim().isEmpty ? null : client.address.trim(),
       'status': client.status.databaseValue,

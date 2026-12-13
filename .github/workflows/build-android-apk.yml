@@ -2,6 +2,15 @@ name: Build CODEX Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'assets/**'
+      - 'android/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/build-android-apk.yml'
 
 concurrency:
   group: codex-system-android-${{ github.ref }}
@@ -27,7 +36,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: '3.50.3'
           cache: true
 
       - name: Install dependencies

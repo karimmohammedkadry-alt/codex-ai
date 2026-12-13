@@ -13,6 +13,13 @@ class Client {
     this.createdByUserId,
     this.source,
     this.address = '',
+    this.customFields = const {},
+    this.importBatchId,
+    this.lastContactedAt,
+    this.nextFollowUpAt,
+    this.createdAt,
+    this.updatedAt,
+    this.isArchived = false,
   });
 
   final String id;
@@ -26,6 +33,13 @@ class Client {
   final String? createdByUserId;
   final String? source;
   final String address;
+  final Map<String, dynamic> customFields;
+  final String? importBatchId;
+  final String? lastContactedAt;
+  final String? nextFollowUpAt;
+  final String? createdAt;
+  final String? updatedAt;
+  final bool isArchived;
 
   String get statusLabel => switch (status) {
     ClientStatus.newLead => 'جديد',

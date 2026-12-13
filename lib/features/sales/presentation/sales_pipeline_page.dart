@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -54,7 +55,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         .select('id,full_name,company_name')
         .order('full_name')
         .limit(1000);
-    final employees = await db.rpc('get_chat_contacts') as List;
+    final employees = await db.from('chat_contacts')
+        .select('firebase_uid,full_name,username,role,job_title,department');
 
     return _SalesSnapshot(
       opportunities.map((e) => Map<String,dynamic>.from(e)).toList(),
@@ -284,7 +286,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         body: FutureBuilder<_SalesSnapshot>(
           future: _future,
           builder: (context, snap) {
-            if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+            if (snap.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
             if (snap.hasError) return Center(child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [

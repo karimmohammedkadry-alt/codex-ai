@@ -1,0 +1,61 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+});
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey || req.headers.get("Authorization") !== `Bearer ${serviceKey}`) {
+    return json({ error: "Service role authorization required" }, 401);
+  }
+
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: connections, error } = await admin
+    .from("social_provider_connections")
+    .select("social_account_id,provider")
+    .eq("connection_status", "connected");
+  if (error) return json({ error: "Could not load connected social accounts" }, 500);
+
+  const results: Array<Record<string, unknown>> = [];
+  for (const connection of connections ?? []) {
+    try {
+      const response = await fetch(`${supabaseUrl.replace(/\/$/, "")}/functions/v1/social-sync`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ social_account_id: connection.social_account_id }),
+        signal: AbortSignal.timeout(90000),
+      });
+      const result = await response.json().catch(() => ({}));
+      results.push({
+        social_account_id: connection.social_account_id,
+        provider: connection.provider,
+        status: response.ok ? (result.status ?? "succeeded") : "failed",
+        message: response.ok ? (result.message ?? "Sync complete") : "Sync failed",
+      });
+    } catch {
+      results.push({
+        social_account_id: connection.social_account_id,
+        provider: connection.provider,
+        status: "failed",
+        message: "Sync request failed; check the individual sync history.",
+      });
+    }
+  }
+
+  return json({
+    success: true,
+    processed: results.length,
+    succeeded: results.filter((r) => ["succeeded", "partial"].includes(String(r.status))).length,
+    failed: results.filter((r) => r.status === "failed").length,
+    results,
+  });
+});

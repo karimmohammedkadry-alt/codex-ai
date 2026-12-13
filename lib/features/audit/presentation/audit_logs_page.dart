@@ -1,7 +1,10 @@
 import 'dart:convert';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/widgets/codex_page_header.dart';
+
 
 class AuditLogsPage extends ConsumerStatefulWidget {
   const AuditLogsPage({super.key});
@@ -69,7 +72,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
       body:FutureBuilder<List<Map<String,dynamic>>>(
         future:_future,
         builder:(context,snap){
-          if(snap.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+          if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
           if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.shield_outlined,size:42),const Text('تعذر تحميل سجل المراجعة'),Text('${snap.error}',textAlign:TextAlign.center),TextButton(onPressed:_refresh,child:const Text('إعادة المحاولة'))])));
           final all=snap.data??[];
           final query=_search.text.trim().toLowerCase();
@@ -81,6 +84,12 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
           }).toList();
           final entityTypes=<String>{'all',...all.map((e)=>e['entity_type'] as String? ?? 'unknown')}.toList()..sort();
           return ListView(padding:const EdgeInsets.all(16),children:[
+            const CodexPageHeader(
+              icon: Icons.shield_outlined,
+              title: 'سجل المراجعة والتغييرات',
+              subtitle: 'تتبع العمليات الحساسة والتعديلات المسجلة داخل النظام.',
+            ),
+            const SizedBox(height:10),
             Card(child:Padding(padding:const EdgeInsets.all(16),child:Row(children:[
               const Icon(Icons.security_outlined,size:30),
               const SizedBox(width:12),

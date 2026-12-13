@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 
 class EmployeeTargetsPage extends ConsumerStatefulWidget {
   const EmployeeTargetsPage({super.key});
@@ -208,7 +210,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
               )
             : null,
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const CodexLoadingSkeleton()
             : _error != null
                 ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Text(_error!, textAlign: TextAlign.center),
@@ -219,25 +221,21 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF164A91), Color(0xFF087FC3)]),
-                            borderRadius: BorderRadius.circular(22),
-                          ),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            const Text('متابعة الأداء الأسبوعي', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                            const SizedBox(height: 5),
-                            Text('من ${_dateLabel(_weekStart)} إلى ${_dateLabel(_weekEnd)} · الجمعة إجازة',
-                                style: const TextStyle(color: Color(0xFFDCEBFF))),
-                            const SizedBox(height: 16),
-                            Row(children: [
-                              Expanded(child: _Metric(value: '${_targets.length}', label: 'الأهداف')),
-                              Expanded(child: _Metric(value: '$completed', label: 'أهداف محققة')),
-                              if (canManage) Expanded(child: _Metric(value: '${pending.length}', label: 'بانتظار المراجعة')),
-                            ]),
-                          ]),
+                        CodexPageHeader(
+                          icon: Icons.track_changes_outlined,
+                          title: 'متابعة الأداء الأسبوعي',
+                          subtitle: 'من ${_dateLabel(_weekStart)} إلى ${_dateLabel(_weekEnd)} · الجمعة إجازة',
                         ),
+                        const SizedBox(height: 12),
+                        Row(children: [
+                          Expanded(child: _Metric(value: '${_targets.length}', label: 'الأهداف')),
+                          const SizedBox(width: 8),
+                          Expanded(child: _Metric(value: '$completed', label: 'أهداف محققة')),
+                          if (canManage) ...[
+                            const SizedBox(width: 8),
+                            Expanded(child: _Metric(value: '${pending.length}', label: 'بانتظار المراجعة')),
+                          ],
+                        ]),
                         const SizedBox(height: 18),
                         if (canManage) ...[
                           Row(children: [
@@ -505,8 +503,14 @@ class _Metric extends StatelessWidget {
   final String value;
   final String label;
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(value, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
-    Text(label, style: const TextStyle(color: Color(0xFFDCEBFF), fontSize: 11)),
-  ]);
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+      child: Column(children: [
+        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
+        Text(label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+      ]),
+    ),
+  );
 }

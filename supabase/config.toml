@@ -1,0 +1,5 @@
+# CODEX Supabase local configuration.
+# Provider OAuth callback is intentionally public because Meta and TikTok redirect
+# the browser here. The function validates a one-time, expiring state value.
+[functions.social-oauth-callback]
+verify_jwt = false

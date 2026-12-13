@@ -18,7 +18,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _passwordController = TextEditingController();
   bool _submitting = false;
   bool _hidePassword = true;
-  bool _english = true;
+  bool _english = false;
   bool _darkPanel = false;
   String? _errorMessage;
 
@@ -43,15 +43,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         username: _usernameController.text.trim(),
         password: _passwordController.text,
       );
-      try {
-        await ref.read(settingsRepositoryProvider).save(
-          locale: _english ? 'en' : 'ar',
-          themeMode: _darkPanel ? 'dark' : 'light',
-          notificationsEnabled: ref.read(notificationsEnabledProvider),
-        );
-      } catch (_) {
-        // Authentication must not fail if a preference write is temporarily unavailable.
-      }
       if (mounted) context.go('/home');
     } catch (_) {
       if (mounted) setState(() => _errorMessage = _english

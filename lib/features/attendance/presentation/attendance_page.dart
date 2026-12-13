@@ -1,8 +1,15 @@
-
+﻿
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:typed_data';
+import 'package:excel_plus/excel_plus.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:cross_file/cross_file.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
+import '../../../core/utils/excel_export_codec.dart';
 
 final attendanceRecordsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
@@ -21,6 +28,118 @@ final attendanceUsersProvider = FutureProvider.autoDispose<Map<String, String>>(
   final rows = await client.from('app_users').select('firebase_uid,full_name').eq('is_active', true);
   return {for (final row in rows) row['firebase_uid'] as String: row['full_name'] as String? ?? 'موظف'};
 });
+
+
+Future<List<Map<String, dynamic>>> _fetchExcelRows(
+  dynamic client,
+  String table,
+  String columns,
+  String orderColumn,
+) async {
+  final output = <Map<String, dynamic>>[];
+  int offset = 0;
+  while (true) {
+    final response = await client
+        .from(table)
+        .select(columns)
+        .order(orderColumn, ascending: false)
+        .range(offset, offset + 999);
+    final page = response.map((row) => Map<String, dynamic>.from(row)).toList();
+    output.addAll(page);
+    if (page.length < 1000) break;
+    offset = (offset + page.length).toInt();
+  }
+  return output;
+}
+
+Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
+  try {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) throw StateError('اتصال قاعدة البيانات غير متاح.');
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final canSeeTeam = policy?.allows(CodexPermission.viewTeam) ?? false;
+    final canSeeAttendance = policy?.allows(CodexPermission.viewAllAttendance) ?? false;
+    final canSeeReports = policy?.allows(CodexPermission.viewReports) ?? false;
+    if (!canSeeTeam && !canSeeAttendance && !canSeeReports) {
+      throw StateError('لا تملك صلاحية تصدير بيانات الموظفين.');
+    }
+
+    final book = Excel.createExcel();
+    var firstSheet = true;
+    var totalRows = 0;
+    void addSheet(String name, Map<String, String> columns, List<Map<String, dynamic>> rows) {
+      if (firstSheet) {
+        book.rename('Sheet1', name);
+        firstSheet = false;
+      }
+      final sheet = book[name];
+      sheet.appendRow(excelExportHeaderValues(columns).map((header) => TextCellValue(header)).toList());
+      for (final row in rows) {
+        sheet.appendRow(excelExportRowValues(columns, row).map((value) => TextCellValue(value)).toList());
+      }
+      totalRows += rows.length;
+    }
+
+    if (canSeeTeam) {
+      final employees = await _fetchExcelRows(
+        client, 'app_users',
+        'firebase_uid,full_name,username,role,job_title,department,is_active,created_at',
+        'created_at',
+      );
+      addSheet('Employees', employeeExcelColumns, employees);
+    }
+
+    if (canSeeAttendance) {
+      final attendance = await _fetchExcelRows(
+        client, 'employee_attendance',
+        'id,employee_uid,work_date,check_in_at,check_out_at,status,source,notes,created_at',
+        'work_date',
+      );
+      addSheet('Attendance', attendanceExcelColumns, attendance);
+    }
+
+    if (canSeeReports) {
+      final targets = await _fetchExcelRows(
+        client, 'employee_targets',
+        'id,employee_uid,metric_key,metric_label,period_type,period_start,period_end,target_value,actual_value,unit,department_key,notes,created_at',
+        'period_start',
+      );
+      addSheet('Employee Targets', employeeTargetExcelColumns, targets);
+    }
+
+    final bytes = book.encode();
+    if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء ملف Excel.');
+    await client.rpc('log_client_export', params: {
+      'p_export_type': 'report',
+      'p_row_count': totalRows,
+      'p_filters': {
+        'module': 'employees',
+        'employees': canSeeTeam,
+        'attendance': canSeeAttendance,
+        'targets': canSeeReports,
+        'scope': 'rows_visible_under_rls',
+        'pagination': 1000,
+      },
+    });
+    await SharePlus.instance.share(ShareParams(
+      files: [
+        XFile.fromData(
+          Uint8List.fromList(bytes),
+          name: 'CODEX_Employee_Reports.xlsx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ),
+      ],
+      text: 'تقارير الموظفين والحضور — $totalRows سجل',
+    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تم تجهيز ملف الموظفين بعدد $totalRows سجل.')),
+    );
+  } catch (error) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تعذر تصدير بيانات الموظفين: $error')),
+    );
+  }
+}
 
 class AttendancePage extends ConsumerWidget {
   const AttendancePage({super.key});
@@ -45,16 +164,22 @@ class AttendancePage extends ConsumerWidget {
     final ownToday = todayMatches.isEmpty ? null : todayMatches.first;
     final canManage = policy?.allows(CodexPermission.manageAttendance) ?? false;
     final canSeeAll = policy?.allows(CodexPermission.viewAllAttendance) ?? false;
+    final canSeeTeam = policy?.allows(CodexPermission.viewTeam) ?? false;
+    final canSeeReports = policy?.allows(CodexPermission.viewReports) ?? false;
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('الحضور والانصراف', style: TextStyle(fontWeight: FontWeight.w900)),
-          actions: [IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(attendanceRecordsProvider), icon: const Icon(Icons.refresh))],
+          actions: [
+            if (canSeeAll || canSeeTeam || canSeeReports)
+              IconButton(tooltip: 'تصدير Excel للموظفين', onPressed: () => _exportEmployeeExcel(context, ref), icon: const Icon(Icons.file_download_outlined)),
+            IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(attendanceRecordsProvider), icon: const Icon(Icons.refresh)),
+          ],
         ),
         body: records.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const CodexLoadingSkeleton(),
           error: (error, _) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('تعذر تحميل سجل الحضور: $error', textAlign: TextAlign.center))),
           data: (items) {
             final presentToday = items.where((r) => r['work_date'] == todayKey && r['status'] != 'absent').length;
@@ -64,23 +189,22 @@ class AttendancePage extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF174987), Color(0xFF087FC3)]),
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('سجل الدوام اليومي', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                      const SizedBox(height: 5),
-                      Text(_date(today), style: const TextStyle(color: Color(0xFFDCEBFF))),
-                      const SizedBox(height: 18),
-                      Row(children: [
-                        Expanded(child: _Stat(value: '$presentToday', label: 'حضور اليوم')),
-                        Expanded(child: _Stat(value: '$completedToday', label: 'انصرفوا')),
-                        Expanded(child: _Stat(value: '${items.length}', label: 'سجل معروض')),
-                      ]),
-                    ]),
+                  CodexPageHeader(
+                    icon: Icons.access_time_rounded,
+                    title: 'سجل الدوام اليومي',
+                    subtitle: 'متابعة الحضور والانصراف — ${_date(today)}',
+                  ),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Expanded(child: _AttendanceMetric(value: '$presentToday', label: 'حضور اليوم*')),
+                    const SizedBox(width: 8),
+                    Expanded(child: _AttendanceMetric(value: '$completedToday', label: 'انصراف اليوم*')),
+                    const SizedBox(width: 8),
+                    Expanded(child: _AttendanceMetric(value: '${items.length}', label: 'السجلات المعروضة')),
+                  ]),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 5),
+                    child: Text('* أرقام الحضور والانصراف محسوبة من آخر 60 سجلًا معروضًا، وليست إجماليًا يوميًا شاملًا.', style: TextStyle(fontSize: 10, color: Colors.grey)),
                   ),
                   const SizedBox(height: 14),
                   Card(
@@ -130,7 +254,18 @@ class AttendancePage extends ConsumerWidget {
                           leading: CircleAvatar(child: Icon(checkedOut ? Icons.check_circle_outline : Icons.access_time)),
                           title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
                           subtitle: Text('${row['work_date']} • حضور ${_time(row['check_in_at'])} • انصراف ${_time(row['check_out_at'])}'),
-                          trailing: Chip(label: Text(status), visualDensity: VisualDensity.compact),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Chip(label: Text(status), visualDensity: VisualDensity.compact),
+                              if (canManage)
+                                IconButton(
+                                  tooltip: 'تصحيح سجل الحضور',
+                                  onPressed: () => _editRecord(context, ref, row),
+                                  icon: const Icon(Icons.edit_outlined),
+                                ),
+                            ],
+                          ),
                         ),
                       );
                     }),
@@ -143,6 +278,31 @@ class AttendancePage extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+
+  Future<void> _editRecord(BuildContext context, WidgetRef ref, Map<String,dynamic> row) async {
+    final values = await showDialog<Map<String,dynamic>>(
+      context: context,
+      builder: (_) => _AttendanceCorrectionDialog(record: row),
+    );
+    if (values == null || !context.mounted) return;
+    try {
+      await ref.read(supabaseClientProvider)!.from('employee_attendance')
+          .update({
+            ...values,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id', row['id']);
+      ref.invalidate(attendanceRecordsProvider);
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تصحيح سجل الحضور.')),
+      );
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تصحيح سجل الحضور: $error')),
+      );
+    }
   }
 
   Future<void> _checkIn(BuildContext context, WidgetRef ref, String uid, String workDate) async {
@@ -175,13 +335,177 @@ class AttendancePage extends ConsumerWidget {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
+class _AttendanceMetric extends StatelessWidget {
+  const _AttendanceMetric({required this.value, required this.label});
   final String value;
   final String label;
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(value, style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
-    Text(label, style: const TextStyle(color: Color(0xFFDCEBFF), fontSize: 11)),
-  ]);
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+      child: Column(children: [
+        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
+        Text(label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+      ]),
+    ),
+  );
 }
+
+class _AttendanceCorrectionDialog extends StatefulWidget {
+  const _AttendanceCorrectionDialog({required this.record});
+  final Map<String,dynamic> record;
+  @override
+  State<_AttendanceCorrectionDialog> createState() => _AttendanceCorrectionDialogState();
+}
+
+class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog> {
+  late String _status;
+  late DateTime _checkIn;
+  DateTime? _checkOut;
+  late final TextEditingController _notes;
+  @override
+  void initState() {
+    super.initState();
+    _status = widget.record['status'] as String? ?? 'present';
+    _checkIn = DateTime.tryParse(widget.record['check_in_at']?.toString() ?? '')?.toLocal() ?? DateTime.now();
+    _checkOut = DateTime.tryParse(widget.record['check_out_at']?.toString() ?? '')?.toLocal();
+    _notes = TextEditingController(text: widget.record['notes'] as String? ?? '');
+  }
+
+  String _dateTimeLabel(DateTime value) =>
+      '${value.day}/${value.month}/${value.year} • ${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+
+  String _dateOnly(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+
+  Future<DateTime?> _pickDateTime(DateTime current) async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year + 3),
+    );
+    if (date == null || !mounted) return null;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(current),
+    );
+    if (time == null || !mounted) return null;
+    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
+  }
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: AlertDialog(
+      title: const Text('تصحيح سجل الحضور'),
+      content: SizedBox(
+        width: 460,
+        child: SingleChildScrollView(
+          child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('الموظف: ${widget.record['employee_uid']}'),
+            const SizedBox(height: 8),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('وقت الحضور'),
+              subtitle: Text(_dateTimeLabel(_checkIn)),
+              trailing: IconButton(
+                tooltip: 'تعديل وقت الحضور',
+                icon: const Icon(Icons.edit_calendar_outlined),
+                onPressed: () async {
+                  final value = await _pickDateTime(_checkIn);
+                  if (value != null) setState(() => _checkIn = value);
+                },
+              ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('وقت الانصراف'),
+              subtitle: Text(_checkOut == null ? 'لم يتم تسجيل الانصراف' : _dateTimeLabel(_checkOut!)),
+              trailing: Wrap(
+                spacing: 0,
+                children: [
+                  IconButton(
+                    tooltip: 'تعديل وقت الانصراف',
+                    icon: const Icon(Icons.edit_calendar_outlined),
+                    onPressed: () async {
+                      final value = await _pickDateTime(_checkOut ?? _checkIn);
+                      if (value != null) setState(() => _checkOut = value);
+                    },
+                  ),
+                  if (_checkOut != null)
+                    IconButton(
+                      tooltip: 'مسح وقت الانصراف',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => setState(() => _checkOut = null),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: _status,
+              decoration: const InputDecoration(labelText: 'الحالة'),
+              items: const [
+                DropdownMenuItem(value: 'present', child: Text('حاضر')),
+                DropdownMenuItem(value: 'late', child: Text('متأخر')),
+                DropdownMenuItem(value: 'absent', child: Text('غائب')),
+                DropdownMenuItem(value: 'excused', child: Text('إذن')),
+              ],
+              onChanged: (value) => setState(() => _status = value ?? _status),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _notes,
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'سبب التصحيح / ملاحظات',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'أي تعديل على الحالة أو الأوقات أو الملاحظات يُسجل في سجل المراجعة.',
+              style: TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+          ],
+        ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+          onPressed: () {
+            if (_checkOut != null && _checkOut!.isBefore(_checkIn)) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('وقت الانصراف يجب أن يكون بعد وقت الحضور.')),
+              );
+              return;
+            }
+            Navigator.pop(context, {
+              'work_date': _dateOnly(_checkIn),
+              'check_in_at': _checkIn.toUtc().toIso8601String(),
+              'check_out_at': _checkOut?.toUtc().toIso8601String(),
+              'status': _status,
+              'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+            });
+          },
+          child: const Text('حفظ التصحيح'),
+        ),
+      ],
+    ),
+  );
+}
+
+
+
+

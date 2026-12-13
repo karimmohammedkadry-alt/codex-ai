@@ -6,7 +6,7 @@ import '../services/auth_service.dart';
 import '../security/access_control_service.dart';
 import '../security/access_policy.dart';
 
-final supabaseReadyProvider = Provider<bool>((ref) => AppConfig.hasSupabaseConfig);
+final supabaseReadyProvider = Provider<bool>((ref) => ref.watch(supabaseClientProvider) != null);
 final supabaseClientProvider = Provider<SupabaseClient?>((ref) {
   if (!AppConfig.hasSupabaseConfig) return null;
   try { return Supabase.instance.client; } catch (_) { return null; }
@@ -28,5 +28,8 @@ final accessControlServiceProvider = Provider<AccessControlService>((ref) {
   if (client == null) throw StateError('Supabase is not configured.');
   return AccessControlService(client);
 });
-final accessPolicyProvider = FutureProvider<AccessPolicy>((ref) async =>
-    ref.watch(accessControlServiceProvider).currentPolicy());
+final accessPolicyProvider = FutureProvider<AccessPolicy>((ref) async {
+  // Re-evaluate navigation permissions after sign-in, sign-out, or session refresh.
+  ref.watch(sessionUserProvider);
+  return ref.watch(accessControlServiceProvider).currentPolicy();
+});
