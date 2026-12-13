@@ -145,3 +145,11 @@ Employee and finance workbook exports were added in the application branch. They
 - **Deployment prerequisite:** before deploying this version of `generate-owner-weekly-pdf`, configure `WEEKLY_REPORT_CRON_SECRET` in the Edge Function secrets and update the scheduled caller to send the exact same secret in `x-cron-secret`. Until both sides are configured together, scheduled invocations will not authenticate as cron. No live secret was created or changed in this work.
 - These are source-level changes only. No Deno/HTTP tests, type checks, function deploys, or Production changes were performed. Review and test the new secret configuration in a disposable project before rollout.
 - **Still unresolved:** SSRF/DNS rebinding in both outbound URL-checking functions. A secure fix requires a vetted-IP-pinning egress transport/proxy that preserves TLS hostname verification; the current Edge Function `fetch` path cannot be declared safe merely by another DNS lookup. Application-level login throttling also remains open pending confirmation of a trusted client-IP source and atomic shared rate-limit storage.
+
+
+### Production Edge Function deployment parity check — read-only — 2026-12-14
+
+- Re-read the live Edge Function inventory and fetched deployed source for the affected functions. Production currently serves `codex-ai-assistant` v7, `check-infrastructure` v8, and `generate-owner-weekly-pdf` v5. The newly hardened branch source is not deployed; live AI/infrastructure source still contains the raw-error patterns that the branch changes remove.
+- The new weekly PDF source expects `WEEKLY_REPORT_CRON_SECRET`; the live deployed version still uses the existing embedded digest. The live secret configuration and the scheduled caller's exact header value were not read. Do not deploy the new version until the secret is configured and the scheduled caller is updated and tested together.
+- Production inventory currently lists the expected seven non-social function names plus four Social functions. Social function source was not fetched or changed in this pass.
+- This was a read-only deployment parity check. No Edge Function deployment, secret read/write, Production schema/data change, or test invocation occurred.
