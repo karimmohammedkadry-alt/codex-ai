@@ -100,12 +100,14 @@ void main() {
         CodexPermission.viewTickets: true,
         CodexPermission.createTickets: true,
         CodexPermission.manageTargets: false,
+        CodexPermission.viewTargets: true,
         CodexPermission.manageTickets: false,
       });
       expect(policy.allows(CodexPermission.viewReports), isTrue);
       expect(policy.allows(CodexPermission.viewTickets), isTrue);
       expect(policy.allows(CodexPermission.createTickets), isTrue);
       expect(policy.allows(CodexPermission.manageTargets), isFalse);
+      expect(policy.allows(CodexPermission.viewTargets), isTrue);
       expect(policy.allows(CodexPermission.manageTickets), isFalse);
       expect(policy.allows(CodexPermission.viewSocial), isFalse,
           reason: 'A missing database role permission must not fall back to a broader client default');
@@ -151,9 +153,9 @@ void main() {
 
     test('unknown future routes are denied by default', () {
       expect(AccessPolicy(CodexRole.owner).allowsLocation('/future-module'), isFalse);
-      expect(AccessPolicy(CodexRole.owner).allowsLocation('/tickets'), isTrue);
-      expect(AccessPolicy(CodexRole.admin).allowsLocation('/tickets'), isTrue);
-      expect(AccessPolicy(CodexRole.member).allowsLocation('/tickets'), isTrue);
+      expect(AccessPolicy(CodexRole.owner).allowsLocation('/tickets'), isFalse);
+      expect(AccessPolicy(CodexRole.admin).allowsLocation('/tickets'), isFalse);
+      expect(AccessPolicy(CodexRole.member).allowsLocation('/tickets'), isFalse);
     });
   });
 }
