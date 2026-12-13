@@ -48,6 +48,18 @@ void main() {
       }
     });
 
+    test('validates PIN, pattern, and password secrets', () {
+      expect(AppLockService.isValidSecret(AppLockMethod.pin, '1234'), isTrue);
+      expect(AppLockService.isValidSecret(AppLockMethod.pin, '١٢٣٤'), isFalse);
+      expect(AppLockService.isValidSecret(AppLockMethod.pin, '123'), isFalse);
+      expect(AppLockService.isValidSecret(AppLockMethod.pin, '123456789'), isFalse);
+      expect(AppLockService.isValidSecret(AppLockMethod.pattern, '0,1,2,5'), isTrue);
+      expect(AppLockService.isValidSecret(AppLockMethod.pattern, '0,1,1,5'), isFalse);
+      expect(AppLockService.isValidSecret(AppLockMethod.pattern, '0,1,9,5'), isFalse);
+      expect(AppLockService.isValidSecret(AppLockMethod.password, 'securepass'), isTrue);
+      expect(AppLockService.isValidSecret(AppLockMethod.password, 'short'), isFalse);
+    });
+
     test('round-trips the lock configuration', () {
       const original = AppLockConfig(
         method: AppLockMethod.pattern,
