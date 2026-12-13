@@ -80,15 +80,13 @@ class _StartupGateState extends State<_StartupGate> {
         throw StateError('Supabase URL or publishable key is missing.');
       }
 
-      SupabaseClient client;
       try {
-        client = Supabase.instance.client;
+        Supabase.instance.client;
       } catch (_) {
         await Supabase.initialize(
           url: AppConfig.supabaseUrl,
           publishableKey: AppConfig.supabasePublishableKey,
         ).timeout(const Duration(seconds: 12));
-        client = Supabase.instance.client;
       }
 
       // Initialization alone does not prove that the backend is reachable.
