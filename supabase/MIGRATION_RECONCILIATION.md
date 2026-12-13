@@ -207,3 +207,10 @@ Employee and finance workbook exports were added in the application branch. They
 - Updated `test-api-integration` so raw exception details are logged server-side and a stable generic error is written to `api_integrations.last_error` and `api_integration_checks.error_message`. This prevents transport/provider exception text from becoming user-visible through database-backed UI surfaces.
 - The client already received a generic error message; this change closes the separate database diagnostic exposure path.
 - Branch-only source change. No tests or type checks were run, no function was deployed, and no Production data/settings were changed. Social remains untouched.
+
+### Phase 1 progress — explicit confirmation for webhook test delivery — 2026-12-14
+
+- The integrations UI now displays a clear confirmation dialog before any webhook-mode test. It explains that the operation sends a real outbound POST and that the receiver may perform real work even when the payload contains `test: true`.
+- The UI sends `confirm_webhook_delivery: true` only after the user explicitly confirms. The non-social `test-api-integration` Edge Function rejects webhook-mode requests without that explicit flag (HTTP 409), so non-UI callers cannot accidentally trigger the delivery by omitting the confirmation.
+- Health-check mode is unchanged. This is an explicit-consent safeguard, not a guarantee that the remote receiver will treat the test event as harmless.
+- Branch-only source changes. No Flutter analyze/tests/builds or Deno tests/type checks were run; no function was deployed and no Production data/settings were changed. Social remains untouched.
