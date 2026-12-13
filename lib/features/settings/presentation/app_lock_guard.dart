@@ -8,6 +8,17 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/security/app_lock_service.dart';
 import 'app_lock_pattern_pad.dart';
 
+String _normalizeLockPinDigits(String value) => value.replaceAllMapped(
+      RegExp('[٠-٩۰-۹]'),
+      (match) {
+        final code = match[0]!.codeUnitAt(0);
+        final digit = code >= 0x0660 && code <= 0x0669
+            ? code - 0x0660
+            : code - 0x06F0;
+        return String.fromCharCode(0x30 + digit);
+      },
+    );
+
 class AppLockGuard extends ConsumerStatefulWidget {
   const AppLockGuard({required this.child, super.key});
   final Widget child;
@@ -209,8 +220,8 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
                       obscureText: true,
                       textAlign: TextAlign.center,
                       keyboardType: isPin ? TextInputType.number : TextInputType.visiblePassword,
-                      inputFormatters: isPin ? [FilteringTextInputFormatter.digitsOnly] : const [],
-                      onSubmitted: (_) => _verify(_secretController.text),
+                      inputFormatters: isPin ? [FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩۰-۹]'))] : const [],
+                      onSubmitted: (_) => _verify(isPin ? _normalizeLockPinDigits(_secretController.text) : _secretController.text),
                       decoration: InputDecoration(
                         labelText: isPin
                             ? (arabic ? 'أدخل رمز PIN' : 'Enter PIN')
@@ -221,7 +232,7 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: _busy || blocked ? null : () => _verify(_secretController.text),
+                      onPressed: _busy || blocked ? null : () => _verify(isPin ? _normalizeLockPinDigits(_secretController.text) : _secretController.text),
                       child: Text(arabic ? 'فتح التطبيق' : 'Unlock'),
                     ),
                   ],
