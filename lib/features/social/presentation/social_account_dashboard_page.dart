@@ -28,13 +28,51 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     if (db == null) throw StateError('Supabase غير متصل');
     final values = await Future.wait([
       db.from('social_accounts').select().eq('id', widget.accountId).single(),
-      db.from('social_account_metrics').select().eq('social_account_id', widget.accountId).order('metric_date', ascending: false).limit(30),
-      db.from('social_posts').select().eq('social_account_id', widget.accountId).order('created_at', ascending: false).limit(50),
+      db.from('social_account_insights_daily')
+          .select()
+          .eq('social_account_id', widget.accountId)
+          .order('metric_date', ascending: false)
+          .limit(90),
+      db.from('social_account_metrics')
+          .select()
+          .eq('social_account_id', widget.accountId)
+          .order('metric_date', ascending: false)
+          .limit(90),
+      db.from('social_posts')
+          .select()
+          .eq('social_account_id', widget.accountId)
+          .order('created_at', ascending: false)
+          .limit(50),
     ]);
+
+    final officialMetrics = (values[1] as List).map((value) {
+      final row = Map<String, dynamic>.from(value);
+      return <String, dynamic>{
+        ...row,
+        'engagements': row['interactions'],
+        'source': row['source'] ?? 'platform_api',
+      };
+    }).toList();
+    final manualMetrics = (values[2] as List)
+        .map((value) => Map<String, dynamic>.from(value))
+        .toList();
+    final metricsByDate = <String, Map<String, dynamic>>{};
+    for (final row in manualMetrics) {
+      final date = row['metric_date']?.toString();
+      if (date != null) metricsByDate.putIfAbsent(date, () => row);
+    }
+    // Official provider snapshots take precedence over manual entries for the same day.
+    for (final row in officialMetrics) {
+      final date = row['metric_date']?.toString();
+      if (date != null) metricsByDate[date] = row;
+    }
+    final mergedMetrics = metricsByDate.values.toList()
+      ..sort((a, b) => (b['metric_date'] as String).compareTo(a['metric_date'] as String));
+
     return _AccountDashboardData(
       Map<String, dynamic>.from(values[0] as Map),
-      (values[1] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
-      (values[2] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      mergedMetrics,
+      (values[3] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
     );
   }
 
