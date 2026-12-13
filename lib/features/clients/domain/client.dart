@@ -41,6 +41,20 @@ class Client {
   final String? updatedAt;
   final bool isArchived;
 
+  /// Imported directory leads must be manually verified before WhatsApp outreach.
+  bool get isImportedLead => source == 'CODEX Sales Contact Pack';
+
+  bool get isPhoneManuallyVerified =>
+      customFields['phone_status']?.toString() == 'تم التحقق يدويًا';
+
+  bool get hasUsablePhone {
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    return digits.length >= 10 && digits.length <= 13;
+  }
+
+  bool get canUseWhatsApp =>
+      hasUsablePhone && (!isImportedLead || isPhoneManuallyVerified);
+
   String get statusLabel => switch (status) {
     ClientStatus.newLead => 'جديد',
     ClientStatus.contacted => 'تم التواصل',
