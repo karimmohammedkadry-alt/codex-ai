@@ -60,6 +60,18 @@ void main() {
       expect(AppLockService.isValidSecret(AppLockMethod.password, 'short'), isFalse);
     });
 
+    test('applies persistent progressive cooldowns after failed attempts', () {
+      expect(AppLockService.cooldownForAttempt(0), 0);
+      expect(AppLockService.cooldownForAttempt(4), 0);
+      expect(AppLockService.cooldownForAttempt(5), 30);
+      expect(AppLockService.cooldownForAttempt(9), 30);
+      expect(AppLockService.cooldownForAttempt(10), 60);
+      expect(AppLockService.cooldownForAttempt(15), 120);
+      expect(AppLockService.cooldownForAttempt(20), 240);
+      expect(AppLockService.cooldownForAttempt(25), 480);
+      expect(AppLockService.cooldownForAttempt(100), 480);
+    });
+
     test('round-trips the lock configuration', () {
       const original = AppLockConfig(
         method: AppLockMethod.pattern,
