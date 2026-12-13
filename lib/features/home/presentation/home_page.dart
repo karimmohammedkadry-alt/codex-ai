@@ -19,10 +19,15 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hour = DateTime.now().hour;
     final greeting = hour < 12 ? 'صباح الخير' : hour < 17 ? 'نهارك سعيد' : 'مساء الخير';
-    final clients = ref.watch(clientsProvider);
-    final tasks = ref.watch(tasksProvider);
-    final activities = ref.watch(crmActivitiesProvider);
     final access = ref.watch(accessPolicyProvider);
+    final policy = access.valueOrNull;
+    // Do not issue dashboard data requests for modules the current user cannot view.
+    final clients = policy?.allows(CodexPermission.viewClients) == true
+        ? ref.watch(clientsProvider) : null;
+    final tasks = policy?.allows(CodexPermission.viewTasks) == true
+        ? ref.watch(tasksProvider) : null;
+    final activities = policy?.allows(CodexPermission.viewCrm) == true
+        ? ref.watch(crmActivitiesProvider) : null;
     final theme = Theme.of(context);
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(
@@ -58,12 +63,17 @@ class HomePage extends ConsumerWidget {
               final cols = c.maxWidth >= 900 ? 4 : c.maxWidth >= 560 ? 2 : 2;
               final width = (c.maxWidth - (cols - 1) * 12) / cols;
               return Wrap(spacing: 12, runSpacing: 12, children: [
-                SizedBox(width: width, child: _MetricCard(title: 'العملاء', icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clients.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'سجلات قاعدة البيانات')),
-                SizedBox(width: width, child: _MetricCard(title: 'كل المهام', icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'مهام قاعدة البيانات')),
-                SizedBox(width: width, child: _MetricCard(title: 'مهام مفتوحة', icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج متابعة')),
-                SizedBox(width: width, child: _MetricCard(title: 'أنشطة CRM', icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'أنشطة قاعدة البيانات')),
-                SizedBox(width: width, child: _MetricCard(title: 'مهام متأخرة', icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.dueAt.isBefore(DateTime.now()) && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج تدخل')),
-                SizedBox(width: width, child: _MetricCard(title: 'متابعات معلقة', icon: Icons.event_repeat_outlined, color: const Color(0xFF0891B2), value: activities.when(data: (v) => '${v.where((a) => a.isFollowUp && a.status == CrmFollowUpStatus.pending).length}', loading: () => '…', error: (_,__) => '—'), foot: 'فرص لا تفقدها')),
+                if (clients != null)
+                  SizedBox(width: width, child: _MetricCard(title: 'العملاء', icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clients.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'سجلات قاعدة البيانات')),
+                if (tasks != null) ...[
+                  SizedBox(width: width, child: _MetricCard(title: 'كل المهام', icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'مهام قاعدة البيانات')),
+                  SizedBox(width: width, child: _MetricCard(title: 'مهام مفتوحة', icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج متابعة')),
+                  SizedBox(width: width, child: _MetricCard(title: 'مهام متأخرة', icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.dueAt.isBefore(DateTime.now()) && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج تدخل')),
+                ],
+                if (activities != null) ...[
+                  SizedBox(width: width, child: _MetricCard(title: 'أنشطة CRM', icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'أنشطة قاعدة البيانات')),
+                  SizedBox(width: width, child: _MetricCard(title: 'متابعات معلقة', icon: Icons.event_repeat_outlined, color: const Color(0xFF0891B2), value: activities.when(data: (v) => '${v.where((a) => a.isFollowUp && a.status == CrmFollowUpStatus.pending).length}', loading: () => '…', error: (_,__) => '—'), foot: 'فرص لا تفقدها')),
+                ],
               ]);
             }),
             if (access.maybeWhen(data: (p) => p.allows(CodexPermission.viewFinance) || p.allows(CodexPermission.manageFinance), orElse: () => false)) ...[
@@ -114,6 +124,7 @@ class HomePage extends ConsumerWidget {
                 },
               ),
             ]))),
+            ],
             const SizedBox(height: 26),
             Text('الوصول السريع', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
             const SizedBox(height: 12),
