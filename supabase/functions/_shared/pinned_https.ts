@@ -26,19 +26,13 @@ async function writeAll(conn: Deno.Conn, bytes: Uint8Array): Promise<void> {
   }
 }
 
-async function readHeaders(conn: Deno.Conn, timeoutMs: number): Promise<string> {
+async function readHeaders(conn: Deno.Conn): Promise<string> {
   const chunks: Uint8Array[] = [];
   let total = 0;
   const delimiter = [13, 10, 13, 10];
-  const deadline = Date.now() + timeoutMs;
   while (total <= 16 * 1024) {
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) throw new Error("HTTPS response timed out");
     const chunk = new Uint8Array(4096);
-    const count = await Promise.race([
-      conn.read(chunk),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("HTTPS response timed out")), remaining)),
-    ]);
+    const count = await conn.read(chunk);
     if (count === null || count === 0) throw new Error("HTTPS peer closed before response headers");
     const part = chunk.subarray(0, count);
     chunks.push(part);
@@ -97,7 +91,7 @@ export async function pinnedHttpsRequest(args: {
     let raw: Deno.Conn | null = null;
     let tls: Deno.TlsConn | null = null;
     try {
-      raw = await Deno.connect({ hostname: address, port: 443, transport: "tcp" });
+      raw = await Deno.connect({ hostname: address.includes(":") ? `[${address}]` : address, port: 443, transport: "tcp" });
       tls = await Deno.startTls(raw, { hostname });
       raw = null;
       const headers = new Headers(args.headers);
@@ -119,7 +113,7 @@ export async function pinnedHttpsRequest(args: {
         headerLines.join("\r\n") + "\r\n\r\n" + (args.body ?? "");
       const operation = (async () => {
         await writeAll(tls!, new TextEncoder().encode(request));
-        const rawHeaders = await readHeaders(tls!, args.timeoutMs);
+        const rawHeaders = await readHeaders(tls!);
         return parseResponseHeaders(rawHeaders);
       })();
       const timeout = new Promise<never>((_, reject) =>
