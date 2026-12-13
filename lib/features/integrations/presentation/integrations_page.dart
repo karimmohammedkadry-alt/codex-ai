@@ -44,13 +44,21 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         .insert({...draft, 'created_by_uid': uid})
         .select('id').single();
       final integrationId = inserted['id'] as String;
-      final authMode = (draft['public_config'] as Map)['auth_mode'] as String? ?? 'none';
+      final config = Map<String, dynamic>.from(draft['public_config'] as Map);
+      final authMode = config['auth_mode'] as String? ?? 'none';
       if (authMode != 'none' && (secret == null || secret.isEmpty)) {
         _refresh();
         _message('تم حفظ التكامل. أدخل بيانات المصادقة عند الضغط على اختبار الاتصال.');
         return;
       }
-      await _invokeCheck(integrationId, secret: secret);
+      if (config['check_mode'] == 'webhook' &&
+          !await _confirmWebhookDelivery(draft['display_name'] as String? ?? 'التكامل')) {
+        _refresh();
+        _message('تم حفظ التكامل دون إرسال Webhook. يمكنك اختباره لاحقًا بعد تأكيد الإرسال.');
+        return;
+      }
+      await _invokeCheck(integrationId, secret: secret,
+        confirmWebhookDelivery: config['check_mode'] == 'webhook');
       _refresh();
     } catch (e) {
       _message('تعذر حفظ أو اختبار التكامل: $e');
@@ -61,6 +69,8 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
   Future<void> _testIntegration(Map<String, dynamic> row, {bool rotateSecret = false}) async {
     final config = Map<String, dynamic>.from(row['public_config'] as Map? ?? {});
     final authMode = config['auth_mode'] as String? ?? 'none';
+    final isWebhook = config['check_mode'] == 'webhook';
+    if (isWebhook && !await _confirmWebhookDelivery(row['display_name'] as String? ?? 'التكامل')) return;
     String? secret;
     final secretReference = row['secret_reference'] as String?;
     final hasVaultSecret = secretReference?.startsWith('vault:') == true;
@@ -71,16 +81,38 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       if (secret == null || secret.trim().isEmpty) return;
       secret = secret.trim();
     }
-    await _invokeCheck(row['id'] as String, secret: secret);
+    await _invokeCheck(row['id'] as String, secret: secret, confirmWebhookDelivery: isWebhook);
     _refresh();
   }
 
-  Future<void> _invokeCheck(String integrationId, {String? secret}) async {
+  Future<bool> _confirmWebhookDelivery(String displayName) async {
+    return await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تأكيد إرسال Webhook حقيقي'),
+          content: Text(
+            'سيتم إرسال طلب POST فعلي إلى $displayName. '
+            'علامة test: true لا تمنع النظام المستقبل من تنفيذ إجراء حقيقي. '
+            'لا تكمل إلا إذا كنت تملك الطرف المستقبل وتأكدت أنه يتعامل مع الحدث بأمان.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('أوافق على الإرسال')),
+          ],
+        ),
+      ),
+    ) ?? false;
+  }
+
+  Future<void> _invokeCheck(String integrationId, {String? secret, bool confirmWebhookDelivery = false}) async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
       final body = <String, dynamic>{'integration_id': integrationId};
       if (secret != null && secret.isNotEmpty) body['secret'] = secret;
+      if (confirmWebhookDelivery) body['confirm_webhook_delivery'] = true;
       final response = await db.functions.invoke('test-api-integration', body: body);
       final data = response.data is Map ? Map<String, dynamic>.from(response.data as Map) : <String, dynamic>{};
       if (response.status < 200 || response.status >= 300) {
