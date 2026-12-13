@@ -41,7 +41,27 @@ class _AppLockPatternPadState extends State<AppLockPatternPad> {
   void _addAt(Offset point, Size size) {
     final index = _hitTest(point, size);
     if (index == null || _selected.contains(index)) return;
-    setState(() => _selected.add(index));
+    setState(() {
+      if (_selected.isNotEmpty) {
+        final previous = _selected.last;
+        final rowDelta = index ~/ 3 - previous ~/ 3;
+        final columnDelta = index % 3 - previous % 3;
+        if (rowDelta.abs() == 2 && columnDelta.abs() == 2) {
+          final middle = ((previous ~/ 3 + index ~/ 3) ~/ 2) * 3 +
+              ((previous % 3 + index % 3) ~/ 2);
+          if (!_selected.contains(middle)) _selected.add(middle);
+        } else if (rowDelta.abs() == 2 && columnDelta == 0) {
+          final middle = ((previous ~/ 3 + index ~/ 3) ~/ 2) * 3 +
+              previous % 3;
+          if (!_selected.contains(middle)) _selected.add(middle);
+        } else if (columnDelta.abs() == 2 && rowDelta == 0) {
+          final middle = (previous ~/ 3) * 3 +
+              ((previous % 3 + index % 3) ~/ 2);
+          if (!_selected.contains(middle)) _selected.add(middle);
+        }
+      }
+      _selected.add(index);
+    });
   }
 
   @override
