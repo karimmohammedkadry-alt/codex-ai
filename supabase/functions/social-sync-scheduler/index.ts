@@ -7,15 +7,25 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceKey || req.headers.get("Authorization") !== `Bearer ${serviceKey}`) {
-    return json({ error: "Service role authorization required" }, 401);
+  const cronSecret = req.headers.get("x-cron-secret");
+  if (!supabaseUrl || !serviceKey || !cronSecret) {
+    return json({ error: "Scheduled authorization required" }, 401);
   }
 
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const { data: authorized, error: authorizationError } = await admin.rpc(
+    "verify_social_sync_cron_secret",
+    { p_candidate: cronSecret },
+  );
+  if (authorizationError || authorized !== true) {
+    return json({ error: "Invalid scheduled authorization" }, 401);
+  }
+
   const { data: connections, error } = await admin
     .from("social_provider_connections")
     .select("social_account_id,provider")
