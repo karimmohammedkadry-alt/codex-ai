@@ -74,7 +74,9 @@ export async function pinnedHttpsRequest(args: {
   if (/\r|\n/.test(requestTarget)) throw new Error("Invalid HTTPS request target");
 
   let lastError: unknown = null;
-  for (const address of args.addresses) {
+  // Never retry POST after an ambiguous network failure: the receiver may have acted.
+  const candidateAddresses = args.method === "POST" ? args.addresses.slice(0, 1) : args.addresses;
+  for (const address of candidateAddresses) {
     let raw: Deno.TcpConn | null = null;
     let tls: Deno.TlsConn | null = null;
     let timeoutId: number | undefined;
