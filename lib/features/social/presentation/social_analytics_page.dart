@@ -413,8 +413,10 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
     );
     final values = days.map((day) {
       final date = _key(day);
-      final rows = data.dailyAccountMetrics.where((row) =>
-          accountIds.contains(row['social_account_id']) && row['metric_date'] == date);
+      final rows = accounts
+          .where((account) => accountIds.contains(account['id']))
+          .map((account) => _accountMetricFor(data, account['id'] as String, date))
+          .whereType<Map<String, dynamic>>();
       final available = rows.map((row) => _number(row, 'reach')).whereType<double>().toList();
       if (available.isEmpty) return (day, null as double?);
       return (day, available.fold<double>(0, (sum, value) => sum + value));
