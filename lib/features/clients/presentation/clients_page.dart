@@ -326,7 +326,11 @@ class _ClientStat extends StatelessWidget {
   @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Icon(icon, color: CodexColors.primary, size: 19), const SizedBox(height: 8),
     Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textThemclass _ClientCard extends StatelessWidget {
+    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
+  ])));
+}
+
+class _ClientCard extends StatelessWidget {
   const _ClientCard({required this.client, required this.onTap, this.onAssign});
   final Client client;
   final VoidCallback onTap;
@@ -337,7 +341,6 @@ class _ClientStat extends StatelessWidget {
   String get _whatsAppNumber {
     var digits = _phone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.startsWith('00')) digits = digits.substring(2);
-    // Imported CODEX prospect lists use Egyptian local phone numbers.
     if (digits.startsWith('0')) digits = '20${digits.substring(1)}';
     return digits;
   }
@@ -407,11 +410,7 @@ class _ClientStat extends StatelessWidget {
                 children: [
                   if (hasPhone)
                     OutlinedButton.icon(
-                      onPressed: () => _launchContact(
-                        context,
-                        Uri.https('wa.me', '/$_whatsAppNumber'),
-                        'واتساب',
-                      ),
+                      onPressed: () => _launchContact(context, Uri.https('wa.me', '/$_whatsAppNumber'), 'واتساب'),
                       icon: const Icon(Icons.chat_outlined, size: 17),
                       label: const Text('واتساب'),
                       style: OutlinedButton.styleFrom(
@@ -433,11 +432,8 @@ class _ClientStat extends StatelessWidget {
                     OutlinedButton.icon(
                       onPressed: () => _launchContact(
                         context,
-                        Uri(
-                          scheme: 'mailto',
-                          path: client.email.trim(),
-                          queryParameters: {'subject': 'تواصل من CODEX'},
-                        ),
+                        Uri(scheme: 'mailto', path: client.email.trim(),
+                          queryParameters: {'subject': 'تواصل من CODEX'}),
                         'البريد الإلكتروني',
                       ),
                       icon: const Icon(Icons.email_outlined, size: 17),
