@@ -40,7 +40,6 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
   String? _error;
   final _secretController = TextEditingController();
   DateTime? _backgroundedAt;
-  int _failedAttempts = 0;
   DateTime? _blockedUntil;
   Timer? _cooldownTimer;
   int _cooldownSeconds = 0;
@@ -96,6 +95,9 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
     final configRevision = ref.watch(appLockConfigRevisionProvider);
     final nextUserId = user?.id;
     if (nextUserId != _userId) {
+      _cooldownTimer?.cancel();
+      _cooldownSeconds = 0;
+      _blockedUntil = null;
       _userId = nextUserId;
       _config = null;
       _loadFailed = false;
@@ -146,13 +148,16 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
 
   Future<void> _load(String userId) async {
     try {
-      final config = await ref.read(appLockServiceProvider).readConfig(userId);
+      final service = ref.read(appLockServiceProvider);
+      final config = await service.readConfig(userId);
+      final remaining = config == null ? 0 : await service.remainingLockoutSeconds(userId);
       if (!mounted || _userId != userId) return;
       setState(() {
         _config = config;
         _loading = false;
         _locked = config != null;
       });
+      if (remaining > 0) _startCooldown(remaining);
     } catch (_) {
       if (!mounted || _userId != userId) return;
       setState(() {
@@ -327,19 +332,18 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
   Future<void> _signOut() async {
     try {
       final userId = _userId;
+      final client = ref.read(supabaseClientProvider);
+      if (client == null) throw StateError('Authentication is unavailable.');
+      // Never remove the local lock until the account session is actually closed.
+      await client.auth.signOut();
       if (userId != null) {
-        try {
-          await ref.read(appLockServiceProvider).disable(userId);
-        } catch (_) {
-          // Continue to account sign-out; the next launch will remain fail-closed if storage is still unreadable.
-        }
+        await ref.read(appLockServiceProvider).disable(userId);
       }
-      await ref.read(supabaseClientProvider)?.auth.signOut();
     } catch (_) {
       if (mounted) {
         setState(() => _error = Localizations.localeOf(context).languageCode == 'ar'
-            ? 'تعذر تسجيل الخروج. أغلق التطبيق ثم أعد المحاولة.'
-            : 'Sign out failed. Close the app and try again.');
+            ? 'تعذر تأكيد تسجيل الخروج؛ ظل قفل التطبيق محفوظًا.'
+            : 'Sign out could not be confirmed; the local app lock remains enabled.');
       }
     }
   }
@@ -363,9 +367,9 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
     if (!mounted) return;
     setState(() => _busy = false);
     if (valid) {
-      _unlock();
+      await _unlock();
     } else {
-      _registerFailure();
+      await _registerFailure();
     }
   }
 
@@ -376,7 +380,7 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
     if (!mounted) return;
     setState(() => _busy = false);
     if (valid) {
-      _unlock();
+      await _unlock();
     } else {
       setState(() => _error = Localizations.localeOf(context).languageCode == 'ar'
           ? 'لم ينجح التحقق. استخدم وسيلة القفل الأساسية.'
@@ -384,36 +388,71 @@ class _AppLockGuardState extends ConsumerState<AppLockGuard>
     }
   }
 
-  void _registerFailure() {
-    _failedAttempts++;
+  Future<void> _registerFailure() async {
+    final userId = _userId;
+    if (userId == null) return;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
-    setState(() {
-      _secretController.clear();
-      _error = arabic ? 'وسيلة القفل غير صحيحة. حاول مرة أخرى.' : 'Incorrect lock method. Try again.';
-    });
-    if (_failedAttempts >= 5) {
-      _failedAttempts = 0;
-      _blockedUntil = DateTime.now().add(const Duration(seconds: 30));
-      _cooldownSeconds = 30;
-      _cooldownTimer?.cancel();
-      _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (!mounted) { timer.cancel(); return; }
-        final remaining = _blockedUntil!.difference(DateTime.now()).inSeconds;
-        setState(() => _cooldownSeconds = remaining.clamp(0, 30).toInt());
-        if (remaining <= 0) {
-          timer.cancel();
-          setState(() { _error = null; _blockedUntil = null; });
-        }
+    try {
+      final cooldown = await ref.read(appLockServiceProvider).recordFailedAttempt(userId);
+      if (!mounted) return;
+      setState(() {
+        _secretController.clear();
+        _error = arabic ? 'وسيلة القفل غير صحيحة. حاول مرة أخرى.' : 'Incorrect lock method. Try again.';
+      });
+      if (cooldown > 0) _startCooldown(cooldown);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _secretController.clear();
+        _error = arabic
+            ? 'تعذر حفظ محاولة التحقق. أعد المحاولة بعد التأكد من التخزين الآمن.'
+            : 'Could not save the verification attempt. Check secure storage and try again.';
       });
     }
   }
 
-  void _unlock() {
-    setState(() {
-      _locked = false;
-      _error = null;
-      _failedAttempts = 0;
-      _secretController.clear();
+  void _startCooldown(int seconds) {
+    if (seconds <= 0) return;
+    _cooldownTimer?.cancel();
+    _blockedUntil = DateTime.now().add(Duration(seconds: seconds));
+    setState(() => _cooldownSeconds = seconds);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      final remaining = _blockedUntil!.difference(DateTime.now()).inSeconds;
+      setState(() => _cooldownSeconds = remaining.clamp(0, seconds).toInt());
+      if (remaining <= 0) {
+        timer.cancel();
+        setState(() {
+          _error = null;
+          _blockedUntil = null;
+        });
+      }
     });
+  }
+
+  Future<void> _unlock() async {
+    final userId = _userId;
+    if (userId == null) return;
+    try {
+      await ref.read(appLockServiceProvider).clearFailedAttempts(userId);
+      if (!mounted) return;
+      _cooldownTimer?.cancel();
+      setState(() {
+        _locked = false;
+        _error = null;
+        _cooldownSeconds = 0;
+        _blockedUntil = null;
+        _secretController.clear();
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = Localizations.localeOf(context).languageCode == 'ar'
+            ? 'تعذر تحديث سجل محاولات القفل الآمن؛ لم يتم فتح التطبيق.'
+            : 'Could not update secure lock attempts; the app remains locked.');
+      }
+    }
   }
 }
