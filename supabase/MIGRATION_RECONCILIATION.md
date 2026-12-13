@@ -188,3 +188,9 @@ Employee and finance workbook exports were added in the application branch. They
 - The client response remains generic and does not claim rollback succeeded when cleanup is incomplete. An incomplete cleanup is explicitly marked for manual reconciliation in server logs.
 - This improves detection and incident follow-up; it does **not** make Auth + Postgres writes atomic. Failure-injection tests and a durable reconciliation mechanism are still required before this path can be considered fully reliable.
 - Branch-only source change. No tests or type checks were run, no function was deployed, and no Production data/settings were changed. Social remains untouched.
+
+### Phase 1 progress — integration credential test consistency — 2026-12-14
+
+- Fixed a credential-flow bug in the non-social `test-api-integration` function: when a caller submits a replacement secret, the function now uses that newly stored value for the outbound test request in the same invocation instead of continuing with the previously loaded vault value.
+- This change does not expose the secret in responses or logs. The normal request-size cap and URL validation still apply.
+- Branch-only source change. No HTTP tests or type checks were run, no Edge Function was deployed, and no Production secret/data/settings were changed. Social remains untouched.
