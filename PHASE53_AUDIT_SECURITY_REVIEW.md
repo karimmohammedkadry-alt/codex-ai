@@ -76,6 +76,14 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - **SSRF is still not considered fully remediated:** the runtime fetch still connects by hostname after the DNS check, so DNS rebinding/TOCTOU remains possible. A connection-pinned transport with correct TLS hostname validation is still required before closing this finding.
 - The new request parsing and IP-range changes are repository-only changes and have not been executed or tested in Production.
 
+
+### CI supply-chain hardening
+- Pinned the third-party GitHub Actions used by the three repository workflows to immutable commit SHAs rather than moving major-version tags.
+- Added `.github/dependabot.yml` for weekly GitHub Actions and Dart/Flutter dependency update proposals. Updates remain pull requests; no automatic merge is configured.
+- Static workflow review found all three workflows declare `contents: read`; no `pull_request_target` workflow or write-capable token permission was found in the reviewed workflow files.
+- Workflows were not dispatched or executed during this review.
+- A repository-tree filename scan found only `.env.example` among environment/credential-like filenames and no tracked APK/AAB/EXE/DLL/ZIP artifacts. This is a filename-level check, not a full secret scan of all historical Git objects.
+
 ### Current Security Advisor snapshot
 - 9 authenticated-callable SECURITY DEFINER warnings remain. These are the reviewed permission-gated RPCs and should not be blanket-revoked without redesigning their callers and policies.
 - 1 warning remains for disabled leaked-password protection. It requires an explicit Auth dashboard setting change; it was not changed here.
