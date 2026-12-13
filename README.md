@@ -18,6 +18,18 @@ The current Flutter source includes:
 
 A screen being present does not by itself prove that its external provider or production integration is live. See **Production integration status** below.
 
+## Online-only operating rule
+
+- The app startup gate requires valid Supabase configuration and a successful live Supabase Auth health response before the application shell is released. When the service is unreachable, users remain on a retry connection screen; no offline/public workspace fallback is provided.
+- Business data remains cloud-backed through Supabase. Device secure storage is used only for the optional App Lock verifier and attempt throttling, never as an offline business-data store.
+- App Lock supports PIN, pattern, and password. Biometric/face/Windows Hello unlock has been removed.
+
+## Latest production database cleanup
+
+- Consolidated 11 duplicate permissive SELECT policy pairs into 11 single policies while preserving the original visibility predicates.
+- Applied to production and verified: 70/70 public tables retain RLS; no table/action/role group has multiple permissive policies.
+- Migration source: `supabase/migrations/20261213210000_merge_duplicate_select_policies_phase63.sql`.
+
 ## Platforms and build status
 
 - **Web:** release build is configured in GitHub Actions.
@@ -105,4 +117,4 @@ The AI assistant requires the `GEMINI_API_KEY` Edge Function secret. Never place
 
 ## Current verification limits
 
-Flutter analyze, Flutter tests, and platform builds were intentionally not run in the Phase 63 completion pass, per the project owner's instruction. No successful Web, Windows, or Android artifact is claimed. The pubspec.lock file must be regenerated with Flutter pub get because the declared direct dependencies and lockfile are not currently aligned.
+Flutter analyze, Flutter tests, and platform builds were intentionally not run in the Phase 63 completion pass, per the project owner's instruction. No successful Web, Windows, or Android artifact is claimed. The pubspec.lock file must be regenerated with Flutter pub get because `cryptography` and `flutter_secure_storage` are declared but absent from the lockfile. This was not hand-edited.
