@@ -201,3 +201,9 @@ Employee and finance workbook exports were added in the application branch. They
 - If a dataset exceeds its previous cap, the context now marks it incomplete and reports the bounded returned count and cap. The system instruction tells the model to explicitly qualify affected metrics as partial rather than present them as final totals.
 - This is a bounded safety/accuracy improvement, not full pagination or server-side aggregation. Complete totals for datasets above the caps remain unresolved and should be addressed with aggregate RPCs or deterministic pagination after query semantics and performance are reviewed.
 - Branch-only source change. No Deno/HTTP tests or type checks were run, no function was deployed, and no Production data/settings were changed. Social remains untouched.
+
+### Phase 1 progress — integration diagnostic sanitization — 2026-12-14
+
+- Updated `test-api-integration` so raw exception details are logged server-side and a stable generic error is written to `api_integrations.last_error` and `api_integration_checks.error_message`. This prevents transport/provider exception text from becoming user-visible through database-backed UI surfaces.
+- The client already received a generic error message; this change closes the separate database diagnostic exposure path.
+- Branch-only source change. No tests or type checks were run, no function was deployed, and no Production data/settings were changed. Social remains untouched.
