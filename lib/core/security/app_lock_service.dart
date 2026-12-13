@@ -161,7 +161,7 @@ class AppLockService {
   }) async {
     if (userId.isEmpty ||
         ![0, 1, 5, 15].contains(timeoutMinutes) ||
-        (method == AppLockMethod.pin && !RegExp(r'^\\d{4,8}
+        (method == AppLockMethod.pin && !(secret.length >= 4 && secret.length <= 8 && secret.codeUnits.every((unit) => unit >= 48 && unit <= 57))) ||
       throw StateError('Web App Lock requires HTTPS or localhost.');
     }
     final salt = List<int>.generate(16, (_) => Random.secure().nextInt(256));
