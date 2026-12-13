@@ -221,7 +221,7 @@ class AccessPolicy {
     if (location.startsWith('/clients')) return allows(CodexPermission.viewClients);
     if (location.startsWith('/crm')) return allows(CodexPermission.viewCrm);
     if (location.startsWith('/tasks')) return allows(CodexPermission.viewTasks);
-    if (location.startsWith('/projects')) return allows(CodexPermission.viewProjects);
+    if (location.startsWith('/projects')) return allows(CodexPermission.viewProjects) || allows(CodexPermission.manageProjects);
     if (location.startsWith('/team')) return allows(CodexPermission.viewTeam);
     if (location.startsWith('/users')) return allows(CodexPermission.manageUsers);
     if (location.startsWith('/reports')) return allows(CodexPermission.viewReports);
@@ -235,7 +235,7 @@ class AccessPolicy {
     if (location.startsWith('/settings/excel-training')) return allows(CodexPermission.manageSettings) || allows(CodexPermission.importClients);
     if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
     if (location.startsWith('/attendance')) return allows(CodexPermission.viewAttendance);
-    if (location.startsWith('/contracts')) return allows(CodexPermission.viewContracts);
+    if (location.startsWith('/contracts')) return allows(CodexPermission.viewContracts) || allows(CodexPermission.manageContracts);
     if (location.startsWith('/knowledge')) return allows(CodexPermission.viewKnowledge);
     if (location.startsWith('/automation')) return allows(CodexPermission.viewAutomation);
     if (location.startsWith('/ai')) return allows(CodexPermission.viewAi);
