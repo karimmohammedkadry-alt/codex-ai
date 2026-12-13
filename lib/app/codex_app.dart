@@ -5,6 +5,7 @@ import '../core/router/app_router.dart';
 import '../core/theme/codex_theme.dart';
 import '../core/widgets/codex_loading_skeleton.dart';
 import '../features/settings/presentation/settings_providers.dart';
+import '../features/settings/presentation/app_lock_guard.dart';
 
 
 class CodexApp extends ConsumerWidget {
@@ -38,7 +39,7 @@ class CodexApp extends ConsumerWidget {
       darkTheme: CodexTheme.dark,
       themeMode: themePreference == 'dark' ? ThemeMode.dark : themePreference == 'system' ? ThemeMode.system : ThemeMode.light,
       routerConfig: ref.watch(appRouterProvider),
-      builder: (context, child) => Stack(
+      builder: (context, child) => AppLockGuard(child: Stack(
         children: [
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),
@@ -92,7 +93,7 @@ class CodexApp extends ConsumerWidget {
               ),
             ),
         ],
-      ),
+      )),
       locale: Locale(localePreference),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
