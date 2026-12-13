@@ -1,50 +1,108 @@
-# C O ᗪ Ξ X System — CODEX 2.0
+# CODEX System 2.0
 
-Flutter application for internal company operations and CRM. Authentication and business data use **Supabase only**.
+CODEX is a private company-operations platform built with Flutter and Supabase. The application targets Web, Windows Desktop, and Android.
 
-## Authentication model
-- Private company access: username + password only.
-- No public sign-up, social sign-in, email login, or phone login.
-- Multiple active Owners are supported. Owner accounts are provisioned through a trusted setup procedure; the app creates Admin and Member accounts.
-- Only the active Owner can create Admin and Member accounts, change their roles, disable accounts, and manage permission overrides.
-- User creation runs through the `codex-create-user` Supabase Edge Function. The Supabase service-role key exists only in Edge Function secrets and must never be added to Flutter or committed files.
-- The Flutter client sends username + password to the `codex-username-login` Edge Function. The function securely resolves the username to the linked Auth user's current email and performs Supabase password authentication. This supports Owner accounts using their Gmail Auth identities and Admin/Member accounts using reserved `@codex.invalid` identities.
-- The service-role key is used only inside Edge Functions; the client receives a normal Supabase session and never receives privileged credentials.
+## Product areas
 
-## Supabase setup
-1. Create a Supabase project.
-2. Apply migrations in order:
-   - `202611200001_initial_codex_schema.sql`
-   - `202611200002_security_hardening.sql`
-   - `202611240001_owner_admin_member_rbac.sql`
-   - `202611240002_supabase_username_auth.sql`
-   - `202611260001_multi_owner_compatibility.sql`
-3. In Supabase Auth settings, disable public sign-ups. The application must not expose sign-up routes.
-4. Deploy `supabase/functions/codex-create-user` and `supabase/functions/codex-username-login`. Both use the platform-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` secrets. Never place the service-role key in the client.
-5. Create the initial Auth user manually in the Supabase Dashboard, then run `supabase/bootstrap/first_admin_template.sql` with that Auth UID. The bootstrap template provisions one Owner; repeat the trusted process for any additional Owner. Change each temporary password immediately.
-6. This project is currently Web-first. Generate the Flutter Web platform (the source archive does not include generated web scaffolding) and run:
+The current Flutter source includes:
+
+- Workspace dashboard and company overview
+- Clients, client profiles, assignments, and CRM
+- Sales pipeline and sales activity
+- Tasks, projects, project lifecycle, and knowledge base
+- Finance/ERP, invoices, payments, contracts, and signature-status tracking
+- Team users, attendance, employee targets, chat, and notifications
+- Reports, audit logs, settings, and profile
+- Automation, AI assistant, infrastructure monitoring, API integrations
+- Social accounts, content, campaigns, and analytics screens
+
+A screen being present does not by itself prove that its external provider or production integration is live. See **Production integration status** below.
+
+## Platforms and build status
+
+- **Web:** release build is configured in GitHub Actions.
+- **Windows:** release build is configured and packaged as a ZIP containing the Flutter runner files.
+- **Android:** the current workflow creates a **debug/internal-test APK**, not a Play Store-ready signed release APK. Release signing requires a protected Android keystore and credentials.
+- CI uses Flutter **3.50.3**.
+
+Local prerequisites: Flutter 3.50.3, Android SDK for Android builds, and Visual Studio with the Desktop development with C++ workload for Windows builds.
+
+### Run locally
+
+Install dependencies:
 
 ```sh
-flutter create --platforms=web .
 flutter pub get
-flutter run -d chrome --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 ```
 
-For a production build, use `build_web.bat` or `flutter build web --release` with the same compile-time defines. `run_web.bat` generates the Web platform automatically when it is missing.
-
-## Important security notes
-- The legacy database column `firebase_uid` is retained only to avoid a destructive foreign-key rewrite. It now stores the Supabase Auth UUID (`auth.uid()`).
-- PostgreSQL RLS is authoritative; client-side route checks are only a navigation convenience.
-- Disabled users are rejected by the database's active-user resolver even if an Auth session token remains valid.
-- Never send the Supabase Secret/Service Role key in chat, source code, screenshots, or client build arguments.
-
-## Verify locally
+Run Web:
 
 ```sh
-flutter pub get
+flutter run -d chrome \
+  --dart-define=APP_ENV=development \
+  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+```
+
+Run Windows or Android with the same three `--dart-define` values and the appropriate Flutter device target.
+
+Verify source and tests:
+
+```sh
 flutter analyze
 flutter test
-flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=...
 ```
 
-Live Supabase schema/RBAC checks were completed for the configured CODEX SYSTEM project; see `PHASE44_SUPABASE_RECOVERY_REPORT.md`. Username login is handled by `codex-username-login`; Owner Auth emails do not need to be changed to synthetic addresses. Flutter/Dart SDK and a real password login test are still required to verify a built client end-to-end.
+## Authentication and permissions
+
+- Private company access uses **username + password**.
+- Public sign-up, social sign-in, email login, and phone login are not part of the app's intended authentication flow.
+- Supported roles: **Owner, Admin, Member**.
+- Multiple active Owners are supported.
+- Only an active Owner can create Admin/Member accounts, change their roles, deactivate accounts, and manage per-user permission overrides.
+- Account creation uses the `codex-create-user` Edge Function.
+- Username login uses `codex-username-login`, which resolves the username on the server before authenticating with Supabase.
+- PostgreSQL RLS is the authoritative data-access boundary. Client-side route and menu checks are navigation conveniences only.
+
+## Supabase backend
+
+- Production project: `CODEX SYSTEM` (`oogqvkespiaevnmuvozb`), region `eu-west-1`.
+- The current production database has **70 public tables; all 70 have RLS enabled**.
+- SQL migrations are stored in `supabase/migrations/`.
+- Before applying migrations, compare local and remote history with `supabase migration list`. Never run `supabase db push` while versions are out of sync.
+- The Phase 62 audit branch reconciles the local filename for `harden_client_excel_import_idempotency` with the version already recorded remotely. No production schema or business data was changed by that filename correction.
+
+## Production integration status
+
+The following functions were confirmed active in the connected Supabase project at the time of the audit:
+
+- `codex-create-user`
+- `codex-username-login`
+- `codex-ai-assistant`
+- `check-infrastructure`
+- `generate-owner-weekly-pdf`
+- `test-api-integration`
+
+`codex-automation-engine` is intentionally retired and returns HTTP 410; automation processing is implemented through database event triggers.
+
+The repository also contains these social OAuth/sync functions, but they were **not deployed** in the connected production project during the audit:
+
+- `social-oauth-start`
+- `social-oauth-callback`
+- `social-sync`
+- `social-sync-scheduler`
+
+Therefore, do not treat Meta/TikTok account authorization or provider synchronization as production-ready until those functions are deployed, their required server-side secrets are configured, and a real account connection/sync is tested.
+
+The AI assistant requires the `GEMINI_API_KEY` Edge Function secret. Never place service-role or secret keys in Flutter, Web assets, GitHub source files, or client build arguments. Only a publishable/legacy anon key belongs in the client.
+
+## Security notes and open configuration
+
+- Supabase Auth leaked-password protection was reported disabled during the audit. Enable it in the Supabase Dashboard's Auth password-security settings.
+- Several `SECURITY DEFINER` functions are intentionally used for guarded permission/RPC operations. Their execute grants and internal checks must be reviewed together; do not change them merely to silence a linter warning.
+- Unused-index advisories are candidates for measurement and review, not automatic deletion targets.
+- Social provider credentials must be stored as Supabase Edge Function secrets/Vault values, never committed.
+
+## Current verification limits
+
+GitHub Actions runs were blocked before runner startup by the GitHub account's billing/spending-limit restriction. This is an account-level runner-start blocker, not evidence of a Flutter source/build failure. Local native Flutter build/test commands were also blocked by Windows Smart App Control on SDK compiler binaries; Smart App Control should remain enabled. A successful Web, Windows, or Android artifact must not be claimed until the corresponding workflow completes successfully.
