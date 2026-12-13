@@ -98,14 +98,6 @@ async function requestHealth(
       current = (await validatePublicUrl(nextUrl.toString())).url;
       continue;
     }
-    if (checkMode === "health" && response.status === 405) {
-      await response.body?.cancel();
-      response = await fetch(current, {
-        method: "GET", redirect: "manual",
-        headers: { ...Object.fromEntries(headers.entries()), Range: "bytes=0-0" },
-        signal: AbortSignal.timeout(9000),
-      });
-    }
     break;
   }
   const statusCode = response?.status ?? 0;
