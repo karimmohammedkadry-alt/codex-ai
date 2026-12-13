@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
@@ -60,6 +61,13 @@ class _StartupGateState extends State<_StartupGate> {
   bool _ready = false;
   bool _failed = false;
   bool _starting = false;
+  Timer? _healthTimer;
+
+  @override
+  void dispose() {
+    _healthTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -116,6 +124,66 @@ class _StartupGateState extends State<_StartupGate> {
       _failed = !connected;
       _starting = false;
     });
+    if (connected) _startOnlineMonitor();
+  }
+
+  void _startOnlineMonitor() {
+    _healthTimer?.cancel();
+    _healthTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      _verifyOnlineSession();
+    });
+  }
+
+  Future<void> _verifyOnlineSession() async {
+    if (_starting || !_ready) return;
+    try {
+      final uri = Uri.parse(
+        '${AppConfig.supabaseUrl.replaceAll(RegExp(r'/+
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF087BFF)),
+        scaffoldBackgroundColor: const Color(0xFF071426),
+        useMaterial3: true,
+      ),
+      home: Scaffold(
+        body: CodexLoadingSkeleton(
+          title: 'CODEX SYSTEM',
+          subtitle: _failed
+              ? 'لا يمكن فتح CODEX بدون اتصال مباشر بالخادم. تحقق من الإنترنت وإعدادات الاتصال ثم أعد المحاولة.'
+              : 'جارٍ الاتصال بخدمات CODEX والتحقق من جاهزية الخادم…',
+        ),
+        floatingActionButton: _failed
+            ? FloatingActionButton.extended(
+                onPressed: _starting ? null : _initialize,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('إعادة الاتصال'),
+              )
+            : null,
+      ),
+    );
+  }
+}
+), '')}/auth/v1/health',
+      );
+      final response = await http.get(
+        uri,
+        headers: {'apikey': AppConfig.supabasePublishableKey},
+      ).timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) {
+        throw StateError('Supabase health check returned HTTP ${response.statusCode}.');
+      }
+    } catch (error, stackTrace) {
+      AppLogger.error('Online session lost; locking CODEX workspace', error, stackTrace);
+      _healthTimer?.cancel();
+      if (!mounted) return;
+      setState(() {
+        _ready = false;
+        _failed = true;
+        _starting = false;
+      });
+    }
   }
 
   @override
