@@ -14,7 +14,7 @@ Read-only comparison of the current repository migration directory against the l
   - `20261212162947_require_active_user_in_ownership_rls.sql`
   - `20261212163056_scope_client_import_rows_by_permission.sql`
   - `20261212163731_move_internal_auth_helpers_to_private_schema.sql`
-- One local migration, `20261213170000_add_erp_view_permission.sql`, is not recorded in Production and must be treated as pending/unapplied until its intent and dependencies are reviewed.
+- One local migration, `20261213170000_add_erp_view_permission.sql`, is not recorded in Production. Its intended `erp.view` and `targets.view` permission catalog rows and Owner/Admin/Member role grants are already present in the live database, but the migration version itself is absent from migration history. Treat this as an unrecorded/applied-or-manually-reconciled state—not as permission to run the file or repair history automatically. Verify the origin and reconcile deliberately.
 - Two local files share the same version prefix `20261213210000`: `merge_duplicate_select_policies_phase63` and `reduce_infrastructure_heartbeat_audit_noise`. This duplicate prefix must be resolved before using the CLI migration workflow.
 
 **Safety decision:** do not run `supabase db push`, do not apply any migration, and do not alter Production migration history as part of this audit. First reconcile filenames against the exact remote version/name pairs, inspect the pending ERP permission migration, and confirm the resulting local/remote listing. No SQL, schema, user, permission, or business-data changes were made during this check.
