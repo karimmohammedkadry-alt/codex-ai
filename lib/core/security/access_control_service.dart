@@ -28,11 +28,24 @@ class AccessControlService {
         }
       }
     }
-    final role = switch (row['role']) {
+    final roleKey = row['role'] as String? ?? 'member';
+    final role = switch (roleKey) {
       'owner' => CodexRole.owner,
       'admin' => CodexRole.admin,
       _ => CodexRole.member,
     };
-    return AccessPolicy(role, overrides: overrides);
+    final rawRolePermissions = await _client.from('role_permissions')
+        .select('permission_key,is_allowed').eq('role_key', roleKey);
+    final rolePermissions = <CodexPermission, bool>{};
+    for (final row in rawRolePermissions) {
+      final key = row['permission_key'] as String?;
+      for (final permission in CodexPermission.values) {
+        if (permissionKey(permission) == key) {
+          rolePermissions[permission] = row['is_allowed'] == true;
+          break;
+        }
+      }
+    }
+    return AccessPolicy(role, overrides: overrides, rolePermissions: rolePermissions);
   }
 }
