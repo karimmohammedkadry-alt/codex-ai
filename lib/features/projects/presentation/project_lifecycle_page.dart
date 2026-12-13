@@ -48,10 +48,19 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
   Future<_LifecycleData> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('قاعدة البيانات غير متصلة');
-    final phases = await db.from('project_phases').select().eq('project_id', widget.projectId).order('sort_order');
-    final qa = await db.from('project_qa_cases').select().eq('project_id', widget.projectId).order('created_at', ascending: false);
-    final bugs = await db.from('project_bugs').select().eq('project_id', widget.projectId).order('created_at', ascending: false);
-    final deployments = await db.from('project_deployments').select().eq('project_id', widget.projectId).order('created_at', ascending: false);
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    Future<List<dynamic>> rows(String viewKey, CodexPermission viewPermission, CodexPermission managePermission, Future<List<dynamic>> Function() query) async {
+      if (policy?.allows(viewPermission) != true && policy?.allows(managePermission) != true) return <dynamic>[];
+      return query();
+    }
+    final phases = await rows('phases', CodexPermission.viewPhases, CodexPermission.managePhases,
+        () => db.from('project_phases').select().eq('project_id', widget.projectId).order('sort_order'));
+    final qa = await rows('qa', CodexPermission.viewQa, CodexPermission.manageQa,
+        () => db.from('project_qa_cases').select().eq('project_id', widget.projectId).order('created_at', ascending: false));
+    final bugs = await rows('bugs', CodexPermission.viewBugs, CodexPermission.manageBugs,
+        () => db.from('project_bugs').select().eq('project_id', widget.projectId).order('created_at', ascending: false));
+    final deployments = await rows('deployments', CodexPermission.viewDeployments, CodexPermission.manageDeployments,
+        () => db.from('project_deployments').select().eq('project_id', widget.projectId).order('created_at', ascending: false));
     return _LifecycleData(
       phases.map((e) => Map<String, dynamic>.from(e)).toList(),
       qa.map((e) => Map<String, dynamic>.from(e)).toList(),
@@ -65,7 +74,15 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
   Future<void> _addRecord(int tab, _LifecycleData data) async {
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
-    if (db == null || uid == null) return;
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final allowed = switch (tab) {
+      0 => policy?.allows(CodexPermission.managePhases) == true,
+      1 => policy?.allows(CodexPermission.manageQa) == true,
+      2 => policy?.allows(CodexPermission.createBugs) == true || policy?.allows(CodexPermission.manageBugs) == true,
+      3 => policy?.allows(CodexPermission.manageDeployments) == true,
+      _ => false,
+    };
+    if (db == null || uid == null || !allowed) return;
     final values = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (_) => _LifecycleForm(tab: tab, phases: data.phases),
@@ -88,6 +105,15 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
   }
 
   Future<void> _changeStatus(int tab, Map<String, dynamic> row, String status) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final allowed = switch (tab) {
+      0 => policy?.allows(CodexPermission.managePhases) == true,
+      1 => policy?.allows(CodexPermission.manageQa) == true,
+      2 => policy?.allows(CodexPermission.manageBugs) == true,
+      3 => policy?.allows(CodexPermission.manageDeployments) == true,
+      _ => false,
+    };
+    if (!allowed) return;
     final table = ['project_phases', 'project_qa_cases', 'project_bugs', 'project_deployments'][tab];
     final column = ['status', 'status', 'status', 'status'][tab];
     final patch = <String, dynamic>{column: status, 'updated_at': DateTime.now().toUtc().toIso8601String()};
