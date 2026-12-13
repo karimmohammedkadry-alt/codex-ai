@@ -62,6 +62,25 @@ class AppLockService {
     bits: 256,
   );
 
+  static bool isValidSecret(AppLockMethod method, String secret) {
+    switch (method) {
+      case AppLockMethod.pin:
+        return secret.length >= 4 &&
+            secret.length <= 8 &&
+            secret.codeUnits.every((unit) => unit >= 48 && unit <= 57);
+      case AppLockMethod.pattern:
+        final parts = secret.split(',');
+        return parts.length >= 4 &&
+            parts.every((part) {
+              final value = int.tryParse(part);
+              return value != null && value >= 0 && value <= 8;
+            }) &&
+            parts.toSet().length == parts.length;
+      case AppLockMethod.password:
+        return secret.length >= 8;
+    }
+  }
+
   String _key(String userId) => 'codex_app_lock_v1_$userId';
   String _attemptKey(String userId) => 'codex_app_lock_attempts_v1_$userId';
 
@@ -129,9 +148,15 @@ class AppLockService {
     try {
       final data = jsonDecode(raw) as Map<String, dynamic>;
       if (data['enabled'] != true ||
+          data['version'] != 1 ||
           data['salt'] is! String ||
           data['verifier'] is! String) {
         throw StateError('App Lock secure configuration is incomplete.');
+      }
+      final salt = base64Decode(data['salt'] as String);
+      final verifier = base64Decode(data['verifier'] as String);
+      if (salt.length != 16 || verifier.length != 32) {
+        throw StateError('App Lock secure verifier has an invalid size.');
       }
       return AppLockConfig.fromJson(data);
     } catch (_) {
@@ -159,20 +184,9 @@ class AppLockService {
     required int timeoutMinutes,
     required bool biometricEnabled,
   }) async {
-    final validPin = secret.length >= 4 &&
-        secret.length <= 8 &&
-        secret.codeUnits.every((unit) => unit >= 48 && unit <= 57);
-    final validPattern = secret.split(',').length >= 4 &&
-        secret.split(',').every((part) {
-          final value = int.tryParse(part);
-          return value != null && value >= 0 && value <= 8;
-        }) &&
-        secret.split(',').toSet().length == secret.split(',').length;
     if (userId.isEmpty ||
         ![0, 1, 5, 15].contains(timeoutMinutes) ||
-        (method == AppLockMethod.pin && !validPin) ||
-        (method == AppLockMethod.pattern && !validPattern) ||
-        (method == AppLockMethod.password && secret.length < 8)) {
+        !isValidSecret(method, secret)) {
       throw ArgumentError('Invalid App Lock configuration.');
     }
     if (!_hasSecureWebContext) {
