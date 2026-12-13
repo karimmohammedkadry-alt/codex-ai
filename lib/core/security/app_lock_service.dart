@@ -159,9 +159,23 @@ class AppLockService {
     required int timeoutMinutes,
     required bool biometricEnabled,
   }) async {
+    final validPin = secret.length >= 4 &&
+        secret.length <= 8 &&
+        secret.codeUnits.every((unit) => unit >= 48 && unit <= 57);
+    final validPattern = secret.split(',').length >= 4 &&
+        secret.split(',').every((part) {
+          final value = int.tryParse(part);
+          return value != null && value >= 0 && value <= 8;
+        }) &&
+        secret.split(',').toSet().length == secret.split(',').length;
     if (userId.isEmpty ||
         ![0, 1, 5, 15].contains(timeoutMinutes) ||
-        (method == AppLockMethod.pin && !(secret.length >= 4 && secret.length <= 8 && secret.codeUnits.every((unit) => unit >= 48 && unit <= 57))) ||
+        (method == AppLockMethod.pin && !validPin) ||
+        (method == AppLockMethod.pattern && !validPattern) ||
+        (method == AppLockMethod.password && secret.length < 8)) {
+      throw ArgumentError('Invalid App Lock configuration.');
+    }
+    if (!_hasSecureWebContext) {
       throw StateError('Web App Lock requires HTTPS or localhost.');
     }
     final salt = List<int>.generate(16, (_) => Random.secure().nextInt(256));
@@ -178,6 +192,7 @@ class AppLockService {
       'version': 1,
     };
     await _storage.write(key: _key(userId), value: jsonEncode(data));
+    await clearFailedAttempts(userId);
   }
 
   Future<bool> verify(String userId, String secret) async {
