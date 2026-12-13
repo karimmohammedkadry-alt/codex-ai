@@ -248,3 +248,6 @@ Employee and finance workbook exports were added in the application branch. They
 - This is a source-level route matrix, not an exhaustive end-to-end RBAC proof. Existing Owner/Admin/Member defaults and per-user permission overrides must still be tested against each endpoint, including denied permissions, inactive users, invalid JWTs, and custom grants.
 - Owner-only endpoints (`codex-create-user` and interactive weekly PDF generation) intentionally require the Owner role rather than a generic permission key. AI, integration, and infrastructure operations use permission keys and therefore may vary by the live Owner/Admin/Member catalog and custom overrides.
 - No HTTP tests were run. The source review does not establish the live role catalog's full behavior for every endpoint, nor prove immediate revocation of an already-issued token outside the inspected Edge Function checks.
+
+
+- Environment check for the required hosted-runtime verification: the CODEX SYSTEM Supabase project currently has only its default `main` branch; no disposable development branch is available. The other listed Supabase projects are inactive or unrelated. I did not create a new Supabase branch/project because branch creation can incur compute charges and requires a separate cost review/confirmation. Do not test this transport against Production.
