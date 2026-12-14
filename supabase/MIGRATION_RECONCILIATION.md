@@ -329,3 +329,9 @@ Compared the repository migration filenames on `feat/non-social-remediation-2026
 - Added branch-only migration `20261214170000_restrict_single_client_assignment_to_members.sql`.
 - Single-client assignment now uses the same active Member-only target rule as bulk assignment; the Flutter picker filters the directory to Member accounts.
 - Not applied to Production. No Social resources are changed.
+
+## 2026-12-14 client assignment visibility scope
+
+- Updated the single-client assignment RPC in `20261214170000_restrict_single_client_assignment_to_members.sql` to require either `clients.view_all` or an existing assignment to the caller.
+- Added `20261214180000_scope_bulk_client_assignment_to_visible_clients.sql`; bulk assignment now locks eligible rows and validates the caller's visibility scope before changing assignments.
+- Both paths require active Member targets and retain the `clients.assign` permission check. Not applied to Production.
