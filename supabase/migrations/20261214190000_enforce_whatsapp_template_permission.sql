@@ -3,6 +3,9 @@
 -- whatsapp.manage by the default Owner/Admin/Member permission matrix.
 
 DROP POLICY IF EXISTS whatsapp_templates_manage ON public.whatsapp_templates;
+DROP POLICY IF EXISTS whatsapp_templates_insert ON public.whatsapp_templates;
+DROP POLICY IF EXISTS whatsapp_templates_update ON public.whatsapp_templates;
+DROP POLICY IF EXISTS whatsapp_templates_delete ON public.whatsapp_templates;
 
 CREATE POLICY whatsapp_templates_insert_permission
 ON public.whatsapp_templates
