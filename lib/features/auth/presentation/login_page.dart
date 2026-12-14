@@ -216,8 +216,8 @@ class _HeroPanel extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 english
-                    ? 'One workspace.\\nClearer decisions.'
-                    : 'كل أعمالك في مساحة واحدة.\\nرؤية أوضح. قرارات أسرع.',
+                    ? 'One workspace.\nClearer decisions.'
+                    : 'كل أعمالك في مساحة واحدة.\nرؤية أوضح. قرارات أسرع.',
                 maxLines: 3,
                 style: TextStyle(
                   color: Colors.white,
