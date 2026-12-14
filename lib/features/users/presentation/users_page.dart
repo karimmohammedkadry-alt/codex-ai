@@ -44,7 +44,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
       await action();
       await _refresh();
     } catch (e) {
-      setState(() => _error = 'تعذر تنفيذ العملية: $e');
+      setState(() => _error = 'تعذر تنفيذ العملية. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -123,7 +123,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         ),
       );
     } catch (e) {
-      if (mounted) setState(() => _error = 'تعذر تحميل الصلاحيات: $e');
+      if (mounted) setState(() => _error = 'تعذر تحميل الصلاحيات. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.');
     }
   }
 
@@ -137,7 +137,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           future: _users,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) return const CodexLoadingSkeleton();
-            if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _refresh);
+            if (snapshot.hasError) return _ErrorPanel(message: 'تعذر تحميل المستخدمين. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', onRetry: _refresh);
             final users = snapshot.data ?? const <ManagedUser>[];
             var searchQuery = '';
             bool? activeFilter;
