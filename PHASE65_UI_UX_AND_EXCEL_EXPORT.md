@@ -65,3 +65,19 @@ The login hero no longer depends on the small legacy JPEG assets. It is rendered
 ## Release boundary
 
 This phase is a source update on the existing feature branch only. Keep PR #29 in draft until Flutter validation and the explicitly skipped runtime checks are completed in an approved environment. Do not deploy Edge Functions or merge to `main` based on source review alone.
+
+
+## Follow-up responsive dialog pass — 2026-12-14
+
+Additional dialog sizing and constrained-height handling was applied to non-Social screens:
+- Contracts and signature records
+- ERP finance dialogs (payments, expenses, project financials, subscriptions)
+- Infrastructure monitor creation
+- API integration configuration and history
+- Sales activity entry
+- Employee target creation and progress submission
+- Excel sheet selection and import preview
+- Audit log details and user permission management
+- Weekly target templates, task creation, and project lifecycle dialogs
+
+These changes make dialog widths respond to narrow viewports and add scrolling where dialog content can exceed the available height. They are code-level responsive adjustments; device/browser visual QA and a successful full CI run are still pending. Social files remain untouched.
