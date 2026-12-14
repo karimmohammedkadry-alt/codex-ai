@@ -238,3 +238,14 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Removed legacy permissive `FOR ALL` finance policies for client payments, operational expenses, and project financials where newer per-operation policies had been introduced. PostgreSQL permissive policies combine with OR, so leaving the older policy in place would have bypassed the newer checks.
 - Migration: `20261214200000_restrict_finance_mutation_surfaces.sql`.
 - All changes are repository-branch only. SQL migration execution, Flutter analysis/tests, and runtime/RLS verification have not been performed. Review of invoice/payment concurrency and existing production policy state remains required before any deployment.
+
+
+### Production SQL remediation execution — 2026-12-14
+
+- Applied ten reviewed non-Social migrations to the active CODEX SYSTEM Supabase Production project, in dependency order: anon table privilege revocation; authenticated DDL privilege revocation; active-account non-Social RLS; AI action review/execution; CRM activity permissions; client CRUD; single and bulk client assignment scope; WhatsApp template permission; and finance mutation boundaries.
+- The finance migration required one correction after the first attempt failed: the permission helper is in the `private` schema, not `public`. The corrected migration now calls `private.has_codex_permission` and `private.is_active_codex_account`. The failed attempt did not record a migration; the corrected run succeeded.
+- Catalog verification confirmed all ten migration records, the expected new RLS policies, the removal of the old broad WhatsApp template policies, and invoice/payment column-level UPDATE restrictions.
+- Finance verification: authenticated users can update invoice `status` and `updated_at`, but not invoice totals, paid amount, client ID, or invoice number. Payment UPDATE is limited to `status` and `paid_at`; amount, client ID, invoice ID, and creator identity are not updateable. Invoice items are limited to draft invoices.
+- Remaining Security Advisor warnings: leaked-password protection is disabled (separate Auth configuration, unchanged) and 11 authenticated-executable SECURITY DEFINER RPCs. The 11 are expected authenticated RPC entry points; the inspected ACLs deny anon execution, and the functions require per-call authorization. Do not blanket-revoke them.
+- The pre-existing ERP permission migration remains a history mismatch only: its permission rows/grants were already present, so it was not replayed. The Social migration version mismatch was left untouched.
+- Production SQL catalog checks completed. No app runtime test, Flutter analyze/build/test, Deno test, or Owner/Admin/Member end-to-end test was run. No Edge Function deploy or Social change occurred.
