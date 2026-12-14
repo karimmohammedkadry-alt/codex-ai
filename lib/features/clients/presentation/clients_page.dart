@@ -8,6 +8,7 @@ import 'package:cross_file/cross_file.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:typed_data';
 import '../../../core/theme/codex_theme.dart';
+import '../../../core/utils/codex_excel_style.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../domain/client.dart';
@@ -15,87 +16,6 @@ import '../data/client_excel_codec.dart';
 import 'clients_providers.dart';
 
 
-
-void _writeCodexExportSheet(
-  Sheet sheet,
-  List<String> headers,
-  List<List<String>> rows,
-  String tableName,
-  List<double> columnWidths,
-) {
-  sheet.showGridLines = false;
-  sheet.appendRow(headers.map((value) => TextCellValue(value)).toList());
-  for (final row in rows) {
-    sheet.appendRow(row.map((value) => TextCellValue(value)).toList());
-  }
-
-  final headerStyle = CellStyle(
-    bold: true,
-    fontSize: 10,
-    fontColorHex: ExcelColor.white,
-    backgroundColorHex: ExcelColor.fromHexString('#07172D'),
-    horizontalAlign: HorizontalAlign.Center,
-    verticalAlign: VerticalAlign.Center,
-    textWrapping: TextWrapping.WrapText,
-  );
-  final bodyBorder = Border(
-    borderStyle: BorderStyle.Thin,
-    borderColorHex: ExcelColor.fromHexString('#E5EAF2'),
-  );
-
-  for (var column = 0; column < headers.length; column++) {
-    sheet.setColumnWidth(
-      column,
-      column < columnWidths.length ? columnWidths[column] : 24,
-    );
-    for (var row = 0; row <= rows.length; row++) {
-      final cell = sheet.cell(CellIndex.indexByColumnRow(
-        columnIndex: column,
-        rowIndex: row,
-      ));
-      if (row == 0) {
-        cell.cellStyle = headerStyle;
-      } else {
-        cell.cellStyle = CellStyle(
-          fontSize: 10,
-          fontColorHex: ExcelColor.fromHexString('#17263D'),
-          backgroundColorHex: row.isEven
-              ? ExcelColor.fromHexString('#F4F7FB')
-              : ExcelColor.white,
-          horizontalAlign: HorizontalAlign.Center,
-          verticalAlign: VerticalAlign.Center,
-          textWrapping: TextWrapping.WrapText,
-          bottomBorder: bodyBorder,
-        );
-      }
-    }
-  }
-
-  sheet.setRowHeight(0, 36);
-  for (var row = 1; row <= rows.length; row++) {
-    sheet.setRowHeight(row, 30);
-  }
-  sheet.freezePanes(rows: 1, columns: 1);
-  if (rows.isNotEmpty) {
-    sheet.addTable(ExcelTable(
-      name: tableName,
-      from: CellIndex.indexByString('A1'),
-      to: CellIndex.indexByColumnRow(
-        columnIndex: headers.length - 1,
-        rowIndex: rows.length,
-      ),
-      style: TableStyle.medium2,
-    ));
-  } else {
-    sheet.setAutoFilter(
-      CellIndex.indexByString('A1'),
-      CellIndex.indexByColumnRow(
-        columnIndex: headers.length - 1,
-        rowIndex: 0,
-      ),
-    );
-  }
-}
 
 class ClientsPage extends ConsumerStatefulWidget {
   const ClientsPage({super.key});
@@ -179,7 +99,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         service(client),
       ]).toList();
 
-      _writeCodexExportSheet(
+      writeCodexExcelSheet(
         book['قائمة الاتصال'],
         const ['ID', 'اسم النشاط', 'القطاع', 'المحافظة / المدينة', 'العنوان',
           'الهاتف', 'جاهزية التواصل', 'الموقع الإلكتروني', 'حالة الموقع',
@@ -222,7 +142,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         ];
       }).toList();
 
-      _writeCodexExportSheet(
+      writeCodexExcelSheet(
         book['استكمال البيانات'],
         const ['ID', 'اسم النشاط', 'القطاع', 'المحافظة / المدينة', 'العنوان',
           'الهاتف الحالي', 'سبب عدم الجاهزية', 'الموقع الإلكتروني',
@@ -259,7 +179,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         client.updatedAt ?? '',
       ]).toList();
 
-      _writeCodexExportSheet(
+      writeCodexExcelSheet(
         book['قاعدة البيانات الكاملة'],
         const ['ID', 'اسم النشاط', 'القطاع', 'المحافظة / المدينة', 'العنوان',
           'الهاتف', 'حالة الهاتف', 'WhatsApp', 'البريد الإلكتروني',
@@ -283,7 +203,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         ['السعر', 'لا ترسل سعرًا نهائيًا قبل فهم نطاق العمل؛ استخدم قائمة الأسعار المعتمدة من الإدارة.'],
         ['تحديث البيانات', 'سجّل نتيجة كل محاولة وموعد المتابعة والخطوة التالية داخل CODEX.'],
       ];
-      _writeCodexExportSheet(
+      writeCodexExcelSheet(
         book['دليل السيلز'],
         const ['العنوان', 'التعليمات'],
         guideRows,
@@ -299,7 +219,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         ['عرض موقع + دفع + حجز', '3000 مرة واحدة', 'يشمل الدومين والاستضافة والدعم والصيانة حسب العرض المسجل.'],
         ['عرض نهاية السنة حتى 31-12-2026', 'خصم 30%', 'يشمل شهر صيانة مجاني وفق العرض المعتمد.'],
       ];
-      _writeCodexExportSheet(
+      writeCodexExcelSheet(
         book['أسعار CODEX'],
         const ['الخدمة', 'السعر / الاشتراك (EGP)', 'ملاحظات'],
         priceRows,
