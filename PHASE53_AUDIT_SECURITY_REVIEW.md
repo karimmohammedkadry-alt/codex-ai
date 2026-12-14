@@ -330,3 +330,14 @@ Still required before closure:
 6. Run Owner/Admin/Member end-to-end tests in the disposable environment.
 
 No Social code, data, or settings were changed. No Edge Function was deployed, no merge was performed, and no test/preview branch was created. The phase must not be marked complete until the runtime checks and release steps pass.
+
+### Validation status and explicit skips — 2026-12-14 (latest live review)
+
+- User instruction: complete work that does not require a separate paid test environment; skip any step that requires creating or using that environment.
+- No Supabase development branch or extra Supabase project was created. This avoids the previously quoted branch compute charge. The only Supabase branch remains the default `main`; Production project `oogqvkespiaevnmuvozb` is `ACTIVE_HEALTHY` in `eu-west-1`.
+- The live Production migration ledger includes `20261214204940_harden_client_export_audit_permissions`, in addition to the previously applied non-Social security migrations. The client Excel import regression SQL was previously executed successfully against Production; this does not substitute for the skipped disposable-environment role matrix.
+- GitHub Actions has a completed run for this commit with failures in all three workflows observed: `CODEX Supabase Edge Verification`, `Build CODEX Web and Windows`, and `CODEX Flutter Verification`. The GitHub job-step endpoint returned empty step arrays, and log downloads returned 404 BlobNotFound. Therefore the failure causes could not be diagnosed from available CI evidence; do not label these checks as passing or claim a verified fix.
+- The Deno unit/type-check run, hosted Supabase Edge Runtime checks, full Owner/Admin/Member permission matrix, and disposable-database SQL regressions are **SKIPPED / NOT VERIFIED** because they require the omitted test environment or runtime validation. Do not deploy the branch-only Edge Function changes to Production on the basis of source review or the local Node shim.
+- No Edge Function was deployed, no Auth configuration was changed, no Social resource was changed, and no merge to `main` was performed.
+- Latest live Supabase issue scan reports 11 authenticated-callable SECURITY DEFINER warnings (reviewed permission-gated RPCs; do not blanket-revoke), one warning for disabled leaked-password protection (requires a separate Auth Dashboard setting), and 116 unused-index informational findings. Unused indexes were not dropped without workload evidence.
+- The PR remains draft pending a diagnosable green CI run and the skipped runtime/role-matrix verification. Migration-history exceptions documented above remain intentionally unreconciled; do not run `supabase db push`.
