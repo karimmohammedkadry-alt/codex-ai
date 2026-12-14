@@ -116,13 +116,13 @@ export async function pinnedHttpsRequest(args: {
           outbound.set("Content-Length", String(new TextEncoder().encode(args.body).length));
         }
         const headerLines = [`Host: ${args.url.host}`, "Connection: close", ...[...outbound.entries()].map(([name, value]) => {
-          if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) || /[\\r\\n]/.test(value)) {
+          if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) || /[\r\n]/.test(value)) {
             throw new Error("Invalid outbound HTTP header");
           }
           return name + ": " + value;
         })];
-        const request = args.method + " " + requestTarget + " HTTP/1.1\\r\\n" +
-          headerLines.join("\\r\\n") + "\\r\\n\\r\\n" + (args.body ?? "");
+        const request = args.method + " " + requestTarget + " HTTP/1.1\r\n" +
+          headerLines.join("\r\n") + "\r\n\r\n" + (args.body ?? "");
         await writeAll(secure, new TextEncoder().encode(request));
         return parseResponseHeaders(await readHeaders(secure));
       })();
