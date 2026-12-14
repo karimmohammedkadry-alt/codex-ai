@@ -212,3 +212,10 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Added `20261214170000_restrict_single_client_assignment_to_members.sql` to apply the same active-Member requirement to single assignment, while retaining the `clients.assign` permission check, row lock, assignment-history closure/insertion, and assignment update in one transaction.
 - The assignment picker now displays only directory entries whose role is `member`.
 - Branch-only change. SQL execution, Flutter analysis/tests, and role-matrix runtime checks have not been run.
+
+### Client assignment visibility scope — 2026-12-14
+
+- Follow-up review found that `clients.assign` was checked by the single and bulk assignment RPCs, but neither RPC required the caller to have `clients.view_all` or already be assigned to each target client. A custom permission grant could therefore let an assigner submit arbitrary client IDs outside the rows visible in the application.
+- Single-client assignment now locks only a non-archived client within the caller's scope. Bulk assignment locks eligible rows first, then verifies every requested ID is in scope before changing assignment history or client ownership.
+- Callers with `clients.view_all` retain global assignment scope; other callers can reassign only clients already assigned to them. Assignment targets remain active Member accounts.
+- Branch-only database migration changes. No SQL execution or concurrency/RLS runtime tests were run.
