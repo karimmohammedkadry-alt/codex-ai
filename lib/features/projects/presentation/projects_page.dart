@@ -72,7 +72,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
       });
       _refresh();
       if (mounted) _message('تم إنشاء المشروع');
-    } catch (error) {
+    } catch (_) {
       if (mounted) _message('تعذر إنشاء المشروع. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
@@ -375,7 +375,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       widget.project.addAll(values);
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث بيانات المشروع')));
-    } catch (error) {
+    } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تحديث المشروع. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
@@ -423,7 +423,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       });
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إضافة المهمة للمشروع')));
-    } catch (error) {
+    } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر إضافة المهمة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
@@ -471,7 +471,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         'added_by_uid': uid,
       });
       _refresh();
-    } catch (error) {
+    } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذرت إضافة العضو. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
@@ -493,7 +493,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           })
           .eq('id', task['id']);
       _refresh();
-    } catch (error) {
+    } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تحديث حالة المهمة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
