@@ -46,12 +46,12 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
       await db.from('automation_rules').insert({...values,'created_by_uid':uid});
       _refresh();
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ قاعدة الأتمتة.')));
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ القاعدة: $e')));}
+    }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر حفظ القاعدة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));}
   }
   Future<void> _toggle(Map<String,dynamic> rule,bool active) async{
     final db=ref.read(supabaseClientProvider);if(db==null)return;
     try{await db.from('automation_rules').update({'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',rule['id']);_refresh();}
-    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث القاعدة: $e')));}
+    catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تحديث القاعدة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));}
   }
   @override
   Widget build(BuildContext context){
@@ -62,7 +62,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
       floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:const Text('قاعدة جديدة')):null,
       body:FutureBuilder<_AutomationData>(future:_future,builder:(context,snap){
         if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-        if(snap.hasError)return Center(child:Text('تعذر تحميل الأتمتة: ${snap.error}'));
+        if(snap.hasError)return const Center(child:Text('تعذر تحميل الأتمتة. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'));
         final data=snap.data!;
         return TabBarView(controller:_tabs,children:[
           ListView(padding:const EdgeInsets.all(16),children:[
@@ -101,7 +101,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(run['status']){'succeeded'=>Icons.check,'failed'=>Icons.error_outline,'running'=>Icons.sync,'awaiting_approval'=>Icons.pending_outlined,_=>Icons.history})),
                 title:Text(_AutomationPageState.triggers[run['trigger_event']] ?? (run['trigger_event'] as String? ?? 'حدث')),
-                subtitle:Text('${run['status']} • ${run['started_at']}\n${run['error_message']??''}'),
+                subtitle:Text('${run['status']} • ${run['started_at']}${run['status']=='failed'?'\nتعذر إكمال العملية؛ راجع سجل التشغيل المخصص للتفاصيل.':''}'),
                 isThreeLine:true,
               )),
           ]),
