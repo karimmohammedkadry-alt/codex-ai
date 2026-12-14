@@ -377,3 +377,4 @@ class _LoginPanel extends StatelessWidget {
     );
   }
 }
+}
