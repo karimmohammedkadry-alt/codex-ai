@@ -205,3 +205,10 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Added `20261214160000_enforce_client_crud_permissions.sql`: client updates now require `clients.manage` or `clients.update_assigned` within the assigned-client scope; deletes require `clients.delete`; inserts require an active account plus `clients.import` or `clients.manage`.
 - Updated the assignment guard to keep assignment mutations behind the trusted RPC and to require `clients.manage` for creator metadata corrections and archive/restore transitions. This removes the legacy role-name dependency from those checks.
 - Branch-only change. No SQL execution, Flutter analysis/tests, or Owner/Admin/Member permission-matrix tests have been run.
+
+### Client assignment target consistency — 2026-12-14
+
+- The bulk assignment RPC already restricted targets to active `member` accounts, but the single-client RPC accepted any active CODEX account. The assignment picker also loaded every active directory row, so single and bulk assignment had different target rules.
+- Added `20261214170000_restrict_single_client_assignment_to_members.sql` to apply the same active-Member requirement to single assignment, while retaining the `clients.assign` permission check, row lock, assignment-history closure/insertion, and assignment update in one transaction.
+- The assignment picker now displays only directory entries whose role is `member`.
+- Branch-only change. SQL execution, Flutter analysis/tests, and role-matrix runtime checks have not been run.
