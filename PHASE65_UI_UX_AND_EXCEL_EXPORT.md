@@ -19,15 +19,17 @@ The changed surfaces follow the four CRAP principles without introducing a repla
 ## Implemented in this phase
 
 ### Login experience
-- Uses the existing vertical hero artwork on wide login layouts and the landscape artwork on compact layouts instead of stretching the same asset across both aspect ratios.
-- Requests high-quality image sampling and anti-aliasing when rendering the hero.
-- Preserves the embedded CODEX artwork text and avoids duplicating it with a second overlay headline.
-- Keeps the existing authentication flow, username/password behavior, language toggle, and theme toggle unchanged.
+- Replaced the low-resolution raster hero with a scalable, locally painted CODEX visual: deep navy canvas, blue glass-like panels and abstract light ribbons. It contains no spreadsheets, Excel imagery, or business-data screenshots.
+- The hero scales cleanly across desktop, tablet and phone sizes without depending on a low-resolution source image.
+- The login screen exposes exactly two credential fields: username and password. It does not show forgot-password, Google sign-in, sign-up, or create-account actions.
+- Preserves the existing authentication flow, username/password behavior, language toggle, and theme toggle.
+- On compact phones, the hero height and form padding reduce to preserve usable space while keeping the form scrollable.
 
 ### Loading experience
 - Reuses the shared `CodexLoadingSkeleton` instead of introducing a second loading system.
 - Adds a full dashboard skeleton while the initial permission and dashboard data providers are loading.
 - Existing clients, tasks, reports, CRM and sales screens already use the shared skeleton in their primary loading states. The dashboard now joins them and uses a full-page skeleton while its initial permission and data requests are pending.
+- Mobile layout adjustments include responsive client/CRM summary-card columns, and dialog widths that clamp to available phone width in workspace search, reports, CRM, users, sales, attendance, projects, invoices, automation and knowledge base.
 
 ### Excel export
 The Clients export now creates a multi-sheet `CODEX_Sales_Contact_Pack.xlsx` workbook modeled on the supplied examples:
@@ -56,9 +58,9 @@ Export audit logging records the workbook schema version, included sheets, and r
 - No Production Edge Function was deployed.
 - No merge to `main` was performed.
 
-## Image resolution limitation
+## Image resolution
 
-The existing repository hero JPEGs are small source images (the inspected landscape file renders at 320×180). High-quality sampling and correct aspect-ratio selection improve presentation but cannot restore detail absent from the source pixels. A new high-resolution background concept was generated for review, but it has not been committed as an app asset in this phase. Therefore the original image source-resolution issue remains open until a high-resolution asset is added and verified in the repository.
+The login hero no longer depends on the small legacy JPEG assets. It is rendered as a scalable Flutter CustomPainter illustration, so it remains crisp at different screen sizes. The illustration is a brand-only abstract visual, not a spreadsheet or Excel-related image.
 
 ## Release boundary
 
