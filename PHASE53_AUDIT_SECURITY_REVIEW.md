@@ -190,3 +190,11 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Tightened the INSERT policy as well: only active users with `ai.view` may create their own pending proposals containing 1–5 actions (or an approved record with an empty action list); client inserts cannot pre-populate reviewer/execution metadata. This closes the alternate path of inserting an already-approved executable record without using the review RPC.
 - Hardened `execute_codex_ai_actions(uuid)` as a permission-checked SECURITY DEFINER RPC with an empty search path. It now requires an active account with both AI permissions, requires a reviewed approved item, and preserves the original reviewer attribution instead of overwriting it with the executor.
 - Audit trigger coverage remains in place for changes to `ai_action_logs`. The migration and Flutter source changes are branch-only. SQL execution, Flutter analyze/tests, and end-to-end approval/execution checks have not been run; do not treat the change as runtime-verified.
+
+### CRM activity permission boundary — 2026-12-14
+
+- Reviewed CRM activity RLS against the permissions used by `CrmPage`. The prior policies relied on role names and assignment scope, allowing direct API calls to read assigned activity rows without `crm.view`, create/update assigned activities without `crm.manage`, or delete as an admin/manager without checking `crm.delete`.
+- Added `20261214150000_enforce_crm_activity_permissions.sql` to require active accounts and matching permissions at the database boundary: `crm.view` for reads, `crm.view` + `crm.manage` + `clients.view` for inserts/updates, and `crm.view` + `crm.delete` for deletes.
+- Preserved row scope: users with `clients.view_all` can act across the client directory; otherwise activity access is limited to clients assigned to the current user. Inserts bind `performed_by_uid` to the authenticated user.
+- Revoked broad UPDATE and granted only activity content/status/date columns, preventing direct API callers from changing `client_id` or `performed_by_uid` during an update.
+- Branch-only source change. No SQL execution, Flutter analyzer/tests, or end-to-end permission matrix tests have been run.
