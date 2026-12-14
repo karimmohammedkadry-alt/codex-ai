@@ -48,20 +48,13 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   }
 
   String _chatError(Object error) {
-    if (error is PostgrestException) {
-      switch (error.code) {
-        case '42501':
-          return 'قاعدة البيانات رفضت العملية بسبب الصلاحيات (42501). اطلب مراجعة chat.view أو team.view حسب نوع المحادثة.';
-        case '42P01':
-          return 'جدول المحادثات المطلوب غير موجود في قاعدة البيانات (42P01).';
-        case '42703':
-          return 'هناك عمود ناقص أو اسمه مختلف في قاعدة البيانات (42703).';
-        default:
-          return 'خطأ قاعدة بيانات ${error.code ?? 'غير معروف'}: ${error.message}';
-      }
+    if (error is AuthException) {
+      return 'انتهت جلسة الدخول أو تعذر التحقق منها. سجّل الدخول مرة أخرى ثم حاول.';
     }
-    if (error is AuthException) return 'مشكلة في جلسة الدخول: ${error.message}';
-    return 'تعذر إكمال العملية: $error';
+    if (error is PostgrestException && error.code == '42501') {
+      return 'ليست لديك الصلاحية اللازمة لتنفيذ هذه العملية في المحادثات.';
+    }
+    return 'تعذر إكمال العملية. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.';
   }
 
   Future<void> _load({bool showLoading = true}) async {
@@ -245,7 +238,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       if (mounted) setState(() { _selectedAttachment = file; _selectedAttachmentSize = size; });
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر اختيار الملف: $error')),
+        const SnackBar(content: Text('تعذر اختيار الملف. تحقق من صلاحية الوصول إلى الملفات ثم حاول مرة أخرى.')),
       );
     }
   }
@@ -264,7 +257,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر فتح المرفق: $error')),
+        const SnackBar(content: Text('تعذر فتح المرفق. تحقق من صلاحية الوصول إلى الملف والاتصال ثم حاول مرة أخرى.')),
       );
     }
   }
