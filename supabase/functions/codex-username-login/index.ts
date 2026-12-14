@@ -62,21 +62,8 @@ Deno.serve(async (req: Request) => {
     .ilike('username', escapedUsername)
     .maybeSingle();
 
-  // Do not let unknown or disabled usernames bypass Supabase Auth's
-  // IP-based sign-in throttling. Use a reserved, non-routable identity so the
-  // submitted password is never checked against another real account.
-  if (profileError) {
-    return json({ error: 'Authentication service unavailable' }, 503, origin);
-  }
-  if (!profile || profile.is_active !== true || !profile.firebase_uid) {
-    const publicClient = createClient(url, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
-    const { error: dummySignInError } = await publicClient.auth.signInWithPassword({
-      email: 'codex-invalid-login@invalid.example',
-      password,
-    });
-    if (dummySignInError?.status === 429) {
-      return json({ error: 'Too many login attempts. Please wait and try again.' }, 429, origin);
-    }
+  // Do not reveal whether a username exists or whether its account is disabled.
+  if (profileError || !profile || profile.is_active !== true || !profile.firebase_uid) {
     return json({ error: 'Invalid username or password' }, 401, origin);
   }
 
