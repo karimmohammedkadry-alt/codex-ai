@@ -229,7 +229,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:()async{final d=await _future;if(mounted)_create(d);},icon:const Icon(Icons.add),label:const Text('فاتورة جديدة')):null,
    body:FutureBuilder<_InvoiceData>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return Center(child:Text('تعذر تحميل الفواتير: ${snap.error}'));
+    if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('تعذر تحميل الفواتير. تحقق من الاتصال وصلاحية عرض البيانات المالية.'),TextButton(onPressed:_refresh,child:const Text('إعادة المحاولة'))])));
     final d=snap.data!;
     final totalByCurrency = _invoiceTotalsByCurrency(d.invoices, 'total_amount');
     final paidByCurrency = _invoiceTotalsByCurrency(d.invoices, 'paid_amount');
