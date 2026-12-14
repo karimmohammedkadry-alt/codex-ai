@@ -316,3 +316,10 @@ Compared the repository migration filenames on `feat/non-social-remediation-2026
 - Aligns `client_activities` RLS with the application's `crm.view`, `crm.manage`, and `crm.delete` checks, preserves assigned-client versus `clients.view_all` scope, and restricts UPDATE to non-ownership columns.
 - Not applied to Production. Do not use `supabase db push` until this migration has been reviewed and tested in an explicitly approved disposable environment.
 - No Social tables, policies, migrations, or data are changed.
+
+## 2026-12-14 client CRUD permission alignment
+
+- Added branch-only migration `20261214160000_enforce_client_crud_permissions.sql`.
+- Replaces legacy client UPDATE/DELETE role checks with `clients.manage`, `clients.update_assigned`, and `clients.delete`; insert policy now explicitly requires an active account and the appropriate create/import permission.
+- Replaces the old role-name archive guard with a `clients.manage` check while preserving the assignment-RPC boundary.
+- Not applied to Production. No Social tables, policies, migrations, or data are changed.
