@@ -3,6 +3,7 @@
 -- direct API calls to bypass crm.view, crm.manage, and crm.delete UI checks.
 
 DROP POLICY IF EXISTS client_activities_select_scoped ON public.client_activities;
+DROP POLICY IF EXISTS client_activities_select_permission ON public.client_activities;
 CREATE POLICY client_activities_select_scoped
 ON public.client_activities
 FOR SELECT TO authenticated
@@ -16,6 +17,7 @@ USING (
 );
 
 DROP POLICY IF EXISTS client_activities_insert_scoped ON public.client_activities;
+DROP POLICY IF EXISTS client_activities_insert_permission ON public.client_activities;
 CREATE POLICY client_activities_insert_scoped
 ON public.client_activities
 FOR INSERT TO authenticated
@@ -32,6 +34,7 @@ WITH CHECK (
 );
 
 DROP POLICY IF EXISTS client_activities_update_scoped ON public.client_activities;
+DROP POLICY IF EXISTS client_activities_update_permission ON public.client_activities;
 CREATE POLICY client_activities_update_scoped
 ON public.client_activities
 FOR UPDATE TO authenticated
@@ -55,6 +58,7 @@ WITH CHECK (
 );
 
 DROP POLICY IF EXISTS client_activities_delete_admin_manager ON public.client_activities;
+DROP POLICY IF EXISTS client_activities_delete_permission ON public.client_activities;
 CREATE POLICY client_activities_delete_permission
 ON public.client_activities
 FOR DELETE TO authenticated
