@@ -486,7 +486,7 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
     textDirection: TextDirection.rtl,
     child: AlertDialog(
       title: const Text('إضافة فرصة بيع'),
-      content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: _title, decoration: const InputDecoration(labelText: 'اسم الفرصة *')),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(initialValue: _client, decoration: const InputDecoration(labelText: 'العميل'), items: widget.clients.map((c) => DropdownMenuItem(value: c['id'] as String, child: Text((c['company_name'] as String?)?.trim().isNotEmpty == true ? c['company_name'] as String : c['full_name'] as String? ?? 'عميل'))).toList(), onChanged: (v) => setState(() => _client = v ?? _client)),
@@ -576,7 +576,7 @@ class _QuotationDialogState extends State<_QuotationDialog>{
     textDirection:TextDirection.rtl,
     child:AlertDialog(
       title:const Text('إنشاء عرض سعر'),
-      content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      content:SizedBox(width:MediaQuery.sizeOf(context).width<560?MediaQuery.sizeOf(context).width-64:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         TextField(controller:_number,decoration:const InputDecoration(labelText:'رقم العرض')),
         const SizedBox(height:8),
         DropdownButtonFormField<String>(initialValue:_client,decoration:const InputDecoration(labelText:'العميل'),items:widget.clients.map((c)=>DropdownMenuItem(value:c['id'] as String,child:Text((c['company_name'] as String?)?.trim().isNotEmpty==true?c['company_name'] as String:c['full_name'] as String? ?? 'عميل'))).toList(),onChanged:(v)=>setState(()=>_client=v??_client)),
