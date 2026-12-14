@@ -112,7 +112,7 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
      for(final check in data.checks.take(30))ListTile(
       dense:true,leading:Icon(switch(check['status']){'up'=>Icons.check_circle_outline,'down'=>Icons.error_outline,_=>Icons.warning_amber_outlined}),
       title:Text('${check['status']} • ${check['status_code']??'—'}'),
-      subtitle:Text('${check['checked_at']} • ${check['response_ms']??'—'} ms • ${check['error_message']??''}'),
+      subtitle:Text('${check['checked_at']} • ${check['response_ms']??'—'} ms${check['status']=='down'?' • تعذر إكمال الفحص؛ راجع إعدادات نقطة المراقبة.':''}'),
      ),
     ]);
    }),
