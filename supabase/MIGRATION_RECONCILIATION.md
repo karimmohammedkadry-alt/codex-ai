@@ -335,3 +335,9 @@ Compared the repository migration filenames on `feat/non-social-remediation-2026
 - Updated the single-client assignment RPC in `20261214170000_restrict_single_client_assignment_to_members.sql` to require either `clients.view_all` or an existing assignment to the caller.
 - Added `20261214180000_scope_bulk_client_assignment_to_visible_clients.sql`; bulk assignment now locks eligible rows and validates the caller's visibility scope before changing assignments.
 - Both paths require active Member targets and retain the `clients.assign` permission check. Not applied to Production.
+
+## 2026-12-14 WhatsApp template permission alignment
+
+- Added branch-only migration `20261214190000_enforce_whatsapp_template_permission.sql`.
+- Replaces the broad `crm.manage` template write policy with dedicated `whatsapp.manage` policies and prevents updates to creator identity.
+- Not applied to Production. No Social resources are changed.
