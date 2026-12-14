@@ -426,7 +426,7 @@ class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog
     child: AlertDialog(
       title: const Text('تصحيح سجل الحضور'),
       content: SizedBox(
-        width: 460,
+        width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 460,
         child: SingleChildScrollView(
           child: Column(
           mainAxisSize: MainAxisSize.min,
