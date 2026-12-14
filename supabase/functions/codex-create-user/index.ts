@@ -84,16 +84,30 @@ Deno.serve(async (req) => {
   } catch (error) {
     return json({ error: error instanceof RangeError ? 'Request body is too large' : 'Invalid JSON' }, error instanceof RangeError ? 413 : 400, origin);
   }
-  const username = String(input.username ?? '').trim().toLowerCase();
-  const fullName = String(input.full_name ?? '').trim();
-  const password = String(input.password ?? '');
-  const role = String(input.role ?? 'member');
-  const department = input.department ? String(input.department).trim() : null;
-  const jobTitle = input.job_title ? String(input.job_title).trim() : null;
+  const allowedFields = new Set(['username', 'full_name', 'password', 'role', 'department', 'job_title']);
+  if (Object.keys(input).some((key) => !allowedFields.has(key))) {
+    return json({ error: 'Unexpected account fields were supplied' }, 400, origin);
+  }
+  const isString = (value: unknown): value is string => typeof value === 'string';
+  if (!isString(input.username) || !isString(input.full_name) || !isString(input.password) ||
+      (input.role !== undefined && !isString(input.role)) ||
+      (input.department !== undefined && input.department !== null && !isString(input.department)) ||
+      (input.job_title !== undefined && input.job_title !== null && !isString(input.job_title))) {
+    return json({ error: 'Invalid account data' }, 400, origin);
+  }
+
+  const username = input.username.trim().toLowerCase();
+  const fullName = input.full_name.trim();
+  const password = input.password;
+  const role = input.role === undefined ? 'member' : input.role;
+  const department = typeof input.department === 'string' ? input.department.trim() || null : null;
+  const jobTitle = typeof input.job_title === 'string' ? input.job_title.trim() || null : null;
 
   if (!/^[a-z0-9._-]{3,40}$/.test(username)) return json({ error: 'Username must be 3-40 chars: a-z, 0-9, dot, underscore, hyphen' }, 400, origin);
-  if (fullName.length < 2 || fullName.length > 100) return json({ error: 'Full name is required' }, 400, origin);
+  if (fullName.length < 2 || fullName.length > 100) return json({ error: 'Full name must contain 2-100 characters' }, 400, origin);
   if (password.length < 10 || password.length > 1024) return json({ error: 'Password must contain 10-1024 characters' }, 400, origin);
+  if (department !== null && department.length > 80) return json({ error: 'Department must not exceed 80 characters' }, 400, origin);
+  if (jobTitle !== null && jobTitle.length > 100) return json({ error: 'Job title must not exceed 100 characters' }, 400, origin);
   if (!['admin', 'member'].includes(role)) return json({ error: 'Only Admin or Member can be created; Owners are provisioned separately' }, 400, origin);
 
   const identityEmail = `${username}@codex.invalid`;
