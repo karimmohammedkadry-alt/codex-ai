@@ -78,7 +78,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       body: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final wide = constraints.maxWidth >= 980 && constraints.maxHeight >= 560;
-          final hero = _HeroPanel();
+          final hero = _HeroPanel(vertical: wide, english: _english);
           final form = _LoginPanel(
             formKey: _formKey,
             usernameController: _usernameController,
@@ -154,16 +154,25 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 }
 
 class _HeroPanel extends StatelessWidget {
-  const _HeroPanel();
+  const _HeroPanel({required this.vertical, required this.english});
+
+  final bool vertical;
+  final bool english;
 
   @override
   Widget build(BuildContext context) => Container(
     color: const Color(0xFF061326),
     child: Stack(fit: StackFit.expand, children: [
       Image.asset(
-        'assets/images/codex-login-hero-vertical.jpg',
+        vertical
+            ? 'assets/images/codex-login-hero-vertical.jpg'
+            : 'assets/images/codex-login-hero.jpg',
         fit: BoxFit.cover,
         alignment: Alignment.center,
+        filterQuality: FilterQuality.high,
+        isAntiAlias: true,
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
         errorBuilder: (_, __, ___) => const DecoratedBox(
           decoration: BoxDecoration(gradient: LinearGradient(
             begin: Alignment.topLeft, end: Alignment.bottomRight,
@@ -174,8 +183,67 @@ class _HeroPanel extends StatelessWidget {
       ),
       const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
         begin: Alignment.topCenter, end: Alignment.bottomCenter,
-        colors: [Color(0x16000000), Colors.transparent, Color(0x33000000)],
+        stops: [0, .38, 1],
+        colors: [Color(0x18000000), Color(0x12000000), Color(0xE6061326)],
       ))),
+      Positioned(
+        left: vertical ? 34 : 22,
+        right: vertical ? 34 : 22,
+        bottom: vertical ? 38 : 20,
+        child: Directionality(
+          textDirection: english ? TextDirection.ltr : TextDirection.rtl,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0x332C91FF),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: const Color(0x665EAFFF)),
+                ),
+                child: const Text(
+                  'CODEX  •  BUSINESS SYSTEM',
+                  style: TextStyle(
+                    color: Color(0xFFEAF4FF),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                english
+                    ? 'One workspace.\\nClearer decisions.'
+                    : 'كل أعمالك في مساحة واحدة.\\nرؤية أوضح. قرارات أسرع.',
+                maxLines: 3,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: vertical ? 31 : 24,
+                  height: 1.18,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -.45,
+                  shadows: const [Shadow(color: Color(0x66000000), blurRadius: 18)],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                english
+                    ? 'Software built to help your business grow.'
+                    : 'حلول برمجية تساعد أعمالك على النمو.',
+                style: const TextStyle(
+                  color: Color(0xFFD6E6FA),
+                  fontSize: 13,
+                  height: 1.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     ]),
   );
 }
