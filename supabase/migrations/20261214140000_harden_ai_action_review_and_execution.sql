@@ -120,12 +120,12 @@ BEGIN
     action_type := action ->> 'type';
 
     IF action_type = 'create_task' THEN
-      IF pg_catalog.length(pg_catalog.btrim(pg_catalog.coalesce(action ->> 'title', ''))) < 2 THEN
+      IF pg_catalog.length(pg_catalog.btrim(COALESCE(action ->> 'title', ''))) < 2 THEN
         RAISE EXCEPTION 'AI task title is invalid';
       END IF;
 
-      target_uid := pg_catalog.coalesce(
-        pg_catalog.nullif(action ->> 'assigned_to_uid', ''),
+      target_uid := COALESCE(
+        NULLIF(action ->> 'assigned_to_uid', ''),
         actor_uid
       );
 
@@ -144,7 +144,7 @@ BEGIN
       )
       VALUES (
         pg_catalog.left(pg_catalog.btrim(action ->> 'title'), 180),
-        pg_catalog.left(pg_catalog.coalesce(action ->> 'description', ''), 1000),
+        pg_catalog.left(COALESCE(action ->> 'description', ''), 1000),
         'todo',
         CASE
           WHEN action ->> 'priority' IN ('low', 'medium', 'high', 'urgent')
@@ -153,7 +153,7 @@ BEGIN
         END,
         target_uid,
         actor_uid,
-        pg_catalog.nullif(action ->> 'due_at', '')::timestamptz
+        NULLIF(action ->> 'due_at', '')::timestamptz
       )
       RETURNING id INTO task_id;
 
@@ -174,15 +174,15 @@ BEGIN
       SELECT
         u.firebase_uid,
         pg_catalog.left(
-          pg_catalog.coalesce(
-            pg_catalog.nullif(action ->> 'title', ''),
+          COALESCE(
+            NULLIF(action ->> 'title', ''),
             'اقتراح من مساعد CODEX'
           ),
           160
         ),
         pg_catalog.left(
-          pg_catalog.coalesce(
-            pg_catalog.nullif(action ->> 'body', ''),
+          COALESCE(
+            NULLIF(action ->> 'body', ''),
             'يوجد إجراء مقترح من مساعد CODEX.'
           ),
           1000
@@ -205,7 +205,7 @@ BEGIN
 
     ELSE
       RAISE EXCEPTION 'Unsupported AI action type: %',
-        pg_catalog.coalesce(action_type, 'null');
+        COALESCE(action_type, 'null');
     END IF;
   END LOOP;
 
