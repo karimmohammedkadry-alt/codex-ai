@@ -322,3 +322,12 @@ Required before closure:
 6. Run the Owner/Admin/Member end-to-end permission matrix and regression SQL in a disposable test environment.
 
 No Production code/configuration or Social resources were changed during this pass. The phase remains open until the required validation and release steps are completed.
+
+
+### Additional export-audit fix — 2026-12-14
+
+- Added and applied `20261214204940_harden_client_export_audit_permissions.sql` to Production. `client_import_errors` now requires `clients.import`; `report` now requires `reports.view`. The original all-client and assigned-client checks were retained.
+- Executed `supabase/tests/client_excel_import_regression.sql` against Production after application; it passed (zero rows returned, no business data mutation).
+- Confirmed the Production migration ledger includes version `20261214204940` and the function ACL still denies `anon` while allowing `authenticated` to reach the function's internal authorization checks.
+- Ran the four shared permission-resolver test cases through a local Node/TypeScript test harness. All four passed. This is a logic test harness, not a Deno runtime test or hosted Edge Runtime test.
+- Added a Deno CI workflow and opened draft PR #29. No workflow run was returned by GitHub for the current branch commits; actual Deno CI is therefore still unverified.
