@@ -8,13 +8,17 @@ GRANT UPDATE (status, updated_at) ON TABLE public.client_invoices TO authenticat
 DROP POLICY IF EXISTS operational_expenses_manage ON public.operational_expenses;
 DROP POLICY IF EXISTS project_financials_manage ON public.project_financials;
 
+-- Remove the original broad FOR ALL policy; otherwise its permissive policy OR
+-- would bypass the draft-only policies below.
+DROP POLICY IF EXISTS client_invoice_items_manage ON public.client_invoice_items;
+
 -- Invoice line items are editable only while their parent invoice is a draft.
 DROP POLICY IF EXISTS client_invoice_items_insert ON public.client_invoice_items;
 CREATE POLICY client_invoice_items_insert
 ON public.client_invoice_items
 FOR INSERT TO authenticated
 WITH CHECK (
-  public.is_active_codex_user()
+  private.is_active_codex_account()
   AND public.has_codex_permission('finance.manage')
   AND EXISTS (
     SELECT 1
@@ -29,7 +33,7 @@ CREATE POLICY client_invoice_items_update
 ON public.client_invoice_items
 FOR UPDATE TO authenticated
 USING (
-  public.is_active_codex_user()
+  private.is_active_codex_account()
   AND public.has_codex_permission('finance.manage')
   AND EXISTS (
     SELECT 1
@@ -39,7 +43,7 @@ USING (
   )
 )
 WITH CHECK (
-  public.is_active_codex_user()
+  private.is_active_codex_account()
   AND public.has_codex_permission('finance.manage')
   AND EXISTS (
     SELECT 1
@@ -54,7 +58,7 @@ CREATE POLICY client_invoice_items_delete
 ON public.client_invoice_items
 FOR DELETE TO authenticated
 USING (
-  public.is_active_codex_user()
+  private.is_active_codex_account()
   AND public.has_codex_permission('finance.manage')
   AND EXISTS (
     SELECT 1
@@ -76,12 +80,12 @@ CREATE POLICY client_payments_update
 ON public.client_payments
 FOR UPDATE TO authenticated
 USING (
-  public.is_active_codex_user()
+  private.is_active_codex_account()
   AND public.has_codex_permission('finance.manage')
   AND invoice_id IS NULL
 )
 WITH CHECK (
-  public.is_active_codex_user()
+  private.is_active_codex_account()
   AND public.has_codex_permission('finance.manage')
   AND invoice_id IS NULL
 );
