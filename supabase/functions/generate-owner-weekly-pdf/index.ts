@@ -254,9 +254,16 @@ Deno.serve(async (req: Request) => {
       if (cleanupError) console.error("Previous weekly report object cleanup failed", cleanupError);
     }
 
-    await admin.from("notifications").update({
+    const { error: notificationError } = await admin.from("notifications").update({
       body: "تم إنشاء تقرير CODEX الأسبوعي بصيغة PDF. افتح صفحة التقارير داخل حساب Owner لتنزيله."
     }).eq("related_entity_type", "weekly_owner_report").eq("related_entity_id", report.id);
+    if (notificationError) {
+      // Report generation has already committed; notification delivery is best-effort.
+      console.error("Weekly report generated but notification update failed", {
+        reportId: report.id,
+        error: notificationError.message,
+      });
+    }
 
     return new Response(JSON.stringify({ success: true, report_id: report.id, pdf_storage_path: ownerPath, pdf_status: "generated" }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
