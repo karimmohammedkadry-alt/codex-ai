@@ -269,3 +269,19 @@ Employee and finance workbook exports were added in the application branch. They
 - A post-edit source inspection caught an over-escaped IPv4 regex in both public-address validators. Corrected it to match dotted-decimal IPv4 syntax as intended; without this correction, legitimate IPv4 answers would have been rejected. This was a source review finding, not a runtime test.
 - DNS-over-HTTPS parsing is now bounded to 64 KiB per response and 64 answer records. Non-success, truncated, malformed, oversized, or excessive DNS answers fail closed before any destination connection is attempted.
 - These corrections are committed to the remediation branch only. Runtime verification is still pending.
+
+
+### Production migration-ledger reconciliation snapshot — read-only — 2026-12-14
+
+Compared the repository migration filenames on `feat/non-social-remediation-2026-12-14` with the live CODEX SYSTEM `supabase_migrations.schema_migrations` ledger using Supabase's migration listing:
+
+- Repository: 126 migration files; Production ledger: 122 applied versions.
+- Three non-social security migrations from this remediation branch are not in the Production ledger:
+  - `20261214120000_revoke_anon_table_privileges.sql`
+  - `20261214123000_revoke_authenticated_table_ddl_privileges.sql`
+  - `20261214130000_enforce_active_account_in_non_social_rls.sql`
+  They remain branch-only and were not applied.
+- `20261213170000_add_erp_view_permission.sql` is also absent from the Production migration ledger, but a read-only query confirmed that `erp.view` and `targets.view` already exist in `public.permissions` and have true grants for Owner, Admin, and Member. Do not blindly apply this seed migration merely to reconcile the ledger; the catalog state already matches its intended inserts.
+- The repository contains `20261213220000_schedule_social_sync_securely.sql`, while Production's ledger has version `20261213191258` with the same migration name `schedule_social_sync_securely`. This is a Social migration and is explicitly out of scope. Do not apply the repository copy: its Vault secret creation and cron scheduling are side-effecting, and the version mismatch requires a separate Social-only reconciliation.
+- Production has applied version `20261213191258` for which no matching version-prefixed migration file is present in the branch tree. Preserve this as migration-history drift; do not invent a replacement file or run `db push`.
+- This was read-only metadata/catalog inspection only. No Production schema, data, migration ledger, Vault secret, cron job, or Edge Function was modified.
