@@ -34,6 +34,15 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
     return rows.map((e)=>Map<String,dynamic>.from(e)).toList();
   }
   void _refresh()=>setState(()=>_future=_load());
+  String _actionLabel(dynamic action) {
+    switch (action) {
+      case 'insert': return 'إضافة';
+      case 'update': return 'تعديل';
+      case 'delete': return 'حذف';
+      case 'user.provisioning.reconciliation_required': return 'حساب يحتاج مراجعة';
+      default: return action?.toString() ?? 'عملية غير محددة';
+    }
+  }
   dynamic _redact(dynamic value){
     const sensitive=['password','secret','token','authorization','api_key','apikey','refresh_token','access_token'];
     if(value is Map){
@@ -57,7 +66,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
       child:AlertDialog(
         title:Text('تفاصيل التغيير • ${row['entity_type']}'),
         content:SizedBox(width:620,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('الإجراء: ${row['action']}'),
+          Text('الإجراء: ${_actionLabel(row['action'])}'),
           Text('المعرف: ${row['entity_id']??'—'}'),
           Text('المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}'),
           const SizedBox(height:12),
@@ -141,6 +150,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
               _chip('insert','إضافة'),
               _chip('update','تعديل'),
               _chip('delete','حذف'),
+              _chip('user.provisioning.reconciliation_required','حسابات تحتاج مراجعة'),
             ]),
             const SizedBox(height:6),
             Text('نتائج البحث: ${rows.length} من ${all.length}',style:Theme.of(context).textTheme.bodySmall),
@@ -149,7 +159,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
             for(final row in rows)
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(row['action']){'insert'=>Icons.add,'update'=>Icons.edit_outlined,'delete'=>Icons.delete_outline,_=>Icons.history})),
-                title:Text('${row['entity_type']} • ${row['action']}',style:const TextStyle(fontWeight:FontWeight.w800)),
+                title:Text('${row['entity_type']} • ${_actionLabel(row['action'])}',style:const TextStyle(fontWeight:FontWeight.w800)),
                 subtitle:Text('المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}\n${row['created_at']}'),
                 isThreeLine:true,
                 trailing:const Icon(Icons.chevron_left),
