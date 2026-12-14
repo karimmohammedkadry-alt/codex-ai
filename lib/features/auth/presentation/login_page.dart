@@ -153,6 +153,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 ); 
 }
 
+}
+
 class _HeroPanel extends StatelessWidget {
   const _HeroPanel();
 
@@ -376,5 +378,4 @@ class _LoginPanel extends StatelessWidget {
       ),
     );
   }
-}
 }
