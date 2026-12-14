@@ -19,7 +19,7 @@ This phase groups the non-Social remediation work already on the branch with the
 ### Loading experience
 - Reuses the shared `CodexLoadingSkeleton` instead of introducing a second loading system.
 - Adds a full dashboard skeleton while the initial permission and dashboard data providers are loading.
-- Existing clients, tasks, reports, CRM and sales screens already use the shared skeleton in their primary loading states.
+- Existing clients, tasks, reports, CRM and sales screens already use the shared skeleton in their primary loading states. The dashboard now joins them and uses a full-page skeleton while its initial permission and data requests are pending.
 
 ### Excel export
 The Clients export now creates a multi-sheet `CODEX_Sales_Contact_Pack.xlsx` workbook modeled on the supplied examples:
