@@ -293,3 +293,13 @@ Catalog checks confirm that none of these 11 functions grants EXECUTE to `anon`;
 - No Flutter analyzer/build/tests, Deno tests, SQL regression suite, or Owner/Admin/Member end-to-end tests were executed.
 - No Production SQL, Auth setting, Edge Function, user, or business data was changed during this follow-up.
 - Do not merge or deploy this branch until the transport is runtime-tested, the export-audit permission gap is addressed, and the production/source differences are reviewed as one release.
+
+
+### Edge Function permission RPC correction — 2026-12-14 (branch-only)
+
+- A focused review found that three non-Social Edge Functions called `userClient.rpc("has_codex_permission", ...)`, but Production has no `public.has_codex_permission` function. The permission helper exists only as `private.has_codex_permission`; a normal `supabase-js` RPC call on the default `public` schema cannot invoke that private-schema function.
+- This affected the manual permission gate in `check-infrastructure`, the `integrations.manage` gate in `test-api-integration`, and the `ai.view` gate in `codex-ai-assistant`. The functions could reject otherwise-authorized users because the RPC lookup fails.
+- Added shared `supabase/functions/_shared/codex_permissions.ts`. It validates the bearer token with `admin.auth.getUser(token)`, requires an active `app_users` record, preserves the Owner-only `users.manage` rule and Owner bypass, then applies per-user override precedence before role defaults. Database lookup errors fail closed and are reported as service-unavailable rather than being treated as a permission grant.
+- Replaced the invalid RPC calls in all three functions. The AI assistant still performs business-data reads/writes through its user-scoped client so the existing RLS boundary remains in place; the service-role client is used only for verified identity and permission lookup. The integration test function uses the server-side permission resolver before loading integration credentials.
+- Read-only Production catalog verification confirmed that `has_codex_permission` exists only in schema `private`, and the Production role defaults for `infrastructure.manage` are Owner=true, Admin=false, Member=false. The shared resolver's logic matches the database helper's active-account, Owner, override, and role-default precedence.
+- Static source verification confirms the three branch functions now use the shared resolver and no longer call the nonexistent public RPC. This is a branch-only correction; no Deno type-check/tests or hosted invocation were run, and Production Edge Functions remain unchanged until a separately approved deployment.
