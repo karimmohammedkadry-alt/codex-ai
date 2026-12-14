@@ -341,3 +341,28 @@ Compared the repository migration filenames on `feat/non-social-remediation-2026
 - Added branch-only migration `20261214190000_enforce_whatsapp_template_permission.sql`.
 - Replaces the broad `crm.manage` template write policy with dedicated `whatsapp.manage` policies and prevents updates to creator identity.
 - Not applied to Production. No Social resources are changed.
+
+
+### Production execution and verification — 2026-12-14
+
+This entry supersedes the earlier branch-only status above for the ten non-Social hardening migrations listed below.
+
+- Target confirmed: active Supabase project **CODEX SYSTEM** (`oogqvkespiaevnmuvozb`, `eu-west-1`). This was a Production database, not a preview branch.
+- Read-only preflight confirmed every table referenced by the two privilege-revocation migrations exists and has RLS enabled; the required private authorization helpers exist; no anon policies were found on the public schema in the preflight set.
+- Ten non-Social migrations were applied in order and each returned success:
+  1. `revoke_anon_table_privileges`
+  2. `revoke_authenticated_table_ddl_privileges`
+  3. `enforce_active_account_in_non_social_rls`
+  4. `harden_ai_action_review_and_execution`
+  5. `enforce_crm_activity_permissions`
+  6. `enforce_client_crud_permissions`
+  7. `restrict_single_client_assignment_to_members`
+  8. `scope_bulk_client_assignment_to_visible_clients`
+  9. `enforce_whatsapp_template_permission`
+  10. `restrict_finance_mutation_surfaces`
+- The final finance migration initially failed because it referenced `public.has_codex_permission`; Production exposes the helper in `private`. The branch migration was corrected to use `private.has_codex_permission` and `private.is_active_codex_account`, then reapplied successfully. The failed attempt did not create a migration ledger entry.
+- Production migration history now records all ten migrations under generated versions from `20261214203837` through `20261214203912`.
+- Post-apply catalog verification confirmed the expected AI review insert constraints, CRM activity permission predicates, client CRUD policies, WhatsApp template `whatsapp.manage` checks, invoice-item draft-only policies, and finance column grants. Direct UPDATE on invoice totals/identity fields and payment amounts/identity fields is denied to `authenticated`; only the intended status/date columns are granted.
+- The older `20261213170000_add_erp_view_permission.sql` remains unrecorded in the migration ledger, but its permission catalog rows and role grants were already present. It was not replayed or used to rewrite history. The Social migration filename/version mismatch remains intentionally untouched.
+- Supabase Security Advisor still reports leaked-password protection disabled and 11 authenticated-executable SECURITY DEFINER functions. These functions are intentional authenticated RPC surfaces with explicit authorization checks and no anon EXECUTE grant in the inspected ACLs; the linter warning is not equivalent to a confirmed vulnerability. Leaked-password protection requires a separate Auth setting change and was not altered.
+- This was a Production schema/privilege/RLS change explicitly requested by the user. No Social migration was executed. No Edge Function was deployed. Flutter analysis/tests, Deno tests, and full Owner/Admin/Member end-to-end tests remain unrun.
