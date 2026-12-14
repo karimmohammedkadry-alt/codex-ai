@@ -101,7 +101,10 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           .select('firebase_uid,full_name,username,role,job_title,department')
           .order('full_name');
       if (!mounted) return;
-      final employees = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      final employees = rows
+          .map((row) => Map<String, dynamic>.from(row))
+          .where((row) => row['role'] == 'member')
+          .toList();
       const unassigned = '__none__';
       final ids = employees.map((e) => e['firebase_uid'] as String).toSet();
       var selected = client.assignedToUserId != null && ids.contains(client.assignedToUserId)
