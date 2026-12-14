@@ -309,25 +309,24 @@ Catalog checks confirm that none of these 11 functions grants EXECUTE to `anon`;
 
 ### Phase exit status — 2026-12-14
 
-**Status: remediation work in progress; do not mark Phase 53/64 security follow-up complete yet.**
+**Status: partially remediated; phase remains open pending runtime validation and controlled release.**
 
-Completed in this pass: reviewed the Production SECURITY DEFINER inventory and seven non-Social Edge Functions; recorded the Production/branch source drift; corrected the invalid permission RPC usage in the three affected branch functions through a shared active-account permission resolver; added focused resolver regression tests; and updated this audit record.
+Completed:
+1. Reviewed Production's 11 authenticated-executable public SECURITY DEFINER RPCs and verified `anon` has no EXECUTE grant on them. Their authorization gates were reviewed; the Advisor warning remains informational for intentional authenticated RPC surfaces.
+2. Reviewed seven non-Social Edge Functions and recorded Production/branch version and source drift.
+3. Fixed the invalid public-schema permission RPC usage in `check-infrastructure`, `test-api-integration`, and `codex-ai-assistant` using a shared server-side resolver that verifies the JWT, active account, Owner-only rule, user override precedence, and role default.
+4. Added four permission-resolver unit cases. All four passed in a local Node/TypeScript harness; this is not a Deno runtime test.
+5. Added and applied `20261214204940_harden_client_export_audit_permissions.sql` to Production. The `client_import_errors` and `report` audit types now require `clients.import` and `reports.view`, respectively.
+6. Executed `supabase/tests/client_excel_import_regression.sql` against Production after the migration; it passed with zero rows returned and no business data mutation.
+7. Aligned the new migration filename with Production's exact ledger version and updated the reconciliation and security audit documents.
+8. Opened draft PR #29; no merge to `main`.
 
-Required before closure:
-1. Run Deno tests and type checks, including the pinned HTTPS transport and shared permission resolver tests, in a Deno/Supabase local runtime.
-2. Add and test a new migration that applies type-specific authorization to `log_client_export`; do not edit the already-applied migration.
-3. Review and explicitly approve deployment of the non-Social Edge Function updates so Production receives the SSRF and permission-resolution fixes.
-4. Enable and verify leaked-password protection through the Auth security settings.
-5. Reconcile the two known migration-history exceptions deliberately; do not run `supabase db push` while they remain unresolved.
-6. Run the Owner/Admin/Member end-to-end permission matrix and regression SQL in a disposable test environment.
+Still required before closure:
+1. Obtain a disposable Supabase validation branch and run Deno tests/type checks plus SQL role-matrix tests. Branch creation requires explicit cost approval: the quoted compute rate is USD $0.01344/hour.
+2. Verify the pinned HTTPS transport under the actual Supabase Edge Runtime. Deno's API documentation confirms the API shape, but hosted-runtime compatibility has not been demonstrated.
+3. After successful validation, deploy the reviewed non-Social Edge Function updates so Production receives the SSRF and permission-resolution fixes. Production currently still serves the older versions.
+4. Enable leaked-password protection through Supabase Auth security settings. The available Supabase connector does not expose an Auth password-security update operation, so this setting has not been changed.
+5. Deliberately reconcile the two remaining historical migration exceptions: the unrecorded ERP permission migration (permissions already exist) and the Social migration version/name mismatch. Do not run `supabase db push` until reconciled.
+6. Run Owner/Admin/Member end-to-end tests in the disposable environment.
 
-No Production code/configuration or Social resources were changed during this pass. The phase remains open until the required validation and release steps are completed.
-
-
-### Additional export-audit fix — 2026-12-14
-
-- Added and applied `20261214204940_harden_client_export_audit_permissions.sql` to Production. `client_import_errors` now requires `clients.import`; `report` now requires `reports.view`. The original all-client and assigned-client checks were retained.
-- Executed `supabase/tests/client_excel_import_regression.sql` against Production after application; it passed (zero rows returned, no business data mutation).
-- Confirmed the Production migration ledger includes version `20261214204940` and the function ACL still denies `anon` while allowing `authenticated` to reach the function's internal authorization checks.
-- Ran the four shared permission-resolver test cases through a local Node/TypeScript test harness. All four passed. This is a logic test harness, not a Deno runtime test or hosted Edge Runtime test.
-- Added a Deno CI workflow and opened draft PR #29. No workflow run was returned by GitHub for the current branch commits; actual Deno CI is therefore still unverified.
+No Social code, data, or settings were changed. No Edge Function was deployed, no merge was performed, and no test/preview branch was created. The phase must not be marked complete until the runtime checks and release steps pass.
