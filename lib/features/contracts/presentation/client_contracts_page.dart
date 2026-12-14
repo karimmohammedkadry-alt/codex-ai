@@ -71,7 +71,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء العقد كمسودة')));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنشاء العقد: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر إنشاء العقد. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
 
@@ -91,7 +91,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       signatures = rows.map((row) => Map<String,dynamic>.from(row)).toList();
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر تحميل التوقيعات: $error')),
+        const SnackBar(content: Text('تعذر تحميل التوقيعات. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
       );
       return;
     }
@@ -131,7 +131,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                           setDialogState(() => signatures.insert(0, Map<String,dynamic>.from(saved)));
                         } catch (error) {
                           if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('تعذر حفظ سجل التوقيع: $error')),
+                            const SnackBar(content: Text('تعذر حفظ سجل التوقيع. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
                           );
                         }
                       },
@@ -192,7 +192,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                                       });
                                     } catch (error) {
                                       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text('تعذر تحديث سجل التوقيع: $error')),
+                                        const SnackBar(content: Text('تعذر تحديث سجل التوقيع. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
                                       );
                                     }
                                   },
@@ -240,7 +240,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء المشروع وربطه بالعقد.')));
       context.go('/projects');
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحويل العقد إلى مشروع: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر تحويل العقد إلى مشروع. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
 
@@ -267,7 +267,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       }).eq('id', contract['id']);
       _refresh();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث العقد: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر تحديث العقد. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
 
@@ -297,7 +297,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.description_outlined, size: 42),
                 const Text('تعذر تحميل العقود'),
-                Text('${snap.error}', textAlign: TextAlign.center),
+                const Text('تعذر تحميل العقود. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', textAlign: TextAlign.center),
                 TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
               ]),
             ));
