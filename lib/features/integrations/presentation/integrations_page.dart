@@ -145,7 +145,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
           child: AlertDialog(
             title: Text('سجل اختبارات ${row['display_name']}'),
             content: SizedBox(
-              width: 440,
+              width: MediaQuery.sizeOf(context).width < 504 ? MediaQuery.sizeOf(context).width - 64 : 440,
               child: records.isEmpty
                 ? const Text('لا توجد اختبارات مسجلة.')
                 : ListView(shrinkWrap: true, children: records.map((record) => ListTile(
@@ -311,7 +311,7 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
     child: AlertDialog(
       title: const Text('إضافة تكامل API'),
       content: SizedBox(
-        width: 460,
+        width: MediaQuery.sizeOf(context).width < 524 ? MediaQuery.sizeOf(context).width - 64 : 460,
         child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: _key, decoration: const InputDecoration(labelText: 'معرف المزود (provider_key)')),
           const SizedBox(height: 8),
