@@ -17,7 +17,10 @@ WITH CHECK (
   AND pg_catalog.jsonb_typeof(proposed_actions) = 'array'
   AND pg_catalog.jsonb_array_length(proposed_actions) <= 5
   AND (
-    approval_status = 'pending'
+    (
+      approval_status = 'pending'
+      AND pg_catalog.jsonb_array_length(proposed_actions) BETWEEN 1 AND 5
+    )
     OR (
       approval_status = 'approved'
       AND pg_catalog.jsonb_array_length(proposed_actions) = 0
