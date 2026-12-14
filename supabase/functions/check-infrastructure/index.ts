@@ -1,4 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { readJsonObject } from "../_shared/request.ts";
+import { pinnedHttpsRequest } from "../_shared/pinned_https.ts";
+import { isPublicIpAddress } from "../_shared/public_ip.ts";
+import { checkActiveCodexPermission } from "../_shared/codex_permissions.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -6,23 +10,6 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-function isPrivateIp(ip: string): boolean {
-  if (ip.includes(":")) {
-    const value = ip.toLowerCase();
-    return value === "::1" || value === "::" || value.startsWith("fc") ||
-      value.startsWith("fd") || value.startsWith("fe80:") ||
-      value.startsWith("::ffff:") || value.startsWith("2001:db8:");
-  }
-  const p = ip.split(".").map(Number);
-  if (p.length !== 4 || p.some((v) => !Number.isInteger(v) || v < 0 || v > 255)) return true;
-  return p[0] === 0 || p[0] === 10 || p[0] === 127 ||
-    (p[0] === 169 && p[1] === 254) ||
-    (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-    (p[0] === 192 && p[1] === 168) ||
-    (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-    (p[0] === 198 && (p[1] === 18 || p[1] === 19)) ||
-    p[0] >= 224;
-}
 
 async function validatePublicHttps(raw: string): Promise<{ url: URL; host: string; addresses: string[] }> {
   const url = new URL(raw);
@@ -32,11 +19,15 @@ async function validatePublicHttps(raw: string): Promise<{ url: URL; host: strin
   const answers: string[] = [];
   for (const type of ["A", "AAAA"]) {
     const response = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(host)}&type=${type}`, { signal: AbortSignal.timeout(4000) });
-    if (!response.ok) continue;
-    const data = await response.json();
+    if (!response.ok) throw new Error("Public DNS resolution failed.");
+    const dnsText = await response.text();
+    if (dnsText.length > 64 * 1024) throw new Error("Public DNS response exceeded the allowed size.");
+    const data = JSON.parse(dnsText);
+    if (data.Status !== 0 || data.TC === true || !Array.isArray(data.Answer ?? [])) throw new Error("Public DNS resolution was incomplete or unsuccessful.");
+    if ((data.Answer ?? []).length > 64) throw new Error("Public DNS returned too many records.");
     for (const answer of data.Answer ?? []) if (answer.type === (type === "A" ? 1 : 28)) answers.push(String(answer.data).replace(/^\[|\]$/g, ""));
   }
-  if (answers.length === 0 || answers.some(isPrivateIp)) throw new Error("The monitor host does not resolve exclusively to public IP addresses.");
+  if (answers.length === 0 || answers.some((address) => !isPublicIpAddress(address))) throw new Error("The monitor host does not resolve exclusively to public IP addresses.");
   return { url, host, addresses: [...new Set(answers)] };
 }
 
@@ -50,7 +41,10 @@ async function getDomainRegistration(host: string) {
     const expiresAt = new Date(Math.min(...expirations)).toISOString();
     const daysRemaining = Math.ceil((Date.parse(expiresAt) - Date.now()) / 86400000);
     return { status: "known", source: "RDAP", expires_at: expiresAt, days_remaining: daysRemaining };
-  } catch (error) { return { status: "unknown", source: "RDAP", reason: String(error).slice(0, 180) }; }
+  } catch (error) {
+    console.error("RDAP lookup failed", error);
+    return { status: "unknown", source: "RDAP", reason: "Lookup unavailable" };
+  }
 }
 
 async function getCertificateTransparency(host: string) {
@@ -66,7 +60,10 @@ async function getCertificateTransparency(host: string) {
     const expiresAt = new Date(Math.max(...expirations)).toISOString();
     const daysRemaining = Math.ceil((Date.parse(expiresAt) - Date.now()) / 86400000);
     return { status: "known", source: "Certificate Transparency (crt.sh)", expires_at: expiresAt, days_remaining: daysRemaining, records_found: records.length, advisory_only: true };
-  } catch (error) { return { status: "unknown", source: "crt.sh", reason: String(error).slice(0, 180), advisory_only: true }; }
+  } catch (error) {
+    console.error("Certificate transparency lookup failed", error);
+    return { status: "unknown", source: "crt.sh", reason: "Lookup unavailable", advisory_only: true };
+  }
 }
 
 async function checkTarget(raw: string, expectedStatus: number | null, monitorType: string) {
@@ -80,23 +77,22 @@ async function checkTarget(raw: string, expectedStatus: number | null, monitorTy
   }
   let certificate: any = null, registration: any = null;
   if (monitorType === "ssl") [registration, certificate] = await Promise.all([getDomainRegistration(host), getCertificateTransparency(host)]);
-  let response: Response | null = null;
+  let statusCode = 0;
   for (let redirects = 0; redirects <= 3; redirects++) {
-    response = await fetch(url, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0" } });
-    if ([301,302,303,307,308].includes(response.status)) {
-      const location = response.headers.get("location"); await response.body?.cancel();
-      if (!location || redirects === 3) throw new Error("Too many or invalid redirects.");
-      validated = await validatePublicHttps(new URL(location, url).toString());
+    const response = await pinnedHttpsRequest({
+      url, addresses, method: "HEAD",
+      headers: new Headers({ "User-Agent": "CODEX-Infrastructure-Monitor/1.0" }),
+      timeoutMs: 8000,
+    });
+    statusCode = response.status;
+    if ([301,302,303,307,308].includes(statusCode)) {
+      if (!response.location || redirects === 3) throw new Error("Too many or invalid redirects.");
+      validated = await validatePublicHttps(new URL(response.location, url).toString());
       url = validated.url; host = validated.host; addresses = validated.addresses; continue;
-    }
-    if (response.status === 405) {
-      await response.body?.cancel();
-      response = await fetch(url, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0", "Range": "bytes=0-0" } });
     }
     break;
   }
-  const elapsed = Date.now() - started, statusCode = response?.status ?? 0;
-  await response?.body?.cancel();
+  const elapsed = Date.now() - started;
   const up = expectedStatus !== null ? statusCode === expectedStatus : statusCode >= 200 && statusCode < 400;
   const details: Record<string, unknown> = { monitor_type: monitorType, host, resolved_addresses: addresses };
   if (monitorType === "ssl") {
@@ -116,9 +112,8 @@ Deno.serve(async (req) => {
     });
   }
   const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !anonKey || !serviceKey) {
+  if (!url || !serviceKey) {
     return new Response(JSON.stringify({ error: "Server configuration is incomplete." }), {
       status: 500, headers: { ...cors, "Content-Type": "application/json" },
     });
@@ -140,12 +135,22 @@ Deno.serve(async (req) => {
         status: 401, headers: { ...cors, "Content-Type": "application/json" },
       });
     }
-    const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
-    const { data: canManage, error: permissionError } = await userClient.rpc(
-      "has_codex_permission",
-      { p_permission_key: "infrastructure.manage" },
+    const permission = await checkActiveCodexPermission(
+      admin,
+      authorization.slice("Bearer ".length),
+      "infrastructure.manage",
     );
-    if (permissionError || canManage !== true) {
+    if (permission.status === "unauthenticated") {
+      return new Response(JSON.stringify({ error: "Invalid session." }), {
+        status: 401, headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
+    if (permission.status === "error") {
+      return new Response(JSON.stringify({ error: "Unable to verify account permissions." }), {
+        status: 503, headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
+    if (permission.status !== "allowed") {
       return new Response(JSON.stringify({ error: "You do not have permission to run infrastructure checks." }), {
         status: 403, headers: { ...cors, "Content-Type": "application/json" },
       });
@@ -153,7 +158,15 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const body = await req.json().catch(() => ({}));
+    let body: Record<string, unknown>;
+    try {
+      body = await readJsonObject(req, 2 * 1024);
+    } catch (error) {
+      return new Response(JSON.stringify({ error: error instanceof RangeError ? "Request body is too large" : "Invalid request body" }), {
+        status: error instanceof RangeError ? 413 : 400,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
     let query = admin.from("infrastructure_monitors")
       .select("id,name,monitor_type,target_url,expected_status,is_active,interval_minutes,last_checked_at,last_status,last_details")
       .eq("is_active", true)
@@ -213,12 +226,13 @@ Deno.serve(async (req) => {
         }
         results.push({ id: monitor.id, name: monitor.name, ...result });
       } catch (error) {
-        const message = String(error).slice(0, 800);
+        console.error("Infrastructure monitor check failed", { monitorId: monitor.id, error });
+        const safeMessage = "تعذر فحص الخدمة. راجع سجل الخادم للتفاصيل.";
         await admin.from("infrastructure_checks").insert({
-          monitor_id: monitor.id, checked_at: checkedAt, status: "error", error_message: message, details: { monitor_type: monitor.monitor_type, check_error: true },
+          monitor_id: monitor.id, checked_at: checkedAt, status: "error", error_message: "Infrastructure check failed", details: { monitor_type: monitor.monitor_type, check_error: true },
         });
         await admin.from("infrastructure_monitors").update({
-          last_checked_at: checkedAt, last_status: "error", last_error: message, last_details: { monitor_type: monitor.monitor_type, check_error: true },
+          last_checked_at: checkedAt, last_status: "error", last_error: "Infrastructure check failed", last_details: { monitor_type: monitor.monitor_type, check_error: true },
         }).eq("id", monitor.id);
         if (monitor.last_status !== "error") {
           const { data: owners } = await admin.from("app_users")
@@ -227,22 +241,23 @@ Deno.serve(async (req) => {
             await admin.from("notifications").insert(owners.map((owner) => ({
               recipient_uid: owner.firebase_uid,
               title: "تعذر فحص خدمة",
-              body: `${monitor.name}: ${message.slice(0, 220)}`,
+              body: `${monitor.name}: ${safeMessage}`,
               category: "infrastructure",
               related_entity_type: "infrastructure_monitor",
               related_entity_id: monitor.id,
             })));
           }
         }
-        results.push({ id: monitor.id, name: monitor.name, status: "error", error: message });
+        results.push({ id: monitor.id, name: monitor.name, status: "error", error: safeMessage });
       }
     }
     return new Response(JSON.stringify({ checked: results.length, results }), {
       status: 200, headers: { ...cors, "Content-Type": "application/json" },
     });
   } catch (error) {
-    return new Response(JSON.stringify({ error: String(error) }), {
-      status: 500, headers: { ...cors, "Content-Type": "application/json" },
+    console.error("check-infrastructure failed", error);
+    return new Response(JSON.stringify({ error: "تعذر إكمال فحص البنية التحتية. راجع سجل النظام وحاول مرة أخرى." }), {
+      status: 500, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
   }
 });

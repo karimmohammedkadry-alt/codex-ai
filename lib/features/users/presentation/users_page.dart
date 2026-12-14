@@ -43,8 +43,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     try {
       await action();
       await _refresh();
-    } catch (e) {
-      setState(() => _error = 'تعذر تنفيذ العملية: $e');
+    } catch (_) {
+      setState(() => _error = 'تعذر تنفيذ العملية. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -61,7 +61,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
         title: const Text('إنشاء حساب موظف / مدير'),
-        content: SizedBox(width: 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        content: SizedBox(width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextFormField(controller: fullName, decoration: const InputDecoration(labelText: 'الاسم الكامل'), validator: (v) => v == null || v.trim().length < 2 ? 'اكتب الاسم الكامل' : null),
           TextFormField(controller: username, decoration: const InputDecoration(labelText: 'اسم المستخدم'), validator: (v) => v == null || !RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(v.trim()) ? '3 إلى 40 حرفًا إنجليزيًا أو رقمًا' : null),
           TextFormField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة المرور (10 أحرف على الأقل)'), validator: (v) => v == null || v.length < 10 ? 'استخدم 10 أحرف على الأقل' : null),
@@ -93,7 +93,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         builder: (dialogContext) => AlertDialog(
           title: Text('صلاحيات ${user.fullName}'),
           content: SizedBox(
-            width: 520,
+            width: MediaQuery.sizeOf(dialogContext).width < 584 ? MediaQuery.sizeOf(dialogContext).width - 64 : 520,
             child: ListView(
               shrinkWrap: true,
               children: [
@@ -122,8 +122,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
         ),
       );
-    } catch (e) {
-      if (mounted) setState(() => _error = 'تعذر تحميل الصلاحيات: $e');
+    } catch (_) {
+      if (mounted) setState(() => _error = 'تعذر تحميل الصلاحيات. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.');
     }
   }
 
@@ -137,7 +137,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           future: _users,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) return const CodexLoadingSkeleton();
-            if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _refresh);
+            if (snapshot.hasError) return _ErrorPanel(message: 'تعذر تحميل المستخدمين. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', onRetry: _refresh);
             final users = snapshot.data ?? const <ManagedUser>[];
             var searchQuery = '';
             bool? activeFilter;

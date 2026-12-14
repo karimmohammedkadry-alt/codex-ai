@@ -58,8 +58,8 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
    if(result.status<200||result.status>=300)throw StateError('HTTP ${result.status}: ${result.data}');
    _refresh();
    if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('انتهى الفحص. راجع آخر نتيجة.')));
-  }catch(e){
-   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الفحص: $e')));
+  }catch(_){
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تنفيذ الفحص. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
   }
  }
  Future<void> _add()async{
@@ -67,12 +67,12 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
   final v=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _MonitorDialog());
   if(v==null||!mounted)return;
   try{await db.from('infrastructure_monitors').insert({...v,'created_by_uid':uid});_refresh();}
-  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ نقطة المراقبة: $e')));}
+  catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر حفظ نقطة المراقبة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));}
  }
  Future<void> _toggle(Map<String,dynamic> m,bool active)async{
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   try{await db.from('infrastructure_monitors').update({'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',m['id']);_refresh();}
-  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث نقطة المراقبة: $e')));}
+  catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تحديث نقطة المراقبة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));}
  }
  @override Widget build(BuildContext context){
   final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageInfrastructure)??false;
@@ -81,7 +81,7 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_add,icon:const Icon(Icons.add),label:const Text('إضافة نقطة مراقبة')):null,
    body:FutureBuilder<_InfraData>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return Center(child:Text('تعذر تحميل المراقبة: ${snap.error}'));
+    if(snap.hasError)return const Center(child:Text('تعذر تحميل المراقبة. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'));
     final data=snap.data!;
     return ListView(padding:const EdgeInsets.all(16),children:[
      const CodexPageHeader(
@@ -112,7 +112,7 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
      for(final check in data.checks.take(30))ListTile(
       dense:true,leading:Icon(switch(check['status']){'up'=>Icons.check_circle_outline,'down'=>Icons.error_outline,_=>Icons.warning_amber_outlined}),
       title:Text('${check['status']} • ${check['status_code']??'—'}'),
-      subtitle:Text('${check['checked_at']} • ${check['response_ms']??'—'} ms • ${check['error_message']??''}'),
+      subtitle:Text('${check['checked_at']} • ${check['response_ms']??'—'} ms${check['status']=='down'?' • تعذر إكمال الفحص؛ راجع إعدادات نقطة المراقبة.':''}'),
      ),
     ]);
    }),
@@ -126,13 +126,13 @@ class _MonitorDialogState extends State<_MonitorDialog>{
  @override void dispose(){_name.dispose();_url.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
   title:const Text('إضافة نقطة مراقبة'),
-  content:SizedBox(width:440,child:Column(mainAxisSize:MainAxisSize.min,children:[
+  content:SizedBox(width:MediaQuery.sizeOf(context).width<504?MediaQuery.sizeOf(context).width-64:440,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
    TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم الخدمة')),
    const SizedBox(height:8),TextField(controller:_url,decoration:const InputDecoration(labelText:'الرابط أو عنوان الخدمة')),
    const SizedBox(height:8),Text(switch(_type){'database'=>'استخدم رابط HTTPS لفحص حالة قاعدة البيانات (Health Check). لا تضع Connection String أو بيانات دخول.','domain'=>'يتم فحص DNS ومحاولة قراءة تاريخ التسجيل من RDAP.','ssl'=>'يتم فحص HTTPS مع قراءة إرشادية لسجلات الشهادات العامة CT؛ ليست قراءة مباشرة للشهادة الحالية.','api'=>'يتم اختبار استجابة واجهة API عبر HTTPS.','website'=>'يتم اختبار استجابة الموقع عبر HTTPS.',_=>''},style:const TextStyle(fontSize:12,color:Colors.grey)),
    const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:_type,decoration:const InputDecoration(labelText:'النوع'),items:_InfrastructurePageState.types.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),onChanged:(v)=>setState(()=>_type=v??_type)),
    const SizedBox(height:8),DropdownButtonFormField<int>(initialValue:_interval,decoration:const InputDecoration(labelText:'فترة الفحص المطلوبة'),items:const[DropdownMenuItem(value:5,child:Text('كل 5 دقائق')),DropdownMenuItem(value:15,child:Text('كل 15 دقيقة')),DropdownMenuItem(value:60,child:Text('كل ساعة'))],onChanged:(v)=>setState(()=>_interval=v??5)),
-  ])),
+   ]))),
   actions:[
    TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
    FilledButton(onPressed:(){

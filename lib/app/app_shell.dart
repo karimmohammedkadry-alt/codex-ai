@@ -160,7 +160,7 @@ class AppShell extends ConsumerWidget {
           return AlertDialog(
             title: const Text('بحث في صفحات النظام'),
             content: SizedBox(
-              width: 480,
+              width: MediaQuery.sizeOf(dialogContext).width < 560 ? MediaQuery.sizeOf(dialogContext).width - 64 : 480,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

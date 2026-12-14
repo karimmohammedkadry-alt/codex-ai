@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { readJsonObject } from '../_shared/request.ts';
 
 const allowedOrigins = new Set([
   'https://codex-system-three.vercel.app',
@@ -33,15 +34,27 @@ Deno.serve(async (req: Request) => {
   if (!url || !anonKey || !serviceRoleKey) return json({ error: 'Authentication service unavailable' }, 500, origin);
 
   let input: Record<string, unknown>;
-  try { input = await req.json(); } catch { return json({ error: 'Invalid request' }, 400, origin); }
+  try {
+    input = await readJsonObject(req, 8 * 1024);
+  } catch (error) {
+    if (error instanceof RangeError) return json({ error: 'Request body is too large' }, 413, origin);
+    return json({ error: 'Invalid request' }, 400, origin);
+  }
 
-  const username = String(input.username ?? '').trim();
-  const password = String(input.password ?? '');
-  if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username) || password.length < 1 || password.length > 1024) {
+  if (Object.keys(input).some((key) => key !== 'username' && key !== 'password') ||
+      typeof input.username !== 'string' || typeof input.password !== 'string') {
+    return json({ error: 'Invalid username or password' }, 400, origin);
+  }
+
+  const username = input.username.trim().toLowerCase();
+  const password = input.password;
+  if (!/^[a-z0-9._-]{3,40}$/.test(username) || password.length < 1 || password.length > 1024) {
     return json({ error: 'Invalid username or password' }, 400, origin);
   }
 
   const admin = createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  // Usernames are case-insensitive and may contain underscores; escape the
+  // PostgREST ILIKE wildcard before using the normalized value.
   const escapedUsername = username.replaceAll('_', '\\_');
   const { data: profile, error: profileError } = await admin
     .from('app_users')
@@ -60,6 +73,9 @@ Deno.serve(async (req: Request) => {
 
   const publicClient = createClient(url, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data: signInData, error: signInError } = await publicClient.auth.signInWithPassword({ email, password });
+  if (signInError?.status === 429) {
+    return json({ error: 'Too many login attempts. Please wait and try again.' }, 429, origin);
+  }
   if (signInError || !signInData.session || !signInData.user) {
     return json({ error: 'Invalid username or password' }, 401, origin);
   }

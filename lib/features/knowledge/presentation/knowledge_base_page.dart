@@ -116,7 +116,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
           child: AlertDialog(
             title: Text('سجل إصدارات: ${article['title']}'),
             content: SizedBox(
-              width: 620,
+              width: MediaQuery.sizeOf(context).width < 700 ? MediaQuery.sizeOf(context).width - 64 : 620,
               child: rows.isEmpty
                 ? const Text('لا توجد تعديلات سابقة محفوظة. الإصدار الحالي هو أول إصدار.')
                 : ListView(shrinkWrap: true, children: [
@@ -149,7 +149,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
         child: AlertDialog(
           title: Text(article['title'] as String? ?? 'مقال'),
           content: SizedBox(
-            width: 620,
+            width: MediaQuery.sizeOf(context).width < 700 ? MediaQuery.sizeOf(context).width - 64 : 620,
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -418,7 +418,7 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
     child: AlertDialog(
       title: Text(widget.article == null ? 'إضافة مقال للمعرفة الداخلية' : 'تعديل المقال'),
       content: SizedBox(
-        width: 560,
+        width: MediaQuery.sizeOf(context).width < 640 ? MediaQuery.sizeOf(context).width - 64 : 560,
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان المقال *')),

@@ -1,4 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { readJsonObject } from "../_shared/request.ts";
+import { checkActiveCodexPermission } from "../_shared/codex_permissions.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -14,6 +16,8 @@ function sumByCurrency(rows: any[], amount: (row: any) => number) {
   }
   return totals;
 }
+
+class SafeClientError extends Error {}
 
 function monthlyEquivalent(row: any) {
   const amount = Number(row.amount ?? 0);
@@ -32,8 +36,9 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!supabaseUrl || !anonKey) {
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     return new Response(JSON.stringify({ error: "Server configuration is incomplete." }), {
       status: 500, headers: { ...cors, "Content-Type": "application/json" },
     });
@@ -49,10 +54,27 @@ Deno.serve(async (req) => {
   const userClient = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authorization } },
   });
-  const { data: userData, error: userError } = await userClient.auth.getUser();
-  if (userError || !userData.user) {
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const permission = await checkActiveCodexPermission(
+    admin,
+    authorization.slice("Bearer ".length),
+    "ai.view",
+  );
+  if (permission.status === "unauthenticated") {
     return new Response(JSON.stringify({ error: "Invalid session." }), {
       status: 401, headers: { ...cors, "Content-Type": "application/json" },
+    });
+  }
+  if (permission.status === "error") {
+    return new Response(JSON.stringify({ error: "Unable to verify account permissions." }), {
+      status: 503, headers: { ...cors, "Content-Type": "application/json" },
+    });
+  }
+  if (permission.status !== "allowed") {
+    return new Response(JSON.stringify({ error: "You do not have permission to use the CODEX AI assistant." }), {
+      status: 403, headers: { ...cors, "Content-Type": "application/json" },
     });
   }
   if (!geminiKey) {
@@ -62,18 +84,16 @@ Deno.serve(async (req) => {
     }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });
   }
 
-  const { data: canView, error: permissionError } = await userClient.rpc(
-    "has_codex_permission",
-    { p_permission_key: "ai.view" },
-  );
-  if (permissionError || canView !== true) {
-    return new Response(JSON.stringify({ error: "You do not have permission to use the CODEX AI assistant." }), {
-      status: 403, headers: { ...cors, "Content-Type": "application/json" },
-    });
-  }
-
   try {
-    const body = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      body = await readJsonObject(req, 8 * 1024);
+    } catch (error) {
+      return new Response(JSON.stringify({ error: error instanceof RangeError ? "Request body is too large" : "Invalid request body" }), {
+        status: error instanceof RangeError ? 413 : 400,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (prompt.length < 3 || prompt.length > 3000) {
       return new Response(JSON.stringify({ error: "اكتب سؤالًا من 3 إلى 3000 حرف." }), {
@@ -85,13 +105,13 @@ Deno.serve(async (req) => {
       taskResult, projectResult, salesResult, paymentResult,
       expenseResult, subscriptionResult, targetResult,
     ] = await Promise.all([
-      userClient.from("tasks").select("id,status,priority,due_at").limit(1500),
-      userClient.from("projects").select("id,status,due_date").limit(750),
-      userClient.from("sales_opportunities").select("id,stage,amount,currency,probability,expected_close_date").limit(1000),
-      userClient.from("client_payments").select("amount,currency,status,paid_at,due_date").limit(2000),
-      userClient.from("operational_expenses").select("amount,currency,expense_date").limit(2000),
-      userClient.from("client_subscriptions").select("amount,currency,billing_interval,status,next_billing_date").limit(1000),
-      userClient.from("employee_targets").select("target_value,actual_value,period_start,period_end").limit(1500),
+      userClient.from("tasks").select("id,status,priority,due_at", { count: "exact" }).order("id", { ascending: true }).limit(1501),
+      userClient.from("projects").select("id,status,due_date", { count: "exact" }).order("id", { ascending: true }).limit(751),
+      userClient.from("sales_opportunities").select("id,stage,amount,currency,probability,expected_close_date", { count: "exact" }).order("id", { ascending: true }).limit(1001),
+      userClient.from("client_payments").select("id,amount,currency,status,paid_at,due_date", { count: "exact" }).order("id", { ascending: true }).limit(2001),
+      userClient.from("operational_expenses").select("id,amount,currency,expense_date", { count: "exact" }).order("id", { ascending: true }).limit(2001),
+      userClient.from("client_subscriptions").select("id,amount,currency,billing_interval,status,next_billing_date", { count: "exact" }).order("id", { ascending: true }).limit(1001),
+      userClient.from("employee_targets").select("id,target_value,actual_value,period_start,period_end", { count: "exact" }).order("id", { ascending: true }).limit(1501),
     ]);
     for (const result of [taskResult, projectResult, salesResult, paymentResult, expenseResult, subscriptionResult, targetResult]) {
       if (result.error) throw result.error;
@@ -103,13 +123,29 @@ Deno.serve(async (req) => {
     const cairoToday = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit",
     }).format(now);
-    const tasks = taskResult.data ?? [];
-    const projects = projectResult.data ?? [];
-    const opportunities = salesResult.data ?? [];
-    const payments = paymentResult.data ?? [];
-    const expenses = expenseResult.data ?? [];
-    const subscriptions = subscriptionResult.data ?? [];
-    const targets = targetResult.data ?? [];
+    const taskRows = taskResult.data ?? [];
+    const projectRows = projectResult.data ?? [];
+    const opportunityRows = salesResult.data ?? [];
+    const paymentRows = paymentResult.data ?? [];
+    const expenseRows = expenseResult.data ?? [];
+    const subscriptionRows = subscriptionResult.data ?? [];
+    const targetRows = targetResult.data ?? [];
+    const tasks = taskRows.slice(0, 1500);
+    const projects = projectRows.slice(0, 750);
+    const opportunities = opportunityRows.slice(0, 1000);
+    const payments = paymentRows.slice(0, 2000);
+    const expenses = expenseRows.slice(0, 2000);
+    const subscriptions = subscriptionRows.slice(0, 1000);
+    const targets = targetRows.slice(0, 1500);
+    const dataCompleteness = {
+      tasks: { complete: taskResult.count !== null && taskResult.count <= 1500, total_visible: taskResult.count, returned: tasks.length, limit: 1500 },
+      projects: { complete: projectResult.count !== null && projectResult.count <= 750, total_visible: projectResult.count, returned: projects.length, limit: 750 },
+      sales_opportunities: { complete: salesResult.count !== null && salesResult.count <= 1000, total_visible: salesResult.count, returned: opportunities.length, limit: 1000 },
+      client_payments: { complete: paymentResult.count !== null && paymentResult.count <= 2000, total_visible: paymentResult.count, returned: payments.length, limit: 2000 },
+      operational_expenses: { complete: expenseResult.count !== null && expenseResult.count <= 2000, total_visible: expenseResult.count, returned: expenses.length, limit: 2000 },
+      client_subscriptions: { complete: subscriptionResult.count !== null && subscriptionResult.count <= 1000, total_visible: subscriptionResult.count, returned: subscriptions.length, limit: 1000 },
+      employee_targets: { complete: targetResult.count !== null && targetResult.count <= 1500, total_visible: targetResult.count, returned: targets.length, limit: 1500 },
+    };
 
     const openOpportunities = opportunities.filter((o: any) => !["won", "lost"].includes(o.stage));
     const cashReceived30d = sumByCurrency(payments.filter((p: any) =>
@@ -145,6 +181,7 @@ Deno.serve(async (req) => {
       : 0;
 
     const context = {
+      data_completeness: dataCompleteness,
       period: { currency_policy: "All financial amounts remain grouped by currency; never add unlike currencies.", cash_window_days: 30, forecast_window_days: 90 },
       operations: {
         tasks_total: tasks.length,
@@ -182,6 +219,7 @@ Deno.serve(async (req) => {
       "لا تجمع أبدًا مبالغ بعملات مختلفة. اعرض كل عملة مستقلة.",
       "صافي الحركة النقدية المسجلة ليس صافي ربح محاسبي؛ لا تصفه بالربح.",
       "توقعات المبيعات مبنية على قيمة الفرص مضروبة في احتمال الإغلاق، وليست إيرادًا مضمونًا.",
+      "إذا كانت data_completeness تشير إلى أي مجموعة غير مكتملة، صرّح بوضوح أن الأرقام المرتبطة بها جزئية ولا تعرضها كإجماليات نهائية.",
       "لا تدّع تنفيذ أي إجراء. يمكنك اقتراح إجراءات فقط.",
       "أعد JSON فقط بالشكل: {response:string, proposed_actions:Array}.",
       "الإجراءات المسموحة فقط: create_task {type,title,description,priority,due_at?} و notify_owner {type,title,body}.",
@@ -211,13 +249,15 @@ Deno.serve(async (req) => {
       },
     );
     if (!aiResponse.ok) {
-      const errorText = await aiResponse.text();
-      const providerMessage = aiResponse.status === 429
-        ? "تم الوصول إلى حد الاستخدام المجاني مؤقتًا. حاول لاحقًا."
-        : aiResponse.status === 403
-          ? "مشروع Google AI Studio غير مؤهل حاليًا لاستخدام Gemini API Free Tier أو لا يملك صلاحية هذا النموذج."
-          : `Gemini API returned HTTP ${aiResponse.status}: ${errorText.slice(0, 400)}`;
-      throw new Error(providerMessage);
+      console.error("Gemini API request failed", { status: aiResponse.status });
+      await aiResponse.body?.cancel();
+      if (aiResponse.status === 429) {
+        throw new SafeClientError("تم الوصول إلى حد الاستخدام مؤقتًا. حاول لاحقًا.");
+      }
+      if (aiResponse.status === 403) {
+        throw new SafeClientError("خدمة الذكاء الاصطناعي غير متاحة لهذا المشروع حاليًا.");
+      }
+      throw new Error("AI provider request failed");
     }
     const completion = await aiResponse.json();
     const raw = completion.candidates?.[0]?.content?.parts
@@ -271,8 +311,14 @@ Deno.serve(async (req) => {
       status: 200, headers: { ...cors, "Content-Type": "application/json" },
     });
   } catch (error) {
-    return new Response(JSON.stringify({ error: String(error).slice(0, 1200) }), {
-      status: 500, headers: { ...cors, "Content-Type": "application/json" },
+    if (error instanceof SafeClientError) {
+      return new Response(JSON.stringify({ error: error.message }), {
+        status: 503, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
+    }
+    console.error("codex-ai-assistant failed", error);
+    return new Response(JSON.stringify({ error: "تعذر إكمال طلب مساعد CODEX. حاول مرة أخرى لاحقًا." }), {
+      status: 500, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
   }
 });

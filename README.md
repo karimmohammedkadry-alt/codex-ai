@@ -81,7 +81,7 @@ flutter test
 - Production project: `CODEX SYSTEM` (`oogqvkespiaevnmuvozb`), region `eu-west-1`.
 - The current production database has **70 public tables; all 70 have RLS enabled**. CODEX is online-only: the application requires a live Supabase Auth health response before opening the product UI; no offline workspace or local business-data mode is supported.
 - SQL migrations are stored in `supabase/migrations/`.
-- Before applying migrations, compare local and remote history with `supabase migration list`. Never run `supabase db push` while versions are out of sync.
+- Before applying migrations, compare local and remote history with `supabase migration list`. **As of the 2026-12-14 audit, migration filename/version drift is confirmed; do not run `supabase db push` or apply migrations until `supabase/MIGRATION_RECONCILIATION.md` is reconciled.**
 - The Phase 62 audit branch reconciles the local filename for `harden_client_excel_import_idempotency` with the version already recorded remotely. No production schema or business data was changed by that filename correction.
 
 ## Production integration status
@@ -117,4 +117,4 @@ The AI assistant requires the `GEMINI_API_KEY` Edge Function secret. Never place
 
 ## Current verification limits
 
-Flutter analyze, Flutter tests, and platform builds were intentionally not run in the Phase 63 completion pass, per the project owner's instruction. No successful Web, Windows, or Android artifact is claimed. The pubspec.lock file must be regenerated with Flutter pub get because `cryptography` and `flutter_secure_storage` are declared but absent from the lockfile. This was not hand-edited.
+Flutter analyze, Flutter tests, and platform builds were intentionally not run in the Phase 63 completion pass, per the project owner's instruction. No successful Web, Windows, or Android artifact is claimed. The stale-lockfile issue identified in Phase 63 was resolved on 2026-12-14: `flutter pub get` ran with Flutter 3.50.3, and the generated `pubspec.lock` was committed as `272384f`. The lockfile now contains `cryptography` 2.9.0 and `flutter_secure_storage` 11.2.0. No analyze, test, or build result is implied.

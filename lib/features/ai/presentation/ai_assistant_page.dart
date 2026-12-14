@@ -55,8 +55,8 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     _prompt.clear();
     _refresh();
    }
-  }catch(e){
-   if(mounted)setState(()=>_lastAnswer='تعذر تشغيل المساعد: $e');
+  }catch(_){
+   if(mounted)setState(()=>_lastAnswer='تعذر تشغيل المساعد. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.');
   }finally{
    if(mounted)setState(()=>_asking=false);
   }
@@ -67,14 +67,18 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    await db.rpc('execute_codex_ai_actions',params:{'p_log_id':item['id']});
    _refresh();
    if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تنفيذ الإجراء المعتمد.')));
-  }catch(e){
-   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الإجراء: $e')));
+  }catch(_){
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تنفيذ الإجراء. تحقق من الصلاحيات وحالة الاعتماد ثم حاول مرة أخرى.')));
   }
  }
  Future<void> _review(Map<String,dynamic> item,String status)async{
-  final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;if(db==null||uid==null)return;
-  try{await db.from('ai_action_logs').update({'approval_status':status,'reviewed_by_uid':uid,'reviewed_at':DateTime.now().toUtc().toIso8601String()}).eq('id',item['id']);_refresh();}
-  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث القرار: $e')));}
+  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  try{
+   await db.rpc('review_codex_ai_action',params:{'p_log_id':item['id'],'p_decision':status});
+   _refresh();
+  }catch(_){
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تحديث القرار. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
+  }
  }
  @override Widget build(BuildContext context){
   final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi)??false;
@@ -82,7 +86,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    appBar:AppBar(title:const Text('مساعد CODEX والتحليلات الذكية'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
    body:FutureBuilder<_AiSnapshot>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return Center(child:Text('تعذر تحميل التحليلات: ${snap.error}'));
+    if(snap.hasError)return const Center(child:Text('تعذر تحميل التحليلات. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'));
     final d=snap.data!;final now=DateTime.now();
     final overdue=d.tasks.where((t)=>!['done','cancelled'].contains(t['status'])&&(DateTime.tryParse(t['due_at']?.toString()??'')?.isBefore(now)??false)).length;
     final blocked=d.tasks.where((t)=>t['status']=='blocked').length;

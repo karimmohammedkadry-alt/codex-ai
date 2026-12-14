@@ -8,11 +8,13 @@ import 'package:cross_file/cross_file.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:typed_data';
 import '../../../core/theme/codex_theme.dart';
+import '../../../core/utils/codex_excel_style.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../domain/client.dart';
 import '../data/client_excel_codec.dart';
 import 'clients_providers.dart';
+
 
 
 class ClientsPage extends ConsumerStatefulWidget {
@@ -33,22 +35,206 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
   Future<void> _exportClients(List<Client> clients) async {
     try {
       final db = ref.read(supabaseClientProvider);
-      if (db == null) throw StateError('اتصال قاعدة البيانات غير متاح. سجّل الدخول ثم حاول مرة أخرى.');
-      final book = Excel.createExcel();
-      final sheet = book['Clients'];
-      sheet.appendRow(clientExcelExportHeaders.map((v) => TextCellValue(v)).toList());
-      for (final client in clients) {
-        sheet.appendRow(
-          clientToExcelExportValues(client).map((value) => TextCellValue(value)).toList(),
-        );
+      if (db == null) throw StateError('اتصال قاعدة البيانات غير متاح.');
+
+      String field(Client client, String key) =>
+          client.customFields[key]?.toString().trim() ?? '';
+      String firstField(Client client, List<String> keys) {
+        for (final key in keys) {
+          final value = field(client, key);
+          if (value.isNotEmpty) return value;
+        }
+        return '';
       }
+
+      String phoneReadiness(Client client) {
+        final stored = firstField(client, ['phone_status', 'contact_readiness']);
+        if (stored.isNotEmpty) return stored;
+        if (client.phone.trim().isEmpty) return 'لا يوجد رقم هاتف في السجل';
+        if (!client.hasUsablePhone) return 'رقم غير مكتمل؛ يلزم التحقق';
+        if (client.isImportedLead && !client.isPhoneManuallyVerified) {
+          return 'رقم مدرج؛ تحقق يدوي قبل التواصل';
+        }
+        return 'رقم موجود؛ راجع ملكية الرقم قبل التواصل';
+      }
+
+      String websiteStatus(Client client) {
+        final stored = firstField(client, ['website_status', 'website_state']);
+        if (stored.isNotEmpty) return stored;
+        final website = firstField(client, ['website', 'website_url']);
+        return website.isEmpty
+            ? 'غير مدرج في السجل؛ يلزم الفحص'
+            : 'رابط مدرج؛ يلزم التأكد من أنه الموقع الرسمي';
+      }
+
+      String website(Client client) =>
+          firstField(client, ['website', 'website_url']);
+      String sourceUrl(Client client) =>
+          firstField(client, ['source_url', 'source_link', 'directory_url']);
+      String socialLinks(Client client) =>
+          firstField(client, ['social_links', 'facebook', 'instagram']);
+      String service(Client client) =>
+          firstField(client, ['recommended_service', 'service_suggestion']);
+      String reason(Client client) =>
+          firstField(client, ['lead_reason', 'contact_reason', 'reason']);
+      String nextStep(Client client) =>
+          firstField(client, ['next_step', 'research_task', 'follow_up_task']);
+
+      final book = Excel.createExcel();
+      book.rename('Sheet1', 'قائمة الاتصال');
+      book.setDefaultSheet('قائمة الاتصال');
+
+      final contactRows = clients.map((client) => <String>[
+        client.id,
+        client.name,
+        field(client, 'sector'),
+        field(client, 'city'),
+        client.address.isNotEmpty ? client.address : field(client, 'address'),
+        client.phone,
+        phoneReadiness(client),
+        website(client),
+        websiteStatus(client),
+        sourceUrl(client),
+        reason(client),
+        service(client),
+      ]).toList();
+
+      writeCodexExcelSheet(
+        book['قائمة الاتصال'],
+        const ['ID', 'اسم النشاط', 'القطاع', 'المحافظة / المدينة', 'العنوان',
+          'الهاتف', 'جاهزية التواصل', 'الموقع الإلكتروني', 'حالة الموقع',
+          'رابط دليل النشاط', 'سبب التواصل', 'الخدمة المقترحة'],
+        contactRows,
+        'SalesContactList',
+        const [14, 32, 20, 22, 38, 20, 36, 34, 42, 46, 48, 42],
+      );
+
+      final researchClients = clients.where((client) =>
+        client.phone.trim().isEmpty ||
+        !client.hasUsablePhone ||
+        (client.isImportedLead && !client.isPhoneManuallyVerified) ||
+        website(client).isEmpty
+      ).toList();
+
+      final researchRows = researchClients.map((client) {
+        final reasonText = client.phone.trim().isEmpty
+            ? 'لا يوجد رقم هاتف'
+            : !client.hasUsablePhone
+                ? 'الرقم غير مكتمل'
+                : client.isImportedLead && !client.isPhoneManuallyVerified
+                    ? 'الرقم يحتاج تحققًا يدويًا قبل التواصل'
+                    : 'الموقع الإلكتروني غير مدرج ويحتاج فحصًا';
+        return <String>[
+          client.id,
+          client.name,
+          field(client, 'sector'),
+          field(client, 'city'),
+          client.address.isNotEmpty ? client.address : field(client, 'address'),
+          client.phone,
+          reasonText,
+          website(client),
+          sourceUrl(client),
+          nextStep(client).isNotEmpty
+              ? nextStep(client)
+              : 'التحقق من الرقم والموقع من مصدر رسمي',
+          field(client, 'research_owner'),
+          field(client, 'research_completed_at'),
+        ];
+      }).toList();
+
+      writeCodexExcelSheet(
+        book['استكمال البيانات'],
+        const ['ID', 'اسم النشاط', 'القطاع', 'المحافظة / المدينة', 'العنوان',
+          'الهاتف الحالي', 'سبب عدم الجاهزية', 'الموقع الإلكتروني',
+          'رابط دليل النشاط', 'المهمة المطلوبة', 'مسؤول البحث', 'تاريخ الاستكمال'],
+        researchRows,
+        'ResearchNeeded',
+        const [14, 32, 20, 22, 38, 20, 42, 34, 46, 48, 24, 22],
+      );
+
+      final fullRows = clients.map((client) => <String>[
+        client.id,
+        client.name,
+        field(client, 'sector'),
+        field(client, 'city'),
+        client.address.isNotEmpty ? client.address : field(client, 'address'),
+        client.phone,
+        phoneReadiness(client),
+        client.canUseWhatsApp ? 'مسموح بعد التحقق' : 'موقوف حتى التحقق',
+        client.email,
+        website(client),
+        websiteStatus(client),
+        socialLinks(client),
+        sourceUrl(client),
+        reason(client),
+        service(client),
+        field(client, 'lead_status'),
+        field(client, 'initial_priority'),
+        field(client, 'offer'),
+        nextStep(client),
+        client.source ?? '',
+        client.statusLabel,
+        client.assignedToUserId ?? '',
+        client.createdAt ?? '',
+        client.updatedAt ?? '',
+      ]).toList();
+
+      writeCodexExcelSheet(
+        book['قاعدة البيانات الكاملة'],
+        const ['ID', 'اسم النشاط', 'القطاع', 'المحافظة / المدينة', 'العنوان',
+          'الهاتف', 'حالة الهاتف', 'WhatsApp', 'البريد الإلكتروني',
+          'الموقع الإلكتروني', 'حالة الموقع', 'روابط السوشيال',
+          'رابط المصدر', 'سبب التواصل', 'الخدمة المقترحة', 'تصنيف الفرصة',
+          'الأولوية', 'العرض المقترح', 'الخطوة التالية', 'المصدر',
+          'حالة العميل في CODEX', 'المسؤول', 'تاريخ الإنشاء', 'آخر تحديث'],
+        fullRows,
+        'FullLeadDatabase',
+        const [14, 32, 20, 22, 38, 20, 38, 24, 30, 34, 42, 42,
+          46, 48, 42, 22, 18, 34, 42, 30, 24, 28, 24, 24],
+      );
+
+      final guideRows = <List<String>>[
+        ['هدف الملف', 'قائمة فرص استكشافية للتأهيل؛ لا تعني أن النشاط طلب شراء أو أكد احتياجه.'],
+        ['قبل الاتصال', 'تحقق من اسم النشاط والرقم والموقع والحسابات من مصدر رسمي وحديث.'],
+        ['حالة الهاتف', 'وجود رقم في السجل لا يعني أنه صحيح أو مملوك للنشاط. راجع حالة التحقق قبل التواصل.'],
+        ['واتساب', 'لا تستخدم واتساب لأي رقم مستورد قبل تسجيل التحقق اليدوي داخل CODEX.'],
+        ['حالة الموقع', 'عبارة غير مدرج تعني أن الرابط غير موجود في السجل فقط، ولا تثبت عدم وجود موقع.'],
+        ['اكتشاف الاحتياج', 'اسأل عن المشكلة الحالية، وطريقة العمل، وعدد الفروع أو المستخدمين، والنتيجة المطلوبة.'],
+        ['السعر', 'لا ترسل سعرًا نهائيًا قبل فهم نطاق العمل؛ استخدم قائمة الأسعار المعتمدة من الإدارة.'],
+        ['تحديث البيانات', 'سجّل نتيجة كل محاولة وموعد المتابعة والخطوة التالية داخل CODEX.'],
+      ];
+      writeCodexExcelSheet(
+        book['دليل السيلز'],
+        const ['العنوان', 'التعليمات'],
+        guideRows,
+        'SalesGuide',
+        const [34, 112],
+      );
+
+      final priceRows = <List<String>>[
+        ['مواقع الشركات', '500', 'اشتراك شهري مرجعي؛ راجع العرض المعتمد قبل الإرسال.'],
+        ['المتاجر الإلكترونية', '500', 'اشتراك شهري مرجعي؛ راجع العرض المعتمد قبل الإرسال.'],
+        ['التطبيقات والأنظمة', '1000', 'اشتراك شهري مرجعي؛ حسب نطاق المشروع.'],
+        ['Landing Page / موقع شخصي / هوية', 'لا يوجد', 'لا يطبق اشتراك شهري وفق التسعير الحالي المسجل.'],
+        ['عرض موقع + دفع + حجز', '3000 مرة واحدة', 'يشمل الدومين والاستضافة والدعم والصيانة حسب العرض المسجل.'],
+        ['عرض نهاية السنة حتى 31-12-2026', 'خصم 30%', 'يشمل شهر صيانة مجاني وفق العرض المعتمد.'],
+      ];
+      writeCodexExcelSheet(
+        book['أسعار CODEX'],
+        const ['الخدمة', 'السعر / الاشتراك (EGP)', 'ملاحظات'],
+        priceRows,
+        'CodexPrices',
+        const [42, 28, 76],
+      );
+
       final bytes = book.encode();
       if (bytes == null || bytes.isEmpty) {
         throw StateError('تعذر إنشاء ملف Excel.');
       }
+
       final policy = ref.read(accessPolicyProvider).valueOrNull;
       final canViewAll = policy?.allows(CodexPermission.viewAllClients) ?? false;
-      String? auditWarning;
+      var auditFailed = false;
       try {
         await db.rpc('log_client_export', params: {
           'p_export_type': canViewAll ? 'all_clients' : 'assigned_clients',
@@ -56,38 +242,40 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           'p_filters': {
             'is_archived': false,
             'scope': canViewAll ? 'all_clients_visible_under_rls' : 'assigned_clients_visible_under_rls',
-            'columns_version': 2,
+            'columns_version': 3,
+            'sheets': ['قائمة الاتصال', 'استكمال البيانات', 'قاعدة البيانات الكاملة', 'دليل السيلز', 'أسعار CODEX'],
+            'research_rows': researchRows.length,
           },
         });
-      } catch (error) {
-        // Audit failure must not discard an already generated export.
-        auditWarning = error.toString();
+      } catch (_) {
+        auditFailed = true;
       }
+
       await SharePlus.instance.share(ShareParams(
         files: [
           XFile.fromData(
             Uint8List.fromList(bytes),
-            name: 'CODEX_Clients_Export.xlsx',
+            name: 'CODEX_Sales_Contact_Pack.xlsx',
             mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           ),
         ],
-        text: 'بيانات عملاء CODEX — ' + clients.length.toString() + ' سجل',
-        fileNameOverrides: const ['CODEX_Clients_Export.xlsx'],
+        text: 'ملف CODEX للعملاء وفرص التواصل — ' + clients.length.toString() + ' سجل',
+        fileNameOverrides: const ['CODEX_Sales_Contact_Pack.xlsx'],
       ));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(auditWarning == null
-                ? 'تم تجهيز ملف Excel بعدد ' + clients.length.toString() + ' عميلًا.'
+            content: Text(!auditFailed
+                ? 'تم تجهيز ملف CODEX: ' + clients.length.toString() + ' عميلًا و' + researchRows.length.toString() + ' حالة تحتاج استكمالًا.'
                 : 'تم تجهيز الملف، لكن تعذر تسجيل عملية التصدير في سجل التدقيق.'),
             duration: const Duration(seconds: 5),
           ),
         );
       }
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تصدير العملاء: $error')),
+          const SnackBar(content: Text('تعذر تصدير ملف CODEX. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.')),
         );
       }
     }
@@ -101,7 +289,10 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           .select('firebase_uid,full_name,username,role,job_title,department')
           .order('full_name');
       if (!mounted) return;
-      final employees = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      final employees = rows
+          .map((row) => Map<String, dynamic>.from(row))
+          .where((row) => row['role'] == 'member')
+          .toList();
       const unassigned = '__none__';
       final ids = employees.map((e) => e['firebase_uid'] as String).toSet();
       var selected = client.assignedToUserId != null && ids.contains(client.assignedToUserId)
@@ -137,7 +328,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       ref.invalidate(clientsProvider);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث مسؤول العميل.')));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تعيين العميل: ' + error.toString())));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تعيين مسؤول العميل. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
 
@@ -149,7 +340,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       appBar: AppBar(title: const Text('العملاء', style: TextStyle(fontWeight: FontWeight.w800)), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home'))),
       body: clientsAsync.when(
         loading: () => const CodexLoadingSkeleton(),
-        error: (error, stack) => Center(child: Text('تعذر تحميل العملاء: $error')),
+        error: (error, stack) => const Center(child: Text('تعذر تحميل العملاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.')),
         data: (clients) {
           final query = _search.text.trim().toLowerCase();
           String field(Client client, String key) =>
@@ -201,7 +392,8 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             ]),
             const SizedBox(height: 14),
             LayoutBuilder(builder: (context, box) {
-              final width = (box.maxWidth - 20) / 3;
+              final columns = box.maxWidth >= 900 ? 3 : box.maxWidth >= 520 ? 2 : 1;
+              final width = (box.maxWidth - (columns - 1) * 10) / columns;
               return Wrap(spacing: 10, runSpacing: 10, children: [
                 SizedBox(width: width, child: _ClientStat(label: 'إجمالي العملاء', value: '${clients.length}', icon: Icons.people_alt_outlined)),
                 SizedBox(width: width, child: _ClientStat(label: 'عملاء نشطون', value: '$activeCount', icon: Icons.trending_up_rounded)),

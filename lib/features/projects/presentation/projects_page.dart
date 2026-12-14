@@ -72,8 +72,8 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
       });
       _refresh();
       if (mounted) _message('تم إنشاء المشروع');
-    } catch (error) {
-      if (mounted) _message('تعذر إنشاء المشروع: $error');
+    } catch (_) {
+      if (mounted) _message('تعذر إنشاء المشروع. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -375,8 +375,8 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       widget.project.addAll(values);
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث بيانات المشروع')));
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المشروع: $error')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تحديث المشروع. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
 
@@ -423,8 +423,8 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       });
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إضافة المهمة للمشروع')));
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة المهمة: $error')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر إضافة المهمة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
 
@@ -448,7 +448,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         child: AlertDialog(
           title: const Text('إضافة عضو للمشروع'),
           content: SizedBox(
-            width: 380,
+            width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 380,
             child: DropdownButtonFormField<String>(
               isExpanded: true,
               items: available.map((e) => DropdownMenuItem(
@@ -471,8 +471,8 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         'added_by_uid': uid,
       });
       _refresh();
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذرت إضافة العضو: $error')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذرت إضافة العضو. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
 
@@ -493,8 +493,8 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           })
           .eq('id', task['id']);
       _refresh();
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة المهمة: $error')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تحديث حالة المهمة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
 
@@ -686,7 +686,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
     child: AlertDialog(
       title: Text(widget.existing == null ? 'مشروع جديد' : 'تعديل المشروع'),
       content: SizedBox(
-        width: 440,
+        width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 440,
         child: SingleChildScrollView(child: Form(
           key: _form,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -813,7 +813,7 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
     child: AlertDialog(
       title: const Text('إضافة مهمة للمشروع'),
       content: SizedBox(
-        width: 420,
+        width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 420,
         child: SingleChildScrollView(child: Form(
           key: _form,
           child: Column(mainAxisSize: MainAxisSize.min, children: [

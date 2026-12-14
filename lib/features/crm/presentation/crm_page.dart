@@ -28,7 +28,7 @@ class CrmPage extends ConsumerWidget {
           : null,
       body: activities.when(
         loading: () => const CodexLoadingSkeleton(),
-        error: (e, _) => Center(child: Text('تعذر تحميل سجل العملاء: $e')),
+        error: (_, __) => const Center(child: Text('تعذر تحميل سجل العملاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.')),
         data: (items) {
           final pending = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending).length;
           final overdue = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending && e.followUpAt != null && e.followUpAt!.isBefore(DateTime.now())).length;
@@ -59,7 +59,8 @@ class CrmPage extends ConsumerWidget {
                   ])),
                   const SizedBox(height: 14),
                   LayoutBuilder(builder: (context, box) {
-                    final width = (box.maxWidth - 20) / 3;
+                    final columns = box.maxWidth >= 900 ? 3 : box.maxWidth >= 520 ? 2 : 1;
+                    final width = (box.maxWidth - (columns - 1) * 10) / columns;
                     return Wrap(spacing: 10, runSpacing: 10, children: [
                       SizedBox(width: width, child: _Metric(title: 'إجمالي الأنشطة', value: '${items.length}', icon: Icons.timeline)),
                       SizedBox(width: width, child: _Metric(title: 'متابعات معلقة', value: '$pending', icon: Icons.notifications_active_outlined)),
@@ -150,7 +151,7 @@ class CrmPage extends ConsumerWidget {
     var client = clients.first; var type = CrmActivityType.call; var priority = CrmPriority.medium; var due = DateTime.now().add(const Duration(days: 1));
     await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
       title: const Text('إضافة نشاط للعميل'),
-      content: SizedBox(width: 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
         DropdownButtonFormField(items: clients.map((c) => DropdownMenuItem(value: c, child: Text(c.name))).toList(), value: client, decoration: const InputDecoration(labelText: 'العميل'), onChanged: (v) { if (v != null) setState(() => client = v); }),
         const SizedBox(height: 10), DropdownButtonFormField<CrmActivityType>(value: type, decoration: const InputDecoration(labelText: 'نوع النشاط'), items: CrmActivityType.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmActivityType.call => 'مكالمة', CrmActivityType.whatsapp => 'واتساب', CrmActivityType.email => 'بريد إلكتروني', CrmActivityType.meeting => 'اجتماع', CrmActivityType.note => 'ملاحظة', CrmActivityType.followUp => 'متابعة' }))).toList(), onChanged: (v) { if(v != null) setState(() => type = v); }),
         const SizedBox(height: 10), TextFormField(controller: title, decoration: const InputDecoration(labelText: 'عنوان النشاط'), validator: (v) => v == null || v.trim().isEmpty ? 'أدخل عنوان النشاط' : null),

@@ -546,7 +546,7 @@ class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
     textDirection: TextDirection.rtl,
     child: AlertDialog(
       title: const Text('إنشاء مجموعة أهداف أسبوعية'),
-      content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: MediaQuery.sizeOf(context).width < 504 ? MediaQuery.sizeOf(context).width - 64 : 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         DropdownButtonFormField<String>(
           initialValue: _employee,
           decoration: const InputDecoration(labelText: 'الموظف'),
@@ -571,7 +571,7 @@ class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
         Text('الفترة: السبت ${_start.day}/${_start.month} إلى الخميس ${_start.add(const Duration(days: 5)).day}/${_start.add(const Duration(days: 5)).month}'),
         const SizedBox(height: 4),
         const Text('سيتم تجاهل المؤشرات الموجودة بالفعل لهذا الموظف ولن يتم تصفير إنجازاتها.', style: TextStyle(fontSize: 11)),
-      ])),
+      ]))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(
@@ -604,7 +604,7 @@ class _TargetDialogState extends State<_TargetDialog> {
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
     title: const Text('تحديد هدف للموظف'),
-    content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+    content: SizedBox(width: MediaQuery.sizeOf(context).width < 520 ? MediaQuery.sizeOf(context).width - 64 : 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _label, decoration: const InputDecoration(labelText: 'اسم المؤشر (مثل عدد العملاء الجدد)')),
       const SizedBox(height: 10),
       TextField(controller: _value, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'القيمة المستهدفة')),

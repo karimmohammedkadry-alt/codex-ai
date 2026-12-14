@@ -154,9 +154,9 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('تم تجهيز ملف الموظفين بعدد $totalRows سجل.')),
     );
-  } catch (error) {
+  } catch (_) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تعذر تصدير بيانات الموظفين: $error')),
+      const SnackBar(content: Text('تعذر تصدير بيانات الموظفين. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
     );
   }
 }
@@ -200,7 +200,7 @@ class AttendancePage extends ConsumerWidget {
         ),
         body: records.when(
           loading: () => const CodexLoadingSkeleton(),
-          error: (error, _) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('تعذر تحميل سجل الحضور: $error', textAlign: TextAlign.center))),
+          error: (_, __) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('تعذر تحميل سجل الحضور. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', textAlign: TextAlign.center))),
           data: (items) {
             final presentToday = items.where((r) => r['work_date'] == todayKey && r['status'] != 'absent').length;
             final completedToday = items.where((r) => r['work_date'] == todayKey && r['check_out_at'] != null).length;
@@ -318,9 +318,9 @@ class AttendancePage extends ConsumerWidget {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم تصحيح سجل الحضور.')),
       );
-    } catch (error) {
+    } catch (_) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر تصحيح سجل الحضور: $error')),
+        const SnackBar(content: Text('تعذر تصحيح سجل الحضور. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
       );
     }
   }
@@ -338,8 +338,8 @@ class AttendancePage extends ConsumerWidget {
       });
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل حضورك بنجاح.')));
-    } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الحضور: $error')));
+    } catch (_) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تسجيل الحضور. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
 
@@ -349,8 +349,8 @@ class AttendancePage extends ConsumerWidget {
       await client.from('employee_attendance').update({'check_out_at': DateTime.now().toUtc().toIso8601String()}).eq('id', id);
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل الانصراف بنجاح.')));
-    } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الانصراف: $error')));
+    } catch (_) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تسجيل الانصراف. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
 }
@@ -426,7 +426,7 @@ class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog
     child: AlertDialog(
       title: const Text('تصحيح سجل الحضور'),
       content: SizedBox(
-        width: 460,
+        width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 460,
         child: SingleChildScrollView(
           child: Column(
           mainAxisSize: MainAxisSize.min,

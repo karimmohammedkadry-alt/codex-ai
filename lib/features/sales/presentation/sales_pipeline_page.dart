@@ -106,8 +106,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       await db.from('sales_opportunities').insert({...values, 'created_by_uid': uid});
       _refresh();
       if (mounted) _message('تمت إضافة الفرصة البيعية');
-    } catch (e) {
-      if (mounted) _message('تعذر حفظ الفرصة: $e');
+    } catch (_) {
+      if (mounted) _message('تعذر حفظ الفرصة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -120,8 +120,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', opportunity['id']);
       _refresh();
-    } catch (e) {
-      if (mounted) _message('تعذر تغيير مسؤول الفرصة: $e');
+    } catch (_) {
+      if (mounted) _message('تعذر تغيير مسؤول الفرصة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -139,8 +139,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', opportunity['id']);
       _refresh();
-    } catch (e) {
-      if (mounted) _message('تعذر تحديث المرحلة: $e');
+    } catch (_) {
+      if (mounted) _message('تعذر تحديث المرحلة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -168,8 +168,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       }
       _refresh();
       if (mounted) _message('تم إنشاء عرض السعر كمسودة');
-    } catch (e) {
-      if (mounted) _message('تعذر إنشاء عرض السعر: $e');
+    } catch (_) {
+      if (mounted) _message('تعذر إنشاء عرض السعر. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -195,8 +195,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       });
       _refresh();
       if(mounted)_message('تم إنشاء مسودة العقد من عرض السعر.');
-    }catch(e){
-      if(mounted)_message('تعذر إنشاء العقد: $e');
+    }catch (_){
+      if(mounted)_message('تعذر إنشاء العقد. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -239,8 +239,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       }
       _refresh();
       if(mounted)_message('تم إنشاء مسودة فاتورة من عرض السعر.');
-    }catch(e){
-      if(mounted)_message('تعذر إنشاء الفاتورة: $e');
+    }catch (_){
+      if(mounted)_message('تعذر إنشاء الفاتورة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -258,8 +258,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         }).eq('id',quote['opportunity_id']);
       }
       _refresh();
-    } catch (e) {
-      if (mounted) _message('تعذر تحديث العرض: $e');
+    } catch (_) {
+      if (mounted) _message('تعذر تحديث العرض. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -292,7 +292,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.point_of_sale_outlined, size: 42),
                 const Text('تعذر تحميل بيانات المبيعات'),
-                Text('${snap.error}', textAlign: TextAlign.center),
+                const Text('تعذر تحميل مسار المبيعات. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', textAlign: TextAlign.center),
                 TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
               ]),
             ));
@@ -486,7 +486,7 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
     textDirection: TextDirection.rtl,
     child: AlertDialog(
       title: const Text('إضافة فرصة بيع'),
-      content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: _title, decoration: const InputDecoration(labelText: 'اسم الفرصة *')),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(initialValue: _client, decoration: const InputDecoration(labelText: 'العميل'), items: widget.clients.map((c) => DropdownMenuItem(value: c['id'] as String, child: Text((c['company_name'] as String?)?.trim().isNotEmpty == true ? c['company_name'] as String : c['full_name'] as String? ?? 'عميل'))).toList(), onChanged: (v) => setState(() => _client = v ?? _client)),
@@ -576,7 +576,7 @@ class _QuotationDialogState extends State<_QuotationDialog>{
     textDirection:TextDirection.rtl,
     child:AlertDialog(
       title:const Text('إنشاء عرض سعر'),
-      content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      content:SizedBox(width:MediaQuery.sizeOf(context).width<560?MediaQuery.sizeOf(context).width-64:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         TextField(controller:_number,decoration:const InputDecoration(labelText:'رقم العرض')),
         const SizedBox(height:8),
         DropdownButtonFormField<String>(initialValue:_client,decoration:const InputDecoration(labelText:'العميل'),items:widget.clients.map((c)=>DropdownMenuItem(value:c['id'] as String,child:Text((c['company_name'] as String?)?.trim().isNotEmpty==true?c['company_name'] as String:c['full_name'] as String? ?? 'عميل'))).toList(),onChanged:(v)=>setState(()=>_client=v??_client)),

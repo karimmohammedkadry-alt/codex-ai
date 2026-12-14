@@ -347,7 +347,7 @@ class _CreateTargetDialogState extends State<_CreateTargetDialog> {
       textDirection: TextDirection.rtl,
       child: AlertDialog(
         title: const Text('إنشاء هدف أسبوعي'),
-        content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        content: SizedBox(width: MediaQuery.sizeOf(context).width < 524 ? MediaQuery.sizeOf(context).width - 64 : 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButtonFormField<String>(
             value: _employeeUid,
             isExpanded: true,
@@ -424,7 +424,7 @@ class _ProgressDialogState extends State<_ProgressDialog> {
     textDirection: TextDirection.rtl,
     child: AlertDialog(
       title: Text('تسجيل إنجاز: ${widget.metricLabel}'),
-      content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: MediaQuery.sizeOf(context).width < 484 ? MediaQuery.sizeOf(context).width - 64 : 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: _value, keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: const InputDecoration(labelText: 'الكمية المنجزة')),
         const SizedBox(height: 10),
@@ -438,7 +438,7 @@ class _ProgressDialogState extends State<_ProgressDialog> {
             hintText: 'https://...',
           ),
         ),
-      ])),
+       ]))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(onPressed: () {

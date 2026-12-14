@@ -1,4 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { readJsonObject } from "../_shared/request.ts";
+import { pinnedHttpsRequest } from "../_shared/pinned_https.ts";
+import { isPublicIpAddress } from "../_shared/public_ip.ts";
+import { checkActiveCodexPermission } from "../_shared/codex_permissions.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -9,24 +13,8 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
 
-function isPrivateIp(ip: string): boolean {
-  if (ip.includes(":")) {
-    const value = ip.toLowerCase();
-    return value === "::" || value === "::1" || value.startsWith("fc") ||
-      value.startsWith("fd") || value.startsWith("fe80:") ||
-      value.startsWith("::ffff:") || value.startsWith("2001:db8:");
-  }
-  const p = ip.split(".").map(Number);
-  if (p.length !== 4 || p.some((v) => !Number.isInteger(v) || v < 0 || v > 255)) return true;
-  return p[0] === 0 || p[0] === 10 || p[0] === 127 ||
-    (p[0] === 169 && p[1] === 254) ||
-    (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-    (p[0] === 192 && p[1] === 168) ||
-    (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-    (p[0] === 198 && (p[1] === 18 || p[1] === 19)) || p[0] >= 224;
-}
 
-async function validatePublicUrl(raw: string): Promise<{ url: URL; host: string }> {
+async function validatePublicUrl(raw: string): Promise<{ url: URL; host: string; addresses: string[] }> {
   const url = new URL(raw);
   if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
       (url.port && url.port !== "443")) throw new Error("استخدم رابط HTTPS عام بدون بيانات دخول أو query tokens.");
@@ -41,18 +29,23 @@ async function validatePublicUrl(raw: string): Promise<{ url: URL; host: string 
     const response = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(host)}&type=${type}`, {
       signal: AbortSignal.timeout(4000),
     });
-    if (!response.ok) continue;
-    const data = await response.json();
+    if (!response.ok) throw new Error("Public DNS resolution failed.");
+    const dnsText = await response.text();
+    if (dnsText.length > 64 * 1024) throw new Error("Public DNS response exceeded the allowed size.");
+    const data = JSON.parse(dnsText);
+    if (data.Status !== 0 || data.TC === true || !Array.isArray(data.Answer ?? [])) throw new Error("Public DNS resolution was incomplete or unsuccessful.");
+    if ((data.Answer ?? []).length > 64) throw new Error("Public DNS returned too many records.");
     for (const answer of data.Answer ?? []) {
       if (answer.type === (type === "A" ? 1 : 28)) addresses.push(String(answer.data));
     }
   }
-  if (!addresses.length || addresses.some(isPrivateIp)) throw new Error("الرابط لا يشير حصريًا إلى عنوان IP عام.");
-  return { url, host };
+  if (!addresses.length || addresses.some((address) => !isPublicIpAddress(address))) throw new Error("الرابط لا يشير حصريًا إلى عنوان IP عام.");
+  return { url, host, addresses: [...new Set(addresses)] };
 }
 
 async function requestHealth(
   url: URL,
+  addresses: string[],
   headers: Headers,
   expectedStatus: number | null,
   checkMode: string,
@@ -61,39 +54,31 @@ async function requestHealth(
   let current = url;
   let response: Response | null = null;
   for (let redirects = 0; redirects <= 3; redirects++) {
-    response = await fetch(current, {
-      method: checkMode === "webhook" ? "POST" : "HEAD",
-      redirect: "manual",
-      headers: checkMode === "webhook"
-        ? new Headers([...headers.entries(), ["Content-Type", "application/json"]])
-        : headers,
-      ...(checkMode === "webhook" ? {
-        body: JSON.stringify({
-          event: "codex.integration.test",
-          test: true,
-          source: "CODEX",
-          integration: { id: integration.id, provider_key: integration.provider_key, display_name: integration.display_name },
-          sent_at: new Date().toISOString(),
-        }),
-      } : {}),
-      signal: AbortSignal.timeout(9000),
+    const webhookBody = checkMode === "webhook" ? JSON.stringify({
+      event: "codex.integration.test",
+      test: true,
+      source: "CODEX",
+      integration: { id: integration.id, provider_key: integration.provider_key, display_name: integration.display_name },
+      sent_at: new Date().toISOString(),
+    }) : undefined;
+    const outboundHeaders = new Headers(headers);
+    if (checkMode === "webhook") outboundHeaders.set("Content-Type", "application/json");
+    const pinned = await pinnedHttpsRequest({
+      url: current, addresses, method: checkMode === "webhook" ? "POST" : "HEAD",
+      headers: outboundHeaders, body: webhookBody, timeoutMs: 9000,
     });
+    response = new Response(null, { status: pinned.status, headers: pinned.location ? { location: pinned.location } : {} });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
+      if (checkMode === "webhook") throw new Error("Webhook redirects are blocked to prevent duplicate deliveries.");
       const location = response.headers.get("location");
       await response.body?.cancel();
       if (!location || redirects === 3) throw new Error("عدد التحويلات أكبر من المسموح.");
       const nextUrl = new URL(location, current);
       if (nextUrl.origin !== current.origin) throw new Error("Cross-origin redirects are blocked to protect API credentials.");
-      current = (await validatePublicUrl(nextUrl.toString())).url;
+      const next = await validatePublicUrl(nextUrl.toString());
+      current = next.url;
+      addresses = next.addresses;
       continue;
-    }
-    if (checkMode === "health" && response.status === 405) {
-      await response.body?.cancel();
-      response = await fetch(current, {
-        method: "GET", redirect: "manual",
-        headers: { ...Object.fromEntries(headers.entries()), Range: "bytes=0-0" },
-        signal: AbortSignal.timeout(9000),
-      });
     }
     break;
   }
@@ -110,25 +95,30 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const authorization = req.headers.get("Authorization");
-  if (!url || !anonKey || !serviceKey || !authorization?.startsWith("Bearer ")) return json({ error: "Authentication required" }, 401);
-
-  const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
-  const { data: authData, error: authError } = await userClient.auth.getUser();
-  if (authError || !authData.user) return json({ error: "Invalid session" }, 401);
-  const { data: canManage, error: permissionError } = await userClient.rpc("has_codex_permission", {
-    p_permission_key: "integrations.manage",
-  });
-  if (permissionError || canManage !== true) return json({ error: "Permission integrations.manage is required" }, 403);
+  if (!url || !serviceKey) return json({ error: "Server configuration is incomplete" }, 500);
+  if (!authorization?.startsWith("Bearer ")) return json({ error: "Authentication required" }, 401);
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const permission = await checkActiveCodexPermission(
+    admin,
+    authorization.slice("Bearer ".length),
+    "integrations.manage",
+  );
+  if (permission.status === "unauthenticated") return json({ error: "Invalid session" }, 401);
+  if (permission.status === "error") return json({ error: "Unable to verify account permissions" }, 503);
+  if (permission.status !== "allowed") return json({ error: "Permission integrations.manage is required" }, 403);
   let integrationId: string | null = null;
   let checkMode = "health";
   let checkedAt = new Date().toISOString();
   try {
-    const body = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      body = await readJsonObject(req, 8 * 1024);
+    } catch (error) {
+      return json({ error: error instanceof RangeError ? "Request body is too large" : "Invalid request body" }, error instanceof RangeError ? 413 : 400);
+    }
     integrationId = typeof body.integration_id === "string" ? body.integration_id : null;
     if (!integrationId) return json({ error: "integration_id is required" }, 400);
 
@@ -138,21 +128,17 @@ Deno.serve(async (req: Request) => {
     if (loadError) throw loadError;
     if (!integration) return json({ error: "Integration not found" }, 404);
 
-    if (typeof body.secret === "string" && body.secret.length > 0) {
-      if (body.secret.length > 4096) return json({ error: "Secret is too long" }, 400);
-      const { error: storeError } = await admin.rpc("store_codex_api_integration_secret", {
-        p_integration_id: integration.id,
-        p_secret: body.secret,
-        p_actor_uid: authData.user.id,
-      });
-      if (storeError) throw new Error("Could not store the integration secret securely");
-    }
-
     const config = (integration.public_config ?? {}) as Record<string, unknown>;
     const healthUrl = typeof config.health_url === "string" ? config.health_url : "";
     const authMode = typeof config.auth_mode === "string" ? config.auth_mode : "none";
     checkMode = typeof config.check_mode === "string" ? config.check_mode : "health";
     if (!["health", "webhook"].includes(checkMode)) throw new Error("نوع اختبار التكامل غير مدعوم.");
+    if (checkMode === "webhook" && body.confirm_webhook_delivery !== true) {
+      return json({
+        error: "Webhook delivery requires explicit confirmation",
+        message: "اختبار Webhook يرسل POST حقيقيًا إلى الخدمة الخارجية؛ قد ينفذ الطرف المستقبل إجراءً فعليًا رغم علامة test.",
+      }, 409);
+    }
     if (!healthUrl) throw new Error("أضف Health Check URL أولًا.");
     if (!["none", "bearer", "api_key_header", "basic"].includes(authMode)) throw new Error("نوع المصادقة غير مدعوم.");
 
@@ -171,11 +157,23 @@ Deno.serve(async (req: Request) => {
     }
 
     const validated = await validatePublicUrl(healthUrl);
+    if (typeof body.secret === "string" && body.secret.length > 0) {
+      if (body.secret.length > 4096) return json({ error: "Secret is too long" }, 400);
+      const { error: storeError } = await admin.rpc("store_codex_api_integration_secret", {
+        p_integration_id: integration.id,
+        p_secret: body.secret,
+        p_actor_uid: authData.user.id,
+      });
+      if (storeError) throw new Error("Could not store the integration secret securely");
+      // Use the newly supplied credential for this same test request.
+      secret = body.secret;
+    }
+
     const headers = new Headers({ "User-Agent": "CODEX-API-Integration-Check/1.0", "Accept": "application/json, */*" });
     if (authMode === "bearer" && secret) headers.set("Authorization", `Bearer ${secret}`);
     if (authMode === "api_key_header" && secret) {
       const headerName = typeof config.header_name === "string" ? config.header_name : "x-api-key";
-      if (!/^[A-Za-z0-9-]{1,64}$/.test(headerName) || ["host","cookie","set-cookie","content-length","connection","origin","referer"].includes(headerName.toLowerCase())) throw new Error("اسم Header غير صالح.");
+      if (!/^[A-Za-z0-9-]{1,64}$/.test(headerName) || ["host","cookie","set-cookie","content-length","connection","origin","referer","expect","transfer-encoding","upgrade","te","trailer","keep-alive","proxy-connection","proxy-authorization"].includes(headerName.toLowerCase())) throw new Error("اسم Header غير صالح.");
       headers.set(headerName, secret);
     }
     if (authMode === "basic" && secret) {
@@ -186,7 +184,7 @@ Deno.serve(async (req: Request) => {
     const expectedStatus = Number.isInteger(config.expected_status) && Number(config.expected_status) >= 100 && Number(config.expected_status) <= 599
       ? Number(config.expected_status) : null;
     const started = Date.now();
-    const result = await requestHealth(validated.url, headers, expectedStatus, checkMode, integration);
+    const result = await requestHealth(validated.url, validated.addresses, headers, expectedStatus, checkMode, integration);
     checkedAt = new Date().toISOString();
     const connectionStatus = result.connected ? "connected" : "error";
     const lastError = result.connected ? null : `Unexpected HTTP status ${result.status_code}`;
@@ -221,11 +219,12 @@ Deno.serve(async (req: Request) => {
       checked_at: checkedAt,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Integration check failed";
+    console.error("API integration check failed", { integrationId, checkMode, error });
+    const safeMessage = "Integration check failed";
     if (integrationId) {
       await admin.from("api_integrations").update({
         connection_status: "error", last_checked_at: checkedAt,
-        last_error: message.slice(0, 300), last_response_ms: null, last_status_code: null,
+        last_error: safeMessage, last_response_ms: null, last_status_code: null,
         last_result_details: { check_failed: true, check_mode: checkMode }, updated_at: checkedAt,
       }).eq("id", integrationId);
       await admin.from("api_integration_checks").insert({
@@ -233,10 +232,10 @@ Deno.serve(async (req: Request) => {
         checked_at: checkedAt,
         check_mode: checkMode,
         status: "error",
-        error_message: message.slice(0, 300),
+        error_message: safeMessage,
         details: { check_failed: true },
       });
     }
-    return json({ connected: false, status: "error", message: message.slice(0, 500), checked_at: checkedAt }, 200);
+    return json({ connected: false, status: "error", message: "تعذر إتمام اختبار التكامل. راجع إعدادات الاتصال وسجل الفحص.", checked_at: checkedAt }, 200);
   }
 });

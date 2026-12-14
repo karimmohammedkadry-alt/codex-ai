@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/utils/uuid.dart';
+import '../../../core/utils/codex_excel_style.dart';
 import '../../clients/data/client_excel_codec.dart';
 
 class ExcelImportTrainingPage extends ConsumerStatefulWidget {
@@ -119,7 +120,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         child: AlertDialog(
           title: const Text('اختر ورقة Excel'),
           content: SizedBox(
-            width: 420,
+            width: MediaQuery.sizeOf(dialogContext).width < 484 ? MediaQuery.sizeOf(dialogContext).width - 64 : 420,
             child: ListView(
               shrinkWrap: true,
               children: sheetNames.map((sheet) => ListTile(
@@ -157,22 +158,24 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         return;
       }
       final book = Excel.createExcel();
-      final sheet = book['Import Errors'];
-      sheet.appendRow([
-        'Excel Row', 'Status', 'Validation Errors', 'Original Row (JSON)',
-        'Normalized Data (JSON)',
-      ].map((value) => TextCellValue(value)).toList());
-      for (final row in rows) {
-        sheet.appendRow([
-          row['row_number']?.toString() ?? '',
-          row['row_status']?.toString() ?? '',
-          (row['validation_errors'] is List)
-              ? (row['validation_errors'] as List).join(' | ')
-              : (row['validation_errors']?.toString() ?? ''),
-          jsonEncode(row['raw_data'] ?? <String, dynamic>{}),
-          jsonEncode(row['normalized_data'] ?? <String, dynamic>{}),
-        ].map((value) => TextCellValue(value)).toList());
-      }
+      book.rename('Sheet1', 'تقرير الأخطاء');
+      final sheet = book['تقرير الأخطاء'];
+      final exportRows = rows.map((row) => <String>[
+        row['row_number']?.toString() ?? '',
+        row['row_status']?.toString() ?? '',
+        (row['validation_errors'] is List)
+            ? (row['validation_errors'] as List).join(' | ')
+            : (row['validation_errors']?.toString() ?? ''),
+        jsonEncode(row['raw_data'] ?? <String, dynamic>{}),
+        jsonEncode(row['normalized_data'] ?? <String, dynamic>{}),
+      ]).toList();
+      writeCodexExcelSheet(
+        sheet,
+        const ['Excel Row', 'Status', 'Validation Errors', 'Original Row (JSON)', 'Normalized Data (JSON)'],
+        exportRows,
+        'ImportErrors',
+        const [14, 18, 54, 62, 62],
+      );
       final bytes = book.encode();
       if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء تقرير الأخطاء.');
       String? auditWarning;
@@ -200,8 +203,8 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       notify(auditWarning == null
           ? 'تم تجهيز تقرير الأخطاء: ' + rows.length.toString() + ' صف.'
           : 'تم تجهيز التقرير، لكن تعذر تسجيل عملية التصدير في سجل التدقيق.');
-    } catch (error) {
-      notify('تعذر تنزيل تقرير الأخطاء: $error', error: true);
+    } catch (_) {
+      notify('تعذر تنزيل تقرير الأخطاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', error: true);
     }
   }
 
@@ -436,7 +439,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           child: AlertDialog(
             title: const Text('معاينة الاستيراد قبل التنفيذ'),
             content: SizedBox(
-              width: 620,
+              width: MediaQuery.sizeOf(dialogContext).width < 684 ? MediaQuery.sizeOf(dialogContext).width - 64 : 620,
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

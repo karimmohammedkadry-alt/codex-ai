@@ -34,6 +34,15 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
     return rows.map((e)=>Map<String,dynamic>.from(e)).toList();
   }
   void _refresh()=>setState(()=>_future=_load());
+  String _actionLabel(dynamic action) {
+    switch (action) {
+      case 'insert': return 'إضافة';
+      case 'update': return 'تعديل';
+      case 'delete': return 'حذف';
+      case 'user.provisioning.reconciliation_required': return 'حساب يحتاج مراجعة';
+      default: return action?.toString() ?? 'عملية غير محددة';
+    }
+  }
   dynamic _redact(dynamic value){
     const sensitive=['password','secret','token','authorization','api_key','apikey','refresh_token','access_token'];
     if(value is Map){
@@ -56,8 +65,8 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
       textDirection:TextDirection.rtl,
       child:AlertDialog(
         title:Text('تفاصيل التغيير • ${row['entity_type']}'),
-        content:SizedBox(width:620,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('الإجراء: ${row['action']}'),
+        content:SizedBox(width:MediaQuery.sizeOf(ctx).width<684?MediaQuery.sizeOf(ctx).width-64:620,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('الإجراء: ${_actionLabel(row['action'])}'),
           Text('المعرف: ${row['entity_id']??'—'}'),
           Text('المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}'),
           const SizedBox(height:12),
@@ -80,7 +89,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
         future:_future,
         builder:(context,snap){
           if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-          if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.shield_outlined,size:42),const Text('تعذر تحميل سجل المراجعة'),Text('${snap.error}',textAlign:TextAlign.center),TextButton(onPressed:_refresh,child:const Text('إعادة المحاولة'))])));
+          if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.shield_outlined,size:42),const Text('تعذر تحميل سجل المراجعة'),const Text('تحقق من الاتصال وصلاحية عرض سجل المراجعة، ثم حاول مرة أخرى.',textAlign:TextAlign.center),TextButton(onPressed:_refresh,child:const Text('إعادة المحاولة'))])));
           final all=snap.data??[];
           final query=_search.text.trim().toLowerCase();
           final rows=all.where((e){
@@ -141,6 +150,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
               _chip('insert','إضافة'),
               _chip('update','تعديل'),
               _chip('delete','حذف'),
+              _chip('user.provisioning.reconciliation_required','حسابات تحتاج مراجعة'),
             ]),
             const SizedBox(height:6),
             Text('نتائج البحث: ${rows.length} من ${all.length}',style:Theme.of(context).textTheme.bodySmall),
@@ -149,7 +159,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
             for(final row in rows)
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(row['action']){'insert'=>Icons.add,'update'=>Icons.edit_outlined,'delete'=>Icons.delete_outline,_=>Icons.history})),
-                title:Text('${row['entity_type']} • ${row['action']}',style:const TextStyle(fontWeight:FontWeight.w800)),
+                title:Text('${row['entity_type']} • ${_actionLabel(row['action'])}',style:const TextStyle(fontWeight:FontWeight.w800)),
                 subtitle:Text('المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}\n${row['created_at']}'),
                 isThreeLine:true,
                 trailing:const Icon(Icons.chevron_left),

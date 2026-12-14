@@ -298,7 +298,7 @@ class _LifecycleFormState extends State<_LifecycleForm> {
       textDirection: TextDirection.rtl,
       child: AlertDialog(
         title: Text(['إضافة مرحلة','إضافة حالة اختبار','تسجيل عيب','تسجيل عملية نشر'][widget.tab]),
-        content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        content: SizedBox(width: MediaQuery.sizeOf(context).width < 484 ? MediaQuery.sizeOf(context).width - 64 : 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (widget.tab > 0 && phaseOptions.isNotEmpty)
             DropdownButtonFormField<String>(value: _phaseId, decoration: const InputDecoration(labelText: 'المرحلة المرتبطة (اختياري)'), items: phaseOptions.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(), onChanged: (v) => setState(() => _phaseId = v)),
           if (widget.tab == 0) ...[

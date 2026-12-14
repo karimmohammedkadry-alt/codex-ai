@@ -44,16 +44,24 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         .insert({...draft, 'created_by_uid': uid})
         .select('id').single();
       final integrationId = inserted['id'] as String;
-      final authMode = (draft['public_config'] as Map)['auth_mode'] as String? ?? 'none';
+      final config = Map<String, dynamic>.from(draft['public_config'] as Map);
+      final authMode = config['auth_mode'] as String? ?? 'none';
       if (authMode != 'none' && (secret == null || secret.isEmpty)) {
         _refresh();
         _message('تم حفظ التكامل. أدخل بيانات المصادقة عند الضغط على اختبار الاتصال.');
         return;
       }
-      await _invokeCheck(integrationId, secret: secret);
+      if (config['check_mode'] == 'webhook' &&
+          !await _confirmWebhookDelivery(draft['display_name'] as String? ?? 'التكامل')) {
+        _refresh();
+        _message('تم حفظ التكامل دون إرسال Webhook. يمكنك اختباره لاحقًا بعد تأكيد الإرسال.');
+        return;
+      }
+      await _invokeCheck(integrationId, secret: secret,
+        confirmWebhookDelivery: config['check_mode'] == 'webhook');
       _refresh();
     } catch (e) {
-      _message('تعذر حفظ أو اختبار التكامل: $e');
+      _message('تعذر حفظ أو اختبار التكامل. راجع البيانات وسجل النظام.');
       _refresh();
     }
   }
@@ -61,6 +69,8 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
   Future<void> _testIntegration(Map<String, dynamic> row, {bool rotateSecret = false}) async {
     final config = Map<String, dynamic>.from(row['public_config'] as Map? ?? {});
     final authMode = config['auth_mode'] as String? ?? 'none';
+    final isWebhook = config['check_mode'] == 'webhook';
+    if (isWebhook && !await _confirmWebhookDelivery(row['display_name'] as String? ?? 'التكامل')) return;
     String? secret;
     final secretReference = row['secret_reference'] as String?;
     final hasVaultSecret = secretReference?.startsWith('vault:') == true;
@@ -71,16 +81,38 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       if (secret == null || secret.trim().isEmpty) return;
       secret = secret.trim();
     }
-    await _invokeCheck(row['id'] as String, secret: secret);
+    await _invokeCheck(row['id'] as String, secret: secret, confirmWebhookDelivery: isWebhook);
     _refresh();
   }
 
-  Future<void> _invokeCheck(String integrationId, {String? secret}) async {
+  Future<bool> _confirmWebhookDelivery(String displayName) async {
+    return await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تأكيد إرسال Webhook حقيقي'),
+          content: Text(
+            'سيتم إرسال طلب POST فعلي إلى $displayName. '
+            'علامة test: true لا تمنع النظام المستقبل من تنفيذ إجراء حقيقي. '
+            'لا تكمل إلا إذا كنت تملك الطرف المستقبل وتأكدت أنه يتعامل مع الحدث بأمان.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('أوافق على الإرسال')),
+          ],
+        ),
+      ),
+    ) ?? false;
+  }
+
+  Future<void> _invokeCheck(String integrationId, {String? secret, bool confirmWebhookDelivery = false}) async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
       final body = <String, dynamic>{'integration_id': integrationId};
       if (secret != null && secret.isNotEmpty) body['secret'] = secret;
+      if (confirmWebhookDelivery) body['confirm_webhook_delivery'] = true;
       final response = await db.functions.invoke('test-api-integration', body: body);
       final data = response.data is Map ? Map<String, dynamic>.from(response.data as Map) : <String, dynamic>{};
       if (response.status < 200 || response.status >= 300) {
@@ -92,7 +124,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         _message('لم ينجح الاتصال: ${data['message'] ?? data['status'] ?? 'راجع إعدادات التكامل'}');
       }
     } catch (e) {
-      _message('تعذر اختبار الاتصال: $e');
+      _message('تعذر اختبار الاتصال. تحقق من إعدادات التكامل ثم حاول مرة أخرى.');
     }
   }
 
@@ -101,7 +133,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     if (db == null) return;
     try {
       final records = await db.from('api_integration_checks')
-        .select('checked_at,check_mode,status,http_status,response_ms,error_message')
+        .select('checked_at,check_mode,status,http_status,response_ms')
         .eq('integration_id', row['id'])
         .order('checked_at', ascending: false)
         .limit(10);
@@ -113,14 +145,14 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
           child: AlertDialog(
             title: Text('سجل اختبارات ${row['display_name']}'),
             content: SizedBox(
-              width: 440,
+              width: MediaQuery.sizeOf(context).width < 504 ? MediaQuery.sizeOf(context).width - 64 : 440,
               child: records.isEmpty
                 ? const Text('لا توجد اختبارات مسجلة.')
                 : ListView(shrinkWrap: true, children: records.map((record) => ListTile(
                     dense: true,
                     leading: Icon(record['status'] == 'connected' ? Icons.check_circle_outline : Icons.error_outline),
                     title: Text('${record['check_mode']} • ${record['status']} • HTTP ${record['http_status'] ?? '—'}'),
-                    subtitle: Text('${record['checked_at']} • ${record['response_ms'] ?? '—'} ms${record['error_message'] == null ? '' : '\\n${record['error_message']}'}'),
+                    subtitle: Text('${record['checked_at']} • ${record['response_ms'] ?? '—'} ms'),
                   )).toList()),
             ),
             actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
@@ -128,7 +160,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         ),
       );
     } catch (e) {
-      _message('تعذر تحميل سجل الاختبارات: $e');
+      _message('تعذر تحميل سجل الاختبارات. حاول مرة أخرى.');
     }
   }
 
@@ -143,7 +175,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       }).eq('id', row['id']);
       _refresh();
     } catch (e) {
-      _message('تعذر تحديث التكامل: $e');
+      _message('تعذر تحديث حالة التكامل. حاول مرة أخرى.');
     }
   }
 
@@ -176,7 +208,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
           future: _future,
           builder: (context, snap) {
             if (snap.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
-            if (snap.hasError) return Center(child: Text('تعذر تحميل التكاملات: ${snap.error}'));
+            if (snap.hasError) return const Center(child: Text('تعذر تحميل التكاملات. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'));
             final rows = snap.data ?? [];
             return ListView(
               padding: const EdgeInsets.all(16),
@@ -192,7 +224,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('سجل الخدمات الخارجية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                     const SizedBox(height: 6),
-                    const Text('أضف رابط HTTPS عامًّا لاختبار Health Check أو Webhook تجريبي. مفاتيح API وكلمات المرور تُحفظ في Supabase Vault ولا تُعرض مرة أخرى. اختبار Webhook يرسل حدثًا تجريبيًا فقط؛ لا توجد بعد عمليات إرسال تلقائية لأحداث العمل.'),
+                    const Text('أضف رابط HTTPS عامًّا لاختبار Health Check أو Webhook. مفاتيح API وكلمات المرور تُحفظ في Supabase Vault ولا تُعرض مرة أخرى. اختبار Webhook يرسل POST حقيقيًا إلى الطرف الخارجي، وقد ينفذ الطرف المستقبل إجراءً فعليًا؛ لذلك يتطلب تأكيدًا صريحًا قبل الإرسال.'),
                     const SizedBox(height: 8),
                     Text('عدد التكاملات: ${rows.length}', style: Theme.of(context).textTheme.bodySmall),
                   ]),
@@ -208,7 +240,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                     subtitle: Text(
                       'المعرف: ${row['provider_key']}\nالحالة: ${_status(row['connection_status'])}\nHealth Check: ${(row['public_config'] as Map?)?['health_url'] ?? 'غير محدد'}\nالسر: ${(row['secret_reference'] as String?)?.startsWith('vault:') == true ? 'محفوظ في Vault' : 'غير محفوظ في Vault'}'
                       '${row['last_checked_at'] == null ? '' : '\nآخر اختبار: ${row['last_checked_at']}'}'
-                      '${row['last_error'] == null ? '' : '\nالخطأ: ${row['last_error']}'}',
+                      '${row['last_error'] == null ? '' : '\nآخر نتيجة: تعذر إتمام الاختبار؛ افتح سجل الاختبارات للتفاصيل الآمنة.'}',
                     ),
                     isThreeLine: true,
                     trailing: canManage ? Wrap(
@@ -279,7 +311,7 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
     child: AlertDialog(
       title: const Text('إضافة تكامل API'),
       content: SizedBox(
-        width: 460,
+        width: MediaQuery.sizeOf(context).width < 524 ? MediaQuery.sizeOf(context).width - 64 : 460,
         child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: _key, decoration: const InputDecoration(labelText: 'معرف المزود (provider_key)')),
           const SizedBox(height: 8),

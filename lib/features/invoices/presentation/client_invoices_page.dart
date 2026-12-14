@@ -79,7 +79,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     rethrow;
    }
    _refresh();_message('تم إنشاء الفاتورة كمسودة.');
-  }catch(e){_message('تعذر إنشاء الفاتورة: $e');}
+  }catch(_){_message('تعذر إنشاء الفاتورة. راجع الصلاحيات والبيانات وحاول مرة أخرى.');}
  }
  Future<void> _recordPayment(Map<String,dynamic> invoice)async{
   if(!['sent','partially_paid','overdue'].contains(invoice['status'])){
@@ -95,7 +95,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     'p_reference':values['reference'],'p_notes':values['notes'],
    });
    _refresh();_message('تم تسجيل الدفعة وتحديث رصيد الفاتورة.');
-  }catch(e){_message('تعذر تسجيل الدفعة: $e');}
+  }catch(_){_message('تعذر تسجيل الدفعة. راجع بيانات الدفع والصلاحيات وحاول مرة أخرى.');}
  }
  Future<void> _setStatus(Map<String,dynamic> invoice,String status)async{
   final current=invoice['status'] as String? ?? 'draft';
@@ -104,7 +104,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   if(!allowed){_message('تغيير الحالة غير مسموح من الحالة الحالية.');return;}
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   try{await db.from('client_invoices').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',invoice['id']);_refresh();}
-  catch(e){_message('تعذر تحديث حالة الفاتورة: $e');}
+  catch(_){_message('تعذر تحديث حالة الفاتورة. تحقق من الحالة الحالية والصلاحيات.');}
  }
 
  Future<void> _shareInvoicePdf(Map<String,dynamic> invoice,_InvoiceData data) async {
@@ -204,8 +204,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     ],
    ));
    await Printing.sharePdf(bytes: await doc.save(), filename: 'CODEX-${invoice['invoice_number']}.pdf');
-  } catch(error) {
-   _message('تعذر إنشاء أو مشاركة ملف PDF: $error');
+  } catch(_) {
+   _message('تعذر إنشاء أو مشاركة ملف PDF. حاول مرة أخرى.');
   }
  }
 
@@ -229,7 +229,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:()async{final d=await _future;if(mounted)_create(d);},icon:const Icon(Icons.add),label:const Text('فاتورة جديدة')):null,
    body:FutureBuilder<_InvoiceData>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return Center(child:Text('تعذر تحميل الفواتير: ${snap.error}'));
+    if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('تعذر تحميل الفواتير. تحقق من الاتصال وصلاحية عرض البيانات المالية.'),TextButton(onPressed:_refresh,child:const Text('إعادة المحاولة'))])));
     final d=snap.data!;
     final totalByCurrency = _invoiceTotalsByCurrency(d.invoices, 'total_amount');
     final paidByCurrency = _invoiceTotalsByCurrency(d.invoices, 'paid_amount');
@@ -385,7 +385,7 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
     child: AlertDialog(
       title: const Text('إنشاء فاتورة'),
       content: SizedBox(
-        width: 520,
+        width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 520,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -555,7 +555,7 @@ class _PaymentDialogState extends State<_PaymentDialog>{
  @override void dispose(){_amount.dispose();_reference.dispose();_notes.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
   title:const Text('تسجيل دفعة على الفاتورة'),
-  content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
+  content:SizedBox(width:MediaQuery.sizeOf(context).width<560?MediaQuery.sizeOf(context).width-64:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
    Text('الرصيد المتبقي: ${widget.balance.toStringAsFixed(2)}'),
    const SizedBox(height:8),TextField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'قيمة الدفعة')),
    const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:_method,decoration:const InputDecoration(labelText:'طريقة الدفع'),items:const[DropdownMenuItem(value:'cash',child:Text('نقدًا')),DropdownMenuItem(value:'bank_transfer',child:Text('تحويل بنكي')),DropdownMenuItem(value:'instapay',child:Text('إنستاباي')),DropdownMenuItem(value:'card',child:Text('بطاقة')),DropdownMenuItem(value:'other',child:Text('أخرى'))],onChanged:(v)=>setState(()=>_method=v??'cash')),
