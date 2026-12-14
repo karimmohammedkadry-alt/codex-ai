@@ -571,7 +571,7 @@ class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
         Text('الفترة: السبت ${_start.day}/${_start.month} إلى الخميس ${_start.add(const Duration(days: 5)).day}/${_start.add(const Duration(days: 5)).month}'),
         const SizedBox(height: 4),
         const Text('سيتم تجاهل المؤشرات الموجودة بالفعل لهذا الموظف ولن يتم تصفير إنجازاتها.', style: TextStyle(fontSize: 11)),
-      ])),
+      ]))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(
