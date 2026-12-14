@@ -262,3 +262,10 @@ Employee and finance workbook exports were added in the application branch. They
 - Updated all seven AI context queries to request an exact count under the caller's RLS visibility, select/order by stable primary-key `id`, and include `total_visible` in the completeness metadata. A dataset is marked complete only when the exact count is available and does not exceed the calculation cap. A missing exact count is treated as incomplete, never complete.
 - The calculations still intentionally use the bounded first page and therefore remain partial above each cap; this change makes the warning more trustworthy but does not implement full pagination or database-side aggregation. The database schema was inspected read-only to confirm UUID primary keys for the seven queried tables. No production rows or schema were changed.
 - Branch-only code change. No Deno tests/type checks or AI-provider calls were run.
+
+
+### SSRF validator follow-up corrections — 2026-12-14
+
+- A post-edit source inspection caught an over-escaped IPv4 regex in both public-address validators. Corrected it to match dotted-decimal IPv4 syntax as intended; without this correction, legitimate IPv4 answers would have been rejected. This was a source review finding, not a runtime test.
+- DNS-over-HTTPS parsing is now bounded to 64 KiB per response and 64 answer records. Non-success, truncated, malformed, oversized, or excessive DNS answers fail closed before any destination connection is attempted.
+- These corrections are committed to the remediation branch only. Runtime verification is still pending.
