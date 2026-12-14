@@ -28,7 +28,7 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  IF p_log_id IS NULL OR p_decision NOT IN ('approved', 'rejected') THEN
+  IF p_log_id IS NULL OR p_decision IS NULL OR p_decision NOT IN ('approved', 'rejected') THEN
     RAISE EXCEPTION 'Invalid AI action review decision'
       USING ERRCODE = '22023';
   END IF;
