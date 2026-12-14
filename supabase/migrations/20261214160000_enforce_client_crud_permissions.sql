@@ -43,7 +43,6 @@ USING (
 );
 
 DROP POLICY IF EXISTS clients_insert_authorized ON public.clients;
-DROP POLICY IF EXISTS clients_insert_authorized ON public.clients;
 CREATE POLICY clients_insert_authorized
 ON public.clients
 FOR INSERT TO authenticated
