@@ -175,7 +175,6 @@ class _CodexLoadingSkeletonState extends State<CodexLoadingSkeleton>
                           ],
                         ]),
                       ),
-                    ],
                     if (widget.onRetry != null) ...[
                       const SizedBox(height: 20),
                       Align(
