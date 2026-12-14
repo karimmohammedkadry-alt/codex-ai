@@ -27,12 +27,8 @@ BEGIN
   FOR policy_row IN
     SELECT schemaname, tablename, policyname, qual, with_check
     FROM pg_policies
-    WHERE schemaname = 'public'
-      AND (
-        (
-          schemaname = 'public'
-          AND tablename NOT LIKE 'social_%'
-        )
+    WHERE (
+        (schemaname = 'public' AND tablename NOT LIKE 'social_%')
         OR (
           schemaname = 'storage'
           AND tablename = 'objects'
