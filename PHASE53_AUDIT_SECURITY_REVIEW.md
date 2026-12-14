@@ -194,7 +194,7 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 ### CRM activity permission boundary — 2026-12-14
 
 - Reviewed CRM activity RLS against the permissions used by `CrmPage`. The prior policies relied on role names and assignment scope, allowing direct API calls to read assigned activity rows without `crm.view`, create/update assigned activities without `crm.manage`, or delete as an admin/manager without checking `crm.delete`.
-- Added `20261214150000_enforce_crm_activity_permissions.sql` to require active accounts and matching permissions at the database boundary: `crm.view` for reads, `crm.view` + `crm.manage` + `clients.view` for inserts/updates, and `crm.view` + `crm.delete` for deletes.
+- Added `20261214203848_enforce_crm_activity_permissions.sql` to require active accounts and matching permissions at the database boundary: `crm.view` for reads, `crm.view` + `crm.manage` + `clients.view` for inserts/updates, and `crm.view` + `crm.delete` for deletes.
 - Preserved row scope: users with `clients.view_all` can act across the client directory; otherwise activity access is limited to clients assigned to the current user. Inserts bind `performed_by_uid` to the authenticated user.
 - Revoked broad UPDATE and granted only activity content/status/date columns, preventing direct API callers from changing `client_id` or `performed_by_uid` during an update.
 - Branch-only source change. No SQL execution, Flutter analyzer/tests, or end-to-end permission matrix tests have been run.
@@ -202,14 +202,14 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 ### Client CRUD permission boundary — 2026-12-14
 
 - Source review found the client UPDATE/DELETE policies and assignment guard still contained legacy role-name checks (`admin`, `manager`, `employee`) after the application moved to Owner/Admin/Member and explicit permission keys. In particular, the update policy allowed assigned users to modify client rows without requiring `clients.update_assigned`, and the guard's legacy `employee` archive check did not match the current `member` role.
-- Added `20261214160000_enforce_client_crud_permissions.sql`: client updates now require `clients.manage` or `clients.update_assigned` within the assigned-client scope; deletes require `clients.delete`; inserts require an active account plus `clients.import` or `clients.manage`.
+- Added `20261214203851_enforce_client_crud_permissions.sql`: client updates now require `clients.manage` or `clients.update_assigned` within the assigned-client scope; deletes require `clients.delete`; inserts require an active account plus `clients.import` or `clients.manage`.
 - Updated the assignment guard to keep assignment mutations behind the trusted RPC and to require `clients.manage` for creator metadata corrections and archive/restore transitions. This removes the legacy role-name dependency from those checks.
 - Branch-only change. No SQL execution, Flutter analysis/tests, or Owner/Admin/Member permission-matrix tests have been run.
 
 ### Client assignment target consistency — 2026-12-14
 
 - The bulk assignment RPC already restricted targets to active `member` accounts, but the single-client RPC accepted any active CODEX account. The assignment picker also loaded every active directory row, so single and bulk assignment had different target rules.
-- Added `20261214170000_restrict_single_client_assignment_to_members.sql` to apply the same active-Member requirement to single assignment, while retaining the `clients.assign` permission check, row lock, assignment-history closure/insertion, and assignment update in one transaction.
+- Added `20261214203854_restrict_single_client_assignment_to_members.sql` to apply the same active-Member requirement to single assignment, while retaining the `clients.assign` permission check, row lock, assignment-history closure/insertion, and assignment update in one transaction.
 - The assignment picker now displays only directory entries whose role is `member`.
 - Branch-only change. SQL execution, Flutter analysis/tests, and role-matrix runtime checks have not been run.
 
@@ -223,7 +223,7 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 ### WhatsApp template administration permission — 2026-12-14
 
 - The `whatsapp_templates_manage` policy used `crm.manage`, even though the application permission model defines a dedicated `whatsapp.manage` permission granted by default only to Owner/Admin. Member accounts receive `crm.manage` for assigned-client CRM workflows, so direct API calls could administer shared WhatsApp templates.
-- Added `20261214190000_enforce_whatsapp_template_permission.sql` with separate insert/update/delete policies requiring an active account and `whatsapp.manage`. Creator identity is fixed on insert and excluded from the authenticated UPDATE column grant.
+- Added `20261214203900_enforce_whatsapp_template_permission.sql` with separate insert/update/delete policies requiring an active account and `whatsapp.manage`. Creator identity is fixed on insert and excluded from the authenticated UPDATE column grant.
 - Template reads continue to require `crm.view`; message-log sending remains a separate CRM workflow.
 - Branch-only migration. No SQL execution or WhatsApp integration runtime tests were run.
 
@@ -236,7 +236,7 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Invoice line-item INSERT/UPDATE/DELETE is now scoped to draft invoices; sent/paid/cancelled invoice contents cannot be edited through direct table mutations.
 - Invoice-linked payments can no longer be independently updated through the generic payment workflow. Generic payment status updates remain available only for rows without an `invoice_id`, and only `status` / `paid_at` are granted for UPDATE.
 - Removed legacy permissive `FOR ALL` finance policies for client payments, operational expenses, and project financials where newer per-operation policies had been introduced. PostgreSQL permissive policies combine with OR, so leaving the older policy in place would have bypassed the newer checks.
-- Migration: `20261214200000_restrict_finance_mutation_surfaces.sql`.
+- Migration: `20261214203912_restrict_finance_mutation_surfaces.sql`.
 - All changes are repository-branch only. SQL migration execution, Flutter analysis/tests, and runtime/RLS verification have not been performed. Review of invoice/payment concurrency and existing production policy state remains required before any deployment.
 
 
