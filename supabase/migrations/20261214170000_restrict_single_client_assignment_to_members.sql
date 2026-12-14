@@ -47,6 +47,10 @@ BEGIN
     FROM public.clients AS c
    WHERE c.id = p_client_id
      AND c.is_archived = false
+     AND (
+       private.has_codex_permission('clients.view_all')
+       OR c.assigned_to_user_id = v_actor_uid
+     )
    FOR UPDATE;
 
   IF NOT FOUND THEN
