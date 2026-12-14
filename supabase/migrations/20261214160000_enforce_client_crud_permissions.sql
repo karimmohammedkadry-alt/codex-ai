@@ -3,6 +3,7 @@
 -- the previous policies still relied on legacy admin/manager/employee role names.
 
 DROP POLICY IF EXISTS clients_update_scoped ON public.clients;
+DROP POLICY IF EXISTS clients_update_permission_scoped ON public.clients;
 CREATE POLICY clients_update_scoped
 ON public.clients
 FOR UPDATE TO authenticated
@@ -30,6 +31,7 @@ WITH CHECK (
 );
 
 DROP POLICY IF EXISTS clients_delete_admin_only ON public.clients;
+DROP POLICY IF EXISTS clients_delete_permission ON public.clients;
 CREATE POLICY clients_delete_permission
 ON public.clients
 FOR DELETE TO authenticated
