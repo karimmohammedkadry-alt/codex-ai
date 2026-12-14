@@ -53,7 +53,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (!signedIn && !goingToLogin) return '/login';
       if (signedIn && goingToLogin) return '/home';
       if (signedIn && accessControl != null) {
-        try { final policy = await accessControl.currentPolicy(); if (!policy.allowsLocation(state.matchedLocation)) return '/home'; }
+        try { final policy = await accessControl.currentPolicy().timeout(const Duration(seconds: 8)); if (!policy.allowsLocation(state.matchedLocation)) return '/home'; }
         catch (_) { if (state.matchedLocation != '/home') return '/home'; }
       }
       return null;
