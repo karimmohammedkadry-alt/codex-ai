@@ -166,3 +166,5 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Replaced raw exception rendering in the Clients page for list loading, Excel export, and client assignment with neutral Arabic recovery messages. Backend exception strings are no longer displayed directly in these user-facing paths.
 - Excel export audit logging remains best-effort: a failed audit write still does not discard an already generated workbook, and the existing warning message remains intact.
 - Branch-only UI change. No Flutter analysis, widget tests, database execution, or Production actions were performed.
+
+- Extended the same safe error-surface treatment to client detail and edit flows: phone-verification updates, deletion, form loading, and form saves now show generic recovery guidance rather than raw exception text. The Excel export audit failure is tracked as a boolean only; its raw exception string is no longer retained in page state.
