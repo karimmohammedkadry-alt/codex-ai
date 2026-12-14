@@ -349,7 +349,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
     child: AlertDialog(
       title: const Text('إنشاء مهمة'),
       content: SizedBox(
-        width: 420,
+        width: MediaQuery.sizeOf(context).width < 484 ? MediaQuery.sizeOf(context).width - 64 : 420,
         child: SingleChildScrollView(
           child: Form(
             key: _formKey,
