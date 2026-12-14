@@ -604,7 +604,7 @@ class _TargetDialogState extends State<_TargetDialog> {
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
     title: const Text('تحديد هدف للموظف'),
-    content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+    content: SizedBox(width: MediaQuery.sizeOf(context).width < 520 ? MediaQuery.sizeOf(context).width - 64 : 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _label, decoration: const InputDecoration(labelText: 'اسم المؤشر (مثل عدد العملاء الجدد)')),
       const SizedBox(height: 10),
       TextField(controller: _value, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'القيمة المستهدفة')),
