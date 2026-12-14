@@ -96,13 +96,13 @@ Deno.serve(async (req) => {
       taskResult, projectResult, salesResult, paymentResult,
       expenseResult, subscriptionResult, targetResult,
     ] = await Promise.all([
-      userClient.from("tasks").select("id,status,priority,due_at").limit(1501),
-      userClient.from("projects").select("id,status,due_date").limit(751),
-      userClient.from("sales_opportunities").select("id,stage,amount,currency,probability,expected_close_date").limit(1001),
-      userClient.from("client_payments").select("amount,currency,status,paid_at,due_date").limit(2001),
-      userClient.from("operational_expenses").select("amount,currency,expense_date").limit(2001),
-      userClient.from("client_subscriptions").select("amount,currency,billing_interval,status,next_billing_date").limit(1001),
-      userClient.from("employee_targets").select("target_value,actual_value,period_start,period_end").limit(1501),
+      userClient.from("tasks").select("id,status,priority,due_at", { count: "exact" }).order("id", { ascending: true }).limit(1501),
+      userClient.from("projects").select("id,status,due_date", { count: "exact" }).order("id", { ascending: true }).limit(751),
+      userClient.from("sales_opportunities").select("id,stage,amount,currency,probability,expected_close_date", { count: "exact" }).order("id", { ascending: true }).limit(1001),
+      userClient.from("client_payments").select("id,amount,currency,status,paid_at,due_date", { count: "exact" }).order("id", { ascending: true }).limit(2001),
+      userClient.from("operational_expenses").select("id,amount,currency,expense_date", { count: "exact" }).order("id", { ascending: true }).limit(2001),
+      userClient.from("client_subscriptions").select("id,amount,currency,billing_interval,status,next_billing_date", { count: "exact" }).order("id", { ascending: true }).limit(1001),
+      userClient.from("employee_targets").select("id,target_value,actual_value,period_start,period_end", { count: "exact" }).order("id", { ascending: true }).limit(1501),
     ]);
     for (const result of [taskResult, projectResult, salesResult, paymentResult, expenseResult, subscriptionResult, targetResult]) {
       if (result.error) throw result.error;
@@ -129,13 +129,13 @@ Deno.serve(async (req) => {
     const subscriptions = subscriptionRows.slice(0, 1000);
     const targets = targetRows.slice(0, 1500);
     const dataCompleteness = {
-      tasks: { complete: taskRows.length <= 1500, returned: tasks.length, limit: 1500 },
-      projects: { complete: projectRows.length <= 750, returned: projects.length, limit: 750 },
-      sales_opportunities: { complete: opportunityRows.length <= 1000, returned: opportunities.length, limit: 1000 },
-      client_payments: { complete: paymentRows.length <= 2000, returned: payments.length, limit: 2000 },
-      operational_expenses: { complete: expenseRows.length <= 2000, returned: expenses.length, limit: 2000 },
-      client_subscriptions: { complete: subscriptionRows.length <= 1000, returned: subscriptions.length, limit: 1000 },
-      employee_targets: { complete: targetRows.length <= 1500, returned: targets.length, limit: 1500 },
+      tasks: { complete: taskResult.count !== null && taskResult.count <= 1500, total_visible: taskResult.count, returned: tasks.length, limit: 1500 },
+      projects: { complete: projectResult.count !== null && projectResult.count <= 750, total_visible: projectResult.count, returned: projects.length, limit: 750 },
+      sales_opportunities: { complete: salesResult.count !== null && salesResult.count <= 1000, total_visible: salesResult.count, returned: opportunities.length, limit: 1000 },
+      client_payments: { complete: paymentResult.count !== null && paymentResult.count <= 2000, total_visible: paymentResult.count, returned: payments.length, limit: 2000 },
+      operational_expenses: { complete: expenseResult.count !== null && expenseResult.count <= 2000, total_visible: expenseResult.count, returned: expenses.length, limit: 2000 },
+      client_subscriptions: { complete: subscriptionResult.count !== null && subscriptionResult.count <= 1000, total_visible: subscriptionResult.count, returned: subscriptions.length, limit: 1000 },
+      employee_targets: { complete: targetResult.count !== null && targetResult.count <= 1500, total_visible: targetResult.count, returned: targets.length, limit: 1500 },
     };
 
     const openOpportunities = opportunities.filter((o: any) => !["won", "lost"].includes(o.stage));
