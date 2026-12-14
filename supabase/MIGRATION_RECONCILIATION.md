@@ -309,3 +309,10 @@ Compared the repository migration filenames on `feat/non-social-remediation-2026
 - Review and execution now use permission-checked SECURITY DEFINER RPCs; reviewer identity is derived from the authenticated session, and execution preserves the original reviewer attribution.
 - This migration is branch-only and has not been applied to Production. Do not run `supabase db push` or otherwise apply it until a separate migration review and disposable-environment regression plan are approved.
 - No Social tables, policies, migrations, or data are modified by this migration.
+
+## 2026-12-14 CRM activity permission alignment
+
+- Added branch-only migration `20261214150000_enforce_crm_activity_permissions.sql`.
+- Aligns `client_activities` RLS with the application's `crm.view`, `crm.manage`, and `crm.delete` checks, preserves assigned-client versus `clients.view_all` scope, and restricts UPDATE to non-ownership columns.
+- Not applied to Production. Do not use `supabase db push` until this migration has been reviewed and tested in an explicitly approved disposable environment.
+- No Social tables, policies, migrations, or data are changed.
