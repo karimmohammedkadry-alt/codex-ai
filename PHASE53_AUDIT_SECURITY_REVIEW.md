@@ -150,3 +150,12 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - The Audit Logs page now provides a dedicated filter for `user.provisioning.reconciliation_required` events and displays a readable Arabic action label in the list and detail view.
 - This makes incomplete account cleanup easier to locate without introducing a new table, background worker, permission change, or database migration. The existing audit-log RLS and access model remain unchanged.
 - Branch-only UI change. Flutter analyze, widget tests, and runtime verification were not run.
+
+
+### Username-login rate-limit design review — 2026-12-14
+
+- The username-login Edge Function calls Supabase Auth server-to-server using the project anon key. Supabase Auth's default sign-in rate limit is IP-based; without trusted end-user IP forwarding, requests can be attributed to the Edge Function egress IP rather than the originating user. A synthetic sign-in for unknown usernames would therefore risk consuming a shared server-side bucket and causing collateral login failures.
+- Supabase documents end-user IP forwarding as requiring a secret API key and explicit project configuration. The current function uses the anon key, and no production Auth configuration or secrets were changed.
+- A synthetic/dummy sign-in experiment was reverted. The endpoint retains its prior generic invalid-credentials response for unknown/inactive users.
+- Do not claim effective per-client rate limiting from the current Auth 429 handling. A safe follow-up requires a verified trusted client-IP path (or an anti-abuse challenge such as CAPTCHA/Turnstile with its secret and client integration) and a tested design that does not lock out a target account. No database limiter or migration was added.
+- Branch-only documentation. No hosted Auth settings, secrets, database schema, or production resources were changed; no runtime tests were run.
