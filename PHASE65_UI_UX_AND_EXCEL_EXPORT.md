@@ -8,6 +8,14 @@ Pull request: #29 (draft)
 
 This phase groups the non-Social remediation work already on the branch with the requested UI/UX and Excel export improvements. It preserves the existing CODEX identity and does not merge to `main`.
 
+## Design consistency — CRAP
+
+The changed surfaces follow the four CRAP principles without introducing a replacement theme:
+- **Contrast:** clear navy/white separation, restrained CODEX blue accents, and visible field boundaries.
+- **Repetition:** reuse the existing CODEX theme, shared loading skeleton, and one shared Excel sheet formatter.
+- **Alignment:** keep the login split layout and workbook columns on consistent grids, respecting RTL/LTR direction.
+- **Proximity:** keep each login label adjacent to its field and keep related sales data together in dedicated workbook sheets.
+
 ## Implemented in this phase
 
 ### Login experience
