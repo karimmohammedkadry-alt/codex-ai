@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -78,6 +79,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       body: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final wide = constraints.maxWidth >= 980 && constraints.maxHeight >= 560;
+          final compact = constraints.maxWidth < 600;
           final hero = _HeroPanel(vertical: wide);
           final form = _LoginPanel(
             formKey: _formKey,
@@ -122,7 +124,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             );
           }
 
-          final compact = constraints.maxWidth < 600;
           return SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(compact ? 12 : 24, 12, compact ? 12 : 24, 18),
             child: Center(
@@ -130,7 +131,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 constraints: const BoxConstraints(maxWidth: 620),
                 child: Column(
                   children: [
-                    SizedBox(height: compact ? 190 : 260, child: ClipRRect(
+                    SizedBox(height: compact ? (constraints.maxHeight < 650 ? 118 : 150) : 240, child: ClipRRect(
                       borderRadius: BorderRadius.circular(22), child: hero,
                     )),
                     const SizedBox(height: 12),
@@ -155,39 +156,87 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
 class _HeroPanel extends StatelessWidget {
   const _HeroPanel({required this.vertical});
-
   final bool vertical;
-
   @override
-  Widget build(BuildContext context) => Container(
-    color: const Color(0xFF061326),
-    child: Stack(fit: StackFit.expand, children: [
-      Image.asset(
-        vertical
-            ? 'assets/images/codex-login-hero-vertical.jpg'
-            : 'assets/images/codex-login-hero.jpg',
-        fit: BoxFit.cover,
-        alignment: Alignment.center,
-        filterQuality: FilterQuality.high,
-        isAntiAlias: true,
-        gaplessPlayback: true,
-        excludeFromSemantics: true,
-        errorBuilder: (_, __, ___) => const DecoratedBox(
-          decoration: BoxDecoration(gradient: LinearGradient(
-            begin: Alignment.topLeft, end: Alignment.bottomRight,
-            colors: [Color(0xFF061326), Color(0xFF0B3B78), Color(0xFF06101F)],
-          )),
-          child: Center(child: Icon(Icons.code_rounded, color: Color(0xFF168BFF), size: 76)),
+  Widget build(BuildContext context) => ClipRect(
+    child: CustomPaint(
+      painter: _CodexHeroPainter(),
+      child: Stack(fit: StackFit.expand, children: [
+        PositionedDirectional(
+          start: vertical ? 30 : 22, top: vertical ? 28 : 18,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(color: const Color(0x332C91FF),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: const Color(0x665EAFFF))),
+            child: const Text('CODEX  •  BUSINESS SYSTEM',
+              style: TextStyle(color: Color(0xFFEAF4FF), fontSize: 10,
+                fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+          ),
         ),
-      ),
-      const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-        begin: Alignment.topCenter, end: Alignment.bottomCenter,
-        stops: [0, .38, 1],
-        colors: [Color(0x08000000), Color(0x10000000), Color(0x30061326)],
-      ))),
-
-    ]),
+        PositionedDirectional(
+          start: vertical ? 30 : 22, bottom: vertical ? 34 : 18,
+          child: const Text('Software built to help your business grow.',
+            style: TextStyle(color: Color(0xFFD6E6FA), fontSize: 12,
+              fontWeight: FontWeight.w600,
+              shadows: [Shadow(color: Color(0x99000000), blurRadius: 12)])),
+        ),
+      ]),
+    ),
   );
+}
+
+class _CodexHeroPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    canvas.drawRect(bounds, Paint()..shader = const LinearGradient(
+      begin: Alignment.topLeft, end: Alignment.bottomRight,
+      colors: [Color(0xFF020817), Color(0xFF071B3A), Color(0xFF030B1B)],
+    ).createShader(bounds));
+    canvas.drawRect(bounds, Paint()..shader = RadialGradient(colors: [
+      const Color(0xFF087BFF).withOpacity(.38), Colors.transparent,
+    ]).createShader(Rect.fromCircle(
+      center: Offset(size.width * .78, size.height * .58), radius: size.width * .72,
+    )));
+    final panels = Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2
+      ..shader = const LinearGradient(colors: [
+        Color(0x0064B5FF), Color(0xCC168BFF), Color(0x3364B5FF),
+      ]).createShader(bounds);
+    for (var i = 0; i < 4; i++) {
+      final x = size.width * (.58 + i * .105);
+      final top = size.height * (.16 + (i % 2) * .12);
+      final p = Path()..moveTo(x, top + size.height * .18)..lineTo(x, top)
+        ..lineTo(x + size.width * .13, top - size.height * .10)
+        ..lineTo(x + size.width * .13, top + size.height * .28);
+      canvas.drawPath(p, panels);
+    }
+    final ribbon = Path()..moveTo(-size.width * .08, size.height * .72)
+      ..cubicTo(size.width * .20, size.height * .56, size.width * .40,
+        size.height * .95, size.width * .66, size.height * .66)
+      ..cubicTo(size.width * .82, size.height * .49, size.width * .90,
+        size.height * .37, size.width * 1.12, size.height * .26);
+    canvas.drawPath(ribbon, Paint()..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round..strokeWidth = math.max(2, size.width * .004)
+      ..shader = const LinearGradient(colors: [
+        Color(0x002B8CFF), Color(0xFF087BFF), Color(0xFF55C7FF), Color(0x002B8CFF),
+      ]).createShader(bounds));
+    final second = Path()..moveTo(-size.width * .05, size.height * .83)
+      ..cubicTo(size.width * .26, size.height * .66, size.width * .42,
+        size.height * .98, size.width * .70, size.height * .78)
+      ..cubicTo(size.width * .86, size.height * .65, size.width * .96,
+        size.height * .52, size.width * 1.10, size.height * .47);
+    canvas.drawPath(second, Paint()..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1, size.width * .0018)
+      ..color = const Color(0x6676BFFF));
+    final floorRect = Rect.fromLTWH(0, size.height * .76, size.width, size.height * .24);
+    canvas.drawRect(floorRect, Paint()..shader = const LinearGradient(
+      begin: Alignment.topCenter, end: Alignment.bottomCenter,
+      colors: [Colors.transparent, Color(0x660477FF), Color(0x000477FF)],
+    ).createShader(floorRect));
+  }
+  @override
+  bool shouldRepaint(covariant _CodexHeroPainter oldDelegate) => false;
 }
 
 class _LoginPanel extends StatelessWidget {
@@ -216,6 +265,7 @@ class _LoginPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 420;
     final foreground = dark ? Colors.white : const Color(0xFF111C31);
     final muted = dark ? const Color(0xFFB6C3D7) : const Color(0xFF64748B);
     final surface = dark ? const Color(0xFF111E32) : Colors.white;
@@ -226,7 +276,7 @@ class _LoginPanel extends StatelessWidget {
       textDirection: direction,
       child: Container(
         color: surface,
-        padding: const EdgeInsets.fromLTRB(30, 22, 30, 22),
+        padding: EdgeInsets.fromLTRB(compact ? 18 : 30, compact ? 16 : 22, compact ? 18 : 30, compact ? 18 : 22),
         child: SingleChildScrollView(
           child: Center(
             child: ConstrainedBox(
