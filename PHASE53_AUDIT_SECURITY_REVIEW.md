@@ -120,3 +120,11 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Keep case-insensitive lookup for existing mixed-case usernames, while escaping underscores so they are treated literally rather than as PostgREST ILIKE single-character wildcards.
 - This does not add application-level rate limiting. Supabase Auth throttling/429 handling remains the only active throttling mechanism visible in this handler; no new database table, RPC, or production setting was introduced.
 - No Deno tests or hosted Auth/Edge Runtime checks were run.
+
+
+### User provisioning input and error-surface hardening — 2026-12-14
+
+- The Owner-only `codex-create-user` Edge Function now accepts only the six fields used by the current Flutter client (`username`, `full_name`, `password`, `role`, `department`, and `job_title`). Unknown fields and non-string values are rejected instead of being silently coerced to strings.
+- Added explicit length bounds for optional department and job-title values, while retaining the existing username, full-name, password, and Admin/Member role constraints.
+- The Users page no longer displays raw exception strings from user-list, permission-list, or account-management failures; it shows neutral recovery guidance instead.
+- These changes are branch-only. They do not solve the separate Auth/profile atomicity and automated reconciliation gap. No Flutter/Deno tests, database changes, hosted Edge Runtime checks, or Production actions were performed.
