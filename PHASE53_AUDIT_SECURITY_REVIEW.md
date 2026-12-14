@@ -128,3 +128,11 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Added explicit length bounds for optional department and job-title values, while retaining the existing username, full-name, password, and Admin/Member role constraints.
 - The Users page no longer displays raw exception strings from user-list, permission-list, or account-management failures; it shows neutral recovery guidance instead.
 - These changes are branch-only. They do not solve the separate Auth/profile atomicity and automated reconciliation gap. No Flutter/Deno tests, database changes, hosted Edge Runtime checks, or Production actions were performed.
+
+
+### Account provisioning reconciliation marker — 2026-12-14
+
+- Added a best-effort durable `audit_logs` event (`user.provisioning.reconciliation_required`) when account rollback leaves either the Auth identity or `app_users` profile behind.
+- The marker records the failure stage and cleanup booleans, without storing passwords, email credentials, or raw database error text. The existing server log remains a fallback if the audit insert itself fails.
+- This improves detection and gives operators a searchable reconciliation signal; it is not an automated repair worker and does not guarantee the marker can be written during an audit-table outage.
+- Branch-only source change. No new table, migration, scheduled job, database write, or Production operation was introduced. Runtime behavior remains untested.
