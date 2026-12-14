@@ -438,7 +438,7 @@ class _ProgressDialogState extends State<_ProgressDialog> {
             hintText: 'https://...',
           ),
         ),
-      ])),
+       ]))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(onPressed: () {
