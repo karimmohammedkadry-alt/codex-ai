@@ -18,7 +18,7 @@ Read-only comparison of the current repository migration directory against Produ
 
 - The live database also has broad default privileges for `anon` on future public tables/functions/sequences under both `postgres` and `supabase_admin`. These defaults were not changed because they are schema-wide and would also affect future Social objects; a separate explicit policy decision is required.
 
-**Safety decision:** migration history is not fully reconciled because the Social migration is intentionally out of scope and the ERP migration requires provenance review. Do not run `supabase db push`, apply migrations, or alter Production migration history. The reconciliation commit changes filenames only and does not change SQL contents, schema, users, permissions, or business data.
+**Safety decision:** migration history remains intentionally non-identical only for the Social filename/version mismatch and the ERP permission migration whose catalog state already exists without a ledger record. The ten reviewed non-Social remediation migrations were explicitly applied to CODEX SYSTEM Production and aligned to their generated ledger versions. Do not run `supabase db push`; first reconcile the two remaining historical exceptions deliberately. No Social migration was applied.
 
 ## Historical status — Phase 62 audit branch
 
