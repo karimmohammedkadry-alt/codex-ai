@@ -66,6 +66,7 @@ USING (
 REVOKE UPDATE ON TABLE public.client_payments FROM PUBLIC, anon, authenticated;
 GRANT UPDATE (status, paid_at) ON TABLE public.client_payments TO authenticated;
 
+DROP POLICY IF EXISTS client_payments_manage ON public.client_payments;
 DROP POLICY IF EXISTS client_payments_update ON public.client_payments;
 CREATE POLICY client_payments_update
 ON public.client_payments
