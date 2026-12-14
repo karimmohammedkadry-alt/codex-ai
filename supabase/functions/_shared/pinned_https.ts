@@ -142,8 +142,8 @@ export async function pinnedHttpsRequest(args: {
       lastError = error;
     } finally {
       if (timeoutId !== undefined) clearTimeout(timeoutId);
-      try { tls?.close(); } catch { /* already closed */ }
-      try { raw?.close(); } catch { /* already closed */ }
+      controller.abort();
+      closeConnections();
     }
   }
   console.error("Pinned HTTPS request failed for all vetted addresses", lastError);
