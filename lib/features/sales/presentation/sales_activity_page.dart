@@ -242,7 +242,7 @@ class _SalesActivityDialogState extends State<_SalesActivityDialog> {
         child: AlertDialog(
           title: const Text('تسجيل نشاط مبيعات'),
           content: SizedBox(
-            width: 460,
+            width: MediaQuery.sizeOf(context).width < 524 ? MediaQuery.sizeOf(context).width - 64 : 460,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 DropdownButtonFormField<String>(
