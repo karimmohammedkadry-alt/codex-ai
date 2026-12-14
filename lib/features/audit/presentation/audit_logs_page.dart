@@ -89,7 +89,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
         future:_future,
         builder:(context,snap){
           if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-          if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.shield_outlined,size:42),const Text('تعذر تحميل سجل المراجعة'),Text('${snap.error}',textAlign:TextAlign.center),TextButton(onPressed:_refresh,child:const Text('إعادة المحاولة'))])));
+          if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.shield_outlined,size:42),const Text('تعذر تحميل سجل المراجعة'),const Text('تحقق من الاتصال وصلاحية عرض سجل المراجعة، ثم حاول مرة أخرى.',textAlign:TextAlign.center),TextButton(onPressed:_refresh,child:const Text('إعادة المحاولة'))])));
           final all=snap.data??[];
           final query=_search.text.trim().toLowerCase();
           final rows=all.where((e){
