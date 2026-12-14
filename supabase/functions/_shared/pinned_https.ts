@@ -80,18 +80,34 @@ export async function pinnedHttpsRequest(args: {
     let raw: Deno.TcpConn | null = null;
     let tls: Deno.TlsConn | null = null;
     let timeoutId: number | undefined;
+    const controller = new AbortController();
+    let timedOut = false;
+    const closeConnections = () => {
+      try { tls?.close(); } catch { /* already closed */ }
+      try { raw?.close(); } catch { /* already closed */ }
+      tls = null;
+      raw = null;
+    };
     try {
       const attempt = (async () => {
         const connected = await Deno.connect({
           hostname: address.includes(":") ? `[${address}]` : address,
           port: 443,
           transport: "tcp",
-          signal: AbortSignal.timeout(args.timeoutMs),
+          signal: controller.signal,
         });
         raw = connected;
+        if (timedOut) {
+          closeConnections();
+          throw new Error("HTTPS request timed out");
+        }
         const secure = await Deno.startTls(connected, { hostname });
         tls = secure;
         raw = null; // startTls consumes the TCP connection.
+        if (timedOut) {
+          closeConnections();
+          throw new Error("HTTPS request timed out");
+        }
         const outbound = new Headers(args.headers);
         outbound.delete("host");
         outbound.delete("connection");
@@ -100,18 +116,26 @@ export async function pinnedHttpsRequest(args: {
           outbound.set("Content-Length", String(new TextEncoder().encode(args.body).length));
         }
         const headerLines = [`Host: ${args.url.host}`, "Connection: close", ...[...outbound.entries()].map(([name, value]) => {
-          if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) || /[\r\n]/.test(value)) {
+          if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) || /[\\r\\n]/.test(value)) {
             throw new Error("Invalid outbound HTTP header");
           }
           return name + ": " + value;
         })];
-        const request = args.method + " " + requestTarget + " HTTP/1.1\r\n" +
-          headerLines.join("\r\n") + "\r\n\r\n" + (args.body ?? "");
+        const request = args.method + " " + requestTarget + " HTTP/1.1\\r\\n" +
+          headerLines.join("\\r\\n") + "\\r\\n\\r\\n" + (args.body ?? "");
         await writeAll(secure, new TextEncoder().encode(request));
         return parseResponseHeaders(await readHeaders(secure));
       })();
+      // Abort connect and close active sockets on timeout. The settlement
+      // handler also closes sockets that become available after the timeout.
+      attempt.then(closeConnections, closeConnections);
       const timeout = new Promise<never>((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error("HTTPS request timed out")), args.timeoutMs);
+        timeoutId = setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+          closeConnections();
+          reject(new Error("HTTPS request timed out"));
+        }, args.timeoutMs);
       });
       return await Promise.race([attempt, timeout]);
     } catch (error) {
