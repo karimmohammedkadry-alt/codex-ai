@@ -184,66 +184,9 @@ class _HeroPanel extends StatelessWidget {
       const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
         begin: Alignment.topCenter, end: Alignment.bottomCenter,
         stops: [0, .38, 1],
-        colors: [Color(0x18000000), Color(0x12000000), Color(0xE6061326)],
+        colors: [Color(0x08000000), Color(0x10000000), Color(0x30061326)],
       ))),
-      Positioned(
-        left: vertical ? 34 : 22,
-        right: vertical ? 34 : 22,
-        bottom: vertical ? 38 : 20,
-        child: Directionality(
-          textDirection: english ? TextDirection.ltr : TextDirection.rtl,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  color: const Color(0x332C91FF),
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: const Color(0x665EAFFF)),
-                ),
-                child: const Text(
-                  'CODEX  •  BUSINESS SYSTEM',
-                  style: TextStyle(
-                    color: Color(0xFFEAF4FF),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.1,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                english
-                    ? 'One workspace.\nClearer decisions.'
-                    : 'كل أعمالك في مساحة واحدة.\nرؤية أوضح. قرارات أسرع.',
-                maxLines: 3,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: vertical ? 31 : 24,
-                  height: 1.18,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -.45,
-                  shadows: const [Shadow(color: Color(0x66000000), blurRadius: 18)],
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                english
-                    ? 'Software built to help your business grow.'
-                    : 'حلول برمجية تساعد أعمالك على النمو.',
-                style: const TextStyle(
-                  color: Color(0xFFD6E6FA),
-                  fontSize: 13,
-                  height: 1.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+
     ]),
   );
 }
