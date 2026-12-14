@@ -369,3 +369,12 @@ This entry supersedes the earlier branch-only status above for the ten non-Socia
 
 
 - Repository migration filenames were aligned to the exact Production-generated versions after application: `20261214203837_revoke_anon_table_privileges.sql`, `20261214203840_revoke_authenticated_table_ddl_privileges.sql`, `20261214203842_enforce_active_account_in_non_social_rls.sql`, `20261214203845_harden_ai_action_review_and_execution.sql`, `20261214203848_enforce_crm_activity_permissions.sql`, `20261214203851_enforce_client_crud_permissions.sql`, `20261214203854_restrict_single_client_assignment_to_members.sql`, `20261214203857_scope_bulk_client_assignment_to_visible_clients.sql`, `20261214203900_enforce_whatsapp_template_permission.sql`, `20261214203912_restrict_finance_mutation_surfaces.sql`. This prevents the local migration runner from treating already-applied migrations as pending.
+
+
+### Additional Production migration — 2026-12-14
+
+- Applied `harden_client_export_audit_permissions` to Production; Supabase recorded version `20261214204940`.
+- The migration updates only `public.log_client_export` and adds type-specific authorization: `client_import_errors` requires `clients.import`; `report` requires `reports.view`. Existing `all_clients` and `assigned_clients` checks remain unchanged.
+- Post-apply verification confirmed the exact function definition and ACLs: `anon` cannot execute; `authenticated` can invoke the function subject to the internal permission checks.
+- Executed `supabase/tests/client_excel_import_regression.sql` against Production after the migration. It completed successfully with no rows returned and makes no business-data changes.
+- Repository migration filename is aligned to `20261214204940_harden_client_export_audit_permissions.sql`; no pending replay for this migration.
