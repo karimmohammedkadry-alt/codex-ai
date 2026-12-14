@@ -133,7 +133,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     if (db == null) return;
     try {
       final records = await db.from('api_integration_checks')
-        .select('checked_at,check_mode,status,http_status,response_ms,error_message')
+        .select('checked_at,check_mode,status,http_status,response_ms')
         .eq('integration_id', row['id'])
         .order('checked_at', ascending: false)
         .limit(10);
@@ -152,7 +152,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                     dense: true,
                     leading: Icon(record['status'] == 'connected' ? Icons.check_circle_outline : Icons.error_outline),
                     title: Text('${record['check_mode']} • ${record['status']} • HTTP ${record['http_status'] ?? '—'}'),
-                    subtitle: Text('${record['checked_at']} • ${record['response_ms'] ?? '—'} ms${record['error_message'] == null ? '' : '\\n${record['error_message']}'}'),
+                    subtitle: Text('${record['checked_at']} • ${record['response_ms'] ?? '—'} ms'),
                   )).toList()),
             ),
             actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
