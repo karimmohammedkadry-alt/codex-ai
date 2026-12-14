@@ -11,6 +11,7 @@ import '../../crm/domain/crm_activity.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../erp/presentation/finance_panels.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -29,6 +30,11 @@ class HomePage extends ConsumerWidget {
     final activities = policy?.allows(CodexPermission.viewCrm) == true
         ? ref.watch(crmActivitiesProvider) : null;
     final theme = Theme.of(context);
+    final initialLoading =
+        (access.isLoading && !access.hasValue) ||
+        (clients != null && clients.isLoading && !clients.hasValue) ||
+        (tasks != null && tasks.isLoading && !tasks.hasValue) ||
+        (activities != null && activities.isLoading && !activities.hasValue);
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(
         title: const Text('CODEX SYSTEM', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1)),
@@ -41,7 +47,12 @@ class HomePage extends ConsumerWidget {
           const SizedBox(width: 8),
         ],
       ),
-      body: LayoutBuilder(builder: (context, constraints) {
+      body: initialLoading
+          ? const CodexLoadingSkeleton(
+              title: 'جارٍ تحميل لوحة التحكم',
+              subtitle: 'بنجهّز مؤشرات الأداء والمهام والمتابعات الخاصة بحسابك…',
+            )
+          : LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth >= 1050;
         final pageWidth = constraints.maxWidth > 1500 ? 1450.0 : constraints.maxWidth;
         return Center(child: SizedBox(width: pageWidth, child: ListView(
