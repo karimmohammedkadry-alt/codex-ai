@@ -285,3 +285,11 @@ Compared the repository migration filenames on `feat/non-social-remediation-2026
 - The repository contains `20261213220000_schedule_social_sync_securely.sql`, while Production's ledger has version `20261213191258` with the same migration name `schedule_social_sync_securely`. This is a Social migration and is explicitly out of scope. Do not apply the repository copy: its Vault secret creation and cron scheduling are side-effecting, and the version mismatch requires a separate Social-only reconciliation.
 - Production has applied version `20261213191258` for which no matching version-prefixed migration file is present in the branch tree. Preserve this as migration-history drift; do not invent a replacement file or run `db push`.
 - This was read-only metadata/catalog inspection only. No Production schema, data, migration ledger, Vault secret, cron job, or Edge Function was modified.
+
+## Phase 2 source remediation — branch-only, 2026-12-14
+
+- Added `supabase/functions/_shared/public_ip.ts` and wired `test-api-integration` plus `check-infrastructure` to the same strict IPv4/IPv6 validator. The validator expands compressed IPv6 before checking special-use ranges; malformed and scoped addresses fail closed.
+- Added `supabase/functions/_shared/public_ip_test.ts` with Deno regression cases for public, private, reserved, compressed IPv6, mapped IPv4, and malformed inputs.
+- Hardened `pinned_https.ts` timeout handling: the connection attempt is aborted, active sockets are closed, and late-settling attempts close any socket they create. The original hostname remains the TLS verification name while TCP connects to the vetted literal IP.
+- Corrected the active-account policy migration predicate to include eligible non-Social `storage.objects` policies as well as non-Social `public` policies.
+- These source changes remain on the remediation branch. Deno is unavailable in the review environment; Deno tests/type checks and hosted Edge Runtime tests remain unrun. The SQL regression test remains unexecuted. No Production migration, Edge Function, secret, schema, or data was changed.
