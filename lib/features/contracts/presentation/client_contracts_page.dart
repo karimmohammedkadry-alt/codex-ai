@@ -70,7 +70,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       await db.from('client_contracts').insert({...values, 'created_by_uid': uid});
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء العقد كمسودة')));
-    } catch (e) {
+    } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر إنشاء العقد. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
@@ -89,7 +89,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
           .eq('contract_id', contract['id'])
           .order('created_at', ascending: false);
       signatures = rows.map((row) => Map<String,dynamic>.from(row)).toList();
-    } catch (error) {
+    } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تعذر تحميل التوقيعات. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
       );
@@ -129,7 +129,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                             'signed_at': draft['status'] == 'signed' ? now : null,
                           }).select('id,signer_name,signer_email,signer_role,status,signature_method,provider_name,provider_reference,evidence_path,signed_at,created_at').single();
                           setDialogState(() => signatures.insert(0, Map<String,dynamic>.from(saved)));
-                        } catch (error) {
+                        } catch (_) {
                           if (mounted) ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('تعذر حفظ سجل التوقيع. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
                           );
@@ -190,7 +190,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                                       setDialogState(() {
                                         signatures[index] = {...item, ...draft, 'signed_at': signedAt};
                                       });
-                                    } catch (error) {
+                                    } catch (_) {
                                       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
                                         const SnackBar(content: Text('تعذر تحديث سجل التوقيع. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
                                       );
@@ -239,7 +239,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       _refresh();
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء المشروع وربطه بالعقد.')));
       context.go('/projects');
-    } catch (error) {
+    } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر تحويل العقد إلى مشروع. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
@@ -266,7 +266,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
         'status': next, 'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', contract['id']);
       _refresh();
-    } catch (e) {
+    } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر تحديث العقد. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
