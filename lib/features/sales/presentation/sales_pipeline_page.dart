@@ -107,7 +107,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       _refresh();
       if (mounted) _message('تمت إضافة الفرصة البيعية');
     } catch (e) {
-      if (mounted) _message('تعذر حفظ الفرصة: $e');
+      if (mounted) _message('تعذر حفظ الفرصة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -121,7 +121,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       }).eq('id', opportunity['id']);
       _refresh();
     } catch (e) {
-      if (mounted) _message('تعذر تغيير مسؤول الفرصة: $e');
+      if (mounted) _message('تعذر تغيير مسؤول الفرصة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -140,7 +140,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       }).eq('id', opportunity['id']);
       _refresh();
     } catch (e) {
-      if (mounted) _message('تعذر تحديث المرحلة: $e');
+      if (mounted) _message('تعذر تحديث المرحلة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -169,7 +169,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       _refresh();
       if (mounted) _message('تم إنشاء عرض السعر كمسودة');
     } catch (e) {
-      if (mounted) _message('تعذر إنشاء عرض السعر: $e');
+      if (mounted) _message('تعذر إنشاء عرض السعر. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -196,7 +196,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       _refresh();
       if(mounted)_message('تم إنشاء مسودة العقد من عرض السعر.');
     }catch(e){
-      if(mounted)_message('تعذر إنشاء العقد: $e');
+      if(mounted)_message('تعذر إنشاء العقد. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -240,7 +240,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       _refresh();
       if(mounted)_message('تم إنشاء مسودة فاتورة من عرض السعر.');
     }catch(e){
-      if(mounted)_message('تعذر إنشاء الفاتورة: $e');
+      if(mounted)_message('تعذر إنشاء الفاتورة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -259,7 +259,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       }
       _refresh();
     } catch (e) {
-      if (mounted) _message('تعذر تحديث العرض: $e');
+      if (mounted) _message('تعذر تحديث العرض. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
 
@@ -292,7 +292,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.point_of_sale_outlined, size: 42),
                 const Text('تعذر تحميل بيانات المبيعات'),
-                Text('${snap.error}', textAlign: TextAlign.center),
+                const Text('تعذر تحميل مسار المبيعات. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', textAlign: TextAlign.center),
                 TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
               ]),
             ));
