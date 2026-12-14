@@ -323,3 +323,9 @@ Compared the repository migration filenames on `feat/non-social-remediation-2026
 - Replaces legacy client UPDATE/DELETE role checks with `clients.manage`, `clients.update_assigned`, and `clients.delete`; insert policy now explicitly requires an active account and the appropriate create/import permission.
 - Replaces the old role-name archive guard with a `clients.manage` check while preserving the assignment-RPC boundary.
 - Not applied to Production. No Social tables, policies, migrations, or data are changed.
+
+## 2026-12-14 client assignment target consistency
+
+- Added branch-only migration `20261214170000_restrict_single_client_assignment_to_members.sql`.
+- Single-client assignment now uses the same active Member-only target rule as bulk assignment; the Flutter picker filters the directory to Member accounts.
+- Not applied to Production. No Social resources are changed.
