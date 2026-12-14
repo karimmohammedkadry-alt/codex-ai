@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { readJsonObject } from "../_shared/request.ts";
 import { pinnedHttpsRequest } from "../_shared/pinned_https.ts";
 import { isPublicIpAddress } from "../_shared/public_ip.ts";
+import { checkActiveCodexPermission } from "../_shared/codex_permissions.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -94,20 +95,20 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const authorization = req.headers.get("Authorization");
-  if (!url || !anonKey || !serviceKey || !authorization?.startsWith("Bearer ")) return json({ error: "Authentication required" }, 401);
-
-  const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
-  const { data: authData, error: authError } = await userClient.auth.getUser();
-  if (authError || !authData.user) return json({ error: "Invalid session" }, 401);
-  const { data: canManage, error: permissionError } = await userClient.rpc("has_codex_permission", {
-    p_permission_key: "integrations.manage",
-  });
-  if (permissionError || canManage !== true) return json({ error: "Permission integrations.manage is required" }, 403);
+  if (!url || !serviceKey) return json({ error: "Server configuration is incomplete" }, 500);
+  if (!authorization?.startsWith("Bearer ")) return json({ error: "Authentication required" }, 401);
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const permission = await checkActiveCodexPermission(
+    admin,
+    authorization.slice("Bearer ".length),
+    "integrations.manage",
+  );
+  if (permission.status === "unauthenticated") return json({ error: "Invalid session" }, 401);
+  if (permission.status === "error") return json({ error: "Unable to verify account permissions" }, 503);
+  if (permission.status !== "allowed") return json({ error: "Permission integrations.manage is required" }, 403);
   let integrationId: string | null = null;
   let checkMode = "health";
   let checkedAt = new Date().toISOString();
