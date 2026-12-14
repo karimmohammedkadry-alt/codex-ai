@@ -11,7 +11,7 @@ USING (
   private.is_active_codex_account()
   AND private.has_codex_permission('crm.view')
   AND (
-    private.has_codex_permission('crm.manage')
+    private.has_codex_permission('clients.view_all')
     OR private.is_assigned_client(client_id)
   )
 );
