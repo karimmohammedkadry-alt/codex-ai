@@ -41,18 +41,18 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Invalid request' }, 400, origin);
   }
 
-  const username = String(input.username ?? '').trim();
+  const username = String(input.username ?? '').trim().toLowerCase();
   const password = String(input.password ?? '');
-  if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username) || password.length < 1 || password.length > 1024) {
+  if (Object.keys(input).some((key) => key !== 'username' && key !== 'password') ||
+      !/^[a-z0-9._-]{3,40}$/.test(username) || password.length < 1 || password.length > 1024) {
     return json({ error: 'Invalid username or password' }, 400, origin);
   }
 
   const admin = createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const escapedUsername = username.replaceAll('_', '\\_');
   const { data: profile, error: profileError } = await admin
     .from('app_users')
     .select('firebase_uid,is_active')
-    .ilike('username', escapedUsername)
+    .eq('username', username)
     .maybeSingle();
 
   // Do not reveal whether a username exists or whether its account is disabled.
