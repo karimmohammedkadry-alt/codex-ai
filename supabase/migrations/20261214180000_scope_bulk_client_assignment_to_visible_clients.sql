@@ -43,6 +43,14 @@ BEGIN
     RETURN 0;
   END IF;
 
+  -- Lock eligible, non-archived clients in a stable order.
+  PERFORM 1
+    FROM public.clients AS c
+   WHERE c.id = ANY(p_client_ids)
+     AND c.is_archived = false
+   ORDER BY c.id
+   FOR UPDATE;
+
   IF NOT private.has_codex_permission('clients.view_all')
      AND EXISTS (
        SELECT 1
@@ -53,14 +61,6 @@ BEGIN
     RAISE EXCEPTION 'One or more clients are outside the caller assignment scope'
       USING ERRCODE = '42501';
   END IF;
-
-  -- Lock eligible, non-archived clients in a stable order.
-  PERFORM 1
-    FROM public.clients AS c
-   WHERE c.id = ANY(p_client_ids)
-     AND c.is_archived = false
-   ORDER BY c.id
-   FOR UPDATE;
 
   UPDATE public.client_assignments AS ca
      SET unassigned_at = pg_catalog.now()
