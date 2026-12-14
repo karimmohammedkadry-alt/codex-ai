@@ -47,7 +47,7 @@ class AppLockService {
       : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
-  static const _kdf = Pbkdf2(
+  static final _kdf = Pbkdf2(
     macAlgorithm: Hmac.sha256(),
     iterations: 120000,
     bits: 256,
