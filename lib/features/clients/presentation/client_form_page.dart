@@ -17,9 +17,9 @@ class ClientEditLoader extends ConsumerWidget {
       loading: () => const Scaffold(body: CodexLoadingSkeleton()),
       error: (error, _) => Scaffold(
         appBar: AppBar(title: const Text('تعديل العميل')),
-        body: Center(child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text('تعذر تحميل بيانات العميل: $error', textAlign: TextAlign.center),
+        body: const Center(child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('تعذر تحميل بيانات العميل. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', textAlign: TextAlign.center),
         )),
       ),
       data: (items) {
@@ -67,8 +67,8 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
     try {
       await ref.read(clientsActionsProvider).save(client);
       if (mounted) context.pop();
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ العميل: $e')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر حفظ العميل. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     } finally { if (mounted) setState(() => _saving = false); }
   }
   @override
