@@ -70,7 +70,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
       _refresh();
       if (mounted) _message('تم تسجيل النشاط في سجل الفرصة.');
     } catch (e) {
-      if (mounted) _message('تعذر تسجيل النشاط: $e');
+      if (mounted) _message('تعذر تسجيل النشاط. تحقق من الصلاحيات والبيانات وحاول مرة أخرى.');
     }
   }
 
@@ -84,7 +84,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
       }).eq('id', activity['id']);
       _refresh();
     } catch (e) {
-      if (mounted) _message('تعذر إكمال المتابعة: $e');
+      if (mounted) _message('تعذر إكمال المتابعة. حاول مرة أخرى أو راجع صلاحياتك.');
     }
   }
 
@@ -115,7 +115,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.timeline_outlined, size: 42),
                     const Text('تعذر تحميل سجل المتابعة'),
-                    Text('${snap.error}', textAlign: TextAlign.center),
+                    const Text('تحقق من الاتصال وصلاحية عرض سجل الفرصة، ثم حاول مرة أخرى.', textAlign: TextAlign.center),
                     TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
                   ]),
                 ),
