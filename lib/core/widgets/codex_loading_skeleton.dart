@@ -186,6 +186,7 @@ class _CodexLoadingSkeletonState extends State<CodexLoadingSkeleton>
                         ),
                       ),
                     ],
+                    ],
                   ),
                 ),
               ),
