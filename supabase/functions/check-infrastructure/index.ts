@@ -24,7 +24,7 @@ function isPrivateIp(ip: string): boolean {
       /^fe[c-f]/.test(value) || value.startsWith("ff") ||
       value.startsWith("::ffff:");
   }
-  if (!/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(ip)) return true;
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return true;
   const p = ip.split(".").map(Number);
   if (p.length !== 4 || p.some((v) => !Number.isInteger(v) || v < 0 || v > 255)) return true;
   return p[0] === 0 || p[0] === 10 || p[0] === 127 ||
