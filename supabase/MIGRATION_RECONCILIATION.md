@@ -293,3 +293,10 @@ Compared the repository migration filenames on `feat/non-social-remediation-2026
 - Hardened `pinned_https.ts` timeout handling: the connection attempt is aborted, active sockets are closed, and late-settling attempts close any socket they create. The original hostname remains the TLS verification name while TCP connects to the vetted literal IP.
 - Corrected the active-account policy migration predicate to include eligible non-Social `storage.objects` policies as well as non-Social `public` policies.
 - These source changes remain on the remediation branch. Deno is unavailable in the review environment; Deno tests/type checks and hosted Edge Runtime tests remain unrun. The SQL regression test remains unexecuted. No Production migration, Edge Function, secret, schema, or data was changed.
+
+
+## Final non-Social source-review follow-up — 2026-12-14
+
+- Integration UI error surfaces were hardened to avoid showing raw exception/backend error strings in the main user interface; stored integration error details are no longer echoed directly in the integrations list.
+- Weekly PDF generation now records a clear server-side error if the post-generation notification update fails, while preserving the already-committed report result.
+- Both changes are branch-only. No migrations were applied, no Production data/settings/secrets were changed, and no test or deployment environment was created.
