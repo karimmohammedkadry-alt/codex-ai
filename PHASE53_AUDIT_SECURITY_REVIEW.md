@@ -143,3 +143,10 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Username login now rejects non-string `username` and `password` values rather than coercing arbitrary JSON values with `String(...)`. This closes a type-confusion edge case where a JSON object or number could become a password string.
 - The endpoint continues to reject unknown fields and normalize usernames case-insensitively.
 - Branch-only; no runtime or auth integration tests were run.
+
+
+### Account reconciliation audit visibility — 2026-12-14
+
+- The Audit Logs page now provides a dedicated filter for `user.provisioning.reconciliation_required` events and displays a readable Arabic action label in the list and detail view.
+- This makes incomplete account cleanup easier to locate without introducing a new table, background worker, permission change, or database migration. The existing audit-log RLS and access model remain unchanged.
+- Branch-only UI change. Flutter analyze, widget tests, and runtime verification were not run.
