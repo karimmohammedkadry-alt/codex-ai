@@ -9,10 +9,10 @@ Read-only comparison of the current repository migration directory against Produ
 - One additional local migration, `20261213170000_add_erp_view_permission.sql`, is not recorded in Production. Its `erp.view` and `targets.view` catalog rows and Owner/Admin/Member grants already exist in the live database, but the migration version is absent from history. Do not run it or repair migration history automatically; establish how the live state was applied before reconciling.
 - The two-file duplicate version prefix `20261213210000` has been eliminated by the filename reconciliation.
 
-- A new non-social hardening migration, `20261214120000_revoke_anon_table_privileges.sql`, has been added to this branch only. It revokes direct privileges from `anon` on 18 private application tables where RLS is enabled and no anon/PUBLIC policies exist. It deliberately leaves authenticated grants and Social tables unchanged. This migration is **not applied** to Production and must be reviewed/deployed through the normal approved migration process.
+- A new non-social hardening migration, `20261214203837_revoke_anon_table_privileges.sql`, has been added to this branch only. It revokes direct privileges from `anon` on 18 private application tables where RLS is enabled and no anon/PUBLIC policies exist. It deliberately leaves authenticated grants and Social tables unchanged. This migration is **not applied** to Production and must be reviewed/deployed through the normal approved migration process.
 
-- A second non-social hardening migration, `20261214123000_revoke_authenticated_table_ddl_privileges.sql`, removes `TRUNCATE`, `TRIGGER`, and `REFERENCES` from the authenticated role on 40 non-social tables. The live audit confirmed these table-level privileges were broadly granted; in particular, `TRUNCATE` bypasses RLS. Social tables are excluded. This migration is branch-only and has not been applied to Production.
-- A third non-social hardening migration, `20261214130000_enforce_active_account_in_non_social_rls.sql`, adds `private.is_active_codex_account()` to verify both the authenticated UID and `app_users.is_active = true`, then updates only non-social RLS policies that referenced the legacy session-only helper. The live audit found 93 non-social `public` policies and 6 non-social Storage policies using that helper; six public policies had no permission check at all, and several others allowed owner/author/recipient branches. The migration includes the non-social Storage policies but leaves Social policies and the legacy helper untouched. This migration is branch-only and has not been applied to Production.
+- A second non-social hardening migration, `20261214203840_revoke_authenticated_table_ddl_privileges.sql`, removes `TRUNCATE`, `TRIGGER`, and `REFERENCES` from the authenticated role on 40 non-social tables. The live audit confirmed these table-level privileges were broadly granted; in particular, `TRUNCATE` bypasses RLS. Social tables are excluded. This migration is branch-only and has not been applied to Production.
+- A third non-social hardening migration, `20261214203842_enforce_active_account_in_non_social_rls.sql`, adds `private.is_active_codex_account()` to verify both the authenticated UID and `app_users.is_active = true`, then updates only non-social RLS policies that referenced the legacy session-only helper. The live audit found 93 non-social `public` policies and 6 non-social Storage policies using that helper; six public policies had no permission check at all, and several others allowed owner/author/recipient branches. The migration includes the non-social Storage policies but leaves Social policies and the legacy helper untouched. This migration is branch-only and has not been applied to Production.
 - Edge Function gateway configuration was audited against actual callers. `codex-username-login` is invoked before a user session exists, while `check-infrastructure` and `generate-owner-weekly-pdf` accept Vault-backed cron-secret requests and also perform their own in-function JWT/role/permission checks for interactive calls. The live Supabase function inventory already reports `verify_jwt = false` for all three endpoints, so no current Production outage was found. The repository's `supabase/config.toml` had omitted these overrides, creating configuration drift and a risk that a future config-driven deployment could re-enable gateway JWT checks and break login/cron calls. The file now explicitly records `verify_jwt = false` for these three functions; this does **not** make their application logic public because each function performs its own authentication/authorization as applicable. No function was deployed or changed in Production.
 - Read-only inspection of the live Edge Function inventory confirmed `codex-username-login` v4, `check-infrastructure` v8, and `generate-owner-weekly-pdf` v5 are ACTIVE and have `verify_jwt = false`; the first two function source files exactly match this branch. The live `generate-owner-weekly-pdf` v5 source does **not** match the branch: Production still uses the older in-place upload/delete-and-reinsert flow, while this branch uses unique run paths and the `replace_weekly_owner_report_files` atomic metadata swap with cleanup-after-swap. The branch also includes attendance metrics absent from the live source. This is deployment drift, not a live source change; do not deploy it without the user's explicit approval and a separate release review.
 
@@ -277,9 +277,9 @@ Compared the repository migration filenames on `feat/non-social-remediation-2026
 
 - Repository: 126 migration files; Production ledger: 122 applied versions.
 - Three non-social security migrations from this remediation branch are not in the Production ledger:
-  - `20261214120000_revoke_anon_table_privileges.sql`
-  - `20261214123000_revoke_authenticated_table_ddl_privileges.sql`
-  - `20261214130000_enforce_active_account_in_non_social_rls.sql`
+  - `20261214203837_revoke_anon_table_privileges.sql`
+  - `20261214203840_revoke_authenticated_table_ddl_privileges.sql`
+  - `20261214203842_enforce_active_account_in_non_social_rls.sql`
   They remain branch-only and were not applied.
 - `20261213170000_add_erp_view_permission.sql` is also absent from the Production migration ledger, but a read-only query confirmed that `erp.view` and `targets.view` already exist in `public.permissions` and have true grants for Owner, Admin, and Member. Do not blindly apply this seed migration merely to reconcile the ledger; the catalog state already matches its intended inserts.
 - The repository contains `20261213220000_schedule_social_sync_securely.sql`, while Production's ledger has version `20261213191258` with the same migration name `schedule_social_sync_securely`. This is a Social migration and is explicitly out of scope. Do not apply the repository copy: its Vault secret creation and cron scheduling are side-effecting, and the version mismatch requires a separate Social-only reconciliation.
@@ -304,7 +304,7 @@ Compared the repository migration filenames on `feat/non-social-remediation-2026
 
 ## 2026-12-14 branch-only AI action review hardening
 
-- Added `20261214140000_harden_ai_action_review_and_execution.sql` after the non-Social active-account migration.
+- Added `20261214203845_harden_ai_action_review_and_execution.sql` after the non-Social active-account migration.
 - The migration removes authenticated direct UPDATE access to `ai_action_logs`, drops the broad update policy, and constrains client inserts so executable proposals cannot be inserted in an already-approved state.
 - Review and execution now use permission-checked SECURITY DEFINER RPCs; reviewer identity is derived from the authenticated session, and execution preserves the original reviewer attribution.
 - This migration is branch-only and has not been applied to Production. Do not run `supabase db push` or otherwise apply it until a separate migration review and disposable-environment regression plan are approved.
@@ -312,33 +312,33 @@ Compared the repository migration filenames on `feat/non-social-remediation-2026
 
 ## 2026-12-14 CRM activity permission alignment
 
-- Added branch-only migration `20261214150000_enforce_crm_activity_permissions.sql`.
+- Added branch-only migration `20261214203848_enforce_crm_activity_permissions.sql`.
 - Aligns `client_activities` RLS with the application's `crm.view`, `crm.manage`, and `crm.delete` checks, preserves assigned-client versus `clients.view_all` scope, and restricts UPDATE to non-ownership columns.
 - Not applied to Production. Do not use `supabase db push` until this migration has been reviewed and tested in an explicitly approved disposable environment.
 - No Social tables, policies, migrations, or data are changed.
 
 ## 2026-12-14 client CRUD permission alignment
 
-- Added branch-only migration `20261214160000_enforce_client_crud_permissions.sql`.
+- Added branch-only migration `20261214203851_enforce_client_crud_permissions.sql`.
 - Replaces legacy client UPDATE/DELETE role checks with `clients.manage`, `clients.update_assigned`, and `clients.delete`; insert policy now explicitly requires an active account and the appropriate create/import permission.
 - Replaces the old role-name archive guard with a `clients.manage` check while preserving the assignment-RPC boundary.
 - Not applied to Production. No Social tables, policies, migrations, or data are changed.
 
 ## 2026-12-14 client assignment target consistency
 
-- Added branch-only migration `20261214170000_restrict_single_client_assignment_to_members.sql`.
+- Added branch-only migration `20261214203854_restrict_single_client_assignment_to_members.sql`.
 - Single-client assignment now uses the same active Member-only target rule as bulk assignment; the Flutter picker filters the directory to Member accounts.
 - Not applied to Production. No Social resources are changed.
 
 ## 2026-12-14 client assignment visibility scope
 
-- Updated the single-client assignment RPC in `20261214170000_restrict_single_client_assignment_to_members.sql` to require either `clients.view_all` or an existing assignment to the caller.
-- Added `20261214180000_scope_bulk_client_assignment_to_visible_clients.sql`; bulk assignment now locks eligible rows and validates the caller's visibility scope before changing assignments.
+- Updated the single-client assignment RPC in `20261214203854_restrict_single_client_assignment_to_members.sql` to require either `clients.view_all` or an existing assignment to the caller.
+- Added `20261214203857_scope_bulk_client_assignment_to_visible_clients.sql`; bulk assignment now locks eligible rows and validates the caller's visibility scope before changing assignments.
 - Both paths require active Member targets and retain the `clients.assign` permission check. Not applied to Production.
 
 ## 2026-12-14 WhatsApp template permission alignment
 
-- Added branch-only migration `20261214190000_enforce_whatsapp_template_permission.sql`.
+- Added branch-only migration `20261214203900_enforce_whatsapp_template_permission.sql`.
 - Replaces the broad `crm.manage` template write policy with dedicated `whatsapp.manage` policies and prevents updates to creator identity.
 - Not applied to Production. No Social resources are changed.
 
@@ -366,3 +366,6 @@ This entry supersedes the earlier branch-only status above for the ten non-Socia
 - The older `20261213170000_add_erp_view_permission.sql` remains unrecorded in the migration ledger, but its permission catalog rows and role grants were already present. It was not replayed or used to rewrite history. The Social migration filename/version mismatch remains intentionally untouched.
 - Supabase Security Advisor still reports leaked-password protection disabled and 11 authenticated-executable SECURITY DEFINER functions. These functions are intentional authenticated RPC surfaces with explicit authorization checks and no anon EXECUTE grant in the inspected ACLs; the linter warning is not equivalent to a confirmed vulnerability. Leaked-password protection requires a separate Auth setting change and was not altered.
 - This was a Production schema/privilege/RLS change explicitly requested by the user. No Social migration was executed. No Edge Function was deployed. Flutter analysis/tests, Deno tests, and full Owner/Admin/Member end-to-end tests remain unrun.
+
+
+- Repository migration filenames were aligned to the exact Production-generated versions after application: `20261214203837_revoke_anon_table_privileges.sql`, `20261214203840_revoke_authenticated_table_ddl_privileges.sql`, `20261214203842_enforce_active_account_in_non_social_rls.sql`, `20261214203845_harden_ai_action_review_and_execution.sql`, `20261214203848_enforce_crm_activity_permissions.sql`, `20261214203851_enforce_client_crud_permissions.sql`, `20261214203854_restrict_single_client_assignment_to_members.sql`, `20261214203857_scope_bulk_client_assignment_to_visible_clients.sql`, `20261214203900_enforce_whatsapp_template_permission.sql`, `20261214203912_restrict_finance_mutation_surfaces.sql`. This prevents the local migration runner from treating already-applied migrations as pending.
