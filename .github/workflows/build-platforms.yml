@@ -36,8 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.3'
           cache: true
@@ -48,7 +48,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Export resolved dependency lockfile
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@v4
         with:
           name: CODEX-pubspec-lock-web
           path: pubspec.lock
@@ -57,7 +57,7 @@ jobs:
       - name: Build Web release
         run: |
           flutter build web --release --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@v4
         with:
           name: CODEX-System-Web
           path: build/web
@@ -69,11 +69,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@v4
       - name: Install unzip for Flutter setup on Windows
         shell: pwsh
         run: choco install unzip -y
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+      - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.3'
           cache: true
@@ -88,7 +88,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Export resolved dependency lockfile
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@v4
         with:
           name: CODEX-pubspec-lock-windows
           path: pubspec.lock
@@ -99,7 +99,7 @@ jobs:
       - name: Package Windows release
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath CODEX-System-Windows.zip
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@v4
         with:
           name: CODEX-System-Windows
           path: CODEX-System-Windows.zip
