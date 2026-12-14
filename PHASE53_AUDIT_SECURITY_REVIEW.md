@@ -136,3 +136,10 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - The marker records the failure stage and cleanup booleans, without storing passwords, email credentials, or raw database error text. The existing server log remains a fallback if the audit insert itself fails.
 - This improves detection and gives operators a searchable reconciliation signal; it is not an automated repair worker and does not guarantee the marker can be written during an audit-table outage.
 - Branch-only source change. No new table, migration, scheduled job, database write, or Production operation was introduced. Runtime behavior remains untested.
+
+
+### Username-login type validation — 2026-12-14
+
+- Username login now rejects non-string `username` and `password` values rather than coercing arbitrary JSON values with `String(...)`. This closes a type-confusion edge case where a JSON object or number could become a password string.
+- The endpoint continues to reject unknown fields and normalize usernames case-insensitively.
+- Branch-only; no runtime or auth integration tests were run.
