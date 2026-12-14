@@ -55,8 +55,11 @@ async function validatePublicUrl(raw: string): Promise<{ url: URL; host: string;
       signal: AbortSignal.timeout(4000),
     });
     if (!response.ok) throw new Error("Public DNS resolution failed.");
-    const data = await response.json();
-    if (data.Status !== 0 || data.TC === true) throw new Error("Public DNS resolution was incomplete or unsuccessful.");
+    const dnsText = await response.text();
+    if (dnsText.length > 64 * 1024) throw new Error("Public DNS response exceeded the allowed size.");
+    const data = JSON.parse(dnsText);
+    if (data.Status !== 0 || data.TC === true || !Array.isArray(data.Answer ?? [])) throw new Error("Public DNS resolution was incomplete or unsuccessful.");
+    if ((data.Answer ?? []).length > 64) throw new Error("Public DNS returned too many records.");
     for (const answer of data.Answer ?? []) {
       if (answer.type === (type === "A" ? 1 : 28)) addresses.push(String(answer.data));
     }
