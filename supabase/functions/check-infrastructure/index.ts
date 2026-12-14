@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { readJsonObject } from "../_shared/request.ts";
 import { pinnedHttpsRequest } from "../_shared/pinned_https.ts";
+import { isPublicIpAddress } from "../_shared/public_ip.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -8,34 +9,7 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-function isPrivateIp(ip: string): boolean {
-  if (ip.includes(":")) {
-    const value = ip.toLowerCase();
-    const parts = value.split(":");
-    const first = Number.parseInt(parts[0] || "0", 16);
-    const second = Number.parseInt(parts[1] || "0", 16);
-    // Only allow global-unicast IPv6 (2000::/3); reject transition,
-    // documentation, link-local, unique-local, site-local and multicast space.
-    return !Number.isInteger(first) || first < 0x2000 || first > 0x3fff ||
-      value.startsWith("2001:db8:") || value.startsWith("2002:") ||
-      (first === 0x2001 && second <= 0x01ff) ||
-      value.startsWith("3fff:") || value.startsWith("fc") ||
-      value.startsWith("fd") || /^fe[89a-f]/.test(value) ||
-      /^fe[c-f]/.test(value) || value.startsWith("ff") ||
-      value.startsWith("::ffff:");
-  }
-  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return true;
-  const p = ip.split(".").map(Number);
-  if (p.length !== 4 || p.some((v) => !Number.isInteger(v) || v < 0 || v > 255)) return true;
-  return p[0] === 0 || p[0] === 10 || p[0] === 127 ||
-    (p[0] === 169 && p[1] === 254) ||
-    (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-    (p[0] === 192 && (p[1] === 168 || (p[1] === 0) || (p[1] === 88 && p[2] === 99))) ||
-    (p[0] === 198 && (p[1] === 18 || p[1] === 19 || (p[1] === 51 && p[2] === 100))) ||
-    (p[0] === 203 && p[1] === 0 && p[2] === 113) ||
-    (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-    p[0] >= 224;
-}
+
 async function validatePublicHttps(raw: string): Promise<{ url: URL; host: string; addresses: string[] }> {
   const url = new URL(raw);
   if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) throw new Error("Only public HTTPS targets on port 443 are allowed.");
@@ -52,7 +26,7 @@ async function validatePublicHttps(raw: string): Promise<{ url: URL; host: strin
     if ((data.Answer ?? []).length > 64) throw new Error("Public DNS returned too many records.");
     for (const answer of data.Answer ?? []) if (answer.type === (type === "A" ? 1 : 28)) answers.push(String(answer.data).replace(/^\[|\]$/g, ""));
   }
-  if (answers.length === 0 || answers.some(isPrivateIp)) throw new Error("The monitor host does not resolve exclusively to public IP addresses.");
+  if (answers.length === 0 || answers.some((address) => !isPublicIpAddress(address))) throw new Error("The monitor host does not resolve exclusively to public IP addresses.");
   return { url, host, addresses: [...new Set(answers)] };
 }
 
