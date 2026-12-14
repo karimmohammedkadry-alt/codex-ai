@@ -448,7 +448,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         child: AlertDialog(
           title: const Text('إضافة عضو للمشروع'),
           content: SizedBox(
-            width: 380,
+            width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 380,
             child: DropdownButtonFormField<String>(
               isExpanded: true,
               items: available.map((e) => DropdownMenuItem(
@@ -686,7 +686,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
     child: AlertDialog(
       title: Text(widget.existing == null ? 'مشروع جديد' : 'تعديل المشروع'),
       content: SizedBox(
-        width: 440,
+        width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 440,
         child: SingleChildScrollView(child: Form(
           key: _form,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -813,7 +813,7 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
     child: AlertDialog(
       title: const Text('إضافة مهمة للمشروع'),
       content: SizedBox(
-        width: 420,
+        width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 420,
         child: SingleChildScrollView(child: Form(
           key: _form,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
