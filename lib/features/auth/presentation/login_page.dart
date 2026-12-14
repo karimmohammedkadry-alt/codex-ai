@@ -370,12 +370,11 @@ class _LoginPanel extends StatelessWidget {
                         style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w600)),
                     ],
                   ),
+                ),
               ),
             ),
           ),
         ),
-      ),
-      ),
     );
   }
 }
