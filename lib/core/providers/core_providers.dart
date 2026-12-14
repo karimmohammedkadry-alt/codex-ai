@@ -31,5 +31,5 @@ final accessControlServiceProvider = Provider<AccessControlService>((ref) {
 final accessPolicyProvider = FutureProvider<AccessPolicy>((ref) async {
   // Re-evaluate navigation permissions after sign-in, sign-out, or session refresh.
   ref.watch(sessionUserProvider);
-  return ref.watch(accessControlServiceProvider).currentPolicy();
+  return ref.watch(accessControlServiceProvider).currentPolicy().timeout(const Duration(seconds: 12));
 });
