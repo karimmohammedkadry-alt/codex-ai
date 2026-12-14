@@ -96,3 +96,10 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Replaced the hostname re-resolution path with the pinned-IP HTTPS transport already introduced on this branch. The transport preserves the original hostname for TLS SNI/certificate validation and uses the vetted IP for TCP. Timeout handling now aborts connection setup, closes active sockets, and closes sockets that settle after the timeout. Webhook POST is still never retried after an ambiguous failure.
 - Corrected the active-account migration's policy selection predicate so it can select non-Social `public` policies and non-Social `storage.objects` policies; the prior outer `schemaname = 'public'` condition accidentally excluded Storage.
 - These are repository-branch changes only. Deno is not installed in the current review environment, so the new Deno tests, type checking, and hosted Edge Runtime checks have not been run. The SQL regression script has not been executed. Do not consider SSRF or RLS hardening runtime-verified, and do not apply the migration to Production as part of this stage.
+
+
+### Final source-review follow-up — integration UI and report notifications
+
+- Updated the non-Social Integrations page to avoid rendering raw exception text from database/function failures or raw stored `last_error` content in the main list. User-facing messages now direct the operator to retry or inspect the integration history instead of exposing unfiltered backend details.
+- Updated weekly PDF generation to log notification-update failures explicitly after the report metadata has been committed. Notification delivery remains best-effort and does not incorrectly turn a successfully generated report into a failed generation response.
+- These are source-only changes on the remediation branch. No Flutter/Deno tests, Supabase SQL execution, hosted Edge Runtime checks, or Production actions were performed.
