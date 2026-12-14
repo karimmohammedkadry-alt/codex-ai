@@ -385,7 +385,7 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
     child: AlertDialog(
       title: const Text('إنشاء فاتورة'),
       content: SizedBox(
-        width: 520,
+        width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width - 64 : 520,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -555,7 +555,7 @@ class _PaymentDialogState extends State<_PaymentDialog>{
  @override void dispose(){_amount.dispose();_reference.dispose();_notes.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
   title:const Text('تسجيل دفعة على الفاتورة'),
-  content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
+  content:SizedBox(width:MediaQuery.sizeOf(context).width<560?MediaQuery.sizeOf(context).width-64:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
    Text('الرصيد المتبقي: ${widget.balance.toStringAsFixed(2)}'),
    const SizedBox(height:8),TextField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'قيمة الدفعة')),
    const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:_method,decoration:const InputDecoration(labelText:'طريقة الدفع'),items:const[DropdownMenuItem(value:'cash',child:Text('نقدًا')),DropdownMenuItem(value:'bank_transfer',child:Text('تحويل بنكي')),DropdownMenuItem(value:'instapay',child:Text('إنستاباي')),DropdownMenuItem(value:'card',child:Text('بطاقة')),DropdownMenuItem(value:'other',child:Text('أخرى'))],onChanged:(v)=>setState(()=>_method=v??'cash')),
