@@ -217,7 +217,7 @@ class _CodexHeroPainter extends CustomPainter {
       ..cubicTo(size.width * .82, size.height * .49, size.width * .90,
         size.height * .37, size.width * 1.12, size.height * .26);
     canvas.drawPath(ribbon, Paint()..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round..strokeWidth = math.max(2, size.width * .004)
+      ..strokeCap = StrokeCap.round..strokeWidth = math.max(2.0, size.width * .004).toDouble()
       ..shader = const LinearGradient(colors: [
         Color(0x002B8CFF), Color(0xFF087BFF), Color(0xFF55C7FF), Color(0x002B8CFF),
       ]).createShader(bounds));
@@ -227,7 +227,7 @@ class _CodexHeroPainter extends CustomPainter {
       ..cubicTo(size.width * .86, size.height * .65, size.width * .96,
         size.height * .52, size.width * 1.10, size.height * .47);
     canvas.drawPath(second, Paint()..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(1, size.width * .0018)
+      ..strokeWidth = math.max(1.0, size.width * .0018).toDouble()
       ..color = const Color(0x6676BFFF));
     final floorRect = Rect.fromLTWH(0, size.height * .76, size.width, size.height * .24);
     canvas.drawRect(floorRect, Paint()..shader = const LinearGradient(
