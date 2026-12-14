@@ -4,7 +4,9 @@
  */
 function parseIpv4(value: string): number[] | null {
   if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(value)) return null;
-  const parts = value.split(".").map(Number);
+  const octets = value.split(".");
+  if (octets.some((octet) => octet.length > 1 && octet.startsWith("0"))) return null;
+  const parts = octets.map(Number);
   if (parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return null;
   return parts;
 }
