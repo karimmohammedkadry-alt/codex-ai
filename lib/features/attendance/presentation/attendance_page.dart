@@ -154,7 +154,7 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('تم تجهيز ملف الموظفين بعدد $totalRows سجل.')),
     );
-  } catch (error) {
+  } catch (_) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('تعذر تصدير بيانات الموظفين. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
     );
@@ -318,7 +318,7 @@ class AttendancePage extends ConsumerWidget {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم تصحيح سجل الحضور.')),
       );
-    } catch (error) {
+    } catch (_) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تعذر تصحيح سجل الحضور. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
       );
@@ -338,7 +338,7 @@ class AttendancePage extends ConsumerWidget {
       });
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل حضورك بنجاح.')));
-    } catch (error) {
+    } catch (_) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تسجيل الحضور. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
@@ -349,7 +349,7 @@ class AttendancePage extends ConsumerWidget {
       await client.from('employee_attendance').update({'check_out_at': DateTime.now().toUtc().toIso8601String()}).eq('id', id);
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل الانصراف بنجاح.')));
-    } catch (error) {
+    } catch (_) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تسجيل الانصراف. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
