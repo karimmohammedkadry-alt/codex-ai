@@ -78,7 +78,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       body: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final wide = constraints.maxWidth >= 980 && constraints.maxHeight >= 560;
-          final hero = _HeroPanel(vertical: wide, english: _english);
+          final hero = _HeroPanel(vertical: wide);
           final form = _LoginPanel(
             formKey: _formKey,
             usernameController: _usernameController,
@@ -154,10 +154,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 }
 
 class _HeroPanel extends StatelessWidget {
-  const _HeroPanel({required this.vertical, required this.english});
+  const _HeroPanel({required this.vertical});
 
   final bool vertical;
-  final bool english;
 
   @override
   Widget build(BuildContext context) => Container(
