@@ -87,7 +87,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تصدير العملاء: $error')),
+          SnackBar(content: const Text('تعذر تصدير العملاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.')),
         );
       }
     }
@@ -137,7 +137,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       ref.invalidate(clientsProvider);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث مسؤول العميل.')));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تعيين العميل: ' + error.toString())));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تعيين مسؤول العميل. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
 
@@ -149,7 +149,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       appBar: AppBar(title: const Text('العملاء', style: TextStyle(fontWeight: FontWeight.w800)), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home'))),
       body: clientsAsync.when(
         loading: () => const CodexLoadingSkeleton(),
-        error: (error, stack) => Center(child: Text('تعذر تحميل العملاء: $error')),
+        error: (error, stack) => const Center(child: Text('تعذر تحميل العملاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.')),
         data: (clients) {
           final query = _search.text.trim().toLowerCase();
           String field(Client client, String key) =>
