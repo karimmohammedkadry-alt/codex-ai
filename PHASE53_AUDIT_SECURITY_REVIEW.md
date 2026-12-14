@@ -103,3 +103,11 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Updated the non-Social Integrations page to avoid rendering raw exception text from database/function failures or raw stored `last_error` content in the main list. User-facing messages now direct the operator to retry or inspect the integration history instead of exposing unfiltered backend details.
 - Updated weekly PDF generation to log notification-update failures explicitly after the report metadata has been committed. Notification delivery remains best-effort and does not incorrectly turn a successfully generated report into a failed generation response.
 - These are source-only changes on the remediation branch. No Flutter/Deno tests, Supabase SQL execution, hosted Edge Runtime checks, or Production actions were performed.
+
+
+### Integration history disclosure follow-up — 2026-12-14
+
+- Removed `error_message` from the integration-check history query and UI. The history dialog now shows only the check timestamp, check mode, status, HTTP status, and response duration; raw backend error strings are not rendered to operators.
+- This is a branch-only UI change. Flutter analysis/build/tests were not run, in accordance with the current validation constraints.
+- The remaining account-creation rollback limitation is unchanged: Auth and `app_users` are separate systems of record and cannot be made atomic by the current handler. Failed cleanup is logged for manual reconciliation; no reconciliation table or automated repair process has been added.
+- Login throttling beyond Supabase Auth's own 429 response remains unimplemented. Request-size limits are not rate limiting. Do not describe this as solved.
