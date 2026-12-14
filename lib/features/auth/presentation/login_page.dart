@@ -201,7 +201,7 @@ class _HeroPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxHeight < 430;
+        final compact = constraints.maxHeight < 680;
         return Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
