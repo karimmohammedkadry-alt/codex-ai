@@ -41,10 +41,14 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Invalid request' }, 400, origin);
   }
 
-  const username = String(input.username ?? '').trim().toLowerCase();
-  const password = String(input.password ?? '');
   if (Object.keys(input).some((key) => key !== 'username' && key !== 'password') ||
-      !/^[a-z0-9._-]{3,40}$/.test(username) || password.length < 1 || password.length > 1024) {
+      typeof input.username !== 'string' || typeof input.password !== 'string') {
+    return json({ error: 'Invalid username or password' }, 400, origin);
+  }
+
+  const username = input.username.trim().toLowerCase();
+  const password = input.password;
+  if (!/^[a-z0-9._-]{3,40}$/.test(username) || password.length < 1 || password.length > 1024) {
     return json({ error: 'Invalid username or password' }, 400, origin);
   }
 
