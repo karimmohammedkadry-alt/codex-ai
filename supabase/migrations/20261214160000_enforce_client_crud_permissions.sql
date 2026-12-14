@@ -9,6 +9,7 @@ ON public.clients
 FOR UPDATE TO authenticated
 USING (
   private.is_active_codex_account()
+  AND private.has_codex_permission('clients.view')
   AND (
     private.has_codex_permission('clients.manage')
     OR (
@@ -20,6 +21,7 @@ USING (
 )
 WITH CHECK (
   private.is_active_codex_account()
+  AND private.has_codex_permission('clients.view')
   AND (
     private.has_codex_permission('clients.manage')
     OR (
