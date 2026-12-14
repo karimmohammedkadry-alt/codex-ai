@@ -156,7 +156,7 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
     );
   } catch (error) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تعذر تصدير بيانات الموظفين: $error')),
+      const SnackBar(content: Text('تعذر تصدير بيانات الموظفين. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
     );
   }
 }
@@ -200,7 +200,7 @@ class AttendancePage extends ConsumerWidget {
         ),
         body: records.when(
           loading: () => const CodexLoadingSkeleton(),
-          error: (error, _) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('تعذر تحميل سجل الحضور: $error', textAlign: TextAlign.center))),
+          error: (_, __) => const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('تعذر تحميل سجل الحضور. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', textAlign: TextAlign.center))),
           data: (items) {
             final presentToday = items.where((r) => r['work_date'] == todayKey && r['status'] != 'absent').length;
             final completedToday = items.where((r) => r['work_date'] == todayKey && r['check_out_at'] != null).length;
@@ -320,7 +320,7 @@ class AttendancePage extends ConsumerWidget {
       );
     } catch (error) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر تصحيح سجل الحضور: $error')),
+        const SnackBar(content: Text('تعذر تصحيح سجل الحضور. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
       );
     }
   }
@@ -339,7 +339,7 @@ class AttendancePage extends ConsumerWidget {
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل حضورك بنجاح.')));
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الحضور: $error')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تسجيل الحضور. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
 
@@ -350,7 +350,7 @@ class AttendancePage extends ConsumerWidget {
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل الانصراف بنجاح.')));
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الانصراف: $error')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تسجيل الانصراف. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
     }
   }
 }
