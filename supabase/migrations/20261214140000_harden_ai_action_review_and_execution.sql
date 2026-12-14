@@ -5,6 +5,30 @@
 REVOKE UPDATE ON TABLE public.ai_action_logs FROM PUBLIC, anon, authenticated;
 DROP POLICY IF EXISTS ai_action_logs_update ON public.ai_action_logs;
 
+-- Inserts from the AI Edge Function may create pending proposals, or an already
+-- approved record only when it contains no executable actions. Reviewer and
+-- execution metadata must always be assigned by the trusted review/execute RPCs.
+ALTER POLICY ai_action_logs_insert
+ON public.ai_action_logs
+WITH CHECK (
+  private.is_active_codex_user()
+  AND private.has_codex_permission('ai.view')
+  AND requested_by_uid = private.current_firebase_uid()
+  AND pg_catalog.jsonb_typeof(proposed_actions) = 'array'
+  AND pg_catalog.jsonb_array_length(proposed_actions) <= 5
+  AND (
+    approval_status = 'pending'
+    OR (
+      approval_status = 'approved'
+      AND pg_catalog.jsonb_array_length(proposed_actions) = 0
+    )
+  )
+  AND reviewed_by_uid IS NULL
+  AND reviewed_at IS NULL
+  AND executed_at IS NULL
+  AND execution_result IS NULL
+);
+
 CREATE OR REPLACE FUNCTION public.review_codex_ai_action(
   p_log_id uuid,
   p_decision text
