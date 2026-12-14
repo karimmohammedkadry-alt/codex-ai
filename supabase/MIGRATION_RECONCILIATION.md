@@ -300,3 +300,12 @@ Compared the repository migration filenames on `feat/non-social-remediation-2026
 - Integration UI error surfaces were hardened to avoid showing raw exception/backend error strings in the main user interface; stored integration error details are no longer echoed directly in the integrations list.
 - Weekly PDF generation now records a clear server-side error if the post-generation notification update fails, while preserving the already-committed report result.
 - Both changes are branch-only. No migrations were applied, no Production data/settings/secrets were changed, and no test or deployment environment was created.
+
+
+## 2026-12-14 branch-only AI action review hardening
+
+- Added `20261214140000_harden_ai_action_review_and_execution.sql` after the non-Social active-account migration.
+- The migration removes authenticated direct UPDATE access to `ai_action_logs`, drops the broad update policy, and constrains client inserts so executable proposals cannot be inserted in an already-approved state.
+- Review and execution now use permission-checked SECURITY DEFINER RPCs; reviewer identity is derived from the authenticated session, and execution preserves the original reviewer attribution.
+- This migration is branch-only and has not been applied to Production. Do not run `supabase db push` or otherwise apply it until a separate migration review and disposable-environment regression plan are approved.
+- No Social tables, policies, migrations, or data are modified by this migration.
