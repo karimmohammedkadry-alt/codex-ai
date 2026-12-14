@@ -106,7 +106,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       await db.from('sales_opportunities').insert({...values, 'created_by_uid': uid});
       _refresh();
       if (mounted) _message('تمت إضافة الفرصة البيعية');
-    } catch (e) {
+    } catch (_) {
       if (mounted) _message('تعذر حفظ الفرصة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
@@ -120,7 +120,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', opportunity['id']);
       _refresh();
-    } catch (e) {
+    } catch (_) {
       if (mounted) _message('تعذر تغيير مسؤول الفرصة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
@@ -139,7 +139,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', opportunity['id']);
       _refresh();
-    } catch (e) {
+    } catch (_) {
       if (mounted) _message('تعذر تحديث المرحلة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
@@ -168,7 +168,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       }
       _refresh();
       if (mounted) _message('تم إنشاء عرض السعر كمسودة');
-    } catch (e) {
+    } catch (_) {
       if (mounted) _message('تعذر إنشاء عرض السعر. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
@@ -195,7 +195,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       });
       _refresh();
       if(mounted)_message('تم إنشاء مسودة العقد من عرض السعر.');
-    }catch(e){
+    }catch (_){
       if(mounted)_message('تعذر إنشاء العقد. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
@@ -239,7 +239,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       }
       _refresh();
       if(mounted)_message('تم إنشاء مسودة فاتورة من عرض السعر.');
-    }catch(e){
+    }catch (_){
       if(mounted)_message('تعذر إنشاء الفاتورة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
@@ -258,7 +258,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         }).eq('id',quote['opportunity_id']);
       }
       _refresh();
-    } catch (e) {
+    } catch (_) {
       if (mounted) _message('تعذر تحديث العرض. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     }
   }
