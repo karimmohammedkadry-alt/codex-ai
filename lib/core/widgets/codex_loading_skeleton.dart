@@ -8,12 +8,14 @@ class CodexLoadingSkeleton extends StatefulWidget {
     this.title = 'جارٍ تحميل مساحة العمل',
     this.subtitle = 'بنجهّز البيانات والعناصر الخاصة بحسابك…',
     this.showBrand = true,
+    this.onRetry,
     super.key,
   });
 
   final String title;
   final String subtitle;
   final bool showBrand;
+  final VoidCallback? onRetry;
 
   @override
   State<CodexLoadingSkeleton> createState() => _CodexLoadingSkeletonState();
@@ -172,6 +174,17 @@ class _CodexLoadingSkeletonState extends State<CodexLoadingSkeleton>
                             ),
                           ],
                         ]),
+                      ),
+                    ],
+                    if (widget.onRetry != null) ...[
+                      const SizedBox(height: 20),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: OutlinedButton.icon(
+                          onPressed: widget.onRetry,
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          label: const Text('إعادة المحاولة'),
+                        ),
                       ),
                     ],
                   ),
