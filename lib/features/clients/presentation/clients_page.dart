@@ -48,7 +48,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       }
       final policy = ref.read(accessPolicyProvider).valueOrNull;
       final canViewAll = policy?.allows(CodexPermission.viewAllClients) ?? false;
-      String? auditWarning;
+      var auditFailed = false;
       try {
         await db.rpc('log_client_export', params: {
           'p_export_type': canViewAll ? 'all_clients' : 'assigned_clients',
@@ -59,9 +59,9 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             'columns_version': 2,
           },
         });
-      } catch (error) {
+      } catch (_) {
         // Audit failure must not discard an already generated export.
-        auditWarning = error.toString();
+        auditFailed = true;
       }
       await SharePlus.instance.share(ShareParams(
         files: [
@@ -77,7 +77,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(auditWarning == null
+            content: Text(!auditFailed
                 ? 'تم تجهيز ملف Excel بعدد ' + clients.length.toString() + ' عميلًا.'
                 : 'تم تجهيز الملف، لكن تعذر تسجيل عملية التصدير في سجل التدقيق.'),
             duration: const Duration(seconds: 5),
