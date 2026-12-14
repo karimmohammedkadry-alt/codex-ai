@@ -111,3 +111,12 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - This is a branch-only UI change. Flutter analysis/build/tests were not run, in accordance with the current validation constraints.
 - The remaining account-creation rollback limitation is unchanged: Auth and `app_users` are separate systems of record and cannot be made atomic by the current handler. Failed cleanup is logged for manual reconciliation; no reconciliation table or automated repair process has been added.
 - Login throttling beyond Supabase Auth's own 429 response remains unimplemented. Request-size limits are not rate limiting. Do not describe this as solved.
+
+
+### Username-login input and lookup hardening — 2026-12-14
+
+- Normalize submitted usernames to lowercase before validation and lookup, matching the account-creation normalization and the case-insensitive username uniqueness rule.
+- Reject unexpected JSON fields so the login endpoint accepts only `username` and `password`.
+- Keep case-insensitive lookup for existing mixed-case usernames, while escaping underscores so they are treated literally rather than as PostgREST ILIKE single-character wildcards.
+- This does not add application-level rate limiting. Supabase Auth throttling/429 handling remains the only active throttling mechanism visible in this handler; no new database table, RPC, or production setting was introduced.
+- No Deno tests or hosted Auth/Edge Runtime checks were run.
