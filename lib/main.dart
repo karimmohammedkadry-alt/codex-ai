@@ -64,15 +64,15 @@ class _StartupGateState extends State<_StartupGate> {
   Timer? _healthTimer;
 
   @override
-  void dispose() {
-    _healthTimer?.cancel();
-    super.dispose();
-  }
-
-  @override
   void initState() {
     super.initState();
     _initialize();
+  }
+
+  @override
+  void dispose() {
+    _healthTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _initialize() async {
@@ -100,8 +100,6 @@ class _StartupGateState extends State<_StartupGate> {
       }
       AppLogger.info('Supabase client initialized; savedSession=${client.auth.currentSession != null}');
 
-      // Initialization alone does not prove that the backend is reachable.
-      // Require a successful live Supabase Auth health response before opening CODEX.
       final healthUri = Uri.parse(
         '${AppConfig.supabaseUrl.replaceAll(RegExp(r'/+$'), '')}/auth/v1/health',
       );
@@ -138,34 +136,7 @@ class _StartupGateState extends State<_StartupGate> {
     if (_starting || !_ready) return;
     try {
       final uri = Uri.parse(
-        '${AppConfig.supabaseUrl.replaceAll(RegExp(r'/+
-
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF087BFF)),
-        scaffoldBackgroundColor: const Color(0xFF071426),
-        useMaterial3: true,
-      ),
-      home: Scaffold(
-        body: CodexLoadingSkeleton(
-          title: 'CODEX SYSTEM',
-          subtitle: _failed
-              ? 'لا يمكن فتح CODEX بدون اتصال مباشر بالخادم. تحقق من الإنترنت وإعدادات الاتصال ثم أعد المحاولة.'
-              : 'جارٍ الاتصال بخدمات CODEX والتحقق من جاهزية الخادم…',
-        ),
-        floatingActionButton: _failed
-            ? FloatingActionButton.extended(
-                onPressed: _starting ? null : _initialize,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('إعادة الاتصال'),
-              )
-            : null,
-      ),
-    );
-  }
-}
-), '')}/auth/v1/health',
+        '${AppConfig.supabaseUrl.replaceAll(RegExp(r'/+$'), '')}/auth/v1/health',
       );
       final response = await http.get(
         uri,
