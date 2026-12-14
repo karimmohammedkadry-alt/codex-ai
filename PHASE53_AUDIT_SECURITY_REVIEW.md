@@ -226,3 +226,15 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Added `20261214190000_enforce_whatsapp_template_permission.sql` with separate insert/update/delete policies requiring an active account and `whatsapp.manage`. Creator identity is fixed on insert and excluded from the authenticated UPDATE column grant.
 - Template reads continue to require `crm.view`; message-log sending remains a separate CRM workflow.
 - Branch-only migration. No SQL execution or WhatsApp integration runtime tests were run.
+
+
+### Finance mutation boundary and error-surface follow-up — 2026-12-14
+
+- Sanitized raw exception display in the client-invoice creation, payment recording, status update, and PDF-sharing flows.
+- Sanitized audit-log and sales-activity load errors, plus sales activity create/complete feedback.
+- Source review found that invoice managers had table-wide UPDATE privileges even though the UI only changes invoice status. Added a branch-only migration that limits direct invoice UPDATE to `status` and `updated_at`.
+- Invoice line-item INSERT/UPDATE/DELETE is now scoped to draft invoices; sent/paid/cancelled invoice contents cannot be edited through direct table mutations.
+- Invoice-linked payments can no longer be independently updated through the generic payment workflow. Generic payment status updates remain available only for rows without an `invoice_id`, and only `status` / `paid_at` are granted for UPDATE.
+- Removed legacy permissive `FOR ALL` finance policies for client payments, operational expenses, and project financials where newer per-operation policies had been introduced. PostgreSQL permissive policies combine with OR, so leaving the older policy in place would have bypassed the newer checks.
+- Migration: `20261214200000_restrict_finance_mutation_surfaces.sql`.
+- All changes are repository-branch only. SQL migration execution, Flutter analysis/tests, and runtime/RLS verification have not been performed. Review of invoice/payment concurrency and existing production policy state remains required before any deployment.
