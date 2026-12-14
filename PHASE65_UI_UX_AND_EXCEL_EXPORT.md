@@ -43,7 +43,7 @@ Export audit logging records the workbook schema version, included sheets, and r
 
 - No separate Supabase development branch or test project was created, per user instruction.
 - No Deno hosted Edge Runtime, isolated Owner/Admin/Member matrix, or disposable-database regression run is claimed.
-- No new Flutter analyzer/build/test pass is claimed. The earlier GitHub Actions failures remain unresolved because job-step logs were unavailable.
+- No new Flutter analyzer/build/test pass is claimed. The latest head commit CI runs failed: Flutter Verification run 49392379302, Supabase Edge Verification run 49392378718, and Web/Windows build run 49392378428. Job listings were returned, but all step summaries were empty and the jobs exposed no log URLs, so the causes remain unknown.
 - No Social code/data/settings were changed.
 - No Production Edge Function was deployed.
 - No merge to `main` was performed.
