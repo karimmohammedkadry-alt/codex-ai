@@ -546,7 +546,7 @@ class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
     textDirection: TextDirection.rtl,
     child: AlertDialog(
       title: const Text('إنشاء مجموعة أهداف أسبوعية'),
-      content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: MediaQuery.sizeOf(context).width < 504 ? MediaQuery.sizeOf(context).width - 64 : 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         DropdownButtonFormField<String>(
           initialValue: _employee,
           decoration: const InputDecoration(labelText: 'الموظف'),
