@@ -254,3 +254,11 @@ Employee and finance workbook exports were added in the application branch. They
 
 
 - Additional retry-safety rule: the pinned transport may try multiple vetted addresses for idempotent `HEAD` probes, but it attempts only the first vetted address for webhook `POST`. It never retries a POST after an ambiguous connection/write/read failure, because the receiver may already have performed the action.
+
+
+### AI Assistant completeness-count correctness — 2026-12-14
+
+- Follow-up review identified a false-completeness risk: PostgREST may enforce a server-side maximum row count lower than the Edge Function's requested `.limit(...)`. Comparing only the returned array length to the application cap could incorrectly label a dataset complete if the API silently clamps the response.
+- Updated all seven AI context queries to request an exact count under the caller's RLS visibility, select/order by stable primary-key `id`, and include `total_visible` in the completeness metadata. A dataset is marked complete only when the exact count is available and does not exceed the calculation cap. A missing exact count is treated as incomplete, never complete.
+- The calculations still intentionally use the bounded first page and therefore remain partial above each cap; this change makes the warning more trustworthy but does not implement full pagination or database-side aggregation. The database schema was inspected read-only to confirm UUID primary keys for the seven queried tables. No production rows or schema were changed.
+- Branch-only code change. No Deno tests/type checks or AI-provider calls were run.
