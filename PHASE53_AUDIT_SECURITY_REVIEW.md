@@ -159,3 +159,10 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - A synthetic/dummy sign-in experiment was reverted. The endpoint retains its prior generic invalid-credentials response for unknown/inactive users.
 - Do not claim effective per-client rate limiting from the current Auth 429 handling. A safe follow-up requires a verified trusted client-IP path (or an anti-abuse challenge such as CAPTCHA/Turnstile with its secret and client integration) and a tested design that does not lock out a target account. No database limiter or migration was added.
 - Branch-only documentation. No hosted Auth settings, secrets, database schema, or production resources were changed; no runtime tests were run.
+
+
+### Client-management error disclosure follow-up — 2026-12-14
+
+- Replaced raw exception rendering in the Clients page for list loading, Excel export, and client assignment with neutral Arabic recovery messages. Backend exception strings are no longer displayed directly in these user-facing paths.
+- Excel export audit logging remains best-effort: a failed audit write still does not discard an already generated workbook, and the existing warning message remains intact.
+- Branch-only UI change. No Flutter analysis, widget tests, database execution, or Production actions were performed.
