@@ -49,10 +49,13 @@ Deno.serve(async (req: Request) => {
   }
 
   const admin = createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  // Usernames are case-insensitive and may contain underscores; escape the
+  // PostgREST ILIKE wildcard before using the normalized value.
+  const escapedUsername = username.replaceAll('_', '\\_');
   const { data: profile, error: profileError } = await admin
     .from('app_users')
     .select('firebase_uid,is_active')
-    .eq('username', username)
+    .ilike('username', escapedUsername)
     .maybeSingle();
 
   // Do not reveal whether a username exists or whether its account is disabled.
