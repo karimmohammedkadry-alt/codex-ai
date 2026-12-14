@@ -43,7 +43,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     try {
       await action();
       await _refresh();
-    } catch (e) {
+    } catch (_) {
       setState(() => _error = 'تعذر تنفيذ العملية. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.');
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -122,7 +122,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
         ),
       );
-    } catch (e) {
+    } catch (_) {
       if (mounted) setState(() => _error = 'تعذر تحميل الصلاحيات. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.');
     }
   }
