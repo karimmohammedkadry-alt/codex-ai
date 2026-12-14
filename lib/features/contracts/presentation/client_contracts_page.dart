@@ -104,8 +104,8 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
           child: AlertDialog(
             title: Text('توقيعات العقد: ${contract['title']}'),
             content: SizedBox(
-              width: 520,
-              height: 420,
+              width: MediaQuery.sizeOf(dialogContext).width < 584 ? MediaQuery.sizeOf(dialogContext).width - 64 : 520,
+              height: MediaQuery.sizeOf(dialogContext).height * 0.72,
               child: Column(
                 children: [
                   if (canManage) Align(
@@ -517,7 +517,7 @@ class _SignatureFormDialogState extends State<_SignatureFormDialog> {
       child: AlertDialog(
         title: Text(widget.initial == null ? 'تسجيل حالة توقيع' : 'تحديث سجل التوقيع'),
         content: SizedBox(
-          width: 460,
+          width: MediaQuery.sizeOf(context).width < 524 ? MediaQuery.sizeOf(context).width - 64 : 460,
           child: SingleChildScrollView(
             child: Form(
               key: _formKey,
