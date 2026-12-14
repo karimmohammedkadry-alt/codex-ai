@@ -19,7 +19,7 @@ ON public.client_invoice_items
 FOR INSERT TO authenticated
 WITH CHECK (
   private.is_active_codex_account()
-  AND public.has_codex_permission('finance.manage')
+  AND private.has_codex_permission('finance.manage')
   AND EXISTS (
     SELECT 1
     FROM public.client_invoices AS invoice
@@ -34,7 +34,7 @@ ON public.client_invoice_items
 FOR UPDATE TO authenticated
 USING (
   private.is_active_codex_account()
-  AND public.has_codex_permission('finance.manage')
+  AND private.has_codex_permission('finance.manage')
   AND EXISTS (
     SELECT 1
     FROM public.client_invoices AS invoice
@@ -44,7 +44,7 @@ USING (
 )
 WITH CHECK (
   private.is_active_codex_account()
-  AND public.has_codex_permission('finance.manage')
+  AND private.has_codex_permission('finance.manage')
   AND EXISTS (
     SELECT 1
     FROM public.client_invoices AS invoice
@@ -59,7 +59,7 @@ ON public.client_invoice_items
 FOR DELETE TO authenticated
 USING (
   private.is_active_codex_account()
-  AND public.has_codex_permission('finance.manage')
+  AND private.has_codex_permission('finance.manage')
   AND EXISTS (
     SELECT 1
     FROM public.client_invoices AS invoice
@@ -81,11 +81,11 @@ ON public.client_payments
 FOR UPDATE TO authenticated
 USING (
   private.is_active_codex_account()
-  AND public.has_codex_permission('finance.manage')
+  AND private.has_codex_permission('finance.manage')
   AND invoice_id IS NULL
 )
 WITH CHECK (
   private.is_active_codex_account()
-  AND public.has_codex_permission('finance.manage')
+  AND private.has_codex_permission('finance.manage')
   AND invoice_id IS NULL
 );
