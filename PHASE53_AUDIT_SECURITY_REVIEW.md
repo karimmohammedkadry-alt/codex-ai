@@ -305,3 +305,20 @@ Catalog checks confirm that none of these 11 functions grants EXECUTE to `anon`;
 - Static source verification confirms the three branch functions now use the shared resolver and no longer call the nonexistent public RPC. This is a branch-only correction; no Deno type-check/tests or hosted invocation were run, and Production Edge Functions remain unchanged until a separately approved deployment.
 
 - Added `supabase/functions/_shared/codex_permissions_test.ts` with regression cases for inactive/missing accounts, Owner-only `users.manage`, explicit override precedence, role-default fallback, and fail-closed lookup errors. The test file has not been executed because Deno is unavailable in the current environment.
+
+
+### Phase exit status — 2026-12-14
+
+**Status: remediation work in progress; do not mark Phase 53/64 security follow-up complete yet.**
+
+Completed in this pass: reviewed the Production SECURITY DEFINER inventory and seven non-Social Edge Functions; recorded the Production/branch source drift; corrected the invalid permission RPC usage in the three affected branch functions through a shared active-account permission resolver; added focused resolver regression tests; and updated this audit record.
+
+Required before closure:
+1. Run Deno tests and type checks, including the pinned HTTPS transport and shared permission resolver tests, in a Deno/Supabase local runtime.
+2. Add and test a new migration that applies type-specific authorization to `log_client_export`; do not edit the already-applied migration.
+3. Review and explicitly approve deployment of the non-Social Edge Function updates so Production receives the SSRF and permission-resolution fixes.
+4. Enable and verify leaked-password protection through the Auth security settings.
+5. Reconcile the two known migration-history exceptions deliberately; do not run `supabase db push` while they remain unresolved.
+6. Run the Owner/Admin/Member end-to-end permission matrix and regression SQL in a disposable test environment.
+
+No Production code/configuration or Social resources were changed during this pass. The phase remains open until the required validation and release steps are completed.
