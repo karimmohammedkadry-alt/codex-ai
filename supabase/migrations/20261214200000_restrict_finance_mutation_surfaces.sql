@@ -4,6 +4,10 @@
 REVOKE UPDATE ON TABLE public.client_invoices FROM PUBLIC, anon, authenticated;
 GRANT UPDATE (status, updated_at) ON TABLE public.client_invoices TO authenticated;
 
+-- Remove legacy FOR ALL policies; permissive policies combine with OR.
+DROP POLICY IF EXISTS operational_expenses_manage ON public.operational_expenses;
+DROP POLICY IF EXISTS project_financials_manage ON public.project_financials;
+
 -- Invoice line items are editable only while their parent invoice is a draft.
 DROP POLICY IF EXISTS client_invoice_items_insert ON public.client_invoice_items;
 CREATE POLICY client_invoice_items_insert
