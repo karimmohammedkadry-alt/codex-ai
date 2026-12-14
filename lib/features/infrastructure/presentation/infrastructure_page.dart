@@ -58,8 +58,8 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
    if(result.status<200||result.status>=300)throw StateError('HTTP ${result.status}: ${result.data}');
    _refresh();
    if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('انتهى الفحص. راجع آخر نتيجة.')));
-  }catch(e){
-   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الفحص: $e')));
+  }catch(_){
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تنفيذ الفحص. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));
   }
  }
  Future<void> _add()async{
@@ -67,12 +67,12 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
   final v=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _MonitorDialog());
   if(v==null||!mounted)return;
   try{await db.from('infrastructure_monitors').insert({...v,'created_by_uid':uid});_refresh();}
-  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ نقطة المراقبة: $e')));}
+  catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر حفظ نقطة المراقبة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));}
  }
  Future<void> _toggle(Map<String,dynamic> m,bool active)async{
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   try{await db.from('infrastructure_monitors').update({'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',m['id']);_refresh();}
-  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث نقطة المراقبة: $e')));}
+  catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تحديث نقطة المراقبة. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')));}
  }
  @override Widget build(BuildContext context){
   final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageInfrastructure)??false;
@@ -81,7 +81,7 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_add,icon:const Icon(Icons.add),label:const Text('إضافة نقطة مراقبة')):null,
    body:FutureBuilder<_InfraData>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return Center(child:Text('تعذر تحميل المراقبة: ${snap.error}'));
+    if(snap.hasError)return const Center(child:Text('تعذر تحميل المراقبة. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'));
     final data=snap.data!;
     return ListView(padding:const EdgeInsets.all(16),children:[
      const CodexPageHeader(
