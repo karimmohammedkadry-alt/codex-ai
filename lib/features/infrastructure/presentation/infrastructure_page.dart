@@ -132,7 +132,7 @@ class _MonitorDialogState extends State<_MonitorDialog>{
    const SizedBox(height:8),Text(switch(_type){'database'=>'استخدم رابط HTTPS لفحص حالة قاعدة البيانات (Health Check). لا تضع Connection String أو بيانات دخول.','domain'=>'يتم فحص DNS ومحاولة قراءة تاريخ التسجيل من RDAP.','ssl'=>'يتم فحص HTTPS مع قراءة إرشادية لسجلات الشهادات العامة CT؛ ليست قراءة مباشرة للشهادة الحالية.','api'=>'يتم اختبار استجابة واجهة API عبر HTTPS.','website'=>'يتم اختبار استجابة الموقع عبر HTTPS.',_=>''},style:const TextStyle(fontSize:12,color:Colors.grey)),
    const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:_type,decoration:const InputDecoration(labelText:'النوع'),items:_InfrastructurePageState.types.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),onChanged:(v)=>setState(()=>_type=v??_type)),
    const SizedBox(height:8),DropdownButtonFormField<int>(initialValue:_interval,decoration:const InputDecoration(labelText:'فترة الفحص المطلوبة'),items:const[DropdownMenuItem(value:5,child:Text('كل 5 دقائق')),DropdownMenuItem(value:15,child:Text('كل 15 دقيقة')),DropdownMenuItem(value:60,child:Text('كل ساعة'))],onChanged:(v)=>setState(()=>_interval=v??5)),
-  ])),
+   ]))),
   actions:[
    TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
    FilledButton(onPressed:(){
