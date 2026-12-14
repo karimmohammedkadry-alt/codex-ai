@@ -219,3 +219,10 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Single-client assignment now locks only a non-archived client within the caller's scope. Bulk assignment locks eligible rows first, then verifies every requested ID is in scope before changing assignment history or client ownership.
 - Callers with `clients.view_all` retain global assignment scope; other callers can reassign only clients already assigned to them. Assignment targets remain active Member accounts.
 - Branch-only database migration changes. No SQL execution or concurrency/RLS runtime tests were run.
+
+### WhatsApp template administration permission — 2026-12-14
+
+- The `whatsapp_templates_manage` policy used `crm.manage`, even though the application permission model defines a dedicated `whatsapp.manage` permission granted by default only to Owner/Admin. Member accounts receive `crm.manage` for assigned-client CRM workflows, so direct API calls could administer shared WhatsApp templates.
+- Added `20261214190000_enforce_whatsapp_template_permission.sql` with separate insert/update/delete policies requiring an active account and `whatsapp.manage`. Creator identity is fixed on insert and excluded from the authenticated UPDATE column grant.
+- Template reads continue to require `crm.view`; message-log sending remains a separate CRM workflow.
+- Branch-only migration. No SQL execution or WhatsApp integration runtime tests were run.
