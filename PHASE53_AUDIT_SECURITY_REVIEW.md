@@ -249,3 +249,47 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Remaining Security Advisor warnings: leaked-password protection is disabled (separate Auth configuration, unchanged) and 11 authenticated-executable SECURITY DEFINER RPCs. The 11 are expected authenticated RPC entry points; the inspected ACLs deny anon execution, and the functions require per-call authorization. Do not blanket-revoke them.
 - The pre-existing ERP permission migration remains a history mismatch only: its permission rows/grants were already present, so it was not replayed. The Social migration version mismatch was left untouched.
 - Production SQL catalog checks completed. No app runtime test, Flutter analyze/build/test, Deno test, or Owner/Admin/Member end-to-end test was run. No Edge Function deploy or Social change occurred.
+
+
+### Production Edge Function parity audit — 2026-12-14 (read-only)
+
+The live project was compared against the current remediation branch. The following seven non-Social functions were inspected. A source mismatch means the branch implementation is not what Production is currently serving; it is not evidence that the branch code has been deployed.
+
+| Function | Production version | verify_jwt | Branch source matches Production |
+|---|---:|---:|---|
+| check-infrastructure | 8 | false | No |
+| codex-username-login | 4 | false | No |
+| generate-owner-weekly-pdf | 5 | false | No |
+| test-api-integration | 5 | true | No |
+| codex-automation-engine | 4 | true | Yes |
+| codex-ai-assistant | 7 | true | No |
+| codex-create-user | 3 | true | No |
+
+- The live `check-infrastructure` and `test-api-integration` versions still make outbound requests using the hostname after a separate DNS validation. They do not use the branch's pinned-IP TCP/TLS transport. The DNS-rebinding/TOCTOU SSRF finding therefore remains open in Production.
+- The branch has newer source for login normalization/strict input handling, bounded request parsing, AI assistant limits/authorization, account-provisioning validation, and weekly-report cleanup/notification handling. These improvements are not live until a separately reviewed deployment.
+- `verify_jwt = false` is not automatically a vulnerability: the login endpoint is intentionally unauthenticated, while infrastructure checks and weekly PDF generation implement their own bearer-token/Owner or cron-secret authentication. These custom paths still require runtime verification.
+- Social functions were deliberately excluded from this audit and remain untouched.
+- No Edge Function was deployed or invoked as part of this inspection.
+
+### SECURITY DEFINER RPC review — Production catalog and source inspection
+
+The 11 authenticated-executable public SECURITY DEFINER RPCs were enumerated and inspected:
+
+- Client assignment: `assign_client_to_user`, `assign_clients_bulk`.
+- AI action review/execution: `review_codex_ai_action`, `execute_codex_ai_actions`.
+- User administration: `set_codex_user_active`, `set_codex_user_role`, `set_codex_user_permission`, `clear_codex_user_permission`.
+- Client import/export audit: `import_clients_excel_atomic`, `log_client_export`.
+- Own-profile update: `update_own_profile_name`.
+
+Catalog checks confirm that none of these 11 functions grants EXECUTE to `anon`; authenticated execution is intentional for their application call paths. Source review confirms explicit identity/active-account/permission checks in the sensitive mutation paths, with Owner-only checks on user administration and row locks on state transitions.
+
+**One lower-severity audit-integrity gap remains:** `log_client_export` accepts `client_import_errors` and `report` as export types but does not currently apply a type-specific `clients.import` or `reports.view` permission check for those two values. The current Clients UI only submits `all_clients` or `assigned_clients`, and the function records an export event rather than returning the exported data; this is not a direct data-read bypass, but a caller could create misleading export-audit records for the unguarded types. Fix requires a new migration and regression coverage. The already-applied historical migration must not be edited or replayed.
+
+### Validation and release boundary
+
+- Branch source review and Production catalog/source comparison completed.
+- Current Security Advisor snapshot: 11 authenticated SECURITY DEFINER warnings and 1 disabled leaked-password protection warning.
+- The branch's pinned HTTPS transport and IP-classification changes have not been run under Deno or the hosted Edge Runtime. No pinned-transport-specific regression test was found in the branch test inventory.
+- No Flutter analyzer/build/tests, Deno tests, SQL regression suite, or Owner/Admin/Member end-to-end tests were executed.
+- No Production SQL, Auth setting, Edge Function, user, or business data was changed during this follow-up.
+- Do not merge or deploy this branch until the transport is runtime-tested, the export-audit permission gap is addressed, and the production/source differences are reviewed as one release.
