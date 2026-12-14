@@ -120,7 +120,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         child: AlertDialog(
           title: const Text('اختر ورقة Excel'),
           content: SizedBox(
-            width: 420,
+            width: MediaQuery.sizeOf(dialogContext).width < 484 ? MediaQuery.sizeOf(dialogContext).width - 64 : 420,
             child: ListView(
               shrinkWrap: true,
               children: sheetNames.map((sheet) => ListTile(
@@ -439,7 +439,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           child: AlertDialog(
             title: const Text('معاينة الاستيراد قبل التنفيذ'),
             content: SizedBox(
-              width: 620,
+              width: MediaQuery.sizeOf(dialogContext).width < 684 ? MediaQuery.sizeOf(dialogContext).width - 64 : 620,
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
