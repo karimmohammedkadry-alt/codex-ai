@@ -65,7 +65,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
       textDirection:TextDirection.rtl,
       child:AlertDialog(
         title:Text('تفاصيل التغيير • ${row['entity_type']}'),
-        content:SizedBox(width:620,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        content:SizedBox(width:MediaQuery.sizeOf(ctx).width<684?MediaQuery.sizeOf(ctx).width-64:620,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('الإجراء: ${_actionLabel(row['action'])}'),
           Text('المعرف: ${row['entity_id']??'—'}'),
           Text('المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}'),
