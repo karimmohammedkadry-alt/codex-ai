@@ -111,9 +111,8 @@ Deno.serve(async (req) => {
     });
   }
   const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !anonKey || !serviceKey) {
+  if (!url || !serviceKey) {
     return new Response(JSON.stringify({ error: "Server configuration is incomplete." }), {
       status: 500, headers: { ...cors, "Content-Type": "application/json" },
     });
@@ -135,12 +134,69 @@ Deno.serve(async (req) => {
         status: 401, headers: { ...cors, "Content-Type": "application/json" },
       });
     }
-    const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
-    const { data: canManage, error: permissionError } = await userClient.rpc(
-      "has_codex_permission",
-      { p_permission_key: "infrastructure.manage" },
-    );
-    if (permissionError || canManage !== true) {
+    const token = authorization.slice("Bearer ".length);
+    const { data: authData, error: authError } = await admin.auth.getUser(token);
+    if (authError || !authData.user) {
+      return new Response(JSON.stringify({ error: "Invalid session." }), {
+        status: 401, headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
+
+    const actorUid = authData.user.id;
+    const { data: account, error: accountError } = await admin
+      .from("app_users")
+      .select("role,is_active")
+      .eq("firebase_uid", actorUid)
+      .maybeSingle();
+    if (accountError) {
+      console.error("Infrastructure account lookup failed", accountError);
+      return new Response(JSON.stringify({ error: "Unable to verify account permissions." }), {
+        status: 503, headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
+    if (!account || account.is_active !== true) {
+      return new Response(JSON.stringify({ error: "You do not have permission to run infrastructure checks." }), {
+        status: 403, headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
+
+    // Match private.has_codex_permission: Owner is always allowed; otherwise
+    // an explicit per-user override takes precedence over the role default.
+    let canManage = account.role === "owner";
+    if (!canManage) {
+      const { data: override, error: overrideError } = await admin
+        .from("user_permission_overrides")
+        .select("is_allowed")
+        .eq("firebase_uid", actorUid)
+        .eq("permission_key", "infrastructure.manage")
+        .maybeSingle();
+      if (overrideError) {
+        console.error("Infrastructure permission override lookup failed", overrideError);
+        return new Response(JSON.stringify({ error: "Unable to verify account permissions." }), {
+          status: 503, headers: { ...cors, "Content-Type": "application/json" },
+        });
+      }
+
+      if (override) {
+        canManage = override.is_allowed === true;
+      } else {
+        const { data: rolePermission, error: rolePermissionError } = await admin
+          .from("role_permissions")
+          .select("is_allowed")
+          .eq("role_key", account.role)
+          .eq("permission_key", "infrastructure.manage")
+          .maybeSingle();
+        if (rolePermissionError) {
+          console.error("Infrastructure role permission lookup failed", rolePermissionError);
+          return new Response(JSON.stringify({ error: "Unable to verify account permissions." }), {
+            status: 503, headers: { ...cors, "Content-Type": "application/json" },
+          });
+        }
+        canManage = rolePermission?.is_allowed === true;
+      }
+    }
+
+    if (!canManage) {
       return new Response(JSON.stringify({ error: "You do not have permission to run infrastructure checks." }), {
         status: 403, headers: { ...cors, "Content-Type": "application/json" },
       });
