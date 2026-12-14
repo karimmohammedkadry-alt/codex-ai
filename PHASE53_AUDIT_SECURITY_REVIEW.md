@@ -88,3 +88,11 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - 9 authenticated-callable SECURITY DEFINER warnings remain. These are the reviewed permission-gated RPCs and should not be blanket-revoked without redesigning their callers and policies.
 - 1 warning remains for disabled leaked-password protection. It requires an explicit Auth dashboard setting change; it was not changed here.
 - No production settings, Edge Functions, database objects, or user data were changed during this follow-up review.
+
+### SSRF and active-account migration remediation — branch-only follow-up
+
+- Added a shared strict IP parser for IPv4/IPv6 DNS answers and wired both outbound-check Edge Functions to fail closed unless every returned address is public. The IPv6 parser expands compressed forms before evaluating special-use ranges, including `2001::/23`, `2001:db8::/32`, 6to4, and `3fff::/20`.
+- Added Deno regression cases for public addresses, private/reserved ranges, compressed IPv6, IPv4-mapped IPv6, and malformed/scoped inputs.
+- Replaced the hostname re-resolution path with the pinned-IP HTTPS transport already introduced on this branch. The transport preserves the original hostname for TLS SNI/certificate validation and uses the vetted IP for TCP. Timeout handling now aborts connection setup, closes active sockets, and closes sockets that settle after the timeout. Webhook POST is still never retried after an ambiguous failure.
+- Corrected the active-account migration's policy selection predicate so it can select non-Social `public` policies and non-Social `storage.objects` policies; the prior outer `schemaname = 'public'` condition accidentally excluded Storage.
+- These are repository-branch changes only. Deno is not installed in the current review environment, so the new Deno tests, type checking, and hosted Edge Runtime checks have not been run. The SQL regression script has not been executed. Do not consider SSRF or RLS hardening runtime-verified, and do not apply the migration to Production as part of this stage.
