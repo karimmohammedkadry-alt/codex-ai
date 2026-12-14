@@ -11,7 +11,7 @@ DROP POLICY IF EXISTS ai_action_logs_update ON public.ai_action_logs;
 ALTER POLICY ai_action_logs_insert
 ON public.ai_action_logs
 WITH CHECK (
-  private.is_active_codex_user()
+  private.is_active_codex_account()
   AND private.has_codex_permission('ai.view')
   AND requested_by_uid = private.current_firebase_uid()
   AND pg_catalog.jsonb_typeof(proposed_actions) = 'array'
@@ -45,7 +45,7 @@ BEGIN
   v_actor_uid := private.current_firebase_uid();
 
   IF v_actor_uid IS NULL
-     OR NOT private.is_active_codex_user()
+     OR NOT private.is_active_codex_account()
      OR NOT private.has_codex_permission('ai.view')
      OR NOT private.has_codex_permission('ai.manage') THEN
     RAISE EXCEPTION 'Insufficient permissions to review AI actions'
@@ -100,7 +100,7 @@ BEGIN
   actor_uid := private.current_firebase_uid();
 
   IF actor_uid IS NULL
-     OR NOT private.is_active_codex_user()
+     OR NOT private.is_active_codex_account()
      OR NOT private.has_codex_permission('ai.view')
      OR NOT private.has_codex_permission('ai.manage') THEN
     RAISE EXCEPTION 'Insufficient permissions to execute AI actions'
