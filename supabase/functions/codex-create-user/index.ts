@@ -21,6 +21,44 @@ const json = (body: unknown, status = 200, origin: string | null = null) => {
   return new Response(JSON.stringify(body), { status, headers });
 };
 
+async function recordProvisioningReconciliation(
+  admin: ReturnType<typeof createClient>,
+  actorUid: string,
+  userId: string,
+  stage: 'profile_insert_failed' | 'audit_insert_failed',
+  cleanup: { profileRemoved: boolean; authUserRemoved: boolean },
+): Promise<void> {
+  try {
+    const { error } = await admin.from('audit_logs').insert({
+      actor_uid: actorUid,
+      action: 'user.provisioning.reconciliation_required',
+      entity_type: 'app_user',
+      entity_id: userId,
+      after_data: {
+        stage,
+        profile_removed: cleanup.profileRemoved,
+        auth_user_removed: cleanup.authUserRemoved,
+        reconciliation_required: true,
+      },
+    });
+    if (error) {
+      console.error('Could not persist account reconciliation marker', {
+        userId,
+        stage,
+        profileRemoved: cleanup.profileRemoved,
+        authUserRemoved: cleanup.authUserRemoved,
+      });
+    }
+  } catch {
+    console.error('Could not persist account reconciliation marker', {
+      userId,
+      stage,
+      profileRemoved: cleanup.profileRemoved,
+      authUserRemoved: cleanup.authUserRemoved,
+    });
+  }
+}
+
 async function rollbackCreatedAccount(
   admin: ReturnType<typeof createClient>,
   userId: string,
@@ -136,6 +174,9 @@ Deno.serve(async (req) => {
         userId: created.user.id,
         stage: 'profile_insert_failed',
       });
+      await recordProvisioningReconciliation(
+        admin, caller.id, created.user.id, 'profile_insert_failed', cleanup,
+      );
     }
     return json({ error: 'تعذر حفظ بيانات الحساب. لم يكتمل إنشاء الحساب.' }, 400, origin);
   }
@@ -155,6 +196,9 @@ Deno.serve(async (req) => {
         profileRemoved: cleanup.profileRemoved,
         authUserRemoved: cleanup.authUserRemoved,
       });
+      await recordProvisioningReconciliation(
+        admin, caller.id, created.user.id, 'audit_insert_failed', cleanup,
+      );
     }
     return json({ error: 'تعذر إكمال تسجيل العملية. جارٍ التحقق من حالة الحساب.' }, 500, origin);
   }
