@@ -126,7 +126,7 @@ class _MonitorDialogState extends State<_MonitorDialog>{
  @override void dispose(){_name.dispose();_url.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
   title:const Text('إضافة نقطة مراقبة'),
-  content:SizedBox(width:440,child:Column(mainAxisSize:MainAxisSize.min,children:[
+  content:SizedBox(width:MediaQuery.sizeOf(context).width<504?MediaQuery.sizeOf(context).width-64:440,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
    TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم الخدمة')),
    const SizedBox(height:8),TextField(controller:_url,decoration:const InputDecoration(labelText:'الرابط أو عنوان الخدمة')),
    const SizedBox(height:8),Text(switch(_type){'database'=>'استخدم رابط HTTPS لفحص حالة قاعدة البيانات (Health Check). لا تضع Connection String أو بيانات دخول.','domain'=>'يتم فحص DNS ومحاولة قراءة تاريخ التسجيل من RDAP.','ssl'=>'يتم فحص HTTPS مع قراءة إرشادية لسجلات الشهادات العامة CT؛ ليست قراءة مباشرة للشهادة الحالية.','api'=>'يتم اختبار استجابة واجهة API عبر HTTPS.','website'=>'يتم اختبار استجابة الموقع عبر HTTPS.',_=>''},style:const TextStyle(fontSize:12,color:Colors.grey)),
