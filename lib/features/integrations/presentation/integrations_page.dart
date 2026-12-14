@@ -61,7 +61,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         confirmWebhookDelivery: config['check_mode'] == 'webhook');
       _refresh();
     } catch (e) {
-      _message('تعذر حفظ أو اختبار التكامل: $e');
+      _message('تعذر حفظ أو اختبار التكامل. راجع البيانات وسجل النظام.');
       _refresh();
     }
   }
@@ -124,7 +124,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         _message('لم ينجح الاتصال: ${data['message'] ?? data['status'] ?? 'راجع إعدادات التكامل'}');
       }
     } catch (e) {
-      _message('تعذر اختبار الاتصال: $e');
+      _message('تعذر اختبار الاتصال. تحقق من إعدادات التكامل ثم حاول مرة أخرى.');
     }
   }
 
@@ -160,7 +160,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         ),
       );
     } catch (e) {
-      _message('تعذر تحميل سجل الاختبارات: $e');
+      _message('تعذر تحميل سجل الاختبارات. حاول مرة أخرى.');
     }
   }
 
@@ -175,7 +175,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       }).eq('id', row['id']);
       _refresh();
     } catch (e) {
-      _message('تعذر تحديث التكامل: $e');
+      _message('تعذر تحديث حالة التكامل. حاول مرة أخرى.');
     }
   }
 
@@ -208,7 +208,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
           future: _future,
           builder: (context, snap) {
             if (snap.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
-            if (snap.hasError) return Center(child: Text('تعذر تحميل التكاملات: ${snap.error}'));
+            if (snap.hasError) return const Center(child: Text('تعذر تحميل التكاملات. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'));
             final rows = snap.data ?? [];
             return ListView(
               padding: const EdgeInsets.all(16),
@@ -240,7 +240,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                     subtitle: Text(
                       'المعرف: ${row['provider_key']}\nالحالة: ${_status(row['connection_status'])}\nHealth Check: ${(row['public_config'] as Map?)?['health_url'] ?? 'غير محدد'}\nالسر: ${(row['secret_reference'] as String?)?.startsWith('vault:') == true ? 'محفوظ في Vault' : 'غير محفوظ في Vault'}'
                       '${row['last_checked_at'] == null ? '' : '\nآخر اختبار: ${row['last_checked_at']}'}'
-                      '${row['last_error'] == null ? '' : '\nالخطأ: ${row['last_error']}'}',
+                      '${row['last_error'] == null ? '' : '\nآخر نتيجة: تعذر إتمام الاختبار؛ افتح سجل الاختبارات للتفاصيل الآمنة.'}',
                     ),
                     isThreeLine: true,
                     trailing: canManage ? Wrap(
