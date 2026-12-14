@@ -28,7 +28,7 @@ class CrmPage extends ConsumerWidget {
           : null,
       body: activities.when(
         loading: () => const CodexLoadingSkeleton(),
-        error: (e, _) => Center(child: Text('تعذر تحميل سجل العملاء: $e')),
+        error: (_, __) => const Center(child: Text('تعذر تحميل سجل العملاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.')),
         data: (items) {
           final pending = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending).length;
           final overdue = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending && e.followUpAt != null && e.followUpAt!.isBefore(DateTime.now())).length;
