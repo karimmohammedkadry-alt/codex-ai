@@ -132,7 +132,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
   @override
   Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
     title:const Text('إنشاء قاعدة أتمتة'),
-    content:SizedBox(width:460,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+    content:SizedBox(width:MediaQuery.sizeOf(context).width<560?MediaQuery.sizeOf(context).width-64:460,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
       TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم القاعدة *')),
       const SizedBox(height:8),
       TextField(controller:_description,maxLines:2,decoration:const InputDecoration(labelText:'الوصف')),
