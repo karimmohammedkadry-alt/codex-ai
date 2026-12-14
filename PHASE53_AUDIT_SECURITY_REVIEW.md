@@ -168,3 +168,15 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Branch-only UI change. No Flutter analysis, widget tests, database execution, or Production actions were performed.
 
 - Extended the same safe error-surface treatment to client detail and edit flows: phone-verification updates, deletion, form loading, and form saves now show generic recovery guidance rather than raw exception text. The Excel export audit failure is tracked as a boolean only; its raw exception string is no longer retained in page state.
+
+
+### Additional non-Social UI error-disclosure remediation — 2026-12-14
+
+- AI assistant: replaced raw exception text in assistant requests, approved-action execution/review, and analytics loading with user-safe messages.
+- Attendance: sanitized export, record loading, correction, check-in, and check-out failures.
+- Automation: sanitized create/update/load failures and removed raw run error text from the visible run list; failed runs retain a generic explanation.
+- Infrastructure monitoring: sanitized check/create/update/load failures and stopped rendering stored raw check error messages in the visible history.
+- CRM, contracts, projects, and sales pipeline: replaced raw backend exception rendering in load and mutation feedback with generic recovery guidance.
+- Internal chat: removed SQL schema details, permission keys, raw database messages, and exception text from user-facing error summaries; attachment picker/open failures now use generic messages.
+- Exception bindings made unused by these changes were replaced with underscore bindings in the affected attendance, contracts, projects, and sales handlers.
+- These are branch-only Flutter UI changes. No Flutter analyzer, widget tests, Deno tests, SQL tests, or Production operations were performed.
