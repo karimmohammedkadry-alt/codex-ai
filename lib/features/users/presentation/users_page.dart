@@ -93,7 +93,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         builder: (dialogContext) => AlertDialog(
           title: Text('صلاحيات ${user.fullName}'),
           content: SizedBox(
-            width: 520,
+            width: MediaQuery.sizeOf(dialogContext).width < 584 ? MediaQuery.sizeOf(dialogContext).width - 64 : 520,
             child: ListView(
               shrinkWrap: true,
               children: [
