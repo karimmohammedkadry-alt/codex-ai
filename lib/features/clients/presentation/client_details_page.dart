@@ -105,10 +105,10 @@ class ClientDetailsPage extends ConsumerWidget {
           const SnackBar(content: Text('تم تسجيل التحقق اليدوي من رقم الهاتف.')),
         );
       }
-    } catch (error) {
+    } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تسجيل التحقق: $error')),
+          const SnackBar(content: Text('تعذر تسجيل التحقق اليدوي. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
         );
       }
     }
@@ -281,7 +281,7 @@ class ClientDetailsPage extends ConsumerWidget {
                   }).toList()),
           ),
           const SizedBox(height: 8),
-          if (policy.valueOrNull?.allows(CodexPermission.deleteClients) == true) OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.red), onPressed: () async { final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('حذف العميل؟'), content: const Text('لن تتمكن من استرجاع البيانات بعد الحذف.'), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف'))])); if (confirmed == true && context.mounted) { try { await ref.read(clientsActionsProvider).delete(client.id); if (context.mounted) context.go('/clients'); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر الحذف: $e'))); } } }, icon: const Icon(Icons.delete_outline), label: const Text('حذف العميل')),
+          if (policy.valueOrNull?.allows(CodexPermission.deleteClients) == true) OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.red), onPressed: () async { final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('حذف العميل؟'), content: const Text('لن تتمكن من استرجاع البيانات بعد الحذف.'), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف'))])); if (confirmed == true && context.mounted) { try { await ref.read(clientsActionsProvider).delete(client.id); if (context.mounted) context.go('/clients'); } catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر حذف العميل. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.'))); } } }, icon: const Icon(Icons.delete_outline), label: const Text('حذف العميل')),
         ]);
       },
     )));
