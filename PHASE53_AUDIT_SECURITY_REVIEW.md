@@ -180,3 +180,12 @@ https://supabase.com/docs/guides/auth/password-security#password-strength-and-le
 - Internal chat: removed SQL schema details, permission keys, raw database messages, and exception text from user-facing error summaries; attachment picker/open failures now use generic messages.
 - Exception bindings made unused by these changes were replaced with underscore bindings in the affected attendance, contracts, projects, and sales handlers.
 - These are branch-only Flutter UI changes. No Flutter analyzer, widget tests, Deno tests, SQL tests, or Production operations were performed.
+
+
+### AI action review and execution boundary — 2026-12-14
+
+- Source review found that authenticated users with `ai.manage` had direct table UPDATE access to `ai_action_logs`. The UI only changed the decision and reviewer metadata, but the database policy did not constrain the updated columns or derive the reviewer identity server-side.
+- Added `review_codex_ai_action(uuid,text)` as a SECURITY DEFINER RPC. It verifies an active account with both `ai.view` and `ai.manage`, locks the target row, accepts only `approved` or `rejected` for a currently pending item, and writes the reviewer UID from the authenticated session.
+- Revoked direct UPDATE from PUBLIC, anon, and authenticated, and removed the now-unneeded broad UPDATE policy. The Flutter review action now calls the RPC instead of submitting reviewer identity and timestamps from the client.
+- Hardened `execute_codex_ai_actions(uuid)` as a permission-checked SECURITY DEFINER RPC with an empty search path. It now requires an active account with both AI permissions, requires a reviewed approved item, and preserves the original reviewer attribution instead of overwriting it with the executor.
+- Audit trigger coverage remains in place for changes to `ai_action_logs`. The migration and Flutter source changes are branch-only. SQL execution, Flutter analyze/tests, and end-to-end approval/execution checks have not been run; do not treat the change as runtime-verified.
