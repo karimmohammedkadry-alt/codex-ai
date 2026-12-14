@@ -1,0 +1,34 @@
+name: CODEX Supabase Edge Verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - '.github/workflows/supabase-edge-verify.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deno:
+    name: Deno tests and Edge Function type checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run shared Edge Function tests
+        run: deno test supabase/functions/_shared/*_test.ts
+      - name: Type-check changed Edge Functions
+        run: |
+          deno check \
+            supabase/functions/_shared/codex_permissions.ts \
+            supabase/functions/check-infrastructure/index.ts \
+            supabase/functions/test-api-integration/index.ts \
+            supabase/functions/codex-ai-assistant/index.ts
