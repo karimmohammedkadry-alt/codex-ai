@@ -79,7 +79,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     rethrow;
    }
    _refresh();_message('تم إنشاء الفاتورة كمسودة.');
-  }catch(e){_message('تعذر إنشاء الفاتورة: $e');}
+  }catch(_){_message('تعذر إنشاء الفاتورة. راجع الصلاحيات والبيانات وحاول مرة أخرى.');}
  }
  Future<void> _recordPayment(Map<String,dynamic> invoice)async{
   if(!['sent','partially_paid','overdue'].contains(invoice['status'])){
@@ -95,7 +95,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     'p_reference':values['reference'],'p_notes':values['notes'],
    });
    _refresh();_message('تم تسجيل الدفعة وتحديث رصيد الفاتورة.');
-  }catch(e){_message('تعذر تسجيل الدفعة: $e');}
+  }catch(_){_message('تعذر تسجيل الدفعة. راجع بيانات الدفع والصلاحيات وحاول مرة أخرى.');}
  }
  Future<void> _setStatus(Map<String,dynamic> invoice,String status)async{
   final current=invoice['status'] as String? ?? 'draft';
@@ -104,7 +104,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   if(!allowed){_message('تغيير الحالة غير مسموح من الحالة الحالية.');return;}
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   try{await db.from('client_invoices').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',invoice['id']);_refresh();}
-  catch(e){_message('تعذر تحديث حالة الفاتورة: $e');}
+  catch(_){_message('تعذر تحديث حالة الفاتورة. تحقق من الحالة الحالية والصلاحيات.');}
  }
 
  Future<void> _shareInvoicePdf(Map<String,dynamic> invoice,_InvoiceData data) async {
@@ -204,8 +204,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     ],
    ));
    await Printing.sharePdf(bytes: await doc.save(), filename: 'CODEX-${invoice['invoice_number']}.pdf');
-  } catch(error) {
-   _message('تعذر إنشاء أو مشاركة ملف PDF: $error');
+  } catch(_) {
+   _message('تعذر إنشاء أو مشاركة ملف PDF. حاول مرة أخرى.');
   }
  }
 
