@@ -28,6 +28,13 @@ BEGIN
     RAISE EXCEPTION 'Anonymous users must not invoke export audit';
   END IF;
 
+  IF position('private.has_codex_permission(''clients.import'')' IN pg_get_functiondef(v_export_oid)) = 0 THEN
+    RAISE EXCEPTION 'Export audit must require clients.import for client import error exports';
+  END IF;
+  IF position('private.has_codex_permission(''reports.view'')' IN pg_get_functiondef(v_export_oid)) = 0 THEN
+    RAISE EXCEPTION 'Export audit must require reports.view for report exports';
+  END IF;
+
   SELECT pg_get_functiondef(v_import_oid) INTO v_import_definition;
   IF position('pg_advisory_xact_lock' IN v_import_definition) = 0 THEN
     RAISE EXCEPTION 'Import RPC must serialize duplicate checks';
