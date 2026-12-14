@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { readJsonObject } from "../_shared/request.ts";
+import { checkActiveCodexPermission } from "../_shared/codex_permissions.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -35,8 +36,9 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!supabaseUrl || !anonKey) {
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     return new Response(JSON.stringify({ error: "Server configuration is incomplete." }), {
       status: 500, headers: { ...cors, "Content-Type": "application/json" },
     });
@@ -52,10 +54,27 @@ Deno.serve(async (req) => {
   const userClient = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authorization } },
   });
-  const { data: userData, error: userError } = await userClient.auth.getUser();
-  if (userError || !userData.user) {
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const permission = await checkActiveCodexPermission(
+    admin,
+    authorization.slice("Bearer ".length),
+    "ai.view",
+  );
+  if (permission.status === "unauthenticated") {
     return new Response(JSON.stringify({ error: "Invalid session." }), {
       status: 401, headers: { ...cors, "Content-Type": "application/json" },
+    });
+  }
+  if (permission.status === "error") {
+    return new Response(JSON.stringify({ error: "Unable to verify account permissions." }), {
+      status: 503, headers: { ...cors, "Content-Type": "application/json" },
+    });
+  }
+  if (permission.status !== "allowed") {
+    return new Response(JSON.stringify({ error: "You do not have permission to use the CODEX AI assistant." }), {
+      status: 403, headers: { ...cors, "Content-Type": "application/json" },
     });
   }
   if (!geminiKey) {
@@ -63,16 +82,6 @@ Deno.serve(async (req) => {
       error: "AI_PROVIDER_NOT_CONFIGURED",
       message: "أضف GEMINI_API_KEY كـ Edge Function Secret في Supabase لتفعيل مساعد CODEX.",
     }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });
-  }
-
-  const { data: canView, error: permissionError } = await userClient.rpc(
-    "has_codex_permission",
-    { p_permission_key: "ai.view" },
-  );
-  if (permissionError || canView !== true) {
-    return new Response(JSON.stringify({ error: "You do not have permission to use the CODEX AI assistant." }), {
-      status: 403, headers: { ...cors, "Content-Type": "application/json" },
-    });
   }
 
   try {
