@@ -42,6 +42,30 @@ final attendanceRecordsProvider = FutureProvider.autoDispose<List<Map<String, dy
   return output;
 });
 
+final attendanceMonthlyRecordsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) throw StateError('Supabase is not configured.');
+
+  // work_date is stored using Africa/Cairo business dates. The month boundary
+  // is derived from the app's local calendar; the UI explicitly labels the
+  // result as rows visible under the current RLS policy.
+  final now = DateTime.now();
+  final monthStart = DateTime(now.year, now.month, 1);
+  final nextMonth = DateTime(now.year, now.month + 1, 1);
+  final startKey = '${monthStart.year}-${monthStart.month.toString().padLeft(2, '0')}-01';
+  final endKey = '${nextMonth.year}-${nextMonth.month.toString().padLeft(2, '0')}-01';
+
+  final rows = await client
+      .from('employee_attendance')
+      .select('id,employee_uid,work_date,check_in_at,check_out_at,status')
+      .gte('work_date', startKey)
+      .lt('work_date', endKey)
+      .order('work_date', ascending: false)
+      .order('check_in_at', ascending: false)
+      .limit(1000);
+  return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+});
+
 final attendanceUsersProvider = FutureProvider.autoDispose<Map<String, String>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('Supabase is not configured.');
@@ -175,6 +199,7 @@ class AttendancePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final records = ref.watch(attendanceRecordsProvider);
+    final attendanceMonthlyRecords = ref.watch(attendanceMonthlyRecordsProvider);
     final users = ref.watch(attendanceUsersProvider);
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
@@ -226,6 +251,57 @@ class AttendancePage extends ConsumerWidget {
                     padding: EdgeInsets.only(top: 5),
                     child: Text('* الأرقام محسوبة من آخر 60 سجلًا، مع إضافة سجل حضورك اليوم إذا لم يكن ضمنها؛ وليست إجماليًا يوميًا شاملًا.', style: TextStyle(fontSize: 10, color: Colors.grey)),
                   ),
+                  if (canSeeAll || canManage) ...[
+                    const SizedBox(height: 12),
+                    attendanceMonthlyRecords.when(
+                      loading: () => const Card(child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: LinearProgressIndicator(),
+                      )),
+                      error: (error, _) => Card(child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text('تعذر تحميل ملخص الشهر: $error'),
+                      )),
+                      data: (monthRows) {
+                        final lateCount = monthRows.where((row) => row['status'] == 'late').length;
+                        final absentCount = monthRows.where((row) => row['status'] == 'absent').length;
+                        final completed = monthRows.where((row) => row['check_out_at'] != null);
+                        var workedMinutes = 0;
+                        for (final row in completed) {
+                          final checkIn = DateTime.tryParse(row['check_in_at']?.toString() ?? '');
+                          final checkOut = DateTime.tryParse(row['check_out_at']?.toString() ?? '');
+                          if (checkIn != null && checkOut != null && checkOut.isAfter(checkIn)) {
+                            workedMinutes += checkOut.difference(checkIn).inMinutes;
+                          }
+                        }
+                        final hours = (workedMinutes / 60).toStringAsFixed(1);
+                        return Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text('ملخص الشهر الحالي', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                                const SizedBox(height: 4),
+                                const Text('السجلات الظاهرة حسب صلاحيات حسابك — لا تشمل أيامًا بلا سجل حضور.', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                                const SizedBox(height: 12),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    _AttendanceMetric(value: '${monthRows.length}', label: 'سجلات الشهر'),
+                                    _AttendanceMetric(value: '$lateCount', label: 'مرات التأخير المسجلة'),
+                                    _AttendanceMetric(value: '$absentCount', label: 'حالات الغياب المسجلة'),
+                                    _AttendanceMetric(value: '$hours', label: 'ساعات مسجلة مكتملة'),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   Card(
                     child: Padding(
