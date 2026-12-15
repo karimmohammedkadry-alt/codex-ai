@@ -229,3 +229,28 @@ A source-level follow-up confirmed that the self-check-in trigger validates `wor
 This mismatch is confirmed by source inspection; it has not been changed in this review. A safe correction should use one canonical server-provided Cairo business date/month boundary for both lookup and submission, rather than hardcoding UTC+2 (which would break during Egypt daylight-saving time). The app currently has no timezone package dependency, and adding a client-side DST implementation without a verified test suite would be less reliable than a server-backed date source.
 
 No production behavior or database code was changed for this finding.
+
+
+## Knowledge Base follow-up — source fix and live read-only checks
+
+### Application fix on this branch
+
+The Knowledge Base loader previously used a single `.limit(300)` query, while search and status filtering were performed only over the returned in-memory list. This silently hid any article beyond the newest 300 rows. The loader now retrieves bounded 300-row pages with `.range(offset, offset + pageSize - 1)`, ordered by `updated_at DESC, id ASC` for deterministic ordering when timestamps tie. Search/filter behavior and existing RLS are unchanged.
+
+### Live read-only findings
+
+- `knowledge_articles` and `knowledge_article_revisions` currently each contain 0 rows in the live project, so there is no existing content to migrate or reconcile.
+- The article SELECT policy requires an active CODEX account and allows published team-visible articles to users with `knowledge.view`, authors to read their own articles, and users with `knowledge.manage` to manage/read all articles. Draft visibility therefore remains constrained by RLS, not by the UI filter.
+- Revision SELECT is scoped through the parent article and the same published-team / author / manager access model.
+- A database trigger snapshots prior content into `knowledge_article_revisions` when content-bearing fields change, and increments the article version. Status-only changes do not create a content revision, which is appropriate for the current content-history model.
+- Current Storage buckets are `codex-chat-files`, `codex-private`, `codex-task-files`, and `owner-weekly-reports`; there is no dedicated Knowledge Base attachment bucket. The current article/revision schema also has no attachment relation/metadata column.
+
+### Remaining gaps
+
+- Dedicated private article attachments, with explicit owner/article permissions, metadata, size/type limits, signed download URLs and deletion lifecycle.
+- Search scalability: the current UI still loads all RLS-visible article content into memory and filters locally. For a large knowledge base, introduce server-side search (with safe query semantics and appropriate indexes) rather than downloading every full article body.
+- Review workflow: review-due dates are stored/displayed, but there is no automated review queue, reviewer assignment, reminders, or stale-content escalation.
+- Category management is still free-text; a controlled category model and localized labels may be needed as the library grows.
+- Add automated tests for pagination beyond 300 rows, equal updated_at timestamps, permission-scoped drafts, revision snapshots and failed page requests.
+
+The live SQL checks above were read-only. No article rows, policies, Storage buckets, triggers or database schema were modified. The Flutter pagination fix is committed to the review branch but has not been compiled or exercised against a seeded dataset.
