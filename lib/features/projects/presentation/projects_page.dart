@@ -711,13 +711,7 @@ class _ProjectTimeline extends StatelessWidget {
     if (!rangeEnd.isAfter(rangeStart)) {
       rangeEnd = rangeStart.add(const Duration(days: 1));
     }
-    final totalDays = rangeEnd.difference(rangeStart).inDays.toDouble().clamp(1, double.infinity);
-
-    double position(dynamic value) {
-      final date = _date(value);
-      if (date == null) return 0;
-      return (date.difference(rangeStart).inDays / totalDays).clamp(0.0, 1.0);
-    }
+    final totalDays = rangeEnd.difference(rangeStart).inDays.toDouble().clamp(1.0, double.infinity).toDouble();
 
     return Card(
       child: Padding(
@@ -820,9 +814,9 @@ class _TimelineRangeRow extends StatelessWidget {
         ]),
       );
     }
-    final left = (startDate.difference(rangeStart).inDays / totalDays).clamp(0.0, 1.0);
-    final right = (endDate.difference(rangeStart).inDays / totalDays).clamp(0.0, 1.0);
-    final width = (right - left).clamp(0.015, 1.0);
+    final left = (startDate.difference(rangeStart).inDays / totalDays).clamp(0.0, 0.985).toDouble();
+    final right = (endDate.difference(rangeStart).inDays / totalDays).clamp(0.0, 1.0).toDouble();
+    final width = (right - left).clamp(0.015, 1.0 - left).toDouble();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
@@ -846,7 +840,7 @@ class _TimelineRangeRow extends StatelessWidget {
                   ),
                   Positioned(
                     left: constraints.maxWidth * left,
-                    width: (constraints.maxWidth * width).clamp(5.0, constraints.maxWidth),
+                    width: (constraints.maxWidth * width).clamp(5.0, constraints.maxWidth).toDouble(),
                     top: 0,
                     bottom: 0,
                     child: DecoratedBox(
