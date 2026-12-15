@@ -1,0 +1,140 @@
+# CODEX Phase 1 — Feature and Schema Gap Analysis
+
+**Date:** 2026-12-15  
+**Repository:** `karimmohammedkadry-alt/codex-ai`  
+**Base branch:** `main`  
+**Review branch:** `audit/migration-reconciliation-2026-12-15`  
+**Supabase project:** `CODEX SYSTEM` (`oogqvkespiaevnmuvozb`)
+
+## Scope
+
+Read-only comparison of the approved feature scope against the current Flutter code and live Supabase schema. No application code, database schema, data, permissions, settings, or Production deployment was changed.
+
+The six functional areas below are reviewed alongside Backup & Recovery. Leave Management is explicitly excluded.
+
+## Current live database facts
+
+- 70 public tables were previously inventoried; RLS is enabled on all 70.
+- Relevant sampled row counts at audit time:
+  - `employee_attendance`: 1
+  - `projects`, `tasks`, `project_phases`: 0 each
+  - `project_financials`, `client_invoices`, `client_payments`, `operational_expenses`: 0 each
+  - `knowledge_articles`, `knowledge_article_revisions`: 0 each
+  - `ai_action_logs`, `employee_target_updates`: 0 each
+- Therefore, schema/code presence is confirmed for several features, but end-to-end business behavior cannot be proven from current live records alone.
+
+## Feature status
+
+| Feature | Status | Existing implementation | Main gap / required next work |
+|---|---|---|---|
+| Backup & Recovery | Missing / high risk | Git source and migration history exist; private Storage buckets exist | Free plan has no included daily backups or PITR. Add external database and Storage backups, secure config escrow, and isolated restore drills |
+| Attendance | Partial | `employee_attendance`, check-in/out timestamps, work date, status/source/notes; attendance page and Excel export | No shift schedule model, planned shift times, lateness calculation, or complete worked-hours/shift reporting model identified |
+| Gantt & Project Timeline | Partial | `projects.start_date/due_date`; `project_phases.start_date/due_date/status/sort_order`; tasks and due dates | Task schema has `due_at` but no task `start_at`; no dependency relation or milestone/baseline model; no Gantt timeline UI identified |
+| Project Budgets & Profitability | Partial | `project_financials` with contract, estimated and actual costs; client invoices/payments; operational expenses; finance summary RPC | Need a reconciled project ledger tying invoices, collected payments and project-attributable costs without double-counting. Budget revisions and cost breakdowns need review. Existing finance screen reads payments/expenses; project financials is included in export |
+| Company Knowledge Base | Existing / partial | Article CRUD, categories, type, tags, visibility, draft/published state, review date, version and revision history; search/filter in UI | No live article data to validate. Search currently loads a limited set (300) and filters client-side. Dedicated article attachments and review/approval lifecycle need confirmation |
+| Approval & Workflow Engine | Partial | Feature-specific approval fields in `ai_action_logs`; reviewed status in `employee_target_updates` | No generic workflow definitions, configurable steps, requests, assignment/delegation, centralized action history or SLA engine found in schema |
+| Employee Mobile Workspace | Partial | Existing Flutter app, Android build workflow, shared auth/permissions; employee-accessible task, attendance and target modules | No distinct employee-first workspace/navigation identified. Prefer an employee mode within the existing app and shared Supabase identity/RLS rather than a duplicate backend |
+
+## Detailed evidence and notes
+
+### 1. Attendance
+
+The current page reads `employee_attendance` fields:
+- `employee_uid`
+- `work_date`
+- `check_in_at`
+- `check_out_at`
+- `status`
+- `notes`
+
+The page provides current-user check-in/out context, team attendance listing, and Excel export gated by existing permissions. The schema also has `source`, `created_by_uid`, and timestamps.
+
+Not identified:
+- A shift/schedule table.
+- Planned start/end times or grace periods.
+- Shift assignment history.
+- A canonical worked-duration field or rules for breaks/overnight shifts.
+- Lateness and absence calculations based on an assigned shift.
+
+Recommendation: extend the existing attendance model only after defining shift rules, timezone, overnight shifts, holidays/weekends, corrections, and audit history. Do not create a separate attendance system.
+
+### 2. Gantt and project timeline
+
+The project page already supports project start and due dates. Project phases include start/due dates and ordered phases. The task model currently includes status, priority, assignee, project/client links, due timestamp, estimated minutes, and actual minutes.
+
+Not identified:
+- Task start date.
+- Task-to-task dependency records.
+- Milestones.
+- Baseline/snapshot dates for planned-vs-actual schedule.
+- Gantt chart UI.
+
+Recommendation: extend tasks and add dependency/milestone structures only after agreeing on dependency types, cycle prevention, critical path expectations, and project-level date semantics.
+
+### 3. Project budgets and profitability
+
+The live schema contains:
+- `project_financials`: `contract_amount`, `estimated_cost`, `actual_cost`, currency, payment terms, notes.
+- `client_invoices`: invoice totals, paid amount, dates, status, client/project/contract references.
+- `client_payments`: amount, currency, type, status, paid date, invoice/project/client references.
+- `operational_expenses`: amount, currency, category, expense date and creator.
+
+The finance UI loads client payments and operational expenses and calls `codex_finance_dashboard_totals`. The export includes project financials, but the audited panel does not establish a complete cost-allocation ledger.
+
+Before adding fields or reports, reconcile:
+- Contracted revenue vs invoiced revenue vs collected cash.
+- Whether `actual_cost` duplicates operational expenses.
+- How shared overhead is allocated.
+- Multi-currency conversion and reporting currency.
+- Budget changes, approvals, and immutable financial history.
+
+### 4. Company Knowledge Base
+
+The page supports article search/filter and article creation/editing. The schema stores category, article type, tags, visibility, status, publication date, version, related entity and review due date. A separate revision table stores prior versions.
+
+The live article and revision tables were empty at audit time, so revision triggers and actual article lifecycle should be tested with disposable data before relying on them. A dedicated article attachment relation/bucket was not identified in the reviewed schema.
+
+### 5. Approval and workflow engine
+
+The schema has a specific `ai_action_logs.approval_status` lifecycle with requester, reviewer, reviewed timestamp, execution timestamp, and result. Employee target updates also have review fields.
+
+No generic tables matching workflow definitions, workflow steps, workflow requests, or centralized approval actions were found. Feature-specific approvals should not be mistaken for a reusable workflow engine.
+
+Recommendation: design one generic engine with typed business references, versioned workflow definitions, step assignments, decisions, delegation, audit history, permission checks, and idempotent execution. Keep feature-specific approval data compatible through adapters rather than duplicating approval logic.
+
+### 6. Employee Mobile Workspace
+
+The repository already has a Flutter application and Android build workflow. The current employee-related features include attendance, tasks, targets, and permissions.
+
+Recommendation: create a dedicated employee-first mode inside the existing Flutter app with role-aware navigation, employee home, personal tasks, check-in/out, target updates, notifications, and offline-safe queued actions. Reuse the existing Supabase Auth and RLS model. Do not create a second user directory or parallel backend.
+
+### 7. Backup & Recovery
+
+See `docs/BACKUP_RECOVERY_AUDIT.md`. Current organization plan is Free. No verified scheduled database backup, PITR, external Storage copy, configuration escrow, or restore drill was found.
+
+## Cross-cutting implementation constraints
+
+- Preserve current role and per-user permission model.
+- Keep RLS enabled and test each feature with Owner, Admin, and Member plus per-user overrides.
+- Preserve Arabic/English and RTL/LTR.
+- Avoid duplicate tables/modules where a partial implementation already exists.
+- Do not modify Social code/data/config under this scope.
+- Do not apply migrations to Production during implementation review.
+- Use isolated test data and a disposable database for migration and restore validation.
+- Leave Management is not part of the scope.
+
+## Suggested implementation order after approval
+
+1. Backup & Recovery foundation — before schema expansion.
+2. Attendance shifts and hours — builds on existing attendance.
+3. Project timeline/Gantt — extends projects/tasks/phases.
+4. Finance reconciliation and project profitability — clarify accounting definitions before schema changes.
+5. Generic approval/workflow engine — shared infrastructure for later approvals.
+6. Knowledge Base improvements — search, attachments and review lifecycle.
+7. Employee mobile workspace — consume the approved attendance, task, workflow and knowledge APIs.
+
+This order is a proposal, not implementation authorization.
+
+## Approval gate
+
+This document records findings only. No code or database implementation should begin until the user approves the feature gap list, data model decisions, and any costs. Production migrations and deployment require separate explicit approval.
