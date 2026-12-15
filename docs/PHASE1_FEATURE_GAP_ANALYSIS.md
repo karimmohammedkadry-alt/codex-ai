@@ -263,3 +263,13 @@ A mobile-first employee workspace architecture proposal is now documented in `do
 The audit confirms that the existing Flutter app already has tasks, attendance, targets, knowledge, notifications, chat and profile routes, with an existing general dashboard and role-aware navigation. The recommended direction is a focused employee home inside the same Flutter app, reusing the current Auth, providers, permissions and RLS rather than creating a second app or employee identity model.
 
 The design explicitly keeps attendance online until server-validated Cairo time is available, treats pending target updates as pending (not approved actual progress), scopes Member queries to the active employee, and separates safe cached reads from actions that require server authorization. This is design-only; no routes, UI, cache, permissions, database objects or Production settings were changed.
+
+## Attendance shift design — implementation gate
+
+A dedicated design document now defines the shift-scheduling and attendance-reconciliation contract: `docs/ATTENDANCE_SHIFT_DESIGN.md`.
+
+It specifies shift definitions, effective employee assignments, immutable daily schedule snapshots, Cairo/IANA timezone handling, grace-period boundaries, unpaid-break overlap calculations, pending versus finalized absence, permission boundaries, reporting, SQL test coverage and staged rollout.
+
+This is intentionally design-only. The live schema's exact tenant key, identity relation, permission conventions and existing constraints must be re-inventoried before migration authoring. Product rules for overnight shifts, multiple daily sessions, absence finalization buffer and break handling also need to be settled. No Leave Management feature is included.
+
+No SQL migration, table, RPC, policy, trigger, permission, Flutter screen, Supabase setting or Production data was changed for this design.
