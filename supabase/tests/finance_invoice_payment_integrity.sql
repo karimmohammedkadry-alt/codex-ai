@@ -259,12 +259,13 @@ BEGIN
     RAISE EXCEPTION 'Paid invoice was unexpectedly deleted';
   END IF;
 
-  DELETE FROM public.client_invoices
-   WHERE id = '15130000-0000-4000-8000-000000000005';
-  GET DIAGNOSTICS row_count = ROW_COUNT;
-  IF row_count <> 0 THEN
+  BEGIN
+    DELETE FROM public.client_invoices
+     WHERE id = '15130000-0000-4000-8000-000000000005';
     RAISE EXCEPTION 'Draft invoice with a linked payment was unexpectedly deleted';
-  END IF;
+  EXCEPTION WHEN foreign_key_violation THEN
+    NULL;
+  END;
 
   DELETE FROM public.client_invoices
    WHERE id = '15130000-0000-4000-8000-000000000004';
