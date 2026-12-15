@@ -324,40 +324,47 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     if (db == null) throw StateError('Supabase غير متصل');
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final uid = db.auth.currentUser?.id;
-    final tasks = policy?.allows(CodexPermission.viewTasks) == true
-        ? await db.from('tasks')
-            .select('id,title,description,status,priority,assigned_to_uid,due_at,created_by_uid')
-            .eq('project_id', widget.project['id'])
-            .order('due_at')
-        : <Map<String, dynamic>>[];
-    final membersQuery = db.from('project_members').select('employee_uid')
-        .eq('project_id', widget.project['id']);
+    final canViewTasks = policy?.allows(CodexPermission.viewTasks) == true;
     final canViewPhases = policy?.allows(CodexPermission.viewPhases) == true ||
         policy?.allows(CodexPermission.managePhases) == true;
-    final phases = canViewPhases
-        ? await db.from('project_phases')
-            .select('id,name,status,start_date,due_date,sort_order,owner_uid')
-            .eq('project_id', widget.project['id'])
-            .order('sort_order')
-        : <Map<String, dynamic>>[];
-    final members = policy?.allows(CodexPermission.viewTeam) == true
-        ? await membersQuery
-        : uid == null ? <Map<String, dynamic>>[] : await membersQuery.eq('employee_uid', uid);
-    final canViewDirectory = policy?.allows(CodexPermission.viewTeam) == true ||
+    final canViewTeam = policy?.allows(CodexPermission.viewTeam) == true;
+    final canViewDirectory = canViewTeam ||
         policy?.allows(CodexPermission.viewChat) == true ||
         policy?.allows(CodexPermission.assignClients) == true;
-    final contacts = canViewDirectory
-        ? await db.from('chat_contacts').select('firebase_uid,full_name,username,role,job_title,department')
-        : <Map<String, dynamic>>[];
-    final employees = (contacts as List)
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
-    return _WorkspaceData(
-      tasks.map((e) => Map<String, dynamic>.from(e)).toList(),
-      members.map((e) => Map<String, dynamic>.from(e)).toList(),
-      employees,
-      phases.map((e) => Map<String, dynamic>.from(e)).toList(),
-    );
+
+    // These reads are independent. Run them together so opening a project
+    // waits for one network round-trip window instead of four sequential ones.
+    final results = await Future.wait<List<Map<String, dynamic>>>([
+      canViewTasks
+          ? db.from('tasks')
+              .select('id,title,description,status,priority,assigned_to_uid,due_at,created_by_uid')
+              .eq('project_id', widget.project['id'])
+              .order('due_at')
+              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+          : Future.value(<Map<String, dynamic>>[]),
+      canViewTeam || uid != null
+          ? (canViewTeam
+              ? db.from('project_members').select('employee_uid')
+                  .eq('project_id', widget.project['id'])
+              : db.from('project_members').select('employee_uid')
+                  .eq('project_id', widget.project['id']).eq('employee_uid', uid!))
+              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+          : Future.value(<Map<String, dynamic>>[]),
+      canViewDirectory
+          ? db.from('chat_contacts')
+              .select('firebase_uid,full_name,username,role,job_title,department')
+              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+          : Future.value(<Map<String, dynamic>>[]),
+      canViewPhases
+          ? db.from('project_phases')
+              .select('id,name,status,start_date,due_date,sort_order,owner_uid')
+              .eq('project_id', widget.project['id'])
+              .order('sort_order')
+              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+          : Future.value(<Map<String, dynamic>>[]),
+    ]);
+
+    return _WorkspaceData(results[0], results[1], results[2], results[3]);
   }
 
   void _refresh() => setState(() => _future = _load());
