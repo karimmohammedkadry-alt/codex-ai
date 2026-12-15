@@ -219,7 +219,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                   onTap: () => _openProject(project, canManage),
                 );
               },
-            );;
+            );
           },
         ),
       ),
@@ -702,12 +702,16 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextFormField(
               controller: _name,
+              textInputAction: TextInputAction.next,
+              onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
               decoration: const InputDecoration(labelText: 'اسم المشروع'),
               validator: (v) => v == null || v.trim().isEmpty ? 'اسم المشروع مطلوب' : null,
             ),
             const SizedBox(height: 10),
             TextFormField(
               controller: _description,
+              textInputAction: TextInputAction.next,
+              onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
               minLines: 2,
               maxLines: 4,
               decoration: const InputDecoration(labelText: 'وصف ونطاق المشروع'),
