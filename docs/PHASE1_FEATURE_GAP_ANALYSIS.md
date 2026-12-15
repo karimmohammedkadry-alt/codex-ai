@@ -254,3 +254,12 @@ The Knowledge Base loader previously used a single `.limit(300)` query, while se
 - Add automated tests for pagination beyond 300 rows, equal updated_at timestamps, permission-scoped drafts, revision snapshots and failed page requests.
 
 The live SQL checks above were read-only. No article rows, policies, Storage buckets, triggers or database schema were modified. The Flutter pagination fix is committed to the review branch but has not been compiled or exercised against a seeded dataset.
+
+
+## Employee Mobile Workspace follow-up
+
+A mobile-first employee workspace architecture proposal is now documented in `docs/EMPLOYEE_WORKSPACE_DESIGN.md`.
+
+The audit confirms that the existing Flutter app already has tasks, attendance, targets, knowledge, notifications, chat and profile routes, with an existing general dashboard and role-aware navigation. The recommended direction is a focused employee home inside the same Flutter app, reusing the current Auth, providers, permissions and RLS rather than creating a second app or employee identity model.
+
+The design explicitly keeps attendance online until server-validated Cairo time is available, treats pending target updates as pending (not approved actual progress), scopes Member queries to the active employee, and separates safe cached reads from actions that require server authorization. This is design-only; no routes, UI, cache, permissions, database objects or Production settings were changed.
