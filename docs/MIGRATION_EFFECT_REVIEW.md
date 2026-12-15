@@ -119,3 +119,15 @@ The draft:
 3. Restricts invoice deletion to draft invoices with no linked payments, preserving the app's draft rollback behavior.
 
 **Important:** the corrective SQL is source code on this review branch only. It has not been run against Production or any database. The regression SQL test has been authored but has not been executed because no disposable Supabase database is currently available in the connected project inventory. It must be run against an isolated test database before this migration can be approved for production.
+
+
+### Follow-up static validation (no temporary database)
+
+The corrective draft was tightened after inspecting the live trigger and policy definitions:
+
+- The invoice-delete guard now uses a dedicated `SECURITY DEFINER` trigger function with an empty `search_path`, so its linked-payment existence check is not affected by a finance user's RLS visibility on `client_payments`.
+- The invoice payment RPC sets `codex.payment_rpc` only around the atomic paid-amount/status update, matching the live invoice guard trigger's expected gate.
+- The draft-invoice deletion path used by the Flutter UI remains available; paid/sent/cancelled invoices remain protected by the draft-only RLS delete policy.
+- The SQL regression script now covers partial payment, final payment, overpayment rejection, direct insert/update/delete restrictions for invoice-linked payment rows, paid invoice protection, legacy payment-linked draft protection, and safe draft rollback deletion.
+
+Read-only catalog checks confirmed the current trigger, column grants, FK definitions, and exact RLS policy names used by the corrective migration. No SQL test was executed. Without an isolated database, static inspection cannot prove that PostgreSQL accepts and runs the migration end-to-end, nor can it validate trigger/RLS interactions under real authenticated sessions. The corrective migration remains **unverified and not approved for production**.
