@@ -55,15 +55,23 @@ final attendanceMonthlyRecordsProvider = FutureProvider.autoDispose<List<Map<Str
   final startKey = '${monthStart.year}-${monthStart.month.toString().padLeft(2, '0')}-01';
   final endKey = '${nextMonth.year}-${nextMonth.month.toString().padLeft(2, '0')}-01';
 
-  final rows = await client
-      .from('employee_attendance')
-      .select('id,employee_uid,work_date,check_in_at,check_out_at,status')
-      .gte('work_date', startKey)
-      .lt('work_date', endKey)
-      .order('work_date', ascending: false)
-      .order('check_in_at', ascending: false)
-      .limit(1000);
-  return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  final output = <Map<String, dynamic>>[];
+  var offset = 0;
+  while (true) {
+    final rows = await client
+        .from('employee_attendance')
+        .select('id,employee_uid,work_date,check_in_at,check_out_at,status')
+        .gte('work_date', startKey)
+        .lt('work_date', endKey)
+        .order('work_date', ascending: false)
+        .order('check_in_at', ascending: false)
+        .range(offset, offset + 999);
+    final page = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    output.addAll(page);
+    if (page.length < 1000) break;
+    offset += page.length;
+  }
+  return output;
 });
 
 final attendanceUsersProvider = FutureProvider.autoDispose<Map<String, String>>((ref) async {
@@ -220,7 +228,7 @@ class AttendancePage extends ConsumerWidget {
           actions: [
             if (canSeeAll || canSeeTeam || canSeeReports)
               IconButton(tooltip: 'تصدير Excel للموظفين', onPressed: () => _exportEmployeeExcel(context, ref), icon: const Icon(Icons.file_download_outlined)),
-            IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(attendanceRecordsProvider), icon: const Icon(Icons.refresh)),
+            IconButton(tooltip: 'تحديث', onPressed: () { ref.invalidate(attendanceRecordsProvider); ref.invalidate(attendanceMonthlyRecordsProvider); }, icon: const Icon(Icons.refresh)),
           ],
         ),
         body: records.when(
@@ -230,7 +238,7 @@ class AttendancePage extends ConsumerWidget {
             final presentToday = items.where((r) => r['work_date'] == todayKey && r['status'] != 'absent').length;
             final completedToday = items.where((r) => r['work_date'] == todayKey && r['check_out_at'] != null).length;
             return RefreshIndicator(
-              onRefresh: () async { ref.invalidate(attendanceRecordsProvider); await ref.read(attendanceRecordsProvider.future); },
+              onRefresh: () async { ref.invalidate(attendanceRecordsProvider); ref.invalidate(attendanceMonthlyRecordsProvider); await Future.wait([ref.read(attendanceRecordsProvider.future), ref.read(attendanceMonthlyRecordsProvider.future)]); },
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
