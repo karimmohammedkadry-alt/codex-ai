@@ -313,7 +313,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
           onSelected:(v)=>_setStatus(invoice,v),
           itemBuilder:(_)=>[
            if(invoice['status']=='draft') const PopupMenuItem(value:'sent',child:Text('إرسال الفاتورة')),
-           const PopupMenuItem(value:'cancelled',child:Text('إلغاء الفاتورة')),
+           if(['draft','sent','overdue'].contains(invoice['status']))
+            const PopupMenuItem(value:'cancelled',child:Text('إلغاء الفاتورة')),
           ],
           child:const Padding(padding:EdgeInsets.all(8),child:Text('تغيير الحالة')),
          ),
