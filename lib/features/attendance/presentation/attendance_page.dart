@@ -283,7 +283,7 @@ class AttendancePage extends ConsumerWidget {
                               children: [
                                 Text('ملخص الشهر الحالي', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
                                 const SizedBox(height: 4),
-                                const Text('السجلات الظاهرة حسب صلاحيات حسابك — لا تشمل أيامًا بلا سجل حضور.', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                                const Text('السجلات الظاهرة حسب صلاحيات حسابك. الغياب غير المسجل لا يُحسب، والمدة لا تخصم الاستراحات.', style: TextStyle(fontSize: 11, color: Colors.grey)),
                                 const SizedBox(height: 12),
                                 Wrap(
                                   spacing: 8,
@@ -292,7 +292,7 @@ class AttendancePage extends ConsumerWidget {
                                     _AttendanceMetric(value: '${monthRows.length}', label: 'سجلات الشهر'),
                                     _AttendanceMetric(value: '$lateCount', label: 'مرات التأخير المسجلة'),
                                     _AttendanceMetric(value: '$absentCount', label: 'حالات الغياب المسجلة'),
-                                    _AttendanceMetric(value: '$hours', label: 'ساعات مسجلة مكتملة'),
+                                    _AttendanceMetric(value: '$hours', label: 'مدة الحضور والانصراف'),
                                   ],
                                 ),
                               ],
