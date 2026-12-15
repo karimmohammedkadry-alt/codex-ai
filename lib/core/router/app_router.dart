@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/app_shell.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../../features/home/presentation/employee_workspace_page.dart';
 import '../../features/clients/presentation/clients_page.dart';
 import '../../features/clients/presentation/client_details_page.dart';
 import '../../features/clients/presentation/client_form_page.dart';
@@ -62,7 +63,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/welcome', name: 'welcome-legacy-redirect', builder: (context, state) => const LoginPage()),
       GoRoute(path: '/login', name: 'login', builder: (context, state) => const LoginPage()),
       ShellRoute(builder: (context, state, child) => AppShell(child: child), routes: [
-        GoRoute(path: '/home', name: 'home', builder: (context, state) => const HomePage()),
+        GoRoute(path: '/home', name: 'home', builder: (context, state) => const RoleBasedHomePage()),
         GoRoute(path: '/clients', name: 'clients', builder: (context, state) => const ClientsPage()),
         GoRoute(path: '/clients/new', name: 'client-new', builder: (context, state) => const ClientFormPage()),
         GoRoute(path: '/clients/:clientId/edit', name: 'client-edit', builder: (context, state) { final extra = state.extra; return extra is Client ? ClientFormPage(client: extra) : ClientEditLoader(clientId: state.pathParameters['clientId']!); }),
