@@ -377,15 +377,23 @@ const _workspaceSearchItems = <_WorkspaceSearchItem>[
   _WorkspaceSearchItem('مركز السوشيال', '/social', Icons.campaign_outlined, 'social media marketing'),
 ];
 
-class _DesktopSidebar extends ConsumerWidget {
+class _DesktopSidebar extends ConsumerStatefulWidget {
   const _DesktopSidebar({required this.selected, required this.onSelect});
   final int selected;
   final ValueChanged<String> onSelect;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_DesktopSidebar> createState() => _DesktopSidebarState();
+}
+
+class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
+  bool _collapsed = false;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final currentLocation = GoRouterState.of(context).matchedLocation;
     return Theme(
       data: theme.copyWith(
         colorScheme: theme.colorScheme.copyWith(
@@ -398,69 +406,168 @@ class _DesktopSidebar extends ConsumerWidget {
         dividerColor: const Color(0xFF243B5A),
         iconTheme: const IconThemeData(color: Color(0xFFB7C5D8)),
       ),
-      child: Container(
-      width: 264,
-      decoration: const BoxDecoration(color: CodexColors.navy, border: Border(left: BorderSide(color: Color(0xFF243B5A)))),
-      child: SafeArea(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(padding: const EdgeInsets.fromLTRB(20, 22, 20, 24), child: Row(children: [
-          Container(width: 42, height: 42, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF168BFF), Color(0xFF1646C7)]), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.code_rounded, color: Colors.white, size: 25)),
-          const SizedBox(width: 11),
-          const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('CODEX', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-            Text('نظام إدارة الأعمال', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF718096))),
-          ]),
-        ])),
-        Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-          if (policy?.allowsLocation('/home') ?? false)
-            _SidebarItem(destination: AppShell.destinations[0], selected: selected == 0, onTap: () => onSelect('/home')),
-          _SidebarGroup(title: 'العملاء والمبيعات', icon: Icons.handshake_outlined, children: [
-            _SidebarUtility(icon: Icons.people_alt_outlined, label: 'العملاء', onTap: () => onSelect('/clients')),
-            _SidebarUtility(icon: Icons.hub_outlined, label: 'CRM والمتابعات', onTap: () => onSelect('/crm')),
-            _SidebarUtility(icon: Icons.point_of_sale_outlined, label: 'المبيعات والعروض', onTap: () => onSelect('/sales')),
-            _SidebarUtility(icon: Icons.description_outlined, label: 'العقود', onTap: () => onSelect('/contracts')),
-            _SidebarUtility(icon: Icons.receipt_long_outlined, label: 'الفواتير', onTap: () => onSelect('/invoices')),
-          ]),
-          _SidebarGroup(title: 'التشغيل والمشروعات', icon: Icons.work_outline_rounded, children: [
-            _SidebarUtility(icon: Icons.task_alt_outlined, label: 'المهام', onTap: () => onSelect('/tasks')),
-            _SidebarUtility(icon: Icons.account_tree_outlined, label: 'المشروعات', onTap: () => onSelect('/projects')),
-            _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => onSelect('/knowledge')),
-            _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => onSelect('/automation')),
-                      ]),
-          _SidebarGroup(title: 'الفريق والموارد البشرية', icon: Icons.groups_2_outlined, children: [
-            _SidebarUtility(icon: Icons.forum_outlined, label: 'مركز المحادثات', onTap: () => onSelect('/chat')),
-            _SidebarUtility(icon: Icons.track_changes_outlined, label: 'الأهداف والأداء', onTap: () => onSelect('/targets')),
-            _SidebarUtility(icon: Icons.access_time_rounded, label: 'الحضور والانصراف', onTap: () => onSelect('/attendance')),
-            _SidebarUtility(icon: Icons.manage_accounts_outlined, label: 'المستخدمون', onTap: () => onSelect('/users')),
-          ]),
-          _SidebarGroup(title: 'التسويق والسوشيال', icon: Icons.campaign_outlined, children: [
-            _SidebarUtility(icon: Icons.campaign_outlined, label: 'مركز السوشيال', onTap: () => onSelect('/social')),
-          ]),
-          _SidebarGroup(title: 'المالية والإدارة والتحليلات', icon: Icons.admin_panel_settings_outlined, children: [
-            _SidebarUtility(icon: Icons.account_balance_wallet_outlined, label: 'المالية والتشغيل', onTap: () => onSelect('/erp')),
-            _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => onSelect('/reports')),
-            _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => onSelect('/notifications')),
-            _SidebarUtility(icon: Icons.auto_awesome_outlined, label: 'مساعد CODEX', onTap: () => onSelect('/ai')),
-            _SidebarUtility(icon: Icons.api_outlined, label: 'تكاملات API', onTap: () => onSelect('/integrations')),
-            _SidebarUtility(icon: Icons.monitor_heart_outlined, label: 'مراقبة البنية التحتية', onTap: () => onSelect('/infrastructure')),
-            _SidebarUtility(icon: Icons.security_outlined, label: 'سجل المراجعة', onTap: () => onSelect('/audit')),
-            _SidebarUtility(icon: Icons.person_outline_rounded, label: 'الملف الشخصي', onTap: () => onSelect('/profile')),
-            _SidebarUtility(icon: Icons.settings_outlined, label: 'الإعدادات', onTap: () => onSelect('/settings')),
-          ]),
-        ])),
-        Padding(padding: const EdgeInsets.all(14), child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [theme.colorScheme.primary.withOpacity(.12), theme.colorScheme.primary.withOpacity(.035)]),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: theme.colorScheme.primary.withOpacity(.12)),
+      child: AnimatedContainer(
+        width: _collapsed ? 76 : 264,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeInOutCubic,
+        decoration: const BoxDecoration(
+          color: CodexColors.navy,
+          border: Border(left: BorderSide(color: Color(0xFF243B5A))),
+        ),
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(_collapsed ? 10 : 20, 18, _collapsed ? 10 : 20, 18),
+                child: Row(
+                  mainAxisAlignment: _collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [Color(0xFF168BFF), Color(0xFF1646C7)]),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: const Icon(Icons.code_rounded, color: Colors.white, size: 25),
+                    ),
+                    if (!_collapsed) ...[
+                      const SizedBox(width: 11),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('CODEX', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                            Text('نظام إدارة الأعمال', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF718096))),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (!_collapsed)
+                      IconButton(
+                        tooltip: 'طي القائمة الجانبية',
+                        onPressed: () => setState(() => _collapsed = true),
+                        icon: const Icon(Icons.keyboard_double_arrow_right_rounded),
+                      )
+                    else
+                      const SizedBox.shrink(),
+                  ],
+                ),
+              ),
+              if (_collapsed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: IconButton(
+                    tooltip: 'توسيع القائمة الجانبية',
+                    onPressed: () => setState(() => _collapsed = false),
+                    icon: const Icon(Icons.keyboard_double_arrow_left_rounded, color: Color(0xFF78B8FF)),
+                  ),
+                ),
+              Expanded(
+                child: _collapsed
+                    ? ListView(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        children: [
+                          for (final item in _workspaceSearchItems.where(
+                            (item) => policy?.allowsLocation(item.location) ?? false,
+                          ))
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 7),
+                              child: Tooltip(
+                                message: item.label,
+                                preferBelow: false,
+                                child: IconButton(
+                                  onPressed: () => widget.onSelect(item.location),
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: currentLocation == item.location || currentLocation.startsWith('${item.location}/')
+                                        ? const Color(0xFF16365C)
+                                        : Colors.transparent,
+                                    foregroundColor: currentLocation == item.location || currentLocation.startsWith('${item.location}/')
+                                        ? const Color(0xFF78B8FF)
+                                        : const Color(0xFFB7C5D8),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                                  ),
+                                  icon: Icon(item.icon, size: 21),
+                                ),
+                              ),
+                            ),
+                        ],
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        children: [
+                          if (policy?.allowsLocation('/home') ?? false)
+                            _SidebarItem(
+                              destination: AppShell.destinations[0],
+                              selected: widget.selected == 0,
+                              onTap: () => widget.onSelect('/home'),
+                            ),
+                          _SidebarGroup(title: 'العملاء والمبيعات', icon: Icons.handshake_outlined, children: [
+                            _SidebarUtility(icon: Icons.people_alt_outlined, label: 'العملاء', onTap: () => widget.onSelect('/clients')),
+                            _SidebarUtility(icon: Icons.hub_outlined, label: 'CRM والمتابعات', onTap: () => widget.onSelect('/crm')),
+                            _SidebarUtility(icon: Icons.point_of_sale_outlined, label: 'المبيعات والعروض', onTap: () => widget.onSelect('/sales')),
+                            _SidebarUtility(icon: Icons.description_outlined, label: 'العقود', onTap: () => widget.onSelect('/contracts')),
+                            _SidebarUtility(icon: Icons.receipt_long_outlined, label: 'الفواتير', onTap: () => widget.onSelect('/invoices')),
+                          ]),
+                          _SidebarGroup(title: 'التشغيل والمشروعات', icon: Icons.work_outline_rounded, children: [
+                            _SidebarUtility(icon: Icons.task_alt_outlined, label: 'المهام', onTap: () => widget.onSelect('/tasks')),
+                            _SidebarUtility(icon: Icons.account_tree_outlined, label: 'المشروعات', onTap: () => widget.onSelect('/projects')),
+                            _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => widget.onSelect('/knowledge')),
+                            _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => widget.onSelect('/automation')),
+                          ]),
+                          _SidebarGroup(title: 'الفريق والموارد البشرية', icon: Icons.groups_2_outlined, children: [
+                            _SidebarUtility(icon: Icons.forum_outlined, label: 'مركز المحادثات', onTap: () => widget.onSelect('/chat')),
+                            _SidebarUtility(icon: Icons.track_changes_outlined, label: 'الأهداف والأداء', onTap: () => widget.onSelect('/targets')),
+                            _SidebarUtility(icon: Icons.access_time_rounded, label: 'الحضور والانصراف', onTap: () => widget.onSelect('/attendance')),
+                            _SidebarUtility(icon: Icons.manage_accounts_outlined, label: 'المستخدمون', onTap: () => widget.onSelect('/users')),
+                          ]),
+                          _SidebarGroup(title: 'التسويق والسوشيال', icon: Icons.campaign_outlined, children: [
+                            _SidebarUtility(icon: Icons.campaign_outlined, label: 'مركز السوشيال', onTap: () => widget.onSelect('/social')),
+                          ]),
+                          _SidebarGroup(title: 'المالية والإدارة والتحليلات', icon: Icons.admin_panel_settings_outlined, children: [
+                            _SidebarUtility(icon: Icons.account_balance_wallet_outlined, label: 'المالية والتشغيل', onTap: () => widget.onSelect('/erp')),
+                            _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => widget.onSelect('/reports')),
+                            _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => widget.onSelect('/notifications')),
+                            _SidebarUtility(icon: Icons.auto_awesome_outlined, label: 'مساعد CODEX', onTap: () => widget.onSelect('/ai')),
+                            _SidebarUtility(icon: Icons.api_outlined, label: 'تكاملات API', onTap: () => widget.onSelect('/integrations')),
+                            _SidebarUtility(icon: Icons.monitor_heart_outlined, label: 'مراقبة البنية التحتية', onTap: () => widget.onSelect('/infrastructure')),
+                            _SidebarUtility(icon: Icons.security_outlined, label: 'سجل المراجعة', onTap: () => widget.onSelect('/audit')),
+                            _SidebarUtility(icon: Icons.person_outline_rounded, label: 'الملف الشخصي', onTap: () => widget.onSelect('/profile')),
+                            _SidebarUtility(icon: Icons.settings_outlined, label: 'الإعدادات', onTap: () => widget.onSelect('/settings')),
+                          ]),
+                        ],
+                      ),
+              ),
+              if (!_collapsed)
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                        colors: [theme.colorScheme.primary.withOpacity(.12), theme.colorScheme.primary.withOpacity(.035)],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: theme.colorScheme.primary.withOpacity(.12)),
+                    ),
+                    child: const Row(children: [
+                      Icon(Icons.shield_outlined, color: Color(0xFF2563EB)),
+                      SizedBox(width: 9),
+                      Expanded(child: Text('مساحة عمل CODEX الآمنة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800))),
+                    ]),
+                  ),
+                )
+              else
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: Tooltip(message: 'مساحة عمل CODEX الآمنة', child: Icon(Icons.shield_outlined, color: Color(0xFF2563EB))),
+                ),
+            ],
           ),
-          child: const Row(children: [
-            Icon(Icons.shield_outlined, color: Color(0xFF2563EB)),
-            SizedBox(width: 9),
-            Expanded(child: Text('مساحة عمل CODEX الآمنة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800))),
-          ]),
-        )),
-      ])),
+        ),
       ),
     );
   }
