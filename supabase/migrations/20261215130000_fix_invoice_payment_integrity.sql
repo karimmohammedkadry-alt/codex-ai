@@ -147,8 +147,39 @@ USING (
   AND invoice_id IS NULL
 );
 
--- Keep the UI's draft-invoice rollback path working, but prevent deleting sent,
--- paid, cancelled, or otherwise financially referenced invoices.
+-- Keep the UI's draft-invoice rollback path working. A trigger checks linked
+-- payments with definer privileges so the check cannot be bypassed by an RLS
+-- SELECT policy that hides payment rows from a finance manager.
+CREATE OR REPLACE FUNCTION private.prevent_invoice_delete_with_payments()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+      FROM public.client_payments AS payment
+     WHERE payment.invoice_id = OLD.id
+  ) THEN
+    RAISE EXCEPTION 'An invoice with recorded payments cannot be deleted; use an audited reversal flow'
+      USING ERRCODE = '23503';
+  END IF;
+
+  RETURN OLD;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.prevent_invoice_delete_with_payments()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS prevent_invoice_delete_with_payments
+  ON public.client_invoices;
+CREATE TRIGGER prevent_invoice_delete_with_payments
+BEFORE DELETE ON public.client_invoices
+FOR EACH ROW
+EXECUTE FUNCTION private.prevent_invoice_delete_with_payments();
+
 DROP POLICY IF EXISTS client_invoices_delete ON public.client_invoices;
 CREATE POLICY client_invoices_delete
 ON public.client_invoices
@@ -157,9 +188,4 @@ USING (
   private.is_active_codex_account()
   AND private.has_codex_permission('finance.manage')
   AND status = 'draft'
-  AND NOT EXISTS (
-    SELECT 1
-      FROM public.client_payments AS payment
-     WHERE payment.invoice_id = client_invoices.id
-  )
 );
