@@ -209,3 +209,14 @@ The live invoice table was empty during this check, so there were no existing in
 Source correction: `lib/features/invoices/presentation/client_invoices_page.dart`.
 
 Before implementing project profitability, define a cost ledger that supports direct project expenses, shared overhead allocation, multi-currency conversion, immutable source references, and reconciliation with `project_financials.actual_cost`. Do not simply add `project_id` to expenses and sum both sources; that risks double-counting.
+
+
+## Workflow engine design follow-up
+
+A reusable workflow architecture proposal has been added at `docs/WORKFLOW_ENGINE_DESIGN.md`.
+
+The proposal preserves the existing feature-specific approval flows in `ai_action_logs` and `employee_target_updates`, and defines a staged path toward versioned workflow definitions, typed business references, reviewer assignments, append-only decisions, idempotent execution adapters, and centralized queues.
+
+This is design-only. No workflow tables, permission keys, RPCs, RLS policies, notifications, legacy-data migration or application UI have been created. The permission catalog and exact tenant-scoping conventions must be re-inventoried before schema work. Product decisions about self-approval, reviewer resolution, delegation, SLA/escalation and the first module adapter remain open.
+
+The first implementation should use a low-risk approval-only request type in a disposable database, then add module adapters individually. Existing AI and employee-target review paths must not be bypassed or silently replaced.
