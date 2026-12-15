@@ -332,6 +332,14 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         : <Map<String, dynamic>>[];
     final membersQuery = db.from('project_members').select('employee_uid')
         .eq('project_id', widget.project['id']);
+    final canViewPhases = policy?.allows(CodexPermission.viewPhases) == true ||
+        policy?.allows(CodexPermission.managePhases) == true;
+    final phases = canViewPhases
+        ? await db.from('project_phases')
+            .select('id,name,status,start_date,due_date,sort_order,owner_uid')
+            .eq('project_id', widget.project['id'])
+            .order('sort_order')
+        : <Map<String, dynamic>>[];
     final members = policy?.allows(CodexPermission.viewTeam) == true
         ? await membersQuery
         : uid == null ? <Map<String, dynamic>>[] : await membersQuery.eq('employee_uid', uid);
@@ -348,6 +356,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       tasks.map((e) => Map<String, dynamic>.from(e)).toList(),
       members.map((e) => Map<String, dynamic>.from(e)).toList(),
       employees,
+      phases.map((e) => Map<String, dynamic>.from(e)).toList(),
     );
   }
 
@@ -563,6 +572,17 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   ]),
                   const SizedBox(height: 8),
                   ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: progress, minHeight: 9)),
+                  if (data.phases.isNotEmpty ||
+                      widget.project['start_date'] != null ||
+                      widget.project['due_date'] != null ||
+                      items.any((task) => task['due_at'] != null)) ...[
+                    const SizedBox(height: 20),
+                    _ProjectTimeline(
+                      project: widget.project,
+                      phases: data.phases,
+                      tasks: items,
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   Row(children: [
                     const Expanded(child: Text('فريق المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
@@ -633,10 +653,214 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
 }
 
 class _WorkspaceData {
-  const _WorkspaceData(this.tasks, this.members, this.employees);
+  const _WorkspaceData(this.tasks, this.members, this.employees, this.phases);
   final List<Map<String, dynamic>> tasks;
   final List<Map<String, dynamic>> members;
   final List<Map<String, dynamic>> employees;
+  final List<Map<String, dynamic>> phases;
+}
+
+
+class _ProjectTimeline extends StatelessWidget {
+  const _ProjectTimeline({
+    required this.project,
+    required this.phases,
+    required this.tasks,
+  });
+
+  final Map<String, dynamic> project;
+  final List<Map<String, dynamic>> phases;
+  final List<Map<String, dynamic>> tasks;
+
+  DateTime? _date(dynamic value) =>
+      value == null ? null : DateTime.tryParse(value.toString());
+
+  @override
+  Widget build(BuildContext context) {
+    final dates = <DateTime>[];
+    void addDate(dynamic value) {
+      final parsed = _date(value);
+      if (parsed != null) dates.add(parsed);
+    }
+
+    addDate(project['start_date']);
+    addDate(project['due_date']);
+    for (final phase in phases) {
+      addDate(phase['start_date']);
+      addDate(phase['due_date']);
+    }
+    for (final task in tasks) {
+      addDate(task['due_at']);
+    }
+
+    if (dates.isEmpty) {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(14),
+          child: Text('لم يتم تحديد تواريخ للجدول الزمني بعد.'),
+        ),
+      );
+    }
+
+    var rangeStart = dates.first;
+    var rangeEnd = dates.first;
+    for (final date in dates.skip(1)) {
+      if (date.isBefore(rangeStart)) rangeStart = date;
+      if (date.isAfter(rangeEnd)) rangeEnd = date;
+    }
+    if (!rangeEnd.isAfter(rangeStart)) {
+      rangeEnd = rangeStart.add(const Duration(days: 1));
+    }
+    final totalDays = rangeEnd.difference(rangeStart).inDays.toDouble().clamp(1, double.infinity);
+
+    double position(dynamic value) {
+      final date = _date(value);
+      if (date == null) return 0;
+      return (date.difference(rangeStart).inDays / totalDays).clamp(0.0, 1.0);
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('الجدول الزمني للمشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            const SizedBox(height: 4),
+            const Text(
+              'المراحل تظهر كفترات زمنية. المهام تظهر بمواعيد التسليم فقط لأن تاريخ بدايتها غير محفوظ حاليًا.',
+              style: TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(rangeStart.toString().substring(0, 10), style: const TextStyle(fontSize: 10)),
+                Text(rangeEnd.toString().substring(0, 10), style: const TextStyle(fontSize: 10)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (project['start_date'] != null && project['due_date'] != null)
+              _TimelineRangeRow(
+                title: 'المشروع',
+                start: project['start_date'],
+                end: project['due_date'],
+                rangeStart: rangeStart,
+                totalDays: totalDays,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            for (final phase in phases)
+              _TimelineRangeRow(
+                title: phase['name']?.toString() ?? 'مرحلة',
+                start: phase['start_date'],
+                end: phase['due_date'],
+                rangeStart: rangeStart,
+                totalDays: totalDays,
+                color: phase['status'] == 'completed'
+                    ? Colors.green
+                    : phase['status'] == 'blocked'
+                        ? Colors.orange
+                        : Theme.of(context).colorScheme.secondary,
+              ),
+            if (phases.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 6),
+                child: Text('لا توجد مراحل محددة لهذا المشروع.'),
+              ),
+            if (tasks.any((task) => task['due_at'] != null)) ...[
+              const Divider(height: 22),
+              const Text('مواعيد تسليم المهام', style: TextStyle(fontWeight: FontWeight.w800)),
+              for (final task in tasks.where((task) => task['due_at'] != null))
+                Padding(
+                  padding: const EdgeInsets.only(top: 7),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.flag_outlined, size: 16),
+                      const SizedBox(width: 7),
+                      Expanded(child: Text(task['title']?.toString() ?? 'مهمة', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      Text(task['due_at'].toString().substring(0, 10), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                    ],
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TimelineRangeRow extends StatelessWidget {
+  const _TimelineRangeRow({
+    required this.title,
+    required this.start,
+    required this.end,
+    required this.rangeStart,
+    required this.totalDays,
+    required this.color,
+  });
+
+  final String title;
+  final dynamic start;
+  final dynamic end;
+  final DateTime rangeStart;
+  final double totalDays;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final startDate = start == null ? null : DateTime.tryParse(start.toString());
+    final endDate = end == null ? null : DateTime.tryParse(end.toString());
+    if (startDate == null || endDate == null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(children: [
+          Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
+          const Text('نطاق زمني غير مكتمل', style: TextStyle(fontSize: 10, color: Colors.grey)),
+        ]),
+      );
+    }
+    final left = (startDate.difference(rangeStart).inDays / totalDays).clamp(0.0, 1.0);
+    final right = (endDate.difference(rangeStart).inDays / totalDays).clamp(0.0, 1.0);
+    final width = (right - left).clamp(0.015, 1.0);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 5),
+          SizedBox(
+            height: 12,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: LayoutBuilder(builder: (context, constraints) => Stack(
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: constraints.maxWidth * left,
+                    width: (constraints.maxWidth * width).clamp(5.0, constraints.maxWidth),
+                    top: 0,
+                    bottom: 0,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ],
+              )),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ProjectFormDialog extends StatefulWidget {
