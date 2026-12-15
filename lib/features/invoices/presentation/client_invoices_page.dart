@@ -99,8 +99,9 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  }
  Future<void> _setStatus(Map<String,dynamic> invoice,String status)async{
   final current=invoice['status'] as String? ?? 'draft';
+  final paidAmount = (invoice['paid_amount'] as num?)?.toDouble() ?? 0;
   final allowed=(status=='sent' && current=='draft') ||
-    (status=='cancelled' && ['draft','sent','partially_paid','overdue'].contains(current));
+    (status=='cancelled' && ['draft','sent','overdue'].contains(current) && paidAmount <= 0);
   if(!allowed){_message('تغيير الحالة غير مسموح من الحالة الحالية.');return;}
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   try{await db.from('client_invoices').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',invoice['id']);_refresh();}
@@ -313,7 +314,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
           onSelected:(v)=>_setStatus(invoice,v),
           itemBuilder:(_)=>[
            if(invoice['status']=='draft') const PopupMenuItem(value:'sent',child:Text('إرسال الفاتورة')),
-           if(['draft','sent','overdue'].contains(invoice['status']))
+           if(['draft','sent','overdue'].contains(invoice['status']) &&
+              ((invoice['paid_amount'] as num?)?.toDouble() ?? 0) <= 0)
             const PopupMenuItem(value:'cancelled',child:Text('إلغاء الفاتورة')),
           ],
           child:const Padding(padding:EdgeInsets.all(8),child:Text('تغيير الحالة')),
