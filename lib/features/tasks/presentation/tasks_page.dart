@@ -181,7 +181,7 @@ class TasksPage extends ConsumerWidget {
                     ),
                   );
                 },
-              );;
+              );
             });
           },
         ),
@@ -366,11 +366,13 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextFormField(
                 controller: _title,
+                textInputAction: TextInputAction.next,
+                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                 decoration: const InputDecoration(labelText: 'عنوان المهمة'),
                 validator: (value) => value == null || value.trim().isEmpty ? 'اكتب عنوان المهمة' : null,
               ),
               const SizedBox(height: 10),
-              TextField(controller: _description, maxLines: 2, decoration: const InputDecoration(labelText: 'الوصف (اختياري)')),
+              TextField(controller: _description, textInputAction: TextInputAction.done, onSubmitted: (_) => FocusScope.of(context).unfocus(), maxLines: 2, decoration: const InputDecoration(labelText: 'الوصف (اختياري)')),
               const SizedBox(height: 10),
               DropdownButtonFormField<TaskPriority>(
                 value: _priority,
