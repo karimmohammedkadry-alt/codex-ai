@@ -149,3 +149,26 @@ A corrective migration and regression test were added to the review branch:
 - `supabase/tests/attendance_self_checkin_guard.sql`
 
 The migration preserves the existing manager correction/import path and validates self-service inserts against the active account, mapped employee identity, current Africa/Cairo work date, server-time tolerance, and fixed self-service fields. This is source-only and has not been executed against Supabase. Runtime verification remains pending in a non-Production test environment.
+
+
+## Attendance implementation progress — monthly visibility
+
+The existing attendance screen previously showed only the latest 60 rows, with a warning that its daily counts were not complete. A month-level query and manager-facing summary have now been added to the Flutter attendance page.
+
+- The current-month query remains subject to the existing Supabase RLS policies.
+- The summary reports visible attendance rows, recorded late statuses, explicitly recorded absences, and the elapsed time between completed check-in/check-out pairs.
+- The UI explicitly clarifies that unrecorded absences are not inferred and that elapsed time does not subtract breaks.
+- The existing 60-row activity list and self check-in/check-out flow remain in place.
+
+Source: `lib/features/attendance/presentation/attendance_page.dart`.
+
+Still outstanding for the Attendance feature:
+- Shift definitions and employee-to-shift assignments.
+- Effective dates and weekly working-day configuration.
+- Grace period and server-side lateness calculation.
+- Break configuration and net worked-hours calculation.
+- Reliable absence generation/reconciliation without treating missing records as confirmed absences.
+- Period filters and downloadable attendance-only reports.
+- Non-Production runtime tests for RLS and all self/manager flows.
+
+No leave-management features are included. No database schema or Production data has been changed as part of this UI update.
