@@ -75,6 +75,33 @@ BEGIN
     RAISE EXCEPTION 'Fixture owner must have finance.manage';
   END IF;
 
+  -- The RPC is available to authenticated callers only; direct balance edits
+  -- must remain unavailable even to finance managers.
+  IF NOT pg_catalog.has_function_privilege(
+    'authenticated',
+    'public.record_client_invoice_payment(uuid,numeric,text,text,text)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'Authenticated role cannot execute the payment RPC';
+  END IF;
+
+  IF pg_catalog.has_function_privilege(
+    'anon',
+    'public.record_client_invoice_payment(uuid,numeric,text,text,text)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'Anonymous role must not execute the payment RPC';
+  END IF;
+
+  IF pg_catalog.has_column_privilege(
+    'authenticated',
+    'public.client_invoices',
+    'paid_amount',
+    'UPDATE'
+  ) THEN
+    RAISE EXCEPTION 'Authenticated role must not directly update invoice paid_amount';
+  END IF;
+
   -- A partial payment must atomically create a payment and update the invoice.
   first_payment := public.record_client_invoice_payment(
     '15130000-0000-4000-8000-000000000003',
@@ -93,6 +120,33 @@ BEGIN
     RAISE EXCEPTION 'Partial payment did not reconcile invoice: paid %, status %',
       paid_value, invoice_status;
   END IF;
+
+  -- Invalid precision and payment methods must be rejected.
+  BEGIN
+    PERFORM public.record_client_invoice_payment(
+      '15130000-0000-4000-8000-000000000003',
+      1.001,
+      'cash',
+      'REGRESSION-PRECISION',
+      'Fractional minor unit must be rejected'
+    );
+    RAISE EXCEPTION 'Fractional payment unexpectedly succeeded';
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    NULL;
+  END;
+
+  BEGIN
+    PERFORM public.record_client_invoice_payment(
+      '15130000-0000-4000-8000-000000000003',
+      1,
+      'crypto',
+      'REGRESSION-METHOD',
+      'Unsupported method must be rejected'
+    );
+    RAISE EXCEPTION 'Unsupported payment method unexpectedly succeeded';
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    NULL;
+  END;
 
   -- An overpayment must be rejected without creating another payment.
   BEGIN
@@ -166,6 +220,15 @@ BEGIN
 
   IF row_count <> 2 THEN
     RAISE EXCEPTION 'Expected two immutable invoice-linked payment rows; found %', row_count;
+  END IF;
+
+  SELECT COALESCE(sum(amount), 0) INTO paid_value
+    FROM public.client_payments
+   WHERE invoice_id = '15130000-0000-4000-8000-000000000003'
+     AND status = 'paid';
+
+  IF paid_value <> 1000 THEN
+    RAISE EXCEPTION 'Payment ledger total does not match invoice paid_amount: %', paid_value;
   END IF;
 
   -- Paid invoices cannot be deleted; the draft rollback path remains available.
