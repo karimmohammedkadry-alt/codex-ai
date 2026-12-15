@@ -58,68 +58,78 @@ class TasksPage extends ConsumerWidget {
                 };
                 return matchesSearch && matchesFilter;
               }).toList();
-              return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
-              children: [
-                const CodexPageHeader(
-                  icon: Icons.task_alt_rounded,
-                  title: 'مركز إدارة المهام',
-                  subtitle: 'خطط، وزّع، وتابع إنجاز العمل ومواعيد التسليم.',
-                ),
-                const SizedBox(height: 14),
-                LayoutBuilder(builder: (context, box) {
-                  final width = (box.maxWidth - 20) / 3;
-                  return Wrap(spacing: 10, runSpacing: 10, children: [
-                    SizedBox(width: width, child: _SummaryCard(label: 'كل المهام', value: '${items.length}', icon: Icons.checklist)),
-                    SizedBox(width: width, child: _SummaryCard(label: 'مفتوحة', value: '$open', icon: Icons.pending_actions)),
-                    SizedBox(width: width, child: _SummaryCard(label: 'متأخرة', value: '$overdue', icon: Icons.warning_amber_rounded)),
-                  ]);
-                }),
-                const SizedBox(height: 16),
-                TextField(
-                  onChanged: (value) => setLocalState(() => searchQuery = value),
-                  textDirection: TextDirection.rtl,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search_rounded),
-                    hintText: 'ابحث عن مهمة أو عميل أو وصف...',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final option in const [
-                      ('all', 'كل المهام'),
-                      ('open', 'مفتوحة'),
-                      ('overdue', 'متأخرة'),
-                      ('done', 'مكتملة'),
-                    ])
-                      ChoiceChip(
-                        label: Text(option.$2),
-                        selected: filter == option.$1,
-                        onSelected: (_) => setLocalState(() => filter = option.$1),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                if (items.isEmpty)
-                  const Card(child: Padding(
-                    padding: EdgeInsets.all(28),
-                    child: Column(children: [
-                      Icon(Icons.task_alt, size: 44, color: CodexColors.secondary),
-                      SizedBox(height: 10),
-                      Text('لا توجد مهام حتى الآن', style: TextStyle(fontWeight: FontWeight.w700)),
-                      Text('أنشئ أول مهمة لتنظيم يومك', style: TextStyle(color: CodexColors.secondary)),
-                    ]),
-                  ))
-                else if (visibleItems.isEmpty)
-                  const Card(child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: Text('لا توجد مهام تطابق البحث أو التصفية.')),
-                  ))
-                else
-                  ...visibleItems.map((task) => Card(
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
+                itemCount: visibleItems.isEmpty ? 2 : visibleItems.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const CodexPageHeader(
+                          icon: Icons.task_alt_rounded,
+                          title: 'مركز إدارة المهام',
+                          subtitle: 'خطط، وزّع، وتابع إنجاز العمل ومواعيد التسليم.',
+                        ),
+                        const SizedBox(height: 14),
+                        LayoutBuilder(builder: (context, box) {
+                          final width = (box.maxWidth - 20) / 3;
+                          return Wrap(spacing: 10, runSpacing: 10, children: [
+                            SizedBox(width: width, child: _SummaryCard(label: 'كل المهام', value: '${items.length}', icon: Icons.checklist)),
+                            SizedBox(width: width, child: _SummaryCard(label: 'مفتوحة', value: '$open', icon: Icons.pending_actions)),
+                            SizedBox(width: width, child: _SummaryCard(label: 'متأخرة', value: '$overdue', icon: Icons.warning_amber_rounded)),
+                          ]);
+                        }),
+                        const SizedBox(height: 16),
+                        TextField(
+                          onChanged: (value) => setLocalState(() => searchQuery = value),
+                          textDirection: TextDirection.rtl,
+                          decoration: const InputDecoration(
+                            prefixIcon: Icon(Icons.search_rounded),
+                            hintText: 'ابحث عن مهمة أو عميل أو وصف...',
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final option in const [
+                              ('all', 'كل المهام'),
+                              ('open', 'مفتوحة'),
+                              ('overdue', 'متأخرة'),
+                              ('done', 'مكتملة'),
+                            ])
+                              ChoiceChip(
+                                label: Text(option.$2),
+                                selected: filter == option.$1,
+                                onSelected: (_) => setLocalState(() => filter = option.$1),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                    );
+                  }
+                  if (visibleItems.isEmpty) {
+                    if (items.isEmpty) {
+                      return const Card(child: Padding(
+                        padding: EdgeInsets.all(28),
+                        child: Column(children: [
+                          Icon(Icons.task_alt, size: 44, color: CodexColors.secondary),
+                          SizedBox(height: 10),
+                          Text('لا توجد مهام حتى الآن', style: TextStyle(fontWeight: FontWeight.w700)),
+                          Text('أنشئ أول مهمة لتنظيم يومك', style: TextStyle(color: CodexColors.secondary)),
+                        ]),
+                      ));
+                    }
+                    return const Card(child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: Text('لا توجد مهام تطابق البحث أو التصفية.')),
+                    ));
+                  }
+                  final task = visibleItems[index - 1];
+                  return Card(
                     margin: const EdgeInsets.only(bottom: 9),
                     child: ListTile(
                       leading: Checkbox(
@@ -137,7 +147,7 @@ class TasksPage extends ConsumerWidget {
                         decoration: task.status == TaskStatus.done ? TextDecoration.lineThrough : null,
                       )),
                       subtitle: Text(
-                        '${task.statusLabel} • أولوية ${task.priorityLabel}\n${_date(task.dueAt)}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
+                        '${task.statusLabel} • أولوية ${task.priorityLabel}\\n${_date(task.dueAt)}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
                         maxLines: 2,
                       ),
                       isThreeLine: true,
@@ -169,9 +179,9 @@ class TasksPage extends ConsumerWidget {
                             )
                           : null,
                     ),
-                  )),
-              ],
-            );
+                  );
+                },
+              );
             });
           },
         ),
@@ -356,11 +366,13 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextFormField(
                 controller: _title,
+                textInputAction: TextInputAction.next,
+                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                 decoration: const InputDecoration(labelText: 'عنوان المهمة'),
                 validator: (value) => value == null || value.trim().isEmpty ? 'اكتب عنوان المهمة' : null,
               ),
               const SizedBox(height: 10),
-              TextField(controller: _description, maxLines: 2, decoration: const InputDecoration(labelText: 'الوصف (اختياري)')),
+              TextField(controller: _description, textInputAction: TextInputAction.done, onSubmitted: (_) => FocusScope.of(context).unfocus(), maxLines: 2, decoration: const InputDecoration(labelText: 'الوصف (اختياري)')),
               const SizedBox(height: 10),
               DropdownButtonFormField<TaskPriority>(
                 value: _priority,
