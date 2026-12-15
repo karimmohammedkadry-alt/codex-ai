@@ -152,7 +152,7 @@ class EmployeeWorkspacePage extends ConsumerWidget {
                     action: TextButton(onPressed: () => ref.invalidate(tasksProvider), child: const Text('إعادة المحاولة')),
                   ),
                   data: (items) {
-                    final mine = items.where((task) => task.assignedToUid == uid && task.status != TaskStatus.done && task.status != TaskStatus.cancelled).toList()
+                    final mine = items.where((task) => uid != null && task.assignedToUid == uid && task.status != TaskStatus.done && task.status != TaskStatus.cancelled).toList()
                       ..sort((a, b) => a.dueAt.compareTo(b.dueAt));
                     if (mine.isEmpty) return const _EmployeeEmptyCard(message: 'مفيش مهام مفتوحة مسندة ليك حاليًا.');
                     return Column(
