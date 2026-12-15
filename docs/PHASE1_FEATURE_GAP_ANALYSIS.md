@@ -28,7 +28,7 @@ The six functional areas below are reviewed alongside Backup & Recovery. Leave M
 | Feature | Status | Existing implementation | Main gap / required next work |
 |---|---|---|---|
 | Backup & Recovery | Missing / high risk | Git source and migration history exist; private Storage buckets exist | Free plan has no included daily backups or PITR. Add external database and Storage backups, secure config escrow, and isolated restore drills |
-| Attendance | Partial | `employee_attendance`, check-in/out timestamps, work date, status/source/notes; attendance page and Excel export | No shift schedule model, planned shift times, lateness calculation, or complete worked-hours/shift reporting model identified |
+| Attendance | Database foundation implemented; Flutter integration partial | Existing attendance page plus live `attendance_shifts`, `attendance_shift_assignments`, and `attendance_schedule_days`; RLS and assignment-overlap guard; server-derived Cairo schedule snapshots | Flutter shift UI, lateness/net-hours calculation, break rules, report filters, absence finalization and tests on a disposable environmentn, or complete worked-hours/shift reporting model identified |
 | Gantt & Project Timeline | Partial | `projects.start_date/due_date`; `project_phases.start_date/due_date/status/sort_order`; tasks and due dates | Task schema has `due_at` but no task `start_at`; no dependency relation or milestone/baseline model; no Gantt timeline UI identified |
 | Project Budgets & Profitability | Partial | `project_financials` with contract, estimated and actual costs; client invoices/payments; operational expenses; finance summary RPC | Need a reconciled project ledger tying invoices, collected payments and project-attributable costs without double-counting. Budget revisions and cost breakdowns need review. Existing finance screen reads payments/expenses; project financials is included in export |
 | Company Knowledge Base | Existing / partial | Article CRUD, categories, type, tags, visibility, draft/published state, review date, version and revision history; search/filter in UI | No live article data to validate. Search currently loads a limited set (300) and filters client-side. Dedicated article attachments and review/approval lifecycle need confirmation |
@@ -273,3 +273,10 @@ It specifies shift definitions, effective employee assignments, immutable daily 
 This is intentionally design-only. The live schema's exact tenant key, identity relation, permission conventions and existing constraints must be re-inventoried before migration authoring. Product rules for overnight shifts, multiple daily sessions, absence finalization buffer and break handling also need to be settled. No Leave Management feature is included.
 
 No SQL migration, table, RPC, policy, trigger, permission, Flutter screen, Supabase setting or Production data was changed for this design.
+
+
+## Follow-up execution — 2026-12-15
+
+After the original read-only audit, the user explicitly authorized applying the pending SQL files and creating the attendance shift tables. Three migrations were applied and verified in the live Supabase project: invoice payment integrity, self-check-in guard, and attendance shift schema. Regression SQL for invoice payment, self-check-in and shift schema passed in rollback transactions. Synthetic fixtures were confirmed absent afterward. The original audit facts above remain historical baseline, not current state.
+
+The live database now has shift definitions, effective assignments and daily schedule snapshots. This is a database foundation only: the Flutter UI is not yet wired to manage shifts or display the snapshots; lateness/net worked hours, break handling, absence finalization and report UX remain incomplete. No Leave Management, Social, Storage or Vercel Production changes were made.
