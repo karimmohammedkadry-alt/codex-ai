@@ -189,3 +189,63 @@ USING (
   AND private.has_codex_permission('finance.manage')
   AND status = 'draft'
 );
+
+
+-- A partially paid invoice cannot be cancelled until its received funds are
+-- reversed through an audited refund/reversal flow. This prevents the UI from
+-- hiding a collected balance behind a cancelled invoice status.
+CREATE OR REPLACE FUNCTION public.guard_client_invoice_status_transition()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NEW.paid_amount IS DISTINCT FROM OLD.paid_amount
+     AND COALESCE(pg_catalog.current_setting('codex.payment_rpc', true), 'off') <> 'on' THEN
+    RAISE EXCEPTION 'Invoice paid_amount can only be changed through the payment recording function'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    IF OLD.status IN ('paid', 'cancelled') THEN
+      RAISE EXCEPTION 'Paid or cancelled invoices are final and cannot change status';
+    END IF;
+
+    IF NEW.status = 'sent' THEN
+      IF OLD.status <> 'draft' THEN
+        RAISE EXCEPTION 'Only draft invoices can be marked as sent';
+      END IF;
+    ELSIF NEW.status = 'cancelled' THEN
+      IF OLD.paid_amount > 0 THEN
+        RAISE EXCEPTION 'An invoice with received payments cannot be cancelled before an audited reversal'
+          USING ERRCODE = '23514';
+      END IF;
+    ELSIF NEW.status = 'partially_paid' THEN
+      IF OLD.status NOT IN ('sent', 'partially_paid', 'overdue') THEN
+        RAISE EXCEPTION 'A draft invoice cannot receive payments';
+      END IF;
+      IF NEW.paid_amount <= 0 OR NEW.paid_amount >= NEW.total_amount THEN
+        RAISE EXCEPTION 'Partially paid status requires a positive remaining balance';
+      END IF;
+    ELSIF NEW.status = 'paid' THEN
+      IF OLD.status NOT IN ('sent', 'partially_paid', 'overdue') THEN
+        RAISE EXCEPTION 'A draft invoice cannot be marked as paid';
+      END IF;
+      IF NEW.paid_amount < NEW.total_amount THEN
+        RAISE EXCEPTION 'Invoice cannot be marked as paid before the full balance is received';
+      END IF;
+    ELSIF NEW.status = 'overdue' THEN
+      IF OLD.status NOT IN ('sent', 'partially_paid') THEN
+        RAISE EXCEPTION 'Only sent or partially paid invoices can become overdue';
+      END IF;
+      IF NEW.due_date IS NULL OR NEW.due_date >= CURRENT_DATE OR NEW.paid_amount >= NEW.total_amount THEN
+        RAISE EXCEPTION 'Invoice is not eligible for overdue status';
+      END IF;
+    ELSE
+      RAISE EXCEPTION 'Unsupported invoice status transition';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
