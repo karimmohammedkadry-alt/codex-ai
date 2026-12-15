@@ -35,6 +35,25 @@ VALUES
   'FIN-REGRESSION-15130000-2',
   'draft', 'EGP', 100, 100, 0,
   '15130000-0000-4000-8000-000000000001'
+),
+(
+  '15130000-0000-4000-8000-000000000005',
+  '15130000-0000-4000-8000-000000000002',
+  'FIN-REGRESSION-15130000-3',
+  'draft', 'EGP', 100, 100, 0,
+  '15130000-0000-4000-8000-000000000001'
+);
+
+-- A pre-existing/legacy linked payment must protect even a draft invoice.
+INSERT INTO public.client_payments(
+  client_id, invoice_id, amount, currency, payment_type,
+  status, paid_at, payment_method, created_by_uid
+)
+VALUES (
+  '15130000-0000-4000-8000-000000000002',
+  '15130000-0000-4000-8000-000000000005',
+  10, 'EGP', 'milestone', 'paid', pg_catalog.now(), 'cash',
+  '15130000-0000-4000-8000-000000000001'
 );
 
 SET LOCAL ROLE authenticated;
@@ -141,6 +160,13 @@ BEGIN
   GET DIAGNOSTICS row_count = ROW_COUNT;
   IF row_count <> 0 THEN
     RAISE EXCEPTION 'Paid invoice was unexpectedly deleted';
+  END IF;
+
+  DELETE FROM public.client_invoices
+   WHERE id = '15130000-0000-4000-8000-000000000005';
+  GET DIAGNOSTICS row_count = ROW_COUNT;
+  IF row_count <> 0 THEN
+    RAISE EXCEPTION 'Draft invoice with a linked payment was unexpectedly deleted';
   END IF;
 
   DELETE FROM public.client_invoices
