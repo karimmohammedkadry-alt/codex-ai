@@ -138,3 +138,14 @@ This order is a proposal, not implementation authorization.
 ## Approval gate
 
 This document records findings only. No code or database implementation should begin until the user approves the feature gap list, data model decisions, and any costs. Production migrations and deployment require separate explicit approval.
+
+
+## Review follow-up — attendance self-check-in hardening
+
+A follow-up read-only review of the live `employee_attendance` RLS policies, constraints and triggers found that employee self-updates were already protected by `guard_employee_attendance_self_update()` (one check-out only, near server time). However, the self-insert path lacked equivalent server-side validation, so a client could attempt to submit a backdated/future check-in, forged status, manager notes, or an already-populated check-out for its own employee row.
+
+A corrective migration and regression test were added to the review branch:
+- `supabase/migrations/20261215150000_guard_self_attendance_checkin.sql`
+- `supabase/tests/attendance_self_checkin_guard.sql`
+
+The migration preserves the existing manager correction/import path and validates self-service inserts against the active account, mapped employee identity, current Africa/Cairo work date, server-time tolerance, and fixed self-service fields. This is source-only and has not been executed against Supabase. Runtime verification remains pending in a non-Production test environment.
