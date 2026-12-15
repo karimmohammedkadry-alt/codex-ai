@@ -220,3 +220,12 @@ The proposal preserves the existing feature-specific approval flows in `ai_actio
 This is design-only. No workflow tables, permission keys, RPCs, RLS policies, notifications, legacy-data migration or application UI have been created. The permission catalog and exact tenant-scoping conventions must be re-inventoried before schema work. Product decisions about self-approval, reviewer resolution, delegation, SLA/escalation and the first module adapter remain open.
 
 The first implementation should use a low-risk approval-only request type in a disposable database, then add module adapters individually. Existing AI and employee-target review paths must not be bypassed or silently replaced.
+
+
+## Attendance timezone consistency review
+
+A source-level follow-up confirmed that the self-check-in trigger validates `work_date` using the database's `Africa/Cairo` date, while the Flutter attendance page currently derives today's date and the monthly query boundaries using the device's local `DateTime.now()`. This is correct when the device timezone is set to Egypt, but can disagree when an employee travels or the device timezone is misconfigured. In that case, the UI may look up a different day or submit a date rejected by the server trigger.
+
+This mismatch is confirmed by source inspection; it has not been changed in this review. A safe correction should use one canonical server-provided Cairo business date/month boundary for both lookup and submission, rather than hardcoding UTC+2 (which would break during Egypt daylight-saving time). The app currently has no timezone package dependency, and adding a client-side DST implementation without a verified test suite would be less reliable than a server-backed date source.
+
+No production behavior or database code was changed for this finding.
