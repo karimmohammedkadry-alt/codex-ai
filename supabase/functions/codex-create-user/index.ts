@@ -2,6 +2,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const allowedOrigins = new Set([
   'https://codex-system-three.vercel.app',
+  'https://codex-system-codex-7d26.vercel.app',
+  'https://codex-system-git-main-codex-7d26.vercel.app',
 ]);
 const corsHeaders = (origin: string | null) => {
   const headers = new Headers({
@@ -22,10 +24,15 @@ const json = (body: unknown, status = 200, origin: string | null = null) => {
 
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin');
+  if (req.method === 'OPTIONS') {
+    if (origin && !allowedOrigins.has(origin)) {
+      return json({ error: 'Origin not allowed' }, 403, null);
+    }
+    return new Response(null, { status: 204, headers: corsHeaders(origin) });
+  }
   if (origin && !allowedOrigins.has(origin)) {
     return json({ error: 'Origin not allowed' }, 403, null);
   }
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(origin) });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405, origin);
 
   const url = Deno.env.get('SUPABASE_URL')!;
