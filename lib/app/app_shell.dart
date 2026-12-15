@@ -259,6 +259,8 @@ class AppShell extends ConsumerWidget {
                 duration: const Duration(milliseconds: 220),
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeInCubic,
+                layoutBuilder: (currentChild, previousChildren) =>
+                    currentChild ?? const SizedBox.shrink(),
                 child: CodexWorkspaceBackground(key: ValueKey(GoRouterState.of(context).matchedLocation), child: pageChild),
               )),
             ])),
