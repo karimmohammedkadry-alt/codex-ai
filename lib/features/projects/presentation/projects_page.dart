@@ -759,7 +759,7 @@ class _ProjectTimeline extends StatelessWidget {
             if (phases.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 6),
-                child: Text('لا توجد مراحل محددة لهذا المشروع.'),
+                child: Text('لا توجد مراحل متاحة للعرض لهذا الحساب.'),
               ),
             if (tasks.any((task) => task['due_at'] != null)) ...[
               const Divider(height: 22),
