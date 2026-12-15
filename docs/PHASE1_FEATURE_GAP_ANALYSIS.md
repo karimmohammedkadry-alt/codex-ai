@@ -195,3 +195,17 @@ This is a timeline preview, not yet the full Gantt feature. Remaining requiremen
 - Server-side validation and regression tests for dependency cycles and date consistency.
 
 No schema changes or Production data updates were made for this preview. A full Gantt migration must be created with the Supabase CLI in a proper repository workspace, then tested against a disposable database before it is considered ready.
+
+
+## Finance follow-up — collection KPI scope and project-cost linkage
+
+A read-only review of the live finance schema and Flutter invoice page found two concrete reporting limitations:
+
+1. Invoice KPI totals were calculated over every loaded invoice, including drafts and cancelled invoices. Those are not issued receivables and should not inflate issued invoice value or outstanding collections. The invoice page now calculates its collection KPIs from `sent`, `partially_paid`, `paid`, and `overdue` invoices only. Draft and cancelled invoices remain visible in the register and filters. The labels and explanatory note now state the KPI scope.
+2. `operational_expenses` has no `project_id` column or equivalent project-cost allocation relation in the inspected live schema. Therefore, company expenses cannot currently be reliably attributed to individual projects from that table. `project_financials.actual_cost` is a single project-level number, but the audited schema does not establish whether it duplicates expenses or how it is derived.
+
+The live invoice table was empty during this check, so there were no existing invoice rows to reconcile or demonstrate the KPI difference against.
+
+Source correction: `lib/features/invoices/presentation/client_invoices_page.dart`.
+
+Before implementing project profitability, define a cost ledger that supports direct project expenses, shared overhead allocation, multi-currency conversion, immutable source references, and reconciliation with `project_financials.actual_cost`. Do not simply add `project_id` to expenses and sum both sources; that risks double-counting.
