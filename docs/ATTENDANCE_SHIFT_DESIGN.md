@@ -1,10 +1,10 @@
 # CODEX Attendance Shifts — Design and Implementation Gate
 
-**Status:** Architecture/design only. No migration or Production change has been made.
+**Status:** Database foundation applied and regression-tested on the connected Supabase project. Flutter integration and authoritative absence finalization remain pending.
 **Branch:** `audit/migration-reconciliation-2026-12-15`
 **Scope:** Shift scheduling, attendance calculations and reporting in the existing Attendance module. Leave Management is explicitly excluded.
 
-## 1. Current verified baseline
+## Implementation status (2026-12-15 follow-up)\n\nApplied migrations: `fix_invoice_payment_integrity`, `guard_self_attendance_checkin`, and `create_attendance_shift_tables`. The first two were previously pending; the third creates `attendance_shifts`, `attendance_shift_assignments`, and `attendance_schedule_days`. All three tables have RLS enabled, authenticated grants are constrained by policies, and manager-only writes are enforced through `attendance.manage`.\n\nThe shift schema supports Africa/Cairo local time, Monday-Friday by default, grace minutes, effective employee assignments, overlap prevention with per-employee transaction locks, and immutable daily schedule snapshots of scheduled instants and grace. Overnight shifts are rejected. No break deduction, overtime, automatic absence job, or Leave Management capability is included.\n\nRegression checks passed on the connected database inside rollback transactions: invoice payment integrity; self-check-in rejection cases under a synthetic Member identity; shift assignment overlap rejection; schedule snapshot derivation; Member read access to own schedule; Member denial when creating shifts. A verification query confirmed all synthetic users, clients, invoices, shifts, assignments, and schedule rows were rolled back (zero remaining). One initial finance test exposed an incorrect test expectation for the protected-delete trigger; the test was corrected to expect `foreign_key_violation`, then passed.\n\nThe schema is live, but the Flutter UI does not yet create shifts or display the new daily schedule snapshots. Absence status changes are manager-controlled; no automatic finalizer is deployed.\n\n## 1. Current verified baseline
 
 The existing `employee_attendance` table contains:
 - `id` UUID primary key.
