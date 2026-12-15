@@ -1,0 +1,165 @@
+-- Repair invoice payment permissions after finance mutation hardening.
+-- Invoice-linked payments must be created through the atomic payment RPC only.
+-- Direct insert/update/delete of invoice-linked payment rows can desynchronize
+-- the parent invoice paid_amount/status and is therefore blocked.
+--
+-- The RPC is SECURITY DEFINER with an empty search_path and explicit permission
+-- checks. All referenced application objects are schema-qualified.
+
+CREATE OR REPLACE FUNCTION public.record_client_invoice_payment(
+  p_invoice_id uuid,
+  p_amount numeric,
+  p_payment_method text,
+  p_reference text DEFAULT NULL,
+  p_notes text DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  invoice_row public.client_invoices%ROWTYPE;
+  actor_uid text;
+  payment_id uuid;
+  new_paid_amount numeric(14,2);
+BEGIN
+  actor_uid := private.current_firebase_uid();
+
+  IF actor_uid IS NULL
+     OR NOT private.is_active_codex_account()
+     OR NOT private.has_codex_permission('finance.manage') THEN
+    RAISE EXCEPTION 'Insufficient permissions to record invoice payments'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF p_invoice_id IS NULL
+     OR p_amount IS NULL
+     OR p_amount <= 0
+     OR p_amount <> pg_catalog.round(p_amount, 2) THEN
+    RAISE EXCEPTION 'Invalid invoice payment amount or invoice ID'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF p_payment_method IS NULL
+     OR p_payment_method NOT IN ('cash', 'bank_transfer', 'instapay', 'card', 'other') THEN
+    RAISE EXCEPTION 'Invalid payment method'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT *
+    INTO invoice_row
+    FROM public.client_invoices
+   WHERE id = p_invoice_id
+   FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Invoice not found'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  IF invoice_row.status NOT IN ('sent', 'partially_paid', 'overdue') THEN
+    RAISE EXCEPTION 'Only sent, partially paid, or overdue invoices can receive payments'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF invoice_row.total_amount - invoice_row.paid_amount < p_amount THEN
+    RAISE EXCEPTION 'Payment exceeds remaining invoice balance'
+      USING ERRCODE = '22023';
+  END IF;
+
+  new_paid_amount := invoice_row.paid_amount + p_amount;
+
+  INSERT INTO public.client_payments (
+    client_id,
+    project_id,
+    invoice_id,
+    amount,
+    currency,
+    payment_type,
+    status,
+    paid_at,
+    payment_method,
+    reference,
+    notes,
+    created_by_uid
+  )
+  VALUES (
+    invoice_row.client_id,
+    invoice_row.project_id,
+    invoice_row.id,
+    p_amount,
+    invoice_row.currency,
+    CASE WHEN new_paid_amount >= invoice_row.total_amount THEN 'final' ELSE 'milestone' END,
+    'paid',
+    pg_catalog.now(),
+    p_payment_method,
+    NULLIF(p_reference, ''),
+    NULLIF(p_notes, ''),
+    actor_uid
+  )
+  RETURNING id INTO payment_id;
+
+  PERFORM pg_catalog.set_config('codex.payment_rpc', 'on', true);
+
+  UPDATE public.client_invoices
+     SET paid_amount = new_paid_amount,
+         status = CASE
+           WHEN new_paid_amount >= total_amount THEN 'paid'
+           ELSE 'partially_paid'
+         END,
+         updated_at = pg_catalog.now()
+   WHERE id = invoice_row.id;
+
+  PERFORM pg_catalog.set_config('codex.payment_rpc', 'off', true);
+
+  RETURN payment_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.record_client_invoice_payment(uuid, numeric, text, text, text)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.record_client_invoice_payment(uuid, numeric, text, text, text)
+  TO authenticated;
+
+-- Ordinary authenticated inserts are only for payments not attached to invoices.
+-- Invoice-linked rows are created by the guarded SECURITY DEFINER RPC above.
+DROP POLICY IF EXISTS client_payments_insert ON public.client_payments;
+CREATE POLICY client_payments_insert
+ON public.client_payments
+FOR INSERT TO authenticated
+WITH CHECK (
+  private.is_active_codex_account()
+  AND private.has_codex_permission('finance.manage')
+  AND created_by_uid = private.current_firebase_uid()
+  AND invoice_id IS NULL
+);
+
+-- Never delete invoice-linked payment history through the generic table API.
+-- A future refund/reversal workflow must use a dedicated audited RPC.
+DROP POLICY IF EXISTS client_payments_delete ON public.client_payments;
+CREATE POLICY client_payments_delete
+ON public.client_payments
+FOR DELETE TO authenticated
+USING (
+  private.is_active_codex_account()
+  AND private.has_codex_permission('finance.manage')
+  AND invoice_id IS NULL
+);
+
+-- Keep the UI's draft-invoice rollback path working, but prevent deleting sent,
+-- paid, cancelled, or otherwise financially referenced invoices.
+DROP POLICY IF EXISTS client_invoices_delete ON public.client_invoices;
+CREATE POLICY client_invoices_delete
+ON public.client_invoices
+FOR DELETE TO authenticated
+USING (
+  private.is_active_codex_account()
+  AND private.has_codex_permission('finance.manage')
+  AND status = 'draft'
+  AND NOT EXISTS (
+    SELECT 1
+      FROM public.client_payments AS payment
+     WHERE payment.invoice_id = client_invoices.id
+  )
+);
