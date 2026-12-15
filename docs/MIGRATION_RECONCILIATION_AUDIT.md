@@ -2,108 +2,113 @@
 
 **Date:** 2026-12-15  
 **Repository:** `karimmohammedkadry-alt/codex-ai`  
-**Base branch:** `main`  
-**Base commit:** `f41495732230497c4c1e45ed1b0b14d53cadec82`  
+**Base:** `main` at `f41495732230497c4c1e45ed1b0b14d53cadec82`  
 **Review branch:** `audit/migration-reconciliation-2026-12-15`  
 **Supabase project ref:** `oogqvkespiaevnmuvozb`
 
 ## Scope and safety
 
-This is a read-only reconciliation audit. No SQL was applied, no Supabase data/schema/settings were changed, and no migration was pushed. The review branch was created from the recorded main commit. Production remains untouched.
+This audit and source reconciliation were performed on a separate review branch. No SQL was executed against Supabase, no database data/schema/settings were changed, no migration was pushed or repaired in the remote history, and no Production deployment was made.
 
-## Inventory result
+Social code/data/config was not changed. The existing Social scheduler migration file was deliberately left untouched because its local and remote versions differ. Leave Management is out of scope.
 
-- SQL migration files in `supabase/migrations` on the review branch: **123**.
-- Migration records returned by Supabase `list_migrations`: **133**.
-- Local versions not found in the remote history by exact version: **13 file entries**.
-- Remote versions with no local file using the same version: **23 records**.
-- Same-version name mismatches: **5 records**.
-- Duplicate local version: **20261213210000** appears in two different SQL files.
+## Initial discrepancy on main
 
-The counts above are version-based comparisons, not proof that every missing file represents an unapplied schema change. Several local/remote entries appear to be the same logical migration recorded under different timestamps.
+The initial inventory found:
+- 123 migration SQL files in `main`.
+- 133 migration records in Supabase.
+- 13 local file entries whose versions did not match remote versions.
+- 23 remote records without an exact-version local file.
+- Five remote migration-name mismatches.
+- A duplicate local version: `20261213210000` was used by two different SQL files.
 
-## Exact duplicate local version
+## Source recovery
 
-Both files use version `20261213210000`:
-- `20261213210000_merge_duplicate_select_policies_phase63.sql`
-- `20261213210000_reduce_infrastructure_heartbeat_audit_noise.sql`
+A separate existing branch, `feat/non-social-remediation-2026-12-14`, was found to contain the exact source files corresponding to the missing non-Social migrations and corrected filenames. The SQL was copied byte-for-byte from that branch; it was not reconstructed or rewritten.
 
-This collision must be resolved in source history before any future migration push. Do not guess a replacement version or edit Supabase's migration history until the intended applied order is verified.
+Changes made only on this review branch:
+- Restored **11** missing Dec-14 non-Social migration source files.
+- Renamed **16** migration files to match the verified version/name history.
+- Removed the 16 stale filenames after creating their corrected equivalents.
+- Resolved the duplicate local version `20261213210000`.
+- Added this audit document.
 
-## Local-only version entries
+No migration SQL body was edited as part of the filename corrections. The 11 recovered migration files are exact copies from the identified source branch.
 
-- `20261213170000_add_erp_view_permission.sql`
-- `20261213174000_allow_managers_to_read_managed_project_records.sql`
-- `20261213175500_allow_task_managers_to_read_managed_tasks.sql`
-- `20261213193000_allow_target_managers_to_read_team_targets.sql`
-- `20261213193200_respect_team_permission_overrides_for_user_directory.sql`
-- `20261213194500_prevent_duplicate_pending_target_updates.sql`
-- `20261213200000_include_attendance_in_weekly_owner_reports.sql`
-- `20261213201500_secure_and_deduplicate_task_assignment_notifications.sql`
-- `20261213203000_align_weekly_owner_report_with_workweek.sql`
-- `20261213210000_merge_duplicate_select_policies_phase63.sql`
-- `20261213210000_reduce_infrastructure_heartbeat_audit_noise.sql`
-- `20261213213000_restrict_task_notification_trigger_function.sql`
-- `20261213220000_schedule_social_sync_securely.sql`
+The recovered Dec-14 migrations cover:
+- Revoking unnecessary anonymous table privileges.
+- Removing dangerous authenticated table-level DDL privileges.
+- Enforcing active-account checks in non-Social RLS.
+- Hardening AI action review and execution.
+- Enforcing CRM activity permissions.
+- Enforcing client CRUD permissions.
+- Restricting single and bulk client assignment.
+- Enforcing WhatsApp template permissions.
+- Restricting finance mutation surfaces.
+- Hardening client export audit permissions.
 
-Ten of these have logical-name matches in remote records under different version numbers. The ERP permission migration has no exact version match in the returned remote history and requires an effect-level check. The duplicate timestamp requires source-history repair.
+The migration source intentionally excludes Social tables in the relevant privilege hardening steps; the Social scheduler migration itself was not changed.
 
-## Remote-only records
+## Current comparison after source reconciliation
 
-There are 23 remote version records with no exact-version local file:
-- 12 records appear to correspond by logical migration name to local files listed above, but with different timestamps.
-- 11 later records dated 2026-12-14 have no matching local migration file by version or name in the current repository inventory:
-  - `revoke_anon_table_privileges`
-  - `revoke_authenticated_table_ddl_privileges`
-  - `enforce_active_account_in_non_social_rls`
-  - `harden_ai_action_review_and_execution`
-  - `enforce_crm_activity_permissions`
-  - `enforce_client_crud_permissions`
-  - `restrict_single_client_assignment_to_members`
-  - `scope_bulk_client_assignment_to_visible_clients`
-  - `enforce_whatsapp_template_permission`
-  - `restrict_finance_mutation_surfaces`
-  - `harden_client_export_audit_permissions`
-  - The two remaining logical-name matches are `merge_duplicate_select_policies_phase63` and `restrict_task_notification_trigger_function`; they are included in the 12, not additional missing source files.
+- Migration SQL files on the review branch: **134**.
+- Supabase migration records: **133**.
+- Duplicate local versions: **0**.
+- Same-version name mismatches: **0**.
+- Remaining local-only entries: **2**.
+- Remaining remote-only entries: **1**.
 
-The 11 Dec-14 migrations are recorded in Supabase but their SQL source is absent from the current `supabase/migrations` directory. Their exact SQL must be recovered from Git history, deployment artifacts, or a verified source backup before the repository can be considered reproducible.
+### Remaining local-only entries
 
-## Same-version name mismatches
+1. `20261213170000_add_erp_view_permission.sql`
 
-The following remote records have the same version as a local file but a different recorded name:
-- `20261212162356`: remote name `20261212170000_revoke_anon_public_function_execution`
-- `20261212162801`: remote name `20261212170000_serialize_permission_override_role_changes`
-- `20261212162947`: remote name `20261212170000_require_active_user_in_ownership_rls`
-- `20261212163056`: remote name `20261212170000_scope_client_import_rows_by_permission`
-- `20261212163731`: remote name `20261212164000_move_internal_auth_helpers_to_private_schema`
+   This file is explicitly marked in its SQL comments as committed for review and not automatically applied. The live `erp.view` and `targets.view` permission keys exist, but there is no exact matching migration record for this file. Keep it pending; do not push it without a separate effect-level review.
 
-These records need a provenance review. Version identity and SQL content must be reconciled independently; names alone are not enough to infer equivalence.
+2. `20261213220000_schedule_social_sync_securely.sql`
 
-## Live database evidence sampled read-only
+   This is the existing Social scheduler migration file. Its version does not match the remote record. It was deliberately left untouched to honor the Social exclusion.
 
-The live catalog confirms some important migration effects are present:
-- The `app_users.users_select_self_or_authorized` policy exists with the team-view/users-manage permission predicates.
+### Remaining remote-only entry
+
+- `20261213191258_schedule_social_sync_securely`
+
+  This is the remote version corresponding by logical name to the local Social scheduler migration. The version/name mismatch is intentionally unresolved and must be handled only under a separately approved Social migration review.
+
+### Current conclusion
+
+The non-Social migration source history is now reconciled by exact version and name on the review branch. The remaining discrepancy is limited to:
+- One intentionally pending ERP permission migration.
+- One Social scheduler migration version mismatch, excluded from this work.
+
+The repository has **not** been made safe to push automatically merely because version/name matching is clean. Before any future migration push, perform a final effect-level comparison and dry-run validation against a disposable database matching the production schema.
+
+## Read-only live database evidence
+
+The live catalog was queried without changing state. Sampled evidence confirms:
+- The `app_users.users_select_self_or_authorized` policy exists with team-view/users-manage permission predicates.
 - The three scoped client import-row policies exist.
-- The weekly owner-report and social-sync cron jobs are active.
-- The `codex_private.generate_weekly_owner_report`, `public.notify_task_assignee`, `public.capture_codex_audit_log`, permission RPCs, and social-sync secret verification function exist.
+- The weekly owner-report and Social-sync cron jobs are active.
+- The `codex_private.generate_weekly_owner_report`, `public.notify_task_assignee`, `public.capture_codex_audit_log`, permission RPCs, and Social-sync secret-verification function exist.
 - The `erp.view` and `targets.view` permission keys exist.
 - Attendance date/status and project-financial contract/estimated/actual cost columns exist.
 
-Important drift indicator: live policies reference `private.is_active_codex_account()`, while some current local migration SQL references `private.is_active_codex_user()`. This shows that comparing only migration names or versions is insufficient; actual SQL definitions and current catalog state must be examined.
+A material drift indicator was observed: live policies reference `private.is_active_codex_account()`, while older source migrations used `private.is_active_codex_user()`. The recovered Dec-14 migration defines and applies the active-account helper to non-Social policies. This is why live catalog state must be part of the final review, not just migration filenames.
 
-## Required next reconciliation steps
+## Next safe steps
 
-1. Recover the exact SQL source for the 13 Dec-14 remote-only migrations from authoritative Git history/artifacts. Do not recreate them from names.
-2. Trace the ten logical-name matches whose timestamps differ and verify their contents against the corresponding remote schema/function/policy effects.
-3. Resolve the duplicate local version `20261213210000` by reconstructing the intended original chronology from commits and remote history.
-4. Review the five same-version name mismatches and determine whether the remote name field is malformed or the repository filename changed after application.
-5. Compare all affected SQL effects against the live PostgreSQL catalog, including policy predicates, function definitions/grants, triggers, indexes, cron jobs, and Storage policies.
-6. Produce a deterministic, reviewed source migration history and a safe reconciliation plan.
-7. Only after review and explicit approval, consider source-only repairs on this branch. Any database migration execution remains a separate approval and is not authorized by this audit.
+1. Review the restored 11 SQL files and corrected filenames in the review branch.
+2. Compare the affected live policy predicates, function definitions/grants, triggers, indexes, cron jobs, and Storage policies against the SQL source.
+3. Validate the complete migration directory on a disposable Supabase database or local stack, with no connection to Production.
+4. Decide separately whether the ERP permission migration should remain pending or be marked as already represented by an earlier change.
+5. Leave the Social scheduler discrepancy unresolved until Social work is explicitly authorized.
+6. Present the final review branch diff and validation results for approval.
+
+Only after a separate explicit approval may any migration be applied to Supabase. This work does not authorize `supabase db push`, migration repair, production data/schema edits, or deployment.
 
 ## Explicit exclusions
 
-- No `supabase db push`, migration repair, SQL execution that changes state, schema edits, or data edits.
-- No changes to Social code/data/config.
+- No Supabase migration was executed, pushed, or repaired.
+- No production schema, data, or settings were modified.
+- No Social code/data/config was changed.
 - No Production deployment.
-- Leave Management is excluded from the CODEX feature scope.
+- Leave Management remains excluded from the CODEX feature scope.
