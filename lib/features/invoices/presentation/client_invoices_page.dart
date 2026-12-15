@@ -28,6 +28,9 @@ String _formatInvoiceTotals(Map<String, double> totals) {
   return entries.map((entry) => '${entry.value.toStringAsFixed(2)} ${entry.key}').join(' • ');
 }
 
+bool _isIssuedInvoice(Map<String, dynamic> invoice) =>
+    const {'sent', 'partially_paid', 'paid', 'overdue'}.contains(invoice['status']);
+
 class ClientInvoicesPage extends ConsumerStatefulWidget{
  const ClientInvoicesPage({super.key});
  @override ConsumerState<ClientInvoicesPage> createState()=>_ClientInvoicesPageState();
@@ -232,8 +235,11 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
     if(snap.hasError)return Center(child:Text('تعذر تحميل الفواتير: ${snap.error}'));
     final d=snap.data!;
-    final totalByCurrency = _invoiceTotalsByCurrency(d.invoices, 'total_amount');
-    final paidByCurrency = _invoiceTotalsByCurrency(d.invoices, 'paid_amount');
+    // Drafts are not issued receivables; cancelled invoices are excluded
+    // from collection KPIs and remain visible in the invoice register.
+    final issuedInvoices = d.invoices.where(_isIssuedInvoice).toList();
+    final totalByCurrency = _invoiceTotalsByCurrency(issuedInvoices, 'total_amount');
+    final paidByCurrency = _invoiceTotalsByCurrency(issuedInvoices, 'paid_amount');
     final outstandingByCurrency = <String, double>{
       for (final currency in {...totalByCurrency.keys, ...paidByCurrency.keys})
         currency: (totalByCurrency[currency] ?? 0) - (paidByCurrency[currency] ?? 0),
@@ -258,13 +264,13 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      ),
      const SizedBox(height:12),
      Row(children:[
-      Expanded(child:_InvoiceMetric('إجمالي الفواتير',_formatInvoiceTotals(totalByCurrency))),
-      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المحصّل',_formatInvoiceTotals(paidByCurrency))),
-      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المتبقي',_formatInvoiceTotals(outstandingByCurrency))),
+      Expanded(child:_InvoiceMetric('قيمة الفواتير المرسلة',_formatInvoiceTotals(totalByCurrency))),
+      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المحصّل من المرسل',_formatInvoiceTotals(paidByCurrency))),
+      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المتبقي من المرسل',_formatInvoiceTotals(outstandingByCurrency))),
      ]),
      const Padding(
       padding: EdgeInsets.only(top:6),
-      child: Text('المؤشرات تخص الفواتير المحمّلة حاليًا، وتُعرض كل عملة منفصلة دون جمع عملات مختلفة.', style: TextStyle(fontSize:11,color:Colors.grey)),
+      child: Text('مؤشرات التحصيل تخص الفواتير المرسلة فقط؛ المسودات والملغاة مستبعدة، وكل عملة معروضة منفصلة.', style: TextStyle(fontSize:11,color:Colors.grey)),
      ),
      const SizedBox(height:12),
      TextField(
