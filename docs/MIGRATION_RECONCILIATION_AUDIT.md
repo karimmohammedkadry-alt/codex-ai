@@ -51,8 +51,8 @@ Ten of these have logical-name matches in remote records under different version
 ## Remote-only records
 
 There are 23 remote version records with no exact-version local file:
-- 10 records appear to correspond by logical migration name to local files listed above, but with different timestamps.
-- 13 later records dated 2026-12-14 have no matching local migration file by version or name in the current repository inventory:
+- 12 records appear to correspond by logical migration name to local files listed above, but with different timestamps.
+- 11 later records dated 2026-12-14 have no matching local migration file by version or name in the current repository inventory:
   - `revoke_anon_table_privileges`
   - `revoke_authenticated_table_ddl_privileges`
   - `enforce_active_account_in_non_social_rls`
@@ -64,9 +64,9 @@ There are 23 remote version records with no exact-version local file:
   - `enforce_whatsapp_template_permission`
   - `restrict_finance_mutation_surfaces`
   - `harden_client_export_audit_permissions`
-  - Plus two version/name alignment cases in the Dec-13 set: `merge_duplicate_select_policies_phase63` and `restrict_task_notification_trigger_function` are among the ten logical-name matches, not additional missing source files.
+  - The two remaining logical-name matches are `merge_duplicate_select_policies_phase63` and `restrict_task_notification_trigger_function`; they are included in the 12, not additional missing source files.
 
-The 13 Dec-14 migrations are recorded in Supabase but their SQL source is absent from the current `supabase/migrations` directory. Their exact SQL must be recovered from Git history, deployment artifacts, or a verified source backup before the repository can be considered reproducible.
+The 11 Dec-14 migrations are recorded in Supabase but their SQL source is absent from the current `supabase/migrations` directory. Their exact SQL must be recovered from Git history, deployment artifacts, or a verified source backup before the repository can be considered reproducible.
 
 ## Same-version name mismatches
 
