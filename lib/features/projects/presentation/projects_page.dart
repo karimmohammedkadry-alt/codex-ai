@@ -7,6 +7,16 @@ import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/widgets/codex_page_header.dart';
 
+final projectsListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final db = ref.watch(supabaseClientProvider);
+  if (db == null) throw StateError('اتصال قاعدة البيانات غير متاح');
+  final rows = await db.from('projects')
+      .select('id,name,description,status,priority,start_date,due_date,owner_uid,created_at')
+      .order('created_at', ascending: false)
+      .limit(300);
+  return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+});
+
 class ProjectsPage extends ConsumerStatefulWidget {
   const ProjectsPage({super.key});
   @override
@@ -44,17 +54,12 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     _future = _load();
   }
 
-  Future<List<Map<String, dynamic>>> _load() async {
-    final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('اتصال قاعدة البيانات غير متاح');
-    final rows = await db.from('projects')
-        .select('id,name,description,status,priority,start_date,due_date,owner_uid,created_at')
-        .order('created_at', ascending: false)
-        .limit(300);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
-  }
+  Future<List<Map<String, dynamic>>> _load() => ref.read(projectsListProvider.future);
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    ref.invalidate(projectsListProvider);
+    setState(() => _future = _load());
+  }
 
   Future<void> _createProject() async {
     final db = ref.read(supabaseClientProvider);
