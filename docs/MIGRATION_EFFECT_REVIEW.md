@@ -161,3 +161,21 @@ Live RLS and trigger inspection confirmed that self-service INSERT policy correc
 ### Verification status
 
 The live RLS/trigger/function definitions and attendance constraints were inspected read-only. The new migration and behavioral test are source artifacts only; neither was executed. The test must run as an authenticated active non-manager in a non-Production project. No Production database changes were made.
+
+
+## Follow-up execution record — 2026-12-15
+
+The original read-only audit above records the state before the user's later explicit instruction to apply the two pending corrective SQL files. Following that instruction:
+
+- Applied `20261215130000_fix_invoice_payment_integrity.sql` as migration `fix_invoice_payment_integrity`.
+- Applied `20261215150000_guard_self_attendance_checkin.sql` as migration `guard_self_attendance_checkin`.
+- Applied `20261215170000_create_attendance_shift_tables.sql` as migration `create_attendance_shift_tables`.
+- Verified the RPC, invoice status guard, invoice-delete guard, self-check-in trigger, all three new tables, RLS flags, policies, and migration ledger entries through catalog queries.
+- Ran `supabase/tests/finance_invoice_payment_integrity.sql` in a rollback transaction. The first run exposed a mismatch between the test's expected zero-row delete and the actual intentional BEFORE DELETE trigger exception. Updated the test to expect `foreign_key_violation`; the rerun passed.
+- Ran `supabase/tests/attendance_self_checkin_guard.sql` inside a rollback transaction under a synthetic active Member identity; passed.
+- Added and ran `supabase/tests/attendance_shift_schema.sql` inside a rollback transaction; assignment-overlap rejection, snapshot calculation, Member own-row reads and Member write denial passed.
+- Verified all synthetic fixture identities and business rows were absent after rollback.
+
+The original 11 SECURITY DEFINER advisor warnings were not broadly revoked. The invoice payment RPC is intentionally SECURITY DEFINER because it must atomically write the payment ledger and protected invoice balance; it checks active-account status and `finance.manage`, uses an empty search_path, and EXECUTE is revoked from PUBLIC/anon and granted only to authenticated. The advisor now reports 12 such functions; this new warning is expected for the explicitly permission-guarded RPC and should be tracked rather than "fixed" by disabling the RPC.
+
+No Flutter build, Android build, production web deployment, Storage change, or Social change was performed.
