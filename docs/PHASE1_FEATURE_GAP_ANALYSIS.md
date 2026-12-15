@@ -172,3 +172,26 @@ Still outstanding for the Attendance feature:
 - Non-Production runtime tests for RLS and all self/manager flows.
 
 No leave-management features are included. No database schema or Production data has been changed as part of this UI update.
+
+
+## Gantt implementation progress — existing-data timeline preview
+
+A first read-only timeline view has been added inside the existing Project Workspace. It uses only data already present in the live schema:
+- Project start and due dates.
+- Phase start and due dates, ordered by `sort_order`.
+- Task due dates shown as due-date markers/list entries.
+
+The query for project phases is enabled only when the client permission model grants `phases.view` or `phases.manage`; Supabase RLS remains authoritative. The timeline explicitly tells users that tasks are currently shown by due date only because task start dates are not stored.
+
+Source: `lib/features/projects/presentation/projects_page.dart`.
+
+This is a timeline preview, not yet the full Gantt feature. Remaining requirements:
+- Task `start_at` / `end_at` or an agreed date-only equivalent.
+- Dependency table with same-project validation, cycle prevention and dependency types.
+- Milestones with completion state.
+- Baseline snapshots for planned-versus-actual comparison.
+- Drag/resize editing with permission checks and conflict handling.
+- Date-range zoom (week/month/quarter), today marker, overdue/critical path indicators.
+- Server-side validation and regression tests for dependency cycles and date consistency.
+
+No schema changes or Production data updates were made for this preview. A full Gantt migration must be created with the Supabase CLI in a proper repository workspace, then tested against a disposable database before it is considered ready.
