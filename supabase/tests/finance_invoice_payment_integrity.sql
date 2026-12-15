@@ -1,0 +1,155 @@
+-- Run only in a disposable Supabase project after
+-- 20261214203912_restrict_finance_mutation_surfaces.sql and
+-- 20261215130000_fix_invoice_payment_integrity.sql.
+-- The transaction rolls back all fixture rows.
+BEGIN;
+
+INSERT INTO public.app_users(firebase_uid, full_name, role, is_active)
+VALUES ('15130000-0000-4000-8000-000000000001', 'Finance Regression Owner', 'owner', true)
+ON CONFLICT (firebase_uid) DO UPDATE
+SET full_name = EXCLUDED.full_name, role = 'owner', is_active = true;
+
+INSERT INTO public.clients(id, full_name, created_by_user_id)
+VALUES (
+  '15130000-0000-4000-8000-000000000002',
+  'Finance Regression Client',
+  '15130000-0000-4000-8000-000000000001'
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.client_invoices(
+  id, client_id, invoice_number, status, currency,
+  subtotal, total_amount, paid_amount, created_by_uid
+)
+VALUES
+(
+  '15130000-0000-4000-8000-000000000003',
+  '15130000-0000-4000-8000-000000000002',
+  'FIN-REGRESSION-15130000-1',
+  'sent', 'EGP', 1000, 1000, 0,
+  '15130000-0000-4000-8000-000000000001'
+),
+(
+  '15130000-0000-4000-8000-000000000004',
+  '15130000-0000-4000-8000-000000000002',
+  'FIN-REGRESSION-15130000-2',
+  'draft', 'EGP', 100, 100, 0,
+  '15130000-0000-4000-8000-000000000001'
+);
+
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  '{"sub":"15130000-0000-4000-8000-000000000001","role":"authenticated"}',
+  true
+);
+
+DO $test$
+DECLARE
+  first_payment uuid;
+  second_payment uuid;
+  paid_value numeric;
+  invoice_status text;
+  row_count integer;
+BEGIN
+  IF NOT private.has_codex_permission('finance.manage') THEN
+    RAISE EXCEPTION 'Fixture owner must have finance.manage';
+  END IF;
+
+  -- A partial payment must atomically create a payment and update the invoice.
+  first_payment := public.record_client_invoice_payment(
+    '15130000-0000-4000-8000-000000000003',
+    200,
+    'cash',
+    'REGRESSION-PARTIAL',
+    'Partial payment regression test'
+  );
+
+  SELECT paid_amount, status
+    INTO paid_value, invoice_status
+    FROM public.client_invoices
+   WHERE id = '15130000-0000-4000-8000-000000000003';
+
+  IF paid_value <> 200 OR invoice_status <> 'partially_paid' THEN
+    RAISE EXCEPTION 'Partial payment did not reconcile invoice: paid %, status %',
+      paid_value, invoice_status;
+  END IF;
+
+  -- A direct invoice-linked payment insert must be rejected by RLS.
+  BEGIN
+    INSERT INTO public.client_payments(
+      client_id, invoice_id, amount, currency, payment_type,
+      status, paid_at, created_by_uid
+    )
+    VALUES (
+      '15130000-0000-4000-8000-000000000002',
+      '15130000-0000-4000-8000-000000000003',
+      1, 'EGP', 'milestone', 'paid', pg_catalog.now(),
+      '15130000-0000-4000-8000-000000000001'
+    );
+    RAISE EXCEPTION 'Direct invoice-linked payment insert unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  -- A direct update of an invoice-linked payment must affect no rows.
+  UPDATE public.client_payments
+     SET status = 'pending'
+   WHERE id = first_payment;
+  GET DIAGNOSTICS row_count = ROW_COUNT;
+  IF row_count <> 0 THEN
+    RAISE EXCEPTION 'Direct invoice-linked payment update unexpectedly affected % rows', row_count;
+  END IF;
+
+  -- A direct delete of an invoice-linked payment must affect no rows.
+  DELETE FROM public.client_payments WHERE id = first_payment;
+  GET DIAGNOSTICS row_count = ROW_COUNT;
+  IF row_count <> 0 THEN
+    RAISE EXCEPTION 'Direct invoice-linked payment delete unexpectedly affected % rows', row_count;
+  END IF;
+
+  -- The remaining balance can be paid, transitioning the invoice to paid.
+  second_payment := public.record_client_invoice_payment(
+    '15130000-0000-4000-8000-000000000003',
+    800,
+    'bank_transfer',
+    'REGRESSION-FINAL',
+    'Final payment regression test'
+  );
+
+  SELECT paid_amount, status
+    INTO paid_value, invoice_status
+    FROM public.client_invoices
+   WHERE id = '15130000-0000-4000-8000-000000000003';
+
+  IF paid_value <> 1000 OR invoice_status <> 'paid' THEN
+    RAISE EXCEPTION 'Final payment did not reconcile invoice: paid %, status %',
+      paid_value, invoice_status;
+  END IF;
+
+  SELECT count(*) INTO row_count
+    FROM public.client_payments
+   WHERE invoice_id = '15130000-0000-4000-8000-000000000003';
+
+  IF row_count <> 2 THEN
+    RAISE EXCEPTION 'Expected two immutable invoice-linked payment rows; found %', row_count;
+  END IF;
+
+  -- Paid invoices cannot be deleted; the draft rollback path remains available.
+  DELETE FROM public.client_invoices
+   WHERE id = '15130000-0000-4000-8000-000000000003';
+  GET DIAGNOSTICS row_count = ROW_COUNT;
+  IF row_count <> 0 THEN
+    RAISE EXCEPTION 'Paid invoice was unexpectedly deleted';
+  END IF;
+
+  DELETE FROM public.client_invoices
+   WHERE id = '15130000-0000-4000-8000-000000000004';
+  GET DIAGNOSTICS row_count = ROW_COUNT;
+  IF row_count <> 1 THEN
+    RAISE EXCEPTION 'Expected draft invoice rollback delete to affect one row; affected %', row_count;
+  END IF;
+END;
+$test$;
+
+ROLLBACK;
