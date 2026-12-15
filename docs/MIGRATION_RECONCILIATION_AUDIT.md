@@ -112,3 +112,20 @@ Only after a separate explicit approval may any migration be applied to Supabase
 - No Social code/data/config was changed.
 - No Production deployment.
 - Leave Management remains excluded from the CODEX feature scope.
+
+
+## Approved follow-up execution — 2026-12-15
+
+After the original reconciliation audit, the user explicitly instructed that pending non-Social SQL be applied and the attendance shift tables be created.
+
+New live migration ledger entries verified:
+- `fix_invoice_payment_integrity` — applied.
+- `guard_self_attendance_checkin` — applied.
+- `create_attendance_shift_tables` — applied.
+- `add_erp_view_permission` — applied after confirming its `erp.view` and `targets.view` permission rows already existed with Owner/Admin/Member role grants; its inserts are idempotent.
+
+The Social scheduler is intentionally not modified. Production already contains `schedule_social_sync_securely` at version `20261213191258`; the differently versioned local Social counterpart remains outside this execution.
+
+The three attendance tables are present with RLS enabled: `attendance_shifts`, `attendance_shift_assignments`, and `attendance_schedule_days`. Regression SQL for finance integrity, self-check-in hardening, and shift schema passed in rollback transactions. Synthetic fixture rows were verified absent after rollback.
+
+This follow-up does not authorize or imply a blanket `supabase db push`. No other unreviewed SQL files were applied.
