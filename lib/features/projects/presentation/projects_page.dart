@@ -153,64 +153,73 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
               return due != null && due.isBefore(DateTime.now()) &&
                   !['completed', 'cancelled'].contains(p['status']);
             }).length;
-            return ListView(
+            return ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-              children: [
-                const CodexPageHeader(
-                  icon: Icons.account_tree_rounded,
-                  title: 'مركز تنفيذ المشروعات',
-                  subtitle: 'تابع حالة كل مشروع، المسؤولين، المهام ومواعيد التسليم.',
-                ),
-                const SizedBox(height: 12),
-                LayoutBuilder(builder: (context, constraints) {
-                  final columns = constraints.maxWidth >= 900 ? 4 : constraints.maxWidth >= 560 ? 2 : 2;
-                  final gap = 8.0;
-                  final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-                  return Wrap(spacing: gap, runSpacing: gap, children: [
-                    SizedBox(width: width, child: _ProjectMetric('كل المشروعات', projects.length)),
-                    SizedBox(width: width, child: _ProjectMetric('قيد التنفيذ', active)),
-                    SizedBox(width: width, child: _ProjectMetric('مكتملة', completed)),
-                    SizedBox(width: width, child: _ProjectMetric('متأخرة', overdue)),
-                  ]);
-                }),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _search,
-                  onChanged: (_) => setState(() {}),
-                  textDirection: TextDirection.rtl,
-                  decoration: InputDecoration(
-                    hintText: 'ابحث باسم المشروع أو وصفه...',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _search.text.isEmpty ? null : IconButton(
-                      onPressed: () => setState(_search.clear),
-                      icon: const Icon(Icons.close_rounded),
-                      tooltip: 'مسح البحث',
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(children: [
-                    _filterChip('all', 'الكل'),
-                    for (final entry in _statuses.entries) _filterChip(entry.key, entry.value),
-                  ]),
-                ),
-                const SizedBox(height: 10),
-                if (visible.isEmpty)
-                  const Padding(
+              itemCount: visible.isEmpty ? 2 : visible.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const CodexPageHeader(
+                        icon: Icons.account_tree_rounded,
+                        title: 'مركز تنفيذ المشروعات',
+                        subtitle: 'تابع حالة كل مشروع، المسؤولين، المهام ومواعيد التسليم.',
+                      ),
+                      const SizedBox(height: 12),
+                      LayoutBuilder(builder: (context, constraints) {
+                        final columns = constraints.maxWidth >= 900 ? 4 : 2;
+                        final gap = 8.0;
+                        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+                        return Wrap(spacing: gap, runSpacing: gap, children: [
+                          SizedBox(width: width, child: _ProjectMetric('كل المشروعات', projects.length)),
+                          SizedBox(width: width, child: _ProjectMetric('قيد التنفيذ', active)),
+                          SizedBox(width: width, child: _ProjectMetric('مكتملة', completed)),
+                          SizedBox(width: width, child: _ProjectMetric('متأخرة', overdue)),
+                        ]);
+                      }),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: _search,
+                        onChanged: (_) => setState(() {}),
+                        textDirection: TextDirection.rtl,
+                        decoration: InputDecoration(
+                          hintText: 'ابحث باسم المشروع أو وصفه...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: _search.text.isEmpty ? null : IconButton(
+                            onPressed: () => setState(_search.clear),
+                            icon: const Icon(Icons.close_rounded),
+                            tooltip: 'مسح البحث',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: [
+                          _filterChip('all', 'الكل'),
+                          for (final entry in _statuses.entries) _filterChip(entry.key, entry.value),
+                        ]),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  );
+                }
+                if (visible.isEmpty) {
+                  return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 42),
                     child: Center(child: Text('لا توجد مشروعات في هذا التصنيف')),
-                  ),
-                for (final project in visible)
-                  _ProjectCard(
-                    project: project,
-                    statuses: _statuses,
-                    priorities: _priorities,
-                    onTap: () => _openProject(project, canManage),
-                  ),
-              ],
-            );
+                  );
+                }
+                final project = visible[index - 1];
+                return _ProjectCard(
+                  project: project,
+                  statuses: _statuses,
+                  priorities: _priorities,
+                  onTap: () => _openProject(project, canManage),
+                );
+              },
+            );;
           },
         ),
       ),
