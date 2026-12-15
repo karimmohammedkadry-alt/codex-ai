@@ -94,6 +94,20 @@ BEGIN
       paid_value, invoice_status;
   END IF;
 
+  -- An overpayment must be rejected without creating another payment.
+  BEGIN
+    PERFORM public.record_client_invoice_payment(
+      '15130000-0000-4000-8000-000000000003',
+      801,
+      'cash',
+      'REGRESSION-OVERPAY',
+      'This payment must be rejected'
+    );
+    RAISE EXCEPTION 'Overpayment unexpectedly succeeded';
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    NULL;
+  END;
+
   -- A direct invoice-linked payment insert must be rejected by RLS.
   BEGIN
     INSERT INTO public.client_payments(
