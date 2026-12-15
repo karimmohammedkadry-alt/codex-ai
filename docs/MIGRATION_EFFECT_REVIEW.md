@@ -1,0 +1,106 @@
+# CODEX Migration Effect Review — Non-Social Hardening Set
+
+**Date:** 2026-12-15  
+**Repository:** `karimmohammedkadry-alt/codex-ai`  
+**Review branch:** `audit/migration-reconciliation-2026-12-15`  
+**Supabase project:** `oogqvkespiaevnmuvozb`
+
+## Scope and safety
+
+Reviewed the 11 restored non-Social migration SQL files against live PostgreSQL catalog state and the current Flutter source. All database inspection was read-only. No SQL was executed, no database/schema/permissions were changed, no application code was changed, and no Production deployment occurred.
+
+## Executive result
+
+**Do not treat the 11-migration set as fully validated for production.** Most reviewed policy changes are present in the live catalog, but two concrete finance integrity/availability issues were found, plus one broader active-account guard consideration. These must be addressed in a separately reviewed migration before considering another push.
+
+## Confirmed blocker 1 — Invoice payment RPC cannot update paid_amount
+
+The migration `20261214203912_restrict_finance_mutation_surfaces.sql` revokes all UPDATE privileges on `public.client_invoices` from authenticated and grants UPDATE only on `status, updated_at`.
+
+The existing `public.record_client_invoice_payment(uuid,numeric,text,text,text)` function is **SECURITY INVOKER**, and it updates `client_invoices.paid_amount` as part of recording a payment. The Flutter invoice page calls this RPC directly using the authenticated Supabase client.
+
+Live privilege checks returned:
+- `has_column_privilege('authenticated', 'public.client_invoices', 'status', 'UPDATE') = true`
+- `has_column_privilege('authenticated', 'public.client_invoices', 'updated_at', 'UPDATE') = true`
+- `has_column_privilege('authenticated', 'public.client_invoices', 'paid_amount', 'UPDATE') = false`
+
+**Impact:** a normal authenticated invoice payment request cannot complete its invoice balance update. Depending on transaction behavior, the payment insert and invoice update are in one RPC transaction, so the failed update should roll back the attempted payment as well. This is a confirmed production-facing regression based on the current grants, function security mode, and app call path.
+
+**Safe fix options to evaluate:**
+1. Convert the RPC to a tightly scoped SECURITY DEFINER function, retaining explicit active-account/finance.manage checks, fixed empty search_path, row locking, strict amount validation, and narrow EXECUTE grants; or
+2. Grant the minimum required UPDATE privilege on `paid_amount` to authenticated and rely on the existing trigger gate plus RLS, after verifying the function's full write surface.
+
+Do not apply either option until its exact SQL and test cases are reviewed.
+
+## Confirmed blocker 2 — Invoice-linked payments can still be deleted directly
+
+The same finance hardening migration removes broad UPDATE capability and restricts UPDATE of `client_payments` to non-invoice payments, but it does not replace the existing DELETE policy.
+
+Live catalog evidence:
+- `client_payments_delete` still allows authenticated users with `finance.manage` to delete any row.
+- `has_table_privilege('authenticated','public.client_payments','DELETE') = true`.
+- The live DELETE policy has no `invoice_id IS NULL` condition.
+- The invoice payment RPC updates `client_invoices.paid_amount`, but no equivalent reversal logic is invoked by direct deletion.
+
+**Impact:** a finance manager can delete an invoice-linked payment without recalculating the parent invoice's paid amount/status. This can leave the invoice ledger inconsistent.
+
+**Safe fix options to evaluate:**
+- Deny direct DELETE for invoice-linked payments and require a dedicated reversal/refund RPC that locks the invoice, writes a compensating audit record, and reconciles paid amount/status; or
+- Restrict direct deletion to `invoice_id IS NULL` only, with a separately approved reversal flow for invoice-linked rows.
+
+Do not silently delete or rewrite existing payment history.
+
+## Review note 3 — active-account checks are not textually present in every RLS policy
+
+The live catalog currently has 178 authenticated policies on non-Social public tables:
+- 100 include `private.is_active_codex_account()` textually.
+- 78 do not.
+
+This is not automatically a bypass. The live `private.current_firebase_uid()` returns NULL unless the authenticated identity maps to an active `app_users` record, and `private.has_codex_permission()` returns false when the UID is NULL or role is disabled. Several unguarded policies rely on those helpers or self-UID predicates.
+
+**Required follow-up:** classify the 78 policies by their authorization path. Add an explicit active-account predicate only where a policy can authorize a disabled/unmapped account; do not blanket-rewrite all policies or touch Social policies.
+
+## Other reviewed areas
+
+- Anonymous table grants: no PUBLIC or anon table grants were found on the 18 tables listed in the anonymous privilege revocation migration.
+- Authenticated DDL privileges: the reviewed migration removes TRUNCATE, TRIGGER, and REFERENCES from authenticated on the specified non-Social tables. No evidence of an intended client need for these privileges was identified.
+- AI action review/execution: live RPC definitions are SECURITY DEFINER with empty search_path; EXECUTE is granted to authenticated and the functions enforce active-account and AI permission checks. The live insert policy constrains pending proposals and blocks client-supplied reviewer/execution metadata.
+- CRM activities: live scoped policies are present; UPDATE column grants exclude client_id and performed_by_uid, preserving those ownership fields.
+- Client CRUD: live policies use the explicit permission model. The current client form preserves existing assignment but does not expose assignment selection during client creation, so the insert trigger's restriction on direct non-null assignment does not conflict with the currently reviewed form.
+- Single/bulk assignment: both RPCs require clients.assign and an active Member target. Bulk assignment checks the caller's visibility scope.
+- WhatsApp templates: live write policies require whatsapp.manage; column-level UPDATE grants prevent changing id/creator/created_at through the authenticated API.
+- Export audit: live RPC is SECURITY DEFINER with empty search_path and checks the permission corresponding to each export type.
+
+## Required test cases before production approval
+
+### Invoice payments
+1. Owner/Admin with finance.manage records a partial payment: payment row inserted and paid_amount/status updated atomically.
+2. Full payment changes status to paid.
+3. Payment greater than remaining balance is rejected without inserting a payment.
+4. Member without finance.manage is rejected.
+5. Concurrent payments cannot overpay the same invoice.
+6. Audit log captures payment creation and invoice balance/status change.
+
+### Payment deletion/reversal
+1. Direct DELETE of an invoice-linked payment is rejected.
+2. Non-invoice payment deletion follows the approved finance policy.
+3. Reversal RPC updates the invoice balance/status atomically and preserves an immutable audit trail.
+4. Unauthorized users cannot reverse payments.
+
+### Active account / RLS
+1. Active Owner/Admin/Member behavior respects current permissions and individual overrides.
+2. Disabled account cannot read/write any non-Social business data through any policy path.
+3. Unmapped Auth identity cannot access business data.
+4. Existing Social policy behavior remains unchanged.
+
+## Decision
+
+The restored source files and version/name alignment remain useful, but the non-Social hardening set is **not approved for production application** until the two finance blockers are resolved and tested. This document is review evidence only.
+
+## Explicit exclusions
+
+- No SQL was executed against Supabase.
+- No database data/schema/permissions were modified.
+- No Social code, data, or policy was changed.
+- No Production deployment.
+- Leave Management remains excluded.
