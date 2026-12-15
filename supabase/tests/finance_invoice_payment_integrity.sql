@@ -148,6 +148,26 @@ BEGIN
     NULL;
   END;
 
+  -- A partially paid invoice cannot be cancelled without an audited reversal.
+  BEGIN
+    UPDATE public.client_invoices
+       SET status = 'cancelled'
+     WHERE id = '15130000-0000-4000-8000-000000000003';
+    RAISE EXCEPTION 'Partially paid invoice was unexpectedly cancelled';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  SELECT status, paid_amount
+    INTO invoice_status, paid_value
+    FROM public.client_invoices
+   WHERE id = '15130000-0000-4000-8000-000000000003';
+
+  IF invoice_status <> 'partially_paid' OR paid_value <> 200 THEN
+    RAISE EXCEPTION 'Rejected cancellation changed invoice state: status %, paid %',
+      invoice_status, paid_value;
+  END IF;
+
   -- An overpayment must be rejected without creating another payment.
   BEGIN
     PERFORM public.record_client_invoice_payment(
