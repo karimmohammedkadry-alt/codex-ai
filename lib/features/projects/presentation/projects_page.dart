@@ -831,9 +831,9 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
         child: SingleChildScrollView(child: Form(
           key: _form,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextFormField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان المهمة'), validator: (v) => v == null || v.trim().isEmpty ? 'عنوان المهمة مطلوب' : null),
+            TextFormField(controller: _title, textInputAction: TextInputAction.next, onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(), decoration: const InputDecoration(labelText: 'عنوان المهمة'), validator: (v) => v == null || v.trim().isEmpty ? 'عنوان المهمة مطلوب' : null),
             const SizedBox(height: 10),
-            TextField(controller: _description, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'الوصف')),
+            TextField(controller: _description, textInputAction: TextInputAction.done, onSubmitted: (_) => FocusScope.of(context).unfocus(), minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'الوصف')),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: _assigned ?? widget.currentUid,
