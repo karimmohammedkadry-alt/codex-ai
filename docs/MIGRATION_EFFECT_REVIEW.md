@@ -131,3 +131,15 @@ The corrective draft was tightened after inspecting the live trigger and policy 
 - The SQL regression script now covers partial payment, final payment, overpayment rejection, direct insert/update/delete restrictions for invoice-linked payment rows, paid invoice protection, legacy payment-linked draft protection, and safe draft rollback deletion.
 
 Read-only catalog checks confirmed the current trigger, column grants, FK definitions, and exact RLS policy names used by the corrective migration. No SQL test was executed. Without an isolated database, static inspection cannot prove that PostgreSQL accepts and runs the migration end-to-end, nor can it validate trigger/RLS interactions under real authenticated sessions. The corrective migration remains **unverified and not approved for production**.
+
+
+### Additional finance integrity issue — cancellation after partial collection
+
+Review of the Flutter invoice page and live invoice status trigger found that the UI allowed cancellation from `partially_paid` and `overdue`, and the database trigger accepted cancellation while `paid_amount > 0`. This could leave a cancelled invoice carrying collected funds without a refund/reversal record.
+
+A corrective source change is now included in the review branch:
+- The invoice status trigger rejects cancellation whenever `paid_amount > 0`, using SQLSTATE `23514`.
+- The Flutter invoice page hides the cancel action for invoices with a collected balance and refuses the same transition client-side.
+- The SQL regression test attempts cancellation after a partial payment and verifies that both status and paid amount remain unchanged.
+
+This is a source-level correction only. It has not been applied to Supabase and the SQL test has not been executed. A proper refund/reversal workflow is still required before cancelling an invoice that has received funds.
