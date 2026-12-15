@@ -104,3 +104,18 @@ The restored source files and version/name alignment remain useful, but the non-
 - No Social code, data, or policy was changed.
 - No Production deployment.
 - Leave Management remains excluded.
+
+
+## Corrective change prepared on the review branch
+
+After identifying the two finance blockers, a corrective migration draft was added:
+
+- `supabase/migrations/20261215130000_fix_invoice_payment_integrity.sql`
+- `supabase/tests/finance_invoice_payment_integrity.sql`
+
+The draft:
+1. Converts the invoice payment RPC to a narrowly permission-checked SECURITY DEFINER function with an empty search_path, preserving atomic invoice/payment updates despite restricted client column grants.
+2. Restricts generic invoice-linked payment INSERT, UPDATE, and DELETE paths so invoice-linked payment history is changed only through the payment RPC.
+3. Restricts invoice deletion to draft invoices with no linked payments, preserving the app's draft rollback behavior.
+
+**Important:** the corrective SQL is source code on this review branch only. It has not been run against Production or any database. The regression SQL test has been authored but has not been executed because no disposable Supabase database is currently available in the connected project inventory. It must be run against an isolated test database before this migration can be approved for production.
