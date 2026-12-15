@@ -143,3 +143,21 @@ A corrective source change is now included in the review branch:
 - The SQL regression test attempts cancellation after a partial payment and verifies that both status and paid amount remain unchanged.
 
 This is a source-level correction only. It has not been applied to Supabase and the SQL test has not been executed. A proper refund/reversal workflow is still required before cancelling an invoice that has received funds.
+
+
+## Attendance integrity issue — self check-in accepted client-controlled values
+
+Live RLS and trigger inspection confirmed that self-service INSERT policy correctly limited the employee identity, and an existing UPDATE trigger already restricted employees to a single check-out near server time. However, the INSERT path did not have an equivalent trigger guard. A client could attempt to submit an arbitrary work date, backdated/future check-in timestamp, forged attendance status, notes, or a pre-filled check-out value while inserting their own row.
+
+### Source correction added on the review branch
+
+- Added `20261215150000_guard_self_attendance_checkin.sql`.
+- Self-service check-in now requires the current active account, matching employee/creator identity, current Africa/Cairo work date, and a check-in timestamp close to server time.
+- Self-service cannot choose status/source/manager notes or submit a check-out in the same insert.
+- Server-authored `created_at` and `updated_at` values replace client-supplied values.
+- Existing `attendance.manage` managers retain the correction/import path.
+- Added `supabase/tests/attendance_self_checkin_guard.sql` to exercise backdating, future timestamps, forged status/notes and pre-filled check-out rejection.
+
+### Verification status
+
+The live RLS/trigger/function definitions and attendance constraints were inspected read-only. The new migration and behavioral test are source artifacts only; neither was executed. The test must run as an authenticated active non-manager in a non-Production project. No Production database changes were made.
