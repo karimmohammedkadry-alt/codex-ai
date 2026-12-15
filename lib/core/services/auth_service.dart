@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Company-only username/password authentication backed by Supabase Auth.
@@ -19,20 +21,41 @@ class AuthService {
     final normalized = normalizeUsername(username);
     if (!RegExp(r'^[a-z0-9._-]{3,40}$').hasMatch(normalized) ||
         password.isEmpty) {
-      throw const AuthException('اسم المستخدم أو كلمة المرور غير صحيحة.');
+      throw const AuthException(
+        'اسم المستخدم أو كلمة المرور غير صحيحة، أو الحساب موقوف.',
+      );
     }
 
     try {
-      final response = await _client.functions.invoke(
-        'codex-username-login',
-        body: {
-          'username': normalized,
-          'password': password,
-        },
-      );
+      final response = await _client.functions
+          .invoke(
+            'codex-username-login',
+            body: {
+              'username': normalized,
+              'password': password,
+            },
+          )
+          .timeout(const Duration(seconds: 25));
 
+      if (response.status == 401) {
+        throw const AuthException(
+          'اسم المستخدم أو كلمة المرور غير صحيحة، أو الحساب موقوف.',
+        );
+      }
+      if (response.status == 403) {
+        throw const AuthException(
+          'تم رفض طلب تسجيل الدخول من التطبيق. تواصل مع مسؤول النظام.',
+        );
+      }
+      if (response.status >= 500) {
+        throw const AuthException(
+          'خدمة تسجيل الدخول غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.',
+        );
+      }
       if (response.status != 200 || response.data is! Map) {
-        throw const AuthException('اسم المستخدم أو كلمة المرور غير صحيحة، أو الحساب موقوف.');
+        throw const AuthException(
+          'تعذر إتمام تسجيل الدخول. حاول مرة أخرى.',
+        );
       }
 
       final payload = Map<String, dynamic>.from(response.data as Map);
@@ -46,12 +69,48 @@ class AuthService {
         throw const AuthException('تعذر إنشاء جلسة تسجيل الدخول.');
       }
 
-      // Persist the Supabase session in the normal Flutter auth client.
       return await _client.auth.setSession(refreshToken);
     } on AuthException {
       rethrow;
-    } catch (_) {
-      throw const AuthException('اسم المستخدم أو كلمة المرور غير صحيحة، أو الحساب موقوف.');
+    } on TimeoutException {
+      throw const AuthException(
+        'الاتصال بالإنترنت بطيء ولم يكتمل تسجيل الدخول. تحقق من الشبكة وحاول مرة أخرى.',
+      );
+    } catch (error) {
+      final details = error.toString().toLowerCase();
+
+      if (details.contains('401') || details.contains('unauthorized')) {
+        throw const AuthException(
+          'اسم المستخدم أو كلمة المرور غير صحيحة، أو الحساب موقوف.',
+        );
+      }
+      if (details.contains('403') || details.contains('origin not allowed')) {
+        throw const AuthException(
+          'تم رفض طلب تسجيل الدخول من التطبيق. تواصل مع مسؤول النظام.',
+        );
+      }
+      if (details.contains('500') ||
+          details.contains('502') ||
+          details.contains('503') ||
+          details.contains('504')) {
+        throw const AuthException(
+          'خدمة تسجيل الدخول غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.',
+        );
+      }
+      if (details.contains('timeout') ||
+          details.contains('socket') ||
+          details.contains('network') ||
+          details.contains('failed host lookup') ||
+          details.contains('connection') ||
+          details.contains('xmlhttprequest') ||
+          details.contains('clientexception')) {
+        throw const AuthException(
+          'الاتصال بالإنترنت ضعيف أو انقطع أثناء تسجيل الدخول. تحقق من الشبكة وحاول مرة أخرى.',
+        );
+      }
+      throw const AuthException(
+        'تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت وحاول مرة أخرى.',
+      );
     }
   }
 

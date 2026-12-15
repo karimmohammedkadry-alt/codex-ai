@@ -215,8 +215,17 @@ class AppShell extends ConsumerWidget {
     final accessPolicyState = ref.watch(accessPolicyProvider);
     final policy = accessPolicyState.valueOrNull;
     final pageChild = accessPolicyState.isLoading
-        ? const CodexLoadingSkeleton()
-        : child;
+        ? const CodexLoadingSkeleton(
+            title: 'CODEX WORKSPACE',
+            subtitle: 'جارٍ تحميل صلاحيات الحساب وتجهيز مساحة العمل…',
+          )
+        : accessPolicyState.hasError
+            ? CodexLoadingSkeleton(
+                title: 'تعذر تحميل مساحة العمل',
+                subtitle: 'الاتصال بالخادم ضعيف أو غير متاح. أعد المحاولة عند استقرار الإنترنت.',
+                onRetry: () => ref.invalidate(accessPolicyProvider),
+              )
+            : child;
     final location = GoRouterState.of(context).matchedLocation;
     final selected = _selectedIndex(location);
     final visibleDestinations = destinations

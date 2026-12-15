@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
@@ -53,13 +54,51 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         password: _passwordController.text,
       );
       if (mounted) context.go('/home');
-    } catch (_) {
-      if (mounted) setState(() => _errorMessage = _english
-          ? 'Incorrect username or password, or this account is disabled.'
-          : 'اسم المستخدم أو كلمة المرور غير صحيحة، أو الحساب موقوف.');
+    } catch (error) {
+      if (mounted) setState(() => _errorMessage = _localizedAuthError(error));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  String _localizedAuthError(Object error) {
+    final raw = error is AuthException ? error.message : error.toString();
+    final value = raw.toLowerCase();
+
+    if (value.contains('401') ||
+        value.contains('غير صحيحة') ||
+        value.contains('invalid username') ||
+        value.contains('unauthorized')) {
+      return _english
+          ? 'Incorrect username or password, or this account is suspended. Check your details or contact the system administrator.'
+          : 'اسم المستخدم أو كلمة المرور غير صحيحة، أو الحساب موقوف. راجع بيانات الدخول أو تواصل مع مسؤول النظام.';
+    }
+    if (value.contains('timeout') ||
+        value.contains('network') ||
+        value.contains('connection') ||
+        value.contains('ضعيف') ||
+        value.contains('بطيء') ||
+        value.contains('انقطع')) {
+      return _english
+          ? 'Your internet connection is slow or unavailable. Check your network and try again.'
+          : 'الاتصال بالإنترنت ضعيف أو انقطع. تأكد من الشبكة وحاول تسجيل الدخول مرة أخرى.';
+    }
+    if (value.contains('500') ||
+        value.contains('502') ||
+        value.contains('503') ||
+        value.contains('غير متاحة')) {
+      return _english
+          ? 'The sign-in service is temporarily unavailable. Please try again shortly.'
+          : 'خدمة تسجيل الدخول غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.';
+    }
+    if (value.contains('403') || value.contains('رفض')) {
+      return _english
+          ? 'The sign-in request was rejected. Contact the system administrator.'
+          : 'تم رفض طلب تسجيل الدخول. تواصل مع مسؤول النظام.';
+    }
+    return _english
+        ? 'Could not complete sign-in. Check your internet connection and try again.'
+        : 'تعذر إتمام تسجيل الدخول. تحقق من الإنترنت وحاول مرة أخرى.';
   }
 
   @override
@@ -153,31 +192,285 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 ); 
 }
 
+}
+
 class _HeroPanel extends StatelessWidget {
   const _HeroPanel();
 
   @override
-  Widget build(BuildContext context) => Container(
-    color: const Color(0xFF061326),
-    child: Stack(fit: StackFit.expand, children: [
-      Image.asset(
-        'assets/images/codex-login-hero-vertical.jpg',
-        fit: BoxFit.cover,
-        alignment: Alignment.center,
-        errorBuilder: (_, __, ___) => const DecoratedBox(
-          decoration: BoxDecoration(gradient: LinearGradient(
-            begin: Alignment.topLeft, end: Alignment.bottomRight,
-            colors: [Color(0xFF061326), Color(0xFF0B3B78), Color(0xFF06101F)],
-          )),
-          child: Center(child: Icon(Icons.code_rounded, color: Color(0xFF168BFF), size: 76)),
-        ),
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxHeight < 680;
+        return Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF050B16),
+                Color(0xFF0A1C35),
+                Color(0xFF102F58),
+              ],
+            ),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                top: -115,
+                right: -95,
+                child: Container(
+                  width: 310,
+                  height: 310,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white.withOpacity(.07), width: 1.4),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: -150,
+                left: -110,
+                child: Container(
+                  width: 360,
+                  height: 360,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFF087BFF).withOpacity(.09),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all(compact ? 20 : 46),
+                child: compact
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _brandMark(),
+                            const SizedBox(height: 13),
+                            const Text(
+                              'إدارة أذكى. رؤية أوضح.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'كل أعمالك في مساحة واحدة',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Color(0xFFB9CBE0), fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _brandMark(),
+                          const Spacer(),
+                          const Text(
+                            'إدارة أذكى.\nرؤية أوضح.',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 38,
+                              height: 1.25,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 13),
+                          const Text(
+                            'منظومة واحدة لإدارة العملاء والمشروعات والفريق والعمليات، بواجهة واضحة وصلاحيات منظمة.',
+                            style: TextStyle(
+                              color: Color(0xFFB9CBE0),
+                              fontSize: 14,
+                              height: 1.8,
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+                          const _HeroDashboardPreview(),
+                          const Spacer(),
+                          Row(
+                            children: const [
+                              Icon(Icons.verified_user_outlined, color: Color(0xFF83BFFF), size: 18),
+                              SizedBox(width: 9),
+                              Text(
+                                'مساحة عمل منظمة • صلاحيات واضحة • بيانات مركزية',
+                                style: TextStyle(
+                                  color: Color(0xFFB9CBE0),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static Widget _brandMark() => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 43,
+            height: 43,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Center(
+              child: Text(
+                'C',
+                style: TextStyle(
+                  color: Color(0xFF07172D),
+                  fontSize: 28,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Text(
+            'CODEX',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 21,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 2.5,
+            ),
+          ),
+        ],
+      );
+}
+
+class _HeroDashboardPreview extends StatelessWidget {
+  const _HeroDashboardPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(.065),
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: Colors.white.withOpacity(.13)),
       ),
-      const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-        begin: Alignment.topCenter, end: Alignment.bottomCenter,
-        colors: [Color(0x16000000), Colors.transparent, Color(0x33000000)],
-      ))),
-    ]),
-  );
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.dashboard_customize_rounded, color: Color(0xFF8FC7FF), size: 19),
+              const SizedBox(width: 9),
+              const Text(
+                'WORKSPACE OVERVIEW',
+                style: TextStyle(
+                  color: Color(0xFFEAF4FF),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.1,
+                ),
+              ),
+              const Spacer(),
+              for (var i = 0; i < 3; i++)
+                Padding(
+                  padding: const EdgeInsets.only(left: 5),
+                  child: Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF8FC7FF),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          Row(
+            children: const [
+              Expanded(child: _HeroMetric(value: '01', label: 'CLIENTS', icon: Icons.people_alt_outlined)),
+              SizedBox(width: 9),
+              Expanded(child: _HeroMetric(value: '02', label: 'PROJECTS', icon: Icons.work_outline_rounded)),
+              SizedBox(width: 9),
+              Expanded(child: _HeroMetric(value: '03', label: 'TEAM', icon: Icons.groups_2_outlined)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            height: 72,
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(.13),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final height in [22.0, 34.0, 27.0, 45.0, 38.0, 55.0, 48.0, 61.0, 52.0, 66.0])
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Container(
+                          height: height,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF72B9FF).withOpacity(.82),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroMetric extends StatelessWidget {
+  const _HeroMetric({
+    required this.value,
+    required this.label,
+    required this.icon,
+  });
+
+  final String value;
+  final String label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(.07),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFF8FC7FF), size: 16),
+          const SizedBox(height: 9),
+          Text(value, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(color: Color(0xFFB9CBE0), fontSize: 8, letterSpacing: .8)),
+        ],
+      ),
+    );
+  }
 }
 
 class _LoginPanel extends StatelessWidget {
@@ -332,10 +625,34 @@ class _LoginPanel extends StatelessWidget {
                       ),
                       if (!configured || errorMessage != null) ...[
                         const SizedBox(height: 14),
-                        Text(
-                          errorMessage ?? (english ? 'Authentication service is not configured.' : 'خدمة تسجيل الدخول غير متصلة.'),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Color(0xFFDC3545), fontSize: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF1F0),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFF5D0CC)),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.info_outline_rounded, color: Color(0xFFC43D36), size: 19),
+                              const SizedBox(width: 9),
+                              Expanded(
+                                child: Text(
+                                  errorMessage ?? (english
+                                      ? 'The sign-in service could not be initialized. Reload the app or contact the system administrator.'
+                                      : 'تعذر تهيئة خدمة تسجيل الدخول. أعد تحميل التطبيق أو تواصل مع مسؤول النظام.'),
+                                  textAlign: TextAlign.start,
+                                  style: const TextStyle(
+                                    color: Color(0xFF9F302B),
+                                    fontSize: 12,
+                                    height: 1.55,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                       const SizedBox(height: 24),
@@ -368,12 +685,11 @@ class _LoginPanel extends StatelessWidget {
                         style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w600)),
                     ],
                   ),
+                ),
               ),
             ),
           ),
         ),
-      ),
-      ),
     );
   }
 }

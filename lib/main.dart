@@ -1,15 +1,12 @@
-import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/codex_app.dart';
 import 'core/config/app_config.dart';
 import 'core/logging/app_logger.dart';
-import 'core/widgets/codex_loading_skeleton.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,25 +19,25 @@ Future<void> main() async {
     return true;
   };
   ErrorWidget.builder = (details) => Material(
-        color: const Color(0xFF071426),
+        color: Colors.white,
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(28),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: const [
-                Icon(Icons.warning_amber_rounded, color: Color(0xFF168BFF), size: 44),
+                Icon(Icons.warning_amber_rounded, color: Colors.black87, size: 44),
                 SizedBox(height: 14),
                 Text(
                   'حدث خطأ أثناء عرض الصفحة',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                  style: TextStyle(color: Colors.black87, fontSize: 18, fontWeight: FontWeight.w800),
                 ),
                 SizedBox(height: 8),
                 Text(
                   'أعد تحميل CODEX. إذا استمرت المشكلة، راجع سجل الأخطاء.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70),
+                  style: TextStyle(color: Colors.black54),
                 ),
               ],
             ),
@@ -59,15 +56,7 @@ class _StartupGate extends StatefulWidget {
 
 class _StartupGateState extends State<_StartupGate> {
   bool _ready = false;
-  bool _failed = false;
   bool _starting = false;
-  Timer? _healthTimer;
-
-  @override
-  void dispose() {
-    _healthTimer?.cancel();
-    super.dispose();
-  }
 
   @override
   void initState() {
@@ -77,113 +66,36 @@ class _StartupGateState extends State<_StartupGate> {
 
   Future<void> _initialize() async {
     if (_starting || _ready) return;
-    setState(() {
-      _starting = true;
-      _failed = false;
-    });
+    setState(() => _starting = true);
 
-    var connected = false;
     try {
-      if (!AppConfig.hasSupabaseConfig) {
-        throw StateError('Supabase URL or publishable key is missing.');
+      if (AppConfig.hasSupabaseConfig) {
+        try {
+          Supabase.instance.client;
+        } catch (_) {
+          await Supabase.initialize(
+            url: AppConfig.supabaseUrl,
+            publishableKey: AppConfig.supabasePublishableKey,
+          ).timeout(const Duration(seconds: 12));
+        }
+        final client = Supabase.instance.client;
+        AppLogger.info(
+          'Supabase client initialized; savedSession=${client.auth.currentSession != null}',
+        );
+      } else {
+        AppLogger.error('Supabase URL or publishable key is missing.');
       }
-
-      SupabaseClient client;
-      try {
-        client = Supabase.instance.client;
-      } catch (_) {
-        await Supabase.initialize(
-          url: AppConfig.supabaseUrl,
-          publishableKey: AppConfig.supabasePublishableKey,
-        ).timeout(const Duration(seconds: 12));
-        client = Supabase.instance.client;
-      }
-      AppLogger.info('Supabase client initialized; savedSession=${client.auth.currentSession != null}');
-
-      // Initialization alone does not prove that the backend is reachable.
-      // Require a successful live Supabase Auth health response before opening CODEX.
-      final healthUri = Uri.parse(
-        '${AppConfig.supabaseUrl.replaceAll(RegExp(r'/+$'), '')}/auth/v1/health',
-      );
-      final response = await http.get(
-        healthUri,
-        headers: {'apikey': AppConfig.supabasePublishableKey},
-      ).timeout(const Duration(seconds: 10));
-      if (response.statusCode != 200) {
-        throw StateError('Supabase health check returned HTTP ${response.statusCode}.');
-      }
-      connected = true;
-      AppLogger.info('Online-only startup verified against Supabase.');
     } catch (error, stackTrace) {
-      AppLogger.error('Online-only startup failed', error, stackTrace);
+      // Do not block the login screen on a network health check. Authentication
+      // will show a recoverable connection message when the user signs in.
+      AppLogger.error('Supabase client initialization failed', error, stackTrace);
     }
 
     if (!mounted) return;
     setState(() {
-      _ready = connected;
-      _failed = !connected;
+      _ready = true;
       _starting = false;
     });
-    if (connected) _startOnlineMonitor();
-  }
-
-  void _startOnlineMonitor() {
-    _healthTimer?.cancel();
-    _healthTimer = Timer.periodic(const Duration(seconds: 20), (_) {
-      _verifyOnlineSession();
-    });
-  }
-
-  Future<void> _verifyOnlineSession() async {
-    if (_starting || !_ready) return;
-    try {
-      final uri = Uri.parse(
-        '${AppConfig.supabaseUrl.replaceAll(RegExp(r'/+
-
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF087BFF)),
-        scaffoldBackgroundColor: const Color(0xFF071426),
-        useMaterial3: true,
-      ),
-      home: Scaffold(
-        body: CodexLoadingSkeleton(
-          title: 'CODEX SYSTEM',
-          subtitle: _failed
-              ? 'لا يمكن فتح CODEX بدون اتصال مباشر بالخادم. تحقق من الإنترنت وإعدادات الاتصال ثم أعد المحاولة.'
-              : 'جارٍ الاتصال بخدمات CODEX والتحقق من جاهزية الخادم…',
-        ),
-        floatingActionButton: _failed
-            ? FloatingActionButton.extended(
-                onPressed: _starting ? null : _initialize,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('إعادة الاتصال'),
-              )
-            : null,
-      ),
-    );
-  }
-}
-), '')}/auth/v1/health',
-      );
-      final response = await http.get(
-        uri,
-        headers: {'apikey': AppConfig.supabasePublishableKey},
-      ).timeout(const Duration(seconds: 8));
-      if (response.statusCode != 200) {
-        throw StateError('Supabase health check returned HTTP ${response.statusCode}.');
-      }
-    } catch (error, stackTrace) {
-      AppLogger.error('Online session lost; locking CODEX workspace', error, stackTrace);
-      _healthTimer?.cancel();
-      if (!mounted) return;
-      setState(() {
-        _ready = false;
-        _failed = true;
-        _starting = false;
-      });
-    }
   }
 
   @override
@@ -193,24 +105,50 @@ class _StartupGateState extends State<_StartupGate> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF087BFF)),
-        scaffoldBackgroundColor: const Color(0xFF071426),
+        brightness: Brightness.light,
+        scaffoldBackgroundColor: Colors.white,
+        colorScheme: const ColorScheme.light(
+          primary: Colors.black,
+          onPrimary: Colors.white,
+          surface: Colors.white,
+          onSurface: Colors.black,
+        ),
         useMaterial3: true,
       ),
-      home: Scaffold(
-        body: CodexLoadingSkeleton(
-          title: 'CODEX SYSTEM',
-          subtitle: _failed
-              ? 'لا يمكن فتح CODEX بدون اتصال مباشر بالخادم. تحقق من الإنترنت وإعدادات الاتصال ثم أعد المحاولة.'
-              : 'جارٍ الاتصال بخدمات CODEX والتحقق من جاهزية الخادم…',
+      home: const Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          children: [
+            LinearProgressIndicator(
+              minHeight: 3,
+              backgroundColor: Color(0xFFE8E8E8),
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+            ),
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'CODEX',
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 30,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 5,
+                      ),
+                    ),
+                    SizedBox(height: 9),
+                    Text(
+                      'جارٍ تجهيز النظام…',
+                      style: TextStyle(color: Color(0xFF777777), fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
-        floatingActionButton: _failed
-            ? FloatingActionButton.extended(
-                onPressed: _starting ? null : _initialize,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('إعادة الاتصال'),
-              )
-            : null,
       ),
     );
   }
