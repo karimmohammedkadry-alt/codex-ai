@@ -174,7 +174,18 @@ class _WelcomeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
     final compact = constraints.maxWidth < 520;
-    return Container(
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 650),
+      curve: Curves.easeOutCubic,
+      builder: (context, progress, child) => Opacity(
+        opacity: progress,
+        child: Transform.translate(
+          offset: Offset(0, 18 * (1 - progress)),
+          child: child,
+        ),
+      ),
+      child: Container(
       padding: EdgeInsets.all(compact ? 20 : 27),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -218,6 +229,7 @@ class _WelcomeBanner extends StatelessWidget {
           ),
         ]),
       ]),
+      ),
     );
   });
 }
