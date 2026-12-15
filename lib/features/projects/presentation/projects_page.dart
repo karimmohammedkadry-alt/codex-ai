@@ -26,6 +26,7 @@ class ProjectsPage extends ConsumerStatefulWidget {
 class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   late Future<List<Map<String, dynamic>>> _future;
   String _filter = 'all';
+  int _visibleCount = 50;
   final _search = TextEditingController();
 
   static const _statuses = {
@@ -181,7 +182,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                 const SizedBox(height: 14),
                 TextField(
                   controller: _search,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(() => _visibleCount = 50),
                   textDirection: TextDirection.rtl,
                   decoration: InputDecoration(
                     hintText: 'ابحث باسم المشروع أو وصفه...',
@@ -207,12 +208,23 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                     padding: EdgeInsets.symmetric(vertical: 42),
                     child: Center(child: Text('لا توجد مشروعات في هذا التصنيف')),
                   ),
-                for (final project in visible)
+                for (final project in visible.take(_visibleCount))
                   _ProjectCard(
                     project: project,
                     statuses: _statuses,
                     priorities: _priorities,
                     onTap: () => _openProject(project, canManage),
+                  ),
+                if (visible.length > _visibleCount)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Center(
+                      child: OutlinedButton.icon(
+                        onPressed: () => setState(() => _visibleCount += 50),
+                        icon: const Icon(Icons.expand_more_rounded),
+                        label: Text('عرض 50 مشروعًا إضافيًا (${visible.length - _visibleCount} متبقية)'),
+                      ),
+                    ),
                   ),
               ],
             );
@@ -227,7 +239,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     child: ChoiceChip(
       label: Text(label),
       selected: _filter == value,
-      onSelected: (_) => setState(() => _filter = value),
+      onSelected: (_) => setState(() { _filter = value; _visibleCount = 50; }),
     ),
   );
 }
