@@ -1,6 +1,6 @@
 # CODEX Employee Workspace — Mobile-First Architecture
 
-**Status:** Product and implementation design only  
+**Status:** First UI slice implemented on the review branch; device/build verification remains pending  
 **Branch:** `audit/migration-reconciliation-2026-12-15`  
 **Scope:** Existing Flutter application and existing CODEX identity/backend. No duplicate employee app, account system, or parallel data model. Leave Management and Social are excluded.
 
@@ -131,8 +131,15 @@ Queued offline actions, if later introduced, must carry an idempotency key, acto
 - Role switching and account switching clear sensitive state.
 - Arabic/English direction and small-screen navigation remain correct.
 
-## 10. Safety status and open decisions
+## 10. Implementation status and permission ownership
 
-This is a design document only. No Flutter screen, route, permission, database schema, cache, Storage bucket, notification, or Production setting was changed.
+The first UI slice is now implemented on the review branch:
+- `/home` routes authenticated `Member` accounts to `EmployeeWorkspacePage`; `Owner` and `Admin` retain the existing management dashboard.
+- The employee landing page reuses the existing task provider and displays only tasks assigned to the signed-in UID in its personal task preview.
+- Employee destinations are shown only when the current `AccessPolicy` allows the corresponding existing route. The Owner controls each employee's access through the existing per-user permission overrides in the user/permission administration flow; no parallel permission model or duplicate permission keys were introduced.
+- Existing router authorization and Supabase RLS remain the enforcement boundary. Hiding a card is not treated as security.
+- Refresh reloads the task provider and permission policy. No offline action queue or cached private data was added.
 
-Before implementation, confirm whether the employee home should be the default landing page for all Members or only when the user chooses an Employee Workspace mode. Also confirm whether Admin users need a quick switch between manager and employee views. The safest default is to keep the existing home for managers and present the employee workspace to Members, while allowing only an explicit permission-controlled mode switch for users with both responsibilities.
+**Not yet verified:** Flutter analyze/test, Android build, narrow-screen device behavior, Arabic/English direction, and live Member/disabled-account behavior. This branch change does not alter Production Supabase, create schema, change the Social module, or deploy Production.
+
+The initial default is now settled: Members land in the employee workspace; Owner/Admin keep the management dashboard. An Admin/Member mode switch is not added in this slice. If a user has dual responsibilities, the Owner can grant the necessary module permissions; a dedicated mode switch can be considered later without duplicating identity or authorization.
