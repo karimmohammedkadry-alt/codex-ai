@@ -683,6 +683,13 @@ class _LoginPanel extends StatelessWidget {
                       Text(english ? 'Innovate  •  Automate  •  Grow' : 'ابتكر • أتمت • انطلق',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: () => context.go('/welcome'),
+                        icon: const Icon(Icons.home_outlined, size: 17),
+                        label: Text(english ? 'Back to overview' : 'العودة إلى صفحة التعريف'),
+                        style: TextButton.styleFrom(foregroundColor: muted),
+                      ),
                     ],
                   ),
                 ),
