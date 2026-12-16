@@ -562,19 +562,19 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     );
     if (save == true && mounted) {
       try {
+        final shares = <Map<String, dynamic>>[];
         for (final entry in controllers.entries) {
           final raw = entry.value.text.trim();
           final value = raw.isEmpty ? null : double.tryParse(raw.replaceAll(',', '.'));
           if (raw.isNotEmpty && (value == null || value < 0 || value > 100)) {
             throw const FormatException('النسبة يجب أن تكون رقمًا من 0 إلى 100.');
           }
-          await db.from('project_member_contributions').upsert({
-            'project_id': widget.project['id'],
-            'employee_uid': entry.key,
-            'contribution_percent': value,
-            'assigned_by_uid': uid,
-          }, onConflict: 'project_id,employee_uid');
+          shares.add({'employee_uid': entry.key, 'contribution_percent': value});
         }
+        await db.rpc('set_project_member_contributions', params: {
+          'p_project_id': widget.project['id'],
+          'p_contributions': shares,
+        });
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ نسب المساهمة.')));
           _refresh();
