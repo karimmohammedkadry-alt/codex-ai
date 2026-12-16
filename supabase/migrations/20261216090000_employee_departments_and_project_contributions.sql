@@ -1,0 +1,154 @@
+begin;
+
+-- Department is a profile on Member accounts, separate from Owner/Admin/Member system roles.
+update public.app_users
+set department = case lower(trim(department))
+  when 'sales' then 'sales'
+  when 'marketing' then 'marketing'
+  when 'social' then 'social'
+  when 'social media' then 'social'
+  when 'page_management' then 'social'
+  when 'page manager' then 'social'
+  else department
+end
+where department is not null;
+
+create table if not exists public.department_permissions (
+  department_key text not null check (department_key in ('sales','marketing','social')),
+  permission_key text not null references public.permissions(permission_key) on delete cascade,
+  is_allowed boolean not null default false,
+  primary key (department_key, permission_key)
+);
+alter table public.department_permissions enable row level security;
+drop policy if exists department_permissions_read_active on public.department_permissions;
+create policy department_permissions_read_active on public.department_permissions
+  for select to authenticated using (public.is_active_codex_user());
+revoke insert, update, delete on public.department_permissions from anon, authenticated;
+grant select on public.department_permissions to authenticated;
+
+-- Every permission starts denied for each department; only explicitly listed
+-- day-to-day capabilities are enabled. Owner remains unrestricted; Admin follows its role matrix.
+insert into public.department_permissions(department_key, permission_key, is_allowed)
+select d.department_key, p.permission_key,
+  case
+    when d.department_key = 'sales' then p.permission_key in (
+      'home.view','clients.view','clients.update_assigned','crm.view','crm.manage',
+      'tasks.view','tasks.manage','projects.view','reports.view','settings.view',
+      'notifications.view','chat.view','attendance.view','targets.view','sales.view',
+      'tickets.view','tickets.create'
+    )
+    when d.department_key = 'marketing' then p.permission_key in (
+      'home.view','clients.view','crm.view','tasks.view','tasks.manage','projects.view',
+      'reports.view','settings.view','notifications.view','chat.view','attendance.view',
+      'targets.view','social.view','sales.view','knowledge.view'
+    )
+    when d.department_key = 'social' then p.permission_key in (
+      'home.view','tasks.view','tasks.manage','projects.view','reports.view',
+      'settings.view','notifications.view','chat.view','attendance.view','targets.view',
+      'social.view','social.manage','knowledge.view'
+    )
+    else false
+  end
+from (values ('sales'),('marketing'),('social')) as d(department_key)
+cross join public.permissions p
+on conflict (department_key, permission_key)
+do update set is_allowed = excluded.is_allowed;
+
+create or replace function public.has_codex_permission(p_permission_key text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_uid text := public.current_firebase_uid();
+  v_role text := public.current_codex_role_key();
+  v_department text;
+  v_override boolean;
+  v_default boolean;
+begin
+  if v_uid is null or v_role = 'disabled' then return false; end if;
+  if v_role = 'owner' then return true; end if;
+
+  select o.is_allowed into v_override
+    from public.user_permission_overrides o
+   where o.firebase_uid = v_uid and o.permission_key = p_permission_key;
+  if found then return v_override; end if;
+
+  if v_role = 'member' then
+    select u.department into v_department from public.app_users u
+     where u.firebase_uid = v_uid and u.is_active = true;
+    if v_department in ('sales','marketing','social') then
+      select dp.is_allowed into v_default from public.department_permissions dp
+       where dp.department_key = v_department and dp.permission_key = p_permission_key;
+      if found then return v_default; end if;
+    end if;
+  end if;
+
+  select rp.is_allowed into v_default from public.role_permissions rp
+   where rp.role_key = v_role and rp.permission_key = p_permission_key;
+  return coalesce(v_default, false);
+end
+$$;
+revoke all on function public.has_codex_permission(text) from public, anon;
+grant execute on function public.has_codex_permission(text) to authenticated;
+
+-- Optional contribution percentages for project team members.
+create table if not exists public.project_member_contributions (
+  project_id uuid not null,
+  employee_uid text not null,
+  contribution_percent numeric(5,2),
+  assigned_by_uid text not null references public.app_users(firebase_uid),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (project_id, employee_uid),
+  constraint project_contribution_percent_range
+    check (contribution_percent is null or contribution_percent between 0 and 100),
+  constraint project_contribution_member_fk
+    foreign key (project_id, employee_uid)
+    references public.project_members(project_id, employee_uid) on delete cascade
+);
+
+create or replace function public.guard_project_contribution_total()
+returns trigger language plpgsql set search_path = public as $$
+declare
+  v_total numeric(7,2);
+begin
+  -- Serialize changes per project to prevent concurrent writes exceeding 100%.
+  perform 1 from public.projects where id = new.project_id for update;
+  select coalesce(sum(contribution_percent), 0) into v_total
+    from public.project_member_contributions
+   where project_id = new.project_id and employee_uid <> new.employee_uid;
+  v_total := v_total + coalesce(new.contribution_percent, 0);
+  if v_total > 100 then
+    raise exception 'Project contribution percentages cannot exceed 100 (current total: %)', v_total
+      using errcode = '23514';
+  end if;
+  new.updated_at := now();
+  return new;
+end
+$$;
+drop trigger if exists trg_guard_project_contribution_total on public.project_member_contributions;
+create trigger trg_guard_project_contribution_total
+before insert or update of contribution_percent, project_id, employee_uid
+on public.project_member_contributions
+for each row execute function public.guard_project_contribution_total();
+
+alter table public.project_member_contributions enable row level security;
+drop policy if exists project_member_contributions_read on public.project_member_contributions;
+create policy project_member_contributions_read on public.project_member_contributions
+  for select to authenticated using (
+    public.has_codex_permission('projects.view')
+    and (public.has_codex_permission('projects.manage')
+      or employee_uid = public.current_firebase_uid()
+      or exists (select 1 from public.projects p where p.id = project_member_contributions.project_id
+        and p.owner_uid = public.current_firebase_uid()))
+  );
+drop policy if exists project_member_contributions_manage on public.project_member_contributions;
+create policy project_member_contributions_manage on public.project_member_contributions
+  for all to authenticated
+  using (public.has_codex_permission('projects.manage'))
+  with check (public.has_codex_permission('projects.manage')
+    and exists (select 1 from public.project_members pm
+      where pm.project_id = project_member_contributions.project_id
+        and pm.employee_uid = project_member_contributions.employee_uid));
+revoke all on public.project_member_contributions from anon;
+grant select, insert, update, delete on public.project_member_contributions to authenticated;
+
+commit;
