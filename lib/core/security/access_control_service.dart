@@ -10,7 +10,7 @@ class AccessControlService {
   Future<AccessPolicy> currentPolicy() async {
     final user = _client.auth.currentUser;
     if (user == null) return AccessPolicy(CodexRole.member);
-    final row = await _client.from('app_users').select('role,is_active')
+    final row = await _client.from('app_users').select('role,is_active,department')
         .eq('firebase_uid', user.id).maybeSingle();
     if (row == null || row['is_active'] != true) {
       await _client.auth.signOut();
@@ -43,6 +43,20 @@ class AccessControlService {
         if (permissionKey(permission) == key) {
           rolePermissions[permission] = row['is_allowed'] == true;
           break;
+        }
+      }
+    }
+    final department = row['department'] as String?;
+    if (role == CodexRole.member && department != null && department.isNotEmpty) {
+      final rows = await _client.from('department_permissions')
+          .select('permission_key,is_allowed').eq('department_key', department);
+      for (final item in rows) {
+        final key = item['permission_key'] as String?;
+        for (final permission in CodexPermission.values) {
+          if (permissionKey(permission) == key) {
+            rolePermissions[permission] = item['is_allowed'] == true;
+            break;
+          }
         }
       }
     }
