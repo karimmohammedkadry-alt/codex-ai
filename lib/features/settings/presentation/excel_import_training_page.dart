@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 import '../../../core/utils/uuid.dart';
 import '../../clients/data/client_excel_codec.dart';
 
@@ -533,6 +534,12 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
     return Directionality(textDirection:TextDirection.rtl,child:Scaffold(appBar:AppBar(title:const Text('تدريب استيراد Excel')),body:policy.when(
       loading:()=>const CodexLoadingSkeleton(),error:(e,_)=>Center(child:Text('تعذر التحقق من الصلاحيات: $e')),
       data:(p)=>(!p.allows(CodexPermission.manageSettings)&&!p.allows(CodexPermission.importClients))?const Center(child:Text('لا تملك صلاحية استخدام استيراد Excel.')):ListView(padding:const EdgeInsets.all(18),children:[
+         const CodexPageHeader(
+           icon: Icons.table_view_outlined,
+           title: 'تدريب استيراد Excel',
+           subtitle: 'جهّز قوالب مطابقة الأعمدة واستورد بيانات العملاء بطريقة منظمة.',
+         ),
+         const SizedBox(height: 14),
         if(p.allows(CodexPermission.manageSettings)) Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('درّب CODEX على شكل ملف Excel',style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),const SizedBox(height:8),
           const Text('ارفع نموذجًا مرة واحدة، وطابق عناوين أعمدته مع حقول العملاء، ثم احفظ القالب. النظام يحفظ قواعد المطابقة وليس محتوى الملف؛ هذا إعداد للاستيراد وليس تدريبًا لنموذج ذكاء اصطناعي.'),
