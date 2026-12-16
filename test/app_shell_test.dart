@@ -161,6 +161,8 @@ void main() {
     );
     expect((sidebar.decoration as BoxDecoration).color, const Color(0xFF07172D));
     expect(find.text('clients'), findsOneWidget);
+    await tester.tap(find.text('العملاء والمبيعات'));
+    await tester.pumpAndSettle();
     expect(
       tester.widgetList<ListTile>(find.byType(ListTile)).any((tile) => tile.selected),
       isTrue,
