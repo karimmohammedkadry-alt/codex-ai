@@ -178,4 +178,57 @@ $;
 revoke all on function public.set_codex_user_department(text,text) from public, anon;
 grant execute on function public.set_codex_user_department(text,text) to authenticated;
 
+create or replace function public.set_project_member_contributions(
+  p_project_id uuid,
+  p_contributions jsonb
+) returns void language plpgsql security definer set search_path = public as $
+declare
+  v_total numeric(7,2);
+  v_row record;
+  v_uid text;
+  v_percent numeric(5,2);
+begin
+  if not public.has_codex_permission('projects.manage') then
+    raise exception 'Project management permission required' using errcode = '42501';
+  end if;
+  if p_project_id is null or jsonb_typeof(p_contributions) <> 'array' then
+    raise exception 'Invalid project contribution payload';
+  end if;
+  perform 1 from public.projects where id = p_project_id for update;
+  if not found then raise exception 'Project not found'; end if;
+
+  select coalesce(sum(nullif(item->>'contribution_percent','')::numeric),0)
+    into v_total
+    from jsonb_array_elements(p_contributions) item;
+  if v_total < 0 or v_total > 100 then
+    raise exception 'Project contribution percentages must total between 0 and 100';
+  end if;
+
+  for v_row in select * from jsonb_to_recordset(p_contributions)
+    as x(employee_uid text, contribution_percent numeric)
+  loop
+    v_uid := v_row.employee_uid;
+    v_percent := v_row.contribution_percent;
+    if v_uid is null or not exists (
+      select 1 from public.project_members pm
+       where pm.project_id = p_project_id and pm.employee_uid = v_uid
+    ) then
+      raise exception 'Every contribution must belong to a current project member';
+    end if;
+    if v_percent is not null and (v_percent < 0 or v_percent > 100) then
+      raise exception 'Each contribution percentage must be between 0 and 100';
+    end if;
+    insert into public.project_member_contributions(
+      project_id, employee_uid, contribution_percent, assigned_by_uid
+    ) values (p_project_id, v_uid, v_percent, public.current_firebase_uid())
+    on conflict(project_id, employee_uid) do update
+      set contribution_percent = excluded.contribution_percent,
+          assigned_by_uid = excluded.assigned_by_uid,
+          updated_at = now();
+  end loop;
+end
+$;
+revoke all on function public.set_project_member_contributions(uuid,jsonb) from public, anon;
+grant execute on function public.set_project_member_contributions(uuid,jsonb) to authenticated;
+
 commit;
