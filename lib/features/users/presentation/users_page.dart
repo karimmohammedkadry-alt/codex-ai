@@ -122,6 +122,14 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     username.dispose(); fullName.dispose(); password.dispose(); jobTitle.dispose();
   }
 
+  String _departmentLabel(String? value) => switch (value) {
+    'sales' => 'Sales',
+    'marketing' => 'Marketing',
+    'social' => 'Social Media',
+    'management' => 'Management',
+    _ => value?.isNotEmpty == true ? value! : 'غير محدد',
+  };
+
   Future<void> _managePermissions(ManagedUser user) async {
     final repository = ref.read(userManagementRepositoryProvider)!;
     try {
@@ -234,10 +242,25 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             contentPadding: EdgeInsets.zero,
                             leading: CircleAvatar(child: Text(user.fullName.isEmpty ? '?' : user.fullName.substring(0, 1))),
                             title: Text(user.fullName),
-                            subtitle: Text(['@${user.username ?? '—'}', if (user.department?.isNotEmpty == true) user.department!, if (user.jobTitle?.isNotEmpty == true) user.jobTitle!].join('\n')),
+                            subtitle: Text(['@${user.username ?? '—'}', if (user.department?.isNotEmpty == true) _departmentLabel(user.department), if (user.jobTitle?.isNotEmpty == true) user.jobTitle!].join('\n')),
                             isThreeLine: true,
                           ),
                           Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                            if (user.role == 'member')
+                              DropdownButton<String>(
+                                value: const ['sales', 'marketing', 'social'].contains(user.department) ? user.department : 'sales',
+                                items: const [
+                                  DropdownMenuItem(value: 'sales', child: Text('Sales')),
+                                  DropdownMenuItem(value: 'marketing', child: Text('Marketing')),
+                                  DropdownMenuItem(value: 'social', child: Text('Social Media')),
+                                ],
+                                onChanged: _busy ? null : (value) {
+                                  if (value != null && value != user.department) {
+                                    _confirm('تغيير القسم', 'تغيير قسم ' + user.fullName + ' إلى ' + _departmentLabel(value) + '؟',
+                                      () => _run(() => ref.read(userManagementRepositoryProvider)!.setDepartment(user.uid, value)));
+                                  }
+                                },
+                              ),
                             DropdownButton<String>(
                               value: const ['owner', 'admin', 'member'].contains(user.role) ? user.role : 'member',
                               items: const [DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner')), DropdownMenuItem(value: 'admin', child: Text('Admin')), DropdownMenuItem(value: 'member', child: Text('Member'))],
