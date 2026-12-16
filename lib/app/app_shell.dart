@@ -641,17 +641,20 @@ class _SidebarUtility extends ConsumerWidget {
     if (!allowed) return const SizedBox.shrink();
     final currentLocation = GoRouterState.of(context).matchedLocation;
     final selected = currentLocation == route || currentLocation.startsWith('$route/');
-    return ListTile(
-    dense: true,
-    minLeadingWidth: 22,
-    selected: selected,
-    selectedColor: const Color(0xFF78B8FF),
-    selectedTileColor: const Color(0xFF16365C),
-    leading: Icon(icon, size: 18),
-    title: Text(label, style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
-    onTap: onTap,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-  );
+    return Material(
+      color: Colors.transparent,
+      child: ListTile(
+        dense: true,
+        minLeadingWidth: 22,
+        selected: selected,
+        selectedColor: const Color(0xFF78B8FF),
+        selectedTileColor: const Color(0xFF16365C),
+        leading: Icon(icon, size: 18),
+        title: Text(label, style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
+        onTap: onTap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
   }
 }
 
