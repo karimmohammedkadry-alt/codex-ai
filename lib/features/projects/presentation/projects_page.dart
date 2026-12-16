@@ -379,9 +379,15 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
               .order('sort_order')
               .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
           : Future.value(<Map<String, dynamic>>[]),
+      canViewTeam
+          ? db.from('project_member_contributions')
+              .select('employee_uid,contribution_percent')
+              .eq('project_id', widget.project['id'])
+              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+          : Future.value(<Map<String, dynamic>>[]),
     ]);
 
-    return _WorkspaceData(results[0], results[1], results[2], results[3]);
+    return _WorkspaceData(results[0], results[1], results[2], results[3], results[4]);
   }
 
   void _refresh() => setState(() => _future = _load());
@@ -510,6 +516,76 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     }
   }
 
+  Future<void> _manageContributions(_WorkspaceData data) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.manageProjects) != true) return;
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null || data.members.isEmpty) return;
+    final controllers = <String, TextEditingController>{};
+    for (final member in data.members) {
+      final employeeUid = member['employee_uid'].toString();
+      final rows = data.contributions.where((row) => row['employee_uid'] == employeeUid);
+      final existing = rows.isEmpty ? null : rows.first;
+      final value = existing?['contribution_percent'];
+      controllers[employeeUid] = TextEditingController(text: value == null ? '' : value.toString());
+    }
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('نِسب مساهمة الموظفين'),
+          content: SizedBox(width: 440, child: ListView(shrinkWrap: true, children: [
+            const Text('النسبة اختيارية لكل موظف. اترك الحقل فارغًا إذا لم تحدد نسبة. مجموع النسب المحددة لا يمكن أن يتجاوز 100%.'),
+            const SizedBox(height: 12),
+            for (final member in data.members)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: TextFormField(
+                  controller: controllers[member['employee_uid'].toString()],
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: _employeeName(data, member['employee_uid']?.toString()),
+                    suffixText: '%',
+                    hintText: 'اختياري',
+                  ),
+                ),
+              ),
+          ])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حفظ النسب')),
+          ],
+        ),
+      ),
+    );
+    if (save == true && mounted) {
+      try {
+        for (final entry in controllers.entries) {
+          final raw = entry.value.text.trim();
+          final value = raw.isEmpty ? null : double.tryParse(raw.replaceAll(',', '.'));
+          if (raw.isNotEmpty && (value == null || value < 0 || value > 100)) {
+            throw const FormatException('النسبة يجب أن تكون رقمًا من 0 إلى 100.');
+          }
+          await db.from('project_member_contributions').upsert({
+            'project_id': widget.project['id'],
+            'employee_uid': entry.key,
+            'contribution_percent': value,
+            'assigned_by_uid': uid,
+          }, onConflict: 'project_id,employee_uid');
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ نسب المساهمة.')));
+          _refresh();
+        }
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ النسب: $error')));
+      }
+    }
+    for (final controller in controllers.values) { controller.dispose(); }
+  }
+
   Future<void> _changeTaskStatus(Map<String, dynamic> task, String status) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
@@ -610,7 +686,10 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   const SizedBox(height: 20),
                   Row(children: [
                     const Expanded(child: Text('فريق المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-                    if (widget.canManage && policy?.allows(CodexPermission.viewTeam) == true) TextButton.icon(onPressed: () => _addMember(data), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عضو')),
+                    if (widget.canManage && policy?.allows(CodexPermission.viewTeam) == true) ...[
+                      TextButton.icon(onPressed: () => _addMember(data), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عضو')),
+                      TextButton.icon(onPressed: () => _manageContributions(data), icon: const Icon(Icons.percent_rounded), label: const Text('نِسب المساهمة')),
+                    ],
                   ]),
                   if (data.members.isEmpty)
                     const Text('لم يتم تعيين أعضاء إضافيين للمشروع.'),
@@ -618,7 +697,13 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                     for (final member in data.members)
                       Chip(
                         avatar: const Icon(Icons.person_outline, size: 17),
-                        label: Text(_employeeName(data, member['employee_uid']?.toString())),
+                        label: Text(() {
+                          final employeeUid = member['employee_uid']?.toString();
+                          final matches = data.contributions.where((item) => item['employee_uid'] == employeeUid);
+                          final percent = matches.isEmpty ? null : matches.first['contribution_percent'];
+                          final name = _employeeName(data, employeeUid);
+                          return percent == null ? name : name + ' • ' + percent.toString() + '%';
+                        }()),
                       ),
                   ]),
                   const SizedBox(height: 18),
@@ -677,11 +762,12 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
 }
 
 class _WorkspaceData {
-  const _WorkspaceData(this.tasks, this.members, this.employees, this.phases);
+  const _WorkspaceData(this.tasks, this.members, this.employees, this.phases, this.contributions);
   final List<Map<String, dynamic>> tasks;
   final List<Map<String, dynamic>> members;
   final List<Map<String, dynamic>> employees;
   final List<Map<String, dynamic>> phases;
+  final List<Map<String, dynamic>> contributions;
 }
 
 
