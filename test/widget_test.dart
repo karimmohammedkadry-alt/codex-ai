@@ -3,10 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:codex_system/app/codex_app.dart';
 
 void main() {
-  testWidgets('application opens the CODEX sign-in screen', (tester) async {
+  testWidgets('unauthenticated visitors see the CODEX welcome page', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1280, 900));
+    await tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(const ProviderScope(child: CodexApp()));
     await tester.pumpAndSettle();
-    expect(find.text('مرحبًا بعودتك!'), findsOneWidget);
-    expect(find.text('تسجيل الدخول'), findsOneWidget);
+
+    expect(find.text('CODEX BUSINESS WORKSPACE'), findsOneWidget);
+    expect(find.text('WORKSPACE OVERVIEW'), findsOneWidget);
+    expect(find.text('تسجيل الدخول إلى CODEX'), findsOneWidget);
+    expect(find.text('مرحبًا بعودتك!'), findsNothing);
   });
 }
