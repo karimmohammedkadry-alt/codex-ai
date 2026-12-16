@@ -50,7 +50,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('بحث في صفحات النظام'), findsOneWidget);
-    expect(find.text('العملاء والمبيعات'), findsOneWidget);
+    await tester.tap(find.text('العملاء والمبيعات'));
+    await tester.pumpAndSettle();
     for (final label in ['CRM والمتابعات', 'المبيعات وعروض الأسعار', 'العقود', 'فواتير العملاء']) {
       expect(find.text(label), findsOneWidget);
     }
@@ -152,15 +153,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final sidebar = tester.widgetList<Container>(find.byType(Container)).firstWhere(
+    final sidebar = tester.widgetList<AnimatedContainer>(find.byType(AnimatedContainer)).firstWhere(
       (widget) => widget.decoration is BoxDecoration &&
           (widget.decoration as BoxDecoration).color == const Color(0xFF07172D),
       orElse: () => throw TestFailure('Premium navy sidebar container was not found'),
     );
     expect((sidebar.decoration as BoxDecoration).color, const Color(0xFF07172D));
     expect(find.text('clients'), findsOneWidget);
-    await tester.tap(find.text('العملاء والمبيعات'));
-    await tester.pumpAndSettle();
     expect(
       tester.widgetList<ListTile>(find.byType(ListTile)).any((tile) => tile.selected),
       isTrue,
