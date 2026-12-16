@@ -3,6 +3,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:codex_system/features/home/presentation/home_page.dart';
+import 'package:codex_system/core/providers/core_providers.dart';
+import 'package:codex_system/core/security/access_policy.dart';
 import 'package:codex_system/features/clients/presentation/clients_providers.dart';
 import 'package:codex_system/features/tasks/presentation/tasks_providers.dart';
 import 'package:codex_system/features/crm/presentation/crm_providers.dart';
@@ -12,7 +14,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          clientsProvider.overrideWith((ref) async => []),
+          accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
+          clientsProvider.overrideWith((ref) async => [],
           tasksProvider.overrideWith((ref) async => []),
           crmActivitiesProvider.overrideWith((ref) async => []),
         ],
