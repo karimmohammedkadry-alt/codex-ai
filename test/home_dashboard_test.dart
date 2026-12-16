@@ -15,7 +15,7 @@ void main() {
       ProviderScope(
         overrides: [
           accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
-          clientsProvider.overrideWith((ref) async => [],
+          clientsProvider.overrideWith((ref) async => []),
           tasksProvider.overrideWith((ref) async => []),
           crmActivitiesProvider.overrideWith((ref) async => []),
         ],
