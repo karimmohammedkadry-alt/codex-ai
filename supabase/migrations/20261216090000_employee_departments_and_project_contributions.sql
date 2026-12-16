@@ -161,7 +161,7 @@ begin
   if p_target_uid is null or p_target_uid = public.current_firebase_uid() then
     raise exception 'Invalid department target';
   end if;
-  if p_department not in ('sales','marketing','social') then
+  if p_department is null or p_department not in ('sales','marketing','social') then
     raise exception 'Department must be sales, marketing, or social';
   end if;
   if not exists(select 1 from public.app_users where firebase_uid = p_target_uid and role = 'member' and is_active) then
@@ -191,7 +191,7 @@ begin
   if not public.has_codex_permission('projects.manage') then
     raise exception 'Project management permission required' using errcode = '42501';
   end if;
-  if p_project_id is null or jsonb_typeof(p_contributions) <> 'array' then
+  if p_project_id is null or p_contributions is null or jsonb_typeof(p_contributions) is distinct from 'array' then
     raise exception 'Invalid project contribution payload';
   end if;
   perform 1 from public.projects where id = p_project_id for update;
