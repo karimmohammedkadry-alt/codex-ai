@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 import '../domain/client.dart';
 import '../data/client_excel_codec.dart';
 import 'clients_providers.dart';
@@ -176,29 +177,11 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           final activeCount = clients.where((c) => c.status != ClientStatus.inactive && c.status != ClientStatus.notInterested).length;
           final convertedCount = clients.where((c) => c.status == ClientStatus.converted).length;
           return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 100), children: [
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF164A91), Color(0xFF087FC3)]),
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: [BoxShadow(color: CodexColors.primary.withOpacity(.13), blurRadius: 22, offset: const Offset(0, 9))],
-              ),
-              child: Row(children: [
-                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('إدارة علاقات العملاء', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                  SizedBox(height: 7),
-                  Text('كل بيانات العملاء وفرص البيع في مكان واحد.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 12)),
-                ])),
-                Container(width: 50, height: 50, decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.groups_2_outlined, color: Colors.white, size: 27)),
-              ]),
+            const CodexPageHeader(
+              icon: Icons.people_alt_outlined,
+              title: 'إدارة العملاء',
+              subtitle: 'كل بيانات العملاء وفرص البيع في مكان واحد.',
             ),
-            const SizedBox(height: 12),
-            Wrap(spacing: 9, runSpacing: 9, children: [
-              if (policy.maybeWhen(data: (p) => p.allows(CodexPermission.exportAllClients), orElse: () => false))
-                OutlinedButton.icon(onPressed: () => _exportClients(clients), icon: const Icon(Icons.file_download_outlined), label: const Text('تصدير Excel')),
-              if (policy.maybeWhen(data: (p) => p.allows(CodexPermission.importClients), orElse: () => false))
-                OutlinedButton.icon(onPressed: () => context.push('/settings/excel-training'), icon: const Icon(Icons.file_upload_outlined), label: const Text('استيراد Excel')),
-            ]),
             const SizedBox(height: 14),
             LayoutBuilder(builder: (context, box) {
               final width = (box.maxWidth - 20) / 3;
