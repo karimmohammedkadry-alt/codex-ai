@@ -255,12 +255,7 @@ class AppShell extends ConsumerWidget {
             }),
             Expanded(child: Column(children: [
               _WorkspaceTopBar(onSearch: () => _openWorkspaceSearch(context, ref)),
-              Expanded(child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                child: CodexWorkspaceBackground(key: ValueKey(GoRouterState.of(context).matchedLocation), child: pageChild),
-              )),
+              Expanded(child: CodexWorkspaceBackground(child: pageChild)),
             ])),
           ]));
         }
