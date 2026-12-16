@@ -113,7 +113,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         duration: const Duration(milliseconds: 520),
         curve: Curves.easeOutCubic,
         child: Scaffold(
-      backgroundColor: _darkPanel ? const Color(0xFF0A1425) : const Color(0xFFF2F6FC),
+      backgroundColor: _darkPanel ? const Color(0xFF0A1425) : Colors.white,
       body: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final wide = constraints.maxWidth >= 980 && constraints.maxHeight >= 560;
@@ -195,161 +195,32 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 }
 
 class _HeroPanel extends StatelessWidget {
-  const _HeroPanel();
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxHeight < 680;
-        return Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF050B16),
-                Color(0xFF0A1C35),
-                Color(0xFF102F58),
-              ],
-            ),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                top: -115,
-                right: -95,
-                child: Container(
-                  width: 310,
-                  height: 310,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white.withOpacity(.07), width: 1.4),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: -150,
-                left: -110,
-                child: Container(
-                  width: 360,
-                  height: 360,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: const Color(0xFF087BFF).withOpacity(.09),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.all(compact ? 20 : 46),
-                child: compact
-                    ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _brandMark(),
-                            const SizedBox(height: 13),
-                            const Text(
-                              'إدارة أذكى. رؤية أوضح.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 21,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'كل أعمالك في مساحة واحدة',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Color(0xFFB9CBE0), fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _brandMark(),
-                          const Spacer(),
-                          const Text(
-                            'إدارة أذكى.\nرؤية أوضح.',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 38,
-                              height: 1.25,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          const SizedBox(height: 13),
-                          const Text(
-                            'منظومة واحدة لإدارة العملاء والمشروعات والفريق والعمليات، بواجهة واضحة وصلاحيات منظمة.',
-                            style: TextStyle(
-                              color: Color(0xFFB9CBE0),
-                              fontSize: 14,
-                              height: 1.8,
-                            ),
-                          ),
-                          const SizedBox(height: 28),
-                          const _HeroDashboardPreview(),
-                          const Spacer(),
-                          Row(
-                            children: const [
-                              Icon(Icons.verified_user_outlined, color: Color(0xFF83BFFF), size: 18),
-                              SizedBox(width: 9),
-                              Text(
-                                'مساحة عمل منظمة • صلاحيات واضحة • بيانات مركزية',
-                                style: TextStyle(
-                                  color: Color(0xFFB9CBE0),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  static Widget _brandMark() => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 43,
-            height: 43,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: const Center(
-              child: Text(
-                'C',
-                style: TextStyle(
-                  color: Color(0xFF07172D),
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          const Text(
-            'CODEX',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 21,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 2.5,
-            ),
-          ),
-        ],
-      );
+ const _HeroPanel();
+ @override
+ Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
+  final compact = constraints.maxHeight < 560;
+  return Container(color: const Color(0xFFF7FAFE), child: Padding(
+   padding: EdgeInsets.all(compact ? 18 : 34),
+   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [
+     Container(width: 42, height: 42, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0xFFDCE7F4))),
+      child: const Center(child: Text('C', style: TextStyle(color: Color(0xFF10233D), fontSize: 28, fontWeight: FontWeight.w900)))),
+     const SizedBox(width: 11),
+     const Text('CODEX', style: TextStyle(color: Color(0xFF10233D), fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 2.5)),
+    ]),
+    const Spacer(),
+    Expanded(flex: 8, child: Center(child: Image.asset(
+     compact ? 'assets/images/codex-login-hero-vertical.jpg' : 'assets/images/codex-login-hero.jpg',
+     fit: BoxFit.contain,
+     errorBuilder: (_, __, ___) => const Icon(Icons.dashboard_customize_rounded, size: 112, color: Color(0xFF087BFF)),
+    ))),
+    const Spacer(),
+    const Text('إدارة أذكى. رؤية أوضح.', style: TextStyle(color: Color(0xFF10233D), fontSize: 25, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 8),
+    const Text('كل أعمالك ومشروعاتك وفريقك في مساحة واحدة.', style: TextStyle(color: Color(0xFF71839A), fontSize: 13, height: 1.7)),
+   ]),
+  ));
+ });
 }
 
 class _HeroDashboardPreview extends StatelessWidget {
@@ -683,6 +554,7 @@ class _LoginPanel extends StatelessWidget {
                       Text(english ? 'Innovate  •  Automate  •  Grow' : 'ابتكر • أتمت • انطلق',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 8),
                     ],
                   ),
                 ),

@@ -70,6 +70,13 @@ class UserManagementRepository {
     await _client.rpc('set_codex_user_active', params: {'p_target_uid': uid, 'p_is_active': active});
   }
 
+  Future<void> setDepartment(String uid, String department) async {
+    if (!const ['sales', 'marketing', 'social'].contains(department)) {
+      throw ArgumentError.value(department, 'department', 'Unknown CODEX department');
+    }
+    await _client.rpc('set_codex_user_department', params: {'p_target_uid': uid, 'p_department': department});
+  }
+
   Future<void> setOverride(String uid, String key, bool allowed) async {
     await _client.rpc('set_codex_user_permission', params: {'p_target_uid': uid, 'p_permission_key': key, 'p_is_allowed': allowed});
   }

@@ -54,13 +54,21 @@ class ErpPage extends ConsumerWidget {
                 subtitle: 'متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.',
               ),
               const SizedBox(height: 16),
-              Row(children: [
-                Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات حسب الصلاحية', icon: Icons.widgets_outlined)),
-                const SizedBox(width: 10),
-                Expanded(child: _ErpSummary(value: projects.hasError ? 'خطأ' : projects.isLoading ? '…' : 'متاح', label: 'اتصال المشروعات', icon: Icons.cloud_done_outlined)),
-                const SizedBox(width: 10),
-                Expanded(child: _ErpSummary(value: projectCount?.toString() ?? '—', label: 'مشروعات ظاهرة', icon: Icons.account_tree_outlined)),
-              ]),
+              LayoutBuilder(builder: (context, summaryConstraints) {
+                final compact = summaryConstraints.maxWidth < 420;
+                final itemWidth = compact
+                    ? (summaryConstraints.maxWidth - 10) / 2
+                    : (summaryConstraints.maxWidth - 20) / 3;
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    SizedBox(width: itemWidth, child: _ErpSummary(value: modules.length.toString(), label: 'وحدات حسب الصلاحية', icon: Icons.widgets_outlined)),
+                    SizedBox(width: itemWidth, child: _ErpSummary(value: projects.hasError ? 'خطأ' : projects.isLoading ? '…' : 'متاح', label: 'اتصال المشروعات', icon: Icons.cloud_done_outlined)),
+                    SizedBox(width: itemWidth, child: _ErpSummary(value: projectCount?.toString() ?? '—', label: 'مشروعات ظاهرة', icon: Icons.account_tree_outlined)),
+                  ],
+                );
+              }),
               const SizedBox(height: 24),
               Row(children: [
                 Expanded(child: Text('وحدات النظام', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),

@@ -43,6 +43,7 @@ class TasksPage extends ConsumerWidget {
             final overdue = items.where((t) => _isOpen(t) && t.dueAt.isBefore(DateTime.now())).length;
             var searchQuery = '';
             var filter = 'all';
+            var visibleCount = 50;
             return StatefulBuilder(builder: (context, setLocalState) {
               final normalized = searchQuery.trim().toLowerCase();
               final visibleItems = items.where((task) {
@@ -77,7 +78,7 @@ class TasksPage extends ConsumerWidget {
                 }),
                 const SizedBox(height: 16),
                 TextField(
-                  onChanged: (value) => setLocalState(() => searchQuery = value),
+                  onChanged: (value) => setLocalState(() { searchQuery = value; visibleCount = 50; }),
                   textDirection: TextDirection.rtl,
                   decoration: const InputDecoration(
                     prefixIcon: Icon(Icons.search_rounded),
@@ -98,7 +99,7 @@ class TasksPage extends ConsumerWidget {
                       ChoiceChip(
                         label: Text(option.$2),
                         selected: filter == option.$1,
-                        onSelected: (_) => setLocalState(() => filter = option.$1),
+                        onSelected: (_) => setLocalState(() { filter = option.$1; visibleCount = 50; }),
                       ),
                   ],
                 ),
@@ -119,7 +120,7 @@ class TasksPage extends ConsumerWidget {
                     child: Center(child: Text('لا توجد مهام تطابق البحث أو التصفية.')),
                   ))
                 else
-                  ...visibleItems.map((task) => Card(
+                  ...visibleItems.take(visibleCount).map((task) => Card(
                     margin: const EdgeInsets.only(bottom: 9),
                     child: ListTile(
                       leading: Checkbox(
@@ -170,6 +171,17 @@ class TasksPage extends ConsumerWidget {
                           : null,
                     ),
                   )),
+                if (visibleItems.length > visibleCount)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Center(
+                      child: OutlinedButton.icon(
+                        onPressed: () => setLocalState(() => visibleCount += 50),
+                        icon: const Icon(Icons.expand_more_rounded),
+                        label: Text('عرض 50 مهمة إضافية (${visibleItems.length - visibleCount} متبقية)'),
+                      ),
+                    ),
+                  ),
               ],
             );
             });

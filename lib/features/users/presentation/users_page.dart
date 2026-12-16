@@ -54,19 +54,57 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     final username = TextEditingController();
     final fullName = TextEditingController();
     final password = TextEditingController();
-    final department = TextEditingController();
+    String department = 'sales';
     final jobTitle = TextEditingController();
     String role = 'member';
     final formKey = GlobalKey<FormState>();
+    final fullNameFocus = FocusNode();
+    final usernameFocus = FocusNode();
+    final passwordFocus = FocusNode();
+    final jobTitleFocus = FocusNode();
+
+    void advanceEmployeeForm(BuildContext dialogContext, int currentIndex) {
+      // Enter always moves to the first required field that still needs attention.
+      if (fullName.text.trim().length < 2) {
+        fullNameFocus.requestFocus();
+        return;
+      }
+      if (!RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(username.text.trim())) {
+        usernameFocus.requestFocus();
+        return;
+      }
+      if (password.text.length < 10) {
+        passwordFocus.requestFocus();
+        return;
+      }
+      final focusOrder = [
+        fullNameFocus, usernameFocus, passwordFocus, jobTitleFocus,
+      ];
+      if (currentIndex < focusOrder.length - 1) {
+        focusOrder[currentIndex + 1].requestFocus();
+      } else if (formKey.currentState?.validate() == true) {
+        Navigator.of(dialogContext).pop(true);
+      }
+    }
+
     final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
         title: const Text('إنشاء حساب موظف / مدير'),
         content: SizedBox(width: 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextFormField(controller: fullName, decoration: const InputDecoration(labelText: 'الاسم الكامل'), validator: (v) => v == null || v.trim().length < 2 ? 'اكتب الاسم الكامل' : null),
-          TextFormField(controller: username, decoration: const InputDecoration(labelText: 'اسم المستخدم'), validator: (v) => v == null || !RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(v.trim()) ? '3 إلى 40 حرفًا إنجليزيًا أو رقمًا' : null),
-          TextFormField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة المرور (10 أحرف على الأقل)'), validator: (v) => v == null || v.length < 10 ? 'استخدم 10 أحرف على الأقل' : null),
-          TextFormField(controller: department, decoration: const InputDecoration(labelText: 'القسم (اختياري)')),
-          TextFormField(controller: jobTitle, decoration: const InputDecoration(labelText: 'المسمى الوظيفي (اختياري)')),
+          TextFormField(controller: fullName, focusNode: fullNameFocus, textInputAction: TextInputAction.next, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 0), decoration: const InputDecoration(labelText: 'الاسم الكامل'), validator: (v) => v == null || v.trim().length < 2 ? 'اكتب الاسم الكامل' : null),
+          TextFormField(controller: username, focusNode: usernameFocus, textInputAction: TextInputAction.next, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 1), decoration: const InputDecoration(labelText: 'اسم المستخدم'), validator: (v) => v == null || !RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(v.trim()) ? '3 إلى 40 حرفًا إنجليزيًا أو رقمًا' : null),
+          TextFormField(controller: password, focusNode: passwordFocus, obscureText: true, textInputAction: TextInputAction.next, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 2), decoration: const InputDecoration(labelText: 'كلمة المرور (10 أحرف على الأقل)'), validator: (v) => v == null || v.length < 10 ? 'استخدم 10 أحرف على الأقل' : null),
+          DropdownButtonFormField<String>(
+        value: department,
+        decoration: const InputDecoration(labelText: 'القسم الوظيفي'),
+        items: const [
+          DropdownMenuItem(value: 'sales', child: Text('Sales — المبيعات')),
+          DropdownMenuItem(value: 'marketing', child: Text('Marketing — التسويق')),
+          DropdownMenuItem(value: 'social', child: Text('Social Media — السوشيال ميديا')),
+        ],
+        onChanged: role == 'admin' ? null : (value) => setDialogState(() => department = value ?? 'sales'),
+      ),
+          TextFormField(controller: jobTitle, focusNode: jobTitleFocus, textInputAction: TextInputAction.done, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 3), decoration: const InputDecoration(labelText: 'المسمى الوظيفي (اختياري)')), 
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(value: role, decoration: const InputDecoration(labelText: 'الدور'), items: const [DropdownMenuItem(value: 'admin', child: Text('مدير')), DropdownMenuItem(value: 'member', child: Text('موظف'))], onChanged: (v) => setDialogState(() => role = v ?? 'member')),
           const SizedBox(height: 8), const Text('لا يمكن إنشاء حساب Owner من هذه الشاشة؛ حسابات المالكين تُجهّز بإجراء إداري موثوق.', style: TextStyle(fontSize: 12)),
@@ -77,11 +115,20 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     if (confirmed == true && mounted) {
       await _run(() => ref.read(userManagementRepositoryProvider)!.createUser(
         username: username.text, fullName: fullName.text, password: password.text,
-        role: role, department: department.text, jobTitle: jobTitle.text,
+        role: role, department: role == 'member' ? department : null, jobTitle: jobTitle.text,
       ));
     }
-    username.dispose(); fullName.dispose(); password.dispose(); department.dispose(); jobTitle.dispose();
+    fullNameFocus.dispose(); usernameFocus.dispose(); passwordFocus.dispose(); jobTitleFocus.dispose();
+    username.dispose(); fullName.dispose(); password.dispose(); jobTitle.dispose();
   }
+
+  String _departmentLabel(String? value) => switch (value) {
+    'sales' => 'Sales',
+    'marketing' => 'Marketing',
+    'social' => 'Social Media',
+    'management' => 'Management',
+    _ => value?.isNotEmpty == true ? value! : 'غير محدد',
+  };
 
   Future<void> _managePermissions(ManagedUser user) async {
     final repository = ref.read(userManagementRepositoryProvider)!;
@@ -195,10 +242,26 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             contentPadding: EdgeInsets.zero,
                             leading: CircleAvatar(child: Text(user.fullName.isEmpty ? '?' : user.fullName.substring(0, 1))),
                             title: Text(user.fullName),
-                            subtitle: Text(['@${user.username ?? '—'}', if (user.department?.isNotEmpty == true) user.department!, if (user.jobTitle?.isNotEmpty == true) user.jobTitle!].join('\n')),
+                            subtitle: Text(['@${user.username ?? '—'}', if (user.department?.isNotEmpty == true) _departmentLabel(user.department), if (user.jobTitle?.isNotEmpty == true) user.jobTitle!].join('\n')),
                             isThreeLine: true,
                           ),
                           Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                            if (user.role == 'member')
+                              DropdownButton<String>(
+                                value: const ['sales', 'marketing', 'social'].contains(user.department) ? user.department : null,
+                                hint: const Text('بدون قسم'),
+                                items: const [
+                                  DropdownMenuItem(value: 'sales', child: Text('Sales')),
+                                  DropdownMenuItem(value: 'marketing', child: Text('Marketing')),
+                                  DropdownMenuItem(value: 'social', child: Text('Social Media')),
+                                ],
+                                onChanged: _busy ? null : (value) {
+                                  if (value != null && value != user.department) {
+                                    _confirm('تغيير القسم', 'تغيير قسم ' + user.fullName + ' إلى ' + _departmentLabel(value) + '؟',
+                                      () => _run(() => ref.read(userManagementRepositoryProvider)!.setDepartment(user.uid, value)));
+                                  }
+                                },
+                              ),
                             DropdownButton<String>(
                               value: const ['owner', 'admin', 'member'].contains(user.role) ? user.role : 'member',
                               items: const [DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner')), DropdownMenuItem(value: 'admin', child: Text('Admin')), DropdownMenuItem(value: 'member', child: Text('Member'))],

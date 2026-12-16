@@ -7,6 +7,16 @@ import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/widgets/codex_page_header.dart';
 
+final projectsListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final db = ref.watch(supabaseClientProvider);
+  if (db == null) throw StateError('اتصال قاعدة البيانات غير متاح');
+  final rows = await db.from('projects')
+      .select('id,name,description,status,priority,start_date,due_date,owner_uid,created_at')
+      .order('created_at', ascending: false)
+      .limit(300);
+  return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+});
+
 class ProjectsPage extends ConsumerStatefulWidget {
   const ProjectsPage({super.key});
   @override
@@ -16,6 +26,7 @@ class ProjectsPage extends ConsumerStatefulWidget {
 class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   late Future<List<Map<String, dynamic>>> _future;
   String _filter = 'all';
+  int _visibleCount = 50;
   final _search = TextEditingController();
 
   static const _statuses = {
@@ -44,17 +55,12 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     _future = _load();
   }
 
-  Future<List<Map<String, dynamic>>> _load() async {
-    final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('اتصال قاعدة البيانات غير متاح');
-    final rows = await db.from('projects')
-        .select('id,name,description,status,priority,start_date,due_date,owner_uid,created_at')
-        .order('created_at', ascending: false)
-        .limit(300);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
-  }
+  Future<List<Map<String, dynamic>>> _load() => ref.read(projectsListProvider.future);
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    ref.invalidate(projectsListProvider);
+    setState(() => _future = _load());
+  }
 
   Future<void> _createProject() async {
     final db = ref.read(supabaseClientProvider);
@@ -176,7 +182,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                 const SizedBox(height: 14),
                 TextField(
                   controller: _search,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(() => _visibleCount = 50),
                   textDirection: TextDirection.rtl,
                   decoration: InputDecoration(
                     hintText: 'ابحث باسم المشروع أو وصفه...',
@@ -202,12 +208,23 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                     padding: EdgeInsets.symmetric(vertical: 42),
                     child: Center(child: Text('لا توجد مشروعات في هذا التصنيف')),
                   ),
-                for (final project in visible)
+                for (final project in visible.take(_visibleCount))
                   _ProjectCard(
                     project: project,
                     statuses: _statuses,
                     priorities: _priorities,
                     onTap: () => _openProject(project, canManage),
+                  ),
+                if (visible.length > _visibleCount)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Center(
+                      child: OutlinedButton.icon(
+                        onPressed: () => setState(() => _visibleCount += 50),
+                        icon: const Icon(Icons.expand_more_rounded),
+                        label: Text('عرض 50 مشروعًا إضافيًا (${visible.length - _visibleCount} متبقية)'),
+                      ),
+                    ),
                   ),
               ],
             );
@@ -222,7 +239,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     child: ChoiceChip(
       label: Text(label),
       selected: _filter == value,
-      onSelected: (_) => setState(() => _filter = value),
+      onSelected: (_) => setState(() { _filter = value; _visibleCount = 50; }),
     ),
   );
 }
@@ -324,31 +341,53 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     if (db == null) throw StateError('Supabase غير متصل');
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final uid = db.auth.currentUser?.id;
-    final tasks = policy?.allows(CodexPermission.viewTasks) == true
-        ? await db.from('tasks')
-            .select('id,title,description,status,priority,assigned_to_uid,due_at,created_by_uid')
-            .eq('project_id', widget.project['id'])
-            .order('due_at')
-        : <Map<String, dynamic>>[];
-    final membersQuery = db.from('project_members').select('employee_uid')
-        .eq('project_id', widget.project['id']);
-    final members = policy?.allows(CodexPermission.viewTeam) == true
-        ? await membersQuery
-        : uid == null ? <Map<String, dynamic>>[] : await membersQuery.eq('employee_uid', uid);
-    final canViewDirectory = policy?.allows(CodexPermission.viewTeam) == true ||
+    final canViewTasks = policy?.allows(CodexPermission.viewTasks) == true;
+    final canViewPhases = policy?.allows(CodexPermission.viewPhases) == true ||
+        policy?.allows(CodexPermission.managePhases) == true;
+    final canViewTeam = policy?.allows(CodexPermission.viewTeam) == true;
+    final canViewDirectory = canViewTeam ||
         policy?.allows(CodexPermission.viewChat) == true ||
         policy?.allows(CodexPermission.assignClients) == true;
-    final contacts = canViewDirectory
-        ? await db.from('chat_contacts').select('firebase_uid,full_name,username,role,job_title,department')
-        : <Map<String, dynamic>>[];
-    final employees = (contacts as List)
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
-    return _WorkspaceData(
-      tasks.map((e) => Map<String, dynamic>.from(e)).toList(),
-      members.map((e) => Map<String, dynamic>.from(e)).toList(),
-      employees,
-    );
+
+    // These reads are independent. Run them together so opening a project
+    // waits for one network round-trip window instead of four sequential ones.
+    final results = await Future.wait<List<Map<String, dynamic>>>([
+      canViewTasks
+          ? db.from('tasks')
+              .select('id,title,description,status,priority,assigned_to_uid,due_at,created_by_uid')
+              .eq('project_id', widget.project['id'])
+              .order('due_at')
+              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+          : Future.value(<Map<String, dynamic>>[]),
+      canViewTeam || uid != null
+          ? (canViewTeam
+              ? db.from('project_members').select('employee_uid')
+                  .eq('project_id', widget.project['id'])
+              : db.from('project_members').select('employee_uid')
+                  .eq('project_id', widget.project['id']).eq('employee_uid', uid!))
+              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+          : Future.value(<Map<String, dynamic>>[]),
+      canViewDirectory
+          ? db.from('chat_contacts')
+              .select('firebase_uid,full_name,username,role,job_title,department')
+              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+          : Future.value(<Map<String, dynamic>>[]),
+      canViewPhases
+          ? db.from('project_phases')
+              .select('id,name,status,start_date,due_date,sort_order,owner_uid')
+              .eq('project_id', widget.project['id'])
+              .order('sort_order')
+              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+          : Future.value(<Map<String, dynamic>>[]),
+      canViewTeam
+          ? db.from('project_member_contributions')
+              .select('employee_uid,contribution_percent')
+              .eq('project_id', widget.project['id'])
+              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+          : Future.value(<Map<String, dynamic>>[]),
+    ]);
+
+    return _WorkspaceData(results[0], results[1], results[2], results[3], results[4]);
   }
 
   void _refresh() => setState(() => _future = _load());
@@ -477,6 +516,76 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     }
   }
 
+  Future<void> _manageContributions(_WorkspaceData data) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.manageProjects) != true) return;
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null || data.members.isEmpty) return;
+    final controllers = <String, TextEditingController>{};
+    for (final member in data.members) {
+      final employeeUid = member['employee_uid'].toString();
+      final rows = data.contributions.where((row) => row['employee_uid'] == employeeUid);
+      final existing = rows.isEmpty ? null : rows.first;
+      final value = existing?['contribution_percent'];
+      controllers[employeeUid] = TextEditingController(text: value == null ? '' : value.toString());
+    }
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('نِسب مساهمة الموظفين'),
+          content: SizedBox(width: 440, child: ListView(shrinkWrap: true, children: [
+            const Text('النسبة اختيارية لكل موظف. اترك الحقل فارغًا إذا لم تحدد نسبة. مجموع النسب المحددة لا يمكن أن يتجاوز 100%.'),
+            const SizedBox(height: 12),
+            for (final member in data.members)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: TextFormField(
+                  controller: controllers[member['employee_uid'].toString()],
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: _employeeName(data, member['employee_uid']?.toString()),
+                    suffixText: '%',
+                    hintText: 'اختياري',
+                  ),
+                ),
+              ),
+          ])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حفظ النسب')),
+          ],
+        ),
+      ),
+    );
+    if (save == true && mounted) {
+      try {
+        final shares = <Map<String, dynamic>>[];
+        for (final entry in controllers.entries) {
+          final raw = entry.value.text.trim();
+          final value = raw.isEmpty ? null : double.tryParse(raw.replaceAll(',', '.'));
+          if (raw.isNotEmpty && (value == null || value < 0 || value > 100)) {
+            throw const FormatException('النسبة يجب أن تكون رقمًا من 0 إلى 100.');
+          }
+          shares.add({'employee_uid': entry.key, 'contribution_percent': value});
+        }
+        await db.rpc('set_project_member_contributions', params: {
+          'p_project_id': widget.project['id'],
+          'p_contributions': shares,
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ نسب المساهمة.')));
+          _refresh();
+        }
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ النسب: $error')));
+      }
+    }
+    for (final controller in controllers.values) { controller.dispose(); }
+  }
+
   Future<void> _changeTaskStatus(Map<String, dynamic> task, String status) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
@@ -563,10 +672,24 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   ]),
                   const SizedBox(height: 8),
                   ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: progress, minHeight: 9)),
+                  if (data.phases.isNotEmpty ||
+                      widget.project['start_date'] != null ||
+                      widget.project['due_date'] != null ||
+                      items.any((task) => task['due_at'] != null)) ...[
+                    const SizedBox(height: 20),
+                    _ProjectTimeline(
+                      project: widget.project,
+                      phases: data.phases,
+                      tasks: items,
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   Row(children: [
                     const Expanded(child: Text('فريق المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-                    if (widget.canManage && policy?.allows(CodexPermission.viewTeam) == true) TextButton.icon(onPressed: () => _addMember(data), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عضو')),
+                    if (widget.canManage && policy?.allows(CodexPermission.viewTeam) == true) ...[
+                      TextButton.icon(onPressed: () => _addMember(data), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عضو')),
+                      TextButton.icon(onPressed: () => _manageContributions(data), icon: const Icon(Icons.percent_rounded), label: const Text('نِسب المساهمة')),
+                    ],
                   ]),
                   if (data.members.isEmpty)
                     const Text('لم يتم تعيين أعضاء إضافيين للمشروع.'),
@@ -574,7 +697,13 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                     for (final member in data.members)
                       Chip(
                         avatar: const Icon(Icons.person_outline, size: 17),
-                        label: Text(_employeeName(data, member['employee_uid']?.toString())),
+                        label: Text(() {
+                          final employeeUid = member['employee_uid']?.toString();
+                          final matches = data.contributions.where((item) => item['employee_uid'] == employeeUid);
+                          final percent = matches.isEmpty ? null : matches.first['contribution_percent'];
+                          final name = _employeeName(data, employeeUid);
+                          return percent == null ? name : name + ' • ' + percent.toString() + '%';
+                        }()),
                       ),
                   ]),
                   const SizedBox(height: 18),
@@ -633,10 +762,209 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
 }
 
 class _WorkspaceData {
-  const _WorkspaceData(this.tasks, this.members, this.employees);
+  const _WorkspaceData(this.tasks, this.members, this.employees, this.phases, this.contributions);
   final List<Map<String, dynamic>> tasks;
   final List<Map<String, dynamic>> members;
   final List<Map<String, dynamic>> employees;
+  final List<Map<String, dynamic>> phases;
+  final List<Map<String, dynamic>> contributions;
+}
+
+
+class _ProjectTimeline extends StatelessWidget {
+  const _ProjectTimeline({
+    required this.project,
+    required this.phases,
+    required this.tasks,
+  });
+
+  final Map<String, dynamic> project;
+  final List<Map<String, dynamic>> phases;
+  final List<Map<String, dynamic>> tasks;
+
+  DateTime? _date(dynamic value) =>
+      value == null ? null : DateTime.tryParse(value.toString());
+
+  @override
+  Widget build(BuildContext context) {
+    final dates = <DateTime>[];
+    void addDate(dynamic value) {
+      final parsed = _date(value);
+      if (parsed != null) dates.add(parsed);
+    }
+
+    addDate(project['start_date']);
+    addDate(project['due_date']);
+    for (final phase in phases) {
+      addDate(phase['start_date']);
+      addDate(phase['due_date']);
+    }
+    for (final task in tasks) {
+      addDate(task['due_at']);
+    }
+
+    if (dates.isEmpty) {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(14),
+          child: Text('لم يتم تحديد تواريخ للجدول الزمني بعد.'),
+        ),
+      );
+    }
+
+    var rangeStart = dates.first;
+    var rangeEnd = dates.first;
+    for (final date in dates.skip(1)) {
+      if (date.isBefore(rangeStart)) rangeStart = date;
+      if (date.isAfter(rangeEnd)) rangeEnd = date;
+    }
+    if (!rangeEnd.isAfter(rangeStart)) {
+      rangeEnd = rangeStart.add(const Duration(days: 1));
+    }
+    final totalDays = rangeEnd.difference(rangeStart).inDays.toDouble().clamp(1.0, double.infinity).toDouble();
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('الجدول الزمني للمشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            const SizedBox(height: 4),
+            const Text(
+              'المراحل تظهر كفترات زمنية. المهام تظهر بمواعيد التسليم فقط لأن تاريخ بدايتها غير محفوظ حاليًا.',
+              style: TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(rangeStart.toString().substring(0, 10), style: const TextStyle(fontSize: 10)),
+                Text(rangeEnd.toString().substring(0, 10), style: const TextStyle(fontSize: 10)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (project['start_date'] != null && project['due_date'] != null)
+              _TimelineRangeRow(
+                title: 'المشروع',
+                start: project['start_date'],
+                end: project['due_date'],
+                rangeStart: rangeStart,
+                totalDays: totalDays,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            for (final phase in phases)
+              _TimelineRangeRow(
+                title: phase['name']?.toString() ?? 'مرحلة',
+                start: phase['start_date'],
+                end: phase['due_date'],
+                rangeStart: rangeStart,
+                totalDays: totalDays,
+                color: phase['status'] == 'completed'
+                    ? Colors.green
+                    : phase['status'] == 'blocked'
+                        ? Colors.orange
+                        : Theme.of(context).colorScheme.secondary,
+              ),
+            if (phases.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 6),
+                child: Text('لا توجد مراحل متاحة للعرض لهذا الحساب.'),
+              ),
+            if (tasks.any((task) => task['due_at'] != null)) ...[
+              const Divider(height: 22),
+              const Text('مواعيد تسليم المهام', style: TextStyle(fontWeight: FontWeight.w800)),
+              for (final task in tasks.where((task) => task['due_at'] != null))
+                Padding(
+                  padding: const EdgeInsets.only(top: 7),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.flag_outlined, size: 16),
+                      const SizedBox(width: 7),
+                      Expanded(child: Text(task['title']?.toString() ?? 'مهمة', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      Text(task['due_at'].toString().substring(0, 10), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                    ],
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TimelineRangeRow extends StatelessWidget {
+  const _TimelineRangeRow({
+    required this.title,
+    required this.start,
+    required this.end,
+    required this.rangeStart,
+    required this.totalDays,
+    required this.color,
+  });
+
+  final String title;
+  final dynamic start;
+  final dynamic end;
+  final DateTime rangeStart;
+  final double totalDays;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final startDate = start == null ? null : DateTime.tryParse(start.toString());
+    final endDate = end == null ? null : DateTime.tryParse(end.toString());
+    if (startDate == null || endDate == null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(children: [
+          Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
+          const Text('نطاق زمني غير مكتمل', style: TextStyle(fontSize: 10, color: Colors.grey)),
+        ]),
+      );
+    }
+    final left = (startDate.difference(rangeStart).inDays / totalDays).clamp(0.0, 0.985).toDouble();
+    final right = (endDate.difference(rangeStart).inDays / totalDays).clamp(0.0, 1.0).toDouble();
+    final width = (right - left).clamp(0.015, 1.0 - left).toDouble();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 5),
+          SizedBox(
+            height: 12,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: LayoutBuilder(builder: (context, constraints) => Stack(
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: constraints.maxWidth * left,
+                    width: (constraints.maxWidth * width).clamp(5.0, constraints.maxWidth).toDouble(),
+                    top: 0,
+                    bottom: 0,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ],
+              )),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ProjectFormDialog extends StatefulWidget {

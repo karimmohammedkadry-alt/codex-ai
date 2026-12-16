@@ -14,11 +14,14 @@ if [ ! -f web/index.html ]; then
   flutter create --platforms=web .
 fi
 
+: "${SUPABASE_URL:?SUPABASE_URL is required for this deployment}"
+: "${SUPABASE_PUBLISHABLE_KEY:?SUPABASE_PUBLISHABLE_KEY is required for this deployment}"
+APP_ENV="${APP_ENV:-development}"
+
 flutter pub get
 git diff --exit-code -- pubspec.lock
+flutter test
 flutter build web --release \
-  --dart-define=APP_ENV=production \
-  --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co \
-  --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
-
-
+  --dart-define=APP_ENV="$APP_ENV" \
+  --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"

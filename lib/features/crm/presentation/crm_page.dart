@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
+import '../../../core/widgets/codex_page_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../../core/providers/core_providers.dart';
@@ -50,13 +51,11 @@ class CrmPage extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
                 children: [
-                  Container(padding: const EdgeInsets.all(21), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF08172E), Color(0xFF174987), Color(0xFF087FC3)]), borderRadius: BorderRadius.circular(22)), child: const Row(children: [
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('إدارة علاقات العملاء', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                      SizedBox(height: 6), Text('تابع كل مكالمة واجتماع وفرصة بيع بخط زمني واضح.', style: TextStyle(color: Color(0xFFDCEBFF), fontSize: 11, height: 1.5)),
-                    ])),
-                    Icon(Icons.hub_rounded, color: Colors.white, size: 36),
-                  ])),
+                  const CodexPageHeader(
+                    icon: Icons.hub_rounded,
+                    title: 'إدارة علاقات العملاء',
+                    subtitle: 'تابع كل مكالمة واجتماع وفرصة بيع بخط زمني واضح.',
+                  ),
                   const SizedBox(height: 14),
                   LayoutBuilder(builder: (context, box) {
                     final width = (box.maxWidth - 20) / 3;

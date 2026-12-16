@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/app_shell.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../../features/home/presentation/employee_workspace_page.dart';
 import '../../features/clients/presentation/clients_page.dart';
 import '../../features/clients/presentation/client_details_page.dart';
 import '../../features/clients/presentation/client_form_page.dart';
@@ -42,13 +43,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshListenable = sessionRepository == null ? null : SessionRefreshListenable(sessionRepository.watchAuth());
   if (refreshListenable != null) ref.onDispose(refreshListenable.dispose);
   final router = GoRouter(
-    initialLocation: '/login', refreshListenable: refreshListenable,
+    initialLocation: '/', refreshListenable: refreshListenable,
     redirect: (context, state) async {
       final location = state.matchedLocation;
       final signedIn = sessionRepository?.currentUser != null;
       final goingToLogin = location == '/login';
-      final goingToWelcome = location == '/welcome';
-      if (location == '/' || goingToWelcome) return signedIn ? '/home' : '/login';
+      if (location == '/') return signedIn ? '/home' : '/login';
       if (sessionRepository == null) return goingToLogin ? null : '/login';
       if (!signedIn && !goingToLogin) return '/login';
       if (signedIn && goingToLogin) return '/home';
@@ -59,10 +59,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/welcome', name: 'welcome-legacy-redirect', builder: (context, state) => const LoginPage()),
       GoRoute(path: '/login', name: 'login', builder: (context, state) => const LoginPage()),
       ShellRoute(builder: (context, state, child) => AppShell(child: child), routes: [
-        GoRoute(path: '/home', name: 'home', builder: (context, state) => const HomePage()),
+        GoRoute(path: '/home', name: 'home', builder: (context, state) => const RoleBasedHomePage()),
         GoRoute(path: '/clients', name: 'clients', builder: (context, state) => const ClientsPage()),
         GoRoute(path: '/clients/new', name: 'client-new', builder: (context, state) => const ClientFormPage()),
         GoRoute(path: '/clients/:clientId/edit', name: 'client-edit', builder: (context, state) { final extra = state.extra; return extra is Client ? ClientFormPage(client: extra) : ClientEditLoader(clientId: state.pathParameters['clientId']!); }),

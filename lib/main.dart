@@ -86,8 +86,6 @@ class _StartupGateState extends State<_StartupGate> {
         AppLogger.error('Supabase URL or publishable key is missing.');
       }
     } catch (error, stackTrace) {
-      // Do not block the login screen on a network health check. Authentication
-      // will show a recoverable connection message when the user signs in.
       AppLogger.error('Supabase client initialization failed', error, stackTrace);
     }
 
@@ -105,50 +103,197 @@ class _StartupGateState extends State<_StartupGate> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
+        fontFamily: 'Roboto',
         brightness: Brightness.light,
         scaffoldBackgroundColor: Colors.white,
         colorScheme: const ColorScheme.light(
-          primary: Colors.black,
+          primary: Color(0xFF087BFF),
           onPrimary: Colors.white,
           surface: Colors.white,
-          onSurface: Colors.black,
+          onSurface: Color(0xFF14243A),
         ),
         useMaterial3: true,
       ),
-      home: const Scaffold(
-        backgroundColor: Colors.white,
-        body: Column(
-          children: [
-            LinearProgressIndicator(
-              minHeight: 3,
-              backgroundColor: Color(0xFFE8E8E8),
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
-            ),
-            Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'CODEX',
-                      style: TextStyle(
-                        color: Colors.black,
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 5,
+      home: const _CodexLoadingScreen(),
+    );
+  }
+}
+
+class _CodexLoadingScreen extends StatelessWidget {
+  const _CodexLoadingScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          const Positioned(
+            top: -130,
+            right: -100,
+            child: _SplashGlow(size: 330),
+          ),
+          const Positioned(
+            bottom: -180,
+            left: -130,
+            child: _SplashGlow(size: 390),
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(28, 22, 28, 0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                    child: LinearProgressIndicator(
+                      minHeight: 4,
+                      backgroundColor: Color(0xFFEAF1F8),
+                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF087BFF)),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 28),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const _CodexSplashMark(),
+                          const SizedBox(height: 24),
+                          const Text(
+                            'CODEX',
+                            style: TextStyle(
+                              color: Color(0xFF10233D),
+                              fontSize: 38,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 6,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          const Text(
+                            'إدارة أذكى. رؤية أوضح.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Color(0xFF52647B),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 34),
+                          const SizedBox(
+                            width: 190,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.all(Radius.circular(20)),
+                              child: LinearProgressIndicator(
+                                minHeight: 5,
+                                backgroundColor: Color(0xFFEAF1F8),
+                                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF087BFF)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          const Text(
+                            'جارٍ تجهيز النظام…',
+                            style: TextStyle(
+                              color: Color(0xFF8291A5),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    SizedBox(height: 9),
-                    Text(
-                      'جارٍ تجهيز النظام…',
-                      style: TextStyle(color: Color(0xFF777777), fontSize: 13),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 24),
+                  child: Text(
+                    'SOFTWARE BUILT TO HELP YOUR BUSINESS GROW',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Color(0xFFAFBBC9),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.15,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SplashGlow extends StatelessWidget {
+  const _SplashGlow({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [
+              const Color(0xFF087BFF).withOpacity(.075),
+              const Color(0xFF087BFF).withOpacity(0),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _CodexSplashMark extends StatelessWidget {
+  const _CodexSplashMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 94,
+      height: 94,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5F9FF),
+        borderRadius: BorderRadius.circular(29),
+        border: Border.all(color: const Color(0xFFDCE9F8)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x16087BFF),
+            blurRadius: 30,
+            offset: Offset(0, 11),
+          ),
+        ],
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          const Text(
+            'C',
+            style: TextStyle(
+              color: Color(0xFF10233D),
+              fontSize: 63,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const Positioned(
+            right: 13,
+            bottom: 17,
+            child: Icon(
+              Icons.arrow_forward_rounded,
+              color: Color(0xFF087BFF),
+              size: 22,
+            ),
+          ),
+        ],
       ),
     );
   }
