@@ -613,16 +613,29 @@ class _SidebarGroup extends ConsumerWidget {
       return true;
     }).toList();
     if (visibleChildren.isEmpty) return const SizedBox.shrink();
-    return Theme(
-    data: Theme.of(context).copyWith(dividerColor: Colors.transparent, splashColor: Theme.of(context).colorScheme.primary.withOpacity(.06)),
-    child: ExpansionTile(
-      leading: Icon(icon, size: 19),
-      title: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-      tilePadding: const EdgeInsets.symmetric(horizontal: 8),
-      childrenPadding: const EdgeInsets.only(right: 12),
-      children: visibleChildren,
-    ),
-  );
+    final currentLocation = GoRouterState.of(context).matchedLocation;
+    final hasActiveChild = visibleChildren.any((child) {
+      if (child is! _SidebarUtility) return false;
+      final route = _menuRoute(child.label);
+      return currentLocation == route || currentLocation.startsWith('$route/');
+    });
+    return Material(
+      color: Colors.transparent,
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          dividerColor: Colors.transparent,
+          splashColor: Theme.of(context).colorScheme.primary.withOpacity(.06),
+        ),
+        child: ExpansionTile(
+          initiallyExpanded: hasActiveChild,
+          leading: Icon(icon, size: 19),
+          title: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+          childrenPadding: const EdgeInsets.only(right: 12),
+          children: visibleChildren,
+        ),
+      ),
+    );
   }
 }
 
