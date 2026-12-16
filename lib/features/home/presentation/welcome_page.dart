@@ -13,7 +13,7 @@ class WelcomePage extends StatelessWidget {
     final english = Localizations.localeOf(context).languageCode == 'en';
     final direction = english ? TextDirection.ltr : TextDirection.rtl;
     final width = MediaQuery.sizeOf(context).width;
-    final compact = width < 720;
+    final compact = width < 900;
 
     final features = <_WelcomeFeature>[
       _WelcomeFeature(Icons.people_alt_outlined,
@@ -247,7 +247,7 @@ class _WelcomePreviewCard extends StatelessWidget {
       Row(children: [
         const Icon(Icons.dashboard_customize_rounded, color: Color(0xFF8FC7FF), size: 19),
         const SizedBox(width: 9),
-        const Expanded(child: Text('WORKSPACE OVERVIEW', style: TextStyle(
+        const Expanded(child: Text('WORKSPACE PREVIEW', style: TextStyle(
           color: Color(0xFFEAF4FF), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1))),
         Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFF34D399), shape: BoxShape.circle)),
       ]),
@@ -267,7 +267,6 @@ class _WelcomePreviewCard extends StatelessWidget {
           for (final item in const [('CLIENTS', .82), ('PROJECTS', .64), ('OPERATIONS', .48)]) ...[
             Row(children: [
               Expanded(child: Text(item.$1, style: const TextStyle(color: Color(0xFFB9CBE0), fontSize: 9, fontWeight: FontWeight.w700))),
-              Text('${(item.$2 * 100).round()}%', style: const TextStyle(color: Color(0xFFEAF4FF), fontSize: 9, fontWeight: FontWeight.w700)),
             ]),
             const SizedBox(height: 8),
             ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(
