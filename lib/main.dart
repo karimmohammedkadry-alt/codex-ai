@@ -105,24 +105,24 @@ class _StartupGateState extends State<_StartupGate> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        brightness: Brightness.light,
-        scaffoldBackgroundColor: Colors.white,
-        colorScheme: const ColorScheme.light(
-          primary: Colors.black,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF07172D),
+        colorScheme: const ColorScheme.dark(
+          primary: Color(0xFF087BFF),
           onPrimary: Colors.white,
-          surface: Colors.white,
-          onSurface: Colors.black,
+          surface: Color(0xFF07172D),
+          onSurface: Colors.white,
         ),
         useMaterial3: true,
       ),
       home: const Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFF07172D),
         body: Column(
           children: [
             LinearProgressIndicator(
               minHeight: 3,
-              backgroundColor: Color(0xFFE8E8E8),
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+              backgroundColor: Color(0xFF203B5C),
+              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF58A9FF)),
             ),
             Expanded(
               child: Center(
@@ -132,7 +132,7 @@ class _StartupGateState extends State<_StartupGate> {
                     Text(
                       'CODEX',
                       style: TextStyle(
-                        color: Colors.black,
+                        color: Colors.white,
                         fontSize: 30,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 5,
@@ -141,7 +141,7 @@ class _StartupGateState extends State<_StartupGate> {
                     SizedBox(height: 9),
                     Text(
                       'جارٍ تجهيز النظام…',
-                      style: TextStyle(color: Color(0xFF777777), fontSize: 13),
+                      style: TextStyle(color: Color(0xFFB9CBE0), fontSize: 13),
                     ),
                   ],
                 ),
