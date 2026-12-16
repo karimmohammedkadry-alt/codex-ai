@@ -248,7 +248,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                           Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                             if (user.role == 'member')
                               DropdownButton<String>(
-                                value: const ['sales', 'marketing', 'social'].contains(user.department) ? user.department : 'sales',
+                                value: const ['sales', 'marketing', 'social'].contains(user.department) ? user.department : null,
+                                hint: const Text('بدون قسم'),
                                 items: const [
                                   DropdownMenuItem(value: 'sales', child: Text('Sales')),
                                   DropdownMenuItem(value: 'marketing', child: Text('Marketing')),
