@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/app_shell.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../../features/home/presentation/welcome_page.dart';
 import '../../features/home/presentation/employee_workspace_page.dart';
 import '../../features/clients/presentation/clients_page.dart';
 import '../../features/clients/presentation/client_details_page.dart';
@@ -43,15 +44,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshListenable = sessionRepository == null ? null : SessionRefreshListenable(sessionRepository.watchAuth());
   if (refreshListenable != null) ref.onDispose(refreshListenable.dispose);
   final router = GoRouter(
-    initialLocation: '/login', refreshListenable: refreshListenable,
+    initialLocation: '/', refreshListenable: refreshListenable,
     redirect: (context, state) async {
       final location = state.matchedLocation;
       final signedIn = sessionRepository?.currentUser != null;
       final goingToLogin = location == '/login';
       final goingToWelcome = location == '/welcome';
-      if (location == '/' || goingToWelcome) return signedIn ? '/home' : '/login';
-      if (sessionRepository == null) return goingToLogin ? null : '/login';
-      if (!signedIn && !goingToLogin) return '/login';
+      if (location == '/') return signedIn ? '/home' : '/welcome';
+      if (goingToWelcome && signedIn) return '/home';
+      if (sessionRepository == null) return (goingToLogin || goingToWelcome) ? null : '/welcome';
+      if (!signedIn && !goingToLogin && !goingToWelcome) return '/welcome';
       if (signedIn && goingToLogin) return '/home';
       if (signedIn && accessControl != null) {
         try { final policy = await accessControl.currentPolicy().timeout(const Duration(seconds: 8)); if (!policy.allowsLocation(state.matchedLocation)) return '/home'; }
@@ -60,7 +62,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/welcome', name: 'welcome-legacy-redirect', builder: (context, state) => const LoginPage()),
+      GoRoute(path: '/welcome', name: 'welcome', builder: (context, state) => const WelcomePage()),
       GoRoute(path: '/login', name: 'login', builder: (context, state) => const LoginPage()),
       ShellRoute(builder: (context, state, child) => AppShell(child: child), routes: [
         GoRoute(path: '/home', name: 'home', builder: (context, state) => const RoleBasedHomePage()),
@@ -94,7 +96,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/profile', name: 'profile', builder: (context, state) => const ProfilePage()),
         GoRoute(path: '/users', name: 'users', builder: (context, state) => const UsersPage()),
       ]),
-      GoRoute(path: '/', builder: (context, state) => const LoginPage()),
+      GoRoute(path: '/', builder: (context, state) => const WelcomePage()),
     ],
   );
   ref.onDispose(router.dispose);
