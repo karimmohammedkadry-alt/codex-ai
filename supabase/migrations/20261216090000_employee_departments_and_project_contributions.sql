@@ -204,6 +204,10 @@ begin
     raise exception 'Project contribution percentages must total between 0 and 100';
   end if;
 
+  -- Replace the complete set inside this transaction so valid rebalances do not
+  -- fail because an old share temporarily overlaps a new share.
+  delete from public.project_member_contributions where project_id = p_project_id;
+
   for v_row in select * from jsonb_to_recordset(p_contributions)
     as x(employee_uid text, contribution_percent numeric)
   loop
