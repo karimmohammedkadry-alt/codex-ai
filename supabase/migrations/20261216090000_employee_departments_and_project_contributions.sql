@@ -151,4 +151,31 @@ create policy project_member_contributions_manage on public.project_member_contr
 revoke all on public.project_member_contributions from anon;
 grant select, insert, update, delete on public.project_member_contributions to authenticated;
 
+create or replace function public.set_codex_user_department(p_target_uid text, p_department text)
+returns void language plpgsql security definer set search_path = public as $
+declare v_old_department text;
+begin
+  if public.current_codex_role_key() <> 'owner' then
+    raise exception 'Only Owner can change employee departments' using errcode = '42501';
+  end if;
+  if p_target_uid is null or p_target_uid = public.current_firebase_uid() then
+    raise exception 'Invalid department target';
+  end if;
+  if p_department not in ('sales','marketing','social') then
+    raise exception 'Department must be sales, marketing, or social';
+  end if;
+  if not exists(select 1 from public.app_users where firebase_uid = p_target_uid and role = 'member' and is_active) then
+    raise exception 'Target must be an active Member account';
+  end if;
+  select department into v_old_department from public.app_users where firebase_uid = p_target_uid;
+  update public.app_users set department = p_department, updated_at = now()
+   where firebase_uid = p_target_uid;
+  insert into public.audit_logs(actor_uid, action, entity_type, entity_id, before_data, after_data)
+  values(public.current_firebase_uid(), 'user.department.changed', 'app_user', p_target_uid,
+    jsonb_build_object('department',v_old_department), jsonb_build_object('department',p_department));
+end
+$;
+revoke all on function public.set_codex_user_department(text,text) from public, anon;
+grant execute on function public.set_codex_user_department(text,text) to authenticated;
+
 commit;
