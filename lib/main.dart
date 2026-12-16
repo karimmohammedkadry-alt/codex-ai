@@ -105,35 +105,38 @@ class _StartupGateState extends State<_StartupGate> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF07172D),
-        colorScheme: const ColorScheme.dark(
+        fontFamily: 'Roboto',
+        brightness: Brightness.light,
+        scaffoldBackgroundColor: Colors.white,
+        colorScheme: const ColorScheme.light(
           primary: Color(0xFF087BFF),
           onPrimary: Colors.white,
-          surface: Color(0xFF07172D),
-          onSurface: Colors.white,
+          surface: Colors.white,
+          onSurface: Color(0xFF14243A),
         ),
         useMaterial3: true,
       ),
       home: const Scaffold(
-        backgroundColor: const Color(0xFF07172D),
+        backgroundColor: Colors.white,
         body: Column(
           children: [
             LinearProgressIndicator(
               minHeight: 3,
-              backgroundColor: Color(0xFF203B5C),
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF58A9FF)),
+              backgroundColor: Color(0xFFEAF1F8),
+              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF087BFF)),
             ),
             Expanded(
               child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    _CodexSplashMark(),
+                    const SizedBox(height: 18),
                     Text(
                       'CODEX',
                       style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 30,
+                        color: Color(0xFF10233D),
+                        fontSize: 34,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 5,
                       ),
@@ -141,7 +144,7 @@ class _StartupGateState extends State<_StartupGate> {
                     SizedBox(height: 9),
                     Text(
                       'جارٍ تجهيز النظام…',
-                      style: TextStyle(color: Color(0xFFB9CBE0), fontSize: 13),
+                      style: TextStyle(color: Color(0xFF74859A), fontSize: 13),
                     ),
                   ],
                 ),
@@ -152,4 +155,19 @@ class _StartupGateState extends State<_StartupGate> {
       ),
     );
   }
+}
+
+class _CodexSplashMark extends StatelessWidget {
+ const _CodexSplashMark();
+ @override
+ Widget build(BuildContext context) => Container(
+  width: 78, height: 78,
+  decoration: BoxDecoration(color: const Color(0xFFF5F9FF), borderRadius: BorderRadius.circular(24),
+   border: Border.all(color: const Color(0xFFDCE9F8)),
+   boxShadow: const [BoxShadow(color: Color(0x16087BFF), blurRadius: 26, offset: Offset(0, 9))]),
+  child: Stack(alignment: Alignment.center, children: [
+   const Text('C', style: TextStyle(color: Color(0xFF10233D), fontSize: 52, fontWeight: FontWeight.w900)),
+   const Positioned(right: 10, bottom: 13, child: Icon(Icons.arrow_forward_rounded, color: Color(0xFF087BFF), size: 19)),
+  ]),
+ );
 }
