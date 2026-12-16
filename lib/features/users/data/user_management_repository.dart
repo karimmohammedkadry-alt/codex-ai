@@ -74,7 +74,7 @@ class UserManagementRepository {
     if (!const ['sales', 'marketing', 'social'].contains(department)) {
       throw ArgumentError.value(department, 'department', 'Unknown CODEX department');
     }
-    await _client.from('app_users').update({'department': department}).eq('firebase_uid', uid);
+    await _client.rpc('set_codex_user_department', params: {'p_target_uid': uid, 'p_department': department});
   }
 
   Future<void> setOverride(String uid, String key, bool allowed) async {
