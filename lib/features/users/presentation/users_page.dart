@@ -54,14 +54,13 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     final username = TextEditingController();
     final fullName = TextEditingController();
     final password = TextEditingController();
-    final department = TextEditingController();
+    String department = 'sales';
     final jobTitle = TextEditingController();
     String role = 'member';
     final formKey = GlobalKey<FormState>();
     final fullNameFocus = FocusNode();
     final usernameFocus = FocusNode();
     final passwordFocus = FocusNode();
-    final departmentFocus = FocusNode();
     final jobTitleFocus = FocusNode();
 
     void advanceEmployeeForm(BuildContext dialogContext, int currentIndex) {
@@ -79,7 +78,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         return;
       }
       final focusOrder = [
-        fullNameFocus, usernameFocus, passwordFocus, departmentFocus, jobTitleFocus,
+        fullNameFocus, usernameFocus, passwordFocus, jobTitleFocus,
       ];
       if (currentIndex < focusOrder.length - 1) {
         focusOrder[currentIndex + 1].requestFocus();
@@ -95,8 +94,17 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           TextFormField(controller: fullName, focusNode: fullNameFocus, textInputAction: TextInputAction.next, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 0), decoration: const InputDecoration(labelText: 'الاسم الكامل'), validator: (v) => v == null || v.trim().length < 2 ? 'اكتب الاسم الكامل' : null),
           TextFormField(controller: username, focusNode: usernameFocus, textInputAction: TextInputAction.next, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 1), decoration: const InputDecoration(labelText: 'اسم المستخدم'), validator: (v) => v == null || !RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(v.trim()) ? '3 إلى 40 حرفًا إنجليزيًا أو رقمًا' : null),
           TextFormField(controller: password, focusNode: passwordFocus, obscureText: true, textInputAction: TextInputAction.next, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 2), decoration: const InputDecoration(labelText: 'كلمة المرور (10 أحرف على الأقل)'), validator: (v) => v == null || v.length < 10 ? 'استخدم 10 أحرف على الأقل' : null),
-          TextFormField(controller: department, focusNode: departmentFocus, textInputAction: TextInputAction.next, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 3), decoration: const InputDecoration(labelText: 'القسم (اختياري)')), 
-          TextFormField(controller: jobTitle, focusNode: jobTitleFocus, textInputAction: TextInputAction.done, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 4), decoration: const InputDecoration(labelText: 'المسمى الوظيفي (اختياري)')), 
+          DropdownButtonFormField<String>(
+        value: department,
+        decoration: const InputDecoration(labelText: 'القسم الوظيفي'),
+        items: const [
+          DropdownMenuItem(value: 'sales', child: Text('Sales — المبيعات')),
+          DropdownMenuItem(value: 'marketing', child: Text('Marketing — التسويق')),
+          DropdownMenuItem(value: 'social', child: Text('Social Media — السوشيال ميديا')),
+        ],
+        onChanged: role == 'admin' ? null : (value) => setDialogState(() => department = value ?? 'sales'),
+      ),
+          TextFormField(controller: jobTitle, focusNode: jobTitleFocus, textInputAction: TextInputAction.done, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 3), decoration: const InputDecoration(labelText: 'المسمى الوظيفي (اختياري)')), 
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(value: role, decoration: const InputDecoration(labelText: 'الدور'), items: const [DropdownMenuItem(value: 'admin', child: Text('مدير')), DropdownMenuItem(value: 'member', child: Text('موظف'))], onChanged: (v) => setDialogState(() => role = v ?? 'member')),
           const SizedBox(height: 8), const Text('لا يمكن إنشاء حساب Owner من هذه الشاشة؛ حسابات المالكين تُجهّز بإجراء إداري موثوق.', style: TextStyle(fontSize: 12)),
@@ -107,11 +115,11 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     if (confirmed == true && mounted) {
       await _run(() => ref.read(userManagementRepositoryProvider)!.createUser(
         username: username.text, fullName: fullName.text, password: password.text,
-        role: role, department: department.text, jobTitle: jobTitle.text,
+        role: role, department: role == 'member' ? department : null, jobTitle: jobTitle.text,
       ));
     }
-    fullNameFocus.dispose(); usernameFocus.dispose(); passwordFocus.dispose(); departmentFocus.dispose(); jobTitleFocus.dispose();
-    username.dispose(); fullName.dispose(); password.dispose(); department.dispose(); jobTitle.dispose();
+    fullNameFocus.dispose(); usernameFocus.dispose(); passwordFocus.dispose(); jobTitleFocus.dispose();
+    username.dispose(); fullName.dispose(); password.dispose(); jobTitle.dispose();
   }
 
   Future<void> _managePermissions(ManagedUser user) async {
