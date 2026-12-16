@@ -58,6 +58,12 @@ Deno.serve(async (req) => {
   if (fullName.length < 2 || fullName.length > 100) return json({ error: 'Full name is required' }, 400, origin);
   if (password.length < 10) return json({ error: 'Password must contain at least 10 characters' }, 400, origin);
   if (!['admin', 'member'].includes(role)) return json({ error: 'Only Admin or Member can be created; Owners are provisioned separately' }, 400, origin);
+  if (role === 'member' && !['sales', 'marketing', 'social'].includes(department ?? '')) {
+    return json({ error: 'Member department must be sales, marketing, or social' }, 400, origin);
+  }
+  if (role === 'admin' && department !== null) {
+    return json({ error: 'Admin accounts do not use employee department profiles' }, 400, origin);
+  }
 
   const identityEmail = `${username}@codex.invalid`;
   const { data: created, error: createError } = await admin.auth.admin.createUser({
