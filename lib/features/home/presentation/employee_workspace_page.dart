@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
+import '../../../core/widgets/codex_page_header.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 import 'home_page.dart';
@@ -106,32 +107,10 @@ class EmployeeWorkspacePage extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
             children: [
-              Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [Color(0xFF06152B), Color(0xFF0D3470), Color(0xFF087BCE)],
-                  ),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('CODEX TEAM', style: TextStyle(color: Colors.white70, letterSpacing: 1.5, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 10),
-                    Text(
-                      'أهلاً بيك في مساحة عملك',
-                      style: theme.textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w900),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'كل مهامك ومتابعتك اليومية في مكان واحد.',
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                  ],
-                ),
+              const CodexPageHeader(
+                icon: Icons.workspaces_outline,
+                title: 'أهلاً بيك في مساحة عملك',
+                subtitle: 'كل مهامك ومتابعتك اليومية في مكان واحد.',
               ),
               const SizedBox(height: 22),
               Row(
