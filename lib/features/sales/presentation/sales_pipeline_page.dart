@@ -3,6 +3,7 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 import 'sales_activity_page.dart';
 
 class SalesPipelinePage extends ConsumerStatefulWidget {
@@ -343,6 +344,12 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
       children: [
+        const CodexPageHeader(
+          icon: Icons.trending_up_rounded,
+          title: 'إدارة فرص البيع',
+          subtitle: 'تابع مراحل البيع والقيمة المتوقعة ومسؤول كل فرصة.',
+        ),
+        const SizedBox(height: 12),
         for (final row in rows)
           Card(
             margin: const EdgeInsets.only(bottom: 10),
