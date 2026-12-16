@@ -267,7 +267,7 @@ class _WelcomePreviewCard extends StatelessWidget {
           for (final item in const [('CLIENTS', .82), ('PROJECTS', .64), ('OPERATIONS', .48)]) ...[
             Row(children: [
               Expanded(child: Text(item.$1, style: const TextStyle(color: Color(0xFFB9CBE0), fontSize: 9, fontWeight: FontWeight.w700))),
-              Text('\${(item.$2 * 100).round()}%', style: const TextStyle(color: Color(0xFFEAF4FF), fontSize: 9, fontWeight: FontWeight.w700)),
+              Text('${(item.$2 * 100).round()}%', style: const TextStyle(color: Color(0xFFEAF4FF), fontSize: 9, fontWeight: FontWeight.w700)),
             ]),
             const SizedBox(height: 8),
             ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(
