@@ -51,8 +51,6 @@ void main() {
 
     expect(find.text('بحث في صفحات النظام'), findsOneWidget);
     expect(find.text('العملاء والمبيعات'), findsOneWidget);
-    await tester.tap(find.text('العملاء والمبيعات'));
-    await tester.pumpAndSettle();
     for (final label in ['CRM والمتابعات', 'المبيعات وعروض الأسعار', 'العقود', 'فواتير العملاء']) {
       expect(find.text(label), findsOneWidget);
     }
