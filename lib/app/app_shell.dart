@@ -317,24 +317,50 @@ class _WorkspaceTopBar extends StatelessWidget {
     return Material(
       color: theme.colorScheme.surface,
       child: Container(
-        height: 76,
-        padding: const EdgeInsets.symmetric(horizontal: 26),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: theme.dividerColor))),
+        height: 78,
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: theme.dividerColor.withOpacity(.8))),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(theme.brightness == Brightness.dark ? .08 : .018),
+              blurRadius: 12,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
         child: Row(children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withOpacity(.09),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: theme.colorScheme.primary.withOpacity(.12)),
+            ),
+            child: Icon(Icons.grid_view_rounded, color: theme.colorScheme.primary, size: 19),
+          ),
+          const SizedBox(width: 12),
           Expanded(child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('CODEX WORKSPACE', style: theme.textTheme.bodySmall?.copyWith(fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+              Text('CODEX WORKSPACE', style: theme.textTheme.bodySmall?.copyWith(fontSize: 9, letterSpacing: 1.35, fontWeight: FontWeight.w900, color: theme.colorScheme.primary)),
               const SizedBox(height: 3),
-              Text('منصة إدارة الأعمال', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              Text('منصة إدارة الأعمال', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
             ],
           )),
           OutlinedButton.icon(
             onPressed: onSearch,
-            icon: const Icon(Icons.search_rounded, size: 19),
+            icon: const Icon(Icons.search_rounded, size: 18),
             label: const Text('بحث في الصفحات'),
-            style: OutlinedButton.styleFrom(minimumSize: const Size(190, 44), foregroundColor: theme.colorScheme.onSurface),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(190, 44),
+              foregroundColor: theme.colorScheme.onSurface,
+              backgroundColor: theme.colorScheme.surface,
+              side: BorderSide(color: theme.dividerColor),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+            ),
           ),
         ]),
       ),
