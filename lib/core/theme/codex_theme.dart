@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 class CodexColors {
   CodexColors._();
-  static const primary = Color(0xFF087BFF);
-  static const primaryDark = Color(0xFF0756D9);
-  static const navy = Color(0xFF07172D);
+  static const primary = Color(0xFF2563EB);
+  static const primaryDark = Color(0xFF1D4ED8);
+  static const navy = Color(0xFF080A0F);
   static const background = Color(0xFFF4F7FC);
   static const surface = Colors.white;
   static const text = Color(0xFF152238);
@@ -16,10 +16,10 @@ class CodexColors {
 
   // Shared layout tokens for the Premium Corporate design system.
   static const sidebar = navy;
-  static const sidebarBorder = Color(0xFF243B5A);
+  static const sidebarBorder = Color(0xFF20242D);
   static const sidebarText = Color(0xFFB7C5D8);
-  static const sidebarSelected = Color(0xFF16365C);
-  static const sidebarAccent = Color(0xFF78B8FF);
+  static const sidebarSelected = Color(0xFF172554);
+  static const sidebarAccent = Color(0xFF93B4FF);
   static const surfaceSoft = Color(0xFFF8FAFD);
   static const spacingXs = 4.0;
   static const spacingSm = 8.0;
