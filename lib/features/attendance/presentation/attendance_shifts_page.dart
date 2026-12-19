@@ -278,7 +278,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
     if (saved == true) {
       try {
         final client = ref.read(supabaseClientProvider)!;
-        final payload = {
+        final Map<String, dynamic> payload = {
           'name': name.text.trim(),
           'description': description.text.trim().isEmpty ? null : description.text.trim(),
           'start_time': _timeValue(start),
