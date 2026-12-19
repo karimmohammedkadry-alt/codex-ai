@@ -8,6 +8,13 @@ import '../../../core/widgets/codex_page_header.dart';
 final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('Supabase is not configured.');
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  final canSeeTeam = (policy?.allows(CodexPermission.manageAttendance) ?? false) ||
+      (policy?.allows(CodexPermission.viewAllAttendance) ?? false);
+  final uid = client.auth.currentUser?.id;
+  final employeeQuery = canSeeTeam
+      ? client.from('app_users').select('firebase_uid,full_name,department,job_title').eq('is_active', true).order('full_name')
+      : client.from('app_users').select('firebase_uid,full_name,department,job_title').eq('is_active', true).eq('firebase_uid', uid ?? '').order('full_name');
   final results = await Future.wait([
     client.from('attendance_shifts')
         .select('id,name,description,start_time,end_time,working_days,grace_minutes,is_active')
@@ -15,10 +22,7 @@ final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref)
     client.from('attendance_shift_assignments')
         .select('id,employee_uid,shift_id,effective_from,effective_to')
         .order('effective_from', ascending: false),
-    client.from('app_users')
-        .select('firebase_uid,full_name,department,job_title')
-        .eq('is_active', true)
-        .order('full_name'),
+    employeeQuery,
   ]);
   return _ShiftData(
     (results[0] as List).map((row) => Map<String, dynamic>.from(row)).toList(),
@@ -59,6 +63,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageAttendance) ?? false;
+    final canSeeAll = policy?.allows(CodexPermission.viewAllAttendance) ?? false;
     final data = ref.watch(attendanceShiftDataProvider);
     final schedule = ref.watch(attendanceScheduleDaysProvider);
     final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
@@ -106,6 +111,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
                   shifts: loaded.shifts,
                   uid: uid,
                   canManage: canManage,
+                  canSeeAll: canSeeAll,
                   onRefresh: () => _refresh(ref),
                 ),
                 _ShiftsTab(
@@ -344,8 +350,13 @@ class AttendanceShiftsPage extends ConsumerWidget {
   Future<void> _generateDays(BuildContext context, WidgetRef ref, Map<String, dynamic> assignment) async {
     final fromDefault = DateTime.tryParse(assignment['effective_from'].toString()) ?? DateTime.now();
     final from = fromDefault.isAfter(DateTime.now()) ? fromDefault : DateTime.now();
-    final toDefault = DateTime.tryParse(assignment['effective_to']?.toString() ?? '') ?? from.add(const Duration(days: 30));
-    final to = toDefault.isBefore(from.add(const Duration(days: 90))) ? toDefault : from.add(const Duration(days: 90));
+    final effectiveTo = DateTime.tryParse(assignment['effective_to']?.toString() ?? '');
+    final horizon = from.add(const Duration(days: 90));
+    final to = effectiveTo != null && effectiveTo.isBefore(horizon) ? effectiveTo : from.add(const Duration(days: 30));
+    if (to.isBefore(from)) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتهت فترة التعيين؛ لا توجد أيام مستقبلية لتوليدها.')));
+      return;
+    }
     try {
       await ref.read(supabaseClientProvider)!.rpc('generate_attendance_schedule_days', params: {
         'p_assignment_id': assignment['id'],
@@ -361,19 +372,20 @@ class AttendanceShiftsPage extends ConsumerWidget {
 }
 
 class _ScheduleTab extends StatelessWidget {
-  const _ScheduleTab({required this.days, required this.employees, required this.shifts, required this.uid, required this.canManage, required this.onRefresh});
+  const _ScheduleTab({required this.days, required this.employees, required this.shifts, required this.uid, required this.canManage, required this.canSeeAll, required this.onRefresh});
   final List<Map<String, dynamic>> days;
   final List<Map<String, dynamic>> employees;
   final List<Map<String, dynamic>> shifts;
   final String? uid;
   final bool canManage;
+  final bool canSeeAll;
   final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final employeeNames = {for (final e in employees) e['firebase_uid'].toString(): e['full_name']?.toString() ?? 'موظف'};
     final shiftNames = {for (final s in shifts) s['id'].toString(): s['name']?.toString() ?? 'شيفت'};
-    final visible = canManage ? days : days.where((d) => d['employee_uid'] == uid).toList();
+    final visible = (canManage || canSeeAll) ? days : days.where((d) => d['employee_uid'] == uid).toList();
     if (visible.isEmpty) return const _Empty(message: 'لا توجد أيام دوام مجدولة في الفترة الحالية.');
     return RefreshIndicator(
       onRefresh: () async => onRefresh(),
