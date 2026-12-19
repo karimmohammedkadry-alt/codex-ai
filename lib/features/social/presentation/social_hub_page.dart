@@ -3,6 +3,7 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import 'social_content_page.dart';
@@ -27,8 +28,13 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
   Future<List<Map<String, dynamic>>> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
-    final rows = await db.from('social_accounts').select().eq('is_active', true).order('platform');
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    try {
+      final rows = await db.from('social_accounts').select().eq('is_active', true).order('platform');
+      return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    } catch (error, stackTrace) {
+      AppLogger.error('Social account loading failed', error, stackTrace);
+      rethrow;
+    }
   }
 
   Future<void> _refresh() async {
@@ -48,7 +54,8 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
     try {
       await db.from('social_accounts').insert({...data, 'created_by_uid': uid});
       if (mounted) await _refresh();
-    } catch (error) {
+    } catch (error, stackTrace) {
+      AppLogger.error('Social account creation failed', error, stackTrace);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('تعذر حفظ الحساب: $error')),
