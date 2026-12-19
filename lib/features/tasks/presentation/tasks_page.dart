@@ -568,20 +568,15 @@ class TasksPage extends ConsumerWidget {
       final existing = await db.from('task_dependencies')
           .select('depends_on_task_id,dependency_type,lag_minutes')
           .eq('task_id', task.id);
-      final result = await showDialog<Map<String, dynamic>>(
+      final result = await showDialog<List<Map<String, dynamic>>>(
         context: context,
         builder: (_) => _TaskDependenciesDialog(
           tasks: candidates.map((row) => Map<String, dynamic>.from(row)).toList(),
-          initialIds: existing.map((row) => row['depends_on_task_id'] as String).toSet(),
+          initialDependencies: existing.map((row) => Map<String, dynamic>.from(row)).toList(),
         ),
       );
       if (result == null || !context.mounted) return;
-      final ids = (result['ids'] as List).cast<String>();
-      final dependencies = ids.map((id) => <String, dynamic>{
-        'depends_on_task_id': id,
-        'dependency_type': result['type'],
-        'lag_minutes': result['lag'],
-      }).toList();
+      final dependencies = result;
       await db.rpc('set_codex_task_dependencies', params: {
         'p_task_id': task.id,
         'p_dependencies': dependencies,
@@ -603,27 +598,42 @@ class TasksPage extends ConsumerWidget {
 }
 
 class _TaskDependenciesDialog extends StatefulWidget {
-  const _TaskDependenciesDialog({required this.tasks, required this.initialIds});
+  const _TaskDependenciesDialog({
+    required this.tasks,
+    required this.initialDependencies,
+  });
   final List<Map<String, dynamic>> tasks;
-  final Set<String> initialIds;
+  final List<Map<String, dynamic>> initialDependencies;
   @override
   State<_TaskDependenciesDialog> createState() => _TaskDependenciesDialogState();
 }
 
 class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
   late final Set<String> _selected;
-  final _lag = TextEditingController(text: '0');
-  String _type = 'finish_to_start';
+  final Map<String, String> _types = {};
+  final Map<String, TextEditingController> _lags = {};
 
   @override
   void initState() {
     super.initState();
-    _selected = {...widget.initialIds};
+    _selected = <String>{};
+    for (final dependency in widget.initialDependencies) {
+      final id = dependency['depends_on_task_id'] as String?;
+      if (id == null) continue;
+      _selected.add(id);
+      _types[id] = dependency['dependency_type'] as String? ?? 'finish_to_start';
+      _lags[id] = TextEditingController(text: '${dependency['lag_minutes'] ?? 0}');
+    }
   }
+
+  TextEditingController _lagController(String id) =>
+      _lags.putIfAbsent(id, () => TextEditingController(text: '0'));
 
   @override
   void dispose() {
-    _lag.dispose();
+    for (final controller in _lags.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -633,57 +643,81 @@ class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
     child: AlertDialog(
       title: const Text('اعتماد المهمة على مهام سابقة'),
       content: SizedBox(
-        width: 460,
-        height: 420,
-        child: Column(children: [
-          DropdownButtonFormField<String>(
-            value: _type,
-            decoration: const InputDecoration(labelText: 'نوع الاعتماد'),
-            items: const [
-              DropdownMenuItem(value: 'finish_to_start', child: Text('نهاية السابقة ← بداية المهمة')),
-              DropdownMenuItem(value: 'start_to_start', child: Text('بداية السابقة ← بداية المهمة')),
-              DropdownMenuItem(value: 'finish_to_finish', child: Text('نهاية السابقة ← نهاية المهمة')),
-              DropdownMenuItem(value: 'start_to_finish', child: Text('بداية السابقة ← نهاية المهمة')),
-            ],
-            onChanged: (value) => setState(() => _type = value ?? 'finish_to_start'),
-          ),
-          TextField(
-            controller: _lag,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'فاصل زمني بالدقائق (اختياري)'),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: widget.tasks.isEmpty
-                ? const Center(child: Text('لا توجد مهام أخرى داخل هذا المشروع.'))
-                : ListView(
-                    children: widget.tasks.map((task) {
-                      final id = task['id'] as String;
-                      return CheckboxListTile(
-                        value: _selected.contains(id),
-                        title: Text(task['title']?.toString() ?? 'مهمة'),
-                        onChanged: (checked) => setState(() {
-                          if (checked == true) {
-                            _selected.add(id);
-                          } else {
-                            _selected.remove(id);
-                          }
-                        }),
-                      );
-                    }).toList(),
-                  ),
-          ),
-        ]),
+        width: 480,
+        height: 480,
+        child: widget.tasks.isEmpty
+            ? const Center(child: Text('لا توجد مهام أخرى داخل هذا المشروع.'))
+            : ListView(
+                children: widget.tasks.map((task) {
+                  final id = task['id'] as String;
+                  final selected = _selected.contains(id);
+                  final lagController = _lagController(id);
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Column(
+                        children: [
+                          CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            value: selected,
+                            title: Text(task['title']?.toString() ?? 'مهمة'),
+                            onChanged: (checked) => setState(() {
+                              if (checked == true) {
+                                _selected.add(id);
+                                _types.putIfAbsent(id, () => 'finish_to_start');
+                              } else {
+                                _selected.remove(id);
+                              }
+                            }),
+                          ),
+                          if (selected) ...[
+                            DropdownButtonFormField<String>(
+                              value: _types[id] ?? 'finish_to_start',
+                              decoration: const InputDecoration(labelText: 'نوع الاعتماد'),
+                              items: const [
+                                DropdownMenuItem(value: 'finish_to_start', child: Text('نهاية السابقة ← بداية المهمة')),
+                                DropdownMenuItem(value: 'start_to_start', child: Text('بداية السابقة ← بداية المهمة')),
+                                DropdownMenuItem(value: 'finish_to_finish', child: Text('نهاية السابقة ← نهاية المهمة')),
+                                DropdownMenuItem(value: 'start_to_finish', child: Text('بداية السابقة ← نهاية المهمة')),
+                              ],
+                              onChanged: (value) => setState(() => _types[id] = value ?? 'finish_to_start'),
+                            ),
+                            TextField(
+                              controller: lagController,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(labelText: 'الفاصل الزمني بالدقائق'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(
           onPressed: () {
-            final lag = int.tryParse(_lag.text.trim()) ?? 0;
-            if (lag < 0 || lag > 525600) return;
-            Navigator.pop(context, {'ids': _selected.toList(), 'type': _type, 'lag': lag});
+            final dependencies = <Map<String, dynamic>>[];
+            for (final id in _selected) {
+              final lag = int.tryParse(_lagController(id).text.trim());
+              if (lag == null || lag < 0 || lag > 525600) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('أدخل فاصلًا زمنيًا صحيحًا من 0 إلى 525600 دقيقة.')),
+                );
+                return;
+              }
+              dependencies.add({
+                'depends_on_task_id': id,
+                'dependency_type': _types[id] ?? 'finish_to_start',
+                'lag_minutes': lag,
+              });
+            }
+            Navigator.pop(context, dependencies);
           },
-          child: const Text('حفظ الاعتماد'),
+          child: const Text('حفظ الاعتمادات'),
         ),
       ],
     ),
