@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:storage_client/storage_client.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -8,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_page_header.dart';
+import '../../../core/utils/uuid.dart';
 
 Map<String, double> _invoiceTotalsByCurrency(
   Iterable<Map<String, dynamic>> invoices,
@@ -61,6 +65,21 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
         ]);
   final itemRows = detailRows[0] as List;
   final paymentRows = detailRows[1] as List;
+  final paymentIds = paymentRows.map((row) => row['id'] as String).toList();
+  final evidenceRows = paymentIds.isEmpty
+      ? [<dynamic>[], <dynamic>[]]
+      : await Future.wait([
+          db.from('client_payment_receipts')
+              .select('id,payment_id,file_name,storage_path,mime_type,file_size_bytes,created_at')
+              .inFilter('payment_id',paymentIds)
+              .order('created_at',ascending:false),
+          db.from('client_payment_reversals')
+              .select('id,payment_id,invoice_id,amount,currency,reason,reference,status,requested_by_uid,reviewed_by_uid,reviewed_at,created_at')
+              .inFilter('payment_id',paymentIds)
+              .order('created_at',ascending:false),
+        ]);
+  final receiptRows = evidenceRows[0] as List;
+  final reversalRows = evidenceRows[1] as List;
   final itemsByInvoice=<String,List<Map<String,dynamic>>>{};
   for(final row in itemRows){
    final item=Map<String,dynamic>.from(row);
@@ -73,7 +92,19 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    final id=payment['invoice_id'] as String;
    (paymentsByInvoice[id] ??= <Map<String,dynamic>>[]).add(payment);
   }
-  return _InvoiceData(invoices,clients,itemsByInvoice,paymentsByInvoice);
+  final receiptsByPayment=<String,List<Map<String,dynamic>>>{};
+  for(final row in receiptRows){
+   final receipt=Map<String,dynamic>.from(row);
+   final id=receipt['payment_id'] as String;
+   (receiptsByPayment[id] ??= <Map<String,dynamic>>[]).add(receipt);
+  }
+  final reversalsByPayment=<String,List<Map<String,dynamic>>>{};
+  for(final row in reversalRows){
+   final reversal=Map<String,dynamic>.from(row);
+   final id=reversal['payment_id'] as String;
+   (reversalsByPayment[id] ??= <Map<String,dynamic>>[]).add(reversal);
+  }
+  return _InvoiceData(invoices,clients,itemsByInvoice,paymentsByInvoice,receiptsByPayment,reversalsByPayment);
  }
  void _refresh()=>setState(()=>_future=_load());
  String _clientName(_InvoiceData d,String? id){
@@ -118,6 +149,72 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    _refresh();_message('تم تسجيل الدفعة وتحديث رصيد الفاتورة.');
   }catch(e){_message('تعذر تسجيل الدفعة: $e');}
  }
+ Future<void> _uploadReceipt(Map<String,dynamic> payment) async {
+  final db=ref.read(supabaseClientProvider);
+  final uid=db?.auth.currentUser?.id;
+  if(db==null||uid==null)return;
+  final policy=ref.read(accessPolicyProvider).valueOrNull;
+  if(policy?.allows(CodexPermission.manageFinance)!=true)return;
+  try{
+   final file=await FilePicker.pickFile(type:FileType.custom,allowedExtensions:['pdf','png','jpg','jpeg']);
+   if(file==null)return;
+   final bytes=await file.readAsBytes();
+   if(bytes.isEmpty||bytes.length>10*1024*1024)throw Exception('حجم الإيصال يجب أن يكون أقل من 10 ميجابايت.');
+   final ext=(file.extension??'').toLowerCase();
+   final mime=ext=='pdf'?'application/pdf':(ext=='png'?'image/png':'image/jpeg');
+   final safeName=file.name.split('/').last.split(String.fromCharCode(92)).last.replaceAll(RegExp(r'[^A-Za-z0-9._-]'),'_');
+   final path='${payment['id']}/${generateUuidV4()}_$safeName';
+   await db.storage.from('codex-payment-receipts').uploadBinary(path,bytes,fileOptions:FileOptions(contentType:mime,upsert:false));
+   try{
+    await db.from('client_payment_receipts').insert({
+     'payment_id':payment['id'],'file_name':file.name,'storage_path':path,
+     'mime_type':mime,'file_size_bytes':bytes.length,'uploaded_by_uid':uid,
+    });
+   }catch(_){
+    await db.storage.from('codex-payment-receipts').remove([path]);
+    rethrow;
+   }
+   _refresh();_message('تم حفظ الإيصال وربطه بالدفعة.');
+  }catch(e){_message('تعذر رفع الإيصال: $e');}
+ }
+
+ Future<void> _openReceipt(Map<String,dynamic> receipt) async {
+  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  try{
+   final url=await db.storage.from('codex-payment-receipts').createSignedUrl(receipt['storage_path'] as String,300);
+   await launchUrl(Uri.parse(url),mode:LaunchMode.externalApplication);
+  }catch(e){_message('تعذر فتح الإيصال: $e');}
+ }
+
+ Future<void> _requestReversal(Map<String,dynamic> payment,_InvoiceData data) async {
+  final existing=data.reversalsByPayment[payment['id']]??const <Map<String,dynamic>>[];
+  final reserved=existing.where((r)=>['pending','completed'].contains(r['status']))
+      .fold<double>(0,(sum,r)=>sum+((r['amount'] as num?)?.toDouble()??0));
+  final paid=(payment['amount'] as num?)?.toDouble()??0;
+  final remaining=(paid-reserved).clamp(0.0,paid);
+  if(remaining<=0){_message('تم حجز أو استرداد كامل قيمة هذه الدفعة بالفعل.');return;}
+  final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_ReversalDialog(remaining:remaining));
+  if(values==null||!mounted)return;
+  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  try{
+   await db.rpc('request_codex_payment_reversal',params:{
+    'p_payment_id':payment['id'],'p_amount':values['amount'],
+    'p_reason':values['reason'],'p_reference':values['reference'],
+   });
+   _refresh();
+   _message('تم تسجيل طلب الاسترداد للمراجعة. لن يتغير رصيد الفاتورة قبل اعتماده.');
+  }catch(e){_message('تعذر تسجيل طلب الاسترداد: $e');}
+ }
+
+ Future<void> _reviewReversal(Map<String,dynamic> reversal,String decision) async {
+  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  try{
+   await db.rpc('review_codex_payment_reversal',params:{'p_reversal_id':reversal['id'],'p_decision':decision});
+   _refresh();
+   _message(decision=='approved'?'تم اعتماد الاسترداد وتحديث رصيد الفاتورة.':'تم رفض طلب الاسترداد.');
+  }catch(e){_message('تعذر مراجعة الاسترداد: $e');}
+ }
+
  Future<void> _setStatus(Map<String,dynamic> invoice,String status)async{
   final current=invoice['status'] as String? ?? 'draft';
   final paidAmount = (invoice['paid_amount'] as num?)?.toDouble() ?? 0;
@@ -332,18 +429,47 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
         children: (d.paymentsByInvoice[invoice['id']] ?? []).map((payment) {
          final paidAt = DateTime.tryParse(payment['paid_at']?.toString() ?? '')?.toLocal();
          final dateLabel = paidAt == null ? 'تاريخ غير متاح' : '${paidAt.day}/${paidAt.month}/${paidAt.year} • ${paidAt.hour.toString().padLeft(2, '0')}:${paidAt.minute.toString().padLeft(2, '0')}';
-         return ListTile(
-          dense:true,
-          contentPadding:EdgeInsets.zero,
-          leading: const Icon(Icons.payments_outlined),
-          title: Text('${payment['amount']} ${payment['currency'] ?? invoice['currency']}'),
-          subtitle: Text([
-           dateLabel,
-           _paymentMethodLabel(payment['payment_method']?.toString()),
-           if ((payment['reference']?.toString() ?? '').trim().isNotEmpty) 'مرجع: ${payment['reference']}',
-           if ((payment['notes']?.toString() ?? '').trim().isNotEmpty) payment['notes'].toString(),
-          ].join(' • ')),
-         );
+         final receipts=d.receiptsByPayment[payment['id']]??const <Map<String,dynamic>>[];
+         final reversals=d.reversalsByPayment[payment['id']]??const <Map<String,dynamic>>[];
+         return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          ListTile(
+           dense:true,contentPadding:EdgeInsets.zero,leading:const Icon(Icons.payments_outlined),
+           title:Text('${payment['amount']} ${payment['currency']??invoice['currency']}'),
+           subtitle:Text([
+            dateLabel,_paymentMethodLabel(payment['payment_method']?.toString()),
+            if((payment['reference']?.toString()??'').trim().isNotEmpty)'مرجع: ${payment['reference']}',
+            if((payment['notes']?.toString()??'').trim().isNotEmpty)payment['notes'].toString(),
+           ].join(' • ')),
+          ),
+          Wrap(spacing:6,runSpacing:4,children:[
+           if(canManage)TextButton.icon(onPressed:()=>_uploadReceipt(payment),icon:const Icon(Icons.attach_file),label:Text('إرفاق إيصال (${receipts.length})')),
+           if(canManage && payment['status']=='paid')TextButton.icon(onPressed:()=>_requestReversal(payment,d),icon:const Icon(Icons.undo),label:const Text('طلب استرداد')),
+          ]),
+          ...receipts.map((receipt)=>ListTile(
+           dense:true,contentPadding:const EdgeInsetsDirectional.only(start:28),
+           leading:const Icon(Icons.picture_as_pdf_outlined),
+           title:Text(receipt['file_name']?.toString()??'إيصال'),
+           subtitle:Text('${((receipt['file_size_bytes'] as num?)??0)~/1024} KB • ${receipt['mime_type']}'),
+           trailing:IconButton(onPressed:()=>_openReceipt(receipt),icon:const Icon(Icons.open_in_new),tooltip:'فتح الإيصال'),
+          )),
+          ...reversals.map((reversal){
+           final status=reversal['status'] as String? ?? 'pending';
+           final statusLabel=status=='pending'?'قيد المراجعة':status=='completed'?'مكتمل':'مرفوض';
+           return Card(
+            margin:const EdgeInsetsDirectional.only(start:24,bottom:6),
+            child:ListTile(
+             dense:true,
+             title:Text('استرداد ${reversal['amount']} ${reversal['currency']??invoice['currency']} • $statusLabel'),
+             subtitle:Text(reversal['reason']?.toString()??'—'),
+             trailing:canManage&&status=='pending'?Wrap(mainAxisSize:MainAxisSize.min,children:[
+              IconButton(onPressed:()=>_reviewReversal(reversal,'approved'),icon:const Icon(Icons.check_circle_outline),tooltip:'اعتماد'),
+              IconButton(onPressed:()=>_reviewReversal(reversal,'rejected'),icon:const Icon(Icons.cancel_outlined),tooltip:'رفض'),
+             ]):null,
+            ),
+           );
+          }),
+          const Divider(height:18),
+         ]);
         }).toList(),
        ),
        Wrap(spacing:6,children:[
@@ -382,9 +508,9 @@ String _paymentMethodLabel(String? method) => switch(method) {
 };
 
 class _InvoiceData {
-  const _InvoiceData(this.invoices, this.clients, this.itemsByInvoice, this.paymentsByInvoice);
+  const _InvoiceData(this.invoices, this.clients, this.itemsByInvoice, this.paymentsByInvoice, this.receiptsByPayment, this.reversalsByPayment);
   final List<Map<String, dynamic>> invoices, clients;
-  final Map<String, List<Map<String, dynamic>>> itemsByInvoice, paymentsByInvoice;
+  final Map<String, List<Map<String, dynamic>>> itemsByInvoice, paymentsByInvoice, receiptsByPayment, reversalsByPayment;
 }
 class _InvoiceMetric extends StatelessWidget{const _InvoiceMetric(this.label,this.value);final String label,value;@override Widget build(BuildContext context)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontWeight:FontWeight.w900)),Text(label,style:Theme.of(context).textTheme.bodySmall)])));}
 class _InvoiceLineDraft {
@@ -604,6 +730,39 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
       ],
     ),
   );
+}
+
+class _ReversalDialog extends StatefulWidget {
+ const _ReversalDialog({required this.remaining});
+ final double remaining;
+ @override State<_ReversalDialog> createState()=>_ReversalDialogState();
+}
+class _ReversalDialogState extends State<_ReversalDialog>{
+ final _amount=TextEditingController();
+ final _reason=TextEditingController();
+ final _reference=TextEditingController();
+ @override void dispose(){_amount.dispose();_reason.dispose();_reference.dispose();super.dispose();}
+ @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+  title:const Text('طلب استرداد دفعة'),
+  content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
+   Text('المتاح للاسترداد: ${widget.remaining.toStringAsFixed(2)}'),
+   const SizedBox(height:8),
+   TextField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'مبلغ الاسترداد')),
+   const SizedBox(height:8),
+   TextField(controller:_reason,minLines:2,maxLines:3,decoration:const InputDecoration(labelText:'سبب الاسترداد')),
+   const SizedBox(height:8),
+   TextField(controller:_reference,decoration:const InputDecoration(labelText:'مرجع العملية الخارجية (اختياري)')),
+  ])),
+  actions:[
+   TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+   FilledButton(onPressed:(){
+    final amount=double.tryParse(_amount.text.trim());
+    final reason=_reason.text.trim();
+    if(amount==null||amount<=0||amount>widget.remaining||reason.length<3)return;
+    Navigator.pop(context,{'amount':amount,'reason':reason,'reference':_reference.text.trim().isEmpty?null:_reference.text.trim()});
+   },child:const Text('إرسال للمراجعة')),
+  ],
+ ));
 }
 
 class _PaymentDialog extends StatefulWidget{const _PaymentDialog({required this.balance});final double balance;@override State<_PaymentDialog> createState()=>_PaymentDialogState();}
