@@ -113,7 +113,9 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
         ? currentType
         : 'context';
     final currentRun = existing?['source_run_id']?.toString();
-    String? sourceRunId = runs.any((run) => run['id']?.toString() == currentRun)
+    String? sourceRunId = runs.any((run) =>
+        run['id']?.toString() == currentRun &&
+        run['requested_by_uid']?.toString() == ownerUid)
         ? currentRun
         : null;
 
@@ -140,7 +142,16 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                         ),
                     ],
                     onChanged: (next) {
-                      if (next != null) setLocal(() => ownerUid = next);
+                      if (next != null) {
+                        setLocal(() {
+                          ownerUid = next;
+                          if (!runs.any((run) =>
+                              run['id']?.toString() == sourceRunId &&
+                              run['requested_by_uid']?.toString() == ownerUid)) {
+                            sourceRunId = null;
+                          }
+                        });
+                      }
                     },
                   ),
                   const SizedBox(height: 10),
@@ -185,7 +196,8 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                     decoration: const InputDecoration(labelText: 'عملية التشغيل المصدر (اختياري)'),
                     items: [
                       const DropdownMenuItem<String?>(value: null, child: Text('بدون مصدر')),
-                      for (final run in runs)
+                      for (final run in runs.where((run) =>
+                          run['requested_by_uid']?.toString() == ownerUid))
                         DropdownMenuItem<String?>(
                           value: run['id'].toString(),
                           child: Text(_runLabel(run), overflow: TextOverflow.ellipsis),
