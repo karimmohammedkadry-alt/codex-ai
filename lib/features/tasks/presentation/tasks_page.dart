@@ -446,7 +446,10 @@ class TasksPage extends ConsumerWidget {
               ),
               if (task.projectId != null && policy?.allows(CodexPermission.manageTasks) == true)
                 OutlinedButton.icon(
-                  onPressed: () => _manageDependencies(context, ref, task),
+                  onPressed: () async {
+                    await _manageDependencies(context, ref, task);
+                    if (context.mounted) setSheetState(() => dependenciesFuture = loadDependencies());
+                  },
                   icon: const Icon(Icons.account_tree_outlined),
                   label: const Text('إدارة المهام السابقة والاعتماد'),
                 ),
