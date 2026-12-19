@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_page_header.dart';
@@ -58,8 +59,9 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
    if(result.status<200||result.status>=300)throw StateError('HTTP ${result.status}: ${result.data}');
    _refresh();
    if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('انتهى الفحص. راجع آخر نتيجة.')));
-  }catch(e){
-   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الفحص: $e')));
+  }catch(error, stackTrace){
+   AppLogger.error('Infrastructure monitor check failed', error, stackTrace);
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الفحص: $error')));
   }
  }
  Future<void> _add()async{
@@ -67,12 +69,12 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
   final v=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _MonitorDialog());
   if(v==null||!mounted)return;
   try{await db.from('infrastructure_monitors').insert({...v,'created_by_uid':uid});_refresh();}
-  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ نقطة المراقبة: $e')));}
+  catch(error, stackTrace){AppLogger.error('Infrastructure monitor creation failed', error, stackTrace);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ نقطة المراقبة: $error')));}
  }
  Future<void> _toggle(Map<String,dynamic> m,bool active)async{
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   try{await db.from('infrastructure_monitors').update({'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',m['id']);_refresh();}
-  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث نقطة المراقبة: $e')));}
+  catch(error, stackTrace){AppLogger.error('Infrastructure monitor update failed', error, stackTrace);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث نقطة المراقبة: $error')));}
  }
  @override Widget build(BuildContext context){
   final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageInfrastructure)??false;
