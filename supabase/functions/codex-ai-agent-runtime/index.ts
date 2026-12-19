@@ -557,6 +557,9 @@ async function executeRun(
   const { data: calls, error: callsError } = await adminClient
     .from("codex_ai_agent_tool_calls").select("*").eq("run_id", runId).order("created_at");
   if (callsError) throw new Error("Unable to load Agent tool calls.");
+  if ((calls ?? []).length !== planTrace.calls.length) {
+    throw new Error("The stored Agent tool-call set differs from the finalized plan snapshot.");
+  }
   const results: JsonObject[] = [];
   try {
     for (const call of calls ?? []) {
