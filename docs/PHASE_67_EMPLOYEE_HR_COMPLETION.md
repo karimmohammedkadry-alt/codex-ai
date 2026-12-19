@@ -54,8 +54,9 @@ Adds `public.codex_cairo_business_date()` as the authoritative business-date sou
 
 ### 4. Attendance metrics and absence review
 
-Migration:
+Migrations:
 - `20261219180100_phase67_attendance_schedule_metrics.sql`
+- `20261219180200_phase67_hr_audit_trails.sql`
 
 Adds:
 - `late_minutes`: elapsed whole minutes after the scheduled start plus grace.
@@ -68,6 +69,7 @@ Absence workflow:
 - Manager explicitly approves it as `absent_finalized`.
 - The database requires the pending-review transition, a reason, a past Cairo work date, and no attendance record before final approval.
 - Finalization records actor and timestamp through the existing snapshot trigger.
+- Shift definitions, assignment changes, and schedule status/metric updates are recorded through the existing CODEX audit log writer.
 - Database validation rejects current/future dates, attendance-backed absences, missing reasons, and skipping the pending-review state.
 - There is no automatic absence job or silent absence finalization.
 
