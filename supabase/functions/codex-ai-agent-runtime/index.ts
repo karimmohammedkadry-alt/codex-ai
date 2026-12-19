@@ -38,6 +38,23 @@ function boundedText(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (isObject(value)) {
+    const keys = Object.keys(value).sort();
+    return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+async function sha256Json(value: unknown): Promise<string> {
+  const bytes = new TextEncoder().encode(canonicalJson(value));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 async function permission(
   userClient: SupabaseClient,
   permissionKey: string,
@@ -303,12 +320,31 @@ async function planRun(
       });
     }
 
+    let persistedCalls: JsonObject[] = [];
     if (proposals.length) {
-      const { error: insertError } = await adminClient
+      const { data: insertedCalls, error: insertError } = await adminClient
         .from("codex_ai_agent_tool_calls")
-        .insert(proposals.map((proposal) => ({ ...proposal, run_id: runId })));
-      if (insertError) throw new Error("Unable to persist proposed Agent tool calls.");
+        .insert(proposals.map((proposal) => ({ ...proposal, run_id: runId })))
+        .select("id,tool_key,input_payload,approval_required");
+      if (insertError || !insertedCalls || insertedCalls.length !== proposals.length) {
+        throw new Error("Unable to persist every proposed Agent tool call.");
+      }
+      persistedCalls = insertedCalls as JsonObject[];
     }
+
+    const plannedAt = new Date().toISOString();
+    const traceCalls = await Promise.all(persistedCalls.map(async (call) => ({
+      tool_call_id: String(call.id),
+      tool_key: String(call.tool_key),
+      approval_required: call.approval_required === true,
+      input_digest: await sha256Json(call.input_payload),
+    })));
+    const planTrace: JsonObject = {
+      version: 1,
+      plan_ready: true,
+      planned_at: plannedAt,
+      calls: traceCalls,
+    };
 
     const needsApproval = Boolean(agent.requires_approval_by_default) ||
       proposals.some((proposal) => proposal.approval_required === true);
@@ -343,11 +379,7 @@ async function planRun(
 
     const { error: summaryError } = await adminClient.from("codex_ai_agent_runs").update({
       output_summary: plan.summary,
-      tool_trace: proposals.map((proposal) => ({
-        tool_key: proposal.tool_key,
-        status: "proposed",
-        approval_required: proposal.approval_required,
-      })),
+      tool_trace: planTrace,
       input_tokens: plan.inputTokens,
       output_tokens: plan.outputTokens,
     }).eq("id", runId);
@@ -355,10 +387,24 @@ async function planRun(
 
     const { data: finalRun, error: finalRunError } = await adminClient
       .from("codex_ai_agent_runs")
-      .select("status,approval_required")
+      .select("status,approval_required,approved_by_uid,approved_at")
       .eq("id", runId)
       .single();
     if (finalRunError || !finalRun) throw new Error("Unable to confirm final Agent planning state.");
+
+    // The request RPC can create an awaiting-approval row before the model has
+    // finished planning. If someone approves during that window, invalidate
+    // that early approval rather than allowing it to authorize a later plan.
+    if (finalRun.status === "queued" && finalRun.approval_required === true &&
+        finalRun.approved_at && new Date(finalRun.approved_at).getTime() <
+          new Date(plannedAt).getTime()) {
+      await adminClient.from("codex_ai_agent_runs").update({
+        status: "failed",
+        error_message: "Approval was recorded before the Agent plan was finalized. Create a new run and review the completed plan.",
+        finished_at: new Date().toISOString(),
+      }).eq("id", runId).eq("status", "queued");
+      throw new Error("An early approval was invalidated. Create a new run and review its completed plan.");
+    }
 
     if (finalRun.status === "queued" && !needsApproval) {
       const executed = await executeRun(userClient, adminClient, userId, runId);
@@ -490,6 +536,15 @@ async function executeRun(
   if (run.approval_required && (!run.approved_by_uid || !run.approved_at)) {
     throw new Error("This Agent run has not been approved.");
   }
+  const planTrace = isObject(run.tool_trace) ? run.tool_trace : null;
+  if (!planTrace || planTrace.version !== 1 || planTrace.plan_ready !== true ||
+      !Array.isArray(planTrace.calls) || typeof planTrace.planned_at !== "string") {
+    throw new Error("Agent plan is not finalized with an integrity snapshot.");
+  }
+  if (run.approval_required &&
+      new Date(run.approved_at).getTime() < new Date(planTrace.planned_at).getTime()) {
+    throw new Error("Approval predates the finalized Agent plan and cannot authorize execution.");
+  }
   const { tools: enabledTools } = await loadAgentAndTools(userClient, userId, String(run.agent_id));
   const enabledToolIds = new Set(enabledTools.map((tool) => tool.id));
 
@@ -527,6 +582,13 @@ async function executeRun(
       await requirePermission(userClient, definition.permissionKey);
       const validation = validateCodexToolInput(definition, call.input_payload);
       if (!validation.ok) throw new Error("Stored tool input failed schema validation.");
+      const approvedTrace = (planTrace.calls as unknown[]).find((entry) =>
+        isObject(entry) && entry.tool_call_id === call.id);
+      if (!isObject(approvedTrace) ||
+          approvedTrace.input_digest !== await sha256Json(call.input_payload) ||
+          approvedTrace.tool_key !== call.tool_key) {
+        throw new Error("Tool input changed after the Agent plan was finalized; execution denied.");
+      }
       if ((call.approval_required || definition.approvalRequired) &&
           (!run.approved_by_uid || !run.approved_at)) {
         throw new Error("A required human approval is missing.");
@@ -577,10 +639,13 @@ async function executeRun(
       .update({
         status: "succeeded",
         finished_at: new Date().toISOString(),
-        tool_trace: results.map((result) => ({
-          tool_key: result.tool_key,
-          status: result.status,
-        })),
+        tool_trace: {
+          ...planTrace,
+          execution_results: results.map((result) => ({
+            tool_key: result.tool_key,
+            status: result.status,
+          })),
+        },
       })
       .eq("id", runId).eq("status", "running");
     if (finishRunError) throw new Error("Unable to finalize Agent run.");
