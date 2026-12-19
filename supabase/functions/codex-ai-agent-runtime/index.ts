@@ -502,6 +502,55 @@ async function executeTool(
       }, {}),
     };
   }
+  if (key === "clients.summary") {
+    const days = Number(input.days ?? 14);
+    const limit = Number(input.limit ?? 1000);
+    const { data, error } = await userClient
+      .from("clients")
+      .select("status,source,next_follow_up_at,is_archived")
+      .eq("is_archived", false)
+      .limit(limit)
+      .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS));
+    if (error) throw new Error("Client summary could not be loaded.");
+    const rows = data ?? [];
+    const now = Date.now();
+    const upcomingUntil = now + days * 86400000;
+    const byStatus: Record<string, number> = {};
+    const bySource: Record<string, number> = {};
+    let overdueFollowUps = 0;
+    let upcomingFollowUps = 0;
+    let withoutScheduledFollowUp = 0;
+    for (const row of rows) {
+      const status = String(row.status ?? "unknown");
+      const source = String(row.source ?? "unknown");
+      byStatus[status] = (byStatus[status] ?? 0) + 1;
+      bySource[source] = (bySource[source] ?? 0) + 1;
+      const followUpAt = row.next_follow_up_at
+        ? Date.parse(String(row.next_follow_up_at))
+        : Number.NaN;
+      if (!Number.isFinite(followUpAt)) {
+        withoutScheduledFollowUp++;
+      } else if (followUpAt < now) {
+        overdueFollowUps++;
+      } else if (followUpAt <= upcomingUntil) {
+        upcomingFollowUps++;
+      }
+    }
+    return {
+      count: rows.length,
+      requested_limit: limit,
+      may_be_truncated: rows.length === limit,
+      by_status: byStatus,
+      by_source: bySource,
+      follow_ups: {
+        overdue: overdueFollowUps,
+        upcoming_within_days: days,
+        upcoming: upcomingFollowUps,
+        without_scheduled_date: withoutScheduledFollowUp,
+      },
+      privacy: "Aggregate counts only. No client names or contact details are returned.",
+    };
+  }
   if (key === "sales.pipeline.summary") {
     let query = userClient.from("sales_opportunities")
       .select("id,stage,amount,currency,probability,expected_close_date")
