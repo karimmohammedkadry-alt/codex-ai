@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../../../core/widgets/codex_page_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -184,6 +185,28 @@ class _ActivityCard extends StatelessWidget {
     final icon = switch(item.type) { CrmActivityType.call => Icons.call_outlined, CrmActivityType.whatsapp => Icons.chat_outlined, CrmActivityType.email => Icons.email_outlined, CrmActivityType.meeting => Icons.groups_outlined, CrmActivityType.note => Icons.sticky_note_2_outlined, CrmActivityType.followUp => Icons.event_repeat_outlined };
     return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(icon, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)), Text('${item.clientName} • ${item.typeLabel}', style: Theme.of(context).textTheme.bodySmall)])), if (canDelete) PopupMenuButton<String>(onSelected: (v) { if(v == 'delete') onDelete(); }, itemBuilder: (_) => const [PopupMenuItem(value: 'delete', child: Text('حذف النشاط'))])]),
+      if (item.clientPhone.trim().isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(
+            children: [
+              const Icon(Icons.phone_outlined, size: 17),
+              const SizedBox(width: 7),
+              Expanded(child: SelectableText(item.clientPhone, style: const TextStyle(fontWeight: FontWeight.w700))),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final phone = item.clientPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+                  final uri = Uri(scheme: 'tel', path: phone);
+                  if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح تطبيق الاتصال.')));
+                  }
+                },
+                icon: const Icon(Icons.call_outlined, size: 16),
+                label: const Text('اتصال'),
+              ),
+            ],
+          ),
+        ),
       if (item.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(item.description)),
       const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [Text('أُضيف ${CrmPage._date(item.createdAt)}', style: Theme.of(context).textTheme.bodySmall), if(item.isFollowUp) Chip(visualDensity: VisualDensity.compact, label: Text(item.statusLabel), backgroundColor: overdue ? Colors.red.withOpacity(.1) : null), if(item.followUpAt != null) Chip(visualDensity: VisualDensity.compact, avatar: const Icon(Icons.event, size: 16), label: Text('الموعد ${CrmPage._date(item.followUpAt!)}')), if(item.isFollowUp) Chip(visualDensity: VisualDensity.compact, label: Text('أولوية ${item.priorityLabel}'))]),
       if(canComplete && item.isFollowUp && item.status == CrmFollowUpStatus.pending) Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(onPressed: onComplete, icon: const Icon(Icons.check_circle_outline), label: const Text('تحديد كمكتملة'))),
