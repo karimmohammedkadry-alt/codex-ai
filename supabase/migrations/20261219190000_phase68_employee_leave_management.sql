@@ -130,6 +130,11 @@ BEGIN
         USING ERRCODE = '42501';
     END IF;
 
+    IF NEW.end_date - NEW.start_date > 180 THEN
+      RAISE EXCEPTION 'A single leave request cannot exceed 180 calendar days'
+        USING ERRCODE = '22023';
+    END IF;
+
     IF NEW.start_date < (pg_catalog.now() AT TIME ZONE 'Africa/Cairo')::date THEN
       RAISE EXCEPTION 'Leave requests cannot start in the past'
         USING ERRCODE = '22023';
