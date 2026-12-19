@@ -36,6 +36,7 @@ begin
   end if;
 
   if p_run_id is null or p_tool_call_id is null
+     or p_input is null
      or pg_catalog.jsonb_typeof(p_input) <> 'object' then
     raise exception 'Invalid AI task execution request'
       using errcode = '22023';
