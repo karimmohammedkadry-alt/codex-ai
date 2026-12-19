@@ -194,7 +194,7 @@ No SQL body was edited, no migration was replayed, and no production database st
 
 ## Phase 66 static review — employee departments and project contributions (2026-12-19)
 
-Static inspection of the pending `20261216090000_employee_departments_and_project_contributions.sql` found invalid single-dollar PL/pgSQL delimiters and references to authorization helpers in the wrong schema. The live CODEX helpers are `private.is_active_codex_user()`, `private.current_firebase_uid()`, `private.current_codex_role_key()`, and `private.has_codex_permission(text)`.
+Static inspection of the pending `20261219164505_employee_departments_and_project_contributions.sql` found invalid single-dollar PL/pgSQL delimiters and references to authorization helpers in the wrong schema. The live CODEX helpers are `private.is_active_codex_user()`, `private.current_firebase_uid()`, `private.current_codex_role_key()`, and `private.has_codex_permission(text)`.
 
 The Phase 66 branch corrected the migration source to use the existing private helper layer, replace `private.has_codex_permission(text)` rather than introduce a separate public permission helper, preserve the Owner-only `users.manage` guard, and use an empty search path for SECURITY DEFINER functions. Contribution writes are restricted to the guarded RPC, duplicate employees are rejected, and the trigger serializes changes per project.
 
