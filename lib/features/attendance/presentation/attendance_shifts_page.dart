@@ -1,0 +1,537 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
+import '../../../core/widgets/codex_page_header.dart';
+
+final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref) async {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) throw StateError('Supabase is not configured.');
+  final results = await Future.wait([
+    client.from('attendance_shifts')
+        .select('id,name,description,start_time,end_time,working_days,grace_minutes,is_active')
+        .order('name'),
+    client.from('attendance_shift_assignments')
+        .select('id,employee_uid,shift_id,effective_from,effective_to')
+        .order('effective_from', ascending: false),
+    client.from('app_users')
+        .select('firebase_uid,full_name,department,job_title')
+        .eq('is_active', true)
+        .order('full_name'),
+  ]);
+  return _ShiftData(
+    (results[0] as List).map((row) => Map<String, dynamic>.from(row)).toList(),
+    (results[1] as List).map((row) => Map<String, dynamic>.from(row)).toList(),
+    (results[2] as List).map((row) => Map<String, dynamic>.from(row)).toList(),
+  );
+});
+
+final attendanceScheduleDaysProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) throw StateError('Supabase is not configured.');
+  final today = DateTime.now();
+  final from = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 7));
+  final to = from.add(const Duration(days: 67));
+  String key(DateTime value) =>
+      '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+  final rows = await client.from('attendance_schedule_days')
+      .select('id,employee_uid,assignment_id,shift_id,work_date,scheduled_start_at,scheduled_end_at,grace_minutes,status,notes')
+      .gte('work_date', key(from))
+      .lte('work_date', key(to))
+      .order('work_date');
+  return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+});
+
+class AttendanceShiftsPage extends ConsumerWidget {
+  const AttendanceShiftsPage({super.key});
+
+  Future<void> _refresh(WidgetRef ref) async {
+    ref.invalidate(attendanceShiftDataProvider);
+    ref.invalidate(attendanceScheduleDaysProvider);
+    await Future.wait([
+      ref.read(attendanceShiftDataProvider.future),
+      ref.read(attendanceScheduleDaysProvider.future),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canManage = policy?.allows(CodexPermission.manageAttendance) ?? false;
+    final data = ref.watch(attendanceShiftDataProvider);
+    final schedule = ref.watch(attendanceScheduleDaysProvider);
+    final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('الشيفتات وجداول الدوام', style: TextStyle(fontWeight: FontWeight.w900)),
+          actions: [
+            if (canManage)
+              IconButton(
+                tooltip: 'إنشاء شيفت',
+                onPressed: () => _editShift(context, ref),
+                icon: const Icon(Icons.add_alarm_rounded),
+              ),
+            IconButton(
+              tooltip: 'تحديث',
+              onPressed: () => _refresh(ref),
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+          bottom: const TabBar(
+            isScrollable: true,
+            tabs: [
+              Tab(text: 'جدول الدوام', icon: Icon(Icons.calendar_month_outlined)),
+              Tab(text: 'الشيفتات', icon: Icon(Icons.schedule_rounded)),
+              Tab(text: 'التعيينات', icon: Icon(Icons.assignment_ind_outlined)),
+            ],
+          ),
+        ),
+        body: data.when(
+          loading: () => const CodexLoadingSkeleton(),
+          error: (error, _) => _LoadError(message: 'تعذر تحميل إعدادات الشيفتات: $error', onRetry: () => ref.invalidate(attendanceShiftDataProvider)),
+          data: (loaded) => schedule.when(
+            loading: () => const CodexLoadingSkeleton(),
+            error: (error, _) => _LoadError(message: 'تعذر تحميل جدول الدوام: $error', onRetry: () => ref.invalidate(attendanceScheduleDaysProvider)),
+            data: (days) => TabBarView(
+              children: [
+                _ScheduleTab(
+                  days: days,
+                  employees: loaded.employees,
+                  shifts: loaded.shifts,
+                  uid: uid,
+                  canManage: canManage,
+                  onRefresh: () => _refresh(ref),
+                ),
+                _ShiftsTab(
+                  shifts: loaded.shifts,
+                  canManage: canManage,
+                  onEdit: (shift) => _editShift(context, ref, shift: shift),
+                  onToggle: (shift, active) => _toggleShift(context, ref, shift, active),
+                ),
+                _AssignmentsTab(
+                  assignments: loaded.assignments,
+                  employees: loaded.employees,
+                  shifts: loaded.shifts,
+                  canManage: canManage,
+                  onCreate: () => _createAssignment(context, ref, loaded),
+                  onGenerate: (assignment) => _generateDays(context, ref, assignment),
+                ),
+              ],
+            ),
+          ),
+        ),
+        floatingActionButton: canManage
+            ? FloatingActionButton.extended(
+                onPressed: () => _createAssignment(context, ref, loadedOrNull(data)),
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                label: const Text('تعيين شيفت'),
+              )
+            : null,
+      ),
+    );
+  }
+
+  _ShiftData? loadedOrNull(AsyncValue<_ShiftData> data) => data.valueOrNull;
+
+  Future<void> _editShift(BuildContext context, WidgetRef ref, {Map<String, dynamic>? shift}) async {
+    final name = TextEditingController(text: shift?['name']?.toString() ?? '');
+    final description = TextEditingController(text: shift?['description']?.toString() ?? '');
+    final grace = TextEditingController(text: (shift?['grace_minutes'] ?? 15).toString());
+    TimeOfDay start = _parseTime(shift?['start_time']?.toString()) ?? const TimeOfDay(hour: 9, minute: 0);
+    TimeOfDay end = _parseTime(shift?['end_time']?.toString()) ?? const TimeOfDay(hour: 17, minute: 0);
+    final rawDays = shift?['working_days'];
+    final days = <int>{if (rawDays is List) ...rawDays.map((v) => int.tryParse(v.toString()) ?? 0).where((v) => v >= 1 && v <= 7) else ...[1,2,3,4,5]};
+    final formKey = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(shift == null ? 'إنشاء شيفت جديد' : 'تعديل الشيفت'),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(controller: name, decoration: const InputDecoration(labelText: 'اسم الشيفت'), validator: (v) => v == null || v.trim().length < 2 ? 'اكتب اسمًا من حرفين على الأقل' : null),
+                    TextFormField(controller: description, decoration: const InputDecoration(labelText: 'الوصف (اختياري)')),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(child: OutlinedButton.icon(
+                        onPressed: () async { final v = await showTimePicker(context: context, initialTime: start); if (v != null) setDialogState(() => start = v); },
+                        icon: const Icon(Icons.login_rounded), label: Text('بداية: ${start.format(context)}'),
+                      )),
+                      const SizedBox(width: 8),
+                      Expanded(child: OutlinedButton.icon(
+                        onPressed: () async { final v = await showTimePicker(context: context, initialTime: end); if (v != null) setDialogState(() => end = v); },
+                        icon: const Icon(Icons.logout_rounded), label: Text('نهاية: ${end.format(context)}'),
+                      )),
+                    ]),
+                    TextFormField(
+                      controller: grace,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'فترة السماح بالدقائق (0–240)'),
+                      validator: (v) { final n = int.tryParse(v ?? ''); return n == null || n < 0 || n > 240 ? 'أدخل رقمًا من 0 إلى 240' : null; },
+                    ),
+                    const SizedBox(height: 12),
+                    const Align(alignment: Alignment.centerRight, child: Text('أيام العمل')),
+                    Wrap(
+                      spacing: 6,
+                      children: const [
+                        (1, 'الاثنين'), (2, 'الثلاثاء'), (3, 'الأربعاء'), (4, 'الخميس'),
+                        (5, 'الجمعة'), (6, 'السبت'), (7, 'الأحد'),
+                      ].map((entry) => FilterChip(
+                        label: Text(entry.$2),
+                        selected: days.contains(entry.$1),
+                        onSelected: (selected) => setDialogState(() {
+                          if (selected) { days.add(entry.$1); } else { days.remove(entry.$1); }
+                        }),
+                      )).toList(),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text('المنطقة الزمنية ثابتة على Africa/Cairo. الشيفتات التي تعبر منتصف الليل غير مدعومة.', style: TextStyle(fontSize: 12)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () {
+              if (formKey.currentState?.validate() != true) return;
+              if (days.isEmpty || _minutes(end) <= _minutes(start)) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اختَر يوم عمل واحدًا على الأقل واجعل النهاية بعد البداية.')));
+                return;
+              }
+              Navigator.pop(dialogContext, true);
+            }, child: const Text('حفظ')),
+          ],
+        ),
+      ),
+    );
+    if (saved == true) {
+      try {
+        final client = ref.read(supabaseClientProvider)!;
+        final payload = {
+          'name': name.text.trim(),
+          'description': description.text.trim().isEmpty ? null : description.text.trim(),
+          'start_time': _timeValue(start),
+          'end_time': _timeValue(end),
+          'working_days': days.toList()..sort(),
+          'grace_minutes': int.parse(grace.text),
+          'timezone': 'Africa/Cairo',
+          'updated_by_uid': client.auth.currentUser!.id,
+        };
+        if (shift == null) {
+          payload.remove('updated_by_uid');
+          payload['created_by_uid'] = client.auth.currentUser!.id;
+          await client.from('attendance_shifts').insert(payload);
+        } else {
+          await client.from('attendance_shifts').update(payload).eq('id', shift['id']);
+        }
+        ref.invalidate(attendanceShiftDataProvider);
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الشيفت.')));
+      } catch (error) {
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الشيفت: $error')));
+      }
+    }
+    name.dispose(); description.dispose(); grace.dispose();
+  }
+
+  Future<void> _toggleShift(BuildContext context, WidgetRef ref, Map<String, dynamic> shift, bool active) async {
+    try {
+      await ref.read(supabaseClientProvider)!.from('attendance_shifts')
+          .update({'is_active': active, 'updated_by_uid': ref.read(supabaseClientProvider)!.auth.currentUser!.id})
+          .eq('id', shift['id']);
+      ref.invalidate(attendanceShiftDataProvider);
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة الشيفت: $error')));
+    }
+  }
+
+  Future<void> _createAssignment(BuildContext context, WidgetRef ref, _ShiftData? data) async {
+    if (data == null) return;
+    final activeShifts = data.shifts.where((s) => s['is_active'] == true).toList();
+    if (activeShifts.isEmpty || data.employees.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أضف شيفتًا نشطًا وتأكد من وجود موظفين نشطين أولًا.')));
+      return;
+    }
+    String employeeUid = data.employees.first['firebase_uid'].toString();
+    String shiftId = activeShifts.first['id'].toString();
+    DateTime from = DateTime.now();
+    DateTime until = from.add(const Duration(days: 30));
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('تعيين شيفت لموظف'),
+          content: SizedBox(
+            width: 460,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: employeeUid,
+                  decoration: const InputDecoration(labelText: 'الموظف'),
+                  items: data.employees.map((e) => DropdownMenuItem(value: e['firebase_uid'].toString(), child: Text(e['full_name']?.toString() ?? 'موظف'))).toList(),
+                  onChanged: (v) => setDialogState(() => employeeUid = v ?? employeeUid),
+                ),
+                DropdownButtonFormField<String>(
+                  value: shiftId,
+                  decoration: const InputDecoration(labelText: 'الشيفت'),
+                  items: activeShifts.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text(s['name'].toString()))).toList(),
+                  onChanged: (v) => setDialogState(() => shiftId = v ?? shiftId),
+                ),
+                const SizedBox(height: 10),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('بداية التعيين'),
+                  subtitle: Text(_dateLabel(from)),
+                  trailing: const Icon(Icons.calendar_today_outlined),
+                  onTap: () async { final v = await showDatePicker(context: context, initialDate: from, firstDate: DateTime(2020), lastDate: DateTime(2100)); if (v != null) setDialogState(() => from = v); },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('توليد الجدول حتى'),
+                  subtitle: Text(_dateLabel(until)),
+                  trailing: const Icon(Icons.calendar_month_outlined),
+                  onTap: () async { final v = await showDatePicker(context: context, initialDate: until, firstDate: from, lastDate: from.add(const Duration(days: 90))); if (v != null) setDialogState(() => until = v); },
+                ),
+                const Text('سيتم حفظ التعيين وإنشاء لقطات يومية للأيام المحددة فقط. يمكن توليد فترة أخرى لاحقًا.', style: TextStyle(fontSize: 12)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('تعيين وتوليد الجدول')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final client = ref.read(supabaseClientProvider)!;
+      final inserted = await client.from('attendance_shift_assignments').insert({
+        'employee_uid': employeeUid,
+        'shift_id': shiftId,
+        'effective_from': _dateKey(from),
+        'effective_to': null,
+        'created_by_uid': client.auth.currentUser!.id,
+      }).select('id').single();
+      await client.rpc('generate_attendance_schedule_days', params: {
+        'p_assignment_id': inserted['id'],
+        'p_from': _dateKey(from),
+        'p_to': _dateKey(until),
+      });
+      ref.invalidate(attendanceShiftDataProvider);
+      ref.invalidate(attendanceScheduleDaysProvider);
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تعيين الشيفت وتوليد جدول الدوام للفترة المحددة.')));
+    } catch (error) {
+      ref.invalidate(attendanceShiftDataProvider);
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إكمال التعيين أو توليد الجدول: $error. راجع التعيينات قبل إعادة المحاولة.')));
+    }
+  }
+
+  Future<void> _generateDays(BuildContext context, WidgetRef ref, Map<String, dynamic> assignment) async {
+    final fromDefault = DateTime.tryParse(assignment['effective_from'].toString()) ?? DateTime.now();
+    final from = fromDefault.isAfter(DateTime.now()) ? fromDefault : DateTime.now();
+    final toDefault = DateTime.tryParse(assignment['effective_to']?.toString() ?? '') ?? from.add(const Duration(days: 30));
+    final to = toDefault.isBefore(from.add(const Duration(days: 90))) ? toDefault : from.add(const Duration(days: 90));
+    try {
+      await ref.read(supabaseClientProvider)!.rpc('generate_attendance_schedule_days', params: {
+        'p_assignment_id': assignment['id'],
+        'p_from': _dateKey(from),
+        'p_to': _dateKey(to),
+      });
+      ref.invalidate(attendanceScheduleDaysProvider);
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث لقطات جدول الدوام.')));
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر توليد الجدول: $error')));
+    }
+  }
+}
+
+class _ScheduleTab extends StatelessWidget {
+  const _ScheduleTab({required this.days, required this.employees, required this.shifts, required this.uid, required this.canManage, required this.onRefresh});
+  final List<Map<String, dynamic>> days;
+  final List<Map<String, dynamic>> employees;
+  final List<Map<String, dynamic>> shifts;
+  final String? uid;
+  final bool canManage;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final employeeNames = {for (final e in employees) e['firebase_uid'].toString(): e['full_name']?.toString() ?? 'موظف'};
+    final shiftNames = {for (final s in shifts) s['id'].toString(): s['name']?.toString() ?? 'شيفت'};
+    final visible = canManage ? days : days.where((d) => d['employee_uid'] == uid).toList();
+    if (visible.isEmpty) return const _Empty(message: 'لا توجد أيام دوام مجدولة في الفترة الحالية.');
+    return RefreshIndicator(
+      onRefresh: () async => onRefresh(),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const CodexPageHeader(icon: Icons.calendar_month_rounded, title: 'جدول الدوام اليومي', subtitle: 'لقطات الدوام المحفوظة حسب توقيت القاهرة.'),
+          const SizedBox(height: 12),
+          for (final day in visible)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.event_available_outlined),
+                title: Text('${employeeNames[day['employee_uid']] ?? 'موظف'} · ${shiftNames[day['shift_id']] ?? 'شيفت'}'),
+                subtitle: Text('${day['work_date']}  •  ${_clock(day['scheduled_start_at'])}–${_clock(day['scheduled_end_at'])}  •  سماح ${day['grace_minutes']} د'),
+                trailing: _StatusPill(status: day['status']?.toString() ?? 'scheduled'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShiftsTab extends StatelessWidget {
+  const _ShiftsTab({required this.shifts, required this.canManage, required this.onEdit, required this.onToggle});
+  final List<Map<String, dynamic>> shifts;
+  final bool canManage;
+  final ValueChanged<Map<String, dynamic>> onEdit;
+  final void Function(Map<String, dynamic>, bool) onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    if (shifts.isEmpty) return const _Empty(message: 'لم يتم إنشاء أي شيفت حتى الآن.');
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const CodexPageHeader(icon: Icons.schedule_rounded, title: 'تعريف الشيفتات', subtitle: 'إعداد ساعات العمل وأيام الدوام وفترة السماح.'),
+        const SizedBox(height: 12),
+        for (final shift in shifts)
+          Card(
+            child: ListTile(
+              isThreeLine: true,
+              leading: const Icon(Icons.access_time_filled_rounded),
+              title: Text(shift['name']?.toString() ?? 'شيفت'),
+              subtitle: Text('${_clock(shift['start_time'])}–${_clock(shift['end_time'])}  •  سماح ${shift['grace_minutes']} دقيقة\nأيام العمل: ${_workingDays(shift['working_days'])}\n${shift['description'] ?? ''}'),
+              trailing: canManage ? PopupMenuButton<String>(
+                onSelected: (value) {
+                  if (value == 'edit') onEdit(shift);
+                  if (value == 'toggle') onToggle(shift, shift['is_active'] != true);
+                },
+                itemBuilder: (_) => [
+                  const PopupMenuItem(value: 'edit', child: Text('تعديل')),
+                  PopupMenuItem(value: 'toggle', child: Text(shift['is_active'] == true ? 'إيقاف الشيفت' : 'تفعيل الشيفت')),
+                ],
+              ) : _StatusPill(status: shift['is_active'] == true ? 'active' : 'inactive'),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _AssignmentsTab extends StatelessWidget {
+  const _AssignmentsTab({required this.assignments, required this.employees, required this.shifts, required this.canManage, required this.onCreate, required this.onGenerate});
+  final List<Map<String, dynamic>> assignments;
+  final List<Map<String, dynamic>> employees;
+  final List<Map<String, dynamic>> shifts;
+  final bool canManage;
+  final VoidCallback onCreate;
+  final ValueChanged<Map<String, dynamic>> onGenerate;
+
+  @override
+  Widget build(BuildContext context) {
+    final employeeNames = {for (final e in employees) e['firebase_uid'].toString(): e['full_name']?.toString() ?? 'موظف'};
+    final shiftNames = {for (final s in shifts) s['id'].toString(): s['name']?.toString() ?? 'شيفت'};
+    if (assignments.isEmpty) return _Empty(message: 'لا توجد تعيينات شيفتات.', action: canManage ? TextButton.icon(onPressed: onCreate, icon: const Icon(Icons.add), label: const Text('تعيين شيفت')) : null);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const CodexPageHeader(icon: Icons.assignment_ind_outlined, title: 'تعيينات الموظفين', subtitle: 'كل موظف له تعيين فعال واحد فقط في أي فترة زمنية.'),
+        const SizedBox(height: 12),
+        for (final assignment in assignments)
+          Card(
+            child: ListTile(
+              title: Text(employeeNames[assignment['employee_uid']] ?? 'موظف'),
+              subtitle: Text('${shiftNames[assignment['shift_id']] ?? 'شيفت'}  •  من ${assignment['effective_from']}  •  حتى ${assignment['effective_to'] ?? 'مفتوح'}'),
+              trailing: canManage ? IconButton(tooltip: 'توليد أيام الجدول', onPressed: () => onGenerate(assignment), icon: const Icon(Icons.calendar_month_outlined)) : const Icon(Icons.chevron_left_rounded),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ShiftData {
+  const _ShiftData(this.shifts, this.assignments, this.employees);
+  final List<Map<String, dynamic>> shifts;
+  final List<Map<String, dynamic>> assignments;
+  final List<Map<String, dynamic>> employees;
+}
+
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+  @override
+  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(message, textAlign: TextAlign.center), const SizedBox(height: 12), FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة'))])));
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty({required this.message, this.action});
+  final String message;
+  final Widget? action;
+  @override
+  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.event_busy_outlined, size: 42), const SizedBox(height: 12), Text(message, textAlign: TextAlign.center), if (action != null) action!])));
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.status});
+  final String status;
+  @override
+  Widget build(BuildContext context) {
+    final label = switch (status) {
+      'scheduled' => 'مجدول',
+      'present' => 'حاضر',
+      'late' => 'متأخر',
+      'absence_pending' => 'غياب معلّق',
+      'absent_finalized' => 'غياب معتمد',
+      'non_working_day' => 'إجازة أسبوعية',
+      'excused' => 'بعذر',
+      'active' => 'نشط',
+      'inactive' => 'متوقف',
+      _ => status,
+    };
+    return Chip(label: Text(label, style: const TextStyle(fontSize: 11)));
+  }
+}
+
+TimeOfDay? _parseTime(String? value) {
+  if (value == null) return null;
+  final parts = value.split(':');
+  if (parts.length < 2) return null;
+  final hour = int.tryParse(parts[0]);
+  final minute = int.tryParse(parts[1]);
+  if (hour == null || minute == null || hour > 23 || minute > 59) return null;
+  return TimeOfDay(hour: hour, minute: minute);
+}
+
+int _minutes(TimeOfDay value) => value.hour * 60 + value.minute;
+String _timeValue(TimeOfDay value) => '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}:00';
+String _dateKey(DateTime value) => '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+String _dateLabel(DateTime value) => '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
+String _clock(dynamic value) {
+  if (value == null) return '—';
+  final parsed = DateTime.tryParse('2000-01-01T${value.toString()}');
+  if (parsed == null) return value.toString();
+  return '${parsed.hour.toString().padLeft(2, '0')}:${parsed.minute.toString().padLeft(2, '0')}';
+}
+String _workingDays(dynamic value) {
+  if (value is! List) return '—';
+  const names = {1:'الاثنين',2:'الثلاثاء',3:'الأربعاء',4:'الخميس',5:'الجمعة',6:'السبت',7:'الأحد'};
+  return value.map((v) => names[int.tryParse(v.toString())] ?? '').where((v) => v.isNotEmpty).join('، ');
+}
