@@ -43,6 +43,8 @@ class TasksPage extends ConsumerWidget {
             final overdue = items.where((t) => _isOpen(t) && t.dueAt.isBefore(DateTime.now())).length;
             var searchQuery = '';
             var filter = 'all';
+            var assignmentFilter = 'all';
+            var priorityFilter = 'all';
             var visibleCount = 50;
             return StatefulBuilder(builder: (context, setLocalState) {
               final normalized = searchQuery.trim().toLowerCase();
@@ -57,7 +59,14 @@ class TasksPage extends ConsumerWidget {
                   'done' => task.status == TaskStatus.done,
                   _ => true,
                 };
-                return matchesSearch && matchesFilter;
+                final matchesAssignment = switch (assignmentFilter) {
+                  'mine' => currentUid != null && task.assignedToUid == currentUid,
+                  'unassigned' => task.assignedToUid == null,
+                  'others' => currentUid != null && task.assignedToUid != null && task.assignedToUid != currentUid,
+                  _ => true,
+                };
+                final matchesPriority = priorityFilter == 'all' || task.priority.databaseValue == priorityFilter;
+                return matchesSearch && matchesFilter && matchesAssignment && matchesPriority;
               }).toList();
               return ListView(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
@@ -100,6 +109,50 @@ class TasksPage extends ConsumerWidget {
                         label: Text(option.$2),
                         selected: filter == option.$1,
                         onSelected: (_) => setLocalState(() { filter = option.$1; visibleCount = 50; }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final option in const [
+                      ('all', 'كل المسؤوليات'),
+                      ('mine', 'مهامي'),
+                      ('unassigned', 'غير مسندة'),
+                      ('others', 'مهام الفريق'),
+                    ])
+                      if (option.$1 != 'others' || canManageTeamTasks)
+                        FilterChip(
+                          label: Text(option.$2),
+                          selected: assignmentFilter == option.$1,
+                          onSelected: (_) => setLocalState(() {
+                            assignmentFilter = option.$1;
+                            visibleCount = 50;
+                          }),
+                        ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final option in const [
+                      ('all', 'كل الأولويات'),
+                      ('low', 'منخفضة'),
+                      ('medium', 'متوسطة'),
+                      ('high', 'عالية'),
+                      ('urgent', 'عاجلة'),
+                    ])
+                      ChoiceChip(
+                        label: Text(option.$2),
+                        selected: priorityFilter == option.$1,
+                        onSelected: (_) => setLocalState(() {
+                          priorityFilter = option.$1;
+                          visibleCount = 50;
+                        }),
                       ),
                   ],
                 ),
