@@ -554,14 +554,14 @@ async function executeRun(
     .eq("id", runId).eq("status", "queued").select("id").maybeSingle();
   if (claimError || !claimed) throw new Error("Agent run was already claimed or is no longer queued.");
 
-  const { data: calls, error: callsError } = await adminClient
-    .from("codex_ai_agent_tool_calls").select("*").eq("run_id", runId).order("created_at");
-  if (callsError) throw new Error("Unable to load Agent tool calls.");
-  if ((calls ?? []).length !== planTrace.calls.length) {
-    throw new Error("The stored Agent tool-call set differs from the finalized plan snapshot.");
-  }
   const results: JsonObject[] = [];
   try {
+    const { data: calls, error: callsError } = await adminClient
+      .from("codex_ai_agent_tool_calls").select("*").eq("run_id", runId).order("created_at");
+    if (callsError) throw new Error("Unable to load Agent tool calls.");
+    if ((calls ?? []).length !== planTrace.calls.length) {
+      throw new Error("The stored Agent tool-call set differs from the finalized plan snapshot.");
+    }
     for (const call of calls ?? []) {
       const { data: current } = await adminClient
         .from("codex_ai_agent_runs").select("status").eq("id", runId).single();
