@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { logSystemError } from "../_shared/system_logger.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -213,6 +214,7 @@ Deno.serve(async (req) => {
         }
         results.push({ id: monitor.id, name: monitor.name, ...result });
       } catch (error) {
+        logSystemError("check-infrastructure", "monitor_check_failed", error);
         const message = String(error).slice(0, 800);
         await admin.from("infrastructure_checks").insert({
           monitor_id: monitor.id, checked_at: checkedAt, status: "error", error_message: message, details: { monitor_type: monitor.monitor_type, check_error: true },
@@ -241,6 +243,7 @@ Deno.serve(async (req) => {
       status: 200, headers: { ...cors, "Content-Type": "application/json" },
     });
   } catch (error) {
+    logSystemError("check-infrastructure", "batch_failed", error);
     return new Response(JSON.stringify({ error: String(error) }), {
       status: 500, headers: { ...cors, "Content-Type": "application/json" },
     });
