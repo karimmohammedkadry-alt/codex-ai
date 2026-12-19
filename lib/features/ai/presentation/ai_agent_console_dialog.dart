@@ -452,6 +452,15 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
               final data = snapshot.data!;
               final succeededCount = data.runs.where((run) => run['status'] == 'succeeded').length;
               final failedCount = data.runs.where((run) => run['status'] == 'failed').length;
+              final awaitingApprovalCount = data.runs.where((run) => run['status'] == 'awaiting_approval').length;
+              final activeRunCount = data.runs.where((run) =>
+                  ['queued', 'running'].contains(run['status'])).length;
+              final allToolCalls = data.toolCallsByRun.values.expand((calls) => calls).toList();
+              final failedToolCallCount = allToolCalls.where((call) => call['status'] == 'failed').length;
+              final toolStats = <String, List<Map<String, dynamic>>>{};
+              for (final call in allToolCalls) {
+                (toolStats[call['tool_key'].toString()] ??= <Map<String, dynamic>>[]).add(call);
+              }
               final tokenCount = data.runs.fold<int>(0, (sum, run) =>
                   sum + ((run['input_tokens'] as num?)?.toInt() ?? 0) +
                   ((run['output_tokens'] as num?)?.toInt() ?? 0));
@@ -468,6 +477,30 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                   _metricCard(context, 'تكلفة مسجلة', knownCost.toStringAsFixed(4)),
                   _metricCard(context, 'متوسط المدة', _averageDurationLabel(data.runs)),
                 ]),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  _metricCard(context, 'بانتظار الموافقة', awaitingApprovalCount.toString()),
+                  _metricCard(context, 'تشغيل نشط/منتظر', activeRunCount.toString()),
+                  _metricCard(context, 'استدعاءات أدوات فاشلة', failedToolCallCount.toString()),
+                ]),
+                if (toolStats.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text('معدل فشل الأدوات — ضمن آخر 40 عملية تشغيل محمّلة',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  for (final entry in toolStats.entries)
+                    Builder(builder: (context) {
+                      final failures = entry.value.where((call) => call['status'] == 'failed').length;
+                      final rate = failures / entry.value.length * 100;
+                      return ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(entry.key),
+                        subtitle: Text('محاولات مسجلة: ${entry.value.length}'),
+                        trailing: Text('$failures فشل • ${rate.toStringAsFixed(1)}%'),
+                      );
+                    }),
+                ],
                 const SizedBox(height: 12),
                 const Text('التكلفة تعرض القيم المسجلة من مزود الخدمة فقط؛ لا يتم افتراض أسعار أو تقدير قيم مفقودة.',
                     style: TextStyle(fontSize: 11, color: Colors.grey)),
