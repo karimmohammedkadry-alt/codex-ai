@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -300,8 +302,9 @@ class _IsometricOfficePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final scale = size.width / 720;
+    final scale = math.min(size.width / 720, size.height / 260);
     canvas.save();
+    canvas.translate((size.width / scale - 720) / 2, 0);
     canvas.scale(scale, scale);
     final floor = Paint()..color = const Color(0xFFE9EDF3);
     final wall = Paint()..color = const Color(0xFFF7F8FA);
