@@ -65,6 +65,9 @@ class SupabaseClientsRepository implements ClientsRepository {
       'notes': client.notes.trim().isEmpty ? null : client.notes.trim(),
       'assigned_to_user_id': client.assignedToUserId,
       'source': client.source,
+      'custom_fields': client.customFields,
+      'last_contacted_at': client.lastContactedAt,
+      'next_follow_up_at': client.nextFollowUpAt,
     };
     if (client.createdByUserId == null) {
       await _client.from('clients').insert({
