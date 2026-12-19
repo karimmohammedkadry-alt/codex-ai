@@ -48,11 +48,7 @@ class ErpPage extends ConsumerWidget {
           return ListView(
             padding: EdgeInsets.fromLTRB(padding, 18, padding, 32),
             children: [
-              const CodexPageHeader(
-                icon: Icons.account_balance_wallet_outlined,
-                title: 'المالية والتشغيل',
-                subtitle: 'متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.',
-              ),
+              _ControlCenterHero(icon: Icons.account_balance_wallet_rounded, eyebrow: 'BUSINESS CONTROL CENTER', title: 'المالية والتشغيل', subtitle: 'متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.'),
               const SizedBox(height: 16),
               LayoutBuilder(builder: (context, summaryConstraints) {
                 final compact = summaryConstraints.maxWidth < 420;
@@ -268,4 +264,36 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
       },
     );
   }
+}
+
+
+class _ControlCenterHero extends StatelessWidget {
+  const _ControlCenterHero({required this.icon, required this.eyebrow, required this.title, required this.subtitle});
+  final IconData icon;
+  final String eyebrow;
+  final String title;
+  final String subtitle;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(24),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+      boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.14), blurRadius: 22, offset: const Offset(0, 9))],
+    ),
+    child: Row(children: [
+      Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withOpacity(.18))), child: Icon(icon, color: Colors.white, size: 25)),
+      const SizedBox(width: 13),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(eyebrow, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(title, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(subtitle, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.4)),
+      ])),
+      const SizedBox(width: 6),
+      const Icon(Icons.auto_awesome_rounded, color: Color(0xFFBBD0FF), size: 22),
+    ]),
+  );
 }
