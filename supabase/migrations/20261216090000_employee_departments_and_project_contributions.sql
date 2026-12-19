@@ -212,7 +212,7 @@ using (
 );
 
 -- Writes go through the guarded RPC below so the contribution set is replaced atomically.
-revoke all on public.project_member_contributions from anon, authenticated;
+revoke all on public.project_member_contributions from public, anon, authenticated;
 grant select on public.project_member_contributions to authenticated;
 
 create or replace function public.set_codex_user_department(
