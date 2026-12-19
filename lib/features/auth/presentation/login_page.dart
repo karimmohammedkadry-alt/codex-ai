@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../settings/presentation/settings_providers.dart';
 
@@ -54,7 +55,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             password: _passwordController.text,
           );
       if (mounted) context.go('/home');
-    } catch (error) {
+    } catch (error, stackTrace) {
+      AppLogger.error('Authentication sign-in failed', error, stackTrace);
       if (mounted) {
         setState(() => _errorMessage = _localizedAuthError(error));
       }
