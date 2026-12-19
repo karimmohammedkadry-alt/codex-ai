@@ -306,14 +306,38 @@ class _UsersPageState extends ConsumerState<UsersPage> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: Text('صلاحيات ${user.fullName}'),
+          title: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: const Color(0xFF2563EB).withOpacity(.10),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.shield_outlined, color: Color(0xFF2563EB)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text('صلاحيات ${user.fullName}', maxLines: 1, overflow: TextOverflow.ellipsis)),
+          ],
+        ),
           content: SizedBox(
             width: 520,
+            height: MediaQuery.sizeOf(context).height * .62,
             child: ListView(
-              shrinkWrap: true,
               children: [
-                const Text('تعديل الصلاحيات الإضافية فقط. اتركها على الافتراضي لإزالة التجاوز.'),
-                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2563EB).withOpacity(.065),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Text(
+                    'خصص الوصول لهذا المستخدم. اختيار «افتراضي» يعيد تطبيق صلاحيات الدور، بينما السماح أو المنع ينشئ تجاوزًا فرديًا.',
+                    style: TextStyle(fontSize: 11, height: 1.55),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 for (final permission in CodexPermission.values)
                   _PermissionTile(
                     permission: permission,
@@ -870,7 +894,9 @@ class _TeamManagementHeroState extends State<_TeamManagementHero>
   }
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    return Container(
     clipBehavior: Clip.antiAlias,
     padding: const EdgeInsets.all(22),
     decoration: BoxDecoration(
@@ -968,7 +994,9 @@ class _TeamManagementHeroState extends State<_TeamManagementHero>
               flex: 4,
               child: SizedBox(
                 height: 150,
-                child: AnimatedBuilder(
+                child: TickerMode(
+                  enabled: !reduceMotion,
+                  child: AnimatedBuilder(
                   animation: _orbit,
                   builder: (context, child) {
                     final angle = _orbit.value * math.pi * 2;
@@ -1048,6 +1076,8 @@ class _TeamManagementHeroState extends State<_TeamManagementHero>
                       ),
                     ],
                   ),
+                  ),
+                  ),
                 ),
               ),
             ),
@@ -1056,6 +1086,7 @@ class _TeamManagementHeroState extends State<_TeamManagementHero>
       ],
     ),
   );
+  }
 }
 
 class _HeroCapability extends StatelessWidget {
@@ -1113,9 +1144,11 @@ class _TeamMetric extends StatelessWidget {
   final Color accent;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: .86, end: 1),
-    duration: const Duration(milliseconds: 520),
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    return TweenAnimationBuilder<double>(
+    tween: Tween(begin: reduceMotion ? 1 : .86, end: 1),
+    duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 520),
     curve: Curves.easeOutBack,
     builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
     child: Container(
@@ -1166,6 +1199,7 @@ class _TeamMetric extends StatelessWidget {
       ),
     ),
   );
+  }
 }
 
 class _TeamFilterChip extends StatelessWidget {
@@ -1260,12 +1294,15 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
     final user = widget.user;
     final trimmedName = user.fullName.trim();
     final initials = trimmedName.isEmpty ? '?' : trimmedName.substring(0, 1).toUpperCase();
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 360 + math.min(widget.index, 10).toInt() * 35),
+      duration: reduceMotion
+          ? Duration.zero
+          : Duration(milliseconds: 360 + math.min(widget.index, 10).toInt() * 35),
       curve: Curves.easeOutCubic,
       builder: (context, progress, child) => Opacity(
         opacity: progress,
@@ -1275,14 +1312,14 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
+          duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           transformAlignment: Alignment.center,
           transform: Matrix4.identity()
             ..setEntry(3, 2, .0012)
-            ..translate(0.0, _hovered ? -4.0 : 0.0)
-            ..rotateX(_hovered ? .012 : 0)
-            ..rotateY(_hovered ? -.012 : 0),
+            ..translate(0.0, _hovered && !reduceMotion ? -4.0 : 0.0)
+            ..rotateX(_hovered && !reduceMotion ? .012 : 0)
+            ..rotateY(_hovered && !reduceMotion ? -.012 : 0),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(21),
