@@ -54,8 +54,10 @@ class EmployeeWorkspacePage extends ConsumerWidget {
     final destinations = <_EmployeeDestination>[
       if (policy?.allowsLocation('/tasks') ?? false)
         const _EmployeeDestination('مهامي', 'تابع المهام المسندة إليك', Icons.task_alt_rounded, '/tasks'),
-      if (policy?.allowsLocation('/attendance') ?? false)
+      if (policy?.allowsLocation('/attendance') ?? false) ...[
         const _EmployeeDestination('الحضور والانصراف', 'تسجيل ومراجعة حضورك', Icons.access_time_rounded, '/attendance'),
+        const _EmployeeDestination('جدول دوامي', 'اعرف مواعيد الشيفت وأيام العمل', Icons.calendar_month_outlined, '/attendance/shifts'),
+      ],
       if (policy?.allowsLocation('/targets') ?? false)
         const _EmployeeDestination('أهدافي', 'تابع أهدافك والإنجازات المرسلة', Icons.track_changes_rounded, '/targets'),
       if (policy?.allowsLocation('/knowledge') ?? false)
