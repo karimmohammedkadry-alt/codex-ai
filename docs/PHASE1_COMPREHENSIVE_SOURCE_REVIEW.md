@@ -1,0 +1,85 @@
+# CODEX Phase 1 — Comprehensive Source Review
+
+Review date: 2026-12-19  
+Review branch: `codex/phase1-core-redesign-ai-foundation`
+
+## Review boundary
+
+This is a source-code and migration review, not a runtime acceptance test. No Flutter tests, analyzer, build, CI workflow, Supabase production migration, or Vercel deployment was run as part of this review.
+
+The review covered the client directory and detail flows, CRM activity timeline, sales opportunities and quotations, contract and invoice screens, task repository/UI, and project lifecycle UI. Database findings were checked against the repository's migration source. Production behavior still requires an approved test window.
+
+## Implemented on this development branch
+
+### Clients
+- Client list cards expose the phone number separately, with copy and direct-call actions.
+- Client search includes name, company, phone, email, address, and custom fields.
+- Client filters include status, sector, city, lead priority, source, acquisition channel, assignment state, and phone availability.
+- Clearing filters resets the full client filter set.
+- Client details expose direct calling, selectable contact details, last contact, and next follow-up.
+- The edit form can set or clear the next follow-up date.
+- The repository now persists existing custom fields and contact-summary fields rather than silently omitting them from client updates.
+
+### CRM and activity history
+- CRM activity cards show the client's phone and provide direct calling.
+- Activity creation captures an optional contact outcome.
+- Calls and other activity types can carry a scheduled follow-up, not only a standalone follow-up activity.
+- The CRM timeline now reads both `client_activities` and `sales_activities`; sales-origin entries are visibly identified and remain read-only in CRM. Sales entries continue to be managed in the Sales module.
+- CRM filters include activity type, pending follow-ups, overdue follow-ups, and the current employee's activities. Search includes client phone and activity outcome.
+- Activity updates no longer include the immutable `client_id` column in their update payload. This matters because the current CRM permission migration explicitly limits which activity columns authenticated users may update.
+
+### Sales
+- Opportunity list has search plus stage, owner, and source filters.
+- Quote-to-contract creation is shown only to users with contract-management permission; quote-to-invoice creation is shown only to users with finance-management permission.
+- Opportunity owner and stage updates now call a guarded RPC rather than issuing direct table updates that conflict with the original creator-only `WITH CHECK` policy.
+
+### Branch-only database migrations added
+1. `20261219170000_secure_sales_opportunity_updates.sql` — adds `update_codex_sales_opportunity`, validating the active user, `sales.manage`, opportunity ID, and allowed stage values. It changes only owner/stage/probability metadata and leaves creator identity unchanged.
+2. `20261219171000_sync_client_contact_summary.sql` — derives `clients.last_contacted_at` and `clients.next_follow_up_at` from both CRM and sales activity records.
+
+**Neither migration has been applied to Production.** The Sales UI now depends on the first RPC; the contact-summary trigger behavior depends on the second migration.
+
+## Existing capabilities confirmed in source
+
+- Sales opportunities and quotations, quotation items, quote-to-contract and quote-to-invoice paths.
+- Contract status management, signature-status records, and conversion of active contracts to projects through `create_project_from_contract`.
+- Invoice line items, PDF sharing, payment recording through `record_client_invoice_payment`, and guarded invoice status transitions.
+- Task CRUD repository, assignment, due dates, and private task attachments.
+- Project phases, project-linked tasks, membership/contribution data, and a timeline preview.
+
+These are source-level confirmations only; they do not prove every workflow succeeds against the current Production data and policies.
+
+## Confirmed gaps still requiring implementation or acceptance
+
+### P1 — Workflow completion
+- CRM and Sales now share a read timeline, but sales-origin activities are intentionally read-only in CRM. Editing/completion remains in the Sales activity screen; a unified write workflow would need a carefully permissioned cross-module design.
+- The CRM feed can filter to the current employee, but it does not yet display a resolved employee name on every activity card.
+- Sales quotation creation writes the quote and its items in separate requests with a compensating delete. Replace this with an atomic database operation before treating quote creation as transactionally complete.
+- Invoice creation follows a similar parent/line-item multi-request pattern. Keep the current rollback path, but replace it with an atomic operation for stronger reliability.
+- The invoice register shows totals and allows payment recording, but does not yet present a full payment ledger/receipt history inside each invoice detail.
+- Contract signatures currently store signer/status/provider metadata. No live external e-signature provider integration was verified in the reviewed UI.
+- Contract document upload/preview/download was not found in the reviewed contract page.
+- Sales opportunity and quote workflows still need a complete employee-level acceptance pass against actual role permissions and row-level policies.
+
+### P2 — Operational completeness
+- Tasks need richer employee, project, priority, and client filters, plus a fuller task detail/edit workflow.
+- Project timeline is a phase-range and due-date preview; it is not a dependency-aware Gantt plan. Task start dates and dependencies are not represented in the reviewed implementation.
+- Client follow-up summaries become activity-derived only after the new branch migration is applied; before that, the form can still save a manually selected next-follow-up date.
+- Offline cache, mutation queue, and conflict-safe synchronization remain unimplemented. The current product remains online-only.
+- Centralized localization and full RTL/LTR page-by-page acceptance remain open.
+- AI Agent foundation and its permissioned tool execution are a separate planned workstream and are not complete because this review focused first on the client/CRM/sales operating path.
+
+## Migration and release controls
+
+- The previously recorded Production migration ledger contained 141 entries and matched the prior 141-file baseline by name, with four known timestamp/version mismatches.
+- This development branch now contains 143 migration files: the two migrations above are branch-only additions. The Production ledger remains unchanged at 141 until a separately approved migration window.
+- Do not run `supabase db push` until the four historical mismatches and the two new pending migrations are reconciled explicitly.
+- No `main` merge, Production migration, test run, build, CI workflow, or Vercel deployment is authorized by this review.
+
+## Closure rule
+
+A module is not considered complete because its UI exists or a commit was created. Closure requires:
+1. Source review of UI, repository, database constraints, RLS, and permissions.
+2. An approved runtime test plan with real role-based scenarios.
+3. Verification of success and failure paths, including transaction rollback and audit history.
+4. A recorded acceptance decision before Production release.
