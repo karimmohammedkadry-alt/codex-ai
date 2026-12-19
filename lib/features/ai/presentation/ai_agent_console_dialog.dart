@@ -463,6 +463,13 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     );
   }
 
+  String _ageLabel(Duration duration) {
+    if (duration.inDays > 0) return '${duration.inDays} يوم';
+    if (duration.inHours > 0) return '${duration.inHours} ساعة';
+    if (duration.inMinutes > 0) return '${duration.inMinutes} دقيقة';
+    return 'أقل من دقيقة';
+  }
+
   String _averageDurationLabel(List<Map<String, dynamic>> runs) {
     final durations = <int>[];
     for (final run in runs) {
@@ -518,6 +525,32 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                   ((run['output_tokens'] as num?)?.toInt() ?? 0));
               final knownCost = data.runs.fold<double>(0, (sum, run) =>
                   sum + ((run['estimated_cost'] as num?)?.toDouble() ?? 0));
+              final pendingApprovals = data.approvalsByRun.values
+                  .expand((items) => items)
+                  .where((approval) => approval['decision'] == 'pending')
+                  .toList();
+              final pendingSince = pendingApprovals
+                  .map((approval) => DateTime.tryParse(approval['created_at']?.toString() ?? ''))
+                  .whereType<DateTime>()
+                  .toList()
+                ..sort();
+              final oldestApprovalAge = pendingSince.isEmpty
+                  ? '—'
+                  : _ageLabel(DateTime.now().difference(pendingSince.first));
+              final providerStats = <String, Map<String, num>>{};
+              for (final run in data.runs) {
+                final provider = (run['model_provider'] ?? 'غير محدد').toString();
+                final stats = providerStats.putIfAbsent(provider, () => {
+                  'runs': 0, 'input': 0, 'output': 0, 'cost': 0, 'known_costs': 0,
+                });
+                stats['runs'] = stats['runs']! + 1;
+                stats['input'] = stats['input']! + ((run['input_tokens'] as num?) ?? 0);
+                stats['output'] = stats['output']! + ((run['output_tokens'] as num?) ?? 0);
+                if (run['estimated_cost'] != null) {
+                  stats['cost'] = stats['cost']! + (run['estimated_cost'] as num);
+                  stats['known_costs'] = stats['known_costs']! + 1;
+                }
+              }
               return ListView(children: [
                 const Text('مؤشرات آخر 40 عملية تشغيل محمّلة',
                     style: TextStyle(fontWeight: FontWeight.w700)),
@@ -532,9 +565,29 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   _metricCard(context, 'بانتظار الموافقة', awaitingApprovalCount.toString()),
+                  _metricCard(context, 'أقدم موافقة معلّقة', oldestApprovalAge),
                   _metricCard(context, 'تشغيل نشط/منتظر', activeRunCount.toString()),
                   _metricCard(context, 'استدعاءات أدوات فاشلة', failedToolCallCount.toString()),
                 ]),
+                if (providerStats.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text('استخدام مزود النموذج — ضمن آخر 40 عملية تشغيل',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  for (final entry in providerStats.entries)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(entry.key),
+                      subtitle: Text(
+                        '${entry.value['runs']} تشغيل • ${entry.value['input']} إدخال / ${entry.value['output']} إخراج Tokens',
+                      ),
+                      trailing: Text(
+                        entry.value['known_costs'] == 0
+                            ? 'التكلفة غير متاحة'
+                            : '${entry.value['cost'].toStringAsFixed(4)}',
+                      ),
+                    ),
+                ],
                 if (toolStats.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   const Text('معدل فشل الأدوات — ضمن آخر 40 عملية تشغيل محمّلة',
