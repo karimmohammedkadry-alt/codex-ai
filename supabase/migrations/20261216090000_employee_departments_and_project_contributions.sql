@@ -27,7 +27,7 @@ on public.department_permissions
 for select to authenticated
 using (private.is_active_codex_user());
 
-revoke insert, update, delete on public.department_permissions from anon, authenticated;
+revoke all on public.department_permissions from public, anon, authenticated;
 grant select on public.department_permissions to authenticated;
 
 -- Every permission starts denied for each department; only explicitly listed
@@ -310,7 +310,7 @@ begin
 
   if exists (
     select 1
-      from jsonb_array_elements(p_contributions) as item
+      from jsonb_array_elements(p_contributions) as entries(item)
      where jsonb_typeof(item) is distinct from 'object'
   ) then
     raise exception 'Every contribution entry must be an object'
@@ -319,7 +319,7 @@ begin
 
   if exists (
     select 1
-      from jsonb_array_elements(p_contributions) as item
+      from jsonb_array_elements(p_contributions) as entries(item)
      where nullif(trim(item->>'employee_uid'), '') is null
   ) then
     raise exception 'Every contribution requires an employee UID'
@@ -328,7 +328,7 @@ begin
 
   if exists (
     select item->>'employee_uid'
-      from jsonb_array_elements(p_contributions) as item
+      from jsonb_array_elements(p_contributions) as entries(item)
      group by item->>'employee_uid'
     having count(*) > 1
   ) then
@@ -347,7 +347,7 @@ begin
 
   select coalesce(sum(nullif(item->>'contribution_percent','')::numeric), 0)
     into v_total
-    from jsonb_array_elements(p_contributions) as item;
+    from jsonb_array_elements(p_contributions) as entries(item);
 
   if v_total < 0 or v_total > 100 then
     raise exception 'Project contribution percentages must total between 0 and 100'
