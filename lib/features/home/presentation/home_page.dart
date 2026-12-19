@@ -173,11 +173,3 @@ class _ActionTile extends StatelessWidget {
     const Icon(Icons.arrow_back_ios_new_rounded, size: 14),
   ]))));
 }
-class _StatusPanel extends StatelessWidget {
-  const _StatusPanel({required this.title, required this.icon, required this.lines});
-  final String title; final IconData icon; final List<String> lines;
-  @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(17), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Row(children: [Icon(icon, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 9), Text(title, style: const TextStyle(fontWeight: FontWeight.w900))]),
-    const SizedBox(height: 12), for (final line in lines) Padding(padding: const EdgeInsets.only(bottom: 9), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Icon(Icons.circle, size: 6, color: Color(0xFF2583E8)), const SizedBox(width: 9), Expanded(child: Text(line, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5)))])),
-  ])));
-}
