@@ -181,11 +181,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const CodexPageHeader(
-                  icon: Icons.hub_outlined,
-                  title: 'تكاملات API والخدمات',
-                  subtitle: 'إدارة الخدمات المتصلة بالنظام ومتابعة حالة الاتصال بها.',
-                ),
+                _IntegrationsHero(count: rows.length),
                 const SizedBox(height:12),
                 Card(child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -369,6 +365,69 @@ class _SecretDialogState extends State<_SecretDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(onPressed: () => Navigator.pop(context, _secret.text), child: const Text('حفظ واختبار')),
+      ],
+    ),
+  );
+}
+
+
+class _IntegrationsHero extends StatelessWidget {
+  const _IntegrationsHero({required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+      ),
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .14), blurRadius: 22, offset: const Offset(0, 10)),
+      ],
+    ),
+    child: Stack(
+      children: [
+        PositionedDirectional(
+          end: -34,
+          top: -50,
+          child: Icon(Icons.hub_rounded, size: 190, color: Colors.white.withValues(alpha: .055)),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .13), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: .14))),
+                child: const Icon(Icons.hub_outlined, color: Colors.white, size: 25),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('CODEX INTEGRATION CONTROL', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                    const SizedBox(height: 7),
+                    const Text('تكاملات API والخدمات', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 5),
+                    const Text('إدارة الخدمات المتصلة ومراجعة إعداداتها وحالة الاتصال بها.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
+                      child: Text('عدد التكاملات: $count', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     ),
   );
