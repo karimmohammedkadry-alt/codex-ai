@@ -375,12 +375,21 @@ async function planRun(
     if (runReadError || !currentRun) throw new Error("Unable to read Agent run state.");
 
     if (needsApproval && currentRun.status === "queued") {
-      const { error: updateError } = await adminClient
+      const { data: approvalState, error: updateError } = await adminClient
         .from("codex_ai_agent_runs")
-        .update({ status: "awaiting_approval", approval_required: true })
+        .update({
+          status: "awaiting_approval",
+          approval_required: true,
+          approved_by_uid: null,
+          approved_at: null,
+        })
         .eq("id", runId)
-        .eq("status", "queued");
-      if (updateError) throw new Error("Unable to enforce approval for this Agent run.");
+        .eq("status", "queued")
+        .select("id")
+        .maybeSingle();
+      if (updateError || !approvalState) {
+        throw new Error("Unable to enforce approval for this Agent run; its state changed concurrently.");
+      }
       const { data: approvals, error: approvalReadError } = await adminClient
         .from("codex_ai_agent_run_approvals")
         .select("id")
