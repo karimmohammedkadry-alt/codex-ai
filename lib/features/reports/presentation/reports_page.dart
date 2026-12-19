@@ -160,7 +160,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
 
   Future<List<Map<String, dynamic>>> _load() async {
     final client = ref.read(supabaseClientProvider);
-    if (client == null) throw StateError('Supabase غير متصل');
+    if (client == null) throw StateError('تعذر الاتصال بالخدمة');
     final rows = await client
         .from('weekly_owner_reports')
         .select('id,period_start,period_end,pdf_status,pdf_storage_path,generated_at')
@@ -286,7 +286,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                   );
                 }
                 if (snapshot.hasError) {
-                  return Text('تعذر تحميل تقارير المالك: ${snapshot.error}');
+                  return Text('تعذر تحميل تقارير المالك الآن. حاول مرة أخرى.');
                 }
                 final reports = snapshot.data ?? [];
                 if (reports.isEmpty) {
@@ -390,7 +390,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
   }
   Future<List<Map<String, dynamic>>> _load() async {
     final client = ref.read(supabaseClientProvider);
-    if (client == null) throw StateError('Supabase غير متصل');
+    if (client == null) throw StateError('تعذر الاتصال بالخدمة');
     final rows = await client.from('employee_targets').select('id,employee_uid,metric_label,period_type,period_start,period_end,target_value,actual_value,unit').order('period_start', ascending: false).limit(100);
     final contacts = await client.rpc('get_chat_contacts') as List;
     final names = <String,String>{};
@@ -496,7 +496,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) return const Padding(padding: EdgeInsets.all(18), child: Center(child: CircularProgressIndicator()));
-          if (snapshot.hasError) return Text('تعذر تحميل الأهداف: ${snapshot.error}');
+          if (snapshot.hasError) return Text('تعذر تحميل الأهداف الآن. حاول مرة أخرى.');
           final rows = snapshot.data ?? [];
           if (rows.isEmpty) return const Text('لم يتم تحديد أهداف للفريق بعد.');
           return Column(children: rows.map((row) {
