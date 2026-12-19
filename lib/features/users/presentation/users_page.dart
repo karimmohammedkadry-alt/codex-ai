@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
@@ -173,202 +176,365 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     }
   }
 
+  void _uiFeedback() {
+    HapticFeedback.selectionClick();
+    unawaited(SystemSound.play(SystemSoundType.click));
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('إدارة المستخدمين'),
-          actions: [IconButton(onPressed: _busy ? null : _refresh, icon: const Icon(Icons.refresh), tooltip: 'تحديث'), IconButton(onPressed: _busy ? null : _createUser, icon: const Icon(Icons.person_add_alt_1), tooltip: 'إنشاء حساب')],
+    appBar: AppBar(
+      title: const Text('إدارة المستخدمين'),
+      actions: [
+        IconButton(
+          onPressed: _busy ? null : () { _uiFeedback(); _refresh(); },
+          icon: const Icon(Icons.refresh_rounded),
+          tooltip: 'تحديث',
         ),
-        body: FutureBuilder<List<ManagedUser>>(
-          future: _users,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) return const CodexLoadingSkeleton();
-            if (snapshot.hasError) return _ErrorPanel(message: 'تعذر تحميل بيانات الموظفين. حاول مرة أخرى.', onRetry: _refresh);
-            final users = snapshot.data ?? const <ManagedUser>[];
-            var searchQuery = '';
-            bool? activeFilter;
-            return StatefulBuilder(builder: (context, setLocalState) {
-              final normalized = searchQuery.trim().toLowerCase();
-              final visibleUsers = users.where((user) {
-                final matchesSearch = normalized.isEmpty ||
-                    user.fullName.toLowerCase().contains(normalized) ||
-                    (user.username?.toLowerCase().contains(normalized) ?? false) ||
-                    (user.department?.toLowerCase().contains(normalized) ?? false) ||
-                    (user.jobTitle?.toLowerCase().contains(normalized) ?? false) ||
-                    user.role.toLowerCase().contains(normalized);
-                return matchesSearch && (activeFilter == null || user.isActive == activeFilter);
-              }).toList();
-              return RefreshIndicator(
-              onRefresh: _refresh,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topRight,
-                        end: Alignment.bottomLeft,
-                        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 10),
+          child: FilledButton.icon(
+            onPressed: _busy ? null : () { _uiFeedback(); _createUser(); },
+            icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+            label: const Text('إضافة مستخدم'),
+          ),
+        ),
+      ],
+    ),
+    body: FutureBuilder<List<ManagedUser>>(
+      future: _users,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const CodexLoadingSkeleton();
+        }
+        if (snapshot.hasError) {
+          return _ErrorPanel(
+            message: 'تعذر تحميل بيانات الموظفين. حاول مرة أخرى.',
+            onRetry: _refresh,
+          );
+        }
+        final users = snapshot.data ?? const <ManagedUser>[];
+        var searchQuery = '';
+        bool? activeFilter;
+        String roleFilter = 'all';
+        String departmentFilter = 'all';
+
+        return StatefulBuilder(
+          builder: (context, setLocalState) {
+            final normalized = searchQuery.trim().toLowerCase();
+            final visibleUsers = users.where((user) {
+              final matchesSearch = normalized.isEmpty ||
+                  user.fullName.toLowerCase().contains(normalized) ||
+                  (user.username?.toLowerCase().contains(normalized) ?? false) ||
+                  (user.email?.toLowerCase().contains(normalized) ?? false) ||
+                  (user.department?.toLowerCase().contains(normalized) ?? false) ||
+                  (user.jobTitle?.toLowerCase().contains(normalized) ?? false) ||
+                  user.role.toLowerCase().contains(normalized);
+              final matchesRole = roleFilter == 'all' || user.role == roleFilter;
+              final matchesDepartment = departmentFilter == 'all' ||
+                  user.department == departmentFilter;
+              return matchesSearch &&
+                  matchesRole &&
+                  matchesDepartment &&
+                  (activeFilter == null || user.isActive == activeFilter);
+            }).toList();
+
+            final activeCount = users.where((u) => u.isActive).length;
+            final inactiveCount = users.length - activeCount;
+            final ownerCount = users.where((u) => u.role == 'owner').length;
+            final adminCount = users.where((u) => u.role == 'admin').length;
+            final employeeCount = users.where((u) => u.role == 'member').length;
+
+            return Stack(
+              children: [
+                RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: LayoutBuilder(
+                    builder: (context, pageConstraints) => ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
                       children: [
+                        const _TeamManagementHero(),
+                        const SizedBox(height: 16),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final columns = constraints.maxWidth >= 980
+                                ? 5
+                                : constraints.maxWidth >= 600 ? 3 : 2;
+                            final gap = 9.0;
+                            final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+                            return Wrap(
+                              spacing: gap,
+                              runSpacing: gap,
+                              children: [
+                                SizedBox(width: width, child: _TeamMetric(
+                                  label: 'إجمالي الفريق',
+                                  value: users.length,
+                                  icon: Icons.groups_2_rounded,
+                                  accent: const Color(0xFF2563EB),
+                                )),
+                                SizedBox(width: width, child: _TeamMetric(
+                                  label: 'حسابات نشطة',
+                                  value: activeCount,
+                                  icon: Icons.verified_user_rounded,
+                                  accent: const Color(0xFF15966A),
+                                )),
+                                SizedBox(width: width, child: _TeamMetric(
+                                  label: 'حسابات موقوفة',
+                                  value: inactiveCount,
+                                  icon: Icons.person_off_rounded,
+                                  accent: const Color(0xFFD97706),
+                                )),
+                                SizedBox(width: width, child: _TeamMetric(
+                                  label: 'مديرون',
+                                  value: adminCount + ownerCount,
+                                  icon: Icons.admin_panel_settings_rounded,
+                                  accent: const Color(0xFF7656D6),
+                                )),
+                                SizedBox(width: width, child: _TeamMetric(
+                                  label: 'موظفون',
+                                  value: employeeCount,
+                                  icon: Icons.badge_rounded,
+                                  accent: const Color(0xFF0891B2),
+                                )),
+                              ],
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 20),
                         Row(
                           children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(.14),
-                                borderRadius: BorderRadius.circular(13),
-                              ),
-                              child: const Icon(Icons.groups_rounded, color: Colors.white),
-                            ),
-                            const SizedBox(width: 12),
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'TEAM MANAGEMENT',
-                                style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.1),
+                                'دليل أعضاء الفريق',
+                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(.13),
-                                borderRadius: BorderRadius.circular(30),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 260),
+                              transitionBuilder: (child, animation) => FadeTransition(
+                                opacity: animation,
+                                child: ScaleTransition(scale: animation, child: child),
                               ),
                               child: Text(
-                                '${users.length} عضو',
-                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                                '${visibleUsers.length} نتيجة',
+                                key: ValueKey(visibleUsers.length),
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: const Color(0xFF2563EB),
+                                ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 20),
-                        const Text(
-                          'إدارة فريق CODEX',
-                          style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900),
-                        ),
-                        const SizedBox(height: 7),
-                        const Text(
-                          'الحسابات والأدوار وصلاحيات الوصول في مساحة عمل منظمة.',
-                          style: TextStyle(color: Color(0xFFE2EAFA), fontSize: 12, height: 1.6),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  LayoutBuilder(builder: (context, constraints) {
-                    final columns = constraints.maxWidth >= 620 ? 3 : 2;
-                    final width = (constraints.maxWidth - (columns - 1) * 9) / columns;
-                    final active = users.where((user) => user.isActive).length;
-                    final admins = users.where((user) => user.role == 'admin' || user.role == 'owner').length;
-                    Widget metric(String label, int value, IconData icon) => SizedBox(
-                      width: width,
-                      child: Card(
-                        margin: EdgeInsets.zero,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
-                          child: Row(
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Theme.of(context).dividerColor.withOpacity(.8)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF10264A).withOpacity(.035),
+                                blurRadius: 22,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Column(
                             children: [
-                              Icon(icon, color: const Color(0xFF2563EB), size: 20),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                              TextField(
+                                onChanged: (value) => setLocalState(() => searchQuery = value),
+                                textDirection: TextDirection.rtl,
+                                decoration: InputDecoration(
+                                  hintText: 'ابحث بالاسم أو البريد أو اسم المستخدم أو الوظيفة...',
+                                  prefixIcon: const Icon(Icons.search_rounded),
+                                  suffixIcon: searchQuery.isEmpty ? null : IconButton(
+                                    onPressed: () {
+                                      _uiFeedback();
+                                      setLocalState(() => searchQuery = '');
+                                    },
+                                    icon: const Icon(Icons.close_rounded),
+                                    tooltip: 'مسح البحث',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
                                   children: [
-                                    Text('$value', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-                                    Text(label, style: Theme.of(context).textTheme.bodySmall, overflow: TextOverflow.ellipsis),
+                                    _TeamFilterChip(
+                                      label: 'كل الحسابات',
+                                      selected: activeFilter == null,
+                                      onTap: () { _uiFeedback(); setLocalState(() => activeFilter = null); },
+                                    ),
+                                    _TeamFilterChip(
+                                      label: 'نشط',
+                                      selected: activeFilter == true,
+                                      color: const Color(0xFF15966A),
+                                      onTap: () { _uiFeedback(); setLocalState(() => activeFilter = true); },
+                                    ),
+                                    _TeamFilterChip(
+                                      label: 'موقوف',
+                                      selected: activeFilter == false,
+                                      color: const Color(0xFFD97706),
+                                      onTap: () { _uiFeedback(); setLocalState(() => activeFilter = false); },
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(width: 1, height: 28, color: Theme.of(context).dividerColor),
+                                    const SizedBox(width: 8),
+                                    _TeamFilterChip(
+                                      label: 'كل الأدوار',
+                                      selected: roleFilter == 'all',
+                                      onTap: () { _uiFeedback(); setLocalState(() => roleFilter = 'all'); },
+                                    ),
+                                    _TeamFilterChip(
+                                      label: 'Owner',
+                                      selected: roleFilter == 'owner',
+                                      onTap: () { _uiFeedback(); setLocalState(() => roleFilter = 'owner'); },
+                                    ),
+                                    _TeamFilterChip(
+                                      label: 'Admin',
+                                      selected: roleFilter == 'admin',
+                                      onTap: () { _uiFeedback(); setLocalState(() => roleFilter = 'admin'); },
+                                    ),
+                                    _TeamFilterChip(
+                                      label: 'Employee',
+                                      selected: roleFilter == 'member',
+                                      onTap: () { _uiFeedback(); setLocalState(() => roleFilter = 'member'); },
+                                    ),
                                   ],
                                 ),
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Icon(Icons.apartment_rounded, size: 17, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                                  const SizedBox(width: 7),
+                                  Text('القسم:', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800)),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: DropdownButtonHideUnderline(
+                                      child: DropdownButton<String>(
+                                        isExpanded: true,
+                                        value: departmentFilter,
+                                        items: const [
+                                          DropdownMenuItem(value: 'all', child: Text('كل الأقسام')),
+                                          DropdownMenuItem(value: 'sales', child: Text('Sales — المبيعات')),
+                                          DropdownMenuItem(value: 'marketing', child: Text('Marketing — التسويق')),
+                                          DropdownMenuItem(value: 'social', child: Text('Media — الميديا')),
+                                          DropdownMenuItem(value: 'management', child: Text('Management — الإدارة')),
+                                        ],
+                                        onChanged: (value) {
+                                          if (value == null) return;
+                                          _uiFeedback();
+                                          setLocalState(() => departmentFilter = value);
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      _uiFeedback();
+                                      setLocalState(() {
+                                        searchQuery = '';
+                                        activeFilter = null;
+                                        roleFilter = 'all';
+                                        departmentFilter = 'all';
+                                      });
+                                    },
+                                    child: const Text('إعادة ضبط'),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
                         ),
-                      ),
-                    );
-                    return Wrap(
-                      spacing: 9,
-                      runSpacing: 9,
-                      children: [
-                        metric('إجمالي الفريق', users.length, Icons.groups_outlined),
-                        metric('حسابات نشطة', active, Icons.check_circle_outline),
-                        metric('إدارة', admins, Icons.admin_panel_settings_outlined),
+                        const SizedBox(height: 16),
+                        if (visibleUsers.isEmpty)
+                          const _TeamEmptyState()
+                        else
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final columns = constraints.maxWidth >= 1120
+                                  ? 3
+                                  : constraints.maxWidth >= 720 ? 2 : 1;
+                              final gap = 12.0;
+                              final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+                              return Wrap(
+                                spacing: gap,
+                                runSpacing: gap,
+                                children: [
+                                  for (var i = 0; i < visibleUsers.length; i++)
+                                    SizedBox(
+                                      width: width,
+                                      child: _ManagedUserCard(
+                                        user: visibleUsers[i],
+                                        index: i,
+                                        departmentLabel: _departmentLabel(visibleUsers[i].department),
+                                        busy: _busy,
+                                        onDepartmentChanged: (value) {
+                                          if (value == null || value == visibleUsers[i].department) return;
+                                          _uiFeedback();
+                                          _confirm(
+                                            'تغيير القسم',
+                                            'تغيير قسم ${visibleUsers[i].fullName} إلى ${_departmentLabel(value)}؟',
+                                            () => _run(() => ref.read(userManagementRepositoryProvider)!.setDepartment(visibleUsers[i].uid, value)),
+                                          );
+                                        },
+                                        onRoleChanged: (role) {
+                                          if (role == null || role == visibleUsers[i].role || visibleUsers[i].role == 'owner') return;
+                                          _uiFeedback();
+                                          _confirm(
+                                            'تغيير الدور',
+                                            'تغيير دور ${visibleUsers[i].fullName} إلى $role؟',
+                                            () => _run(() => ref.read(userManagementRepositoryProvider)!.setRole(visibleUsers[i].uid, role)),
+                                          );
+                                        },
+                                        onActiveChanged: (active) {
+                                          _uiFeedback();
+                                          _confirm(
+                                            active ? 'تفعيل الحساب' : 'تعطيل الحساب',
+                                            'هل تريد ${active ? 'تفعيل' : 'تعطيل'} حساب ${visibleUsers[i].fullName}؟',
+                                            () => _run(() => ref.read(userManagementRepositoryProvider)!.setActive(visibleUsers[i].uid, active)),
+                                          );
+                                        },
+                                        onPermissions: () {
+                                          _uiFeedback();
+                                          _managePermissions(visibleUsers[i]);
+                                        },
+                                      ),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                        if (_error != null) ...[
+                          const SizedBox(height: 12),
+                          _ErrorPanel(message: _error!, onRetry: () => setState(() => _error = null)),
+                        ],
                       ],
-                    );
-                  }),
-                  if (_error != null) ...[const SizedBox(height: 8), _ErrorPanel(message: _error!, onRetry: () => setState(() => _error = null))],
-                  const SizedBox(height: 8),
-                  TextField(
-                    onChanged: (value) => setLocalState(() => searchQuery = value),
-                    textDirection: TextDirection.rtl,
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.search_rounded),
-                      hintText: 'ابحث بالاسم أو اسم المستخدم أو القسم...',
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 8, children: [
-                    ChoiceChip(label: const Text('الكل'), selected: activeFilter == null, onSelected: (_) => setLocalState(() => activeFilter = null)),
-                    ChoiceChip(label: const Text('نشط'), selected: activeFilter == true, onSelected: (_) => setLocalState(() => activeFilter = true)),
-                    ChoiceChip(label: const Text('معطّل'), selected: activeFilter == false, onSelected: (_) => setLocalState(() => activeFilter = false)),
-                  ]),
-                  const SizedBox(height: 8),
-                  if (visibleUsers.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: Text('لا يوجد مستخدمون يطابقون البحث أو التصفية.')),
-                    ),
-                  for (final user in visibleUsers)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: CircleAvatar(child: Text(user.fullName.isEmpty ? '?' : user.fullName.substring(0, 1))),
-                            title: Text(user.fullName),
-                            subtitle: Text(['@${user.username ?? '—'}', if (user.department?.isNotEmpty == true) _departmentLabel(user.department), if (user.jobTitle?.isNotEmpty == true) user.jobTitle!].join('\n')),
-                            isThreeLine: true,
-                          ),
-                          Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                            if (user.role == 'member')
-                              DropdownButton<String>(
-                                value: const ['sales', 'marketing', 'social'].contains(user.department) ? user.department : null,
-                                hint: const Text('بدون قسم'),
-                                items: const [
-                                  DropdownMenuItem(value: 'sales', child: Text('Sales')),
-                                  DropdownMenuItem(value: 'marketing', child: Text('Marketing')),
-                                  DropdownMenuItem(value: 'social', child: Text('Media')),
-                                ],
-                                onChanged: _busy ? null : (value) {
-                                  if (value != null && value != user.department) {
-                                    _confirm('تغيير القسم', 'تغيير قسم ' + user.fullName + ' إلى ' + _departmentLabel(value) + '؟',
-                                      () => _run(() => ref.read(userManagementRepositoryProvider)!.setDepartment(user.uid, value)));
-                                  }
-                                },
-                              ),
-                            DropdownButton<String>(
-                              value: const ['owner', 'admin', 'member'].contains(user.role) ? user.role : 'member',
-                              items: const [DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner')), DropdownMenuItem(value: 'admin', child: Text('Admin — مدير')), DropdownMenuItem(value: 'member', child: Text('Employee — موظف'))],
-                              onChanged: (_busy || user.role == 'owner') ? null : (role) { if (role != null && role != user.role) _confirm('تغيير الدور', 'تغيير دور ${user.fullName} إلى $role؟', () => _run(() => ref.read(userManagementRepositoryProvider)!.setRole(user.uid, role))); },
-                            ),
-                            FilterChip(label: Text(user.isActive ? 'نشط' : 'معطّل'), selected: user.isActive, onSelected: _busy ? null : (active) => _confirm(active ? 'تفعيل الحساب' : 'تعطيل الحساب', 'هل تريد ${active ? 'تفعيل' : 'تعطيل'} حساب ${user.fullName}؟', () => _run(() => ref.read(userManagementRepositoryProvider)!.setActive(user.uid, active)))),
-                            OutlinedButton.icon(onPressed: (_busy || user.role == 'owner') ? null : () => _managePermissions(user), icon: const Icon(Icons.tune), label: Text(user.role == 'owner' ? 'صلاحيات كاملة' : 'الصلاحيات')),
-                          ]),
-                        ]),
-                      ),
-                    ),
-                ],
-              ),
+                ),
+                if (_busy)
+                  const Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: LinearProgressIndicator(minHeight: 3),
+                  ),
+              ],
             );
-            });
           },
-        ),
-      );
+        );
+      },
+    ),
+  );
 
   Future<void> _confirm(String title, String message, Future<void> Function() action) async {
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: Text(title), content: Text(message), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('تأكيد'))]));
@@ -401,4 +567,690 @@ class _ErrorPanel extends StatelessWidget {
   final VoidCallback onRetry;
   @override
   Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.cloud_off_outlined, size: 40), const SizedBox(height: 12), Text(message, textAlign: TextAlign.center), const SizedBox(height: 12), OutlinedButton(onPressed: onRetry, child: const Text('إعادة المحاولة'))])));
+}
+
+
+
+class _TeamManagementHero extends StatefulWidget {
+  const _TeamManagementHero();
+
+  @override
+  State<_TeamManagementHero> createState() => _TeamManagementHeroState();
+}
+
+class _TeamManagementHeroState extends State<_TeamManagementHero>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _orbit = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 22),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _orbit.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    padding: const EdgeInsets.all(22),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+        stops: [0, .56, 1],
+      ),
+      borderRadius: BorderRadius.circular(26),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0xFF2563EB).withOpacity(.19),
+          blurRadius: 34,
+          offset: const Offset(0, 16),
+        ),
+      ],
+    ),
+    child: Stack(
+      children: [
+        Positioned(
+          top: -95,
+          left: -55,
+          child: Container(
+            width: 230,
+            height: 230,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withOpacity(.07), width: 1.2),
+            ),
+          ),
+        ),
+        Positioned(
+          top: -52,
+          left: 8,
+          child: Container(
+            width: 145,
+            height: 145,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withOpacity(.06), width: 1),
+            ),
+          ),
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              flex: 6,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(.12),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: Colors.white.withOpacity(.16)),
+                        ),
+                        child: const Text(
+                          'CODEX  /  PEOPLE OPERATIONS',
+                          style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.1),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 17),
+                  const Text(
+                    'إدارة المستخدمين',
+                    style: TextStyle(color: Colors.white, fontSize: 26, height: 1.2, fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'مركز موحّد لإدارة الحسابات والأدوار والفرق والصلاحيات، بتجربة واضحة تمنحك تحكمًا كاملًا.',
+                    style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 12, height: 1.7),
+                  ),
+                  const SizedBox(height: 17),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: const [
+                      _HeroCapability(icon: Icons.shield_outlined, label: 'تحكم بالصلاحيات'),
+                      _HeroCapability(icon: Icons.hub_outlined, label: 'إدارة الأدوار'),
+                      _HeroCapability(icon: Icons.bolt_rounded, label: 'إدارة سريعة'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              flex: 4,
+              child: SizedBox(
+                height: 150,
+                child: AnimatedBuilder(
+                  animation: _orbit,
+                  builder: (context, child) {
+                    final angle = _orbit.value * math.pi * 2;
+                    return Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.identity()
+                        ..setEntry(3, 2, .0018)
+                        ..rotateY(math.sin(angle) * .16)
+                        ..rotateX(math.cos(angle) * .10)
+                        ..rotateZ(math.sin(angle * .5) * .035),
+                      child: child,
+                    );
+                  },
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: 126,
+                        height: 126,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white.withOpacity(.20), width: 1.2),
+                          boxShadow: [
+                            BoxShadow(color: const Color(0xFF55A5FF).withOpacity(.20), blurRadius: 35, spreadRadius: 4),
+                          ],
+                        ),
+                      ),
+                      Transform.rotate(
+                        angle: -.45,
+                        child: Container(
+                          width: 112,
+                          height: 45,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(100),
+                            border: Border.all(color: const Color(0xFFB7D5FF).withOpacity(.60), width: 1.2),
+                          ),
+                        ),
+                      ),
+                      Transform.rotate(
+                        angle: .75,
+                        child: Container(
+                          width: 112,
+                          height: 45,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(100),
+                            border: Border.all(color: Colors.white.withOpacity(.28), width: 1),
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 76,
+                        height: 76,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF83B8FF), Color(0xFF2563EB), Color(0xFF102B65)],
+                          ),
+                          border: Border.all(color: Colors.white.withOpacity(.65), width: 1.5),
+                          boxShadow: [
+                            BoxShadow(color: const Color(0xFF64A9FF).withOpacity(.48), blurRadius: 24, spreadRadius: 1),
+                            const BoxShadow(color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 12)),
+                          ],
+                        ),
+                        child: const Icon(Icons.groups_rounded, color: Colors.white, size: 34),
+                      ),
+                      const Positioned(
+                        top: 8,
+                        right: 14,
+                        child: _OrbitNode(icon: Icons.shield_rounded),
+                      ),
+                      const Positioned(
+                        bottom: 12,
+                        left: 13,
+                        child: _OrbitNode(icon: Icons.person_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+class _HeroCapability extends StatelessWidget {
+  const _HeroCapability({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.white.withOpacity(.10),
+      borderRadius: BorderRadius.circular(30),
+      border: Border.all(color: Colors.white.withOpacity(.13)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: const Color(0xFFBBD7FF), size: 13),
+        const SizedBox(width: 5),
+        Text(label, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700)),
+      ],
+    ),
+  );
+}
+
+class _OrbitNode extends StatelessWidget {
+  const _OrbitNode({required this.icon});
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 30,
+    height: 30,
+    decoration: BoxDecoration(
+      color: const Color(0xFF17458F),
+      shape: BoxShape.circle,
+      border: Border.all(color: Colors.white.withOpacity(.65)),
+      boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 12, offset: Offset(0, 5))],
+    ),
+    child: Icon(icon, color: Colors.white, size: 15),
+  );
+}
+
+class _TeamMetric extends StatelessWidget {
+  const _TeamMetric({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.accent,
+  });
+  final String label;
+  final int value;
+  final IconData icon;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: .86, end: 1),
+    duration: const Duration(milliseconds: 520),
+    curve: Curves.easeOutBack,
+    builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Theme.of(context).dividerColor.withOpacity(.8)),
+        boxShadow: [
+          BoxShadow(color: accent.withOpacity(.07), blurRadius: 18, offset: const Offset(0, 7)),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: accent.withOpacity(.10),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(icon, color: accent, size: 20),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  transitionBuilder: (child, animation) => SlideTransition(
+                    position: Tween<Offset>(begin: const Offset(0, .35), end: Offset.zero).animate(animation),
+                    child: FadeTransition(opacity: animation, child: child),
+                  ),
+                  child: Text(
+                    '$value',
+                    key: ValueKey(value),
+                    style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, height: 1.05),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 9, fontWeight: FontWeight.w700)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _TeamFilterChip extends StatelessWidget {
+  const _TeamFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.color,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = color ?? const Color(0xFF2563EB);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 6),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: selected ? accent.withOpacity(.10) : Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: selected ? accent.withOpacity(.45) : Theme.of(context).dividerColor),
+          boxShadow: selected ? [BoxShadow(color: accent.withOpacity(.08), blurRadius: 10, offset: const Offset(0, 3))] : [],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(30),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (selected) ...[
+                    Icon(Icons.check_rounded, size: 13, color: accent),
+                    const SizedBox(width: 4),
+                  ],
+                  Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: selected ? accent : Theme.of(context).colorScheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ManagedUserCard extends StatefulWidget {
+  const _ManagedUserCard({
+    required this.user,
+    required this.index,
+    required this.departmentLabel,
+    required this.busy,
+    required this.onDepartmentChanged,
+    required this.onRoleChanged,
+    required this.onActiveChanged,
+    required this.onPermissions,
+  });
+  final ManagedUser user;
+  final int index;
+  final String departmentLabel;
+  final bool busy;
+  final ValueChanged<String?> onDepartmentChanged;
+  final ValueChanged<String?> onRoleChanged;
+  final ValueChanged<bool> onActiveChanged;
+  final VoidCallback onPermissions;
+
+  @override
+  State<_ManagedUserCard> createState() => _ManagedUserCardState();
+}
+
+class _ManagedUserCardState extends State<_ManagedUserCard> {
+  bool _hovered = false;
+
+  Color get _roleColor => switch (widget.user.role) {
+    'owner' => const Color(0xFF7656D6),
+    'admin' => const Color(0xFF2563EB),
+    _ => const Color(0xFF0891B2),
+  };
+
+  String get _roleLabel => switch (widget.user.role) {
+    'owner' => 'OWNER · المالك',
+    'admin' => 'ADMIN · مدير',
+    _ => 'EMPLOYEE · موظف',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final user = widget.user;
+    final initials = user.fullName.trim().isEmpty ? '?' : user.fullName.trim().characters.first.toUpperCase();
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 360 + math.min(widget.index, 10) * 35),
+      curve: Curves.easeOutCubic,
+      builder: (context, progress, child) => Opacity(
+        opacity: progress,
+        child: Transform.translate(offset: Offset(0, (1 - progress) * 18), child: child),
+      ),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          transformAlignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, .0012)
+            ..translate(0.0, _hovered ? -4.0 : 0.0)
+            ..rotateX(_hovered ? .012 : 0)
+            ..rotateY(_hovered ? -.012 : 0),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(21),
+            border: Border.all(
+              color: _hovered ? const Color(0xFF7AAEFF).withOpacity(.75) : Theme.of(context).dividerColor.withOpacity(.9),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF183B70).withOpacity(_hovered ? .12 : .045),
+                blurRadius: _hovered ? 28 : 15,
+                offset: Offset(0, _hovered ? 13 : 6),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(21),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [ _roleColor.withOpacity(.45), _roleColor, const Color(0xFF7CB8FF) ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [_roleColor.withOpacity(.95), _roleColor.withOpacity(.58)],
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [BoxShadow(color: _roleColor.withOpacity(.22), blurRadius: 14, offset: const Offset(0, 6))],
+                            ),
+                            child: Center(
+                              child: Text(initials, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+                            ),
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(user.fullName, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                                const SizedBox(height: 3),
+                                Text('@${user.username ?? '—'}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF64748B), fontSize: 10)),
+                                if (user.email?.isNotEmpty == true) ...[
+                                  const SizedBox(height: 2),
+                                  Text(user.email!, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 9)),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: user.isActive ? const Color(0xFF15966A).withOpacity(.10) : const Color(0xFFD97706).withOpacity(.11),
+                              borderRadius: BorderRadius.circular(30),
+                              border: Border.all(color: user.isActive ? const Color(0xFF15966A).withOpacity(.2) : const Color(0xFFD97706).withOpacity(.2)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(width: 6, height: 6, decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: user.isActive ? const Color(0xFF15966A) : const Color(0xFFD97706),
+                                )),
+                                const SizedBox(width: 5),
+                                Text(user.isActive ? 'نشط' : 'موقوف',
+                                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900,
+                                    color: user.isActive ? const Color(0xFF12805B) : const Color(0xFFB45309))),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 13),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          _UserInfoPill(label: _roleLabel, color: _roleColor, icon: Icons.verified_user_outlined),
+                          if (user.department?.isNotEmpty == true)
+                            _UserInfoPill(label: widget.departmentLabel, color: const Color(0xFF64748B), icon: Icons.apartment_rounded),
+                          if (user.jobTitle?.isNotEmpty == true)
+                            _UserInfoPill(label: user.jobTitle!, color: const Color(0xFF64748B), icon: Icons.work_outline_rounded),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Container(height: 1, color: Theme.of(context).dividerColor.withOpacity(.75)),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text('إدارة الحساب', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w900)),
+                          ),
+                          if (user.role != 'owner')
+                            TextButton.icon(
+                              onPressed: widget.busy ? null : widget.onPermissions,
+                              icon: const Icon(Icons.tune_rounded, size: 15),
+                              label: const Text('الصلاحيات'),
+                              style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
+                            ),
+                        ],
+                      ),
+                      if (user.role != 'owner')
+                        Wrap(
+                          spacing: 7,
+                          runSpacing: 7,
+                          children: [
+                            SizedBox(
+                              height: 38,
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: const ['admin', 'member'].contains(user.role) ? user.role : 'member',
+                                  borderRadius: BorderRadius.circular(12),
+                                  items: const [
+                                    DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                                    DropdownMenuItem(value: 'member', child: Text('Employee')),
+                                  ],
+                                  onChanged: widget.busy ? null : widget.onRoleChanged,
+                                ),
+                              ),
+                            ),
+                            if (user.role == 'member')
+                              SizedBox(
+                                height: 38,
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    value: const ['sales', 'marketing', 'social'].contains(user.department) ? user.department : null,
+                                    hint: const Text('القسم'),
+                                    borderRadius: BorderRadius.circular(12),
+                                    items: const [
+                                      DropdownMenuItem(value: 'sales', child: Text('Sales')),
+                                      DropdownMenuItem(value: 'marketing', child: Text('Marketing')),
+                                      DropdownMenuItem(value: 'social', child: Text('Media')),
+                                    ],
+                                    onChanged: widget.busy ? null : widget.onDepartmentChanged,
+                                  ),
+                                ),
+                              ),
+                            OutlinedButton.icon(
+                              onPressed: widget.busy ? null : () => widget.onActiveChanged(!user.isActive),
+                              icon: Icon(user.isActive ? Icons.pause_circle_outline_rounded : Icons.play_circle_outline_rounded, size: 16),
+                              label: Text(user.isActive ? 'إيقاف' : 'تفعيل'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 38),
+                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                foregroundColor: user.isActive ? const Color(0xFFB45309) : const Color(0xFF12805B),
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF7656D6).withOpacity(.07),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(Icons.lock_rounded, size: 15, color: Color(0xFF7656D6)),
+                              SizedBox(width: 7),
+                              Expanded(child: Text('حساب المالك محمي ولا يمكن تعديل دوره من هنا.', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700))),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UserInfoPill extends StatelessWidget {
+  const _UserInfoPill({required this.label, required this.color, required this.icon});
+  final String label;
+  final Color color;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+    decoration: BoxDecoration(
+      color: color.withOpacity(.075),
+      borderRadius: BorderRadius.circular(30),
+      border: Border.all(color: color.withOpacity(.12)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 11, color: color),
+        const SizedBox(width: 4),
+        Text(label, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: color)),
+      ],
+    ),
+  );
+}
+
+class _TeamEmptyState extends StatelessWidget {
+  const _TeamEmptyState();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 38, horizontal: 20),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: Theme.of(context).dividerColor),
+    ),
+    child: Column(
+      children: [
+        Container(
+          width: 66,
+          height: 66,
+          decoration: BoxDecoration(color: const Color(0xFF2563EB).withOpacity(.09), shape: BoxShape.circle),
+          child: const Icon(Icons.person_search_rounded, color: Color(0xFF2563EB), size: 30),
+        ),
+        const SizedBox(height: 12),
+        const Text('لا توجد نتائج مطابقة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 5),
+        Text('جرّب تغيير كلمات البحث أو خيارات التصفية.', style: Theme.of(context).textTheme.bodySmall),
+      ],
+    ),
+  );
 }
