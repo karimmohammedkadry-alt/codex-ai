@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
-import '../../../core/widgets/codex_page_header.dart';
 
 final currentProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   final client = ref.watch(supabaseClientProvider);
@@ -81,11 +80,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('الملف الشخصي')),
       body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920), child: ListView(padding: const EdgeInsets.fromLTRB(18, 18, 18, 36), children: [
-        const CodexPageHeader(
-          icon: Icons.manage_accounts_outlined,
-          title: 'ملفك الشخصي',
-          subtitle: 'إدارة بيانات الحساب وأمان كلمة المرور.',
-        ),
+        _ProfileHero(name: fullName, username: username, role: role, jobTitle: jobTitle, department: department),
         const SizedBox(height: 14),
         Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
           const CircleAvatar(radius: 34, child: Icon(Icons.person_outline, size: 34)),
@@ -119,4 +114,110 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       ]))),
     ));
   }
+}
+
+
+class _ProfileHero extends StatelessWidget {
+  const _ProfileHero({
+    required this.name,
+    required this.username,
+    required this.role,
+    required this.jobTitle,
+    required this.department,
+  });
+
+  final String name;
+  final String username;
+  final String role;
+  final String jobTitle;
+  final String department;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+      ),
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .14), blurRadius: 22, offset: const Offset(0, 11)),
+      ],
+    ),
+    child: Stack(
+      children: [
+        PositionedDirectional(
+          end: -34,
+          top: -48,
+          child: Container(
+            width: 170,
+            height: 170,
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .09), width: 1.2)),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(19),
+                  border: Border.all(color: Colors.white.withValues(alpha: .17)),
+                ),
+                child: const Icon(Icons.manage_accounts_rounded, color: Colors.white, size: 34),
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('CODEX ACCOUNT', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.15)),
+                    const SizedBox(height: 7),
+                    Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, height: 1.2)),
+                    const SizedBox(height: 4),
+                    Text('@$username', textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 9),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 6,
+                      children: [
+                        _ProfileTag(label: role, icon: Icons.shield_outlined),
+                        if (jobTitle.isNotEmpty) _ProfileTag(label: jobTitle, icon: Icons.work_outline_rounded),
+                        if (department.isNotEmpty) _ProfileTag(label: department, icon: Icons.apartment_rounded),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ProfileTag extends StatelessWidget {
+  const _ProfileTag({required this.label, required this.icon});
+  final String label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withValues(alpha: .12))),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: const Color(0xFFBFD4FF), size: 12),
+        const SizedBox(width: 5),
+        Text(label, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800)),
+      ],
+    ),
+  );
 }
