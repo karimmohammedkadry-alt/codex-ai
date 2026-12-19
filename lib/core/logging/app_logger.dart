@@ -93,6 +93,8 @@ class AppLogger {
 
   static String _redact(String value) => value
       .replaceAll(RegExp(r'(bearer\s+)[a-z0-9._~-]+', caseSensitive: false), r'$1[REDACTED]')
-      .replaceAll(RegExp(r'(password|token|secret|api[_-]?key)(\s*[:=]\s*)[^,;\s]+', caseSensitive: false), r'$1$2[REDACTED]')
+      .replaceAll(RegExp(r'(password|token|secret|api[_-]?key|apikey|authorization)(\s*[:=]\s*)[^,;\s]+', caseSensitive: false), r'$1$2[REDACTED]')
+      .replaceAll(RegExp(r'([?&](?:access_token|refresh_token|token|api_key|apikey|key|signature|password)=)[^&#\s]+', caseSensitive: false), r'$1[REDACTED]')
+      .replaceAll(RegExp(r'(://[^:/@\s]+:)[^@/\s]+@'), r'$1[REDACTED]@')
       .replaceAll(RegExp(r'eyJ[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}'), '[REDACTED_TOKEN]');
 }
