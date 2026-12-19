@@ -40,7 +40,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
   Future<void> _exportClients(List<Client> clients) async {
     try {
       final db = ref.read(supabaseClientProvider);
-      if (db == null) throw StateError('اتصال قاعدة البيانات غير متاح. سجّل الدخول ثم حاول مرة أخرى.');
+      if (db == null) throw StateError('تعذر تحميل بيانات العملاء. تأكد من اتصالك وحاول مرة أخرى.');
       final book = Excel.createExcel();
       final sheet = book['Clients'];
       sheet.appendRow(clientExcelExportHeaders.map((v) => TextCellValue(v)).toList());
