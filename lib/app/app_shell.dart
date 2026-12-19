@@ -707,6 +707,7 @@ String _menuRoute(String label) => switch (label) {
   'مركز المحادثات' => '/chat',
   'الأهداف والأداء' => '/targets',
   'الحضور والانصراف' => '/attendance',
+  'الشيفتات وجداول الدوام' => '/attendance/shifts',
   'إدارة المستخدمين' || 'المستخدمون' => '/users',
   'إدارة CODEX / ERP' || 'المالية والتشغيل' => '/erp',
   'التقارير والتحليلات' => '/reports',
