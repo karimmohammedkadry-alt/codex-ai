@@ -93,31 +93,193 @@ class _UsersPageState extends ConsumerState<UsersPage> {
       }
     }
 
-    final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setDialogState) => AlertDialog(
-        title: const Text('إنشاء حساب موظف / مدير'),
-        content: SizedBox(width: 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextFormField(controller: fullName, focusNode: fullNameFocus, textInputAction: TextInputAction.next, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 0), decoration: const InputDecoration(labelText: 'الاسم الكامل'), validator: (v) => v == null || v.trim().length < 2 ? 'اكتب الاسم الكامل' : null),
-          TextFormField(controller: username, focusNode: usernameFocus, textInputAction: TextInputAction.next, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 1), decoration: const InputDecoration(labelText: 'اسم المستخدم'), validator: (v) => v == null || !RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(v.trim()) ? '3 إلى 40 حرفًا إنجليزيًا أو رقمًا' : null),
-          TextFormField(controller: password, focusNode: passwordFocus, obscureText: true, textInputAction: TextInputAction.next, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 2), decoration: const InputDecoration(labelText: 'كلمة المرور (10 أحرف على الأقل)'), validator: (v) => v == null || v.length < 10 ? 'استخدم 10 أحرف على الأقل' : null),
-          DropdownButtonFormField<String>(
-        value: department,
-        decoration: const InputDecoration(labelText: 'القسم الوظيفي'),
-        items: const [
-          DropdownMenuItem(value: 'sales', child: Text('Sales — المبيعات')),
-          DropdownMenuItem(value: 'marketing', child: Text('Marketing — التسويق')),
-          DropdownMenuItem(value: 'social', child: Text('Media — الميديا')),
-        ],
-        onChanged: role == 'admin' ? null : (value) => setDialogState(() => department = value ?? 'sales'),
+    bool passwordVisible = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => Dialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 540, maxHeight: 760),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(.14),
+                          borderRadius: BorderRadius.circular(15),
+                          border: Border.all(color: Colors.white.withOpacity(.18)),
+                        ),
+                        child: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white, size: 23),
+                      ),
+                      const SizedBox(width: 13),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('إضافة عضو جديد', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                            SizedBox(height: 4),
+                            Text('إنشاء حساب وتحديد دوره داخل CODEX', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                        icon: const Icon(Icons.close_rounded, color: Colors.white),
+                        tooltip: 'إغلاق',
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+                    child: Form(
+                      key: formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const _FormGroupLabel(title: 'بيانات الحساب', subtitle: 'البيانات الأساسية لتسجيل الدخول والتعريف بالعضو.'),
+                          const SizedBox(height: 11),
+                          TextFormField(
+                            controller: fullName,
+                            focusNode: fullNameFocus,
+                            textInputAction: TextInputAction.next,
+                            onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 0),
+                            decoration: const InputDecoration(labelText: 'الاسم الكامل', prefixIcon: Icon(Icons.badge_outlined)),
+                            validator: (v) => v == null || v.trim().length < 2 ? 'اكتب الاسم الكامل' : null,
+                          ),
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            controller: username,
+                            focusNode: usernameFocus,
+                            textInputAction: TextInputAction.next,
+                            onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 1),
+                            decoration: const InputDecoration(labelText: 'اسم المستخدم', prefixIcon: Icon(Icons.alternate_email_rounded)),
+                            validator: (v) => v == null || !RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(v.trim()) ? '3 إلى 40 حرفًا إنجليزيًا أو رقمًا' : null,
+                          ),
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            controller: password,
+                            focusNode: passwordFocus,
+                            obscureText: !passwordVisible,
+                            textInputAction: TextInputAction.next,
+                            onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 2),
+                            decoration: InputDecoration(
+                              labelText: 'كلمة المرور (10 أحرف على الأقل)',
+                              prefixIcon: const Icon(Icons.lock_outline_rounded),
+                              suffixIcon: IconButton(
+                                onPressed: () => setDialogState(() => passwordVisible = !passwordVisible),
+                                icon: Icon(passwordVisible ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                                tooltip: passwordVisible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور',
+                              ),
+                            ),
+                            validator: (v) => v == null || v.length < 10 ? 'استخدم 10 أحرف على الأقل' : null,
+                          ),
+                          const SizedBox(height: 20),
+                          const _FormGroupLabel(title: 'الدور والتخصص', subtitle: 'الدور يحدد مستوى الوصول، والقسم يحدد طبيعة العمل.'),
+                          const SizedBox(height: 11),
+                          DropdownButtonFormField<String>(
+                            value: role,
+                            decoration: const InputDecoration(labelText: 'الدور داخل النظام', prefixIcon: Icon(Icons.admin_panel_settings_outlined)),
+                            items: const [
+                              DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner — المالك (إجراء خاص)')),
+                              DropdownMenuItem(value: 'admin', child: Text('Admin — مدير')),
+                              DropdownMenuItem(value: 'member', child: Text('Employee — موظف')),
+                            ],
+                            onChanged: (v) => setDialogState(() => role = v ?? 'member'),
+                          ),
+                          const SizedBox(height: 10),
+                          DropdownButtonFormField<String>(
+                            value: department,
+                            decoration: const InputDecoration(labelText: 'القسم الوظيفي', prefixIcon: Icon(Icons.apartment_rounded)),
+                            items: const [
+                              DropdownMenuItem(value: 'sales', child: Text('Sales — المبيعات')),
+                              DropdownMenuItem(value: 'marketing', child: Text('Marketing — التسويق')),
+                              DropdownMenuItem(value: 'social', child: Text('Media — الميديا')),
+                            ],
+                            onChanged: role == 'admin' ? null : (value) => setDialogState(() => department = value ?? 'sales'),
+                          ),
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            controller: jobTitle,
+                            focusNode: jobTitleFocus,
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 3),
+                            decoration: const InputDecoration(labelText: 'المسمى الوظيفي (اختياري)', prefixIcon: Icon(Icons.work_outline_rounded)),
+                          ),
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF2563EB).withOpacity(.065),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0xFF2563EB).withOpacity(.13)),
+                            ),
+                            child: const Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(Icons.info_outline_rounded, color: Color(0xFF2563EB), size: 18),
+                                SizedBox(width: 9),
+                                Expanded(
+                                  child: Text(
+                                    'يمكن إنشاء Admin أو Employee. إنشاء Owner محجوز لإجراء إداري آمن منفصل. يمكن تخصيص صلاحيات الحساب بعد إنشائه.',
+                                    style: TextStyle(fontSize: 11, height: 1.55),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(dialogContext, false),
+                          child: const Text('إلغاء'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: FilledButton.icon(
+                          onPressed: () => Navigator.pop(dialogContext, formKey.currentState?.validate() == true),
+                          icon: const Icon(Icons.check_rounded, size: 18),
+                          label: const Text('إنشاء الحساب'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-          TextFormField(controller: jobTitle, focusNode: jobTitleFocus, textInputAction: TextInputAction.done, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 3), decoration: const InputDecoration(labelText: 'المسمى الوظيفي (اختياري)')), 
-          const SizedBox(height: 10),
-          DropdownButtonFormField<String>(value: role, decoration: const InputDecoration(labelText: 'الدور'), items: const [DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner — المالك (إجراء خاص)')), DropdownMenuItem(value: 'admin', child: Text('Admin — مدير')), DropdownMenuItem(value: 'member', child: Text('Employee — موظف'))], onChanged: (v) => setDialogState(() => role = v ?? 'member')),
-          const SizedBox(height: 8), const Text('يمكن إنشاء Admin أو Employee. إنشاء Owner محجوز لإجراء إداري آمن منفصل. صلاحيات كل حساب قابلة للتخصيص، والقسم يحدد صلاحيات الموظف الافتراضية.', style: TextStyle(fontSize: 12)),
-        ])))),
-        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, formKey.currentState?.validate() == true), child: const Text('إنشاء الحساب'))],
-      ),
-    ));
+    );
     if (confirmed == true && mounted) {
       await _run(() => ref.read(userManagementRepositoryProvider)!.createUser(
         username: username.text, fullName: fullName.text, password: password.text,
@@ -249,7 +411,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                 RefreshIndicator(
                   onRefresh: _refresh,
                   child: LayoutBuilder(
-                    builder: (context, pageConstraints) => ListView(
+                    builder: (context, _) => ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
                       children: [
@@ -982,7 +1144,8 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
   @override
   Widget build(BuildContext context) {
     final user = widget.user;
-    final initials = user.fullName.trim().isEmpty ? '?' : user.fullName.trim().characters.first.toUpperCase();
+    final trimmedName = user.fullName.trim();
+    final initials = trimmedName.isEmpty ? '?' : trimmedName.substring(0, 1).toUpperCase();
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: Duration(milliseconds: 360 + math.min(widget.index, 10).toInt() * 35),
@@ -1251,5 +1414,21 @@ class _TeamEmptyState extends StatelessWidget {
         Text('جرّب تغيير كلمات البحث أو خيارات التصفية.', style: Theme.of(context).textTheme.bodySmall),
       ],
     ),
+  );
+}
+
+class _FormGroupLabel extends StatelessWidget {
+  const _FormGroupLabel({required this.title, required this.subtitle});
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+      const SizedBox(height: 3),
+      Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+    ],
   );
 }
