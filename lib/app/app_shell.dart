@@ -38,6 +38,33 @@ class AppShell extends ConsumerWidget {
     return -1;
   }
 
+  Widget _pageTransition(Widget child, String location) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    return AnimatedSwitcher(
+      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 320),
+      reverseDuration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (page, animation) {
+        final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: reduceMotion ? Offset.zero : const Offset(0, .018),
+              end: Offset.zero,
+            ).animate(curved),
+            child: ScaleTransition(
+              scale: Tween<double>(begin: reduceMotion ? 1 : .992, end: 1).animate(curved),
+              child: page,
+            ),
+          ),
+        );
+      },
+      child: KeyedSubtree(key: ValueKey(location), child: child),
+    );
+  }
+
   void _openMore(BuildContext context, WidgetRef ref) {
     final current = GoRouterState.of(context).matchedLocation;
     showModalBottomSheet<void>(
@@ -256,7 +283,7 @@ class AppShell extends ConsumerWidget {
             }),
             Expanded(child: Column(children: [
               _WorkspaceTopBar(onSearch: () => _openWorkspaceSearch(context, ref)),
-              Expanded(child: CodexWorkspaceBackground(child: pageChild)),
+              Expanded(child: CodexWorkspaceBackground(child: _pageTransition(pageChild, location))),
             ])),
           ]));
         }
@@ -274,12 +301,12 @@ class AppShell extends ConsumerWidget {
               destinations: [for (final d in safeVisibleDestinations) NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label))],
             ),
             const VerticalDivider(width: 1),
-            Expanded(child: CodexWorkspaceBackground(child: pageChild)),
+            Expanded(child: CodexWorkspaceBackground(child: _pageTransition(pageChild, location))),
           ]));
         }
         final phoneIndex = visibleSelected >= 0 && visibleSelected < phoneDestinations.length ? visibleSelected : phoneDestinations.length;
         return Scaffold(
-          body: CodexWorkspaceBackground(child: pageChild),
+          body: CodexWorkspaceBackground(child: _pageTransition(pageChild, location)),
           bottomNavigationBar: NavigationBar(
             height: 68,
             selectedIndex: phoneIndex,
