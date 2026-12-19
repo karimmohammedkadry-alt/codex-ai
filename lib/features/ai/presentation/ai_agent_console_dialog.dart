@@ -5,104 +5,450 @@ import '../../../core/security/access_policy.dart';
 
 class AiAgentConsoleDialog extends ConsumerStatefulWidget {
   const AiAgentConsoleDialog({super.key});
-  @override ConsumerState<AiAgentConsoleDialog> createState() => _AiAgentConsoleDialogState();
+  @override
+  ConsumerState<AiAgentConsoleDialog> createState() => _AiAgentConsoleDialogState();
 }
 
 class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
-  late Future<List<Map<String, dynamic>>> _agents;
-  @override void initState() { super.initState(); _agents = _load(); }
-  Future<List<Map<String, dynamic>>> _load() async {
+  late Future<_AgentConsoleSnapshot> _snapshot;
+
+  @override
+  void initState() {
+    super.initState();
+    _snapshot = _load();
+  }
+
+  Future<_AgentConsoleSnapshot> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
     final policy = ref.read(accessPolicyProvider).valueOrNull;
-    if (policy?.allows(CodexPermission.viewAi) != true && policy?.allows(CodexPermission.manageAi) != true) throw StateError('ليس لديك صلاحية عرض الوكلاء');
-    final rows = await db.from('codex_ai_agents').select().order('created_at', ascending: false);
-    return rows.map((r) => Map<String, dynamic>.from(r)).toList();
+    if (policy?.allows(CodexPermission.viewAi) != true &&
+        policy?.allows(CodexPermission.manageAi) != true) {
+      throw StateError('ليس لديك صلاحية عرض الوكلاء');
+    }
+    final results = await Future.wait([
+      db.from('codex_ai_agents').select().order('created_at', ascending: false),
+      db.from('codex_ai_agent_runs')
+          .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,finished_at')
+          .order('created_at', ascending: false)
+          .limit(40),
+    ]);
+    return _AgentConsoleSnapshot(
+      (results[0] as List).map((row) => Map<String, dynamic>.from(row)).toList(),
+      (results[1] as List).map((row) => Map<String, dynamic>.from(row)).toList(),
+    );
   }
-  void _refresh() => setState(() => _agents = _load());
+
+  void _refresh() {
+    if (mounted) setState(() => _snapshot = _load());
+  }
+
+  void _message(String value) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
   Future<void> _create() async {
     final name = TextEditingController();
     final description = TextEditingController();
     final instructions = TextEditingController();
     String department = 'management';
-    final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setLocal) => AlertDialog(
-      title: const Text('إنشاء AI Agent'),
-      content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الوكيل')),
-        TextField(controller: description, decoration: const InputDecoration(labelText: 'الوصف')),
-        DropdownButtonFormField<String>(value: department, decoration: const InputDecoration(labelText: 'القسم'), items: const [
-          DropdownMenuItem(value: 'management', child: Text('الإدارة')), DropdownMenuItem(value: 'sales', child: Text('المبيعات')),
-          DropdownMenuItem(value: 'marketing', child: Text('التسويق')), DropdownMenuItem(value: 'media', child: Text('الميديا')),
-        ], onChanged: (v) => setLocal(() => department = v ?? 'management')),
-        TextField(controller: instructions, minLines: 3, maxLines: 5, decoration: const InputDecoration(labelText: 'تعليمات الوكيل')),
-      ]))),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(ctx, name.text.trim().isNotEmpty), child: const Text('إنشاء'))],
-    )));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setLocal) => AlertDialog(
+          title: const Text('إنشاء AI Agent'),
+          content: SizedBox(
+            width: 440,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الوكيل')),
+                TextField(controller: description, decoration: const InputDecoration(labelText: 'الوصف')),
+                DropdownButtonFormField<String>(
+                  value: department,
+                  decoration: const InputDecoration(labelText: 'القسم'),
+                  items: const [
+                    DropdownMenuItem(value: 'management', child: Text('الإدارة')),
+                    DropdownMenuItem(value: 'sales', child: Text('المبيعات')),
+                    DropdownMenuItem(value: 'marketing', child: Text('التسويق')),
+                    DropdownMenuItem(value: 'media', child: Text('الميديا')),
+                  ],
+                  onChanged: (value) => setLocal(() => department = value ?? 'management'),
+                ),
+                TextField(controller: instructions, minLines: 3, maxLines: 5,
+                    decoration: const InputDecoration(labelText: 'تعليمات الوكيل')),
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, name.text.trim().isNotEmpty),
+                child: const Text('إنشاء')),
+          ],
+        ),
+      ),
+    );
     if (ok == true && mounted) {
-      try { final db = ref.read(supabaseClientProvider)!; final key = name.text.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_+|_+ _refresh(); }
-      catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنشاء الوكيل: $e'))); }
+      try {
+        final db = ref.read(supabaseClientProvider)!;
+        final key = name.text.trim().toLowerCase()
+            .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+            .replaceAll(RegExp(r'^_+|_+$'), '');
+        if (key.isEmpty) throw StateError('اسم الوكيل يجب أن يحتوي على حرف أو رقم إنجليزي.');
+        await db.from('codex_ai_agents').insert({
+          'agent_key': key,
+          'name': name.text.trim(),
+          'description': description.text.trim(),
+          'department_key': department,
+          'system_instructions': instructions.text.trim(),
+          'created_by_uid': db.auth.currentUser!.id,
+          'requires_approval_by_default': true,
+          'memory_enabled': true,
+          'max_tool_calls_per_run': 8,
+        });
+        _refresh();
+      } catch (error) {
+        _message('تعذر إنشاء الوكيل: ' + error.toString());
+      }
     }
-    name.dispose(); description.dispose(); instructions.dispose();
+    name.dispose();
+    description.dispose();
+    instructions.dispose();
   }
+
   Future<void> _toggle(Map<String, dynamic> agent, bool enabled) async {
     if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi) != true) return;
-    try { await ref.read(supabaseClientProvider)!.from('codex_ai_agents').update({'enabled': enabled, 'updated_at': DateTime.now().toUtc().toIso8601String()}).eq('id', agent['id']); _refresh(); }
-    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الوكيل: $e'))); }
-  }
-  @override Widget build(BuildContext context) {
-    final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi) == true;
-    return Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
-      title: const Text('إدارة AI Agents'),
-      content: SizedBox(width: 620, height: MediaQuery.sizeOf(context).height * .65, child: FutureBuilder<List<Map<String, dynamic>>>(future: _agents, builder: (ctx, snap) {
-        if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-        if (snap.hasError) return Center(child: Text('تعذر تحميل الوكلاء: ' + snap.error.toString()));
-        final agents = snap.data ?? [];
-        return ListView(children: [
-          Row(children: [Expanded(child: Text('عدد الوكلاء: ' + agents.length.toString())), if (canManage) FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add), label: const Text('وكيل جديد'))]),
-          for (final agent in agents) Card(child: ListTile(
-            leading: const Icon(Icons.smart_toy_outlined),
-            title: Text(agent['name']?.toString() ?? 'Agent'),
-            subtitle: Text((agent['description']?.toString() ?? '') + ' • القسم: ' + (agent['department_key']?.toString() ?? '—')),
-            trailing: canManage ? Switch(value: agent['enabled'] == true, onChanged: (v) => _toggle(agent, v)) : Icon(agent['enabled'] == true ? Icons.check_circle : Icons.pause_circle),
-          )),
-          const SizedBox(height: 12),
-          const Text('الأساس الخلفي أصبح جاهزًا لتعريف الوكلاء والأدوات والذاكرة وسجل التشغيل. ربط مزود النموذج وتشغيل الأدوات فعليًا يحتاج استكمال محرك التنفيذ الآمن ومفاتيح المزود.', style: TextStyle(fontSize: 12, color: Colors.grey)),
-        ]);
-      })),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')), IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh))],
-    ));
-  }
-}), ''); if (key.isEmpty) throw StateError('اسم الوكيل يجب أن يحتوي على حرف أو رقم إنجليزي.'); await db.from('codex_ai_agents').insert({'agent_key': key, 'name': name.text.trim(), 'description': description.text.trim(), 'department_key': department, 'system_instructions': instructions.text.trim(), 'created_by_uid': db.auth.currentUser!.id, 'requires_approval_by_default': true, 'memory_enabled': true, 'max_tool_calls_per_run': 8}); _refresh(); }
-      catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنشاء الوكيل: $e'))); }
+    try {
+      await ref.read(supabaseClientProvider)!.from('codex_ai_agents').update({
+        'enabled': enabled,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', agent['id']);
+      _refresh();
+    } catch (error) {
+      _message('تعذر تحديث الوكيل: ' + error.toString());
     }
-    name.dispose(); description.dispose(); instructions.dispose();
   }
-  Future<void> _toggle(Map<String, dynamic> agent, bool enabled) async {
-    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi) != true) return;
-    try { await ref.read(supabaseClientProvider)!.from('codex_ai_agents').update({'enabled': enabled, 'updated_at': DateTime.now().toUtc().toIso8601String()}).eq('id', agent['id']); _refresh(); }
-    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الوكيل: $e'))); }
+
+  Future<void> _configureTools(Map<String, dynamic> agent) async {
+    try {
+      final db = ref.read(supabaseClientProvider)!;
+      final response = await db.functions.invoke('codex-ai-agent-runtime', body: {'action': 'registry'});
+      if (response.status < 200 || response.status >= 300) {
+        throw StateError(response.data.toString());
+      }
+      final registry = Map<String, dynamic>.from(response.data as Map);
+      final tools = (registry['tools'] as List? ?? [])
+          .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      final rows = await db.from('codex_ai_agent_tools')
+          .select('tool_key,enabled').eq('agent_id', agent['id']);
+      final enabled = (rows as List)
+          .where((row) => row['enabled'] == true)
+          .map((row) => row['tool_key'] as String).toSet();
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setLocal) => AlertDialog(
+            title: Text('أدوات ' + (agent['name']?.toString() ?? 'Agent')),
+            content: SizedBox(
+              width: 520,
+              child: tools.isEmpty
+                  ? const Text('لا توجد أدوات متاحة بصلاحيات حسابك.')
+                  : ListView(shrinkWrap: true, children: [
+                      for (final tool in tools)
+                        SwitchListTile(
+                          value: enabled.contains(tool['key']),
+                          title: Text(tool['key'].toString()),
+                          subtitle: Text(
+                            tool['description'].toString() + '\nالصلاحية: ' +
+                            tool['permissionKey'].toString() + ' • ' +
+                            ((tool['approvalRequired'] == true) ? 'تحتاج موافقة' : 'قراءة محدودة'),
+                          ),
+                          isThreeLine: true,
+                          onChanged: (value) async {
+                            try {
+                              await db.from('codex_ai_agent_tools').upsert({
+                                'agent_id': agent['id'],
+                                'tool_key': tool['key'],
+                                'permission_key': tool['permissionKey'],
+                                'input_schema': tool['inputSchema'],
+                                'approval_required': tool['approvalRequired'] == true,
+                                'risk_level': tool['risk'],
+                                'enabled': value,
+                              }, onConflict: 'agent_id,tool_key');
+                              setLocal(() {
+                                if (value) {
+                                  enabled.add(tool['key'] as String);
+                                } else {
+                                  enabled.remove(tool['key'] as String);
+                                }
+                              });
+                            } catch (error) {
+                              _message('تعذر تحديث الأداة: ' + error.toString());
+                            }
+                          },
+                        ),
+                    ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق')),
+            ],
+          ),
+        ),
+      );
+      _refresh();
+    } catch (error) {
+      _message('تعذر تحميل سجل الأدوات: ' + error.toString());
+    }
   }
-  @override Widget build(BuildContext context) {
-    final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi) == true;
-    return Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
-      title: const Text('إدارة AI Agents'),
-      content: SizedBox(width: 620, height: MediaQuery.sizeOf(context).height * .65, child: FutureBuilder<List<Map<String, dynamic>>>(future: _agents, builder: (ctx, snap) {
-        if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-        if (snap.hasError) return Center(child: Text('تعذر تحميل الوكلاء: ' + snap.error.toString()));
-        final agents = snap.data ?? [];
-        return ListView(children: [
-          Row(children: [Expanded(child: Text('عدد الوكلاء: ' + agents.length.toString())), if (canManage) FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add), label: const Text('وكيل جديد'))]),
-          for (final agent in agents) Card(child: ListTile(
-            leading: const Icon(Icons.smart_toy_outlined),
-            title: Text(agent['name']?.toString() ?? 'Agent'),
-            subtitle: Text((agent['description']?.toString() ?? '') + ' • القسم: ' + (agent['department_key']?.toString() ?? '—')),
-            trailing: canManage ? Switch(value: agent['enabled'] == true, onChanged: (v) => _toggle(agent, v)) : Icon(agent['enabled'] == true ? Icons.check_circle : Icons.pause_circle),
-          )),
-          const SizedBox(height: 12),
-          const Text('الأساس الخلفي أصبح جاهزًا لتعريف الوكلاء والأدوات والذاكرة وسجل التشغيل. ربط مزود النموذج وتشغيل الأدوات فعليًا يحتاج استكمال محرك التنفيذ الآمن ومفاتيح المزود.', style: TextStyle(fontSize: 12, color: Colors.grey)),
-        ]);
-      })),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')), IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh))],
-    ));
+
+  Future<void> _run(Map<String, dynamic> agent) async {
+    final prompt = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('تشغيل ' + (agent['name']?.toString() ?? 'Agent')),
+        content: SizedBox(
+          width: 480,
+          child: TextField(
+            controller: prompt,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 3000,
+            decoration: const InputDecoration(
+              labelText: 'المهمة المطلوبة',
+              hintText: 'اكتب المطلوب من الوكيل بوضوح...',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, prompt.text.trim().length >= 3),
+              child: const Text('إرسال')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) {
+      prompt.dispose();
+      return;
+    }
+    try {
+      final response = await ref.read(supabaseClientProvider)!.functions.invoke(
+        'codex-ai-agent-runtime',
+        body: {'action': 'plan', 'agent_id': agent['id'], 'prompt': prompt.text.trim()},
+      );
+      if (response.status < 200 || response.status >= 300) {
+        throw StateError(response.data.toString());
+      }
+      final data = Map<String, dynamic>.from(response.data as Map);
+      _message('تم إنشاء التشغيل: ' + _statusLabel(data['status']?.toString() ?? 'queued'));
+      _refresh();
+    } catch (error) {
+      _message('تعذر تشغيل الوكيل: ' + error.toString());
+    } finally {
+      prompt.dispose();
+    }
   }
+
+  Future<void> _reviewRun(Map<String, dynamic> run, String decision) async {
+    try {
+      await ref.read(supabaseClientProvider)!.rpc('review_codex_ai_agent_run', params: {
+        'p_run_id': run['id'],
+        'p_decision': decision,
+        'p_comment': null,
+      });
+      _message(decision == 'approved' ? 'تم اعتماد التشغيل.' : 'تم رفض التشغيل.');
+      _refresh();
+    } catch (error) {
+      _message('تعذرت مراجعة التشغيل: ' + error.toString());
+    }
+  }
+
+  Future<void> _executeRun(Map<String, dynamic> run) async {
+    try {
+      final response = await ref.read(supabaseClientProvider)!.functions.invoke(
+        'codex-ai-agent-runtime',
+        body: {'action': 'execute', 'run_id': run['id']},
+      );
+      if (response.status < 200 || response.status >= 300) {
+        throw StateError(response.data.toString());
+      }
+      final data = Map<String, dynamic>.from(response.data as Map);
+      _message('نتيجة التشغيل: ' + _statusLabel(data['status']?.toString() ?? 'succeeded'));
+      _refresh();
+    } catch (error) {
+      _message('تعذر تنفيذ التشغيل: ' + error.toString());
+    }
+  }
+
+  Future<void> _cancelRun(Map<String, dynamic> run) async {
+    try {
+      final response = await ref.read(supabaseClientProvider)!.functions.invoke(
+        'codex-ai-agent-runtime',
+        body: {'action': 'cancel', 'run_id': run['id']},
+      );
+      if (response.status < 200 || response.status >= 300) {
+        throw StateError(response.data.toString());
+      }
+      _message('تم إلغاء التشغيل.');
+      _refresh();
+    } catch (error) {
+      _message('تعذر إلغاء التشغيل: ' + error.toString());
+    }
+  }
+
+  String _statusLabel(String status) => switch (status) {
+    'queued' => 'في قائمة التنفيذ',
+    'awaiting_approval' => 'بانتظار الموافقة',
+    'running' => 'قيد التنفيذ',
+    'succeeded' => 'اكتمل',
+    'failed' => 'فشل',
+    'cancelled' => 'أُلغي',
+    _ => status,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canManage = policy?.allows(CodexPermission.manageAi) == true;
+    final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: const Text('إدارة AI Agents وتشغيلها'),
+        content: SizedBox(
+          width: 760,
+          height: MediaQuery.sizeOf(context).height * .72,
+          child: FutureBuilder<_AgentConsoleSnapshot>(
+            future: _snapshot,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Center(child: Text('تعذر تحميل مركز الوكلاء: ' + snapshot.error.toString()));
+              }
+              final data = snapshot.data!;
+              return ListView(children: [
+                Row(children: [
+                  Expanded(child: Text('الوكلاء: ' + data.agents.length.toString())),
+                  if (canManage) FilledButton.icon(
+                    onPressed: _create,
+                    icon: const Icon(Icons.add),
+                    label: const Text('وكيل جديد'),
+                  ),
+                ]),
+                const SizedBox(height: 8),
+                if (data.agents.isEmpty)
+                  const Card(child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('لا توجد وكلاء بعد. أنشئ أول وكيل، ثم فعّل له الأدوات المناسبة قبل التشغيل.'),
+                  )),
+                for (final agent in data.agents)
+                  Card(child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(children: [
+                      ListTile(
+                        leading: const Icon(Icons.smart_toy_outlined),
+                        title: Text(agent['name']?.toString() ?? 'Agent'),
+                        subtitle: Text((agent['description']?.toString() ?? '') +
+                            ' • القسم: ' + (agent['department_key']?.toString() ?? '—')),
+                        trailing: canManage
+                            ? Switch(value: agent['enabled'] == true, onChanged: (value) => _toggle(agent, value))
+                            : Icon(agent['enabled'] == true ? Icons.check_circle : Icons.pause_circle),
+                      ),
+                      if (canManage)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 12, end: 12, bottom: 8),
+                          child: Wrap(spacing: 8, children: [
+                            OutlinedButton.icon(
+                              onPressed: () => _configureTools(agent),
+                              icon: const Icon(Icons.extension_outlined),
+                              label: const Text('إدارة الأدوات'),
+                            ),
+                            FilledButton.tonalIcon(
+                              onPressed: agent['enabled'] == true ? () => _run(agent) : null,
+                              icon: const Icon(Icons.play_arrow),
+                              label: const Text('تشغيل الوكيل'),
+                            ),
+                          ]),
+                        ),
+                    ]),
+                  )),
+                const Divider(height: 28),
+                Text('آخر عمليات التشغيل (' + data.runs.length.toString() + ')',
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                if (data.runs.isEmpty)
+                  const Card(child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('لا توجد عمليات تشغيل مسجلة حتى الآن.'),
+                  )),
+                for (final run in data.runs)
+                  Card(child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(_statusLabel(run['status']?.toString() ?? 'unknown'),
+                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                      if ((run['input_summary'] as String?)?.isNotEmpty == true)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(run['input_summary'] as String),
+                        ),
+                      if ((run['output_summary'] as String?)?.isNotEmpty == true)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(run['output_summary'] as String),
+                        ),
+                      if ((run['error_message'] as String?)?.isNotEmpty == true)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(run['error_message'] as String,
+                              style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                        ),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 8, children: [
+                        if (canManage && run['status'] == 'awaiting_approval')
+                          OutlinedButton(onPressed: () => _reviewRun(run, 'rejected'), child: const Text('رفض')),
+                        if (canManage && run['status'] == 'awaiting_approval')
+                          FilledButton(onPressed: () => _reviewRun(run, 'approved'), child: const Text('اعتماد')),
+                        if (run['status'] == 'queued' &&
+                            (run['requested_by_uid'] == currentUid || canManage))
+                          FilledButton.tonalIcon(
+                            onPressed: () => _executeRun(run),
+                            icon: const Icon(Icons.play_arrow),
+                            label: const Text('تنفيذ'),
+                          ),
+                        if (['queued', 'awaiting_approval', 'running'].contains(run['status']) &&
+                            (run['requested_by_uid'] == currentUid || canManage))
+                          TextButton.icon(
+                            onPressed: () => _cancelRun(run),
+                            icon: const Icon(Icons.cancel_outlined),
+                            label: const Text('إلغاء'),
+                          ),
+                      ]),
+                    ]),
+                  )),
+                const SizedBox(height: 8),
+                const Text(
+                  'الأدوات تُنفّذ من الخادم بعد إعادة فحص الصلاحيات. أدوات الكتابة تتطلب موافقة بشرية.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+              ]);
+            },
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')),
+          IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
+        ],
+      ),
+    );
+  }
+}
+
+class _AgentConsoleSnapshot {
+  const _AgentConsoleSnapshot(this.agents, this.runs);
+  final List<Map<String, dynamic>> agents;
+  final List<Map<String, dynamic>> runs;
 }
