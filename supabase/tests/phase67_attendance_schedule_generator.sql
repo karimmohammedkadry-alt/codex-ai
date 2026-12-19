@@ -1,6 +1,6 @@
 -- Phase 67 attendance schedule generator regression test.
 -- Run only against an isolated/disposable Supabase database after applying
--- 20261220100000_phase67_generate_attendance_schedule_days.sql.
+-- 20261219180000_phase67_generate_attendance_schedule_days.sql.
 -- Never run this fixture against Production. All rows are rolled back.
 
 BEGIN;
