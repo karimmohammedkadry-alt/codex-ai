@@ -51,17 +51,17 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     if (error is PostgrestException) {
       switch (error.code) {
         case '42501':
-          return 'قاعدة البيانات رفضت العملية بسبب الصلاحيات (42501). اطلب مراجعة chat.view أو team.view حسب نوع المحادثة.';
+          return 'ليست لديك صلاحية تنفيذ هذا الإجراء في المحادثة.';
         case '42P01':
-          return 'جدول المحادثات المطلوب غير موجود في قاعدة البيانات (42P01).';
+          return 'تعذر فتح المحادثة حاليًا. حاول مرة أخرى أو تواصل مع مسؤول النظام.';
         case '42703':
-          return 'هناك عمود ناقص أو اسمه مختلف في قاعدة البيانات (42703).';
+          return 'تعذر عرض بعض بيانات المحادثة. حاول مرة أخرى.';
         default:
-          return 'خطأ قاعدة بيانات ${error.code ?? 'غير معروف'}: ${error.message}';
+          return 'حدثت مشكلة أثناء تنفيذ العملية. حاول مرة أخرى.';
       }
     }
-    if (error is AuthException) return 'مشكلة في جلسة الدخول: ${error.message}';
-    return 'تعذر إكمال العملية: $error';
+    if (error is AuthException) return 'انتهت جلسة الدخول أو تعذر التحقق منها. سجّل الدخول مرة أخرى.';
+    return 'تعذر إكمال العملية الآن. حاول مرة أخرى.';
   }
 
   Future<void> _load({bool showLoading = true}) async {
@@ -283,7 +283,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           await client.from('chat_message_attachments').select('id').limit(1);
         } on PostgrestException catch (error) {
           if (error.code == '42P01') {
-            throw StateError('ميزة المرفقات تحتاج تطبيق تحديث قاعدة البيانات أولًا. الرسائل النصية ما زالت متاحة.');
+            throw StateError('إرسال المرفقات غير متاح حاليًا. يمكنك إرسال الرسائل النصية.');
           }
           rethrow;
         }
