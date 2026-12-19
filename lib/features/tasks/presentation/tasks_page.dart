@@ -757,6 +757,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
       _title.text = task.title;
       _description.text = task.description;
       _priority = task.priority;
+      _start = task.startAt ?? task.dueAt;
       _due = task.dueAt;
       _clientId = task.clientId;
       _clientName = task.clientName;
