@@ -58,6 +58,8 @@ class EmployeeWorkspacePage extends ConsumerWidget {
         const _EmployeeDestination('الحضور والانصراف', 'تسجيل ومراجعة حضورك', Icons.access_time_rounded, '/attendance'),
         const _EmployeeDestination('جدول دوامي', 'اعرف مواعيد الشيفت وأيام العمل', Icons.calendar_month_outlined, '/attendance/shifts'),
       ],
+      if (policy?.allowsLocation('/leave') ?? false)
+        const _EmployeeDestination('إجازاتي', 'قدّم طلب إجازة وتابع رصيدك وحالة الطلب', Icons.event_available_outlined, '/leave'),
       if (policy?.allowsLocation('/targets') ?? false)
         const _EmployeeDestination('أهدافي', 'تابع أهدافك والإنجازات المرسلة', Icons.track_changes_rounded, '/targets'),
       if (policy?.allowsLocation('/knowledge') ?? false)
