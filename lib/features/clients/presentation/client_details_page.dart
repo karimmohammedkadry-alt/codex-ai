@@ -208,6 +208,10 @@ class ClientDetailsPage extends ConsumerWidget {
           _DetailTile(icon: Icons.phone_outlined, label: 'رقم الهاتف', value: client.phone),
           _DetailTile(icon: Icons.email_outlined, label: 'البريد الإلكتروني', value: client.email),
           _DetailTile(icon: Icons.location_on_outlined, label: 'العنوان', value: client.address),
+          if (client.lastContactedAt != null)
+            _DetailTile(icon: Icons.history_outlined, label: 'آخر تواصل', value: _clientDate(client.lastContactedAt)),
+          if (client.nextFollowUpAt != null)
+            _DetailTile(icon: Icons.event_available_outlined, label: 'المتابعة القادمة', value: _clientDate(client.nextFollowUpAt)),
           _DetailTile(icon: Icons.notes_outlined, label: 'ملاحظات', value: client.notes),
           if (client.source == 'CODEX Sales Contact Pack')
             Card(
@@ -240,6 +244,17 @@ class ClientDetailsPage extends ConsumerWidget {
               ),
             ),
           const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: client.hasUsablePhone ? () async {
+              final phone = client.phone.replaceAll(RegExp(r'[^0-9+]'), '');
+              final opened = await launchUrl(Uri(scheme: 'tel', path: phone), mode: LaunchMode.externalApplication);
+              if (!opened && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح تطبيق الاتصال.')));
+              }
+            } : null,
+            icon: const Icon(Icons.call_outlined),
+            label: const Text('اتصال بالعميل'),
+          ),
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16845B)),
             onPressed: canUseWhatsApp ? () => _openWhatsApp(context, ref, client) : null,
@@ -294,9 +309,15 @@ class ClientDetailsPage extends ConsumerWidget {
     )));
   }
 }
+String _clientDate(String? value) {
+  final date = DateTime.tryParse(value ?? '')?.toLocal();
+  if (date == null) return '—';
+  return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} • ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+}
+
 class _DetailTile extends StatelessWidget {
   const _DetailTile({required this.icon, required this.label, required this.value});
   final IconData icon; final String label; final String value;
   @override
-  Widget build(BuildContext context) => Card(child: ListTile(leading: Icon(icon, color: CodexColors.primary), title: Text(label, style: const TextStyle(fontSize: 12, color: CodexColors.secondary)), subtitle: Text(value, style: const TextStyle(fontWeight: FontWeight.w600))));
+  Widget build(BuildContext context) => Card(child: ListTile(leading: Icon(icon, color: CodexColors.primary), title: Text(label, style: const TextStyle(fontSize: 12, color: CodexColors.secondary)), subtitle: SelectableText(value, style: const TextStyle(fontWeight: FontWeight.w600))));
 }
