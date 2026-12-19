@@ -243,11 +243,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                       children: [
-                        CodexPageHeader(
-                          icon: Icons.track_changes_outlined,
-                          title: 'متابعة الأداء الأسبوعي',
-                          subtitle: 'من ${_dateLabel(_weekStart)} إلى ${_dateLabel(_weekEnd)} · الجمعة إجازة',
-                        ),
+                        _TargetsHero(total: _targets.length, completed: completed, pending: canManage ? pending.length : null, period: 'من ${_dateLabel(_weekStart)} إلى ${_dateLabel(_weekEnd)}'),
                         const SizedBox(height: 12),
                         Row(children: [
                           Expanded(child: _Metric(value: '${_targets.length}', label: 'الأهداف')),
@@ -574,4 +570,47 @@ class _Metric extends StatelessWidget {
       ]),
     ),
   );
+}
+
+
+class _TargetsHero extends StatelessWidget {
+  const _TargetsHero({required this.total, required this.completed, required this.pending, required this.period});
+  final int total;
+  final int completed;
+  final int? pending;
+  final String period;
+  @override
+  Widget build(BuildContext context) {
+    final progress = total == 0 ? 0.0 : (completed / total).clamp(0.0, 1.0);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+        boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.16), blurRadius: 24, offset: const Offset(0, 10))],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 46, height: 46, decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withOpacity(.18))), child: const Icon(Icons.track_changes_rounded, color: Colors.white, size: 24)),
+          const SizedBox(width: 12),
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('CODEX PERFORMANCE', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
+            SizedBox(height: 4),
+            Text('متابعة الأداء الأسبوعي', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+          ])),
+          const Icon(Icons.insights_rounded, color: Color(0xFFBBD0FF), size: 25),
+        ]),
+        const SizedBox(height: 17),
+        Text(period, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 13),
+        ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 7, backgroundColor: Colors.white.withOpacity(.16), valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF93B4FF)))),
+        const SizedBox(height: 8),
+        Row(children: [
+          Text('${(progress * 100).round()}% من الأهداف محقق', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+          const Spacer(),
+          if (pending != null) Text('${pending!} إنجاز للمراجعة', style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, fontWeight: FontWeight.w700)),
+        ]),
+      ]),
+    );
+  }
 }
