@@ -26,11 +26,7 @@ class SettingsPage extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(title: Text(locale == 'ar' ? 'الإعدادات' : 'Settings')),
         body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920), child: ListView(padding: const EdgeInsets.fromLTRB(18, 18, 18, 36), children: [
-          CodexPageHeader(
-            icon: Icons.tune_rounded,
-            title: locale == 'ar' ? 'تخصيص CODEX' : 'Customize CODEX',
-            subtitle: locale == 'ar' ? 'اضبط اللغة والمظهر والتنبيهات حسب طريقة عملك.' : 'Set language, appearance and notifications for your workflow.',
-          ),
+          _SettingsHero(locale: locale, username: username),
           const SizedBox(height: 14),
           Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person_outline)),
@@ -161,3 +157,47 @@ class SettingsPage extends ConsumerWidget {
   }
 }
 
+
+
+class _SettingsHero extends StatelessWidget {
+  const _SettingsHero({required this.locale,required this.username});
+  final String locale;
+  final String username;
+
+  @override
+  Widget build(BuildContext context)=>Container(
+    clipBehavior:Clip.antiAlias,
+    decoration:BoxDecoration(
+      gradient:const LinearGradient(begin:Alignment.topRight,end:Alignment.bottomLeft,colors:[Color(0xFF2563EB),Color(0xFF173B86),Color(0xFF080A0F)]),
+      borderRadius:BorderRadius.circular(24),
+      boxShadow:[BoxShadow(color:const Color(0xFF2563EB).withValues(alpha:.14),blurRadius:22,offset:const Offset(0,10))],
+    ),
+    child:Stack(children:[
+      PositionedDirectional(end:-34,top:-50,child:Icon(Icons.tune_rounded,size:185,color:Colors.white.withValues(alpha:.055))),
+      Padding(
+        padding:const EdgeInsets.all(19),
+        child:Row(children:[
+          Container(
+            width:50,height:50,
+            decoration:BoxDecoration(color:Colors.white.withValues(alpha:.13),borderRadius:BorderRadius.circular(16),border:Border.all(color:Colors.white.withValues(alpha:.14))),
+            child:const Icon(Icons.settings_suggest_rounded,color:Colors.white,size:25),
+          ),
+          const SizedBox(width:14),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('CODEX CONTROL PREFERENCES',style:TextStyle(color:Color(0xFFBFD4FF),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1.0)),
+            const SizedBox(height:7),
+            Text(locale=='ar'?'تخصيص CODEX':'Customize CODEX',style:const TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900)),
+            const SizedBox(height:5),
+            Text(locale=='ar'?'اضبط تجربة العمل والمظهر والتنبيهات الخاصة بحسابك.':'Configure your workspace, appearance and account preferences.',style:const TextStyle(color:Color(0xFFDCE8FF),fontSize:11,height:1.6)),
+            const SizedBox(height:10),
+            Container(
+              padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
+              decoration:BoxDecoration(color:Colors.white.withValues(alpha:.12),borderRadius:BorderRadius.circular(20)),
+              child:Text('${locale=='ar'?'المستخدم':'User'}: $username',style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w800)),
+            ),
+          ])),
+        ]),
+      ),
+    ]),
+  );
+}
