@@ -259,10 +259,14 @@ class TasksPage extends ConsumerWidget {
                         maxLines: 2,
                       ),
                       isThreeLine: true,
-                      trailing: (policy.valueOrNull?.allows(CodexPermission.manageTeamTasks) == true)
+                      trailing: (canManageTasks &&
+                              (canManageTeamTasks || task.assignedToUid == currentUid || task.createdByUid == currentUid))
                           ? PopupMenuButton<String>(
                               onSelected: (value) async {
-                                if (value == 'delete') {
+                                if (value == 'edit') {
+                                  await _editTask(context, ref, task);
+                                } else if (value == 'delete') {
+                                  if (!canManageTeamTasks) return;
                                   final confirmed = await showDialog<bool>(
                                     context: context,
                                     builder: (dialogContext) => AlertDialog(
@@ -280,9 +284,10 @@ class TasksPage extends ConsumerWidget {
                                   await ref.read(tasksActionsProvider).save(_copyTask(task, status: next));
                                 }
                               },
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'status', child: Text('تغيير الحالة')),
-                                PopupMenuItem(value: 'delete', child: Text('حذف')),
+                              itemBuilder: (_) => [
+                                const PopupMenuItem(value: 'edit', child: Text('تعديل التفاصيل')),
+                                const PopupMenuItem(value: 'status', child: Text('تغيير الحالة')),
+                                if (canManageTeamTasks) const PopupMenuItem(value: 'delete', child: Text('حذف')),
                               ],
                             )
                           : null,
@@ -428,6 +433,60 @@ class TasksPage extends ConsumerWidget {
     );
   }
 
+  Future<void> _editTask(BuildContext context, WidgetRef ref, TaskItem existing) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final canEdit = policy?.allows(CodexPermission.manageTasks) == true &&
+        (policy?.allows(CodexPermission.manageTeamTasks) == true ||
+         existing.assignedToUid == uid || existing.createdByUid == uid);
+    if (!canEdit) return;
+    final supabase = ref.read(supabaseClientProvider);
+    if (supabase == null) return;
+    final clients = ref.read(clientsProvider).valueOrNull ?? const <Client>[];
+    final canAssignTeam = policy?.allows(CodexPermission.manageTeamTasks) == true;
+    final canViewProjects = policy?.allows(CodexPermission.viewProjects) == true ||
+        policy?.allows(CodexPermission.manageProjects) == true;
+    List<Map<String, dynamic>> employees = [];
+    List<Map<String, dynamic>> projects = [];
+    try {
+      if (canAssignTeam) {
+        final rows = await supabase.from('chat_contacts').select('firebase_uid,full_name,username');
+        employees = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      } else if (uid != null) {
+        employees = [{'firebase_uid': uid, 'full_name': 'أنا'}];
+      }
+      if (canViewProjects) {
+        final rows = await supabase.from('projects').select('id,name').order('name');
+        projects = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      }
+      if (existing.projectId != null && projects.every((p) => p['id'] != existing.projectId)) {
+        projects.add({'id': existing.projectId, 'name': existing.projectName.isEmpty ? 'المشروع الحالي' : existing.projectName});
+      }
+      if (existing.assignedToUid != null && employees.every((e) => e['firebase_uid'] != existing.assignedToUid)) {
+        employees.add({'firebase_uid': existing.assignedToUid, 'full_name': 'المسؤول الحالي'});
+      }
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحميل بيانات التعديل: $error')));
+      return;
+    }
+    final updated = await showDialog<TaskItem>(
+      context: context,
+      builder: (_) => _TaskFormDialog(
+        clients: clients,
+        employees: employees,
+        projects: projects,
+        currentUid: uid,
+        existing: existing,
+      ),
+    );
+    if (updated == null) return;
+    try {
+      await ref.read(tasksActionsProvider).save(updated);
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المهمة: $error')));
+    }
+  }
+
   Future<void> _createTask(BuildContext context, WidgetRef ref) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final canCreate = policy?.allows(CodexPermission.manageTasks) == true;
@@ -480,11 +539,12 @@ class TasksPage extends ConsumerWidget {
 }
 
 class _TaskFormDialog extends StatefulWidget {
-  const _TaskFormDialog({required this.clients, required this.employees, required this.projects, required this.currentUid});
+  const _TaskFormDialog({required this.clients, required this.employees, required this.projects, required this.currentUid, this.existing});
   final List<Client> clients;
   final List<Map<String, dynamic>> employees;
   final List<Map<String, dynamic>> projects;
   final String? currentUid;
+  final TaskItem? existing;
   @override
   State<_TaskFormDialog> createState() => _TaskFormDialogState();
 }
@@ -500,6 +560,25 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
   String? _projectId;
   String _projectName = '';
   String? _assignedToUid;
+  TaskStatus _status = TaskStatus.todo;
+
+  @override
+  void initState() {
+    super.initState();
+    final task = widget.existing;
+    if (task != null) {
+      _title.text = task.title;
+      _description.text = task.description;
+      _priority = task.priority;
+      _due = task.dueAt;
+      _clientId = task.clientId;
+      _clientName = task.clientName;
+      _projectId = task.projectId;
+      _projectName = task.projectName;
+      _assignedToUid = task.assignedToUid;
+      _status = task.status;
+    }
+  }
 
   @override
   void dispose() {
@@ -512,7 +591,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: AlertDialog(
-      title: const Text('إنشاء مهمة'),
+      title: Text(widget.existing == null ? 'إنشاء مهمة' : 'تعديل المهمة'),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -580,6 +659,20 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                   },
                 ),
               const SizedBox(height: 10),
+              if (widget.existing != null)
+                DropdownButtonFormField<TaskStatus>(
+                  value: _status,
+                  decoration: const InputDecoration(labelText: 'حالة المهمة'),
+                  items: TaskStatus.values.map((value) => DropdownMenuItem(value: value, child: Text(switch (value) {
+                    TaskStatus.todo => 'لم تبدأ',
+                    TaskStatus.inProgress => 'قيد التنفيذ',
+                    TaskStatus.blocked => 'متوقفة',
+                    TaskStatus.done => 'مكتملة',
+                    TaskStatus.cancelled => 'ملغاة',
+                  }))).toList(),
+                  onChanged: (value) { if (value != null) setState(() => _status = value); },
+                ),
+              const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: () async {
                   final picked = await showDatePicker(
@@ -603,10 +696,10 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
             Navigator.pop(context, TaskItem(
-              id: generateUuidV4(),
+              id: widget.existing?.id ?? generateUuidV4(),
               title: _title.text.trim(),
               description: _description.text.trim(),
-              status: TaskStatus.todo,
+              status: _status,
               priority: _priority,
               dueAt: _due,
               clientId: _clientId,
@@ -614,6 +707,9 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
               projectId: _projectId,
               projectName: _projectName,
               assignedToUid: _assignedToUid ?? widget.currentUid,
+              createdByUid: widget.existing?.createdByUid,
+              estimatedMinutes: widget.existing?.estimatedMinutes,
+              actualMinutes: widget.existing?.actualMinutes,
             ));
           },
           child: const Text('حفظ'),
