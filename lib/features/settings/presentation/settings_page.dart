@@ -56,6 +56,16 @@ class SettingsPage extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/settings/excel-training'),
             )),
+          if (access.maybeWhen(data: (p) => p.role == CodexRole.owner, orElse: () => false)) ...[
+            const SizedBox(height: 12),
+            Card(child: ListTile(
+              leading: const Icon(Icons.monitor_heart_outlined, color: CodexColors.primary),
+              title: Text(locale == 'ar' ? 'حالة النظام والسجلات' : 'System health & logs'),
+              subtitle: Text(locale == 'ar' ? 'متابعة الأخطاء والتحذيرات وتشخيص أسبابها' : 'Review errors, warnings and diagnostic details'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/settings/system-logs'),
+            )),
+          ],
           const SizedBox(height: 12),
           _SectionTitle(locale == 'ar' ? 'التفضيلات' : 'Preferences'),
           Card(child: Column(children: [
