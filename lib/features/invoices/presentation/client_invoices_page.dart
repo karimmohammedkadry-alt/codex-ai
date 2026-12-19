@@ -374,11 +374,16 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      return ListView(padding:const EdgeInsets.all(16),children:[
      const _InvoicesHero(),
      const SizedBox(height:12),
-     Row(children:[
-      Expanded(child:_InvoiceMetric('قيمة الفواتير المرسلة',_formatInvoiceTotals(totalByCurrency))),
-      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المحصّل من المرسل',_formatInvoiceTotals(paidByCurrency))),
-      const SizedBox(width:8),Expanded(child:_InvoiceMetric('المتبقي من المرسل',_formatInvoiceTotals(outstandingByCurrency))),
-     ]),
+     LayoutBuilder(builder:(context,constraints){
+      final columns = constraints.maxWidth >= 760 ? 3 : constraints.maxWidth >= 390 ? 2 : 1;
+      final gap = 8.0;
+      final itemWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
+      return Wrap(spacing:gap,runSpacing:gap,children:[
+       SizedBox(width:itemWidth,child:_InvoiceMetric('قيمة الفواتير المرسلة',_formatInvoiceTotals(totalByCurrency))),
+       SizedBox(width:itemWidth,child:_InvoiceMetric('المحصّل من المرسل',_formatInvoiceTotals(paidByCurrency))),
+       SizedBox(width:itemWidth,child:_InvoiceMetric('المتبقي من المرسل',_formatInvoiceTotals(outstandingByCurrency))),
+      ]);
+     }),
      const Padding(
       padding: EdgeInsets.only(top:6),
       child: Text('مؤشرات التحصيل تخص الفواتير المرسلة فقط؛ المسودات والملغاة مستبعدة، وكل عملة معروضة منفصلة.', style: TextStyle(fontSize:11,color:Colors.grey)),
