@@ -192,11 +192,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
               children: [
                 const Padding(
                   padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
-                  child: CodexPageHeader(
-                    icon: Icons.account_tree_outlined,
-                    title: 'دورة حياة المشروع',
-                    subtitle: 'تابع المراحل واختبارات الجودة والعيوب وعمليات النشر.',
-                  ),
+                  child: const _ProjectLifecycleHero(),
                 ),
                 Expanded(
                   child: TabBarView(controller: _tabs, children: [
@@ -434,4 +430,33 @@ class _LifecycleFormState extends State<_LifecycleForm> {
       ),
     );
   }
+}
+
+
+class _ProjectLifecycleHero extends StatelessWidget {
+  const _ProjectLifecycleHero();
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(22),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+      boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.13), blurRadius: 20, offset: const Offset(0, 8))],
+    ),
+    child: const Row(children: [
+      SizedBox(width: 46, height: 46, child: DecoratedBox(
+        decoration: BoxDecoration(color: Color(0x332FFFFFF), borderRadius: BorderRadius.all(Radius.circular(14))),
+        child: Icon(Icons.account_tree_rounded, color: Colors.white, size: 24),
+      )),
+      SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('PROJECT DELIVERY CONTROL', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.25, fontWeight: FontWeight.w900)),
+        SizedBox(height: 4),
+        Text('دورة حياة المشروع', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+        SizedBox(height: 3),
+        Text('تابع المراحل واختبارات الجودة والعيوب وعمليات النشر.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.35)),
+      ])),
+    ]),
+  );
 }
