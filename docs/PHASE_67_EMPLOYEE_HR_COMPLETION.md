@@ -86,12 +86,12 @@ Absence workflow:
 - `supabase/tests/phase67_attendance_metrics.sql`
 - `supabase/tests/phase67_absence_review.sql`
 
-Both scripts are explicitly for an isolated/disposable Supabase database and end with rollback. They must not be run against Production.
+All three scripts are explicitly for an isolated/disposable Supabase database and end with rollback. They must not be run against Production.
 
 ## Release gates still required
 
 1. Run `flutter analyze` and the relevant Flutter tests on this exact branch.
-2. Run the two SQL regression scripts on an approved disposable Supabase project after applying the branch migrations there.
+2. Run all three SQL regression scripts on an approved disposable Supabase project after applying the branch migrations there.
 3. Exercise Owner, Admin, Member, and disabled-account behavior against RLS.
 4. Verify narrow layouts, Arabic/English direction, Web, Windows, and Android.
 5. Review both Phase 67 migrations before separately approving any Production application.
