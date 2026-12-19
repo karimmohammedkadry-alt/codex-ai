@@ -600,7 +600,7 @@ async function executeRun(
       !Array.isArray(planTrace.calls) || typeof planTrace.planned_at !== "string") {
     throw new Error("Agent plan is not finalized with an integrity snapshot.");
   }
-  if (run.approval_required &&
+  if (runApprovalRequiredNow &&
       new Date(run.approved_at).getTime() < new Date(planTrace.planned_at).getTime()) {
     throw new Error("Approval predates the finalized Agent plan and cannot authorize execution.");
   }
