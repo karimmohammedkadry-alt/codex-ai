@@ -29,7 +29,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     final results = await Future.wait([
       db.from('codex_ai_agents').select().order('created_at', ascending: false),
       db.from('codex_ai_agent_runs')
-          .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,started_at,finished_at,model_name,input_tokens,output_tokens,estimated_cost')
+          .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,started_at,finished_at,model_name,input_tokens,output_tokens,estimated_cost,tool_trace')
           .order('created_at', ascending: false)
           .limit(40),
     ]);
@@ -63,6 +63,12 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       (approvalsByRun[runId] ??= <Map<String, dynamic>>[]).add(approval);
     }
     return _AgentConsoleSnapshot(agents, runs, callsByRun, approvalsByRun);
+  }
+
+  bool _isPlanReady(Map<String, dynamic> run) {
+    final trace = run['tool_trace'];
+    return trace is Map && trace['version'] == 1 && trace['plan_ready'] == true &&
+        trace['planned_at'] is String && trace['calls'] is List;
   }
 
   void _refresh() {
@@ -634,16 +640,22 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                         ),
                       const SizedBox(height: 8),
                       Wrap(spacing: 8, children: [
-                        if (canManage && run['status'] == 'awaiting_approval')
+                        if (canManage && run['status'] == 'awaiting_approval' && _isPlanReady(run))
                           OutlinedButton(onPressed: () => _reviewRun(
                             run, 'rejected',
                             data.toolCallsByRun[run['id'].toString()] ?? [],
                           ), child: const Text('رفض')),
-                        if (canManage && run['status'] == 'awaiting_approval')
+                        if (canManage && run['status'] == 'awaiting_approval' && _isPlanReady(run))
                           FilledButton(onPressed: () => _reviewRun(
                             run, 'approved',
                             data.toolCallsByRun[run['id'].toString()] ?? [],
                           ), child: const Text('اعتماد')),
+                        if (run['status'] == 'awaiting_approval' && !_isPlanReady(run))
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                            child: Text('جاري إعداد خطة الوكيل. لن تتاح الموافقة قبل اكتمال الخطة وتفاصيل الأدوات.',
+                                style: TextStyle(fontSize: 12, color: Colors.orange)),
+                          ),
                         if (run['status'] == 'queued' &&
                             (run['requested_by_uid'] == currentUid || canManage))
                           FilledButton.tonalIcon(
