@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../../../core/widgets/codex_page_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,7 +27,8 @@ class NotificationsPage extends ConsumerWidget {
                   await ref.read(notificationsRepositoryProvider)
                       .markAllRead(unread.map((n) => n.id).toList());
                   ref.invalidate(notificationsProvider);
-                } catch (_) {
+                } catch (error, stackTrace) {
+                  AppLogger.error('Mark all notifications as read failed', error, stackTrace);
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('تعذر تحديث الإشعارات الآن. حاول مرة أخرى.')),
                   );
@@ -111,7 +113,8 @@ class _NotificationTile extends StatelessWidget {
                   try {
                     await ref.read(notificationsRepositoryProvider).markRead(item.id);
                     ref.invalidate(notificationsProvider);
-                  } catch (_) {
+                  } catch (error, stackTrace) {
+                    AppLogger.error('Mark notification as read failed', error, stackTrace);
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('تعذر حفظ حالة القراءة.')),
                     );
