@@ -45,6 +45,21 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "clients.summary": {
+    key: "clients.summary",
+    description: "Summarize clients visible to the signed-in employee by status and source, including overdue and upcoming follow-ups. Never returns client names, phone numbers, emails, addresses, or notes.",
+    permissionKey: "clients.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        days: { type: "integer", minimum: 1, maximum: 90 },
+        limit: { type: "integer", minimum: 1, maximum: 1000 },
+      },
+    },
+  },
   "sales.pipeline.summary": {
     key: "sales.pipeline.summary",
     description: "Summarize up to the requested number of sales opportunities visible to the signed-in employee, grouped by currency. The result flags possible truncation.",
