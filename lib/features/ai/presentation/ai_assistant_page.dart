@@ -72,9 +72,21 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   }
  }
  Future<void> _review(Map<String,dynamic> item,String status)async{
-  final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;if(db==null||uid==null)return;
-  try{await db.from('ai_action_logs').update({'approval_status':status,'reviewed_by_uid':uid,'reviewed_at':DateTime.now().toUtc().toIso8601String()}).eq('id',item['id']);_refresh();}
-  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث القرار: $e')));}
+  final db=ref.read(supabaseClientProvider);
+  if(db==null)return;
+  if(status!='approved'&&status!='rejected')return;
+  try{
+   await db.rpc('review_codex_ai_action',params:{
+    'p_log_id':item['id'],
+    'p_decision':status,
+   });
+   _refresh();
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    content:Text(status=='approved'?'تم اعتماد الإجراء المقترح.':'تم رفض الإجراء المقترح.'),
+   ));
+  }catch(e){
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث القرار: $e')));
+  }
  }
  @override Widget build(BuildContext context){
   final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi)??false;
