@@ -66,11 +66,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
         final data=snap.data!;
         return TabBarView(controller:_tabs,children:[
           ListView(padding:const EdgeInsets.all(16),children:[
-            const CodexPageHeader(
-              icon: Icons.auto_mode_outlined,
-              title: 'قواعد الأتمتة',
-              subtitle: 'إدارة الأحداث والإجراءات الآلية المسموح بها داخل CODEX.',
-            ),
+            _ControlCenterHero(icon: Icons.auto_mode_rounded, eyebrow: 'CODEX WORKFLOW ENGINE', title: 'قواعد الأتمتة', subtitle: 'إدارة الأحداث والإجراءات الآلية المسموح بها داخل CODEX.'),
             const SizedBox(height:10),
             Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               const Text('محرك أتمتة داخلي',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
@@ -90,11 +86,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
               )),
           ]),
           ListView(padding:const EdgeInsets.all(16),children:[
-            const CodexPageHeader(
-              icon: Icons.history_rounded,
-              title: 'سجل تنفيذ الأتمتة',
-              subtitle: 'راجع نتائج التشغيل والأخطاء وحالات انتظار الموافقة.',
-            ),
+            _ControlCenterHero(icon: Icons.route_rounded, eyebrow: 'AUTOMATION ACTIVITY', title: 'سجل تنفيذ الأتمتة', subtitle: 'راجع نتائج التشغيل والأخطاء وحالات انتظار الموافقة.'),
             const SizedBox(height:10),
             if(data.runs.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد عمليات تنفيذ مسجلة بعد.'))),
             for(final run in data.runs)
@@ -174,4 +166,36 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
       },child:const Text('حفظ كمتوقفة')),
     ],
   ));
+}
+
+
+class _ControlCenterHero extends StatelessWidget {
+  const _ControlCenterHero({required this.icon, required this.eyebrow, required this.title, required this.subtitle});
+  final IconData icon;
+  final String eyebrow;
+  final String title;
+  final String subtitle;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(24),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+      boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.14), blurRadius: 22, offset: const Offset(0, 9))],
+    ),
+    child: Row(children: [
+      Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withOpacity(.18))), child: Icon(icon, color: Colors.white, size: 25)),
+      const SizedBox(width: 13),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(eyebrow, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(title, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(subtitle, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.4)),
+      ])),
+      const SizedBox(width: 6),
+      const Icon(Icons.auto_awesome_rounded, color: Color(0xFFBBD0FF), size: 22),
+    ]),
+  );
 }
