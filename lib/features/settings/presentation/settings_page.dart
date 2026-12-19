@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_page_header.dart';
 
@@ -139,81 +138,12 @@ class SettingsPage extends ConsumerWidget {
             ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: Text(locale == 'ar' ? 'حالة الاتصال' : 'Connection status'), subtitle: Text(user == null ? (locale == 'ar' ? 'لا توجد جلسة مستخدم نشطة' : 'No active user session') : (locale == 'ar' ? 'تم تسجيل الدخول' : 'Signed in'))),
           ])),
           const SizedBox(height: 16),
-          const _SystemHealthCard(),
           const SizedBox(height: 16),
           OutlinedButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(locale == 'ar' ? 'رجوع' : 'Back')),
           const SizedBox(height: 8),
-          const Text('تُحفظ تفضيلات اللغة والمظهر والإشعارات في قاعدة بيانات حسابك على Supabase.', textAlign: TextAlign.center, style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
         ]))),
       ),
     );
   }
 }
 
-
-class _SystemHealthCard extends ConsumerStatefulWidget {
-  const _SystemHealthCard();
-  @override
-  ConsumerState<_SystemHealthCard> createState() => _SystemHealthCardState();
-}
-class _SystemHealthCardState extends ConsumerState<_SystemHealthCard> {
-  Future<Map<String,String>> _check() async {
-    final client = ref.read(supabaseClientProvider);
-    if (client == null) return {'الاتصال':'غير مهيأ'};
-    Future<String> table(String name) async {
-      try { await client.from(name).select('*').limit(1); return 'متصل'; }
-      catch (_) { return 'غير متاح أو لا توجد صلاحية'; }
-    }
-    final results = await Future.wait([
-      table('app_users'), table('clients'), table('tasks'), table('client_activities'),
-      table('internal_messages'), table('employee_targets'), table('task_attachments'),
-      table('client_invoices'), table('client_payments'), table('operational_expenses'), table('client_subscriptions'),
-    ]);
-    return {
-      'قاعدة البيانات': results[0],
-      'العملاء CRM': results[1],
-      'المهام': results[2],
-      'أنشطة CRM': results[3],
-      'محادثات الفريق': results[4],
-      'الأهداف الأسبوعية والشهرية': results[5],
-      'مرفقات Word وPDF': results[6],
-      'الفواتير': results[7],
-      'المدفوعات والتحصيل': results[8],
-      'المصروفات التشغيلية': results[9],
-      'اشتراكات العملاء': results[10],
-      'الإرسال الآلي عبر WhatsApp': 'بانتظار إعداد WhatsApp Business Cloud API',
-    };
-  }
-  @override
-  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    Row(children: [
-      const Expanded(child: Text('حالة النظام التفصيلية', style: TextStyle(fontWeight: FontWeight.w900))),
-      IconButton(onPressed: () => setState(() {}), icon: const Icon(Icons.refresh), tooltip: 'فحص الحالة'),
-    ]),
-    Text('CODEX System • الإصدار ${AppConfig.appVersion} • ${AppConfig.environment}', style: Theme.of(context).textTheme.bodySmall),
-    const SizedBox(height: 10),
-    FutureBuilder<Map<String,String>>(future: _check(), builder: (context, snapshot) {
-      if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
-      if (snapshot.hasError) return const Text('تعذر فحص حالة الخدمات.');
-      final values = snapshot.data ?? {};
-      return Column(children: values.entries.map((entry) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Text(entry.key, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
-          const SizedBox(width: 8),
-          Flexible(child: Text(entry.value, textAlign: TextAlign.start, style: TextStyle(fontSize: 11, color: entry.value == 'متصل' ? Colors.green.shade700 : Theme.of(context).colorScheme.onSurfaceVariant))),
-        ]),
-      )).toList());
-    }),
-  ])));
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title);
-  final String title;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
-    child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: CodexColors.text)),
-  );
-}
