@@ -38,19 +38,31 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     final runs = (results[1] as List)
         .map((row) => Map<String, dynamic>.from(row)).toList();
     final runIds = runs.map((run) => run['id'].toString()).toList();
-    final calls = runIds.isEmpty
-        ? <dynamic>[]
-        : await db.from('codex_ai_agent_tool_calls')
-            .select('id,run_id,tool_key,status,approval_required,output_summary,error_message,created_at,started_at,finished_at')
-            .inFilter('run_id', runIds)
-            .order('created_at', ascending: true);
+    final extra = runIds.isEmpty
+        ? <List<dynamic>>[<dynamic>[], <dynamic>[]]
+        : await Future.wait([
+            db.from('codex_ai_agent_tool_calls')
+                .select('id,run_id,tool_key,permission_key,status,approval_required,input_payload,output_summary,error_message,approved_by_uid,approved_at,created_at,started_at,finished_at')
+                .inFilter('run_id', runIds)
+                .order('created_at', ascending: true),
+            db.from('codex_ai_agent_run_approvals')
+                .select('id,run_id,requested_by_uid,decision,reviewed_by_uid,review_comment,created_at,reviewed_at')
+                .inFilter('run_id', runIds)
+                .order('created_at', ascending: true),
+          ]);
     final callsByRun = <String, List<Map<String, dynamic>>>{};
-    for (final raw in calls as List) {
-      final call = Map<String, dynamic>.from(raw);
+    for (final raw in extra[0]) {
+      final call = Map<String, dynamic>.from(raw as Map);
       final runId = call['run_id'].toString();
       (callsByRun[runId] ??= <Map<String, dynamic>>[]).add(call);
     }
-    return _AgentConsoleSnapshot(agents, runs, callsByRun);
+    final approvalsByRun = <String, List<Map<String, dynamic>>>{};
+    for (final raw in extra[1]) {
+      final approval = Map<String, dynamic>.from(raw as Map);
+      final runId = approval['run_id'].toString();
+      (approvalsByRun[runId] ??= <Map<String, dynamic>>[]).add(approval);
+    }
+    return _AgentConsoleSnapshot(agents, runs, callsByRun, approvalsByRun);
   }
 
   void _refresh() {
@@ -505,9 +517,28 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                                         children: [
                                           Text(call['tool_key'].toString() + ' • ' +
                                               _statusLabel(call['status']?.toString() ?? 'unknown')),
+                                          Text('الصلاحية: ' + (call['permission_key']?.toString() ?? '—'),
+                                              style: const TextStyle(fontSize: 11)),
                                           if (call['approval_required'] == true)
                                             const Text('يتطلب موافقة بشرية',
-                                                style: TextStyle(fontSize: 11)),
+                                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                                          if (call['input_payload'] != null)
+                                            Padding(
+                                              padding: const EdgeInsets.only(top: 4),
+                                              child: SelectableText(
+                                                'المدخلات المقترحة: ' +
+                                                call['input_payload'].toString().substring(
+                                                  0,
+                                                  call['input_payload'].toString().length > 900
+                                                      ? 900 : call['input_payload'].toString().length,
+                                                ),
+                                                style: const TextStyle(fontSize: 12),
+                                              ),
+                                            ),
+                                          if (call['approved_by_uid'] != null)
+                                            Text('اعتماد الأداة بواسطة: ' +
+                                                call['approved_by_uid'].toString(),
+                                                style: const TextStyle(fontSize: 11)),
                                           if ((call['output_summary'] as String?)?.isNotEmpty == true)
                                             Text(call['output_summary'] as String,
                                                 style: const TextStyle(fontSize: 12)),
@@ -518,6 +549,34 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                                         ],
                                       ),
                                     ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      for (final approval in data.approvalsByRun[run['id'].toString()] ?? [])
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              border: Border.all(color: Theme.of(context).dividerColor),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('سجل الموافقة: ' + _statusLabel(approval['decision']?.toString() ?? 'unknown'),
+                                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  if (approval['reviewed_by_uid'] != null)
+                                    Text('راجع القرار: ' + approval['reviewed_by_uid'].toString(),
+                                        style: const TextStyle(fontSize: 11)),
+                                  if ((approval['review_comment'] as String?)?.isNotEmpty == true)
+                                    Text('التعليق: ' + approval['review_comment'].toString()),
+                                  if (approval['reviewed_at'] != null)
+                                    Text('وقت المراجعة: ' + approval['reviewed_at'].toString(),
+                                        style: const TextStyle(fontSize: 11)),
                                 ],
                               ),
                             ),
@@ -565,8 +624,11 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
 }
 
 class _AgentConsoleSnapshot {
-  const _AgentConsoleSnapshot(this.agents, this.runs, this.toolCallsByRun);
+  const _AgentConsoleSnapshot(
+    this.agents, this.runs, this.toolCallsByRun, this.approvalsByRun,
+  );
   final List<Map<String, dynamic>> agents;
   final List<Map<String, dynamic>> runs;
   final Map<String, List<Map<String, dynamic>>> toolCallsByRun;
+  final Map<String, List<Map<String, dynamic>>> approvalsByRun;
 }
