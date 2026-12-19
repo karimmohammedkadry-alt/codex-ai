@@ -85,7 +85,6 @@ class SupabaseCrmRepository implements CrmRepository {
     final uid = _client.auth.currentUser?.id;
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     final values = <String, dynamic>{
-      'client_id': activity.clientId,
       'activity_type': activity.type.databaseValue,
       'title': activity.title.trim(),
       'description': activity.description.trim().isEmpty ? null : activity.description.trim(),
@@ -98,6 +97,7 @@ class SupabaseCrmRepository implements CrmRepository {
     if (activity.performedByUid == null) {
       await _client.from('client_activities').insert({
         'id': activity.id,
+        'client_id': activity.clientId,
         ...values,
         'performed_by_uid': uid,
       });
