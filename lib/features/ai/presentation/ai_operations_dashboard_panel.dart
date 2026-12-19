@@ -84,24 +84,8 @@ class _AiOperationsDashboardPanelState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.smart_toy_outlined),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'مؤشرات تشغيل الذكاء الاصطناعي',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'تحديث',
-                  onPressed: () => setState(() => _snapshot = _load()),
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
+            _AiOperationsHeader(
+              onRefresh: () => setState(() => _snapshot = _load()),
             ),
             const SizedBox(height: 8),
             FutureBuilder<_AiOperationsSnapshot>(
@@ -233,4 +217,28 @@ class _AiOpsMetric extends StatelessWidget {
       label: Text('$label: $value'),
     );
   }
+}
+
+
+class _AiOperationsHeader extends StatelessWidget {
+  const _AiOperationsHeader({required this.onRefresh});
+  final VoidCallback onRefresh;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(17),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+    ),
+    child: Row(children: [
+      Container(width: 38, height: 38, decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.smart_toy_rounded, color: Colors.white)),
+      const SizedBox(width: 10),
+      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('CODEX AI OPERATIONS', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+        SizedBox(height: 3),
+        Text('مؤشرات تشغيل الذكاء الاصطناعي', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
+      ])),
+      IconButton(tooltip: 'تحديث', onPressed: onRefresh, icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
+    ]),
+  );
 }
