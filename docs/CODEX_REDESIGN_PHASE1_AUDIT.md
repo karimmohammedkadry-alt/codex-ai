@@ -163,3 +163,127 @@ Keep shared search, notifications, calendar, activity feed, quick actions, help,
 ## 9. Phase 1 exit criteria
 
 Phase 1 is not complete until all unchecked inventory and mapping tasks above are completed and reviewed. No UI page is considered complete solely because a route exists. No feature is considered operational solely because a table or RPC exists. Runtime acceptance, role-by-role checks, and controlled production release remain separate gates.
+
+
+## 10. Verified feature-directory inventory
+
+The recursive repository tree contains 60 files under `lib/features`, grouped as follows. This is a source inventory, not a claim that every feature is complete.
+
+| Feature directory | Existing source files / screens |
+|---|---|
+| ai | AI assistant page, Agent console dialog, Agent memory dialog, 3D Office dialog, AI Operations dashboard panel |
+| attendance | Attendance page, shifts page, Cairo business-date provider |
+| audit | Audit logs page |
+| auth | Login page |
+| automation | Automation page |
+| chat | Chat page |
+| clients | Clients page, client details, client form, repository, providers, domain model, Excel codec |
+| contracts | Client contracts page |
+| crm | CRM page, repository, providers, activity model |
+| erp | ERP page, finance panels |
+| home | Home page, employee workspace page |
+| infrastructure | Infrastructure page |
+| integrations | Integrations page |
+| invoices | Client invoices page |
+| knowledge | Knowledge base page |
+| landing | Landing page |
+| notifications | Notifications page, repository, providers |
+| profile | Profile page |
+| projects | Projects page, project lifecycle page |
+| reports | Reports page |
+| sales | Sales pipeline page, sales activity page |
+| settings | Settings page, settings providers, app lock guard/pad/settings card, Excel import training page |
+| social | Social hub page, account dashboard, analytics page, campaigns page, content page |
+| targets | Employee targets page |
+| tasks | Tasks page, repository, providers, task model |
+| users | Users page, user management repository |
+
+## 11. Existing-route to target-hub mapping
+
+| Existing route | Existing screen | Target destination | Phase 1 assessment |
+|---|---|---|---|
+| `/home` | RoleBasedHomePage | Home | Exists; role-specific workspace needs full review |
+| `/clients` + detail/new/edit | Clients screens | Business Hub / Clients | Exists |
+| `/crm` | CrmPage | Business Hub / CRM | Exists |
+| `/sales` | SalesPipelinePage | Business Hub / Sales | Exists |
+| `/contracts` | ClientContractsPage | Business Hub / Contracts | Exists |
+| `/invoices` | ClientInvoicesPage | Business Hub / Invoices & Collections | Exists; collections-specific screens need verification |
+| `/tasks` | TasksPage | Operations Hub / Tasks | Exists |
+| `/projects` + lifecycle | Projects screens | Operations Hub / Projects | Exists |
+| `/knowledge` | KnowledgeBasePage | Operations Hub / Knowledge Base | Exists |
+| `/automation` | AutomationPage | Operations Hub / Automation | Exists |
+| `/social` + account detail | Social screens | Social Hub | Exists; content, campaigns, analytics have feature files but not all separate routes |
+| `/chat` | ChatPage | Team Hub / Chat | Exists |
+| `/attendance` + shifts | Attendance screens | Team Hub / Attendance & Shifts | Exists |
+| `/users` | UsersPage | Team Hub / Employees & Access | Exists; dedicated role/template/override/audit screens not established as separate routes |
+| `/targets` | EmployeeTargetsPage | Team Hub / Targets & Performance | Exists |
+| `/ai` | AiAssistantPage | Control Center / AI Center | Exists; separate Agent management, scoped memory, operations and 3D Office components exist, but not all as dedicated routes |
+| `/erp` | ErpPage | Control Center / Finance | Exists |
+| `/reports` | ReportsPage | Control Center / Reports & BI | Exists |
+| `/integrations` | IntegrationsPage | Control Center / Integrations | Exists |
+| `/infrastructure` | InfrastructurePage | Control Center / System Health | Exists |
+| `/audit` | AuditLogsPage | Control Center / Audit & Security | Exists |
+| `/settings` | SettingsPage | Control Center / Settings | Exists |
+| `/notifications` | NotificationsPage | Shared / Notification Center | Exists |
+| `/profile` | ProfilePage | Shared / My Profile | Exists |
+
+## 12. Confirmed redesign gaps and decisions
+
+### Authentication screen
+Source review confirms the current login page includes:
+- username and password fields;
+- a language toggle;
+- a theme toggle;
+- password visibility control;
+- authentication error handling and service readiness feedback.
+
+Required change:
+- Keep username, password, password visibility, Sign In, and necessary error feedback.
+- Remove language and theme controls from login.
+- Do not add forgot-password, Google, Apple, registration, or other sign-in options.
+- Keep language preference available after login in Settings/profile preferences.
+
+### Theme behavior
+- Light is already the default in the theme provider.
+- Dark theme is already implemented.
+- Settings currently exposes Light and Dark choices in the visible selector, while the persisted preference parser also accepts `system`. The target UX should expose Light and Dark only.
+- The root application theme wiring must be reviewed before changing provider persistence so a saved Dark preference remains usable and first-time users start in Light.
+
+### Permission administration
+- A user-management screen and repository exist.
+- The repository reads `user_permission_overrides` and calls existing RPCs for role, active state, department, set permission, and clear permission.
+- The live snapshot showed zero per-user overrides.
+- Separate navigable screens for Role Management, Permission Templates, Employee Permissions, Access Control, and Permission Audit are not present in the observed route list.
+- Before designing new tables, map the current `roles`, `permissions`, `role_permissions`, `user_permission_overrides`, helper functions, and RLS policies. Prefer extending existing structures over duplicating the RBAC model.
+
+### Social Hub
+- The source tree already contains separate content, campaigns, analytics, and account-dashboard page components.
+- The current route list only exposes the Social Hub root and account detail route. Phase 1 must inspect how the existing hub composes these components and decide whether they become tabs/subroutes or remain a single integrated workspace.
+- Existing account connections, OAuth tokens, posts, provider metrics, and sync state are preservation-critical.
+
+### Shared / missing route candidates
+The target sitemap includes screens or workflows that do not appear as dedicated routes in the observed router. These are candidates for new screens or nested tabs, not automatic instructions to create duplicate database entities:
+- Leads / follow-ups and sales activity detail.
+- Quotation list/detail/create/edit, if not already integrated inside Sales.
+- Collections and payment receipt/reversal views, if not already integrated inside Invoices/ERP.
+- Project milestones, project files, issue/bug tracking.
+- Social content editor, calendar, scheduled/published/failed/revision views, team workflow, inbox.
+- Employee detail/create/edit, departments, role management, permission templates, employee overrides, access control, permission audit.
+- Unified calendar, global search results, activity feed, quick actions, help center.
+- AI Agent registry/management and Agent run/approval/history views.
+- Backup/recovery and release-management views.
+- Dedicated system status / API integration log views, if not already available as panels within current pages.
+
+## 13. Phase 1 page-by-page completion matrix
+
+For every target screen, record:
+1. route or navigation entry;
+2. source widget/page and provider/repository;
+3. Supabase tables, views, RPCs, and Edge Functions used;
+4. permissions checked in UI and enforced server-side/RLS;
+5. supported actions (view/create/edit/delete/assign/approve/export/manage/publish);
+6. loading, empty, populated, error, and unauthorized states;
+7. data-preservation and migration implications;
+8. responsive layout requirements.
+
+No schema changes should be proposed until the mapping above establishes a genuine data-model gap. Existing Production data must not be deleted, reseeded, or overwritten as part of a visual redesign.
