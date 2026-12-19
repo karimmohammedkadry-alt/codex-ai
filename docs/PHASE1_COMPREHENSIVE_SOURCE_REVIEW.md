@@ -120,3 +120,50 @@ A module is not considered complete because its UI exists or a commit was create
 - Manual invoice creation now calls `create_codex_invoice`, which validates the client, invoice number, dates, line items, discount, and tax; computes totals on the server; and inserts invoice plus all line items atomically.
 - The function uses SECURITY INVOKER and relies on the existing Finance RLS policies; the UI no longer inserts invoice rows or line items directly.
 - Rollback-only database verification passed under the authenticated Owner role: valid two-line invoice created under RLS, total amount computed as expected, invalid line item rejected without leaving a parent invoice. No real invoice or payment data was retained.
+
+
+## Phase 1 continuation — people, contracts, tasks, dependencies, and AI foundations
+
+Review update: 2026-12-19 22:xx Cairo time.
+
+### People and permissions
+- The user creation dialog exposes Owner (protected and not creatable through normal onboarding), Admin, and Employee.
+- Employee departments are Sales, Marketing, and Media. The legacy `social` database key remains unchanged for compatibility and is displayed as Media.
+- Individual permission overrides remain available through the existing user-management UI. The server-side role and permission RPCs remain the enforcement boundary.
+- A full per-role screen-by-screen acceptance pass is still required; hiding a navigation item is not a substitute for RLS.
+
+### Task details and project scheduling
+- Task list filters include project and client in addition to status, assignment, and priority.
+- Task details expose description, status, priority, due date, linked client/project, time estimates, and attachments.
+- A permission-aware task edit dialog now allows editing task title, description, priority, assignee, client, project, due date, and status.
+- Project task creation now captures an optional start date. Project workspace displays task dependencies and provides a dependency picker.
+- The project timeline now renders task start/end ranges and dependency links, rather than only due-date markers.
+- Database migration adds `tasks.start_at` and `task_dependencies`. A trigger rejects dependencies across projects and rejects cycles. RLS is enabled and write access requires `tasks.manage`.
+
+### Contract documents and signing
+- Added a private Storage bucket `codex-contract-documents`, metadata table `contract_documents`, and permission-checked upload/read/delete policies.
+- Contract UI now supports uploading PDF/Word/image documents and opening them through short-lived signed URLs.
+- Signature records now have provider request/status fields and a deduplicated provider event ledger.
+- **A live e-signature provider is not yet connected.** No provider credentials or webhook verification secret were supplied. The new fields/event ledger are integration foundations, not proof of an actual legally binding provider flow. Provider selection, credentials, API adapter, webhook signature verification, and end-to-end callback acceptance remain open.
+
+### AI Agent foundation
+- Added RLS-protected tables for agent profiles, tool declarations, runs, and scoped memory.
+- Added a management dialog to create and enable/disable Agent profiles by department.
+- Existing AI Assistant continues to handle analytics and approved-action workflows.
+- **Agent tool configuration UI, run orchestration, model-provider integration, memory lifecycle, human approval UI, and actual tool execution are not yet complete.** No agent is enabled by this migration alone.
+
+### Migration and verification update
+- The workflow foundation schema was applied to Production and verified: the new task dependency, contract document/signature event, and AI Agent tables exist and have RLS enabled.
+- Rollback-only database acceptance verified that a same-project dependency can be created, a cycle is rejected, and cross-project dependencies are rejected. The transaction was rolled back; no test projects or tasks were retained.
+- Local migration files and Production migration ledger now both contain 152 entries, with exact version and name alignment. Two idempotent workflow-foundation migration entries are present in the Production ledger and have matching local files.
+- Supabase Security Advisor currently reports 19 authenticated-executable SECURITY DEFINER functions and leaked-password protection disabled. The 19-function warning includes existing privileged RPCs; the new workflow-foundation trigger is not SECURITY DEFINER. Each privileged RPC still requires individual authorization review.
+- Flutter widget/unit tests, analyzer, and build have **not** been run. This review is not a full runtime acceptance sign-off.
+
+### Remaining work before Phase 1 closure
+1. Finish live provider selection and credentials for electronic signatures, then verify create/send/callback/decline/expire paths.
+2. Add contract document versioning, replacement history, and download audit events.
+3. Complete AI tool registry UI, strict tool schemas, server-side execution runtime, scoped memory, approvals, cancellation, retries, and audit traces.
+4. Add task dependency editing/removal, dependency-aware blocking/status enforcement, and full timeline acceptance on real projects.
+5. Run Flutter unit/widget tests, analyzer, platform builds, and role-by-role RLS acceptance in a controlled test environment.
+6. Perform a page-by-page visual audit across all 33 routes in Arabic/English, RTL/LTR, desktop/tablet/mobile, light/dark/system themes. The current work reuses shared page components but does not claim that every screen has passed this visual audit.
+7. Do not merge to `main` or deploy to Vercel until the acceptance record is approved.
