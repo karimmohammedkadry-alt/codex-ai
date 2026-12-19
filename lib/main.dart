@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
@@ -8,7 +9,8 @@ import 'app/codex_app.dart';
 import 'core/config/app_config.dart';
 import 'core/logging/app_logger.dart';
 
-Future<void> main() async {
+void main() {
+  runZonedGuarded(() {
   WidgetsFlutterBinding.ensureInitialized();
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
@@ -49,6 +51,9 @@ Future<void> main() async {
         ),
       );
   runApp(const ProviderScope(child: _StartupGate()));
+  }, (error, stackTrace) {
+    AppLogger.error('Uncaught asynchronous zone error', error, stackTrace);
+  });
 }
 
 class _StartupGate extends StatefulWidget {
