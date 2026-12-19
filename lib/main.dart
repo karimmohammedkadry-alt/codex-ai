@@ -31,11 +31,15 @@ Future<void> main() async {
                 Text(
                   'حدث خطأ أثناء عرض الصفحة',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.black87, fontSize: 18, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    color: Colors.black87,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 SizedBox(height: 8),
                 Text(
-                  'أعد تحميل CODEX. إذا استمرت المشكلة، راجع سجل الأخطاء.',
+                  'أعد فتح CODEX. إذا استمرت المشكلة، تواصل مع مسؤول النظام.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.black54),
                 ),
@@ -107,7 +111,7 @@ class _StartupGateState extends State<_StartupGate> {
         brightness: Brightness.light,
         scaffoldBackgroundColor: Colors.white,
         colorScheme: const ColorScheme.light(
-          primary: Color(0xFF087BFF),
+          primary: Color(0xFF2563EB),
           onPrimary: Colors.white,
           surface: Colors.white,
           onSurface: Color(0xFF14243A),
@@ -119,133 +123,140 @@ class _StartupGateState extends State<_StartupGate> {
   }
 }
 
-class _CodexLoadingScreen extends StatelessWidget {
+class _CodexLoadingScreen extends StatefulWidget {
   const _CodexLoadingScreen();
+
+  @override
+  State<_CodexLoadingScreen> createState() => _CodexLoadingScreenState();
+}
+
+class _CodexLoadingScreenState extends State<_CodexLoadingScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shimmer;
+
+  @override
+  void initState() {
+    super.initState();
+    _shimmer = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1450),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _shimmer.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Stack(
-        children: [
-          const Positioned(
-            top: -130,
-            right: -100,
-            child: _SplashGlow(size: 330),
-          ),
-          const Positioned(
-            bottom: -180,
-            left: -130,
-            child: _SplashGlow(size: 390),
-          ),
-          SafeArea(
-            child: Column(
-              children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(28, 22, 28, 0),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.all(Radius.circular(8)),
-                    child: LinearProgressIndicator(
-                      minHeight: 4,
-                      backgroundColor: Color(0xFFEAF1F8),
-                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF087BFF)),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: AnimatedBuilder(
+                animation: _shimmer,
+                builder: (context, child) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 62,
+                      height: 62,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(19),
+                        border: Border.all(color: const Color(0xFFDBEAFE)),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text(
+                        'C',
+                        style: TextStyle(
+                          color: Color(0xFF2563EB),
+                          fontSize: 44,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                Expanded(
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 28),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                    const SizedBox(height: 34),
+                    Row(
+                      children: [
+                        _SkeletonBlock(
+                          width: 142,
+                          height: 18,
+                          progress: _shimmer.value,
+                        ),
+                        const Spacer(),
+                        _SkeletonBlock(
+                          width: 76,
+                          height: 18,
+                          progress: _shimmer.value,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    Row(
+                      children: [
+                        for (var i = 0; i < 3; i++) ...[
+                          Expanded(
+                            child: _SkeletonBlock(
+                              height: 88,
+                              radius: 14,
+                              progress: _shimmer.value,
+                            ),
+                          ),
+                          if (i != 2) const SizedBox(width: 12),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    _SkeletonBlock(
+                      height: 164,
+                      radius: 16,
+                      progress: _shimmer.value,
+                    ),
+                    const SizedBox(height: 22),
+                    for (var i = 0; i < 3; i++) ...[
+                      Row(
                         children: [
-                          const _CodexSplashMark(),
-                          const SizedBox(height: 24),
-                          const Text(
-                            'CODEX',
-                            style: TextStyle(
-                              color: Color(0xFF10233D),
-                              fontSize: 38,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 6,
-                            ),
+                          _SkeletonBlock(
+                            width: 42,
+                            height: 42,
+                            radius: 12,
+                            progress: _shimmer.value,
                           ),
-                          const SizedBox(height: 10),
-                          const Text(
-                            'إدارة أذكى. رؤية أوضح.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Color(0xFF52647B),
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 34),
-                          const SizedBox(
-                            width: 190,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.all(Radius.circular(20)),
-                              child: LinearProgressIndicator(
-                                minHeight: 5,
-                                backgroundColor: Color(0xFFEAF1F8),
-                                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF087BFF)),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          const Text(
-                            'جارٍ تجهيز النظام…',
-                            style: TextStyle(
-                              color: Color(0xFF8291A5),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _SkeletonBlock(
+                                  width: 190 - (i * 18),
+                                  height: 12,
+                                  progress: _shimmer.value,
+                                ),
+                                const SizedBox(height: 8),
+                                _SkeletonBlock(
+                                  width: 118,
+                                  height: 9,
+                                  progress: _shimmer.value,
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ),
+                      if (i != 2) const SizedBox(height: 16),
+                    ],
+                  ],
                 ),
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 24),
-                  child: Text(
-                    'SOFTWARE BUILT TO HELP YOUR BUSINESS GROW',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Color(0xFFAFBBC9),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.15,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SplashGlow extends StatelessWidget {
-  const _SplashGlow({required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              const Color(0xFF087BFF).withOpacity(.075),
-              const Color(0xFF087BFF).withOpacity(0),
-            ],
           ),
         ),
       ),
@@ -253,47 +264,37 @@ class _SplashGlow extends StatelessWidget {
   }
 }
 
-class _CodexSplashMark extends StatelessWidget {
-  const _CodexSplashMark();
+class _SkeletonBlock extends StatelessWidget {
+  const _SkeletonBlock({
+    this.width,
+    required this.height,
+    required this.progress,
+    this.radius = 9,
+  });
+
+  final double? width;
+  final double height;
+  final double progress;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
+    final shift = (progress * 2) - 1;
     return Container(
-      width: 94,
-      height: 94,
+      width: width,
+      height: height,
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F9FF),
-        borderRadius: BorderRadius.circular(29),
-        border: Border.all(color: const Color(0xFFDCE9F8)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x16087BFF),
-            blurRadius: 30,
-            offset: Offset(0, 11),
-          ),
-        ],
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          const Text(
-            'C',
-            style: TextStyle(
-              color: Color(0xFF10233D),
-              fontSize: 63,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const Positioned(
-            right: 13,
-            bottom: 17,
-            child: Icon(
-              Icons.arrow_forward_rounded,
-              color: Color(0xFF087BFF),
-              size: 22,
-            ),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          begin: Alignment(shift - 1, 0),
+          end: Alignment(shift + 1, 0),
+          colors: const [
+            Color(0xFFF1F5F9),
+            Color(0xFFE5EDF7),
+            Color(0xFFF1F5F9),
+          ],
+          stops: const [0.1, 0.5, 0.9],
+        ),
       ),
     );
   }
