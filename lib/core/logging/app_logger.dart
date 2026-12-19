@@ -65,7 +65,7 @@ class AppLogger {
   }
 
   static String _findLocation(String trace) {
-    final match = RegExp(r'(package:codex_system/[^\\s)]+|lib/[^\\s)]+)').firstMatch(trace);
+    final match = RegExp(r'(package:codex_system/[^\s)]+|lib/[^\s)]+)').firstMatch(trace);
     if (match == null) return 'الموقع غير متاح في تفاصيل الخطأ';
     return match.group(1)!.replaceFirst('package:codex_system/', '');
   }
@@ -92,7 +92,7 @@ class AppLogger {
   }
 
   static String _redact(String value) => value
-      .replaceAll(RegExp(r'(?i)(bearer\\s+)[a-z0-9._~-]+'), r'\$1[REDACTED]')
-      .replaceAll(RegExp(r'(?i)(password|token|secret|api[_-]?key)(\\s*[:=]\\s*)[^,;\\s]+'), r'\$1\$2[REDACTED]')
-      .replaceAll(RegExp(r'eyJ[a-zA-Z0-9_-]{20,}\\.[a-zA-Z0-9_-]{10,}\\.[a-zA-Z0-9_-]{10,}'), '[REDACTED_TOKEN]');
+      .replaceAll(RegExp(r'(?i)(bearer\s+)[a-z0-9._~-]+'), r'\$1[REDACTED]')
+      .replaceAll(RegExp(r'(?i)(password|token|secret|api[_-]?key)(\s*[:=]\s*)[^,;\s]+'), r'\$1\$2[REDACTED]')
+      .replaceAll(RegExp(r'eyJ[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}'), '[REDACTED_TOKEN]');
 }
