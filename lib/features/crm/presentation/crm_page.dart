@@ -20,6 +20,7 @@ class CrmPage extends ConsumerWidget {
     final canCreateActivity = canManageCrm &&
         (policy.valueOrNull?.allows(CodexPermission.viewClients) == true);
     final clients = ref.watch(clientsProvider);
+    final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('CRM والمتابعات', style: TextStyle(fontWeight: FontWeight.w900)), actions: [
         if (canCreateActivity)
@@ -36,6 +37,9 @@ class CrmPage extends ConsumerWidget {
           final overdue = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending && e.followUpAt != null && e.followUpAt!.isBefore(DateTime.now())).length;
           var searchQuery = '';
           var pendingOnly = false;
+          var overdueOnly = false;
+          var mineOnly = false;
+          var typeFilter = 'all';
           return StatefulBuilder(builder: (context, setLocalState) {
             final normalized = searchQuery.trim().toLowerCase();
             final visibleItems = items.where((item) {
@@ -43,9 +47,16 @@ class CrmPage extends ConsumerWidget {
                   item.clientName.toLowerCase().contains(normalized) ||
                   item.title.toLowerCase().contains(normalized) ||
                   item.description.toLowerCase().contains(normalized) ||
+                  item.clientPhone.contains(normalized) ||
                   (item.outcome?.toLowerCase().contains(normalized) ?? false);
-              return matchesSearch && (!pendingOnly ||
-                  (item.isFollowUp && item.status == CrmFollowUpStatus.pending));
+              final matchesPending = !pendingOnly ||
+                  (item.isFollowUp && item.status == CrmFollowUpStatus.pending);
+              final matchesOverdue = !overdueOnly ||
+                  (item.isFollowUp && item.status == CrmFollowUpStatus.pending &&
+                   item.followUpAt != null && item.followUpAt!.isBefore(DateTime.now()));
+              final matchesMine = !mineOnly || item.performedByUid == currentUid;
+              final matchesType = typeFilter == 'all' || item.type.databaseValue == typeFilter;
+              return matchesSearch && matchesPending && matchesOverdue && matchesMine && matchesType;
             }).toList();
             return RefreshIndicator(
               onRefresh: () async => ref.invalidate(crmActivitiesProvider),
@@ -84,6 +95,40 @@ class CrmPage extends ConsumerWidget {
                       selected: pendingOnly,
                       onSelected: (value) => setLocalState(() => pendingOnly = value),
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilterChip(
+                        avatar: const Icon(Icons.alarm, size: 17),
+                        label: const Text('المتأخرة فقط'),
+                        selected: overdueOnly,
+                        onSelected: (value) => setLocalState(() => overdueOnly = value),
+                      ),
+                      if (currentUid != null)
+                        FilterChip(
+                          avatar: const Icon(Icons.person_outline, size: 17),
+                          label: const Text('أنشطتي'),
+                          selected: mineOnly,
+                          onSelected: (value) => setLocalState(() => mineOnly = value),
+                        ),
+                      for (final option in const [
+                        ('all', 'كل الأنواع'),
+                        ('call', 'مكالمات'),
+                        ('whatsapp', 'واتساب'),
+                        ('email', 'بريد'),
+                        ('meeting', 'اجتماعات'),
+                        ('note', 'ملاحظات'),
+                        ('follow_up', 'متابعات'),
+                      ])
+                        ChoiceChip(
+                          label: Text(option.$2),
+                          selected: typeFilter == option.$1,
+                          onSelected: (_) => setLocalState(() => typeFilter = option.$1),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 14),
                   Row(children: [
@@ -146,7 +191,7 @@ class CrmPage extends ConsumerWidget {
     if (!context.mounted) return;
     if (clients.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أضف عميلًا أولًا حتى تتمكن من ربط النشاط به.'))); return; }
     final formKey = GlobalKey<FormState>();
-    final title = TextEditingController(); final description = TextEditingController();
+    final title = TextEditingController(); final description = TextEditingController(); final outcome = TextEditingController();
     var client = clients.first; var type = CrmActivityType.call; var priority = CrmPriority.medium; var due = DateTime.now().add(const Duration(days: 1));
     await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
       title: const Text('إضافة نشاط للعميل'),
@@ -155,14 +200,15 @@ class CrmPage extends ConsumerWidget {
         const SizedBox(height: 10), DropdownButtonFormField<CrmActivityType>(value: type, decoration: const InputDecoration(labelText: 'نوع النشاط'), items: CrmActivityType.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmActivityType.call => 'مكالمة', CrmActivityType.whatsapp => 'واتساب', CrmActivityType.email => 'بريد إلكتروني', CrmActivityType.meeting => 'اجتماع', CrmActivityType.note => 'ملاحظة', CrmActivityType.followUp => 'متابعة' }))).toList(), onChanged: (v) { if(v != null) setState(() => type = v); }),
         const SizedBox(height: 10), TextFormField(controller: title, decoration: const InputDecoration(labelText: 'عنوان النشاط'), validator: (v) => v == null || v.trim().isEmpty ? 'أدخل عنوان النشاط' : null),
         const SizedBox(height: 10), TextFormField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'التفاصيل / الملاحظات')),
+        const SizedBox(height: 10), TextFormField(controller: outcome, maxLines: 2, decoration: const InputDecoration(labelText: 'نتيجة التواصل (اختياري)', hintText: 'مثال: مهتم — طلب عرض سعر — لم يرد')),
         if (type == CrmActivityType.followUp) ...[
           const SizedBox(height: 10), DropdownButtonFormField<CrmPriority>(value: priority, decoration: const InputDecoration(labelText: 'الأولوية'), items: CrmPriority.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmPriority.low => 'منخفضة', CrmPriority.medium => 'متوسطة', CrmPriority.high => 'عالية' }))).toList(), onChanged: (v) { if(v != null) setState(() => priority = v); }),
           const SizedBox(height: 8), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event), title: const Text('موعد المتابعة'), subtitle: Text(_date(due)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now().add(const Duration(days: 3650))); if (picked != null) setState(() => due = picked); }, child: const Text('تغيير'))),
         ],
       ])))),
-      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')), FilledButton(onPressed: () async { if (!formKey.currentState!.validate()) return; final now = DateTime.now(); await ref.read(crmActionsProvider).save(CrmActivity(id: generateUuidV4(), clientId: client.id, clientName: client.name, title: title.text.trim(), description: description.text.trim(), type: type, createdAt: now, followUpAt: type == CrmActivityType.followUp ? due : null, priority: priority)); if (dialogContext.mounted) Navigator.pop(dialogContext); }, child: const Text('حفظ النشاط'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')), FilledButton(onPressed: () async { if (!formKey.currentState!.validate()) return; final now = DateTime.now(); await ref.read(crmActionsProvider).save(CrmActivity(id: generateUuidV4(), clientId: client.id, clientName: client.name, title: title.text.trim(), description: description.text.trim(), type: type, createdAt: now, followUpAt: type == CrmActivityType.followUp ? due : null, priority: priority, outcome: outcome.text.trim().isEmpty ? null : outcome.text.trim())); if (dialogContext.mounted) Navigator.pop(dialogContext); }, child: const Text('حفظ النشاط'))],
     )));
-    title.dispose(); description.dispose();
+    title.dispose(); description.dispose(); outcome.dispose();
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref, CrmActivity item) async {
@@ -208,6 +254,15 @@ class _ActivityCard extends StatelessWidget {
           ),
         ),
       if (item.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(item.description)),
+      if ((item.outcome ?? '').trim().isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.check_circle_outline, size: 17, color: CodexColors.secondary),
+            const SizedBox(width: 7),
+            Expanded(child: Text('النتيجة: ${item.outcome}', style: const TextStyle(fontWeight: FontWeight.w600))),
+          ]),
+        ),
       const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [Text('أُضيف ${CrmPage._date(item.createdAt)}', style: Theme.of(context).textTheme.bodySmall), if(item.isFollowUp) Chip(visualDensity: VisualDensity.compact, label: Text(item.statusLabel), backgroundColor: overdue ? Colors.red.withOpacity(.1) : null), if(item.followUpAt != null) Chip(visualDensity: VisualDensity.compact, avatar: const Icon(Icons.event, size: 16), label: Text('الموعد ${CrmPage._date(item.followUpAt!)}')), if(item.isFollowUp) Chip(visualDensity: VisualDensity.compact, label: Text('أولوية ${item.priorityLabel}'))]),
       if(canComplete && item.isFollowUp && item.status == CrmFollowUpStatus.pending) Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(onPressed: onComplete, icon: const Icon(Icons.check_circle_outline), label: const Text('تحديد كمكتملة'))),
     ])));
