@@ -449,6 +449,8 @@ async function executeRun(
   if (run.approval_required && (!run.approved_by_uid || !run.approved_at)) {
     throw new Error("This Agent run has not been approved.");
   }
+  const { tools: enabledTools } = await loadAgentAndTools(userClient, userId, String(run.agent_id));
+  const enabledToolIds = new Set(enabledTools.map((tool) => tool.id));
 
   const { data: claimed, error: claimError } = await adminClient
     .from("codex_ai_agent_runs")
@@ -473,7 +475,14 @@ async function executeRun(
         throw new Error("A tool call is not in an executable state.");
       }
       const definition = getCodexToolDefinition(call.tool_key);
-      if (!definition) throw new Error("Unknown tool; execution denied.");
+      if (!definition || !call.agent_tool_id || !enabledToolIds.has(call.agent_tool_id)) {
+        throw new Error("Tool is no longer enabled for this Agent; execution denied.");
+      }
+      const configuredTool = enabledTools.find((tool) => tool.id === call.agent_tool_id);
+      if (!configuredTool || configuredTool.tool_key !== call.tool_key ||
+          configuredTool.permission_key !== definition.permissionKey) {
+        throw new Error("Agent tool configuration changed after planning; execution denied.");
+      }
       await requirePermission(userClient, definition.permissionKey);
       const validation = validateCodexToolInput(definition, call.input_payload);
       if (!validation.ok) throw new Error("Stored tool input failed schema validation.");
