@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
-import '../../../core/widgets/codex_page_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../settings/presentation/settings_providers.dart';
@@ -42,11 +41,7 @@ class NotificationsPage extends ConsumerWidget {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const CodexPageHeader(
-              icon: Icons.notifications_active_outlined,
-              title: 'مركز الإشعارات',
-              subtitle: 'تابع تنبيهات المهام ومواعيد التسليم وحالة قراءتها.',
-            ),
+            const _NotificationsHero(),
             const SizedBox(height: 12),
             if (!enabled)
               const Padding(
@@ -141,6 +136,66 @@ class _EmptyNotifications extends StatelessWidget {
         const SizedBox(height: 6),
         const Text('ستظهر هنا تنبيهات المهام المتأخرة ومواعيد التسليم القريبة.'),
       ]),
+    ),
+  );
+}
+
+
+class _NotificationsHero extends StatelessWidget {
+  const _NotificationsHero();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+      ),
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .13), blurRadius: 22, offset: const Offset(0, 10)),
+      ],
+    ),
+    child: Stack(
+      children: [
+        PositionedDirectional(
+          end: -28,
+          top: -45,
+          child: Container(
+            width: 160,
+            height: 160,
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .09), width: 1.2)),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .13), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withValues(alpha: .14))),
+                child: const Icon(Icons.notifications_active_outlined, color: Colors.white, size: 24),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('CODEX NOTIFICATION CENTER', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                    SizedBox(height: 7),
+                    Text('مركز الإشعارات', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+                    SizedBox(height: 5),
+                    Text('تنبيهات المهام والمتابعات ومواعيد التسليم في مكان واحد.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }
