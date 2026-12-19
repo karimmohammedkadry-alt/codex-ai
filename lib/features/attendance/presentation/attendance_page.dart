@@ -15,7 +15,7 @@ import 'attendance_cairo_business_date_provider.dart';
 
 final attendanceRecordsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
-  if (client == null) throw StateError('Supabase is not configured.');
+  if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
   final cairoDate = await ref.watch(attendanceCairoBusinessDateProvider.future);
   final rows = await client.from('employee_attendance')
       .select('id,employee_uid,work_date,check_in_at,check_out_at,status,notes')
@@ -46,7 +46,7 @@ final attendanceRecordsProvider = FutureProvider.autoDispose<List<Map<String, dy
 
 final attendanceMonthlyRecordsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
-  if (client == null) throw StateError('Supabase is not configured.');
+  if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
   final cairoDate = await ref.watch(attendanceCairoBusinessDateProvider.future);
 
   // Use the server's Africa/Cairo business date, never the device timezone.
@@ -77,7 +77,7 @@ final attendanceMonthlyRecordsProvider = FutureProvider.autoDispose<List<Map<Str
 
 final attendanceUsersProvider = FutureProvider.autoDispose<Map<String, String>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
-  if (client == null) throw StateError('Supabase is not configured.');
+  if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
   final rows = await client.from('app_users').select('firebase_uid,full_name').eq('is_active', true);
   return {for (final row in rows) row['firebase_uid'] as String: row['full_name'] as String? ?? 'موظف'};
 });
@@ -108,7 +108,7 @@ Future<List<Map<String, dynamic>>> _fetchExcelRows(
 Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
   try {
     final client = ref.read(supabaseClientProvider);
-    if (client == null) throw StateError('اتصال قاعدة البيانات غير متاح.');
+    if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final canSeeTeam = policy?.allows(CodexPermission.viewTeam) ?? false;
     final canSeeAttendance = policy?.allows(CodexPermission.viewAllAttendance) ?? false;
