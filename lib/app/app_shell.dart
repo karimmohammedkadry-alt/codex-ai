@@ -420,13 +420,13 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
     return Theme(
       data: theme.copyWith(
         colorScheme: theme.colorScheme.copyWith(
-          primary: const Color(0xFF55A5FF),
+          primary: CodexColors.sidebarAccent,
           surface: CodexColors.navy,
           onSurface: Colors.white,
           onSurfaceVariant: const Color(0xFFB7C5D8),
         ),
         textTheme: theme.textTheme.apply(bodyColor: Colors.white, displayColor: Colors.white),
-        dividerColor: const Color(0xFF243B5A),
+        dividerColor: CodexColors.sidebarBorder,
         iconTheme: const IconThemeData(color: Color(0xFFB7C5D8)),
       ),
       child: AnimatedContainer(
@@ -504,10 +504,10 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                                   onPressed: () => widget.onSelect(item.location),
                                   style: IconButton.styleFrom(
                                     backgroundColor: currentLocation == item.location || currentLocation.startsWith('${item.location}/')
-                                        ? const Color(0xFF16365C)
+                                        ? CodexColors.sidebarSelected
                                         : Colors.transparent,
                                     foregroundColor: currentLocation == item.location || currentLocation.startsWith('${item.location}/')
-                                        ? const Color(0xFF78B8FF)
+                                        ? CodexColors.sidebarAccent
                                         : const Color(0xFFB7C5D8),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
                                   ),
@@ -683,8 +683,8 @@ class _SidebarUtility extends ConsumerWidget {
         dense: true,
         minLeadingWidth: 22,
         selected: selected,
-        selectedColor: const Color(0xFF78B8FF),
-        selectedTileColor: const Color(0xFF16365C),
+        selectedColor: CodexColors.sidebarAccent,
+        selectedTileColor: CodexColors.sidebarSelected,
         leading: Icon(icon, size: 18),
         title: Text(label, style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
         onTap: onTap,
