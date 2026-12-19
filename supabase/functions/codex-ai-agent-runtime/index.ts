@@ -563,9 +563,11 @@ async function executeRun(
       throw new Error("The stored Agent tool-call set differs from the finalized plan snapshot.");
     }
     for (const call of calls ?? []) {
-      const { data: current } = await adminClient
+      const { data: current, error: currentError } = await adminClient
         .from("codex_ai_agent_runs").select("status").eq("id", runId).single();
-      if (current?.status === "cancelled") break;
+      if (currentError || !current) throw new Error("Unable to confirm Agent run state before tool execution.");
+      if (current.status === "cancelled") break;
+      if (current.status !== "running") throw new Error("Agent run state changed before tool execution.");
       if (call.status === "succeeded") {
         results.push({ tool_key: call.tool_key, status: "succeeded", output: call.output_summary });
         continue;
@@ -633,11 +635,13 @@ async function executeRun(
       }
     }
 
-    const { data: finalRun } = await adminClient
+    const { data: finalRun, error: finalReadError } = await adminClient
       .from("codex_ai_agent_runs").select("status").eq("id", runId).single();
-    if (finalRun?.status === "cancelled") return { status: "cancelled", results };
+    if (finalReadError || !finalRun) throw new Error("Unable to confirm final Agent run state.");
+    if (finalRun.status === "cancelled") return { status: "cancelled", results };
+    if (finalRun.status !== "running") throw new Error("Agent run state changed before finalization.");
 
-    const { error: finishRunError } = await adminClient
+    const { data: finishedRun, error: finishRunError } = await adminClient
       .from("codex_ai_agent_runs")
       .update({
         status: "succeeded",
@@ -650,8 +654,9 @@ async function executeRun(
           })),
         },
       })
-      .eq("id", runId).eq("status", "running");
-    if (finishRunError) throw new Error("Unable to finalize Agent run.");
+      .eq("id", runId).eq("status", "running")
+      .select("id").maybeSingle();
+    if (finishRunError || !finishedRun) throw new Error("Unable to finalize Agent run because its state changed.");
     return { status: "succeeded", results };
   } catch (error) {
     await adminClient.from("codex_ai_agent_runs").update({
