@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../data/user_management_repository.dart';
-import '../../../core/widgets/codex_page_header.dart';
 
 final userManagementRepositoryProvider = Provider<UserManagementRepository?>((ref) {
   final client = ref.watch(supabaseClientProvider);
@@ -204,13 +203,103 @@ class _UsersPageState extends ConsumerState<UsersPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const CodexPageHeader(
-                    icon: Icons.admin_panel_settings_outlined,
-                    title: 'إدارة فريق CODEX',
-                    subtitle: 'الحسابات والأدوار وصلاحيات الوصول في مكان واحد.',
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+                      ),
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(.14),
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: const Icon(Icons.groups_rounded, color: Colors.white),
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Text(
+                                'TEAM MANAGEMENT',
+                                style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.1),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(.13),
+                                borderRadius: BorderRadius.circular(30),
+                              ),
+                              child: Text(
+                                '${users.length} عضو',
+                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'إدارة فريق CODEX',
+                          style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900),
+                        ),
+                        const SizedBox(height: 7),
+                        const Text(
+                          'الحسابات والأدوار وصلاحيات الوصول في مساحة عمل منظمة.',
+                          style: TextStyle(color: Color(0xFFE2EAFA), fontSize: 12, height: 1.6),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 14),
-                  Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [const Icon(Icons.groups_outlined), const SizedBox(width: 12), Expanded(child: Text('إجمالي المستخدمين: ${users.length}', style: Theme.of(context).textTheme.titleMedium))]))),
+                  LayoutBuilder(builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 620 ? 3 : 2;
+                    final width = (constraints.maxWidth - (columns - 1) * 9) / columns;
+                    final active = users.where((user) => user.isActive).length;
+                    final admins = users.where((user) => user.role == 'admin' || user.role == 'owner').length;
+                    Widget metric(String label, int value, IconData icon) => SizedBox(
+                      width: width,
+                      child: Card(
+                        margin: EdgeInsets.zero,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+                          child: Row(
+                            children: [
+                              Icon(icon, color: const Color(0xFF2563EB), size: 20),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('$value', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                                    Text(label, style: Theme.of(context).textTheme.bodySmall, overflow: TextOverflow.ellipsis),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                    return Wrap(
+                      spacing: 9,
+                      runSpacing: 9,
+                      children: [
+                        metric('إجمالي الفريق', users.length, Icons.groups_outlined),
+                        metric('حسابات نشطة', active, Icons.check_circle_outline),
+                        metric('إدارة', admins, Icons.admin_panel_settings_outlined),
+                      ],
+                    );
+                  }),
                   if (_error != null) ...[const SizedBox(height: 8), _ErrorPanel(message: _error!, onRetry: () => setState(() => _error = null))],
                   const SizedBox(height: 8),
                   TextField(
