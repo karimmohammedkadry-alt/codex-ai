@@ -132,15 +132,16 @@ export function validateCodexToolInput(
   const required = (schema.required ?? []) as string[];
 
   if (schema.additionalProperties === false) {
-    const unknown = Object.keys(value).find((key) => !(key in properties));
+    const unknown = Object.keys(value).find((key) =>
+      !Object.prototype.hasOwnProperty.call(properties, key));
     if (unknown) return { ok: false, error: `Unsupported input field: ${unknown}` };
   }
   for (const key of required) {
     if (!(key in value)) return { ok: false, error: `Missing required input: ${key}` };
   }
   for (const [key, item] of Object.entries(value)) {
+    if (!Object.prototype.hasOwnProperty.call(properties, key)) continue;
     const rule = properties[key];
-    if (!rule) continue;
     if (rule.type === "string") {
       if (typeof item !== "string") return { ok: false, error: `${key} must be a string.` };
       if (typeof rule.minLength === "number" && item.length < rule.minLength) {
