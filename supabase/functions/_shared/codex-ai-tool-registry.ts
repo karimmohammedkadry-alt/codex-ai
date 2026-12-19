@@ -157,7 +157,7 @@ export function validateCodexToolInput(
       }
       if (rule.format === "date-time") {
         const isRfc3339DateTime =
-          /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(item);
+          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(item);
         if (!isRfc3339DateTime || Number.isNaN(Date.parse(item))) {
           return { ok: false, error: `${key} must be an ISO date-time with an explicit timezone.` };
         }
