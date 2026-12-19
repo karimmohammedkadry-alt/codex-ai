@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
 import '../data/tasks_repository.dart';
 import '../domain/task_item.dart';
@@ -8,18 +9,35 @@ final tasksRepositoryProvider = Provider<TasksRepository>((ref) {
   if (client == null) throw StateError('Supabase is not configured; demo data is disabled.');
   return SupabaseTasksRepository(client);
 });
-final tasksProvider = FutureProvider<List<TaskItem>>((ref) => ref.watch(tasksRepositoryProvider).getTasks());
+final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
+  try {
+    return await ref.watch(tasksRepositoryProvider).getTasks();
+  } catch (error, stackTrace) {
+    AppLogger.error('Tasks list loading failed', error, stackTrace);
+    rethrow;
+  }
+});
 final tasksActionsProvider = Provider<TasksActions>((ref) => TasksActions(ref));
 
 class TasksActions {
   TasksActions(this.ref);
   final Ref ref;
   Future<void> save(TaskItem task) async {
-    await ref.read(tasksRepositoryProvider).saveTask(task);
-    ref.invalidate(tasksProvider);
+    try {
+      await ref.read(tasksRepositoryProvider).saveTask(task);
+      ref.invalidate(tasksProvider);
+    } catch (error, stackTrace) {
+      AppLogger.error('Task save failed', error, stackTrace);
+      rethrow;
+    }
   }
   Future<void> delete(String id) async {
-    await ref.read(tasksRepositoryProvider).deleteTask(id);
-    ref.invalidate(tasksProvider);
+    try {
+      await ref.read(tasksRepositoryProvider).deleteTask(id);
+      ref.invalidate(tasksProvider);
+    } catch (error, stackTrace) {
+      AppLogger.error('Task deletion failed', error, stackTrace);
+      rethrow;
+    }
   }
 }
