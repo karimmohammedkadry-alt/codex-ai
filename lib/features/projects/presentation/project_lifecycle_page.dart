@@ -446,7 +446,7 @@ class _ProjectLifecycleHero extends StatelessWidget {
     ),
     child: const Row(children: [
       SizedBox(width: 46, height: 46, child: DecoratedBox(
-        decoration: BoxDecoration(color: Color(0x332FFFFFF), borderRadius: BorderRadius.all(Radius.circular(14))),
+        decoration: BoxDecoration(color: Color(0x33FFFFFF), borderRadius: BorderRadius.all(Radius.circular(14))),
         child: Icon(Icons.account_tree_rounded, color: Colors.white, size: 24),
       )),
       SizedBox(width: 12),
