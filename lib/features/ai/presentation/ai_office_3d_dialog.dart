@@ -205,6 +205,24 @@ class _AiOffice3dDialogState extends ConsumerState<AiOffice3dDialog> {
                         '${agent['department_key'] ?? 'بدون قسم'} • ${_agentState(agent, data)}',
                       ),
                     ),
+                  const Divider(),
+                  Text('آخر نشاط مسجل', style: Theme.of(context).textTheme.titleMedium),
+                  if (data.runs.isEmpty)
+                    const ListTile(title: Text('لا توجد عمليات تشغيل مسجلة.')),
+                  for (final run in data.runs.take(12))
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.history),
+                      title: Text(
+                        data.agents.firstWhere(
+                          (agent) => agent['id'] == run['agent_id'],
+                          orElse: () => <String, dynamic>{'name': 'وكيل غير معروف'},
+                        )['name']?.toString() ?? 'وكيل غير معروف',
+                      ),
+                      subtitle: Text(
+                        '${run['status'] ?? 'حالة غير معروفة'} • ${run['created_at'] ?? 'وقت غير متاح'}',
+                      ),
+                    ),
                   const Padding(
                     padding: EdgeInsets.only(top: 8),
                     child: Text(
