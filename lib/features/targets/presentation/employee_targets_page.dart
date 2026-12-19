@@ -581,7 +581,7 @@ class _TargetsHero extends StatelessWidget {
   final String period;
   @override
   Widget build(BuildContext context) {
-    final progress = total == 0 ? 0.0 : (completed / total).clamp(0.0, 1.0);
+    final progress = total == 0 ? 0.0 : (completed / total).clamp(0.0, 1.0).toDouble();
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
