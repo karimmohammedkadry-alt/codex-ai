@@ -67,6 +67,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       db.from('codex_ai_agent_runs')
           .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,started_at,finished_at,model_provider,model_name,input_tokens,output_tokens,estimated_cost,tool_trace')
           .order('created_at', ascending: false)
+          .order('id', ascending: false)
           .limit(40),
     ]);
     final agents = (results[0] as List)
@@ -113,6 +114,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       final rows = await db.from('codex_ai_agent_runs')
           .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,started_at,finished_at,model_provider,model_name,input_tokens,output_tokens,estimated_cost,tool_trace')
           .order('created_at', ascending: false)
+          .order('id', ascending: false)
           .range(_runOffset, _runOffset + 39);
       final moreRuns = (rows as List)
           .map((row) => Map<String, dynamic>.from(row)).toList();
