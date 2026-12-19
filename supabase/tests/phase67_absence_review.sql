@@ -1,6 +1,6 @@
 -- Phase 67 absence-review regression test.
--- Run only in an isolated/disposable Supabase database after applying both
--- Phase 67 attendance migrations. Never run against Production.
+-- Run only in an isolated/disposable Supabase database after applying all three
+-- Phase 67 HR migrations. Never run against Production.
 -- All synthetic rows are rolled back.
 
 BEGIN;
