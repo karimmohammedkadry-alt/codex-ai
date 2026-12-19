@@ -245,8 +245,9 @@ async function callGemini(
     },
   );
   if (!response.ok) {
-    const detail = (await response.text()).slice(0, 500);
-    throw new Error(`AI provider returned HTTP ${response.status}: ${detail}`);
+    // Provider response bodies can contain request metadata. Persist only
+    // the status code in the run error; never echo raw provider bodies.
+    throw new Error(`AI provider returned HTTP ${response.status}.`);
   }
   const result = await response.json();
   const raw = result.candidates?.[0]?.content?.parts
@@ -586,8 +587,13 @@ async function executeRun(
   if (run.requested_by_uid !== userId && !await permission(userClient, "ai.manage")) {
     throw new Error("Only the run owner or an AI manager can execute this run.");
   }
-  if (run.approval_required && (!run.approved_by_uid || !run.approved_at)) {
-    throw new Error("This Agent run has not been approved.");
+  const { agent, tools: enabledTools } = await loadAgentAndTools(
+    userClient, userId, String(run.agent_id),
+  );
+  const runApprovalRequiredNow = run.approval_required === true ||
+    agent.requires_approval_by_default === true;
+  if (runApprovalRequiredNow && (!run.approved_by_uid || !run.approved_at)) {
+    throw new Error("This Agent run requires a current human approval.");
   }
   const planTrace = isObject(run.tool_trace) ? run.tool_trace : null;
   if (!planTrace || planTrace.version !== 1 || planTrace.plan_ready !== true ||
@@ -598,7 +604,6 @@ async function executeRun(
       new Date(run.approved_at).getTime() < new Date(planTrace.planned_at).getTime()) {
     throw new Error("Approval predates the finalized Agent plan and cannot authorize execution.");
   }
-  const { tools: enabledTools } = await loadAgentAndTools(userClient, userId, String(run.agent_id));
   const enabledToolIds = new Set(enabledTools.map((tool) => tool.id));
 
   const { data: claimed, error: claimError } = await adminClient
