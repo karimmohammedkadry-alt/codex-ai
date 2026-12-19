@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
   getCodexToolDefinition,
+  listCodexToolDefinitions,
   validateCodexToolInput,
   type CodexToolDefinition,
 } from "../_shared/codex-ai-tool-registry.ts";
@@ -581,6 +582,14 @@ Deno.serve(async (req: Request) => {
     if (!isObject(body)) return json({ error: "Invalid request body." }, 400);
     const action = boundedText(body.action, 20);
 
+    if (action === "registry") {
+      await requirePermission(userClient, "ai.manage");
+      const available = [];
+      for (const definition of listCodexToolDefinitions()) {
+        if (await permission(userClient, definition.permissionKey)) available.push(definition);
+      }
+      return json({ tools: available });
+    }
     if (action === "plan") {
       return await planRun(userClient, adminClient, user.id, body);
     }
