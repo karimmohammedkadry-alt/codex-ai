@@ -302,7 +302,7 @@ class _IsometricOfficePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final scale = math.min(size.width / 720, size.height / 260);
+    final scale = math.min(size.width / 720, size.height / 260).toDouble();
     canvas.save();
     canvas.translate((size.width / scale - 720) / 2, 0);
     canvas.scale(scale, scale);
