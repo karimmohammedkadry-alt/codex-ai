@@ -360,6 +360,12 @@ class TasksPage extends ConsumerWidget {
                   ]),
                 ),
               ),
+              if (task.projectId != null && policy?.allows(CodexPermission.manageTasks) == true)
+                OutlinedButton.icon(
+                  onPressed: () => _manageDependencies(context, ref, task),
+                  icon: const Icon(Icons.account_tree_outlined),
+                  label: const Text('إدارة المهام السابقة والاعتماد'),
+                ),
               const SizedBox(height: 10),
               const Text('المرفقات', style: TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
@@ -537,6 +543,133 @@ class TasksPage extends ConsumerWidget {
       }
     }
   }
+  Future<void> _manageDependencies(BuildContext context, WidgetRef ref, TaskItem task) async {
+    final db = ref.read(supabaseClientProvider);
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (db == null || task.projectId == null || policy?.allows(CodexPermission.manageTasks) != true) return;
+    try {
+      final candidates = await db.from('tasks')
+          .select('id,title')
+          .eq('project_id', task.projectId!)
+          .neq('id', task.id)
+          .order('title');
+      final existing = await db.from('task_dependencies')
+          .select('depends_on_task_id,dependency_type,lag_minutes')
+          .eq('task_id', task.id);
+      final result = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (_) => _TaskDependenciesDialog(
+          tasks: candidates.map((row) => Map<String, dynamic>.from(row)).toList(),
+          initialIds: existing.map((row) => row['depends_on_task_id'] as String).toSet(),
+        ),
+      );
+      if (result == null || !context.mounted) return;
+      final ids = (result['ids'] as List).cast<String>();
+      final dependencies = ids.map((id) => <String, dynamic>{
+        'depends_on_task_id': id,
+        'dependency_type': result['type'],
+        'lag_minutes': result['lag'],
+      }).toList();
+      await db.rpc('set_codex_task_dependencies', params: {
+        'p_task_id': task.id,
+        'p_dependencies': dependencies,
+      });
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم تحديث اعتماد المهام.')),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تحديث الاعتماد: $error')),
+        );
+      }
+    }
+  }
+
+}
+
+class _TaskDependenciesDialog extends StatefulWidget {
+  const _TaskDependenciesDialog({required this.tasks, required this.initialIds});
+  final List<Map<String, dynamic>> tasks;
+  final Set<String> initialIds;
+  @override
+  State<_TaskDependenciesDialog> createState() => _TaskDependenciesDialogState();
+}
+
+class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
+  late final Set<String> _selected = {...widget.initialIds};
+  final _lag = TextEditingController(text: '0');
+  String _type = 'finish_to_start';
+
+  @override
+  void dispose() {
+    _lag.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: AlertDialog(
+      title: const Text('اعتماد المهمة على مهام سابقة'),
+      content: SizedBox(
+        width: 460,
+        height: 420,
+        child: Column(children: [
+          DropdownButtonFormField<String>(
+            value: _type,
+            decoration: const InputDecoration(labelText: 'نوع الاعتماد'),
+            items: const [
+              DropdownMenuItem(value: 'finish_to_start', child: Text('نهاية السابقة ← بداية المهمة')),
+              DropdownMenuItem(value: 'start_to_start', child: Text('بداية السابقة ← بداية المهمة')),
+              DropdownMenuItem(value: 'finish_to_finish', child: Text('نهاية السابقة ← نهاية المهمة')),
+              DropdownMenuItem(value: 'start_to_finish', child: Text('بداية السابقة ← نهاية المهمة')),
+            ],
+            onChanged: (value) => setState(() => _type = value ?? 'finish_to_start'),
+          ),
+          TextField(
+            controller: _lag,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'فاصل زمني بالدقائق (اختياري)'),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: widget.tasks.isEmpty
+                ? const Center(child: Text('لا توجد مهام أخرى داخل هذا المشروع.'))
+                : ListView(
+                    children: widget.tasks.map((task) {
+                      final id = task['id'] as String;
+                      return CheckboxListTile(
+                        value: _selected.contains(id),
+                        title: Text(task['title']?.toString() ?? 'مهمة'),
+                        onChanged: (checked) => setState(() {
+                          if (checked == true) {
+                            _selected.add(id);
+                          } else {
+                            _selected.remove(id);
+                          }
+                        }),
+                      );
+                    }).toList(),
+                  ),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+          onPressed: () {
+            final lag = int.tryParse(_lag.text.trim()) ?? 0;
+            if (lag < 0 || lag > 525600) return;
+            Navigator.pop(context, {'ids': _selected.toList(), 'type': _type, 'lag': lag});
+          },
+          child: const Text('حفظ الاعتماد'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _TaskFormDialog extends StatefulWidget {
