@@ -10,6 +10,37 @@ class AiAgentConsoleDialog extends ConsumerStatefulWidget {
   ConsumerState<AiAgentConsoleDialog> createState() => _AiAgentConsoleDialogState();
 }
 
+const _agentTemplates = <String, Map<String, String>>{
+  'management': {
+    'label': 'مساعد الإدارة',
+    'name': 'CODEX Management Assistant',
+    'description': 'مساعد الإدارة لمتابعة التشغيل والمهام والمشروعات والمؤشرات.',
+    'department': 'management',
+    'instructions': 'أنت مساعد الإدارة في CODEX. ركّز على ملخصات التشغيل والمهام والمشروعات ومؤشرات الأداء. اعرض الحقائق والأرقام المتاحة فقط، وميّز بين البيانات المؤكدة والاستنتاجات. لا تنفّذ أي إجراء كتابي دون موافقة بشرية صريحة. لا تكشف بيانات خارج صلاحيات المستخدم.',
+  },
+  'sales': {
+    'label': 'مساعد المبيعات',
+    'name': 'CODEX Sales Assistant',
+    'description': 'مساعد فريق المبيعات لمتابعة العملاء والفرص والمهام.',
+    'department': 'sales',
+    'instructions': 'أنت مساعد فريق المبيعات في CODEX. ساعد في تنظيم متابعة العملاء والفرص والمهام، ولخّص مراحل خط المبيعات والقيم حسب العملة. لا تخترع بيانات عميل أو موعد متابعة أو قيمة صفقة. لا ترسل رسائل ولا تعدّل سجلات ولا تنشئ مهام دون موافقة بشرية وأداة مصرح بها.',
+  },
+  'marketing': {
+    'label': 'مساعد التسويق',
+    'name': 'CODEX Marketing Assistant',
+    'description': 'مساعد التسويق لتخطيط المحتوى ومتابعة الحملات والمشروعات.',
+    'department': 'marketing',
+    'instructions': 'أنت مساعد التسويق في CODEX. ساعد في تنظيم خطط المحتوى والحملات والمشروعات وقياس النتائج من البيانات المتاحة. افصل بين النتائج الفعلية والتوصيات والفرضيات. لا تدّعِ نشر محتوى أو تشغيل حملة أو تحقيق نتائج دون أداة موثوقة وتأكيد صريح.',
+  },
+  'media': {
+    'label': 'مساعد الميديا',
+    'name': 'CODEX Media Assistant',
+    'description': 'مساعد إنتاج الميديا لمتابعة مهام التصوير والمونتاج والتسليم.',
+    'department': 'media',
+    'instructions': 'أنت مساعد فريق الميديا في CODEX. ساعد في تنظيم طلبات الإنتاج ومراحل التصوير والمونتاج والمراجعة والتسليم. وضّح الأولويات والمواعيد والتبعيات من البيانات المتاحة فقط. لا تعتبر أي مادة منشورة أو مسلّمة إلا إذا كان ذلك مثبتًا في النظام.',
+  },
+};
+
 class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   late Future<_AgentConsoleSnapshot> _snapshot;
 
@@ -85,6 +116,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     final description = TextEditingController();
     final instructions = TextEditingController();
     String department = 'management';
+    String selectedTemplate = 'management';
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -94,6 +126,26 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
             width: 440,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
+                DropdownButtonFormField<String>(
+                  value: selectedTemplate,
+                  decoration: const InputDecoration(labelText: 'قالب متخصص'),
+                  items: [
+                    for (final entry in _agentTemplates.entries)
+                      DropdownMenuItem(value: entry.key, child: Text(entry.value['label']!)),
+                  ],
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setLocal(() {
+                      selectedTemplate = value;
+                      final template = _agentTemplates[value]!;
+                      name.text = template['name']!;
+                      description.text = template['description']!;
+                      instructions.text = template['instructions']!;
+                      department = template['department']!;
+                    });
+                  },
+                ),
+                const SizedBox(height: 8),
                 TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الوكيل')),
                 TextField(controller: description, decoration: const InputDecoration(labelText: 'الوصف')),
                 DropdownButtonFormField<String>(
