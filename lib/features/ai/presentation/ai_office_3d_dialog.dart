@@ -111,7 +111,7 @@ class _AiOffice3dDialogState extends ConsumerState<AiOffice3dDialog> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
-        title: const Text('مكتب CODEX ثلاثي الأبعاد'),
+        title: const _AiOfficeTitle(),
         content: SizedBox(
           width: 900,
           height: MediaQuery.sizeOf(context).height * .78,
@@ -412,4 +412,26 @@ class _IsometricOfficePainter extends CustomPainter {
       primary != oldDelegate.primary ||
       secondary != oldDelegate.secondary ||
       outline != oldDelegate.outline;
+}
+
+
+class _AiOfficeTitle extends StatelessWidget {
+  const _AiOfficeTitle();
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+    ),
+    child: const Row(children: [
+      Icon(Icons.view_in_ar_rounded, color: Colors.white, size: 25),
+      SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('CODEX SPATIAL WORKSPACE', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+        SizedBox(height: 3),
+        Text('مكتب CODEX ثلاثي الأبعاد', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+      ])),
+    ]),
+  );
 }
