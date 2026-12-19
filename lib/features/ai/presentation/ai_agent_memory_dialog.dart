@@ -163,29 +163,29 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                   if (!isGlobal && users.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
-                                        value: ownerUid,
-                                        isExpanded: true,
-                                        decoration: const InputDecoration(labelText: 'صاحب الذاكرة'),
-                                        items: [
-                                          for (final user in users)
-                                            DropdownMenuItem(
-                                              value: user['firebase_uid'].toString(),
-                                              child: Text(_userLabel(user), overflow: TextOverflow.ellipsis),
-                                            ),
-                                        ],
-                                        onChanged: (next) {
-                                          if (next != null) {
-                                            setLocal(() {
-                                              ownerUid = next;
-                                              if (!runs.any((run) =>
-                                                  run['id']?.toString() == sourceRunId &&
-                                                  run['requested_by_uid']?.toString() == ownerUid)) {
-                                                sourceRunId = null;
-                                              }
-                                            });
-                                          }
-                                        },
-                                      ),
+                      value: ownerUid,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'صاحب الذاكرة'),
+                      items: [
+                        for (final user in users)
+                          DropdownMenuItem(
+                            value: user['firebase_uid'].toString(),
+                            child: Text(_userLabel(user), overflow: TextOverflow.ellipsis),
+                          ),
+                      ],
+                      onChanged: (next) {
+                        if (next != null) {
+                          setLocal(() {
+                            ownerUid = next;
+                            if (!runs.any((run) =>
+                                run['id']?.toString() == sourceRunId &&
+                                run['requested_by_uid']?.toString() == ownerUid)) {
+                              sourceRunId = null;
+                            }
+                          });
+                        }
+                      },
+                    ),
                   ],
                   if (!isGlobal && users.isEmpty)
                     const Text('لا يوجد موظفون نشطون لإسناد ذاكرة خاصة إليهم.'),
@@ -319,7 +319,8 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
       } else {
         await db.from('codex_ai_agent_memory')
             .update(payload)
-            .eq('id', existing['id']);
+            .eq('id', existing['id'])
+            .eq('agent_id', widget.agentId);
       }
       _message('تم حفظ الذاكرة.');
       _refresh();
