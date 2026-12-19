@@ -4,6 +4,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../../../core/widgets/codex_page_header.dart';
+import 'attendance_cairo_business_date_provider.dart';
 
 final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref) async {
   final client = ref.watch(supabaseClientProvider);
@@ -34,7 +35,7 @@ final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref)
 final attendanceScheduleDaysProvider = FutureProvider.autoDispose<_ScheduleData>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('Supabase is not configured.');
-  final today = DateTime.now();
+  final today = await ref.watch(attendanceCairoBusinessDateProvider.future);
   final from = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 7));
   final to = from.add(const Duration(days: 67));
   String key(DateTime value) =>
@@ -77,6 +78,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
     final data = ref.watch(attendanceShiftDataProvider);
     final schedule = ref.watch(attendanceScheduleDaysProvider);
     final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
+    final businessDate = ref.watch(attendanceCairoBusinessDateProvider).valueOrNull ?? DateTime.now();
 
     return DefaultTabController(
       length: 3,
@@ -123,6 +125,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
                   uid: uid,
                   canManage: canManage,
                   canSeeAll: canSeeAll,
+                  businessDate: businessDate,
                   onRefresh: () => _refresh(ref),
                   onAbsenceAction: (day, status) => _changeAbsenceStatus(context, ref, day, status),
                 ),
@@ -325,7 +328,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
     }
     String employeeUid = data.employees.first['firebase_uid'].toString();
     String shiftId = activeShifts.first['id'].toString();
-    DateTime from = DateTime.now();
+    DateTime from = await ref.read(attendanceCairoBusinessDateProvider.future);
     DateTime until = from.add(const Duration(days: 30));
     final confirmed = await showDialog<bool>(
       context: context,
@@ -401,7 +404,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
 
   Future<void> _endAssignment(BuildContext context, WidgetRef ref, Map<String, dynamic> assignment) async {
     final effectiveFrom = DateTime.tryParse(assignment['effective_from'].toString()) ?? DateTime.now();
-    final today = DateTime.now();
+    final today = await ref.read(attendanceCairoBusinessDateProvider.future);
     final initial = today.isBefore(effectiveFrom) ? effectiveFrom : today;
     final endDate = await showDatePicker(
       context: context,
@@ -429,8 +432,9 @@ class AttendanceShiftsPage extends ConsumerWidget {
   }
 
   Future<void> _generateDays(BuildContext context, WidgetRef ref, Map<String, dynamic> assignment) async {
-    final fromDefault = DateTime.tryParse(assignment['effective_from'].toString()) ?? DateTime.now();
-    final from = fromDefault.isAfter(DateTime.now()) ? fromDefault : DateTime.now();
+    final businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
+    final fromDefault = DateTime.tryParse(assignment['effective_from'].toString()) ?? businessDate;
+    final from = fromDefault.isAfter(businessDate) ? fromDefault : businessDate;
     final effectiveTo = DateTime.tryParse(assignment['effective_to']?.toString() ?? '');
     final horizon = from.add(const Duration(days: 90));
     final to = effectiveTo != null && effectiveTo.isBefore(horizon) ? effectiveTo : from.add(const Duration(days: 30));
@@ -453,7 +457,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
 }
 
 class _ScheduleTab extends StatelessWidget {
-  const _ScheduleTab({required this.days, required this.attendanceKeys, required this.employees, required this.shifts, required this.uid, required this.canManage, required this.canSeeAll, required this.onRefresh, required this.onAbsenceAction});
+  const _ScheduleTab({required this.days, required this.attendanceKeys, required this.employees, required this.shifts, required this.uid, required this.canManage, required this.canSeeAll, required this.businessDate, required this.onRefresh, required this.onAbsenceAction});
   final List<Map<String, dynamic>> days;
   final Set<String> attendanceKeys;
   final List<Map<String, dynamic>> employees;
@@ -461,6 +465,7 @@ class _ScheduleTab extends StatelessWidget {
   final String? uid;
   final bool canManage;
   final bool canSeeAll;
+  final DateTime businessDate;
   final VoidCallback onRefresh;
   final void Function(Map<String, dynamic>, String) onAbsenceAction;
 
@@ -490,7 +495,7 @@ class _ScheduleTab extends StatelessWidget {
                     _StatusPill(status: day['status']?.toString() ?? 'scheduled'),
                     if (canManage &&
                         !attendanceKeys.contains('${day['employee_uid']}|${day['work_date']}') &&
-                        DateTime.tryParse(day['work_date'].toString())?.isBefore(DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day)) == true &&
+                        DateTime.tryParse(day['work_date'].toString())?.isBefore(DateTime(businessDate.year, businessDate.month, businessDate.day)) == true &&
                         (day['status'] == 'scheduled' || day['status'] == 'absence_pending'))
                       IconButton(
                         tooltip: day['status'] == 'absence_pending' ? 'اعتماد الغياب' : 'تسجيل غياب معلّق',
