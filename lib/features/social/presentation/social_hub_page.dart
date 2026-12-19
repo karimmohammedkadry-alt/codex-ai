@@ -127,9 +127,13 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
         length: 4,
         child: Scaffold(
           appBar: AppBar(
-            title: const Text('Social Hub – إدارة السوشيال'),
+            title: const Text('مركز السوشيال'),
             bottom: const TabBar(
               isScrollable: true,
+              indicatorSize: TabBarIndicatorSize.label,
+              dividerColor: Colors.transparent,
+              labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+              unselectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               tabs: [
                 Tab(icon: Icon(Icons.account_circle_outlined), text: 'الحسابات'),
                 Tab(icon: Icon(Icons.calendar_month_outlined), text: 'المحتوى'),
@@ -162,22 +166,89 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Card(child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  const Icon(Icons.campaign_outlined, size: 28),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text('حسابات CODEX النشطة: ${accounts.length}',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
-                  IconButton(tooltip: 'تحديث الحسابات', onPressed: _refresh, icon: const Icon(Icons.refresh)),
-                  if (canManage) FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: const Text('إضافة حساب')),
-                ]),
-                const SizedBox(height: 8),
-                const Text('أضف رابط الصفحة فقط. يستخرج CODEX المنصة واسم المستخدم والاسم المبدئي من الرابط عند الإمكان. البيانات الحية تحتاج ربطًا رسميًا من المنصة.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey, height: 1.5)),
-              ]),
-            )),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+                ),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(.14),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: const Icon(Icons.campaign_outlined, color: Colors.white),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('حسابات CODEX النشطة', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
+                            const SizedBox(height: 3),
+                            Text(
+                              '${accounts.length} حساب',
+                              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'تحديث الحسابات',
+                        onPressed: _refresh,
+                        color: Colors.white,
+                        icon: const Icon(Icons.refresh_rounded),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'تابع حساباتك ومحتواك وحملاتك ومؤشرات الأداء من مساحة واحدة.',
+                    style: TextStyle(color: Color(0xFFE2EAFA), fontSize: 12, height: 1.6),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (canManage)
+                        FilledButton.icon(
+                          onPressed: _add,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('إضافة حساب'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: const Color(0xFF1D4ED8),
+                          ),
+                        ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(.12),
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: const Text(
+                          'الحسابات • المحتوى • الحملات • التحليلات',
+                          style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
             if (accounts.isEmpty) const Padding(
               padding: EdgeInsets.all(24),
               child: Center(child: Text('لا توجد حسابات مضافة. أضف رابط الصفحة لبدء المتابعة.')),
