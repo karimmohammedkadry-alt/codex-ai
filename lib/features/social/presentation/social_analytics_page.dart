@@ -235,22 +235,47 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            _AnalyticsHero(
+              accountCount: selectedAccounts.length,
+              onRefresh: _refresh,
+            ),
+            const SizedBox(height: 12),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    const Expanded(
-                      child: Text('تحليل الأداء اليومي',
-                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                  DropdownButtonFormField<String>(
+                    value: effectiveAccountId,
+                    decoration: const InputDecoration(
+                      labelText: 'الحساب / المنصة',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.account_circle_outlined),
                     ),
-                    IconButton(
-                      onPressed: _refresh,
-                      tooltip: 'تحديث البيانات',
-                      icon: const Icon(Icons.refresh_rounded),
-                    ),
-                  ]),
-                  const SizedBox(height: 12),
+                    items: [
+                      const DropdownMenuItem(value: '__all__', child: Text('كل الحسابات')),
+                      for (final account in accounts)
+                        DropdownMenuItem(
+                          value: account['id'] as String,
+                          child: Text('${account['display_name']} — ${_platform(account['platform'] as String?)}'),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() => _selectedAccountId = value ?? '__all__'),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _pickDate,
+                    icon: const Icon(Icons.calendar_month_outlined),
+                    label: Text('تاريخ التحليل: $_dateKey'),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'اختر الحساب واليوم لعرض الأرقام المسجلة والمنشورات التي نُشرت في هذا التاريخ.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey, height: 1.5),
+                  ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     value: effectiveAccountId,
                     decoration: const InputDecoration(
@@ -663,5 +688,61 @@ class _MetricLine extends StatelessWidget {
       Expanded(child: Text(label)),
       Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
     ]),
+  );
+}
+
+
+class _AnalyticsHero extends StatelessWidget {
+  const _AnalyticsHero({required this.accountCount, required this.onRefresh});
+  final int accountCount;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+      ),
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .14), blurRadius: 22, offset: const Offset(0, 10)),
+      ],
+    ),
+    child: Stack(
+      children: [
+        PositionedDirectional(end: -34, top: -54, child: Icon(Icons.query_stats_rounded, size: 190, color: Colors.white.withValues(alpha: .055))),
+        Padding(
+          padding: const EdgeInsets.all(19),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                const Icon(Icons.insights_rounded, color: Color(0xFFBFD4FF), size: 19),
+                const SizedBox(width: 8),
+                const Expanded(child: Text('CODEX SOCIAL INTELLIGENCE', style: TextStyle(color: Color(0xFFEAF1FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0))),
+                IconButton(onPressed: onRefresh, tooltip: 'تحديث البيانات', icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
+              ]),
+              const SizedBox(height: 10),
+              const Text('تحليلات السوشيال', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 6),
+              const Text('قراءة موحّدة للأداء المسجل، ومقارنة الحسابات، ومتابعة مؤشرات النمو.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+              const SizedBox(height: 15),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(13), border: Border.all(color: Colors.white.withValues(alpha: .10))),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.account_tree_outlined, color: Color(0xFFBFD4FF), size: 16),
+                  const SizedBox(width: 7),
+                  Text('الحسابات المحددة: $accountCount', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
   );
 }
