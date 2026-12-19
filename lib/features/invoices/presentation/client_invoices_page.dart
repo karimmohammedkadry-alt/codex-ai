@@ -44,7 +44,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  static const _statuses={'draft':'مسودة','sent':'مرسلة','partially_paid':'مدفوعة جزئيًا','paid':'مدفوعة','overdue':'متأخرة','cancelled':'ملغاة'};
  @override void initState(){super.initState();_future=_load();}
  Future<_InvoiceData> _load()async{
-  final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('Supabase غير متصل');
+  final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('تعذر الاتصال بالخدمة');
   final r=await Future.wait([
    db.from('client_invoices').select().order('created_at',ascending:false).limit(300),
    db.from('clients').select('id,full_name,company_name,email').order('full_name').limit(1000),
@@ -348,7 +348,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:()async{final d=await _future;if(mounted)_create(d);},icon:const Icon(Icons.add),label:const Text('فاتورة جديدة')):null,
    body:FutureBuilder<_InvoiceData>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return Center(child:Text('تعذر تحميل الفواتير: ${snap.error}'));
+    if(snap.hasError)return const Center(child:Text('تعذر تحميل الفواتير الآن. حاول مرة أخرى.'));
     final d=snap.data!;
     // Drafts are not issued receivables; cancelled invoices are excluded
     // from collection KPIs and remain visible in the invoice register.
