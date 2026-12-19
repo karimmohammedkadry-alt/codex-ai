@@ -48,18 +48,32 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final invoices=(r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
   final clients=(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
   final invoiceIds=invoices.map((e)=>e['id'] as String).toList();
-  final itemRows=invoiceIds.isEmpty
-      ? <dynamic>[]
-      : await db.from('client_invoice_items')
-          .select('invoice_id,description,quantity,unit_price,line_total')
-          .inFilter('invoice_id',invoiceIds);
+  final detailRows = invoiceIds.isEmpty
+      ? [<dynamic>[], <dynamic>[]]
+      : await Future.wait([
+          db.from('client_invoice_items')
+              .select('invoice_id,description,quantity,unit_price,line_total')
+              .inFilter('invoice_id',invoiceIds),
+          db.from('client_payments')
+              .select('id,invoice_id,amount,currency,payment_method,reference,notes,paid_at,created_by_uid')
+              .inFilter('invoice_id',invoiceIds)
+              .order('paid_at',ascending:false),
+        ]);
+  final itemRows = detailRows[0] as List;
+  final paymentRows = detailRows[1] as List;
   final itemsByInvoice=<String,List<Map<String,dynamic>>>{};
   for(final row in itemRows){
    final item=Map<String,dynamic>.from(row);
    final id=item['invoice_id'] as String;
    (itemsByInvoice[id] ??= <Map<String,dynamic>>[]).add(item);
   }
-  return _InvoiceData(invoices,clients,itemsByInvoice);
+  final paymentsByInvoice=<String,List<Map<String,dynamic>>>{};
+  for(final row in paymentRows){
+   final payment=Map<String,dynamic>.from(row);
+   final id=payment['invoice_id'] as String;
+   (paymentsByInvoice[id] ??= <Map<String,dynamic>>[]).add(payment);
+  }
+  return _InvoiceData(invoices,clients,itemsByInvoice,paymentsByInvoice);
  }
  void _refresh()=>setState(()=>_future=_load());
  String _clientName(_InvoiceData d,String? id){
@@ -306,6 +320,27 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
          subtitle:Text('الكمية: ${item['quantity']} × سعر الوحدة: ${item['unit_price']}'),
          trailing:Text((item['line_total'] ?? ((item['quantity'] as num)* (item['unit_price'] as num))).toString()),
         )).toList(),
+       ),
+       ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        leading: const Icon(Icons.receipt_long_outlined),
+        title: Text('سجل التحصيل (${d.paymentsByInvoice[invoice['id']]?.length ?? 0} دفعة)'),
+        children: (d.paymentsByInvoice[invoice['id']] ?? []).map((payment) {
+         final paidAt = DateTime.tryParse(payment['paid_at']?.toString() ?? '')?.toLocal();
+         final dateLabel = paidAt == null ? 'تاريخ غير متاح' : '${paidAt.day}/${paidAt.month}/${paidAt.year} • ${paidAt.hour.toString().padLeft(2, '0')}:${paidAt.minute.toString().padLeft(2, '0')}';
+         return ListTile(
+          dense:true,
+          contentPadding:EdgeInsets.zero,
+          leading: const Icon(Icons.payments_outlined),
+          title: Text('${payment['amount']} ${payment['currency'] ?? invoice['currency']}'),
+          subtitle: Text([
+           dateLabel,
+           _paymentMethodLabel(payment['payment_method']?.toString()),
+           if ((payment['reference']?.toString() ?? '').trim().isNotEmpty) 'مرجع: ${payment['reference']}',
+           if ((payment['notes']?.toString() ?? '').trim().isNotEmpty) payment['notes'].toString(),
+          ].join(' • ')),
+         );
+        }).toList(),
        ),
        Wrap(spacing:6,children:[
         TextButton.icon(
