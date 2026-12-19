@@ -8,6 +8,7 @@ import '../../clients/presentation/clients_providers.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
 import '../../crm/domain/crm_activity.dart';
+import '../../ai/presentation/ai_operations_dashboard_panel.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../erp/presentation/finance_panels.dart';
 import '../../../core/security/access_policy.dart';
@@ -84,6 +85,10 @@ class HomePage extends ConsumerWidget {
             if (access.maybeWhen(data: (p) => p.allows(CodexPermission.viewFinance) || p.allows(CodexPermission.manageFinance), orElse: () => false)) ...[
               const SizedBox(height: 18),
               const FinanceOperationsPanel(),
+            ],
+            if (policy?.allows(CodexPermission.manageAi) == true) ...[
+              const SizedBox(height: 18),
+              const AiOperationsDashboardPanel(),
             ],
             if (tasks != null) ...[
               const SizedBox(height: 22),
