@@ -3,7 +3,6 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/widgets/codex_page_header.dart';
 import 'sales_activity_page.dart';
 
 class SalesPipelinePage extends ConsumerStatefulWidget {
@@ -336,11 +335,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
         children: [
-          const CodexPageHeader(
-            icon: Icons.trending_up_rounded,
-            title: 'إدارة فرص البيع',
-            subtitle: 'تابع مراحل البيع والقيمة المتوقعة ومسؤول كل فرصة.',
-          ),
+          const _SalesPipelineHero(),
           const SizedBox(height: 12),
           TextField(
             controller: _opportunitySearch,
@@ -713,4 +708,106 @@ class _InfoPill extends StatelessWidget{
   const _InfoPill(this.label,this.value);
   final String label,value;
   @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(20)),child:Text('$label: $value',style:Theme.of(context).textTheme.bodySmall));
+}
+
+
+class _SalesPipelineHero extends StatelessWidget {
+  const _SalesPipelineHero();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2563EB).withValues(alpha: .15),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            end: -20,
+            top: -26,
+            child: SizedBox(
+              width: 170,
+              height: 170,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white.withValues(alpha: .10), width: 1.2),
+                    ),
+                  ),
+                  Container(
+                    width: 112,
+                    height: 112,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white.withValues(alpha: .09)),
+                    ),
+                  ),
+                  Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .10),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.trending_up_rounded, color: Colors.white, size: 29),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.insights_rounded, color: Color(0xFFBFD4FF), size: 18),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'CODEX SALES INTELLIGENCE',
+                        style: TextStyle(color: Color(0xFFEAF1FF), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.05),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(30)),
+                      child: const Text('PIPELINE', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                const Text(
+                  'مسار فرص البيع',
+                  style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, height: 1.2),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'شاهد حركة الفرص بين مراحل البيع، وحدد الأولويات وتابع القيمة المتوقعة ومسؤول كل فرصة.',
+                  style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 12, height: 1.7),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
