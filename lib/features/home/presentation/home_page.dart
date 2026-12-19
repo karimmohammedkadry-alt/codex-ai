@@ -12,7 +12,6 @@ import '../../ai/presentation/ai_operations_dashboard_panel.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../erp/presentation/finance_panels.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/widgets/codex_page_header.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -49,12 +48,101 @@ class HomePage extends ConsumerWidget {
         return Center(child: SizedBox(width: pageWidth, child: ListView(
           padding: EdgeInsets.fromLTRB(wide ? 30 : 16, 20, wide ? 30 : 16, 32),
           children: [
-            CodexPageHeader(
-              icon: Icons.dashboard_customize_outlined,
-              title: greeting,
-              subtitle: 'مساحة عمل CODEX — كل أعمالك وفريقك في مكان واحد.',
+            Container(
+              padding: EdgeInsets.all(wide ? 26 : 20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+                ),
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF2563EB).withOpacity(.16),
+                    blurRadius: 26,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(.14),
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(color: Colors.white.withOpacity(.18)),
+                        ),
+                        child: const Icon(Icons.grid_view_rounded, color: Colors.white, size: 21),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'CODEX WORKSPACE',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.2,
+                              ),
+                            ),
+                            SizedBox(height: 3),
+                            Text(
+                              'مساحة عملك في مكان واحد',
+                              style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(.12),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: Colors.white.withOpacity(.16)),
+                        ),
+                        child: const Text(
+                          'WORKSPACE',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: .8,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 25),
+                  Text(
+                    greeting,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: wide ? 30 : 25,
+                      height: 1.25,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'تابع أعمالك وفريقك ومؤشرات الأداء من لوحة واحدة.',
+                    style: TextStyle(
+                      color: Color(0xFFE2EAFA),
+                      fontSize: 13,
+                      height: 1.6,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 18),
             const SizedBox(height: 24),
             Row(children: [
               Expanded(child: Text('نظرة عامة', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
