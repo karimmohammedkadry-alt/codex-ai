@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -75,6 +77,117 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     }
   }
 
+
+  Future<void> _showDocuments(Map<String, dynamic> contract, {required bool canManage}) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    Future<List<Map<String, dynamic>>> load() async {
+      final rows = await db.from('contract_documents')
+          .select('id,file_name,storage_path,mime_type,file_size_bytes,created_at')
+          .eq('contract_id', contract['id'])
+          .order('created_at', ascending: false);
+      return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    }
+    var future = load();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: Text('مستندات العقد: ${contract['title']}'),
+            content: SizedBox(
+              width: 520,
+              height: 420,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (canManage)
+                  FilledButton.icon(
+                    onPressed: () async {
+                      try {
+                        final file = await FilePicker.pickFile(
+                          type: FileType.custom,
+                          allowedExtensions: ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg'],
+                        );
+                        if (file == null) return;
+                        final bytes = await file.readAsBytes();
+                        if (bytes.length > 25 * 1024 * 1024) throw Exception('الحد الأقصى لحجم الملف 25 ميجابايت.');
+                        final ext = (file.extension ?? '').toLowerCase();
+                        final mime = switch (ext) {
+                          'pdf' => 'application/pdf',
+                          'doc' => 'application/msword',
+                          'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                          'png' => 'image/png',
+                          _ => 'image/jpeg',
+                        };
+                        final safeName = file.name.split('/').last.split(String.fromCharCode(92)).last.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+                        final path = '${contract['id']}/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+                        await db.storage.from('codex-contract-documents').uploadBinary(
+                          path, bytes, fileOptions: FileOptions(contentType: mime, upsert: false),
+                        );
+                        try {
+                          await db.from('contract_documents').insert({
+                            'contract_id': contract['id'],
+                            'file_name': file.name,
+                            'storage_path': path,
+                            'mime_type': mime,
+                            'file_size_bytes': bytes.length,
+                            'uploaded_by_uid': db.auth.currentUser!.id,
+                          });
+                        } catch (_) {
+                          await db.storage.from('codex-contract-documents').remove([path]);
+                          rethrow;
+                        }
+                        setDialogState(() => future = load());
+                      } catch (error) {
+                        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر رفع مستند العقد: $error')));
+                      }
+                    },
+                    icon: const Icon(Icons.upload_file),
+                    label: const Text('رفع مستند'),
+                  ),
+                const SizedBox(height: 10),
+                Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(
+                  future: future,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+                    if (snapshot.hasError) return Text('تعذر تحميل المستندات: ${snapshot.error}');
+                    final docs = snapshot.data ?? [];
+                    if (docs.isEmpty) return const Center(child: Text('لا توجد مستندات مرفقة بهذا العقد.'));
+                    return ListView.separated(
+                      itemCount: docs.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final doc = docs[index];
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.description_outlined),
+                          title: Text(doc['file_name']?.toString() ?? 'مستند'),
+                          subtitle: Text('${((doc['file_size_bytes'] as num?)?.toInt() ?? 0) ~/ 1024} KB'),
+                          trailing: IconButton(
+                            tooltip: 'فتح المستند',
+                            icon: const Icon(Icons.open_in_new),
+                            onPressed: () async {
+                              try {
+                                final url = await db.storage.from('codex-contract-documents').createSignedUrl(doc['storage_path'].toString(), 300);
+                                await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                              } catch (error) {
+                                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر فتح المستند: $error')));
+                              }
+                            },
+                          ),
+                        );
+                      },
+                    );
+                  },
+                )),
+              ]),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
+          ),
+        ),
+      ),
+    );
+  }
 
   Future<void> _showSignatures(Map<String,dynamic> contract, {required bool canManage}) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
@@ -278,6 +391,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     final canCreate = canManage && (access?.allows(CodexPermission.viewClients) == true || access?.allows(CodexPermission.manageClients) == true);
     final canViewSignatures = access?.allows(CodexPermission.viewSignatures) ?? false;
     final canManageSignatures = access?.allows(CodexPermission.manageSignatures) ?? false;
+    final canViewDocuments = access?.allows(CodexPermission.viewContracts) ?? false;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -330,7 +444,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                 padding: EdgeInsets.symmetric(vertical: 40),
                 child: Center(child: Text('لا توجد عقود مسجلة حتى الآن')),
               ),
-              for (final c in rows) _card(c,data,canManage,canViewSignatures,canManageSignatures),
+              for (final c in rows) _card(c,data,canManage,canViewSignatures,canManageSignatures,canViewDocuments),
             ]);
           },
         ),
@@ -343,7 +457,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     child: ChoiceChip(label: Text(label),selected: _filter == value,onSelected: (_) => setState(() => _filter = value)),
   );
 
-  Widget _card(Map<String,dynamic> c,_ContractsData data,bool canManage,bool canViewSignatures,bool canManageSignatures) {
+  Widget _card(Map<String,dynamic> c,_ContractsData data,bool canManage,bool canViewSignatures,bool canManageSignatures,bool canViewDocuments) {
     final status = c['status'] as String? ?? 'draft';
     final color = status == 'active' ? Colors.green : status == 'pending_signature' ? Colors.orange :
       (status == 'expired' || status == 'terminated') ? Colors.red : Colors.blueGrey;
@@ -361,6 +475,12 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
         if ((c['contract_number'] as String?)?.isNotEmpty == true) Text('رقم العقد: ${c['contract_number']}'),
         if (c['contract_value'] != null) Text('القيمة: ${c['contract_value']} ${c['currency'] ?? 'EGP'}',style: const TextStyle(fontWeight: FontWeight.w800)),
         if ((c['description'] as String?)?.isNotEmpty == true) Text(c['description'] as String,maxLines: 2,overflow: TextOverflow.ellipsis),
+        if (canManage || canViewDocuments)
+          TextButton.icon(
+            onPressed: () => _showDocuments(c, canManage: canManage),
+            icon: const Icon(Icons.folder_open_outlined, size: 18),
+            label: const Text('المستندات'),
+          ),
         if (canViewSignatures || canManageSignatures)
           TextButton.icon(
             onPressed: () => _showSignatures(c, canManage: canManageSignatures),
