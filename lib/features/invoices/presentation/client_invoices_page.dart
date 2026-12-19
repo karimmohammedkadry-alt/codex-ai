@@ -403,10 +403,25 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      if(d.invoices.isEmpty)const Padding(padding:EdgeInsets.all(28),child:Center(child:Text('لا توجد فواتير مسجلة بعد.')))
      else if(visibleInvoices.isEmpty)const Padding(padding:EdgeInsets.all(28),child:Center(child:Text('لا توجد فواتير تطابق البحث أو التصفية.'))),
      for(final invoice in visibleInvoices)
-      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Card(
+       elevation: 0,
+       margin: const EdgeInsets.symmetric(vertical: 6),
+       clipBehavior: Clip.antiAlias,
+       shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withOpacity(.72)),
+       ),
+       child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
        Row(children:[
-        Expanded(child:Text(invoice['invoice_number'] as String? ?? 'فاتورة',style:const TextStyle(fontWeight:FontWeight.w900))),
-        Chip(label:Text(_statuses[invoice['status']]??invoice['status'])),
+        Expanded(child:Text(invoice['invoice_number'] as String? ?? 'فاتورة',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:14))),
+        Chip(
+         visualDensity: VisualDensity.compact,
+         side: BorderSide.none,
+         backgroundColor: Theme.of(context).colorScheme.primaryContainer.withOpacity(.72),
+         label:Text(_statuses[invoice['status']]??invoice['status'],style:TextStyle(color:Theme.of(context).colorScheme.onPrimaryContainer,fontWeight:FontWeight.w700)),
+        ),
        ]),
        Text(_clientName(d,invoice['client_id'] as String?)),
        const SizedBox(height:6),
