@@ -84,6 +84,7 @@ Absence workflow:
 
 - `supabase/tests/phase67_attendance_schedule_generator.sql`
 - `supabase/tests/phase67_attendance_metrics.sql`
+- `supabase/tests/phase67_absence_review.sql`
 
 Both scripts are explicitly for an isolated/disposable Supabase database and end with rollback. They must not be run against Production.
 
