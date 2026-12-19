@@ -35,6 +35,7 @@ import '../../features/ai/presentation/ai_assistant_page.dart';
 import '../../features/integrations/presentation/integrations_page.dart';
 import '../../features/infrastructure/presentation/infrastructure_page.dart';
 import '../../features/invoices/presentation/client_invoices_page.dart';
+import '../logging/app_logger.dart';
 import '../providers/core_providers.dart';
 import '../session/session_refresh_listenable.dart';
 
@@ -55,8 +56,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (!signedIn && !goingToLogin) return '/login';
       if (signedIn && goingToLogin) return '/home';
       if (signedIn && accessControl != null) {
-        try { final policy = await accessControl.currentPolicy().timeout(const Duration(seconds: 8)); if (!policy.allowsLocation(state.matchedLocation)) return '/home'; }
-        catch (_) { if (state.matchedLocation != '/home') return '/home'; }
+        try {
+          final policy = await accessControl.currentPolicy().timeout(const Duration(seconds: 8));
+          if (!policy.allowsLocation(state.matchedLocation)) return '/home';
+        } catch (error, stackTrace) {
+          AppLogger.error('Route access policy check failed', error, stackTrace);
+          if (state.matchedLocation != '/home') return '/home';
+        }
       }
       return null;
     },
