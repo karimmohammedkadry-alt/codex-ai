@@ -92,7 +92,7 @@ The project currently lists 11 Edge Functions, all with status **ACTIVE**:
 
 ### Migration boundary
 
-The production migration ledger currently includes `20261215132907` (`add_erp_view_permission`) as its latest listed version.
+The production migration ledger currently includes 137 records; its latest listed version is `20261215132907` (`add_erp_view_permission`). The Phase 66 branch contains 138 migration SQL files.
 
 PR #36 adds:
 - `20261216090000_employee_departments_and_project_contributions.sql`
@@ -112,9 +112,16 @@ Phase 66 identified four non-Social migration filenames whose version prefixes d
 
 Each destination file was fetched after creation and its full text compared with the original source before the old path was removed. All four contents were identical; only the filenames changed. No migration SQL was executed and the production ledger was not modified.
 
-The Social scheduler remains intentionally mismatched: local `20261213220000_schedule_social_sync_securely.sql` versus production `20261213191258_schedule_social_sync_securely`. It is excluded from Phase 66.
+The current inventory comparison reports:
+- 138 local migration SQL files and 137 production migration records.
+- 136 exact version/name matches.
+- Zero duplicate local version prefixes.
+- Two local-only entries: the Social scheduler file and the new employee department/contribution migration.
+- One remote-only entry: the Social scheduler ledger record.
 
-Do not infer that a migration is safe to replay merely because its logical name appears in the remote ledger. The new employee department/contribution migration remains unapplied and requires isolated validation.
+The Social scheduler remains intentionally mismatched: local `20261213220000_schedule_social_sync_securely.sql` versus production `20261213191258_schedule_social_sync_securely`. It is excluded from Phase 66. The new employee department/contribution migration is intentionally pending and has not been applied.
+
+Do not infer that a migration is safe to replay merely because its logical name appears in the remote ledger. The remaining Social mismatch must stay isolated; the new employee migration requires isolated validation before any production approval.
 
 ### Current Supabase advisor warnings
 
@@ -150,7 +157,7 @@ The size and breadth of this PR make a careful diff review and isolated migratio
 | Android APK | NOT VERIFIED | Run the existing manual workflow and inspect the artifact |
 | Connected Vercel preview | READY | No Production promotion |
 | Separate `codex-ai` Vercel status | UNVERIFIED | Investigate from the Vercel team that owns that project |
-| Supabase migration history | PARTIALLY RECONCILED | Four non-Social filenames now match; Social scheduler mismatch remains intentionally excluded |
+| Supabase migration history | PARTIALLY RECONCILED | 136 exact matches; Social mismatch and one pending new migration remain accounted for |
 | Employee department/contribution migration | NOT APPLIED | Validate on an isolated database, including SQL regression tests |
 | Supabase security warnings | REVIEW REQUIRED | Review each SECURITY DEFINER function and enable leaked-password protection through approved Auth settings |
 | Production release | NOT APPROVED | Requires all applicable gates and explicit owner approval |
