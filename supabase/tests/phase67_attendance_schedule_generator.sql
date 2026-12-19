@@ -8,7 +8,9 @@ BEGIN;
 INSERT INTO public.app_users (firebase_uid, full_name, role, is_active)
 VALUES
   ('16700000-0000-4000-8000-000000000001', 'Phase 67 Test Owner', 'owner', true),
-  ('16700000-0000-4000-8000-000000000002', 'Phase 67 Test Member', 'member', true)
+  ('16700000-0000-4000-8000-000000000002', 'Phase 67 Test Member', 'member', true),
+  ('16700000-0000-4000-8000-000000000005', 'Phase 67 Test Admin', 'admin', true),
+  ('16700000-0000-4000-8000-000000000006', 'Phase 67 Disabled Member', 'member', false)
 ON CONFLICT (firebase_uid) DO UPDATE
 SET full_name = EXCLUDED.full_name, role = EXCLUDED.role, is_active = true;
 
@@ -32,6 +34,17 @@ VALUES (
   DATE '2027-01-04', DATE '2027-01-10',
   '16700000-0000-4000-8000-000000000001'
 );
+
+INSERT INTO public.attendance_shift_assignments (
+  id, employee_uid, shift_id, effective_from, effective_to, created_by_uid
+)
+VALUES
+  ('16700000-0000-4000-8000-000000000025', '16700000-0000-4000-8000-000000000005',
+   '16700000-0000-4000-8000-000000000010', DATE '2027-01-04', DATE '2027-01-10',
+   '16700000-0000-4000-8000-000000000001'),
+  ('16700000-0000-4000-8000-000000000026', '16700000-0000-4000-8000-000000000006',
+   '16700000-0000-4000-8000-000000000010', DATE '2027-01-04', DATE '2027-01-10',
+   '16700000-0000-4000-8000-000000000001');
 
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config(
@@ -124,6 +137,35 @@ BEGIN
       DATE '2027-01-10'
     );
     RAISE EXCEPTION 'Member unexpectedly generated team schedule snapshots';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  SELECT pg_catalog.set_config(
+    'request.jwt.claims',
+    '{"sub":"16700000-0000-4000-8000-000000000005","role":"authenticated"}',
+    true
+  );
+  IF public.generate_attendance_schedule_days(
+    '16700000-0000-4000-8000-000000000025',
+    DATE '2027-01-04',
+    DATE '2027-01-10'
+  ) <> 5 THEN
+    RAISE EXCEPTION 'Admin should be allowed to generate their team's schedule';
+  END IF;
+
+  SELECT pg_catalog.set_config(
+    'request.jwt.claims',
+    '{"sub":"16700000-0000-4000-8000-000000000006","role":"authenticated"}',
+    true
+  );
+  BEGIN
+    PERFORM public.generate_attendance_schedule_days(
+      '16700000-0000-4000-8000-000000000026',
+      DATE '2027-01-04',
+      DATE '2027-01-10'
+    );
+    RAISE EXCEPTION 'Disabled account unexpectedly generated schedule snapshots';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
