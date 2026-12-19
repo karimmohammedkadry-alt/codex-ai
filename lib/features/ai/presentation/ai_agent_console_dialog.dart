@@ -61,7 +61,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     final results = await Future.wait([
       db.from('codex_ai_agents').select().order('created_at', ascending: false),
       db.from('codex_ai_agent_runs')
-          .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,started_at,finished_at,model_name,input_tokens,output_tokens,estimated_cost,tool_trace')
+          .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,started_at,finished_at,model_provider,model_name,input_tokens,output_tokens,estimated_cost,tool_trace')
           .order('created_at', ascending: false)
           .limit(40),
     ]);
@@ -112,9 +112,10 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   }
 
   Future<void> _create() async {
-    final name = TextEditingController();
-    final description = TextEditingController();
-    final instructions = TextEditingController();
+    final initialTemplate = _agentTemplates['management']!;
+    final name = TextEditingController(text: initialTemplate['name']);
+    final description = TextEditingController(text: initialTemplate['description']);
+    final instructions = TextEditingController(text: initialTemplate['instructions']);
     String department = 'management';
     String selectedTemplate = 'management';
     final ok = await showDialog<bool>(
