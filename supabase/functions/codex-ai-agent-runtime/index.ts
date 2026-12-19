@@ -468,7 +468,6 @@ async function planRun(
 
 async function executeTool(
   userClient: SupabaseClient,
-  userId: string,
   key: string,
   input: JsonObject,
 ): Promise<JsonObject> {
@@ -619,24 +618,6 @@ async function executeTool(
       note: "Recorded net cash movement is not accounting profit. Totals include only returned rows; check may_be_truncated before treating them as complete.",
     };
   }
-  if (key === "tasks.create") {
-    await requirePermission(userClient, "tasks.manage");
-    const row: JsonObject = {
-      title: String(input.title),
-      description: String(input.description ?? ""),
-      status: "todo",
-      priority: String(input.priority ?? "medium"),
-      assigned_to_uid: userId,
-      created_by_uid: userId,
-    };
-    if (typeof input.due_at === "string") row.due_at = new Date(input.due_at).toISOString();
-    const { data, error } = await userClient.from("tasks").insert(row)
-      .select("id,title,status")
-      .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS))
-      .single();
-    if (error || !data) throw new Error("Task creation was rejected by the business permission policies.");
-    return { task_id: data.id, title: data.title, status: data.status };
-  }
   throw new Error(`Unsupported tool key: ${key}`);
 }
 
@@ -729,6 +710,34 @@ async function executeRun(
         throw new Error("The human approval does not authorize this finalized tool plan.");
       }
 
+      if (call.tool_key === "tasks.create") {
+        const { data: output, error: taskError } = await userClient.rpc(
+          "execute_codex_ai_agent_task_create",
+          {
+            p_run_id: runId,
+            p_tool_call_id: call.id,
+            p_input: validation.value,
+          },
+        );
+        if (taskError || !isObject(output)) {
+          const { data: latestRun } = await adminClient
+            .from("codex_ai_agent_runs")
+            .select("status")
+            .eq("id", runId)
+            .maybeSingle();
+          if (latestRun?.status !== "cancelled") {
+            await adminClient.from("codex_ai_agent_tool_calls").update({
+              status: "failed",
+              error_message: String(taskError?.message ?? "Atomic task creation failed.").slice(0, 800),
+              finished_at: new Date().toISOString(),
+            }).eq("id", call.id).in("status", ["proposed", "approved"]);
+          }
+          throw new Error(taskError?.message ?? "Atomic task creation failed.");
+        }
+        results.push({ tool_key: call.tool_key, status: "succeeded", output });
+        continue;
+      }
+
       const { data: startedCall, error: startError } = await adminClient
         .from("codex_ai_agent_tool_calls")
         .update({
@@ -744,7 +753,7 @@ async function executeRun(
       }
 
       try {
-        const output = await executeTool(userClient, userId, call.tool_key, validation.value);
+        const output = await executeTool(userClient, call.tool_key, validation.value);
         const summary = JSON.stringify(output).slice(0, 3000);
         const { data: finishedCall, error: finishError } = await adminClient
           .from("codex_ai_agent_tool_calls")
