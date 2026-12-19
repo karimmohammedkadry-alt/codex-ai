@@ -32,7 +32,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
 
   Future<_SalesActivityData> _load() async {
     final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('Supabase غير متصل');
+    if (db == null) throw StateError('تعذر الاتصال بالخدمة');
     final opportunity = await db
         .from('sales_opportunities')
         .select('id,title,client_id,stage,owner_uid,created_by_uid')
@@ -116,7 +116,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.timeline_outlined, size: 42),
                     const Text('تعذر تحميل سجل المتابعة'),
-                    Text('${snap.error}', textAlign: TextAlign.center),
+                    const Text('تعذر تحميل الأنشطة الآن. حاول مرة أخرى.', textAlign: TextAlign.center),
                     TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
                   ]),
                 ),
