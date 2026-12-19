@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { logSystemError } from "../_shared/system_logger.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -271,6 +272,7 @@ Deno.serve(async (req) => {
       status: 200, headers: { ...cors, "Content-Type": "application/json" },
     });
   } catch (error) {
+    logSystemError("codex-ai-assistant", "request_failed", error);
     return new Response(JSON.stringify({ error: String(error).slice(0, 1200) }), {
       status: 500, headers: { ...cors, "Content-Type": "application/json" },
     });
