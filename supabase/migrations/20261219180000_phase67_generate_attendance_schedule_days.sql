@@ -164,6 +164,18 @@ BEGIN
       FROM public.attendance_schedule_days schedule
      WHERE schedule.assignment_id = assignment_row.id
        AND schedule.work_date > p_effective_to
+       AND schedule.work_date < (pg_catalog.now() AT TIME ZONE 'Africa/Cairo')::date
+       AND schedule.status = 'scheduled'
+  ) THEN
+    RAISE EXCEPTION 'Past scheduled days must be reviewed before closing the assignment'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+      FROM public.attendance_schedule_days schedule
+     WHERE schedule.assignment_id = assignment_row.id
+       AND schedule.work_date > p_effective_to
        AND schedule.status <> 'scheduled'
   ) THEN
     RAISE EXCEPTION 'Reviewed or attended schedule days exist after the requested end date'
@@ -173,6 +185,7 @@ BEGIN
   DELETE FROM public.attendance_schedule_days schedule
    WHERE schedule.assignment_id = assignment_row.id
      AND schedule.work_date > p_effective_to
+     AND schedule.work_date >= (pg_catalog.now() AT TIME ZONE 'Africa/Cairo')::date
      AND schedule.status = 'scheduled';
 
   GET DIAGNOSTICS removed_count = ROW_COUNT;
