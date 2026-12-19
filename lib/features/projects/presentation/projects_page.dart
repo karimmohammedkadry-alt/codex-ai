@@ -354,7 +354,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     final results = await Future.wait<List<Map<String, dynamic>>>([
       canViewTasks
           ? db.from('tasks')
-              .select('id,title,description,status,priority,assigned_to_uid,due_at,created_by_uid')
+              .select('id,title,description,status,priority,assigned_to_uid,start_at,due_at,created_by_uid')
               .eq('project_id', widget.project['id'])
               .order('due_at')
               .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
@@ -387,7 +387,14 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           : Future.value(<Map<String, dynamic>>[]),
     ]);
 
-    return _WorkspaceData(results[0], results[1], results[2], results[3], results[4]);
+    final taskIds = results[0].map((task) => task['id']).whereType<String>().toList();
+    final dependencies = taskIds.isEmpty
+        ? <Map<String, dynamic>>[]
+        : (await db.from('task_dependencies')
+            .select('id,task_id,depends_on_task_id')
+            .inFilter('task_id', taskIds))
+            .map((row) => Map<String, dynamic>.from(row)).toList();
+    return _WorkspaceData(results[0], results[1], results[2], results[3], results[4], dependencies);
   }
 
   void _refresh() => setState(() => _future = _load());
@@ -586,6 +593,58 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     for (final controller in controllers.values) { controller.dispose(); }
   }
 
+  Future<void> _addTaskDependency(Map<String, dynamic> task, _WorkspaceData data) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.manageTasks) != true) return;
+    final taskId = task['id']?.toString();
+    final existing = data.dependencies
+        .where((item) => item['task_id']?.toString() == taskId)
+        .map((item) => item['depends_on_task_id']?.toString())
+        .toSet();
+    final options = data.tasks.where((item) =>
+        item['id']?.toString() != taskId &&
+        !existing.contains(item['id']?.toString()) &&
+        item['status'] != 'done').toList();
+    if (options.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا توجد مهام أخرى متاحة للاعتماد عليها.')));
+      return;
+    }
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        String? value;
+        return StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+          title: const Text('إضافة اعتماد لمهمة'),
+          content: DropdownButtonFormField<String>(
+            isExpanded: true,
+            value: value,
+            decoration: const InputDecoration(labelText: 'يجب إكمال المهمة أولًا'),
+            items: options.map((item) => DropdownMenuItem(
+              value: item['id'].toString(),
+              child: Text(item['title']?.toString() ?? 'مهمة', overflow: TextOverflow.ellipsis),
+            )).toList(),
+            onChanged: (next) => setDialogState(() => value = next),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+            FilledButton(onPressed: value == null ? null : () => Navigator.pop(dialogContext, value), child: const Text('حفظ الاعتماد')),
+          ],
+        ));
+      },
+    );
+    if (selected == null || !mounted) return;
+    try {
+      await ref.read(supabaseClientProvider)!.from('task_dependencies').insert({
+        'task_id': taskId,
+        'depends_on_task_id': selected,
+      });
+      _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم ربط اعتماد المهمة.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة الاعتماد: $error')));
+    }
+  }
+
   Future<void> _changeTaskStatus(Map<String, dynamic> task, String status) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
@@ -720,35 +779,59 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                     const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Center(child: Text('لا توجد مهام مرتبطة بالمشروع'))),
                   for (final task in items)
                     Card(
-                      child: ListTile(
-                        title: Text(task['title']?.toString() ?? 'مهمة'),
-                        subtitle: Text('${_employeeName(data, task['assigned_to_uid']?.toString())} • ${task['due_at']?.toString().substring(0, 10) ?? 'بدون موعد'}'),
-                        trailing: (policy?.allows(CodexPermission.manageTasks) == true &&
-                                (canManageTeamTasks || task['assigned_to_uid']?.toString() == currentUid))
-                            ? PopupMenuButton<String>(
-                          tooltip: 'حالة المهمة',
-                          onSelected: (value) => _changeTaskStatus(task, value),
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(value: 'todo', child: Text('لم تبدأ')),
-                            PopupMenuItem(value: 'in_progress', child: Text('قيد التنفيذ')),
-                            PopupMenuItem(value: 'blocked', child: Text('متوقفة')),
-                            PopupMenuItem(value: 'done', child: Text('مكتملة')),
-                          ],
-                          child: Chip(label: Text(switch (task['status']) {
-                            'in_progress' => 'قيد التنفيذ',
-                            'blocked' => 'متوقفة',
-                            'done' => 'مكتملة',
-                            'cancelled' => 'ملغاة',
-                            _ => 'لم تبدأ',
-                          })),
-                        )
-                            : Chip(label: Text(switch (task['status']) {
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          ListTile(
+                            title: Text(task['title']?.toString() ?? 'مهمة'),
+                            subtitle: Text('${_employeeName(data, task['assigned_to_uid']?.toString())} • ${task['due_at']?.toString().substring(0, 10) ?? 'بدون موعد'}'),
+                            trailing: (policy?.allows(CodexPermission.manageTasks) == true &&
+                                    (canManageTeamTasks || task['assigned_to_uid']?.toString() == currentUid))
+                                ? PopupMenuButton<String>(
+                              tooltip: 'حالة المهمة',
+                              onSelected: (value) => _changeTaskStatus(task, value),
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'todo', child: Text('لم تبدأ')),
+                                PopupMenuItem(value: 'in_progress', child: Text('قيد التنفيذ')),
+                                PopupMenuItem(value: 'blocked', child: Text('متوقفة')),
+                                PopupMenuItem(value: 'done', child: Text('مكتملة')),
+                              ],
+                              child: Chip(label: Text(switch (task['status']) {
                                 'in_progress' => 'قيد التنفيذ',
                                 'blocked' => 'متوقفة',
                                 'done' => 'مكتملة',
                                 'cancelled' => 'ملغاة',
                                 _ => 'لم تبدأ',
                               })),
+                            )
+                                : Chip(label: Text(switch (task['status']) {
+                                    'in_progress' => 'قيد التنفيذ',
+                                    'blocked' => 'متوقفة',
+                                    'done' => 'مكتملة',
+                                    'cancelled' => 'ملغاة',
+                                    _ => 'لم تبدأ',
+                                  })),
+                          ),
+                          for (final dependency in data.dependencies.where((item) => item['task_id']?.toString() == task['id']?.toString()))
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(start: 14, bottom: 5),
+                              child: Row(children: [
+                                const Icon(Icons.link, size: 15),
+                                const SizedBox(width: 5),
+                                Expanded(child: Text('تعتمد على: ${items.firstWhere((item) => item['id']?.toString() == dependency['depends_on_task_id']?.toString(), orElse: () => {'title': 'مهمة أخرى'})['title']}', style: const TextStyle(fontSize: 11))),
+                              ]),
+                            ),
+                          if (policy?.allows(CodexPermission.manageTasks) == true &&
+                              (canManageTeamTasks || task['assigned_to_uid']?.toString() == currentUid))
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: TextButton.icon(
+                                onPressed: () => _addTaskDependency(task, data),
+                                icon: const Icon(Icons.add_link, size: 16),
+                                label: const Text('إضافة مهمة تعتمد عليها'),
+                              ),
+                            ),
+                        ]),
                       ),
                     ),
                 ])),
@@ -762,12 +845,13 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
 }
 
 class _WorkspaceData {
-  const _WorkspaceData(this.tasks, this.members, this.employees, this.phases, this.contributions);
+  const _WorkspaceData(this.tasks, this.members, this.employees, this.phases, this.contributions, this.dependencies);
   final List<Map<String, dynamic>> tasks;
   final List<Map<String, dynamic>> members;
   final List<Map<String, dynamic>> employees;
   final List<Map<String, dynamic>> phases;
   final List<Map<String, dynamic>> contributions;
+  final List<Map<String, dynamic>> dependencies;
 }
 
 
