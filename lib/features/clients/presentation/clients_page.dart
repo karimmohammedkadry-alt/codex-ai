@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,6 +28,10 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
   String? _sector;
   String? _city;
   String? _priority;
+  String? _source;
+  String? _channel;
+  String? _assignment;
+  String? _phoneFilter;
   @override
   void dispose() { _search.dispose(); super.dispose(); }
 
@@ -161,6 +166,12 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
               .where((v) => v.isNotEmpty).toSet().toList()..sort();
           final priorities = clients.map((c) => field(c, 'initial_priority'))
               .where((v) => v.isNotEmpty).toSet().toList()..sort();
+          final sources = clients.map((c) => (c.source ?? '').trim())
+              .where((v) => v.isNotEmpty).toSet().toList()..sort();
+          final channels = clients.map((c) => field(c, 'channel').isNotEmpty
+                  ? field(c, 'channel')
+                  : field(c, 'lead_channel'))
+              .where((v) => v.isNotEmpty).toSet().toList()..sort();
           final filtered = clients.where((c) {
             final customSearch = c.customFields.values.any((value) =>
                 value.toString().toLowerCase().contains(query));
@@ -172,7 +183,11 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 (_status == null || c.status == _status) &&
                 (_sector == null || field(c, 'sector') == _sector) &&
                 (_city == null || field(c, 'city') == _city) &&
-                (_priority == null || field(c, 'initial_priority') == _priority);
+                (_priority == null || field(c, 'initial_priority') == _priority) &&
+                (_source == null || (c.source ?? '').trim() == _source) &&
+                (_channel == null || (field(c, 'channel').isNotEmpty ? field(c, 'channel') : field(c, 'lead_channel')) == _channel) &&
+                (_assignment == null || (_assignment == 'assigned' ? c.assignedToUserId != null : c.assignedToUserId == null)) &&
+                (_phoneFilter == null || (_phoneFilter == 'with_phone' ? c.hasUsablePhone : !c.hasUsablePhone));
           }).toList();
           final activeCount = clients.where((c) => c.status != ClientStatus.inactive && c.status != ClientStatus.notInterested).length;
           final convertedCount = clients.where((c) => c.status == ClientStatus.converted).length;
@@ -259,7 +274,63 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                       onChanged: (value) => setState(() => _priority = value),
                     ),
                   ),
-                if (_status != null || _sector != null || _city != null || _priority != null || query.isNotEmpty)
+                if (sources.isNotEmpty)
+                  SizedBox(
+                    width: 210,
+                    child: DropdownButtonFormField<String?>(
+                      initialValue: _source,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'مصدر العميل'),
+                      items: [
+                        const DropdownMenuItem<String?>(value: null, child: Text('كل المصادر')),
+                        ...sources.map((v) => DropdownMenuItem<String?>(value: v, child: Text(v, overflow: TextOverflow.ellipsis))),
+                      ],
+                      onChanged: (value) => setState(() => _source = value),
+                    ),
+                  ),
+                if (channels.isNotEmpty)
+                  SizedBox(
+                    width: 210,
+                    child: DropdownButtonFormField<String?>(
+                      initialValue: _channel,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'قناة الوصول'),
+                      items: [
+                        const DropdownMenuItem<String?>(value: null, child: Text('كل القنوات')),
+                        ...channels.map((v) => DropdownMenuItem<String?>(value: v, child: Text(v, overflow: TextOverflow.ellipsis))),
+                      ],
+                      onChanged: (value) => setState(() => _channel = value),
+                    ),
+                  ),
+                SizedBox(
+                  width: 210,
+                  child: DropdownButtonFormField<String?>(
+                    initialValue: _assignment,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'حالة التعيين'),
+                    items: const [
+                      DropdownMenuItem<String?>(value: null, child: Text('كل المسؤوليات')),
+                      DropdownMenuItem<String?>(value: 'assigned', child: Text('مُسند لموظف')),
+                      DropdownMenuItem<String?>(value: 'unassigned', child: Text('غير مُسند')),
+                    ],
+                    onChanged: (value) => setState(() => _assignment = value),
+                  ),
+                ),
+                SizedBox(
+                  width: 210,
+                  child: DropdownButtonFormField<String?>(
+                    initialValue: _phoneFilter,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'توفر رقم الهاتف'),
+                    items: const [
+                      DropdownMenuItem<String?>(value: null, child: Text('كل أرقام الهاتف')),
+                      DropdownMenuItem<String?>(value: 'with_phone', child: Text('رقم صالح')),
+                      DropdownMenuItem<String?>(value: 'without_phone', child: Text('بدون رقم صالح')),
+                    ],
+                    onChanged: (value) => setState(() => _phoneFilter = value),
+                  ),
+                ),
+                if (_status != null || _sector != null || _city != null || _priority != null || _source != null || _channel != null || _assignment != null || _phoneFilter != null || query.isNotEmpty)
                   TextButton.icon(
                     onPressed: () {
                       _search.clear();
@@ -268,6 +339,10 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                         _sector = null;
                         _city = null;
                         _priority = null;
+                        _source = null;
+                        _channel = null;
+                        _assignment = null;
+                        _phoneFilter = null;
                       });
                     },
                     icon: const Icon(Icons.filter_alt_off_outlined),
@@ -349,9 +424,12 @@ class _ClientCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final leadSector = client.customFields['sector']?.toString() ?? '';
     final leadCity = client.customFields['city']?.toString() ?? '';
-    final subtitle = client.source == 'CODEX Sales Contact Pack'
-        ? [leadSector, leadCity, _phone].where((value) => value.isNotEmpty).join(' • ')
-        : '${client.company}\\n${_phone}';
+    final subtitle = [
+      client.company,
+      leadSector,
+      leadCity,
+      if ((client.source ?? '').trim().isNotEmpty) 'المصدر: ${client.source}',
+    ].where((value) => value.trim().isNotEmpty).join(' • ');
     final hasPhone = _phone.isNotEmpty && _whatsAppNumber.isNotEmpty;
     final canUseWhatsApp = client.canUseWhatsApp;
     final hasEmail = client.email.trim().isNotEmpty;
@@ -386,6 +464,35 @@ class _ClientCard extends StatelessWidget {
                       )),
                     ]),
             ),
+            if (_phone.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: Row(
+                  children: [
+                    const Icon(Icons.phone_outlined, size: 18, color: CodexColors.secondary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: SelectableText(
+                        _phone,
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'نسخ رقم الهاتف',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () async {
+                        await Clipboard.setData(ClipboardData(text: _phone));
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('تم نسخ رقم الهاتف.')),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.copy_outlined, size: 18),
+                    ),
+                  ],
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Wrap(
