@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
 import '../data/clients_repository.dart';
 import '../domain/client.dart';
 
@@ -10,6 +11,30 @@ final clientsRepositoryProvider = Provider<ClientsRepository>((ref) {
 });
 final clientsProvider = FutureProvider<List<Client>>((ref) => ref.watch(clientsRepositoryProvider).getClients());
 final clientsActionsProvider = Provider<ClientsActions>((ref) => ClientsActions(ref));
+
+final clientAssigneeNamesProvider = FutureProvider<Map<String, String>>((ref) async {
+  final db = ref.watch(supabaseClientProvider);
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  if (db == null || policy == null ||
+      (!policy.allows(CodexPermission.viewTeam) &&
+       !policy.allows(CodexPermission.assignClients))) {
+    return const {};
+  }
+  try {
+    final rows = await db.from('chat_contacts')
+        .select('firebase_uid,full_name,username')
+        .order('full_name');
+    return {
+      for (final row in rows)
+        row['firebase_uid'] as String:
+            ((row['full_name'] as String?)?.trim().isNotEmpty == true
+                ? (row['full_name'] as String).trim()
+                : (row['username'] as String? ?? 'موظف')),
+    };
+  } catch (_) {
+    return const {};
+  }
+});
 
 class ClientsActions {
   ClientsActions(this.ref);
