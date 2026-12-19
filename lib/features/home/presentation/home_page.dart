@@ -55,10 +55,6 @@ class HomePage extends ConsumerWidget {
               subtitle: 'مساحة عمل CODEX — كل أعمالك وفريقك في مكان واحد.',
             ),
             const SizedBox(height: 18),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11), decoration: BoxDecoration(color: const Color(0xFFEFF8FF), border: Border.all(color: const Color(0xFFBFDBFE)), borderRadius: BorderRadius.circular(12)), child: const Row(children: [
-              Icon(Icons.cloud_done_outlined, color: Color(0xFF087BFF), size: 18), SizedBox(width: 9),
-              Expanded(child: Text('مصدر البيانات: قاعدة بيانات CODEX عبر Supabase. الأرقام المعروضة تعكس السجلات المتاحة لحسابك وصلاحياته.', style: TextStyle(color: Color(0xFF174A80), fontSize: 11, height: 1.4))),
-            ])),
             const SizedBox(height: 24),
             Row(children: [
               Expanded(child: Text('نظرة عامة', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
@@ -70,14 +66,14 @@ class HomePage extends ConsumerWidget {
               final width = (c.maxWidth - (cols - 1) * 12) / cols;
               return Wrap(spacing: 12, runSpacing: 12, children: [
                 if (clients != null)
-                  SizedBox(width: width, child: _MetricCard(title: 'العملاء', icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clients.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'سجلات قاعدة البيانات')),
+                  SizedBox(width: width, child: _MetricCard(title: 'العملاء', icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clients.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'إجمالي العملاء المسجلين')),
                 if (tasks != null) ...[
-                  SizedBox(width: width, child: _MetricCard(title: 'كل المهام', icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'مهام قاعدة البيانات')),
+                  SizedBox(width: width, child: _MetricCard(title: 'كل المهام', icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'كل المهام المسندة لفريقك')),
                   SizedBox(width: width, child: _MetricCard(title: 'مهام مفتوحة', icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج متابعة')),
                   SizedBox(width: width, child: _MetricCard(title: 'مهام متأخرة', icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.dueAt.isBefore(DateTime.now()) && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج تدخل')),
                 ],
                 if (activities != null) ...[
-                  SizedBox(width: width, child: _MetricCard(title: 'أنشطة CRM', icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'أنشطة قاعدة البيانات')),
+                  SizedBox(width: width, child: _MetricCard(title: 'أنشطة CRM', icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'تفاعلات الفريق مع العملاء')),
                   SizedBox(width: width, child: _MetricCard(title: 'متابعات معلقة', icon: Icons.event_repeat_outlined, color: const Color(0xFF0891B2), value: activities.when(data: (v) => '${v.where((a) => a.isFollowUp && a.status == CrmFollowUpStatus.pending).length}', loading: () => '…', error: (_,__) => '—'), foot: 'فرص لا تفقدها')),
                 ],
               ]);
@@ -161,63 +157,7 @@ class HomePage extends ConsumerWidget {
               ]);
             }),
             const SizedBox(height: 26),
-            if (wide) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: _StatusPanel(title: 'حالة مساحة العمل', icon: Icons.verified_user_outlined, lines: const ['تسجيل الدخول مرتبط بخدمة Supabase.', 'بيانات العملاء والمهام وسجل CRM تُقرأ مباشرة من Supabase.', 'المشروعات والمالية التشغيلية والاشتراكات لها واجهات مرتبطة بقاعدة البيانات، وما زالت تحتاج اختبارات تشغيلية شاملة.'])),
-              const SizedBox(width: 14),
-              Expanded(child: _StatusPanel(title: 'الخطوة التالية', icon: Icons.rocket_launch_outlined, lines: const ['اختبار دورة العميل والمشروع والمهام من البداية للنهاية.', 'استكمال دورة المدفوعات والمصروفات والاشتراكات والتقارير.', 'تفعيل المراقبة والتشغيل الآلي والتكاملات بعد مراجعة الأمان.'])),
-            ]) else Column(children: [
-              _StatusPanel(title: 'حالة مساحة العمل', icon: Icons.verified_user_outlined, lines: const ['تسجيل الدخول مرتبط بخدمة Supabase.', 'بيانات العملاء والمهام وسجل CRM تُقرأ مباشرة من Supabase.', 'المشروعات والمالية التشغيلية والاشتراكات لها واجهات مرتبطة بقاعدة البيانات، وما زالت تحتاج اختبارات تشغيلية شاملة.']),
-              const SizedBox(height: 12),
-              _StatusPanel(title: 'الخطوة التالية', icon: Icons.rocket_launch_outlined, lines: const ['اختبار دورة العميل والمشروع والمهام من البداية للنهاية.', 'استكمال دورة المدفوعات والمصروفات والاشتراكات والتقارير.', 'تفعيل المراقبة والتشغيل الآلي والتكاملات بعد مراجعة الأمان.']),
-            ]),
-          ],
-        )));
-      }),
-    ));
-  }
-}
 
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({required this.title, required this.value, required this.icon, required this.color, required this.foot});
-  final String title, value, foot;
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(CodexColors.spacingLg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: color.withOpacity(.10),
-                  borderRadius: BorderRadius.circular(CodexColors.radiusMd),
-                ),
-                child: Icon(icon, color: color, size: 21),
-              ),
-              const SizedBox(width: CodexColors.spacingMd),
-              Expanded(child: Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(fontSize: 12, fontWeight: FontWeight.w800),
-              )),
-            ]),
-            const SizedBox(height: CodexColors.spacingLg),
-            Text(value, style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            )),
-            const SizedBox(height: CodexColors.spacingXs),
-            Text(foot, maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ],
         ),
       ),
