@@ -53,8 +53,14 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
   late final _notes = TextEditingController(text: widget.client?.notes ?? '');
   late ClientStatus _status = widget.client?.status ?? ClientStatus.newLead;
   bool _saving = false;
+  DateTime? _nextFollowUpAt;
   @override
   void dispose() { _name.dispose(); _company.dispose(); _phone.dispose(); _email.dispose(); _address.dispose(); _notes.dispose(); super.dispose(); }
+  @override
+  void initState() {
+    super.initState();
+    _nextFollowUpAt = DateTime.tryParse(widget.client?.nextFollowUpAt ?? '')?.toLocal();
+  }
   String? _required(String? value) => value == null || value.trim().isEmpty ? 'الحقل مطلوب' : null;
   String? _phoneValidator(String? value) {
     if (widget.client?.source == 'CODEX Sales Contact Pack' && (value == null || value.trim().isEmpty)) return null;
@@ -64,7 +70,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     final old = widget.client;
-    final client = Client(id: old?.id ?? generateUuidV4(), name: _name.text.trim(), company: _company.text.trim(), phone: _phone.text.trim(), email: _email.text.trim(), address: _address.text.trim(), status: _status, notes: _notes.text.trim(), assignedToUserId: old?.assignedToUserId, createdByUserId: old?.createdByUserId, source: old?.source, customFields: old?.customFields ?? const {});
+    final client = Client(id: old?.id ?? generateUuidV4(), name: _name.text.trim(), company: _company.text.trim(), phone: _phone.text.trim(), email: _email.text.trim(), address: _address.text.trim(), status: _status, notes: _notes.text.trim(), assignedToUserId: old?.assignedToUserId, createdByUserId: old?.createdByUserId, source: old?.source, customFields: old?.customFields ?? const {}, lastContactedAt: old?.lastContactedAt, nextFollowUpAt: _nextFollowUpAt?.toUtc().toIso8601String(), importBatchId: old?.importBatchId, createdAt: old?.createdAt, updatedAt: old?.updatedAt, isArchived: old?.isArchived ?? false);
     try {
       await ref.read(clientsActionsProvider).save(client);
       if (mounted) context.pop();
@@ -89,6 +95,37 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
       const SizedBox(height: 12), TextFormField(controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'العنوان (اختياري)')),
       const SizedBox(height: 12), DropdownButtonFormField<ClientStatus>(value: _status, decoration: const InputDecoration(labelText: 'حالة العميل'), items: ClientStatus.values.map((s) => DropdownMenuItem(value: s, child: Text(switch(s) { ClientStatus.newLead => 'جديد', ClientStatus.contacted => 'تم التواصل', ClientStatus.interested => 'مهتم', ClientStatus.notInterested => 'غير مهتم', ClientStatus.qualified => 'مؤهل', ClientStatus.converted => 'تم التحويل', ClientStatus.inactive => 'غير نشط' }))).toList(), onChanged: (v) { if (v != null) setState(() => _status = v); }),
       const SizedBox(height: 12), TextFormField(controller: _notes, maxLines: 4, decoration: const InputDecoration(labelText: 'ملاحظات')),
+      const SizedBox(height: 12),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.event_available_outlined),
+          title: const Text('موعد المتابعة القادم'),
+          subtitle: Text(_nextFollowUpAt == null
+              ? 'لم يتم تحديد موعد'
+              : '${_nextFollowUpAt!.day.toString().padLeft(2, '0')}/${_nextFollowUpAt!.month.toString().padLeft(2, '0')}/${_nextFollowUpAt!.year}'),
+          trailing: Wrap(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(
+              tooltip: 'تحديد الموعد',
+              onPressed: () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: _nextFollowUpAt ?? DateTime.now().add(const Duration(days: 1)),
+                  firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                  lastDate: DateTime(2100),
+                );
+                if (picked != null) setState(() => _nextFollowUpAt = picked);
+              },
+              icon: const Icon(Icons.calendar_month_outlined),
+            ),
+            if (_nextFollowUpAt != null)
+              IconButton(
+                tooltip: 'مسح الموعد',
+                onPressed: () => setState(() => _nextFollowUpAt = null),
+                icon: const Icon(Icons.close),
+              ),
+          ]),
+        ),
+      ),
       const SizedBox(height: 24), FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save_outlined), label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ العميل')),
     ])),
   ));
