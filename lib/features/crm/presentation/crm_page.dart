@@ -258,7 +258,7 @@ class _ActivityCard extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.check_circle_outline, size: 17, color: CodexColors.secondary),
+            Icon(Icons.check_circle_outline, size: 17, color: Theme.of(context).colorScheme.secondary),
             const SizedBox(width: 7),
             Expanded(child: Text('النتيجة: ${item.outcome}', style: const TextStyle(fontWeight: FontWeight.w600))),
           ]),
