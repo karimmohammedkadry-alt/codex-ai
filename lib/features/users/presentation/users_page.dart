@@ -184,7 +184,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           future: _users,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) return const CodexLoadingSkeleton();
-            if (snapshot.hasError) return _ErrorPanel(message: snapshot.error.toString(), onRetry: _refresh);
+            if (snapshot.hasError) return _ErrorPanel(message: 'تعذر تحميل بيانات الموظفين. حاول مرة أخرى.', onRetry: _refresh);
             final users = snapshot.data ?? const <ManagedUser>[];
             var searchQuery = '';
             bool? activeFilter;
