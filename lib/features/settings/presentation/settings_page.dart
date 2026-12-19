@@ -78,7 +78,7 @@ class SettingsPage extends ConsumerWidget {
                   );
                 } catch (_) {
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تعذر حفظ اللغة في قاعدة البيانات.')),
+                    const SnackBar(content: Text('تعذر حفظ اللغة. حاول مرة أخرى.')),
                   );
                 }
               }),
@@ -103,7 +103,7 @@ class SettingsPage extends ConsumerWidget {
                   );
                 } catch (_) {
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تعذر حفظ المظهر في قاعدة البيانات.')),
+                    const SnackBar(content: Text('تعذر حفظ المظهر. حاول مرة أخرى.')),
                   );
                 }
               }),
@@ -123,7 +123,7 @@ class SettingsPage extends ConsumerWidget {
                   );
                 } catch (_) {
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تعذر حفظ إعداد الإشعارات في قاعدة البيانات.')),
+                    const SnackBar(content: Text('تعذر حفظ إعداد الإشعارات. حاول مرة أخرى.')),
                   );
                 }
               },
