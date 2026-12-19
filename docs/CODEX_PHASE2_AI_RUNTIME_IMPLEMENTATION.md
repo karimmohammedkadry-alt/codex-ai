@@ -74,7 +74,7 @@ Any new tool requires a typed JSON schema, explicit permission key, risk level, 
 - Added `supabase/functions/codex-ai-agent-runtime/index.ts`: authenticated registry/plan/execute/cancel endpoints; per-tool permission re-checks; employee department scoping; Gemini structured planning; server-side allowlist/schema validation; run-level approval enforcement; scoped user-client data access; service-role-only trace persistence; run claiming; tool result/error traces; and cancellation state handling.
 - Rebuilt the Flutter Agent console to create/enable Agents, configure only permission-filtered allowlisted tools, request runs, review run approvals, execute approved runs, cancel active runs, and inspect recent run summaries.
 - Added four specialist Agent creation templates (Management, Sales, Marketing, Media) with prefilled role-specific instructions and descriptions. Templates remain editable before creation and do not auto-enable tools; managers must explicitly configure each Agent's allowed tools.
-- Expanded operations monitoring with oldest pending-approval age, provider/model usage grouped by recorded provider, input/output token totals, median execution latency, and execution-duration buckets for completed runs with timestamps. Planning now persists the selected provider and model on the run record so provider reporting has a source. Metrics remain bounded to the last 40 loaded runs.
+- Expanded operations monitoring with oldest pending-approval age, provider/model usage grouped by recorded provider, input/output token totals, median execution latency, and execution-duration buckets for completed runs with timestamps. Planning now persists the selected provider and model on the run record so provider reporting has a source. Metrics cover only the run-history pages loaded by the manager; they are not lifetime or durable aggregate metrics.
 - Added paginated Agent run history in batches of 40. Tool-call and approval details are loaded for each page, and the visible monitoring aggregates expand over all pages the manager has loaded. The interface labels these as loaded-record metrics; they are not lifetime or durable aggregate metrics.
 - Added a manager-only isometric 3D-style Office view backed by current Supabase reads for active employees, configured Agents, assigned tasks, and recent Agent runs. The view shows only returned records, exposes which data groups could not be read, and states its 100/500/100 row caps. It is a Flutter CustomPainter isometric visualization, not a full 3D scene engine; live RLS, staffing data quality, and task visibility determine what appears.
 - Added per-run tool-call trace visibility in the console, including tool key, required permission, state, approval requirement, proposed input payload, output summary and sanitized error message.
@@ -96,10 +96,21 @@ Any new tool requires a typed JSON schema, explicit permission key, risk level, 
 2. Add reviewed database RPCs for atomic run claiming, immutable approval binding, tool-call transitions and cancellation.
 3. Connect the Flutter Agent console to create runs, review approvals, display run history and inspect tool traces.
 4. Complete scoped memory lifecycle with scheduled expiry cleanup, source-run integrity/review, and explicit retention policy. Manager-controlled owner-scoped create/edit/delete, manual expired-record cleanup and read-only runtime retrieval are implemented.
-5. Complete run monitoring with latency distributions, reliable provider-reported cost ingestion, approval queue aging/escalation, durable metrics beyond the last 40 rows, and management reporting. Current console has basic age/provider/tool failure/token and latency-distribution metrics over a bounded 40-run window.
+5. Complete run monitoring with reliable provider-reported cost ingestion, approval queue aging/escalation, durable metrics beyond loaded history, and management reporting. Current console has age/provider/tool failure/token and latency-distribution metrics over paginated run history; metrics still cover only records loaded in the current view.
 6. Add specialist Agent profiles and validate their department/permission boundaries. Four editable creation templates now exist, but no tools are auto-enabled and no specialist profile has been seeded in Production.
-7. Build the role-aware management dashboard and 3D Office view with traceable real activity only.
+7. Complete the role-aware management dashboard and acceptance of the 3D-style Office view. The manager-only Office view is implemented with live employee, Agent, task, and recent-run reads; the consolidated management dashboard remains outstanding.
 8. Complete the reliability/security/release checklist: atomic RPC transitions, durable idempotency and retry recovery, rate limits, cancellation semantics, audit/retention, backup restore drill, platform release checks, and explicit owner sign-off.
+
+
+
+### Read-only Production audit — 19 December 2026
+
+- Production project status: `ACTIVE_HEALTHY`; the migration ledger contains 154 entries, latest version `20261219203225` (`phase1_policy_and_index_hardening`).
+- The deployed Edge Function inventory contains 11 functions and does **not** contain `codex-ai-agent-runtime`. The Agent runtime remains development-branch source only; no Agent profiles or tools were seeded by this work.
+- Security advisors currently report 19 authenticated-callable `SECURITY DEFINER` functions and Leaked Password Protection disabled. These findings require function-by-function purpose and authorization review; the warning count alone does not establish exploitability.
+- Performance advisors currently report 16 foreign keys without covering indexes, 117 unused-index notices, and 3 multiple-permissive-SELECT-policy notices. Index-removal or policy changes require workload-aware review rather than blind bulk edits.
+- Health advisors currently report zero findings. This does not replace a backup/restore drill or platform release verification.
+- These were read-only account checks. No Production SQL, migration, Edge Function deployment, or secret change was performed.
 
 ## Current blockers / safety boundaries
 
