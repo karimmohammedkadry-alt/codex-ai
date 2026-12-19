@@ -51,7 +51,6 @@ Initial safe candidates:
 - `sales.pipeline.summary`: read-only aggregate of opportunities visible to the caller.
 - `finance.cash.summary`: read-only financial aggregates grouped by currency, using only records visible to the caller.
 - `tasks.create`: write action, requires explicit human approval and normal task permission/RLS.
-- `notifications.owner`: write action, requires explicit human approval and server-side recipient scoping.
 
 Any new tool requires a typed JSON schema, explicit permission key, risk level, handler, bounded input/output, audit event, and authorization review. Unknown tool keys must fail closed.
 
