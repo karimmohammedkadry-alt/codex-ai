@@ -245,7 +245,13 @@ class TasksPage extends ConsumerWidget {
                         onChanged: canManageTasks &&
                                 (canManageTeamTasks || task.assignedToUid == currentUid)
                             ? (checked) async {
-                                await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
+                                try {
+                                  await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
+                                } catch (error) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString().replaceFirst('Bad state: ', ''))));
+                                  }
+                                }
                               }
                             : null,
                       ),
@@ -281,7 +287,13 @@ class TasksPage extends ConsumerWidget {
                                   if (confirmed == true) await ref.read(tasksActionsProvider).delete(task.id);
                                 } else {
                                   final next = TaskStatus.values[(task.status.index + 1) % TaskStatus.values.length];
-                                  await ref.read(tasksActionsProvider).save(_copyTask(task, status: next));
+                                  try {
+                                    await ref.read(tasksActionsProvider).save(_copyTask(task, status: next));
+                                  } catch (error) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString().replaceFirst('Bad state: ', ''))));
+                                    }
+                                  }
                                 }
                               },
                               itemBuilder: (_) => [
