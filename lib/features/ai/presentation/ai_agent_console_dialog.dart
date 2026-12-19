@@ -311,6 +311,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageAi) == true;
+    final canUseAi = policy?.allows(CodexPermission.viewAi) == true || canManage;
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -357,20 +358,22 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                             ? Switch(value: agent['enabled'] == true, onChanged: (value) => _toggle(agent, value))
                             : Icon(agent['enabled'] == true ? Icons.check_circle : Icons.pause_circle),
                       ),
-                      if (canManage)
+                      if (canManage || canUseAi)
                         Padding(
                           padding: const EdgeInsetsDirectional.only(start: 12, end: 12, bottom: 8),
                           child: Wrap(spacing: 8, children: [
-                            OutlinedButton.icon(
-                              onPressed: () => _configureTools(agent),
-                              icon: const Icon(Icons.extension_outlined),
-                              label: const Text('إدارة الأدوات'),
-                            ),
-                            FilledButton.tonalIcon(
-                              onPressed: agent['enabled'] == true ? () => _run(agent) : null,
-                              icon: const Icon(Icons.play_arrow),
-                              label: const Text('تشغيل الوكيل'),
-                            ),
+                            if (canManage)
+                              OutlinedButton.icon(
+                                onPressed: () => _configureTools(agent),
+                                icon: const Icon(Icons.extension_outlined),
+                                label: const Text('إدارة الأدوات'),
+                              ),
+                            if (canUseAi)
+                              FilledButton.tonalIcon(
+                                onPressed: agent['enabled'] == true ? () => _run(agent) : null,
+                                icon: const Icon(Icons.play_arrow),
+                                label: const Text('تشغيل الوكيل'),
+                              ),
                           ]),
                         ),
                     ]),
