@@ -173,7 +173,7 @@ BEGIN
          END,
          late_minutes = GREATEST(
            0,
-           FLOOR(pg_catalog.extract(epoch FROM (
+           FLOOR(extract(epoch FROM (
              check_in - (
                schedule.scheduled_start_at
                + pg_catalog.make_interval(mins => schedule.grace_minutes)
@@ -182,7 +182,7 @@ BEGIN
          ),
          worked_minutes = CASE
            WHEN check_out IS NOT NULL AND check_out > check_in
-             THEN FLOOR(pg_catalog.extract(epoch FROM (check_out - check_in)) / 60)::integer
+             THEN FLOOR(extract(epoch FROM (check_out - check_in)) / 60)::integer
            ELSE NULL
          END
    WHERE schedule.employee_uid = target_employee_uid
