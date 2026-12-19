@@ -35,7 +35,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 4, vsync: this);
+    _tabs = TabController(length: 5, vsync: this);
     _future = _load();
   }
 
@@ -61,11 +61,19 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
         () => db.from('project_bugs').select().eq('project_id', widget.projectId).order('created_at', ascending: false));
     final deployments = await rows(CodexPermission.viewDeployments, CodexPermission.manageDeployments,
         () => db.from('project_deployments').select().eq('project_id', widget.projectId).order('created_at', ascending: false));
+    final tasks = await rows(CodexPermission.viewTasks, CodexPermission.manageTasks,
+        () => db.from('tasks').select('id,title,status,priority,start_at,due_at,created_at').eq('project_id', widget.projectId).order('start_at'));
+    final taskIds = tasks.map((row) => row['id']).whereType<String>().toList();
+    final dependencies = taskIds.isEmpty || (policy?.allows(CodexPermission.viewTasks) != true && policy?.allows(CodexPermission.manageTasks) != true)
+        ? <dynamic>[]
+        : await db.from('task_dependencies').select('task_id,depends_on_task_id,dependency_type,lag_minutes').inFilter('task_id', taskIds);
     return _LifecycleData(
       phases.map((e) => Map<String, dynamic>.from(e)).toList(),
       qa.map((e) => Map<String, dynamic>.from(e)).toList(),
       bugs.map((e) => Map<String, dynamic>.from(e)).toList(),
       deployments.map((e) => Map<String, dynamic>.from(e)).toList(),
+      tasks.map((e) => Map<String, dynamic>.from(e)).toList(),
+      dependencies.map((e) => Map<String, dynamic>.from(e)).toList(),
     );
   }
 
@@ -77,9 +85,10 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final allowed = switch (tab) {
       0 => policy?.allows(CodexPermission.managePhases) == true,
-      1 => policy?.allows(CodexPermission.manageQa) == true,
-      2 => policy?.allows(CodexPermission.createBugs) == true || policy?.allows(CodexPermission.manageBugs) == true,
-      3 => policy?.allows(CodexPermission.manageDeployments) == true,
+      1 => false,
+      2 => policy?.allows(CodexPermission.manageQa) == true,
+      3 => policy?.allows(CodexPermission.createBugs) == true || policy?.allows(CodexPermission.manageBugs) == true,
+      4 => policy?.allows(CodexPermission.manageDeployments) == true,
       _ => false,
     };
     if (db == null || uid == null || !allowed) return;
@@ -88,9 +97,9 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
       builder: (_) => _LifecycleForm(tab: tab, phases: data.phases),
     );
     if (values == null || !mounted) return;
-    final table = ['project_phases', 'project_qa_cases', 'project_bugs', 'project_deployments'][tab];
+    final table = ['project_phases', '', 'project_qa_cases', 'project_bugs', 'project_deployments'][tab];
     final payload = <String, dynamic>{...values, 'project_id': widget.projectId};
-    if (tab == 2) {
+    if (tab == 3) {
       payload['reported_by_uid'] = uid;
     } else {
       payload['created_by_uid'] = uid;
@@ -108,27 +117,28 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final allowed = switch (tab) {
       0 => policy?.allows(CodexPermission.managePhases) == true,
-      1 => policy?.allows(CodexPermission.manageQa) == true,
-      2 => policy?.allows(CodexPermission.manageBugs) == true,
-      3 => policy?.allows(CodexPermission.manageDeployments) == true,
+      1 => false,
+      2 => policy?.allows(CodexPermission.manageQa) == true,
+      3 => policy?.allows(CodexPermission.manageBugs) == true,
+      4 => policy?.allows(CodexPermission.manageDeployments) == true,
       _ => false,
     };
     if (!allowed) return;
-    final table = ['project_phases', 'project_qa_cases', 'project_bugs', 'project_deployments'][tab];
+    final table = ['project_phases', '', 'project_qa_cases', 'project_bugs', 'project_deployments'][tab];
     final column = ['status', 'status', 'status', 'status'][tab];
     final patch = <String, dynamic>{column: status, 'updated_at': DateTime.now().toUtc().toIso8601String()};
     if (tab == 0) {
       patch['completed_at'] = status == 'completed' ? DateTime.now().toUtc().toIso8601String() : null;
     }
-    if (tab == 1 && status != 'not_run') {
+    if (tab == 2 && status != 'not_run') {
       patch['tested_at'] = DateTime.now().toUtc().toIso8601String();
       patch['tested_by_uid'] = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     }
-    if (tab == 2 && ['fixed', 'verified', 'closed'].contains(status)) {
+    if (tab == 3 && ['fixed', 'verified', 'closed'].contains(status)) {
       patch['resolved_at'] = DateTime.now().toUtc().toIso8601String();
       patch['fixed_by_uid'] = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     }
-    if (tab == 3 && status == 'succeeded') {
+    if (tab == 4 && status == 'succeeded') {
       patch['deployed_at'] = DateTime.now().toUtc().toIso8601String();
       patch['deployed_by_uid'] = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     }
@@ -162,6 +172,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
             isScrollable: true,
             tabs: const [
               Tab(text: 'المراحل', icon: Icon(Icons.account_tree_outlined)),
+              Tab(text: 'الجدول الزمني', icon: Icon(Icons.timeline_rounded)),
               Tab(text: 'اختبارات QA', icon: Icon(Icons.fact_check_outlined)),
               Tab(text: 'العيوب', icon: Icon(Icons.bug_report_outlined)),
               Tab(text: 'النشر', icon: Icon(Icons.rocket_launch_outlined)),
@@ -190,6 +201,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
                 Expanded(
                   child: TabBarView(controller: _tabs, children: [
                     _RecordList(rows: data.phases, empty: 'لم تتم إضافة مراحل بعد', title: (r) => _phaseLabels[r['phase_key']] ?? r['name']?.toString() ?? 'مرحلة', subtitle: (r) => r['description']?.toString() ?? '—', statusLabels: _phaseStatuses, canChange: canManagePhases, onStatus: (r,s) => _changeStatus(0,r,s)),
+                    _ProjectTaskTimeline(tasks: data.tasks, dependencies: data.dependencies),
                     _RecordList(rows: data.qa, empty: 'لا توجد حالات اختبار بعد', title: (r) => r['title']?.toString() ?? 'اختبار', subtitle: (r) => 'المتوقع: ${r['expected_result'] ?? 'غير محدد'}', statusLabels: _qaStatuses, canChange: canManageQa, onStatus: (r,s) => _changeStatus(1,r,s)),
                     _RecordList(rows: data.bugs, empty: 'لا توجد عيوب مسجلة', title: (r) => r['title']?.toString() ?? 'عيب', subtitle: (r) => 'الأولوية: ${r['severity'] ?? 'medium'} • ${r['description'] ?? ''}', statusLabels: _bugStatuses, canChange: canManageBugs, onStatus: (r,s) => _changeStatus(2,r,s)),
                     _RecordList(rows: data.deployments, empty: 'لا توجد عمليات نشر مسجلة', title: (r) => '${r['environment'] == 'production' ? 'Production' : 'Staging'} • ${r['version_label'] ?? 'بدون إصدار'}', subtitle: (r) => r['deployment_url']?.toString() ?? r['notes']?.toString() ?? '—', statusLabels: _deployStatuses, canChange: canManageDeployments, onStatus: (r,s) => _changeStatus(3,r,s)),
@@ -207,7 +219,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
               animation: _tabs,
               builder: (context, _) {
                 final index = _tabs.index;
-                final canAdd = [false, canManageQa, canCreateBug, canManageDeployments][index];
+                final canAdd = [false, false, canManageQa, canCreateBug, canManageDeployments][index];
                 if (!canAdd) return const SizedBox.shrink();
                 return FloatingActionButton.extended(
                   onPressed: () => _addRecord(index, snapshot.data!),
@@ -224,12 +236,94 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
 }
 
 class _LifecycleData {
-  const _LifecycleData(this.phases, this.qa, this.bugs, this.deployments);
+  const _LifecycleData(this.phases, this.qa, this.bugs, this.deployments, this.tasks, this.dependencies);
   final List<Map<String, dynamic>> phases;
   final List<Map<String, dynamic>> qa;
   final List<Map<String, dynamic>> bugs;
   final List<Map<String, dynamic>> deployments;
+  final List<Map<String, dynamic>> tasks;
+  final List<Map<String, dynamic>> dependencies;
 }
+
+class _ProjectTaskTimeline extends StatelessWidget {
+  const _ProjectTaskTimeline({required this.tasks, required this.dependencies});
+  final List<Map<String, dynamic>> tasks;
+  final List<Map<String, dynamic>> dependencies;
+
+  @override
+  Widget build(BuildContext context) {
+    if (tasks.isEmpty) {
+      return const Center(child: Text('لا توجد مهام مرتبطة بهذا المشروع حتى الآن.'));
+    }
+    final titles = <String, String>{
+      for (final task in tasks) task['id'] as String: task['title']?.toString() ?? 'مهمة',
+    };
+    final parsed = tasks.map((task) {
+      final start = DateTime.tryParse(task['start_at']?.toString() ?? '') ??
+          DateTime.tryParse(task['created_at']?.toString() ?? '') ?? DateTime.now();
+      final end = DateTime.tryParse(task['due_at']?.toString() ?? '') ?? start;
+      return (start, end);
+    }).toList();
+    final minDate = parsed.map((x) => x.$1).reduce((a,b) => a.isBefore(b) ? a : b);
+    final maxDateRaw = parsed.map((x) => x.$2).reduce((a,b) => a.isAfter(b) ? a : b);
+    final maxDate = maxDateRaw.isAfter(minDate) ? maxDateRaw : minDate.add(const Duration(days:1));
+    final span = maxDate.difference(minDate).inSeconds.toDouble().clamp(1.0,double.infinity);
+
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4,4,4,10),
+          child: Text('الجدول الزمني واعتماد المهام',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+        ),
+        for (var i=0;i<tasks.length;i++)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                Row(children:[
+                  Expanded(child:Text(titles[tasks[i]['id']]??'مهمة',style:const TextStyle(fontWeight:FontWeight.w800))),
+                  Chip(label:Text(tasks[i]['status']?.toString()??'todo')),
+                ]),
+                Text('البداية: ${_timelineDate(parsed[i].$1)} • النهاية: ${_timelineDate(parsed[i].$2)}',style:Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height:8),
+                LayoutBuilder(builder:(context,box){
+                  final left=(parsed[i].$1.difference(minDate).inSeconds/span).clamp(0.0,1.0).toDouble();
+                  final width=(parsed[i].$2.difference(parsed[i].$1).inSeconds/span).clamp(0.025,1.0).toDouble();
+                  final safeWidth=(width*box.maxWidth).clamp(8.0,box.maxWidth).toDouble();
+                  return SizedBox(height:18,child:Stack(children:[
+                    Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(20)))),
+                    Positioned(left:(left*box.maxWidth).clamp(0.0,(box.maxWidth-safeWidth).clamp(0.0,box.maxWidth)),width:safeWidth,top:2,bottom:2,child:DecoratedBox(decoration:BoxDecoration(color:Theme.of(context).colorScheme.primary,borderRadius:BorderRadius.circular(20)))),
+                  ]));
+                }),
+                finalDependenciesForTask(dependencies,tasks[i]['id'] as String,titles).isEmpty
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding:const EdgeInsets.only(top:8),
+                        child:Text('يعتمد على: ${finalDependenciesForTask(dependencies,tasks[i]['id'] as String,titles).join('، ')}',style:Theme.of(context).textTheme.bodySmall),
+                      ),
+              ]),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+List<String> finalDependenciesForTask(List<Map<String,dynamic>> dependencies,String taskId,Map<String,String> titles) {
+  return dependencies.where((d)=>d['task_id']==taskId)
+      .map((d)=>'${titles[d['depends_on_task_id']]??'مهمة أخرى'} (${_dependencyTypeLabel(d['dependency_type']?.toString())}${(d['lag_minutes'] as num?)?.toInt()==0?'':' + ${d['lag_minutes']} دقيقة'})')
+      .toList();
+}
+
+String _dependencyTypeLabel(String? type)=>switch(type){
+  'start_to_start'=>'بداية-بداية',
+  'finish_to_finish'=>'نهاية-نهاية',
+  'start_to_finish'=>'بداية-نهاية',
+  _=>'نهاية-بداية',
+};
+
+String _timelineDate(DateTime date)=>'${date.day}/${date.month}/${date.year}';
 
 class _RecordList extends StatelessWidget {
   const _RecordList({required this.rows, required this.empty, required this.title, required this.subtitle, required this.statusLabels, required this.canChange, required this.onStatus});

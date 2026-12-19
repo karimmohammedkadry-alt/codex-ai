@@ -14,7 +14,7 @@ class SupabaseTasksRepository implements TasksRepository {
   @override
   Future<List<TaskItem>> getTasks() async {
     final rows = await _client.from('tasks').select(
-      'id,title,description,status,priority,assigned_to_uid,created_by_uid,project_id,client_id,due_at,estimated_minutes,actual_minutes',
+      'id,title,description,status,priority,assigned_to_uid,created_by_uid,project_id,client_id,start_at,due_at,estimated_minutes,actual_minutes',
     ).order('due_at', ascending: true);
     final clientIds = rows.map((r) => r['client_id']).whereType<String>().toSet().toList();
     final names = <String, String>{};
@@ -38,6 +38,7 @@ class SupabaseTasksRepository implements TasksRepository {
       description: row['description'] as String? ?? '',
       status: _taskStatus(row['status'] as String?),
       priority: _taskPriority(row['priority'] as String?),
+      startAt: DateTime.tryParse(row['start_at'] as String? ?? ''),
       dueAt: DateTime.tryParse(row['due_at'] as String? ?? '') ?? DateTime.now(),
       clientId: row['client_id'] as String? ?? '',
       clientName: names[row['client_id']] ?? '',
@@ -62,6 +63,7 @@ class SupabaseTasksRepository implements TasksRepository {
       'assigned_to_uid': task.assignedToUid ?? uid,
       'project_id': task.projectId,
       'client_id': task.clientId.isEmpty ? null : task.clientId,
+      'start_at': task.startAt?.toUtc().toIso8601String(),
       'due_at': task.dueAt.toUtc().toIso8601String(),
       'completed_at': task.status == TaskStatus.done ? DateTime.now().toUtc().toIso8601String() : null,
       'estimated_minutes': task.estimatedMinutes,

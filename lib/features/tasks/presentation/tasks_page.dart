@@ -350,6 +350,7 @@ class TasksPage extends ConsumerWidget {
                     Wrap(spacing: 6, runSpacing: 6, children: [
                       Chip(label: Text(task.statusLabel)),
                       Chip(label: Text('الأولوية: ${task.priorityLabel}')),
+                      if (task.startAt != null) Chip(label: Text('البداية: ${_date(task.startAt!)}')),
                       Chip(label: Text('التسليم: ${_date(task.dueAt)}')),
                       if (task.clientName.isNotEmpty) Chip(label: Text('العميل: ${task.clientName}')),
                       if (task.projectName.isNotEmpty) Chip(label: Text('المشروع: ${task.projectName}')),
@@ -554,6 +555,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
   final _title = TextEditingController();
   final _description = TextEditingController();
   TaskPriority _priority = TaskPriority.medium;
+  DateTime _start = DateTime.now();
   DateTime _due = DateTime.now().add(const Duration(days: 1));
   String _clientId = '';
   String _clientName = '';
@@ -679,7 +681,24 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                     context: context,
                     firstDate: DateTime.now().subtract(const Duration(days: 365)),
                     lastDate: DateTime.now().add(const Duration(days: 3650)),
-                    initialDate: _due,
+                    initialDate: _start,
+                  );
+                  if (picked != null) setState(() {
+                    _start = picked;
+                    if (_due.isBefore(_start)) _due = _start.add(const Duration(days: 1));
+                  });
+                },
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: Text('تاريخ البداية: ${_date(_start)}'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    firstDate: _start,
+                    lastDate: DateTime.now().add(const Duration(days: 3650)),
+                    initialDate: _due.isBefore(_start) ? _start : _due,
                   );
                   if (picked != null) setState(() => _due = picked);
                 },
@@ -701,6 +720,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
               description: _description.text.trim(),
               status: _status,
               priority: _priority,
+              startAt: _start,
               dueAt: _due,
               clientId: _clientId,
               clientName: _clientName,
@@ -733,6 +753,7 @@ TaskItem _copyTask(TaskItem task, {TaskStatus? status}) => TaskItem(
   description: task.description,
   status: status ?? task.status,
   priority: task.priority,
+  startAt: task.startAt,
   dueAt: task.dueAt,
   clientId: task.clientId,
   clientName: task.clientName,
