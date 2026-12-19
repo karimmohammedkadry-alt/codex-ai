@@ -1,0 +1,436 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/providers/core_providers.dart';
+
+class AiAgentMemoryDialog extends ConsumerStatefulWidget {
+  const AiAgentMemoryDialog({
+    required this.agentId,
+    required this.agentName,
+    super.key,
+  });
+
+  final String agentId;
+  final String agentName;
+
+  @override
+  ConsumerState<AiAgentMemoryDialog> createState() => _AiAgentMemoryDialogState();
+}
+
+class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
+  late Future<_MemorySnapshot> _snapshot;
+
+  @override
+  void initState() {
+    super.initState();
+    _snapshot = _load();
+  }
+
+  Future<_MemorySnapshot> _load() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('Supabase غير متصل');
+
+    final results = await Future.wait([
+      db.from('codex_ai_agent_memory')
+          .select('id,owner_uid,memory_key,memory_value,memory_type,source_run_id,expires_at,updated_at')
+          .eq('agent_id', widget.agentId)
+          .order('updated_at', ascending: false)
+          .limit(200),
+      db.from('app_users')
+          .select('firebase_uid,full_name,department,role,is_active')
+          .eq('is_active', true)
+          .order('full_name'),
+      db.from('codex_ai_agent_runs')
+          .select('id,status,input_summary,created_at')
+          .eq('agent_id', widget.agentId)
+          .order('created_at', ascending: false)
+          .limit(100),
+    ]);
+
+    final memories = (results[0] as List)
+        .map((row) => Map<String, dynamic>.from(row)).toList();
+    final users = (results[1] as List)
+        .map((row) => Map<String, dynamic>.from(row)).toList();
+    final runs = (results[2] as List)
+        .map((row) => Map<String, dynamic>.from(row)).toList();
+
+    return _MemorySnapshot(memories, users, runs);
+  }
+
+  void _refresh() {
+    if (mounted) setState(() => _snapshot = _load());
+  }
+
+  void _message(String value) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+    }
+  }
+
+  String _userLabel(Map<String, dynamic>? user) {
+    if (user == null) return 'مستخدم غير معروف';
+    final name = (user['full_name'] ?? '').toString().trim();
+    final department = (user['department'] ?? '').toString().trim();
+    return name.isEmpty
+        ? user['firebase_uid'].toString()
+        : '$name${department.isEmpty ? '' : ' • $department'}';
+  }
+
+  String _runLabel(Map<String, dynamic> run) {
+    final summary = (run['input_summary'] ?? '').toString().trim();
+    final short = summary.length > 54 ? '${summary.substring(0, 54)}…' : summary;
+    return '${run['status']} • ${short.isEmpty ? run['id'] : short}';
+  }
+
+  Future<void> _edit({
+    required List<Map<String, dynamic>> users,
+    required List<Map<String, dynamic>> runs,
+    Map<String, dynamic>? existing,
+  }) async {
+    if (users.isEmpty) {
+      _message('لا يوجد موظفون نشطون يمكن إسناد الذاكرة إليهم.');
+      return;
+    }
+
+    final key = TextEditingController(text: existing?['memory_key']?.toString() ?? '');
+    final value = TextEditingController(
+      text: const JsonEncoder.withIndent('  ').convert(existing?['memory_value'] ?? <String, dynamic>{}),
+    );
+    final expiry = TextEditingController(
+      text: existing?['expires_at'] == null
+          ? ''
+          : DateTime.tryParse(existing!['expires_at'].toString())?.toLocal().toIso8601String() ?? '',
+    );
+
+    final currentOwner = existing?['owner_uid']?.toString();
+    String ownerUid = users.any((user) => user['firebase_uid'] == currentOwner)
+        ? currentOwner!
+        : users.first['firebase_uid'].toString();
+    final currentType = existing?['memory_type']?.toString() ?? 'context';
+    String memoryType = ['context', 'preference', 'fact', 'instruction'].contains(currentType)
+        ? currentType
+        : 'context';
+    final currentRun = existing?['source_run_id']?.toString();
+    String? sourceRunId = runs.any((run) => run['id']?.toString() == currentRun)
+        ? currentRun
+        : null;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setLocal) => AlertDialog(
+          title: Text(existing == null ? 'إضافة ذاكرة للموظف' : 'تعديل الذاكرة'),
+          content: SizedBox(
+            width: 560,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    value: ownerUid,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'صاحب الذاكرة'),
+                    items: [
+                      for (final user in users)
+                        DropdownMenuItem(
+                          value: user['firebase_uid'].toString(),
+                          child: Text(_userLabel(user), overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (next) {
+                      if (next != null) setLocal(() => ownerUid = next);
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: key,
+                    maxLength: 120,
+                    decoration: const InputDecoration(
+                      labelText: 'مفتاح الذاكرة',
+                      hintText: 'مثال: preferred_report_format',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    value: memoryType,
+                    decoration: const InputDecoration(labelText: 'نوع الذاكرة'),
+                    items: const [
+                      DropdownMenuItem(value: 'context', child: Text('سياق')),
+                      DropdownMenuItem(value: 'preference', child: Text('تفضيل')),
+                      DropdownMenuItem(value: 'fact', child: Text('معلومة')),
+                      DropdownMenuItem(value: 'instruction', child: Text('تعليمات عمل')),
+                    ],
+                    onChanged: (next) {
+                      if (next != null) setLocal(() => memoryType = next);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: value,
+                    minLines: 5,
+                    maxLines: 10,
+                    decoration: const InputDecoration(
+                      labelText: 'قيمة الذاكرة بصيغة JSON',
+                      hintText: '{"note": "value"}',
+                      border: OutlineInputBorder(),
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String?>(
+                    value: sourceRunId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'عملية التشغيل المصدر (اختياري)'),
+                    items: [
+                      const DropdownMenuItem<String?>(value: null, child: Text('بدون مصدر')),
+                      for (final run in runs)
+                        DropdownMenuItem<String?>(
+                          value: run['id'].toString(),
+                          child: Text(_runLabel(run), overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (next) => setLocal(() => sourceRunId = next),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: expiry,
+                    decoration: const InputDecoration(
+                      labelText: 'انتهاء الصلاحية (اختياري)',
+                      hintText: '2027-01-31T23:59:00',
+                      helperText: 'اتركه فارغًا إذا كانت الذاكرة بلا تاريخ انتهاء.',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('حفظ'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (saved != true || !mounted) {
+      key.dispose();
+      value.dispose();
+      expiry.dispose();
+      return;
+    }
+
+    try {
+      final memoryKey = key.text.trim();
+      if (memoryKey.isEmpty) throw const FormatException('مفتاح الذاكرة مطلوب.');
+      if (value.text.length > 6000) {
+        throw const FormatException('قيمة الذاكرة أكبر من الحد المسموح (6000 حرف).');
+      }
+      final decoded = jsonDecode(value.text);
+      if (decoded is! Map && decoded is! List) {
+        throw const FormatException('قيمة الذاكرة يجب أن تكون كائن JSON أو قائمة JSON.');
+      }
+
+      DateTime? expiresAt;
+      if (expiry.text.trim().isNotEmpty) {
+        expiresAt = DateTime.tryParse(expiry.text.trim());
+        if (expiresAt == null) {
+          throw const FormatException('تاريخ انتهاء الصلاحية غير صحيح.');
+        }
+        if (!expiresAt.isAfter(DateTime.now())) {
+          throw const FormatException('تاريخ الانتهاء يجب أن يكون في المستقبل.');
+        }
+      }
+
+      final db = ref.read(supabaseClientProvider)!;
+      final payload = <String, dynamic>{
+        'agent_id': widget.agentId,
+        'owner_uid': ownerUid,
+        'memory_key': memoryKey,
+        'memory_value': decoded,
+        'memory_type': memoryType,
+        'source_run_id': sourceRunId,
+        'expires_at': expiresAt?.toUtc().toIso8601String(),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
+
+      if (existing == null) {
+        await db.from('codex_ai_agent_memory').insert(payload);
+      } else {
+        await db.from('codex_ai_agent_memory')
+            .update(payload)
+            .eq('id', existing['id']);
+      }
+      _message('تم حفظ الذاكرة.');
+      _refresh();
+    } catch (error) {
+      _message('تعذر حفظ الذاكرة: $error');
+    } finally {
+      key.dispose();
+      value.dispose();
+      expiry.dispose();
+    }
+  }
+
+  Future<void> _delete(Map<String, dynamic> memory) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('حذف الذاكرة؟'),
+        content: Text('سيتم حذف "${memory['memory_key']}" نهائيًا من ذاكرة هذا الوكيل لهذا الموظف.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref.read(supabaseClientProvider)!
+          .from('codex_ai_agent_memory')
+          .delete()
+          .eq('id', memory['id']);
+      _message('تم حذف الذاكرة.');
+      _refresh();
+    } catch (error) {
+      _message('تعذر حذف الذاكرة: $error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: Text('ذاكرة الوكيل: ${widget.agentName}'),
+        content: SizedBox(
+          width: 760,
+          height: MediaQuery.sizeOf(context).height * .72,
+          child: FutureBuilder<_MemorySnapshot>(
+            future: _snapshot,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Center(child: Text('تعذر تحميل الذاكرة: ${snapshot.error}'));
+              }
+              final data = snapshot.data!;
+              final usersById = {
+                for (final user in data.users) user['firebase_uid'].toString(): user,
+              };
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'كل سجل مرتبط بموظف محدد ووكيل محدد. الذاكرة المنتهية لا تُحمّل في سياق التشغيل.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FilledButton.icon(
+                      onPressed: () => _edit(users: data.users, runs: data.runs),
+                      icon: const Icon(Icons.add),
+                      label: const Text('إضافة ذاكرة'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: data.memories.isEmpty
+                        ? const Center(child: Text('لا توجد سجلات ذاكرة لهذا الوكيل.'))
+                        : ListView.separated(
+                            itemCount: data.memories.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 6),
+                            itemBuilder: (context, index) {
+                              final memory = data.memories[index];
+                              final owner = usersById[memory['owner_uid']?.toString()];
+                              final expired = memory['expires_at'] != null &&
+                                  (DateTime.tryParse(memory['expires_at'].toString())?.isBefore(DateTime.now()) ?? false);
+                              return Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              memory['memory_key'].toString(),
+                                              style: const TextStyle(fontWeight: FontWeight.w700),
+                                            ),
+                                          ),
+                                          if (expired)
+                                            const Chip(label: Text('منتهية')),
+                                          IconButton(
+                                            tooltip: 'تعديل',
+                                            onPressed: () => _edit(
+                                              users: data.users,
+                                              runs: data.runs,
+                                              existing: memory,
+                                            ),
+                                            icon: const Icon(Icons.edit_outlined),
+                                          ),
+                                          IconButton(
+                                            tooltip: 'حذف',
+                                            onPressed: () => _delete(memory),
+                                            icon: const Icon(Icons.delete_outline),
+                                          ),
+                                        ],
+                                      ),
+                                      Text('صاحب الذاكرة: ${_userLabel(owner)}'),
+                                      Text('النوع: ${memory['memory_type']} • آخر تحديث: ${memory['updated_at']}',
+                                          style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                      if (memory['expires_at'] != null)
+                                        Text('تنتهي: ${memory['expires_at']}',
+                                            style: const TextStyle(fontSize: 11)),
+                                      if (memory['source_run_id'] != null)
+                                        Text('مرتبطة بتشغيل: ${memory['source_run_id']}',
+                                            style: const TextStyle(fontSize: 11)),
+                                      const SizedBox(height: 6),
+                                      SelectableText(
+                                        const JsonEncoder.withIndent('  ').convert(memory['memory_value']),
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')),
+          IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
+        ],
+      ),
+    );
+  }
+}
+
+class _MemorySnapshot {
+  const _MemorySnapshot(this.memories, this.users, this.runs);
+
+  final List<Map<String, dynamic>> memories;
+  final List<Map<String, dynamic>> users;
+  final List<Map<String, dynamic>> runs;
+}
