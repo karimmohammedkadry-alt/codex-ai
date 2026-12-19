@@ -117,6 +117,16 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF OLD.status = 'absent_finalized' AND NEW.status IS DISTINCT FROM OLD.status THEN
+    RAISE EXCEPTION 'Finalized absence is immutable; use a separately audited correction workflow'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.status IN ('present', 'late') AND NEW.status IS DISTINCT FROM OLD.status THEN
+    RAISE EXCEPTION 'Present and late statuses are derived only from attendance records'
+      USING ERRCODE = '42501';
+  END IF;
+
   IF NEW.status = 'absence_pending' AND OLD.status NOT IN ('scheduled', 'absence_pending') THEN
     RAISE EXCEPTION 'Only a scheduled day can be moved to pending absence'
       USING ERRCODE = '22023';
