@@ -404,7 +404,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
-        title: Text('ذاكرة الوكيل: ${widget.agentName}'),
+        title: _AgentMemoryTitle(agentName: widget.agentName),
         content: SizedBox(
           width: 760,
           height: MediaQuery.sizeOf(context).height * .72,
@@ -530,4 +530,27 @@ class _MemorySnapshot {
   final List<Map<String, dynamic>> memories;
   final List<Map<String, dynamic>> users;
   final List<Map<String, dynamic>> runs;
+}
+
+
+class _AgentMemoryTitle extends StatelessWidget {
+  const _AgentMemoryTitle({required this.agentName});
+  final String agentName;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+    ),
+    child: Row(children: [
+      const Icon(Icons.psychology_alt_rounded, color: Colors.white, size: 24),
+      const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('AGENT MEMORY', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
+        Text('ذاكرة الوكيل: $agentName', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+      ])),
+    ]),
+  );
 }
