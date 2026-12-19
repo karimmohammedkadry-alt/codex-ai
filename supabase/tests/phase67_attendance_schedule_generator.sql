@@ -44,6 +44,7 @@ DO $owner_generation$
 DECLARE
   first_count integer;
   second_count integer;
+  close_count integer;
   saved_count integer;
 BEGIN
   first_count := public.generate_attendance_schedule_days(
@@ -71,6 +72,21 @@ BEGIN
      AND grace_minutes = 15;
   IF saved_count <> 5 THEN
     RAISE EXCEPTION 'Expected 5 immutable scheduled snapshots; found %', saved_count;
+  END IF;
+
+  close_count := public.close_attendance_shift_assignment(
+    '16700000-0000-4000-8000-000000000020',
+    DATE '2027-01-06'
+  );
+  IF close_count <> 2 THEN
+    RAISE EXCEPTION 'Expected 2 future snapshots removed after assignment closure; found %', close_count;
+  END IF;
+
+  SELECT count(*) INTO saved_count
+    FROM public.attendance_schedule_days
+   WHERE assignment_id = '16700000-0000-4000-8000-000000000020';
+  IF saved_count <> 3 THEN
+    RAISE EXCEPTION 'Expected only 3 schedule snapshots through the new end date; found %', saved_count;
   END IF;
 
   BEGIN
