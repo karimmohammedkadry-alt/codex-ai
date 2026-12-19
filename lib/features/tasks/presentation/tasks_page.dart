@@ -339,7 +339,36 @@ class TasksPage extends ConsumerWidget {
       final rows = await client.from('task_attachments').select('id,file_name,storage_path,mime_type,file_size_bytes,created_at').eq('task_id', task.id).order('created_at');
       return rows.map((row) => Map<String, dynamic>.from(row)).toList();
     }
+    Future<List<Map<String, dynamic>>> loadDependencies() async {
+      final rows = await client.from('task_dependencies')
+          .select('depends_on_task_id,dependency_type,lag_minutes')
+          .eq('task_id', task.id);
+      if (rows.isEmpty) return [];
+      final ids = rows.map((row) => row['depends_on_task_id'] as String).toSet().toList();
+      final predecessors = await client.from('tasks')
+          .select('id,title,status')
+          .inFilter('id', ids);
+      final byId = <String, Map<String, dynamic>>{
+        for (final row in predecessors) row['id'] as String: Map<String, dynamic>.from(row),
+      };
+      return rows.map((row) {
+        final predecessor = byId[row['depends_on_task_id']];
+        final type = row['dependency_type'] as String? ?? 'finish_to_start';
+        return <String, dynamic>{
+          'title': predecessor?['title'] as String? ?? 'مهمة غير متاحة',
+          'status': predecessor?['status'] as String? ?? 'unknown',
+          'type': switch (type) {
+            'start_to_start' => 'بداية إلى بداية',
+            'finish_to_finish' => 'نهاية إلى نهاية',
+            'start_to_finish' => 'بداية إلى نهاية',
+            _ => 'نهاية إلى بداية',
+          },
+          'lag': row['lag_minutes'] as int? ?? 0,
+        };
+      }).toList();
+    }
     var filesFuture = loadFiles();
+    var dependenciesFuture = loadDependencies();
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -371,6 +400,49 @@ class TasksPage extends ConsumerWidget {
                     ]),
                   ]),
                 ),
+              ),
+              FutureBuilder<List<Map<String, dynamic>>>(
+                future: dependenciesFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: LinearProgressIndicator(),
+                    );
+                  }
+                  if (snapshot.hasError) {
+                    return const Text('تعذر تحميل روابط الاعتماد لهذه المهمة.');
+                  }
+                  final dependencies = snapshot.data ?? const <Map<String, dynamic>>[];
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text('المهام السابقة المرتبطة', style: TextStyle(fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 6),
+                          if (dependencies.isEmpty)
+                            const Text('لا توجد مهام سابقة مرتبطة بهذه المهمة.')
+                          else
+                            for (final dependency in dependencies)
+                              ListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(Icons.account_tree_outlined),
+                                title: Text(dependency['title'] as String),
+                                subtitle: Text('${dependency['type']} • فاصل ${dependency['lag']} دقيقة'),
+                                trailing: Text(
+                                  dependency['status'] == 'done' ? 'مكتملة' :
+                                  dependency['status'] == 'unknown' ? 'غير متاحة' : 'غير مكتملة',
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
               if (task.projectId != null && policy?.allows(CodexPermission.manageTasks) == true)
                 OutlinedButton.icon(
