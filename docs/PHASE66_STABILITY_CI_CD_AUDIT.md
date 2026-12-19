@@ -18,7 +18,7 @@ Phase 66 completed a read-only stability and release-readiness audit of the late
 - Connected Vercel `codex-system` preview for the audited commit: **READY**.
 - Android APK build for the audited commit: **NOT RUN / NOT VERIFIED**.
 - Supabase project health: **ACTIVE_HEALTHY**.
-- Supabase production migration for employee departments and project contribution shares: **NOT APPLIED**.
+- Supabase production migration for employee departments and project contribution shares: **APPLIED** (version `20261219164505`).
 - Production merge/deployment: **NOT PERFORMED**.
 
 **Release decision:** PR #36 must remain Draft. The current CI and preview results are positive, but they do not establish full cross-platform or database release readiness.
@@ -97,7 +97,7 @@ The production migration ledger currently includes 137 records; its latest liste
 PR #36 adds:
 - `20261219164505_employee_departments_and_project_contributions.sql`
 
-That migration is **not present in the production migration ledger** and has not been applied.
+That migration was initially pending during the static review; it was subsequently applied successfully to Production as version `20261219164505`.
 
 ### Phase 66 static correction to the pending migration
 
@@ -209,7 +209,7 @@ PR #36 adds:
 
 The Phase 66 branch corrected the delimiters and helper schema references, updates the existing private permission helper while preserving the Owner-only guard, uses an empty search path for SECURITY DEFINER functions, prevents direct authenticated writes to contribution rows, rejects duplicate employees in a contribution payload, and adds `supabase/tests/employee_departments_project_contributions.sql`.
 
-Static checks confirmed four balanced function-body delimiters pairs, no remaining references to the incorrect public helper names, and no direct authenticated DML grant on the contribution table. **The migration and new regression test have not been executed.** They remain pending until run successfully against an isolated database; do not apply them to Production.
+Static checks confirmed four balanced function-body delimiters pairs, no remaining references to the incorrect public helper names, and no direct authenticated DML grant on the contribution table. **The migration has now been applied to Production. The new rollback-based regression test has not been executed** because it uses synthetic fixtures; run it only in an isolated disposable database.
 
 ### Migration version reconciliation
 
@@ -231,7 +231,7 @@ The current inventory comparison reports:
 - Two local-only entries: the Social scheduler file and the new employee department/contribution migration.
 - One remote-only entry: the Social scheduler ledger record.
 
-The Social scheduler remains intentionally mismatched: local `20261213220000_schedule_social_sync_securely.sql` versus production `20261213191258_schedule_social_sync_securely`. It is excluded from Phase 66. The new employee department/contribution migration is intentionally pending and has not been applied.
+The Social scheduler remains intentionally mismatched: local `20261213220000_schedule_social_sync_securely.sql` versus production `20261213191258_schedule_social_sync_securely`. It is excluded from Phase 66. The employee department/contribution migration was applied as production version `20261219164505`.
 
 Do not infer that a migration is safe to replay merely because its logical name appears in the remote ledger. The remaining Social mismatch must stay isolated; the new employee migration requires isolated validation before any production approval.
 
@@ -270,7 +270,7 @@ The size and breadth of this PR make a careful diff review and isolated migratio
 | Connected Vercel preview | READY | No Production promotion |
 | Separate `codex-ai` Vercel status | UNVERIFIED | Investigate from the Vercel team that owns that project |
 | Supabase migration history | PARTIALLY RECONCILED | 136 exact matches; Social mismatch and one pending new migration remain accounted for |
-| Employee department/contribution migration | NOT APPLIED | Validate on an isolated database, including SQL regression tests |
+| Employee department/contribution migration | APPLIED | Tables, RLS, grants, functions, and department seed rows verified; rollback-based regression script still pending isolated execution |
 | Supabase security warnings | REVIEW REQUIRED | Review each SECURITY DEFINER function and enable leaked-password protection through approved Auth settings |
 | Production release | NOT APPROVED | Requires all applicable gates and explicit owner approval |
 
