@@ -90,7 +90,6 @@ async function authenticate(req: Request) {
   }
 
   const userClient = createClient(url, anonKey, {
-    db: { retry: false },
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -100,7 +99,6 @@ async function authenticate(req: Request) {
   // This client is server-only. It is used for internal run/trace rows only;
   // all caller and tool permissions are re-checked with userClient.
   const adminClient = createClient(url, serviceKey, {
-    db: { retry: false },
     auth: { persistSession: false, autoRefreshToken: false },
   });
   return { userClient, adminClient, user: data.user };
