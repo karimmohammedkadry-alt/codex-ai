@@ -71,6 +71,8 @@ Any new tool requires a typed JSON schema, explicit permission key, risk level, 
 - Added `supabase/functions/_shared/codex-ai-tool-registry.ts`: a code-owned allowlist with strict input validation for task, project, sales-pipeline, finance-summary, and task-creation tools. Tool definitions cannot introduce arbitrary SQL or executable code. The permission keys were checked against the Production permission catalog.
 - Added `supabase/functions/codex-ai-agent-runtime/index.ts`: authenticated registry/plan/execute/cancel endpoints; per-tool permission re-checks; employee department scoping; Gemini structured planning; server-side allowlist/schema validation; run-level approval enforcement; scoped user-client data access; service-role-only trace persistence; run claiming; tool result/error traces; and cancellation state handling.
 - Rebuilt the Flutter Agent console to create/enable Agents, configure only permission-filtered allowlisted tools, request runs, review run approvals, execute approved runs, cancel active runs, and inspect recent run summaries.
+- Added four specialist Agent creation templates (Management, Sales, Marketing, Media) with prefilled role-specific instructions and descriptions. Templates remain editable before creation and do not auto-enable tools; managers must explicitly configure each Agent's allowed tools.
+- Expanded operations monitoring with oldest pending-approval age, provider/model usage grouped by recorded provider, and input/output token totals. Planning now persists the selected provider and model on the run record so provider reporting has a source. Metrics remain bounded to the last 40 loaded runs.
 - Added per-run tool-call trace visibility in the console, including tool key, required permission, state, approval requirement, proposed input payload, output summary and sanitized error message.
 - Added approval-history visibility with decision, reviewer UID, review comment and review timestamp. Approval/rejection now requires an explicit confirmation dialog that reiterates the proposed tool calls and states that approval does not itself execute the plan.
 - Added an operations overview for succeeded/failed run counts, recorded input/output tokens, recorded estimated cost, average duration, pending approvals, queued/running work, and failed tool calls. Added per-tool attempt/failure counts and failure percentages based on the last 40 loaded runs. These are bounded UI-window metrics, not lifetime totals; cost remains explicitly sourced from the database/provider and missing values are not fabricated.
@@ -88,13 +90,15 @@ Any new tool requires a typed JSON schema, explicit permission key, risk level, 
 1. Add the server-side runtime Edge Function and strict typed registry.
 2. Add reviewed database RPCs for atomic run claiming, immutable approval binding, tool-call transitions and cancellation.
 3. Connect the Flutter Agent console to create runs, review approvals, display run history and inspect tool traces.
-4. Continue scoped memory lifecycle: scheduled expiry cleanup and deeper source-run review remain. Manager-controlled owner-scoped create/edit/delete, manual expired-record cleanup and read-only runtime retrieval are now implemented.
-5. Expand run monitoring beyond the current console overview: approval aging/queue health, latency distributions, provider-level usage and reliable cost reporting. Basic pending/active counts and per-tool failure rates are now visible for the last 40 loaded runs.
-6. Add specialist Agent profiles only after the runtime and permission boundaries are accepted.
+4. Complete scoped memory lifecycle with scheduled expiry cleanup, source-run integrity/review, and explicit retention policy. Manager-controlled owner-scoped create/edit/delete, manual expired-record cleanup and read-only runtime retrieval are implemented.
+5. Complete run monitoring with latency distributions, reliable provider-reported cost ingestion, approval queue aging/escalation, durable metrics beyond the last 40 rows, and management reporting. Current console has basic age/provider/tool failure/token metrics over a bounded 40-run window.
+6. Add specialist Agent profiles and validate their department/permission boundaries. Four editable creation templates now exist, but no tools are auto-enabled and no specialist profile has been seeded in Production.
+7. Build the role-aware management dashboard and 3D Office view with traceable real activity only.
+8. Complete the reliability/security/release checklist: atomic RPC transitions, durable idempotency and retry recovery, rate limits, cancellation semantics, audit/retention, backup restore drill, platform release checks, and explicit owner sign-off.
 
 ## Current blockers / safety boundaries
 
-- The current environment does not provide the Supabase CLI migration workflow. Do not invent migration filenames or apply schema changes directly to Production.
+- Atomic claim/review/finalization RPCs, durable idempotency, retry recovery, and scheduled cleanup require reviewed database migrations. The Supabase CLI migration workflow is unavailable in this environment; do not invent migration filenames or apply schema changes directly to Production.
 - No Supabase development branch is being created; the owner explicitly declined that additional branch.
 - Do not deploy Edge Functions or change Supabase secrets without separate approval.
 - Do not run Flutter tests, analyzer, builds, Production migrations, GitHub merge, or Vercel deployment without separate authorization.
