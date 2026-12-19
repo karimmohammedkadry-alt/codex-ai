@@ -769,6 +769,8 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                 decoration: const InputDecoration(labelText: 'ربط بعميل (اختياري)'),
                 items: [
                   const DropdownMenuItem(value: '', child: Text('بدون عميل')),
+                  if (_clientId.isNotEmpty && widget.clients.every((client) => client.id != _clientId))
+                    DropdownMenuItem(value: _clientId, child: Text(_clientName.isEmpty ? 'العميل الحالي' : _clientName)),
                   ...widget.clients.map((client) => DropdownMenuItem(value: client.id, child: Text(client.name))),
                 ],
                 onChanged: (value) {
