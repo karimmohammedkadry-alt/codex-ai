@@ -276,14 +276,62 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     }
   }
 
-  Future<void> _reviewRun(Map<String, dynamic> run, String decision) async {
+  Future<void> _reviewRun(
+    Map<String, dynamic> run,
+    String decision,
+    List<Map<String, dynamic>> toolCalls,
+  ) async {
+    final isApproval = decision == 'approved';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isApproval ? 'تأكيد اعتماد إجراءات الوكيل' : 'تأكيد رفض التشغيل'),
+        content: SizedBox(
+          width: 460,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(isApproval
+                    ? 'أنت تعتمد خطة التشغيل وجميع استدعاءات الأدوات المقترحة أدناه. التنفيذ خطوة منفصلة بعد الاعتماد.'
+                    : 'سيتم رفض التشغيل وإلغاء إمكانية تنفيذ الاستدعاءات المقترحة.'),
+                const SizedBox(height: 10),
+                for (final call in toolCalls)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      call['tool_key'].toString() + ': ' +
+                      call['input_payload'].toString().substring(
+                        0,
+                        call['input_payload'].toString().length > 420
+                            ? 420 : call['input_payload'].toString().length,
+                      ),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('رجوع')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(isApproval ? 'اعتماد الخطة' : 'تأكيد الرفض'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     try {
       await ref.read(supabaseClientProvider)!.rpc('review_codex_ai_agent_run', params: {
         'p_run_id': run['id'],
         'p_decision': decision,
         'p_comment': null,
       });
-      _message(decision == 'approved' ? 'تم اعتماد التشغيل.' : 'تم رفض التشغيل.');
+      _message(isApproval ? 'تم اعتماد التشغيل. التنفيذ لم يبدأ بعد.' : 'تم رفض التشغيل.');
       _refresh();
     } catch (error) {
       _message('تعذرت مراجعة التشغيل: ' + error.toString());
@@ -328,6 +376,8 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     'awaiting_approval' => 'بانتظار الموافقة',
     'proposed' => 'مقترح',
     'approved' => 'تم الاعتماد',
+    'pending' => 'بانتظار المراجعة',
+    'rejected' => 'مرفوض',
     'running' => 'قيد التنفيذ',
     'succeeded' => 'اكتمل',
     'failed' => 'فشل',
@@ -585,9 +635,15 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                       const SizedBox(height: 8),
                       Wrap(spacing: 8, children: [
                         if (canManage && run['status'] == 'awaiting_approval')
-                          OutlinedButton(onPressed: () => _reviewRun(run, 'rejected'), child: const Text('رفض')),
+                          OutlinedButton(onPressed: () => _reviewRun(
+                            run, 'rejected',
+                            data.toolCallsByRun[run['id'].toString()] ?? [],
+                          ), child: const Text('رفض')),
                         if (canManage && run['status'] == 'awaiting_approval')
-                          FilledButton(onPressed: () => _reviewRun(run, 'approved'), child: const Text('اعتماد')),
+                          FilledButton(onPressed: () => _reviewRun(
+                            run, 'approved',
+                            data.toolCallsByRun[run['id'].toString()] ?? [],
+                          ), child: const Text('اعتماد')),
                         if (run['status'] == 'queued' &&
                             (run['requested_by_uid'] == currentUid || canManage))
                           FilledButton.tonalIcon(
