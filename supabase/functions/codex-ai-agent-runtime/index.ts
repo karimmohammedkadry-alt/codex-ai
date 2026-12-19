@@ -25,6 +25,16 @@ type RuntimeTool = {
   enabled: boolean;
 };
 
+function requiresHumanApproval(
+  tool: RuntimeTool,
+  definition: CodexToolDefinition,
+): boolean {
+  const risk = String(tool.risk_level ?? "").trim().toLowerCase();
+  return definition.approvalRequired ||
+    tool.approval_required === true ||
+    ["high", "critical"].includes(risk);
+}
+
 function json(body: JsonObject, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -316,9 +326,7 @@ async function planRun(
       if (!validated.ok) {
         throw new Error(`The model returned invalid input for tool ${key}: ${validated.error}`);
       }
-      const needsApproval = definition.approvalRequired ||
-        configuredTool.approval_required ||
-        ["high", "critical"].includes(configuredTool.risk_level);
+      const needsApproval = requiresHumanApproval(configuredTool, definition);
       proposals.push({
         agent_tool_id: configuredTool.id,
         tool_key: key,
@@ -639,9 +647,14 @@ async function executeRun(
           approvedTrace.tool_key !== call.tool_key) {
         throw new Error("Tool input changed after the Agent plan was finalized; execution denied.");
       }
-      if ((call.approval_required || definition.approvalRequired) &&
-          (!run.approved_by_uid || !run.approved_at)) {
-        throw new Error("A required human approval is missing.");
+      const approvalRequired = call.approval_required === true ||
+        requiresHumanApproval(configuredTool, definition);
+      if (approvalRequired && (!run.approved_by_uid || !run.approved_at)) {
+        throw new Error("A required human approval is missing under the current tool policy.");
+      }
+      if (approvalRequired &&
+          new Date(run.approved_at).getTime() < new Date(planTrace.planned_at).getTime()) {
+        throw new Error("The human approval does not authorize this finalized tool plan.");
       }
 
       const { data: startedCall, error: startError } = await adminClient
