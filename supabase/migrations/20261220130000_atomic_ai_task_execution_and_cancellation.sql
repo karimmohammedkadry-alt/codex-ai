@@ -178,7 +178,7 @@ begin
     pg_catalog.left(coalesce(p_input->>'description',''),1000),
     'todo',
     v_priority,
-    v_uid,
+    v_run.requested_by_uid,
     v_uid,
     nullif(p_input->>'due_at','')::timestamptz
   )
