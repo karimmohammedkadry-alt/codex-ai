@@ -31,7 +31,7 @@ final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref)
   );
 });
 
-final attendanceScheduleDaysProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+final attendanceScheduleDaysProvider = FutureProvider.autoDispose<_ScheduleData>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('Supabase is not configured.');
   final today = DateTime.now();
@@ -44,7 +44,17 @@ final attendanceScheduleDaysProvider = FutureProvider.autoDispose<List<Map<Strin
       .gte('work_date', key(from))
       .lte('work_date', key(to))
       .order('work_date');
-  return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  final attendanceRows = await client.from('employee_attendance')
+      .select('employee_uid,work_date')
+      .gte('work_date', key(from))
+      .lte('work_date', key(to));
+  final attendanceKeys = attendanceRows
+      .map((row) => '${row['employee_uid']}|${row['work_date']}')
+      .toSet();
+  return _ScheduleData(
+    rows.map((row) => Map<String, dynamic>.from(row)).toList(),
+    attendanceKeys,
+  );
 });
 
 class AttendanceShiftsPage extends ConsumerWidget {
@@ -103,16 +113,18 @@ class AttendanceShiftsPage extends ConsumerWidget {
           data: (loaded) => schedule.when(
             loading: () => const CodexLoadingSkeleton(),
             error: (error, _) => _LoadError(message: 'تعذر تحميل جدول الدوام: $error', onRetry: () => ref.invalidate(attendanceScheduleDaysProvider)),
-            data: (days) => TabBarView(
+            data: (scheduleData) => TabBarView(
               children: [
                 _ScheduleTab(
-                  days: days,
+                  days: scheduleData.days,
+                  attendanceKeys: scheduleData.attendanceKeys,
                   employees: loaded.employees,
                   shifts: loaded.shifts,
                   uid: uid,
                   canManage: canManage,
                   canSeeAll: canSeeAll,
                   onRefresh: () => _refresh(ref),
+                  onAbsenceAction: (day, status) => _changeAbsenceStatus(context, ref, day, status),
                 ),
                 _ShiftsTab(
                   shifts: loaded.shifts,
@@ -145,6 +157,45 @@ class AttendanceShiftsPage extends ConsumerWidget {
   }
 
   _ShiftData? loadedOrNull(AsyncValue<_ShiftData> data) => data.valueOrNull;
+
+  Future<void> _changeAbsenceStatus(BuildContext context, WidgetRef ref, Map<String, dynamic> day, String nextStatus) async {
+    final notes = TextEditingController(text: day['notes']?.toString() ?? '');
+    final isPending = nextStatus == 'absence_pending';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isPending ? 'تسجيل غياب معلّق' : 'اعتماد الغياب نهائيًا'),
+        content: isPending
+            ? SizedBox(width: 420, child: TextField(controller: notes, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'سبب أو ملاحظة (مطلوب)', border: OutlineInputBorder())))
+            : Text('سيتم اعتماد غياب الموظف بتاريخ ${day['work_date']}. لا يمكن اعتباره حضورًا تلقائيًا بعد الاعتماد؛ أي تصحيح يحتاج إجراءً إداريًا موثقًا.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () {
+            if (isPending && notes.text.trim().isEmpty) {
+              ScaffoldMessenger.of(dialogContext).showSnackBar(const SnackBar(content: Text('اكتب سبب الغياب أولًا.')));
+              return;
+            }
+            Navigator.pop(dialogContext, true);
+          }, child: Text(isPending ? 'حفظ كغياب معلّق' : 'اعتماد الغياب')),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      try {
+        final client = ref.read(supabaseClientProvider)!;
+        await client.from('attendance_schedule_days').update({
+          'status': nextStatus,
+          'notes': notes.text.trim().isEmpty ? null : notes.text.trim(),
+          'updated_by_uid': client.auth.currentUser!.id,
+        }).eq('id', day['id']);
+        ref.invalidate(attendanceScheduleDaysProvider);
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث حالة الغياب وتسجيل الإجراء.')));
+      } catch (error) {
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة الغياب: $error')));
+      }
+    }
+    notes.dispose();
+  }
 
   Future<void> _editShift(BuildContext context, WidgetRef ref, {Map<String, dynamic>? shift}) async {
     final name = TextEditingController(text: shift?['name']?.toString() ?? '');
@@ -372,14 +423,16 @@ class AttendanceShiftsPage extends ConsumerWidget {
 }
 
 class _ScheduleTab extends StatelessWidget {
-  const _ScheduleTab({required this.days, required this.employees, required this.shifts, required this.uid, required this.canManage, required this.canSeeAll, required this.onRefresh});
+  const _ScheduleTab({required this.days, required this.attendanceKeys, required this.employees, required this.shifts, required this.uid, required this.canManage, required this.canSeeAll, required this.onRefresh, required this.onAbsenceAction});
   final List<Map<String, dynamic>> days;
+  final Set<String> attendanceKeys;
   final List<Map<String, dynamic>> employees;
   final List<Map<String, dynamic>> shifts;
   final String? uid;
   final bool canManage;
   final bool canSeeAll;
   final VoidCallback onRefresh;
+  final void Function(Map<String, dynamic>, String) onAbsenceAction;
 
   @override
   Widget build(BuildContext context) {
@@ -400,7 +453,22 @@ class _ScheduleTab extends StatelessWidget {
                 leading: const Icon(Icons.event_available_outlined),
                 title: Text('${employeeNames[day['employee_uid']] ?? 'موظف'} · ${shiftNames[day['shift_id']] ?? 'شيفت'}'),
                 subtitle: Text('${day['work_date']}  •  ${_clock(day['scheduled_start_at'])}–${_clock(day['scheduled_end_at'])}  •  سماح ${day['grace_minutes']} د  •  تأخير ${day['late_minutes'] ?? 0} د  •  عمل ${_duration(day['worked_minutes'])}'),
-                trailing: _StatusPill(status: day['status']?.toString() ?? 'scheduled'),
+                trailing: Wrap(
+                  spacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _StatusPill(status: day['status']?.toString() ?? 'scheduled'),
+                    if (canManage &&
+                        !attendanceKeys.contains('${day['employee_uid']}|${day['work_date']}') &&
+                        DateTime.tryParse(day['work_date'].toString())?.isBefore(DateTime.now()) == true &&
+                        (day['status'] == 'scheduled' || day['status'] == 'absence_pending'))
+                      IconButton(
+                        tooltip: day['status'] == 'absence_pending' ? 'اعتماد الغياب' : 'تسجيل غياب معلّق',
+                        onPressed: () => onAbsenceAction(day, day['status'] == 'absence_pending' ? 'absent_finalized' : 'absence_pending'),
+                        icon: Icon(day['status'] == 'absence_pending' ? Icons.verified_outlined : Icons.pending_actions_outlined),
+                      ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -478,6 +546,12 @@ class _AssignmentsTab extends StatelessWidget {
       ],
     );
   }
+}
+
+class _ScheduleData {
+  const _ScheduleData(this.days, this.attendanceKeys);
+  final List<Map<String, dynamic>> days;
+  final Set<String> attendanceKeys;
 }
 
 class _ShiftData {
