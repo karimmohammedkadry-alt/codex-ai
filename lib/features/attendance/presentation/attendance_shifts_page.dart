@@ -467,7 +467,7 @@ class _ScheduleTab extends StatelessWidget {
   final bool canManage;
   final bool canSeeAll;
   final DateTime businessDate;
-  final VoidCallback onRefresh;
+  final Future<void> Function() onRefresh;
   final void Function(Map<String, dynamic>, String) onAbsenceAction;
 
   @override
@@ -477,7 +477,7 @@ class _ScheduleTab extends StatelessWidget {
     final visible = (canManage || canSeeAll) ? days : days.where((d) => d['employee_uid'] == uid).toList();
     if (visible.isEmpty) return const _Empty(message: 'لا توجد أيام دوام مجدولة في الفترة الحالية.');
     return RefreshIndicator(
-      onRefresh: () async => onRefresh(),
+      onRefresh: onRefresh,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
