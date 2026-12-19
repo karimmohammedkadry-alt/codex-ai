@@ -185,6 +185,8 @@ class ClientDetailsPage extends ConsumerWidget {
     final clients = ref.watch(clientsProvider);
     final policy = ref.watch(accessPolicyProvider);
     final activities = ref.watch(clientActivitiesProvider(clientId));
+    final assigneeNames = ref.watch(clientAssigneeNamesProvider).valueOrNull ?? const <String, String>{};
+    final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(appBar: AppBar(title: const Text('تفاصيل العميل'), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())), body: clients.when(
       loading: () => const CodexLoadingSkeleton(),
       error: (_, __) => const Center(child: Text('تعذر تحميل البيانات')),
@@ -206,6 +208,15 @@ class ClientDetailsPage extends ConsumerWidget {
           Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [CircleAvatar(radius: 32, backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, size: 34, color: CodexColors.primary)), const SizedBox(height: 12), Text(client.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)), Text(client.company, style: const TextStyle(color: CodexColors.secondary)), const SizedBox(height: 8), Chip(label: Text(client.statusLabel))]))),
           const SizedBox(height: 12),
           _DetailTile(icon: Icons.phone_outlined, label: 'رقم الهاتف', value: client.phone),
+          _DetailTile(
+            icon: Icons.assignment_ind_outlined,
+            label: 'الموظف المسؤول',
+            value: client.assignedToUserId == null
+                ? 'غير مسند'
+                : client.assignedToUserId == currentUid
+                    ? 'أنت'
+                    : assigneeNames[client.assignedToUserId] ?? 'موظف آخر',
+          ),
           _DetailTile(icon: Icons.email_outlined, label: 'البريد الإلكتروني', value: client.email),
           _DetailTile(icon: Icons.location_on_outlined, label: 'العنوان', value: client.address),
           if (client.lastContactedAt != null)
