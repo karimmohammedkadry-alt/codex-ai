@@ -117,6 +117,39 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF NEW.status = 'absence_pending' AND OLD.status NOT IN ('scheduled', 'absence_pending') THEN
+    RAISE EXCEPTION 'Only a scheduled day can be moved to pending absence'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF NEW.status = 'absent_finalized' AND OLD.status IS DISTINCT FROM 'absence_pending' THEN
+    RAISE EXCEPTION 'Absence must be reviewed as pending before final approval'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF NEW.status IN ('absence_pending', 'absent_finalized')
+     AND NULLIF(pg_catalog.btrim(NEW.notes), '') IS NULL THEN
+    RAISE EXCEPTION 'An absence reason is required'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF NEW.status IN ('absence_pending', 'absent_finalized')
+     AND NEW.work_date >= (pg_catalog.now() AT TIME ZONE 'Africa/Cairo')::date THEN
+    RAISE EXCEPTION 'A future or current work date cannot be finalized as absent'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF NEW.status IN ('absence_pending', 'absent_finalized')
+     AND EXISTS (
+       SELECT 1
+         FROM public.employee_attendance attendance
+        WHERE attendance.employee_uid = NEW.employee_uid
+          AND attendance.work_date = NEW.work_date
+     ) THEN
+    RAISE EXCEPTION 'Attendance exists for this employee and work date'
+      USING ERRCODE = '22023';
+  END IF;
+
   IF NEW.status = 'absent_finalized' AND OLD.status IS DISTINCT FROM 'absent_finalized' THEN
     NEW.finalized_at := pg_catalog.now();
     NEW.finalized_by_uid := actor_uid;
