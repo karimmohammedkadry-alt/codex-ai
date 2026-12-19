@@ -1,6 +1,7 @@
 ﻿
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'dart:typed_data';
 import 'package:excel_plus/excel_plus.dart';
 import 'package:share_plus/share_plus.dart';
@@ -226,6 +227,8 @@ class AttendancePage extends ConsumerWidget {
         appBar: AppBar(
           title: const Text('الحضور والانصراف', style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
+            if (canManage)
+              IconButton(tooltip: 'إدارة الشيفتات وجداول الدوام', onPressed: () => context.push('/attendance/shifts'), icon: const Icon(Icons.calendar_month_outlined)),
             if (canSeeAll || canSeeTeam || canSeeReports)
               IconButton(tooltip: 'تصدير Excel للموظفين', onPressed: () => _exportEmployeeExcel(context, ref), icon: const Icon(Icons.file_download_outlined)),
             IconButton(tooltip: 'تحديث', onPressed: () { ref.invalidate(attendanceRecordsProvider); ref.invalidate(attendanceMonthlyRecordsProvider); }, icon: const Icon(Icons.refresh)),
