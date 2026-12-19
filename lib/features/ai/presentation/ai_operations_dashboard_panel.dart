@@ -24,7 +24,7 @@ class _AiOperationsDashboardPanelState
 
   Future<_AiOperationsSnapshot> _load() async {
     final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('Supabase غير متصل');
+    if (db == null) throw StateError('تعذر الاتصال بالخدمة');
     final since = DateTime.now()
         .subtract(const Duration(days: 7))
         .toUtc()
