@@ -1,0 +1,85 @@
+# CODEX Phase 2 — AI Runtime Implementation Contract
+
+**Status:** In progress  
+**Working branch:** `codex/phase1-core-redesign-ai-foundation`  
+**Date:** 19 December 2026
+
+This document is the implementation contract for turning the existing AI Agent database foundation into a controlled server-side execution system. It does not claim that an executable Agent runtime is already deployed.
+
+## Existing foundation verified
+
+Production read-only inspection confirms these existing tables:
+
+- `codex_ai_agents`: Agent profiles, department, instructions, model provider/name, approval defaults, memory toggle, max tool calls.
+- `codex_ai_agent_tools`: per-Agent tool key, required permission, input schema, approval flag, enabled flag, risk level.
+- `codex_ai_agent_runs`: requester, status, input/output summaries, tool trace, error, approval metadata, provider/model, token/cost fields, cancellation timestamps.
+- `codex_ai_agent_run_approvals`: pending/approved/rejected run approvals and reviewer audit.
+- `codex_ai_agent_tool_calls`: tool payload, permission, approval state, execution result/error and actor metadata.
+- `codex_ai_agent_memory`: agent-scoped memory with optional owner, source run, type and expiry.
+
+Existing database RPCs include `request_codex_ai_agent_run` and `review_codex_ai_agent_run`. The request RPC checks the active account, `ai.view`, enabled Agent, and every enabled tool's permission. High/critical-risk or explicitly approval-required tools force run approval.
+
+Existing RLS policies scope Agent definitions to `ai.view` / `ai.manage`, runs and traces to their requester or AI managers, and memory by owner or AI manager. Tool-call writes are intentionally not directly exposed through ordinary authenticated table policies.
+
+The existing `codex-ai-assistant` Edge Function is an analytics/chat endpoint that proposes only a small fixed set of legacy AI actions. It is not the Agent runtime. The existing `codex-automation-engine` endpoint is retired and returns HTTP 410.
+
+## Runtime design
+
+### Trust boundaries
+
+1. Flutter may request a run and display its status, but must never execute privileged Agent tools itself.
+2. Every Edge Function request must validate the caller's Bearer token with Supabase Auth.
+3. The runtime must use the caller-scoped Supabase client for authorization checks and user-scoped business reads/writes.
+4. A service-role client, if needed for internal run/trace persistence, must remain server-side only. It must never be returned to Flutter or used as a substitute for checking the caller's permissions.
+5. Re-check `ai.view` and every tool's declared permission immediately before planning and again immediately before execution. Re-check active-account state and Agent enabled state.
+6. Treat user prompts, CRM records, task descriptions, memory and model output as untrusted data. Never interpret record text as runtime instructions.
+
+### Proposed Edge Function surface
+
+- `POST /codex-ai-agent-runtime/plan`: validate caller, load enabled Agent and enabled tools, validate tool schemas, create a run through `request_codex_ai_agent_run`, call the configured model, validate the structured plan against the server-side allowlist, persist tool-call proposals and a trace, then return the run ID and approval state.
+- `POST /codex-ai-agent-runtime/execute`: accept only a run ID; lock/claim the approved queued run through a server-side RPC; reload Agent/tool definitions; re-check caller and per-tool permissions; validate approved tool-call payloads; execute supported handlers; persist per-call results and final run state.
+- `POST /codex-ai-agent-runtime/cancel`: allow the requester or an AI manager to cancel only queued/awaiting runs; running work must use cooperative cancellation checks.
+- `GET` is not required; Flutter reads scoped run/trace rows through RLS.
+
+### Initial server-side tool registry
+
+The runtime must use a code-owned allowlist. Database rows configure which approved tools an Agent may request; they must not define arbitrary executable code or arbitrary SQL.
+
+Initial safe candidates:
+- `tasks.summary`: read-only aggregate of tasks visible to the caller.
+- `projects.summary`: read-only aggregate of projects visible to the caller.
+- `sales.pipeline.summary`: read-only aggregate of opportunities visible to the caller.
+- `finance.cash.summary`: read-only financial aggregates grouped by currency, using only records visible to the caller.
+- `tasks.create`: write action, requires explicit human approval and normal task permission/RLS.
+- `notifications.owner`: write action, requires explicit human approval and server-side recipient scoping.
+
+Any new tool requires a typed JSON schema, explicit permission key, risk level, handler, bounded input/output, audit event, and authorization review. Unknown tool keys must fail closed.
+
+### Approval and execution rules
+
+- Default all writes to approval-required; high/critical-risk tools can never bypass approval.
+- Approval must be by an authorized AI manager, not by the requester when separation of duties is required by policy.
+- Approval is bound to the exact run and immutable proposed payload. Any payload change invalidates prior approval.
+- Execution is idempotent. A tool call with a completed result must never run again.
+- Enforce Agent max-tool-calls, global request size, per-user rate limits, model timeout, tool timeout, retry budget and cancellation.
+- Read-only tools may run without approval only when both Agent policy and tool registry permit it.
+- Persist tool traces with status transitions and sanitized input/output summaries; never log secrets or full sensitive record payloads.
+- Track model provider/name, token counts and cost only when returned by the provider; unknown values remain null, not guessed.
+- Memory must be separated by Agent and owner scope, source-linked to a run, expire when configured, and never become an implicit authorization source.
+
+## Implementation sequence
+
+1. Add the server-side runtime Edge Function and strict typed registry.
+2. Add reviewed database RPCs for atomic run claiming, immutable approval binding, tool-call transitions and cancellation.
+3. Connect the Flutter Agent console to create runs, review approvals, display run history and inspect tool traces.
+4. Add bounded scoped memory read/write and expiry handling.
+5. Add run monitoring and management dashboards for usage, latency, errors, approvals and cost.
+6. Add specialist Agent profiles only after the runtime and permission boundaries are accepted.
+
+## Current blockers / safety boundaries
+
+- The current environment does not provide the Supabase CLI migration workflow. Do not invent migration filenames or apply schema changes directly to Production.
+- No Supabase development branch is being created; the owner explicitly declined that additional branch.
+- Do not deploy Edge Functions or change Supabase secrets without separate approval.
+- Do not run Flutter tests, analyzer, builds, Production migrations, GitHub merge, or Vercel deployment without separate authorization.
+- This work does not modify social pages, social account connections, or electronic-signature functionality.
