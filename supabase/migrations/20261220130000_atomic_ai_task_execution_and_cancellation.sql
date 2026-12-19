@@ -94,6 +94,11 @@ begin
       using errcode = '55000';
   end if;
 
+  if p_input is distinct from v_call.input_payload then
+    raise exception 'Task input does not match the finalized proposal'
+      using errcode = '42501';
+  end if;
+
   select * into v_tool
     from public.codex_ai_agent_tools
    where id = v_call.agent_tool_id
