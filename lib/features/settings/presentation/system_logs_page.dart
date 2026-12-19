@@ -30,6 +30,14 @@ class _LogsContent extends StatefulWidget {
 
 class _LogsContentState extends State<_LogsContent> {
   String filter = 'all';
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,19 +48,29 @@ class _LogsContentState extends State<_LogsContent> {
         valueListenable: AppLogger.revision,
         builder: (context, revision, child) {
           final all = AppLogger.entries;
-          final items = all.where((e) => filter == 'all' || (filter == 'errors' && e.level == AppLogLevel.error) || (filter == 'warnings' && e.level == AppLogLevel.warning)).toList();
-          final errorCount = all.where((e) => e.level == AppLogLevel.error).length;
+          final query = _searchQuery.trim().toLowerCase();
+          final items = all.where((e) {
+            final levelMatches = filter == 'all' ||
+                (filter == 'errors' && e.level == AppLogLevel.error) ||
+                (filter == 'warnings' && e.level == AppLogLevel.warning);
+            final textMatches = query.isEmpty ||
+                '${e.message} ${e.details} ${e.location} ${e.cause} ${e.recommendation}'.toLowerCase().contains(query);
+            return levelMatches && textMatches;
+          }).toList();
+          final totalOccurrences = all.fold<int>(0, (sum, entry) => sum + entry.occurrences);
+          final errorCount = all.where((e) => e.level == AppLogLevel.error)
+              .fold<int>(0, (sum, entry) => sum + entry.occurrences);
           return ListView(
             padding: const EdgeInsets.all(18),
             children: [
               CodexPageHeader(icon: Icons.monitor_heart_outlined, title: ar ? 'حالة النظام وسجلات الأخطاء' : 'System health & logs', subtitle: ar ? 'الأخطاء والتحذيرات التي تم التقاطها أثناء جلسة التطبيق الحالية.' : 'Errors and warnings captured during the current app session.'),
               const SizedBox(height: 14),
               Row(children: [
-                Expanded(child: _Metric(label: ar ? 'كل السجلات' : 'All', count: all.length, icon: Icons.receipt_long_outlined)),
+                Expanded(child: _Metric(label: ar ? 'كل السجلات' : 'All', count: totalOccurrences, icon: Icons.receipt_long_outlined)),
                 const SizedBox(width: 8),
                 Expanded(child: _Metric(label: ar ? 'أخطاء' : 'Errors', count: errorCount, icon: Icons.error_outline, danger: true)),
                 const SizedBox(width: 8),
-                Expanded(child: _Metric(label: ar ? 'تحذيرات' : 'Warnings', count: all.length - errorCount, icon: Icons.warning_amber_rounded)),
+                Expanded(child: _Metric(label: ar ? 'تحذيرات' : 'Warnings', count: totalOccurrences - errorCount, icon: Icons.warning_amber_rounded)),
               ]),
               const SizedBox(height: 12),
               Card(child: Padding(
@@ -63,6 +81,16 @@ class _LogsContentState extends State<_LogsContent> {
                   style: Theme.of(context).textTheme.bodySmall),
               )),
               const SizedBox(height: 12),
+              TextField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => _searchQuery = value),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: ar ? 'ابحث في الرسالة أو المكان أو التفاصيل' : 'Search message, location or details',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 10),
               SegmentedButton<String>(
                 segments: [
                   ButtonSegment(value: 'all', label: Text(ar ? 'الكل' : 'All')),
@@ -130,10 +158,12 @@ class _EntryCard extends StatelessWidget {
       child: ExpansionTile(
         leading: Icon(error ? Icons.error_outline : Icons.warning_amber_rounded, color: color),
         title: Text(entry.message, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text('${error ? (isArabic ? 'خطأ' : 'Error') : (isArabic ? 'تحذير' : 'Warning')} • $time'),
+        subtitle: Text('${error ? (isArabic ? 'خطأ' : 'Error') : (isArabic ? 'تحذير' : 'Warning')} • $time${entry.occurrences > 1 ? ' • ${isArabic ? 'تكررت' : 'Repeated'} ${entry.occurrences} ${isArabic ? 'مرات' : 'times'}' : ''}'),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
           _Detail(label: isArabic ? 'المكان' : 'Location', value: entry.location),
+          if (entry.occurrences > 1)
+            _Detail(label: isArabic ? 'أول ظهور' : 'First seen', value: entry.firstOccurredAt.toLocal().toString().split('.').first),
           _Detail(label: isArabic ? 'السبب المحتمل' : 'Likely cause', value: entry.cause),
           _Detail(label: isArabic ? 'الحل المقترح' : 'Suggested resolution', value: entry.recommendation),
           if (entry.details.isNotEmpty) _Detail(label: isArabic ? 'تفاصيل الخطأ' : 'Error details', value: entry.details),
