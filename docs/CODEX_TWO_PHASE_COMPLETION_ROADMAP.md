@@ -74,7 +74,7 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 
 ## Phase 2 — AI operations, intelligence, and final readiness
 
-**Status: IN PROGRESS.** The Phase 2 runtime implementation contract has been added at `docs/CODEX_PHASE2_AI_RUNTIME_IMPLEMENTATION.md`. Production AI schema, RLS, and RPC foundations were inspected read-only. No Agent runtime has been deployed, and no Supabase schema or secret was changed.
+**Status: IN PROGRESS.** The Phase 2 runtime implementation contract is at `docs/CODEX_PHASE2_AI_RUNTIME_IMPLEMENTATION.md`. A code-owned allowlist and a server-side Edge Function source for Agent plan/execute/cancel have been added. Production AI schema, RLS, RPCs, and permission keys were inspected read-only. Production currently has zero configured Agents or Agent tools. The runtime has not been deployed; no Supabase schema or secret was changed.
 
 **Goal:** Turn the AI foundation into controlled digital workers and finish the system's management and release-readiness layer.
 
