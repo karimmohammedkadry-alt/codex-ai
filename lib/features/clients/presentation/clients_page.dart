@@ -360,6 +360,10 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 _sector = null;
                 _city = null;
                 _priority = null;
+                _source = null;
+                _channel = null;
+                _assignment = null;
+                _phoneFilter = null;
               });
             }, child: const Text('مسح البحث والفلاتر'))])))
             else ...filtered.map((client) => _ClientCard(
@@ -430,7 +434,7 @@ class _ClientCard extends StatelessWidget {
       leadCity,
       if ((client.source ?? '').trim().isNotEmpty) 'المصدر: ${client.source}',
     ].where((value) => value.trim().isNotEmpty).join(' • ');
-    final hasPhone = _phone.isNotEmpty && _whatsAppNumber.isNotEmpty;
+    final hasPhone = client.hasUsablePhone && _whatsAppNumber.isNotEmpty;
     final canUseWhatsApp = client.canUseWhatsApp;
     final hasEmail = client.email.trim().isNotEmpty;
 
