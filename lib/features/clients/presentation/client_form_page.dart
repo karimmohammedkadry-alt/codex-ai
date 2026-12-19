@@ -3,9 +3,85 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/uuid.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
-import '../../../core/widgets/codex_page_header.dart';
 import '../domain/client.dart';
 import 'clients_providers.dart';
+
+
+class _ClientFormHero extends StatelessWidget {
+  const _ClientFormHero({required this.isEditing, this.clientName});
+
+  final bool isEditing;
+  final String? clientName;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(23),
+        gradient: const LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [Color(0xFF2563EB), Color(0xFF1E3A8A), Color(0xFF080A0F)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2563EB).withValues(alpha: 0.14),
+            blurRadius: 22,
+            offset: const Offset(0, 9),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.13),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+            ),
+            child: Icon(
+              isEditing ? Icons.manage_accounts_rounded : Icons.person_add_alt_1_rounded,
+              color: Colors.white,
+              size: 25,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'CODEX CLIENT MANAGEMENT',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.74),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isEditing ? 'تحديث ملف العميل' : 'إنشاء ملف عميل جديد',
+                  style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isEditing ? (clientName ?? 'مراجعة بيانات العميل') : 'أضف بيانات دقيقة لتسهيل إدارة العلاقة التجارية.',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.82), fontSize: 12, height: 1.5),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class ClientEditLoader extends ConsumerWidget {
   const ClientEditLoader({required this.clientId, super.key});
@@ -82,11 +158,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
     appBar: AppBar(title: Text(widget.client == null ? 'إضافة عميل' : 'تعديل العميل')),
     body: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
-      CodexPageHeader(
-        icon: widget.client == null ? Icons.person_add_alt_1_outlined : Icons.manage_accounts_outlined,
-        title: widget.client == null ? 'إضافة عميل' : 'تعديل بيانات العميل',
-        subtitle: 'أدخل بيانات العميل الأساسية ووسائل التواصل.',
-      ),
+      _ClientFormHero(isEditing: widget.client != null, clientName: widget.client?.name),
       const SizedBox(height: 16),
       TextFormField(controller: _name, validator: _required, decoration: const InputDecoration(labelText: 'اسم العميل *')),
       const SizedBox(height: 12), TextFormField(controller: _company, decoration: const InputDecoration(labelText: 'الشركة')),
