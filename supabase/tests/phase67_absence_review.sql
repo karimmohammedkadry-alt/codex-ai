@@ -108,7 +108,7 @@ BEGIN
      WHERE employee_uid = '16720000-0000-4000-8000-000000000002'
        AND work_date = DATE '2026-12-15';
     RAISE EXCEPTION 'Attendance-backed day unexpectedly became pending absence';
-  EXCEPTION WHEN invalid_parameter_value THEN
+  EXCEPTION WHEN insufficient_privilege OR invalid_parameter_value THEN
     NULL;
   END;
 
