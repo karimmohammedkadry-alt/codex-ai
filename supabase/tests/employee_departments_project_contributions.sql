@@ -34,7 +34,7 @@ on conflict (project_id, employee_uid) do nothing;
 insert into public.user_permission_overrides(firebase_uid, permission_key, is_allowed, granted_by)
 values
   ('16660000-0000-4000-8000-000000000002', 'users.manage', true, '16660000-0000-4000-8000-000000000001'),
-  ('16660000-0000-4000-8000-000000000002', 'clients.view', false, '16660000-0000-4000-8000-000000000001')
+  ('16660000-0000-4000-8000-000000000002', 'crm.view', false, '16660000-0000-4000-8000-000000000001')
 on conflict (firebase_uid, permission_key) do update
 set is_allowed = excluded.is_allowed,
     granted_by = excluded.granted_by;
@@ -149,7 +149,7 @@ begin
     raise exception 'Sales department default permission was not applied';
   end if;
 
-  if private.has_codex_permission('clients.view') then
+  if private.has_codex_permission('crm.view') then
     raise exception 'Explicit deny override did not take precedence over department default';
   end if;
 
