@@ -14,7 +14,7 @@ The review covered the client directory and detail flows, CRM activity timeline,
 ### Clients
 - Client list cards expose the phone number separately, with copy and direct-call actions.
 - Client search includes name, company, phone, email, address, and custom fields.
-- Client filters include status, sector, city, lead priority, source, acquisition channel, assignment state, and phone availability.
+- Client filters include status, sector, city, lead priority, source, acquisition channel, assignment state, assigned employee (where directory access is permitted), and phone availability.
 - Clearing filters resets the full client filter set.
 - Client cards and details identify the assigned employee (or clearly show self/unassigned), while respecting directory-read permissions. Client details expose direct calling, selectable contact details, last contact, and next follow-up.
 - The edit form can set or clear the next follow-up date.
