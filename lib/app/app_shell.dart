@@ -92,12 +92,13 @@ class AppShell extends ConsumerWidget {
                 _MoreGroup(
                   title: 'الفريق والموظفون',
                   icon: Icons.groups_2_outlined,
-                  expanded: ['/chat','/attendance','/targets','/users'].any(current.startsWith),
+                  expanded: ['/chat','/attendance','/leave','/targets','/users'].any(current.startsWith),
                   children: [
                     _MoreItem(icon: Icons.forum_outlined, title: 'مركز المحادثات', selected: current.startsWith('/chat'), onTap: () => _navigate(sheetContext, '/chat')),
                     _MoreItem(icon: Icons.track_changes_outlined, title: 'الأهداف والأداء', selected: current.startsWith('/targets'), onTap: () => _navigate(sheetContext, '/targets')),
                     _MoreItem(icon: Icons.access_time_rounded, title: 'الحضور والانصراف', selected: current == '/attendance', onTap: () => _navigate(sheetContext, '/attendance')),
                     _MoreItem(icon: Icons.calendar_month_outlined, title: 'الشيفتات وجداول الدوام', selected: current.startsWith('/attendance/shifts'), onTap: () => _navigate(sheetContext, '/attendance/shifts')),
+                    _MoreItem(icon: Icons.event_available_outlined, title: 'الإجازات', selected: current.startsWith('/leave'), onTap: () => _navigate(sheetContext, '/leave')),
                     _MoreItem(icon: Icons.manage_accounts_outlined, title: 'إدارة المستخدمين', selected: current.startsWith('/users'), onTap: () => _navigate(sheetContext, '/users')),
                   ],
                 ),
@@ -708,6 +709,7 @@ String _menuRoute(String label) => switch (label) {
   'الأهداف والأداء' => '/targets',
   'الحضور والانصراف' => '/attendance',
   'الشيفتات وجداول الدوام' => '/attendance/shifts',
+  'الإجازات' => '/leave',
   'إدارة المستخدمين' || 'المستخدمون' => '/users',
   'إدارة CODEX / ERP' || 'المالية والتشغيل' => '/erp',
   'التقارير والتحليلات' => '/reports',
