@@ -11,10 +11,12 @@ import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_page_header.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../../../core/utils/excel_export_codec.dart';
+import 'attendance_cairo_business_date_provider.dart';
 
 final attendanceRecordsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('Supabase is not configured.');
+  final cairoDate = await ref.watch(attendanceCairoBusinessDateProvider.future);
   final rows = await client.from('employee_attendance')
       .select('id,employee_uid,work_date,check_in_at,check_out_at,status,notes')
       .order('work_date', ascending: false)
@@ -26,9 +28,8 @@ final attendanceRecordsProvider = FutureProvider.autoDispose<List<Map<String, dy
   // the 60 most recent team rows do not include their record.
   final uid = client.auth.currentUser?.id;
   if (uid != null) {
-    final now = DateTime.now();
     final todayKey =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+        '${cairoDate.year}-${cairoDate.month.toString().padLeft(2, '0')}-${cairoDate.day.toString().padLeft(2, '0')}';
     final ownToday = await client
         .from('employee_attendance')
         .select('id,employee_uid,work_date,check_in_at,check_out_at,status,notes')
@@ -46,11 +47,10 @@ final attendanceRecordsProvider = FutureProvider.autoDispose<List<Map<String, dy
 final attendanceMonthlyRecordsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('Supabase is not configured.');
+  final cairoDate = await ref.watch(attendanceCairoBusinessDateProvider.future);
 
-  // work_date is stored using Africa/Cairo business dates. The month boundary
-  // is derived from the app's local calendar; the UI explicitly labels the
-  // result as rows visible under the current RLS policy.
-  final now = DateTime.now();
+  // Use the server's Africa/Cairo business date, never the device timezone.
+  final now = cairoDate;
   final monthStart = DateTime(now.year, now.month, 1);
   final nextMonth = DateTime(now.year, now.month + 1, 1);
   final startKey = '${monthStart.year}-${monthStart.month.toString().padLeft(2, '0')}-01';
@@ -212,7 +212,7 @@ class AttendancePage extends ConsumerWidget {
     final users = ref.watch(attendanceUsersProvider);
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
-    final today = DateTime.now();
+    final today = ref.watch(attendanceCairoBusinessDateProvider).valueOrNull ?? DateTime.now();
     final todayKey = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
     final todayMatches = records.valueOrNull?.where((r) => r['employee_uid'] == uid && r['work_date'] == todayKey).toList() ?? <Map<String, dynamic>>[];
     final ownToday = todayMatches.isEmpty ? null : todayMatches.first;
@@ -231,7 +231,7 @@ class AttendancePage extends ConsumerWidget {
               IconButton(tooltip: 'إدارة الشيفتات وجداول الدوام', onPressed: () => context.push('/attendance/shifts'), icon: const Icon(Icons.calendar_month_outlined)),
             if (canSeeAll || canSeeTeam || canSeeReports)
               IconButton(tooltip: 'تصدير Excel للموظفين', onPressed: () => _exportEmployeeExcel(context, ref), icon: const Icon(Icons.file_download_outlined)),
-            IconButton(tooltip: 'تحديث', onPressed: () { ref.invalidate(attendanceRecordsProvider); ref.invalidate(attendanceMonthlyRecordsProvider); }, icon: const Icon(Icons.refresh)),
+            IconButton(tooltip: 'تحديث', onPressed: () { ref.invalidate(attendanceCairoBusinessDateProvider); ref.invalidate(attendanceRecordsProvider); ref.invalidate(attendanceMonthlyRecordsProvider); }, icon: const Icon(Icons.refresh)),
           ],
         ),
         body: records.when(
