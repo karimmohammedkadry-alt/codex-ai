@@ -464,6 +464,12 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     );
   }
 
+  String _durationLabel(Duration duration) {
+    if (duration.inMinutes > 0) return '${duration.inMinutes} د ${duration.inSeconds.remainder(60)} ث';
+    if (duration.inSeconds > 0) return '${duration.inSeconds} ث';
+    return '${duration.inMilliseconds} مللي ثانية';
+  }
+
   String _ageLabel(Duration duration) {
     if (duration.inDays > 0) return '${duration.inDays} يوم';
     if (duration.inHours > 0) return '${duration.inHours} ساعة';
@@ -538,6 +544,25 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
               final oldestApprovalAge = pendingSince.isEmpty
                   ? '—'
                   : _ageLabel(DateTime.now().difference(pendingSince.first));
+              final completedDurations = data.runs
+                  .where((run) => run['started_at'] != null && run['finished_at'] != null)
+                  .map((run) {
+                    final start = DateTime.tryParse(run['started_at'].toString());
+                    final end = DateTime.tryParse(run['finished_at'].toString());
+                    return start == null || end == null
+                        ? null
+                        : end.difference(start).inMilliseconds;
+                  })
+                  .whereType<int>()
+                  .where((milliseconds) => milliseconds >= 0)
+                  .toList()
+                ..sort();
+              final underFiveSeconds = completedDurations.where((ms) => ms < 5000).length;
+              final fiveToThirtySeconds = completedDurations.where((ms) => ms >= 5000 && ms <= 30000).length;
+              final overThirtySeconds = completedDurations.where((ms) => ms > 30000).length;
+              final medianLatency = completedDurations.isEmpty
+                  ? '—'
+                  : _durationLabel(Duration(milliseconds: completedDurations[completedDurations.length ~/ 2]));
               final providerStats = <String, Map<String, num>>{};
               for (final run in data.runs) {
                 final provider = (run['model_provider'] ?? 'غير محدد').toString();
@@ -570,6 +595,17 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                   _metricCard(context, 'تشغيل نشط/منتظر', activeRunCount.toString()),
                   _metricCard(context, 'استدعاءات أدوات فاشلة', failedToolCallCount.toString()),
                 ]),
+                if (completedDurations.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text('توزيع زمن التنفيذ — للعمليات المكتملة ذات التوقيت المسجل',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    _metricCard(context, 'الوسيط', medianLatency),
+                    _metricCard(context, 'أقل من 5 ثوانٍ', underFiveSeconds.toString()),
+                    _metricCard(context, '5–30 ثانية', fiveToThirtySeconds.toString()),
+                    _metricCard(context, 'أكثر من 30 ثانية', overThirtySeconds.toString()),
+                  ]),
+                ],
                 if (providerStats.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   const Text('استخدام مزود النموذج — ضمن آخر 40 عملية تشغيل',
