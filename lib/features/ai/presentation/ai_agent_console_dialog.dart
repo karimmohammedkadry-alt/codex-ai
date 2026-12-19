@@ -29,14 +29,28 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     final results = await Future.wait([
       db.from('codex_ai_agents').select().order('created_at', ascending: false),
       db.from('codex_ai_agent_runs')
-          .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,finished_at')
+          .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,started_at,finished_at,model_name,input_tokens,output_tokens,estimated_cost')
           .order('created_at', ascending: false)
           .limit(40),
     ]);
-    return _AgentConsoleSnapshot(
-      (results[0] as List).map((row) => Map<String, dynamic>.from(row)).toList(),
-      (results[1] as List).map((row) => Map<String, dynamic>.from(row)).toList(),
-    );
+    final agents = (results[0] as List)
+        .map((row) => Map<String, dynamic>.from(row)).toList();
+    final runs = (results[1] as List)
+        .map((row) => Map<String, dynamic>.from(row)).toList();
+    final runIds = runs.map((run) => run['id'].toString()).toList();
+    final calls = runIds.isEmpty
+        ? <dynamic>[]
+        : await db.from('codex_ai_agent_tool_calls')
+            .select('id,run_id,tool_key,status,approval_required,output_summary,error_message,created_at,started_at,finished_at')
+            .inFilter('run_id', runIds)
+            .order('created_at', ascending: true);
+    final callsByRun = <String, List<Map<String, dynamic>>>{};
+    for (final raw in calls as List) {
+      final call = Map<String, dynamic>.from(raw);
+      final runId = call['run_id'].toString();
+      (callsByRun[runId] ??= <Map<String, dynamic>>[]).add(call);
+    }
+    return _AgentConsoleSnapshot(agents, runs, callsByRun);
   }
 
   void _refresh() {
@@ -409,6 +423,48 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                           child: Text(run['error_message'] as String,
                               style: TextStyle(color: Theme.of(context).colorScheme.error)),
                         ),
+                      if ((data.toolCallsByRun[run['id'].toString()] ?? []).isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('سجل استدعاءات الأدوات',
+                                      style: TextStyle(fontWeight: FontWeight.w700)),
+                                  const SizedBox(height: 6),
+                                  for (final call in data.toolCallsByRun[run['id'].toString()]!)
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(call['tool_key'].toString() + ' • ' +
+                                              _statusLabel(call['status']?.toString() ?? 'unknown')),
+                                          if (call['approval_required'] == true)
+                                            const Text('يتطلب موافقة بشرية',
+                                                style: TextStyle(fontSize: 11)),
+                                          if ((call['output_summary'] as String?)?.isNotEmpty == true)
+                                            Text(call['output_summary'] as String,
+                                                style: const TextStyle(fontSize: 12)),
+                                          if ((call['error_message'] as String?)?.isNotEmpty == true)
+                                            Text(call['error_message'] as String,
+                                                style: TextStyle(fontSize: 12,
+                                                    color: Theme.of(context).colorScheme.error)),
+                                        ],
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                       const SizedBox(height: 8),
                       Wrap(spacing: 8, children: [
                         if (canManage && run['status'] == 'awaiting_approval')
@@ -451,7 +507,8 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
 }
 
 class _AgentConsoleSnapshot {
-  const _AgentConsoleSnapshot(this.agents, this.runs);
+  const _AgentConsoleSnapshot(this.agents, this.runs, this.toolCallsByRun);
   final List<Map<String, dynamic>> agents;
   final List<Map<String, dynamic>> runs;
+  final Map<String, List<Map<String, dynamic>>> toolCallsByRun;
 }
