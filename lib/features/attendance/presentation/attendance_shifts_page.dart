@@ -481,7 +481,7 @@ class _ScheduleTab extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const CodexPageHeader(icon: Icons.calendar_month_rounded, title: 'جدول الدوام اليومي', subtitle: 'لقطات الدوام المحفوظة حسب توقيت القاهرة.'),
+          _ShiftSectionHero(icon: Icons.calendar_month_rounded, eyebrow: 'ATTENDANCE SCHEDULE', title: 'جدول الدوام اليومي', subtitle: 'لقطات الدوام المحفوظة حسب توقيت القاهرة.'),
           const SizedBox(height: 12),
           for (final day in visible)
             Card(
@@ -526,7 +526,7 @@ class _ShiftsTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const CodexPageHeader(icon: Icons.schedule_rounded, title: 'تعريف الشيفتات', subtitle: 'إعداد ساعات العمل وأيام الدوام وفترة السماح.'),
+        _ShiftSectionHero(icon: Icons.schedule_rounded, eyebrow: 'SHIFT MANAGEMENT', title: 'تعريف الشيفتات', subtitle: 'إعداد ساعات العمل وأيام الدوام وفترة السماح.'),
         const SizedBox(height: 12),
         for (final shift in shifts)
           Card(
@@ -570,7 +570,7 @@ class _AssignmentsTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const CodexPageHeader(icon: Icons.assignment_ind_outlined, title: 'تعيينات الموظفين', subtitle: 'كل موظف له تعيين فعال واحد فقط في أي فترة زمنية.'),
+        _ShiftSectionHero(icon: Icons.assignment_ind_outlined, eyebrow: 'TEAM ASSIGNMENTS', title: 'تعيينات الموظفين', subtitle: 'كل موظف له تعيين فعال واحد فقط في أي فترة زمنية.'),
         const SizedBox(height: 12),
         for (final assignment in assignments)
           Card(
@@ -677,4 +677,36 @@ String _workingDays(dynamic value) {
   if (value is! List) return '—';
   const names = {1:'الاثنين',2:'الثلاثاء',3:'الأربعاء',4:'الخميس',5:'الجمعة',6:'السبت',7:'الأحد'};
   return value.map((v) => names[int.tryParse(v.toString())] ?? '').where((v) => v.isNotEmpty).join('، ');
+}
+
+
+class _ShiftSectionHero extends StatelessWidget {
+  const _ShiftSectionHero({required this.icon, required this.eyebrow, required this.title, required this.subtitle});
+  final IconData icon;
+  final String eyebrow;
+  final String title;
+  final String subtitle;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(22),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+      boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.13), blurRadius: 20, offset: const Offset(0, 8))],
+    ),
+    child: Row(children: [
+      Container(width: 44, height: 44, decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: Colors.white, size: 23)),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(eyebrow, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(title, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
+        Text(subtitle, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.35)),
+      ])),
+      const SizedBox(width: 6),
+      const Icon(Icons.auto_awesome_rounded, color: Color(0xFFBBD0FF), size: 20),
+    ]),
+  );
 }
