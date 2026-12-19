@@ -1,6 +1,29 @@
 -- Phase 67: server-side generation of immutable Cairo attendance schedule snapshots.
 -- This migration is branch-only until separately reviewed and approved for Production.
 
+
+CREATE OR REPLACE FUNCTION public.codex_cairo_business_date()
+RETURNS date
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+BEGIN
+  IF NOT private.is_active_codex_account() THEN
+    RAISE EXCEPTION 'An active CODEX account is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN (pg_catalog.now() AT TIME ZONE 'Africa/Cairo')::date;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.codex_cairo_business_date()
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.codex_cairo_business_date()
+  TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.generate_attendance_schedule_days(
   p_assignment_id uuid,
   p_from date,
