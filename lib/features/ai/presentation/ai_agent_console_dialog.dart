@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import 'ai_agent_memory_dialog.dart';
+import 'ai_office_3d_dialog.dart';
 
 class AiAgentConsoleDialog extends ConsumerStatefulWidget {
   const AiAgentConsoleDialog({super.key});
@@ -715,6 +716,15 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                 const SizedBox(height: 8),
                 Row(children: [
                   Expanded(child: Text('الوكلاء: ' + data.agents.length.toString())),
+                  if (canManage)
+                    OutlinedButton.icon(
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => const AiOffice3dDialog(),
+                      ),
+                      icon: const Icon(Icons.view_in_ar_outlined),
+                      label: const Text('المكتب ثلاثي الأبعاد'),
+                    ),
                   if (canManage) FilledButton.icon(
                     onPressed: _create,
                     icon: const Icon(Icons.add),
