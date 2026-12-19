@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/widgets/codex_page_header.dart';
 
 class SalesActivityPage extends ConsumerStatefulWidget {
   const SalesActivityPage({required this.opportunityId, super.key});
@@ -127,12 +126,13 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const CodexPageHeader(
-                  icon: Icons.timeline_outlined,
-                  title: 'سجل متابعة فرصة البيع',
-                  subtitle: 'سجل التواصل والنتائج ومواعيد المتابعة المرتبطة بالفرصة.',
+                _SalesActivityHero(
+                  opportunityTitle: data.opportunity['title'] as String? ?? 'فرصة بيع',
+                  stage: data.opportunity['stage'] as String? ?? 'غير محدد',
+                  activityCount: data.activities.length,
+                  pendingCount: pending,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -209,6 +209,126 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
                 label: const Text('تسجيل نشاط'),
               )
             : null,
+      ),
+    );
+  }
+}
+
+
+class _SalesActivityHero extends StatelessWidget {
+  const _SalesActivityHero({
+    required this.opportunityTitle,
+    required this.stage,
+    required this.activityCount,
+    required this.pendingCount,
+  });
+
+  final String opportunityTitle;
+  final String stage;
+  final int activityCount;
+  final int pendingCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [Color(0xFF2563EB), Color(0xFF172554), Color(0xFF080A0F)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2563EB).withValues(alpha: 0.16),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                ),
+                child: const Icon(Icons.timeline_rounded, color: Colors.white),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'CODEX SALES INTELLIGENCE',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.78),
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+              ),
+              const Icon(Icons.auto_graph_rounded, color: Color(0xFFBFDBFE)),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'سجل متابعة فرصة البيع',
+            style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            opportunityTitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 14),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _SalesHeroMetric(label: 'الأنشطة المسجلة', value: '$activityCount'),
+              _SalesHeroMetric(label: 'متابعات معلقة', value: '$pendingCount'),
+              _SalesHeroMetric(label: 'مرحلة الفرصة', value: stage),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SalesHeroMetric extends StatelessWidget {
+  const _SalesHeroMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 104, maxWidth: 220),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.72), fontSize: 11)),
+          const SizedBox(height: 3),
+          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+        ],
       ),
     );
   }
