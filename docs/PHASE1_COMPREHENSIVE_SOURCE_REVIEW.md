@@ -37,7 +37,7 @@ The review covered the client directory and detail flows, CRM activity timeline,
 1. `20261219170000_secure_sales_opportunity_updates.sql` — adds `update_codex_sales_opportunity`, validating the active user, `sales.manage`, opportunity ID, and allowed stage values. It changes only owner/stage/probability metadata and leaves creator identity unchanged.
 2. `20261219171000_sync_client_contact_summary.sql` — derives `clients.last_contacted_at` and `clients.next_follow_up_at` from both CRM and sales activity records.
 
-**Neither migration has been applied to Production.** The Sales UI now depends on the first RPC; the contact-summary trigger behavior depends on the second migration.
+Both initial migrations have now been applied to Production and recorded in the migration ledger. The atomic quotation/invoice workflow and its generated-column correction were also applied as separate migrations. The Sales UI depends on these server-side RPCs.
 
 ## Existing capabilities confirmed in source
 
@@ -71,10 +71,10 @@ These are source-level confirmations only; they do not prove every workflow succ
 
 ## Migration and release controls
 
-- The previously recorded Production migration ledger contained 141 entries and matched the prior 141-file baseline by name, with four known timestamp/version mismatches.
-- This development branch now contains 143 migration files: the two migrations above are branch-only additions. The Production ledger remains unchanged at 141 until a separately approved migration window.
-- Do not run `supabase db push` until the four historical mismatches and the two new pending migrations are reconciled explicitly.
-- No `main` merge, Production migration, test run, build, CI workflow, or Vercel deployment is authorized by this review.
+- The four historical filename/version mismatches were reconciled after verifying the corresponding Production functions, generated columns, triggers, and active social-sync cron job.
+- The branch now contains 145 migration files and Production has 145 ledger entries. All migration names and versions are aligned; there are no remaining missing or extra migration entries.
+- Four new migrations were applied in order: secure sales-opportunity updates, client contact-summary synchronization, atomic sales quotation/invoice workflows, and the generated-line-total correction.
+- No `main` merge, Vercel deployment, or Production release was performed. Flutter tests, analyzer, and build have not yet been run.
 
 ## Closure rule
 
@@ -93,3 +93,13 @@ A module is not considered complete because its UI exists or a commit was create
 - Invoice-from-quotation creation now calls a single database RPC that validates the accepted quotation and copies its line items in one transaction.
 - Quotation status and the linked opportunity's Won transition now share one database transaction.
 - These source changes are not runtime-accepted until the migration history is reconciled and approved test scenarios are executed. No Production migration, Flutter test, analyzer, build, CI workflow, or Vercel deployment is claimed by this commit.
+
+
+## Production database verification — 2026-12-19
+
+- All 145 local migration files now match the 145 Production ledger entries by both name and version.
+- The four historical timestamp mismatches were reconciled by confirming the corresponding deployed objects before renaming local migration files to the already-recorded Production versions.
+- Four new migrations were applied and verified in the Production ledger: `secure_sales_opportunity_updates`, `sync_client_contact_summary`, `atomic_sales_quote_invoice_workflows`, and `fix_generated_line_totals_in_atomic_sales`.
+- Database transaction tests passed using a rollback-only transaction: invalid quotation items were rejected without leaving a parent quote; a valid quotation and its two items were created; quote status transitions to sent/accepted succeeded; an invoice and its two items were created; a second active invoice for the same quote was rejected; unauthenticated quotation creation was denied.
+- The first database test exposed that both `line_total` columns are generated columns. A corrective migration removed attempts to write those columns, and the transaction tests passed after the correction.
+- These database tests do not replace the Flutter widget/unit suite or role-by-role UI acceptance. No Flutter test, analyzer, build, GitHub Actions run, merge, or Vercel deployment has been completed.
