@@ -368,10 +368,19 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   ));
  }
 }
-class _InvoiceData{
- const _InvoiceData(this.invoices,this.clients,this.itemsByInvoice);
- final List<Map<String,dynamic>> invoices,clients;
- final Map<String,List<Map<String,dynamic>>> itemsByInvoice;
+String _paymentMethodLabel(String? method) => switch(method) {
+  'cash' => 'نقدًا',
+  'bank_transfer' => 'تحويل بنكي',
+  'instapay' => 'إنستاباي',
+  'card' => 'بطاقة',
+  'other' => 'أخرى',
+  _ => 'طريقة غير محددة',
+};
+
+class _InvoiceData {
+  const _InvoiceData(this.invoices, this.clients, this.itemsByInvoice, this.paymentsByInvoice);
+  final List<Map<String, dynamic>> invoices, clients;
+  final Map<String, List<Map<String, dynamic>>> itemsByInvoice, paymentsByInvoice;
 }
 class _InvoiceMetric extends StatelessWidget{const _InvoiceMetric(this.label,this.value);final String label,value;@override Widget build(BuildContext context)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontWeight:FontWeight.w900)),Text(label,style:Theme.of(context).textTheme.bodySmall)])));}
 class _InvoiceLineDraft {
