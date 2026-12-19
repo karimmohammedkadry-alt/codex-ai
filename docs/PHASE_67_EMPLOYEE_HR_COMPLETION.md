@@ -49,6 +49,7 @@ Adds `public.generate_attendance_schedule_days(uuid,date,date)`:
 - Generates only the shift's configured working weekdays.
 - Relies on the existing snapshot trigger to copy scheduled instants, grace, shift and assignment identifiers.
 - Is idempotent through the unique employee/work-date key.
+- Includes a guarded assignment-close RPC that shortens an assignment, refuses closure across attended/reviewed days, and removes only unreviewed future schedule placeholders beyond the new end date.
 - Does not modify historical snapshots.
 
 ### 4. Attendance metrics and absence review
@@ -65,6 +66,7 @@ A trusted server-side trigger synchronizes schedule status and calculated metric
 Absence workflow:
 - Manager moves a past scheduled day with no attendance to `absence_pending`, with a required reason.
 - Manager explicitly approves it as `absent_finalized`.
+- The database requires the pending-review transition, a reason, a past Cairo work date, and no attendance record before final approval.
 - Finalization records actor and timestamp through the existing snapshot trigger.
 - Database validation rejects current/future dates, attendance-backed absences, missing reasons, and skipping the pending-review state.
 - There is no automatic absence job or silent absence finalization.
