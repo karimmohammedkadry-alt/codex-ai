@@ -321,6 +321,41 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     _ => status,
   };
 
+  Widget _metricCard(BuildContext context, String label, String value) {
+    return SizedBox(
+      width: 132,
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+              const SizedBox(height: 4),
+              Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _averageDurationLabel(List<Map<String, dynamic>> runs) {
+    final durations = <int>[];
+    for (final run in runs) {
+      final started = DateTime.tryParse(run['started_at']?.toString() ?? '');
+      final finished = DateTime.tryParse(run['finished_at']?.toString() ?? '');
+      if (started != null && finished != null && !finished.isBefore(started)) {
+        durations.add(finished.difference(started).inSeconds);
+      }
+    }
+    if (durations.isEmpty) return 'غير متاح';
+    final average = durations.reduce((a, b) => a + b) / durations.length;
+    return average < 60
+        ? average.toStringAsFixed(1) + ' ث'
+        : (average / 60).toStringAsFixed(1) + ' د';
+  }
+
   @override
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
@@ -344,7 +379,25 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                 return Center(child: Text('تعذر تحميل مركز الوكلاء: ' + snapshot.error.toString()));
               }
               final data = snapshot.data!;
+              final succeededCount = data.runs.where((run) => run['status'] == 'succeeded').length;
+              final failedCount = data.runs.where((run) => run['status'] == 'failed').length;
+              final tokenCount = data.runs.fold<int>(0, (sum, run) =>
+                  sum + ((run['input_tokens'] as num?)?.toInt() ?? 0) +
+                  ((run['output_tokens'] as num?)?.toInt() ?? 0));
+              final knownCost = data.runs.fold<double>(0, (sum, run) =>
+                  sum + ((run['estimated_cost'] as num?)?.toDouble() ?? 0));
               return ListView(children: [
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  _metricCard(context, 'اكتملت', succeededCount.toString()),
+                  _metricCard(context, 'فشلت', failedCount.toString()),
+                  _metricCard(context, 'Tokens مسجلة', tokenCount.toString()),
+                  _metricCard(context, 'تكلفة مسجلة', knownCost.toStringAsFixed(4)),
+                  _metricCard(context, 'متوسط المدة', _averageDurationLabel(data.runs)),
+                ]),
+                const SizedBox(height: 12),
+                const Text('التكلفة تعرض القيم المسجلة من مزود الخدمة فقط؛ لا يتم افتراض أسعار أو تقدير قيم مفقودة.',
+                    style: TextStyle(fontSize: 11, color: Colors.grey)),
+                const SizedBox(height: 8),
                 Row(children: [
                   Expanded(child: Text('الوكلاء: ' + data.agents.length.toString())),
                   if (canManage) FilledButton.icon(
