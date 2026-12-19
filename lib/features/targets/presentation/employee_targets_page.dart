@@ -68,7 +68,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   Future<void> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) {
-      setState(() { _loading = false; _error = 'Supabase غير متصل.'; });
+      setState(() { _loading = false; _error = 'تعذر الاتصال بالخدمة.'; });
       return;
     }
     setState(() { _loading = true; _error = null; });
