@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { logSystemError } from "../_shared/system_logger.ts";
 import {
   getCodexToolDefinition,
   listCodexToolDefinitions,
@@ -809,6 +810,7 @@ Deno.serve(async (req: Request) => {
     }
     return json({ error: "Unsupported action. Use plan, execute, or cancel." }, 400);
   } catch (error) {
+    logSystemError("codex-ai-agent-runtime", "request_failed", error);
     const message = String(error).slice(0, 1000);
     const status = /Authentication required|Invalid session/i.test(message) ? 401
       : /permission|authorized|approval/i.test(message) ? 403
