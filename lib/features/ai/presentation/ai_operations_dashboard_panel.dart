@@ -1,0 +1,222 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/providers/core_providers.dart';
+import 'ai_agent_console_dialog.dart';
+
+class AiOperationsDashboardPanel extends ConsumerStatefulWidget {
+  const AiOperationsDashboardPanel({super.key});
+
+  @override
+  ConsumerState<AiOperationsDashboardPanel> createState() =>
+      _AiOperationsDashboardPanelState();
+}
+
+class _AiOperationsDashboardPanelState
+    extends ConsumerState<AiOperationsDashboardPanel> {
+  late Future<_AiOperationsSnapshot> _snapshot;
+
+  @override
+  void initState() {
+    super.initState();
+    _snapshot = _load();
+  }
+
+  Future<_AiOperationsSnapshot> _load() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('Supabase غير متصل');
+    final since = DateTime.now()
+        .subtract(const Duration(days: 7))
+        .toUtc()
+        .toIso8601String();
+    final results = await Future.wait([
+      db.from('codex_ai_agents')
+          .select('id,enabled')
+          .limit(500),
+      db.from('codex_ai_agent_runs')
+          .select('id,status,created_at')
+          .gte('created_at', since)
+          .order('created_at', ascending: false)
+          .limit(500),
+      db.from('codex_ai_agent_run_approvals')
+          .select('id,decision')
+          .eq('decision', 'pending')
+          .limit(500),
+    ]);
+    final agents = (results[0] as List)
+        .map((row) => Map<String, dynamic>.from(row)).toList();
+    final runs = (results[1] as List)
+        .map((row) => Map<String, dynamic>.from(row)).toList();
+    final approvals = (results[2] as List)
+        .map((row) => Map<String, dynamic>.from(row)).toList();
+    final runIds = runs.map((run) => run['id'].toString()).toList();
+    var failedCalls = 0;
+    if (runIds.isNotEmpty) {
+      final calls = await db.from('codex_ai_agent_tool_calls')
+          .select('id,status')
+          .inFilter('run_id', runIds)
+          .limit(2000);
+      failedCalls = (calls as List)
+          .where((call) => call['status'] == 'failed')
+          .length;
+    }
+    return _AiOperationsSnapshot(
+      agentCount: agents.length,
+      enabledAgentCount: agents.where((agent) => agent['enabled'] == true).length,
+      runs: runs,
+      pendingApprovals: approvals.length,
+      failedToolCalls: failedCalls,
+      runWindowMayBeTruncated: runs.length == 500,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.smart_toy_outlined),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'مؤشرات تشغيل الذكاء الاصطناعي',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'تحديث',
+                  onPressed: () => setState(() => _snapshot = _load()),
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            FutureBuilder<_AiOperationsSnapshot>(
+              future: _snapshot,
+              builder: (context, state) {
+                if (state.connectionState == ConnectionState.waiting) {
+                  return const LinearProgressIndicator();
+                }
+                if (state.hasError) {
+                  return Text(
+                    'تعذر تحميل مؤشرات الوكلاء: ${state.error}',
+                    style: TextStyle(color: colors.error),
+                  );
+                }
+                final data = state.data!;
+                final succeeded = data.runs
+                    .where((run) => run['status'] == 'succeeded').length;
+                final failed = data.runs
+                    .where((run) => run['status'] == 'failed').length;
+                final running = data.runs
+                    .where((run) => run['status'] == 'running').length;
+                final queued = data.runs
+                    .where((run) => ['queued', 'awaiting_approval']
+                        .contains(run['status'])).length;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _AiOpsMetric(
+                          label: 'الوكلاء المفعّلون',
+                          value: '${data.enabledAgentCount}/${data.agentCount}',
+                        ),
+                        _AiOpsMetric(
+                          label: 'تشغيل آخر 7 أيام',
+                          value: data.runs.length.toString(),
+                        ),
+                        _AiOpsMetric(
+                          label: 'موافقات معلّقة',
+                          value: data.pendingApprovals.toString(),
+                        ),
+                        _AiOpsMetric(
+                          label: 'أدوات فشلت',
+                          value: data.failedToolCalls.toString(),
+                        ),
+                        _AiOpsMetric(label: 'اكتملت', value: succeeded.toString()),
+                        _AiOpsMetric(label: 'فشلت', value: failed.toString()),
+                        _AiOpsMetric(label: 'تعمل الآن', value: running.toString()),
+                        _AiOpsMetric(label: 'بانتظار إجراء', value: queued.toString()),
+                      ],
+                    ),
+                    if (data.runWindowMayBeTruncated)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text(
+                          'وصلت القراءة إلى حد 500 عملية؛ قد تكون أرقام آخر 7 أيام غير مكتملة.',
+                          style: TextStyle(fontSize: 11, color: Colors.orange),
+                        ),
+                      ),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text(
+                        'الأرقام مبنية على السجلات التي تسمح بها صلاحيات Supabase، وليست توقعات أو بيانات تقديرية.',
+                        style: TextStyle(fontSize: 11, color: Colors.grey),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => const AiAgentConsoleDialog(),
+                ),
+                icon: const Icon(Icons.settings_suggest_outlined),
+                label: const Text('فتح مركز إدارة AI Agents'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AiOperationsSnapshot {
+  const _AiOperationsSnapshot({
+    required this.agentCount,
+    required this.enabledAgentCount,
+    required this.runs,
+    required this.pendingApprovals,
+    required this.failedToolCalls,
+    required this.runWindowMayBeTruncated,
+  });
+
+  final int agentCount;
+  final int enabledAgentCount;
+  final List<Map<String, dynamic>> runs;
+  final int pendingApprovals;
+  final int failedToolCalls;
+  final bool runWindowMayBeTruncated;
+}
+
+class _AiOpsMetric extends StatelessWidget {
+  const _AiOpsMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Chip(
+      avatar: const Icon(Icons.insights_outlined, size: 16),
+      label: Text('$label: $value'),
+    );
+  }
+}
