@@ -9,6 +9,7 @@ enum CodexPermission {
   viewAllReports, viewSettings, manageSettings, viewNotifications, viewAuditLogs,
   announceTeam, viewChat, viewErp, manageTargets, viewSocial, manageSocial, viewFinance, manageFinance, viewSubscriptions, manageSubscriptions,
   viewAttendance, viewAllAttendance, manageAttendance,
+  viewLeave, requestLeave, viewAllLeave, manageLeave,
   viewContracts, manageContracts, viewSignatures, manageSignatures, viewKnowledge, manageKnowledge,
   viewAutomation, manageAutomation, viewAi, manageAi, viewIntegrations, manageIntegrations,
   viewPhases, managePhases, viewQa, manageQa, viewBugs, createBugs, manageBugs, viewDeployments, manageDeployments, viewSales, manageSales, viewInfrastructure, manageInfrastructure,
@@ -56,6 +57,10 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.viewAttendance: return 'attendance.view';
     case CodexPermission.viewAllAttendance: return 'attendance.view_all';
     case CodexPermission.manageAttendance: return 'attendance.manage';
+    case CodexPermission.viewLeave: return 'leave.view';
+    case CodexPermission.requestLeave: return 'leave.request';
+    case CodexPermission.viewAllLeave: return 'leave.view_all';
+    case CodexPermission.manageLeave: return 'leave.manage';
     case CodexPermission.viewContracts: return 'contracts.view';
     case CodexPermission.manageContracts: return 'contracts.manage';
     case CodexPermission.viewSignatures: return 'signatures.view';
@@ -141,6 +146,8 @@ class AccessPolicy {
       case CodexPermission.viewSocial:
       case CodexPermission.viewErp:
       case CodexPermission.viewAttendance:
+      case CodexPermission.viewLeave:
+      case CodexPermission.requestLeave:
       case CodexPermission.viewKnowledge:
       case CodexPermission.viewPhases:
       case CodexPermission.viewQa:
@@ -170,6 +177,8 @@ class AccessPolicy {
       case CodexPermission.announceTeam:
       case CodexPermission.viewAllAttendance:
       case CodexPermission.manageAttendance:
+      case CodexPermission.viewAllLeave:
+      case CodexPermission.manageLeave:
       case CodexPermission.viewContracts:
       case CodexPermission.manageContracts:
       case CodexPermission.viewSignatures:
@@ -234,6 +243,12 @@ class AccessPolicy {
     if (location.startsWith('/invoices')) return allows(CodexPermission.viewFinance);
     if (location.startsWith('/settings/excel-training')) return allows(CodexPermission.manageSettings) || allows(CodexPermission.importClients);
     if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
+    if (location.startsWith('/leave')) {
+      return allows(CodexPermission.viewLeave) ||
+          allows(CodexPermission.requestLeave) ||
+          allows(CodexPermission.viewAllLeave) ||
+          allows(CodexPermission.manageLeave);
+    }
     if (location.startsWith('/attendance')) {
       return allows(CodexPermission.viewAttendance) ||
           allows(CodexPermission.viewAllAttendance) ||
