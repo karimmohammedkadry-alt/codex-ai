@@ -571,7 +571,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
-        title: const Text('إدارة AI Agents وتشغيلها'),
+        title: const _AgentConsoleTitle(),
         content: SizedBox(
           width: 760,
           height: MediaQuery.sizeOf(context).height * .72,
@@ -978,4 +978,25 @@ class _AgentConsoleSnapshot {
   final List<Map<String, dynamic>> runs;
   final Map<String, List<Map<String, dynamic>>> toolCallsByRun;
   final Map<String, List<Map<String, dynamic>>> approvalsByRun;
+}
+
+class _AgentConsoleTitle extends StatelessWidget {
+  const _AgentConsoleTitle();
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+    ),
+    child: const Row(children: [
+      Icon(Icons.smart_toy_rounded, color: Colors.white, size: 24),
+      SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('CODEX AGENT CONTROL', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+        SizedBox(height: 3),
+        Text('إدارة AI Agents وتشغيلها', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+      ])),
+    ]),
+  );
 }
