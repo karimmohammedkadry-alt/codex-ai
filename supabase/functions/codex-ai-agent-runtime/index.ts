@@ -476,14 +476,23 @@ async function executeRun(
         .eq("id", call.id).in("status", ["proposed", "approved"]);
       if (startError) throw new Error("Unable to claim Agent tool call.");
 
-      const output = await executeTool(userClient, userId, call.tool_key, validation.value);
-      const summary = JSON.stringify(output).slice(0, 3000);
-      const { error: finishError } = await adminClient
-        .from("codex_ai_agent_tool_calls")
-        .update({ status: "succeeded", output_summary: summary, finished_at: new Date().toISOString() })
-        .eq("id", call.id).eq("status", "running");
-      if (finishError) throw new Error("Unable to persist Agent tool result.");
-      results.push({ tool_key: call.tool_key, status: "succeeded", output });
+      try {
+        const output = await executeTool(userClient, userId, call.tool_key, validation.value);
+        const summary = JSON.stringify(output).slice(0, 3000);
+        const { error: finishError } = await adminClient
+          .from("codex_ai_agent_tool_calls")
+          .update({ status: "succeeded", output_summary: summary, finished_at: new Date().toISOString() })
+          .eq("id", call.id).eq("status", "running");
+        if (finishError) throw new Error("Unable to persist Agent tool result.");
+        results.push({ tool_key: call.tool_key, status: "succeeded", output });
+      } catch (toolError) {
+        await adminClient.from("codex_ai_agent_tool_calls").update({
+          status: "failed",
+          error_message: String(toolError).slice(0, 800),
+          finished_at: new Date().toISOString(),
+        }).eq("id", call.id).eq("status", "running");
+        throw toolError;
+      }
     }
 
     const { data: finalRun } = await adminClient
