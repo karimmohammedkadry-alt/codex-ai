@@ -138,10 +138,10 @@ class EmployeeWorkspacePage extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
             children: [
-              const CodexPageHeader(
-                icon: Icons.workspaces_outline,
+              _EmployeeWorkspaceHero(
                 title: departmentTitle,
                 subtitle: departmentSubtitle,
+                department: department,
               ),
               const SizedBox(height: 22),
               Row(
@@ -276,4 +276,63 @@ class _EmployeeEmptyCard extends StatelessWidget {
       ),
     ),
   );
+}
+
+
+class _EmployeeWorkspaceHero extends StatelessWidget {
+  const _EmployeeWorkspaceHero({required this.title, required this.subtitle, required this.department});
+  final String title;
+  final String subtitle;
+  final String? department;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = switch (department) {
+      'sales' => Icons.trending_up_rounded,
+      'marketing' => Icons.campaign_rounded,
+      'social' => Icons.video_library_rounded,
+      _ => Icons.workspaces_rounded,
+    };
+    final label = switch (department) {
+      'sales' => 'SALES WORKSPACE',
+      'marketing' => 'MARKETING WORKSPACE',
+      'social' => 'MEDIA WORKSPACE',
+      _ => 'TEAM WORKSPACE',
+    };
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(19),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(23),
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+        ),
+        boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.13), blurRadius: 22, offset: const Offset(0, 9))],
+      ),
+      child: Row(children: [
+        Container(
+          width: 48, height: 48,
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(.14),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: Colors.white.withOpacity(.18)),
+          ),
+          child: Icon(icon, color: Colors.white, size: 25),
+        ),
+        const SizedBox(width: 13),
+        Expanded(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(title, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(subtitle, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.4)),
+          ],
+        )),
+      ]),
+    );
+  }
 }
