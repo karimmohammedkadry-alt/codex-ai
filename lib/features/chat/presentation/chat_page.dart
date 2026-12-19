@@ -385,11 +385,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 : Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(children: [
-                      const CodexPageHeader(
-                        icon: Icons.forum_outlined,
-                        title: 'مركز المحادثات',
-                        subtitle: 'تواصل مع أعضاء الفريق وتابع المحادثات والرسائل.',
-                      ),
+                      _ChatHero(unreadCount: _totalUnread, contactCount: _contacts.length),
                       const SizedBox(height: 12),
                       if (canAnnounce)
                         SwitchListTile(
@@ -667,4 +663,33 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       ),
     );
   }
+}
+
+
+class _ChatHero extends StatelessWidget {
+  const _ChatHero({required this.unreadCount, required this.contactCount});
+  final int unreadCount;
+  final int contactCount;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(19),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(23),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+      boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.14), blurRadius: 22, offset: const Offset(0, 9))],
+    ),
+    child: Row(children: [
+      Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withOpacity(.18))), child: const Icon(Icons.forum_rounded, color: Colors.white, size: 25)),
+      const SizedBox(width: 13),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('CODEX TEAM COMMUNICATION', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.25, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        const Text('مركز المحادثات', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text('${contactCount} عضو متاح · ${unreadCount} رسالة غير مقروءة', style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, fontWeight: FontWeight.w600)),
+      ])),
+      const Icon(Icons.hub_rounded, color: Color(0xFFBBD0FF), size: 25),
+    ]),
+  );
 }
