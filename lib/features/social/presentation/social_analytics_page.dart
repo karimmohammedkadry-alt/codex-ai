@@ -29,7 +29,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
 
   Future<_SocialAnalyticsData> _load() async {
     final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('Supabase غير متصل');
+    if (db == null) throw StateError('تعذر الاتصال بالخدمة');
     final localToday = DateUtils.dateOnly(DateTime.now());
     final from = _key(localToday.subtract(const Duration(days: 90)));
     final publishedFrom = DateTime(localToday.year, localToday.month, localToday.day)
@@ -546,7 +546,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'مصدر البيانات: ${metric['source'] == 'platform_api' ? 'المنصة رسميًا' : 'إدخال يدوي'} • '
+                'طريقة التسجيل: ${metric['source'] == 'platform_api' ? 'منصة التواصل' : 'إدخال يدوي'} • '
                 'وقت الالتقاط: ${metric['captured_at'] ?? 'غير مسجل'} • '
                 '${metric['metrics_basis'] == 'lifetime_snapshot' ? 'عداد تراكمي وقت الالتقاط، وليس نتيجة اليوم وحده' : 'مؤشر يومي'}',
                 style: const TextStyle(fontSize: 11, color: Colors.grey),
@@ -577,7 +577,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
       suggestions.add('اربط الحساب رسميًا وابدأ المزامنة اليومية، أو سجّل القياسات يدويًا مع توضيح مصدرها.');
     } else {
       if (reach == null) {
-        issues.add('مقياس الوصول غير متاح من مصدر البيانات لهذا اليوم.');
+        issues.add('لم تُسجل بيانات الوصول لهذا اليوم.');
       } else if (reach == 0) {
         issues.add('الوصول المسجل يساوي صفرًا؛ تحقق من صلاحيات المقياس وتوقيت المزامنة قبل اعتبارها مشكلة في الحساب.');
       }
