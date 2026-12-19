@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/security/access_policy.dart';
@@ -85,7 +86,8 @@ class SettingsPage extends ConsumerWidget {
                     themeMode: ref.read(preferredThemeProvider),
                     notificationsEnabled: ref.read(notificationsEnabledProvider),
                   );
-                } catch (_) {
+                } catch (error, stackTrace) {
+                  AppLogger.error('Language preference save failed', error, stackTrace);
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('تعذر حفظ اللغة. حاول مرة أخرى.')),
                   );
@@ -110,7 +112,8 @@ class SettingsPage extends ConsumerWidget {
                     themeMode: value,
                     notificationsEnabled: ref.read(notificationsEnabledProvider),
                   );
-                } catch (_) {
+                } catch (error, stackTrace) {
+                  AppLogger.error('Appearance preference save failed', error, stackTrace);
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('تعذر حفظ المظهر. حاول مرة أخرى.')),
                   );
@@ -130,7 +133,8 @@ class SettingsPage extends ConsumerWidget {
                     themeMode: ref.read(preferredThemeProvider),
                     notificationsEnabled: value,
                   );
-                } catch (_) {
+                } catch (error, stackTrace) {
+                  AppLogger.error('Notification preference save failed', error, stackTrace);
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('تعذر حفظ إعداد الإشعارات. حاول مرة أخرى.')),
                   );
