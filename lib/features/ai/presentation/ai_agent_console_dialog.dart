@@ -43,6 +43,9 @@ const _agentTemplates = <String, Map<String, String>>{
 
 class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   late Future<_AgentConsoleSnapshot> _snapshot;
+  bool _loadingMoreRuns = false;
+  bool _hasMoreRuns = true;
+  int _runOffset = 40;
 
   @override
   void initState() {
@@ -69,6 +72,8 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
         .map((row) => Map<String, dynamic>.from(row)).toList();
     final runs = (results[1] as List)
         .map((row) => Map<String, dynamic>.from(row)).toList();
+    _runOffset = runs.length;
+    _hasMoreRuns = runs.length == 40;
     final runIds = runs.map((run) => run['id'].toString()).toList();
     final extra = runIds.isEmpty
         ? <List<dynamic>>[<dynamic>[], <dynamic>[]]
@@ -95,6 +100,67 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       (approvalsByRun[runId] ??= <Map<String, dynamic>>[]).add(approval);
     }
     return _AgentConsoleSnapshot(agents, runs, callsByRun, approvalsByRun);
+  }
+
+  Future<void> _loadMoreRuns() async {
+    if (_loadingMoreRuns || !_hasMoreRuns) return;
+    setState(() => _loadingMoreRuns = true);
+    try {
+      final current = await _snapshot;
+      final db = ref.read(supabaseClientProvider);
+      if (db == null) throw StateError('Supabase غير متصل');
+      final rows = await db.from('codex_ai_agent_runs')
+          .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,started_at,finished_at,model_provider,model_name,input_tokens,output_tokens,estimated_cost,tool_trace')
+          .order('created_at', ascending: false)
+          .range(_runOffset, _runOffset + 39);
+      final moreRuns = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row)).toList();
+      if (moreRuns.isEmpty) {
+        _hasMoreRuns = false;
+        return;
+      }
+      final ids = moreRuns.map((run) => run['id'].toString()).toList();
+      final extra = await Future.wait([
+        db.from('codex_ai_agent_tool_calls')
+            .select('id,run_id,tool_key,permission_key,status,approval_required,input_payload,output_summary,error_message,approved_by_uid,approved_at,created_at,started_at,finished_at')
+            .inFilter('run_id', ids)
+            .order('created_at', ascending: true),
+        db.from('codex_ai_agent_run_approvals')
+            .select('id,run_id,requested_by_uid,decision,reviewed_by_uid,review_comment,created_at,reviewed_at')
+            .inFilter('run_id', ids)
+            .order('created_at', ascending: true),
+      ]);
+      final callsByRun = <String, List<Map<String, dynamic>>>{
+        for (final entry in current.toolCallsByRun.entries)
+          entry.key: List<Map<String, dynamic>>.from(entry.value),
+      };
+      for (final raw in extra[0]) {
+        final call = Map<String, dynamic>.from(raw as Map);
+        final runId = call['run_id'].toString();
+        (callsByRun[runId] ??= <Map<String, dynamic>>[]).add(call);
+      }
+      final approvalsByRun = <String, List<Map<String, dynamic>>>{
+        for (final entry in current.approvalsByRun.entries)
+          entry.key: List<Map<String, dynamic>>.from(entry.value),
+      };
+      for (final raw in extra[1]) {
+        final approval = Map<String, dynamic>.from(raw as Map);
+        final runId = approval['run_id'].toString();
+        (approvalsByRun[runId] ??= <Map<String, dynamic>>[]).add(approval);
+      }
+      if (!mounted) return;
+      setState(() {
+        _runOffset += moreRuns.length;
+        _hasMoreRuns = moreRuns.length == 40;
+        _snapshot = Future.value(_AgentConsoleSnapshot(
+          current.agents, [...current.runs, ...moreRuns], callsByRun, approvalsByRun,
+        ));
+      });
+    } catch (error) {
+      _message('تعذر تحميل عمليات تشغيل إضافية: $error');
+    } finally {
+      if (mounted) setState(() => _loadingMoreRuns = false);
+    }
   }
 
   bool _isPlanReady(Map<String, dynamic> run) {
@@ -578,7 +644,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                 }
               }
               return ListView(children: [
-                const Text('مؤشرات آخر 40 عملية تشغيل محمّلة',
+                Text('مؤشرات ${data.runs.length} عملية تشغيل محمّلة',
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 8, runSpacing: 8, children: [
@@ -608,7 +674,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                 ],
                 if (providerStats.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  const Text('استخدام مزود النموذج — ضمن آخر 40 عملية تشغيل',
+                  const Text('استخدام مزود النموذج — ضمن العمليات المحمّلة',
                       style: TextStyle(fontWeight: FontWeight.w700)),
                   for (final entry in providerStats.entries)
                     ListTile(
@@ -627,7 +693,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                 ],
                 if (toolStats.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  const Text('معدل فشل الأدوات — ضمن آخر 40 عملية تشغيل محمّلة',
+                  const Text('معدل فشل الأدوات — ضمن العمليات المحمّلة',
                       style: TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   for (final entry in toolStats.entries)
@@ -862,6 +928,19 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                     ]),
                   )),
                 const SizedBox(height: 8),
+                if (_hasMoreRuns || _loadingMoreRuns)
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: OutlinedButton.icon(
+                        onPressed: _loadingMoreRuns ? null : _loadMoreRuns,
+                        icon: _loadingMoreRuns
+                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.expand_more),
+                        label: Text(_loadingMoreRuns ? 'جاري تحميل المزيد...' : 'تحميل 40 عملية تشغيل إضافية'),
+                      ),
+                    ),
+                  ),
                 const Text(
                   'الأدوات تُنفّذ من الخادم بعد إعادة فحص الصلاحيات. أدوات الكتابة تتطلب موافقة بشرية.',
                   style: TextStyle(fontSize: 12, color: Colors.grey),
