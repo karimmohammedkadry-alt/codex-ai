@@ -228,60 +228,16 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        CircleAvatar(radius: 25, child: Icon(_platformIcon(account['platform'] as String?))),
-                        const SizedBox(width: 12),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(account['display_name'] as String? ?? 'حساب سوشيال', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                          Text('${_platform(account['platform'] as String?)}  •  ${account['handle'] ?? 'اسم المستخدم غير معروف'}', style: Theme.of(context).textTheme.bodySmall),
-                        ])),
-                        IconButton(tooltip: 'فتح الصفحة الأصلية', onPressed: account['profile_url'] is String && (account['profile_url'] as String).isNotEmpty
-                            ? () => _openProfile(account['profile_url'] as String)
-                            : null, icon: const Icon(Icons.open_in_new_rounded)),
-                      ]),
-                      const SizedBox(height: 12),
-                      Wrap(spacing: 8, runSpacing: 8, children: [
-                        _StatusChip(label: _connectionLabel(account['connection_status'] as String?), color: _connectionColor(account['connection_status'] as String?)),
-                        _StatusChip(label: latest == null ? 'لا توجد قياسات' : 'آخر قياس: ${latest['metric_date']}', color: Colors.blueGrey),
-                      ]),
-                      const SizedBox(height: 10),
-                      const Text('اسم الحساب المستخرج من الرابط قد يكون مبدئيًا. التحقق من الاسم والبيانات المباشرة يحتاج ربطًا رسميًا من المنصة.', style: TextStyle(fontSize: 11, color: Colors.grey, height: 1.5)),
-                      if (canManage) ...[
-                        const SizedBox(height: 12),
-                        Wrap(
-                          alignment: WrapAlignment.end,
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            if (['facebook', 'instagram', 'tiktok'].contains(account['platform'])) ...[
-                              if (account['connection_status'] == 'oauth_connected')
-                                FilledButton.icon(
-                                  onPressed: _syncAccount,
-                                  icon: const Icon(Icons.sync_rounded),
-                                  label: const Text('مزامنة الآن'),
-                                ),
-                              OutlinedButton.icon(
-                                onPressed: _connectAccount,
-                                icon: const Icon(Icons.link_rounded),
-                                label: Text(account['connection_status'] == 'oauth_connected'
-                                    ? 'إعادة الربط'
-                                    : 'ربط رسمي بالحساب'),
-                              ),
-                            ],
-                            OutlinedButton.icon(
-                              onPressed: _deactivate,
-                              icon: const Icon(Icons.pause_circle_outline_rounded),
-                              label: const Text('إيقاف الحساب'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ]),
-                  ),
+                _SocialAccountHero(
+                  account: account,
+                  latest: latest,
+                  canManage: canManage,
+                  onOpenProfile: account['profile_url'] is String && (account['profile_url'] as String).isNotEmpty
+                      ? () => _openProfile(account['profile_url'] as String)
+                      : null,
+                  onSync: _syncAccount,
+                  onConnect: _connectAccount,
+                  onDeactivate: _deactivate,
                 ),
                 const SizedBox(height: 14),
                 Row(children: [
@@ -459,5 +415,128 @@ class _AccountMetricDialogState extends State<_AccountMetricDialog> {
         }, child: const Text('حفظ القياس')),
       ],
     ),
+  );
+}
+
+
+class _SocialAccountHero extends StatelessWidget {
+  const _SocialAccountHero({
+    required this.account,
+    required this.latest,
+    required this.canManage,
+    required this.onOpenProfile,
+    required this.onSync,
+    required this.onConnect,
+    required this.onDeactivate,
+  });
+
+  final Map<String, dynamic> account;
+  final Map<String, dynamic>? latest;
+  final bool canManage;
+  final VoidCallback? onOpenProfile;
+  final VoidCallback onSync;
+  final VoidCallback onConnect;
+  final VoidCallback onDeactivate;
+
+  @override
+  Widget build(BuildContext context) {
+    final platform = account['platform'] as String?;
+    final connected = account['connection_status'] == 'oauth_connected';
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .14), blurRadius: 22, offset: const Offset(0, 10)),
+        ],
+      ),
+      child: Stack(
+        children: [
+          PositionedDirectional(end: -36, top: -48, child: Icon(_platformIcon(platform), size: 190, color: Colors.white.withValues(alpha: .055))),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: Colors.white.withValues(alpha: .14),
+                    child: Icon(_platformIcon(platform), color: Colors.white, size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('CODEX SOCIAL ACCOUNT', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                    const SizedBox(height: 5),
+                    Text(account['display_name'] as String? ?? 'حساب سوشيال', style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                    Text('${_platform(platform)} • ${account['handle'] ?? 'اسم المستخدم غير معروف'}', style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
+                  ])),
+                  IconButton(
+                    tooltip: 'فتح الصفحة الأصلية',
+                    onPressed: onOpenProfile,
+                    icon: const Icon(Icons.open_in_new_rounded, color: Colors.white),
+                  ),
+                ]),
+                const SizedBox(height: 14),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  _AccountHeroTag(label: _connectionLabel(account['connection_status'] as String?), icon: connected ? Icons.link_rounded : Icons.link_off_rounded),
+                  _AccountHeroTag(label: latest == null ? 'لا توجد قياسات' : 'آخر قياس: ${latest['metric_date']}', icon: Icons.insights_outlined),
+                ]),
+                const SizedBox(height: 11),
+                const Text('اسم الحساب المستخرج من الرابط قد يكون مبدئيًا. التحقق من الاسم والبيانات المباشرة يحتاج ربطًا رسميًا من المنصة.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.5)),
+                if (canManage) ...[
+                  const SizedBox(height: 14),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    if (['facebook', 'instagram', 'tiktok'].contains(platform)) ...[
+                      if (connected)
+                        FilledButton.icon(
+                          onPressed: onSync,
+                          style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF173B86)),
+                          icon: const Icon(Icons.sync_rounded),
+                          label: const Text('مزامنة الآن'),
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: onConnect,
+                        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: .55))),
+                        icon: const Icon(Icons.link_rounded),
+                        label: Text(connected ? 'إعادة الربط' : 'ربط رسمي بالحساب'),
+                      ),
+                    ],
+                    OutlinedButton.icon(
+                      onPressed: onDeactivate,
+                      style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: .35))),
+                      icon: const Icon(Icons.pause_circle_outline_rounded),
+                      label: const Text('إيقاف الحساب'),
+                    ),
+                  ]),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountHeroTag extends StatelessWidget {
+  const _AccountHeroTag({required this.label, required this.icon});
+  final String label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withValues(alpha: .10))),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 14, color: const Color(0xFFBFD4FF)),
+      const SizedBox(width: 6),
+      Text(label, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+    ]),
   );
 }
