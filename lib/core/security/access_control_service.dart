@@ -60,6 +60,6 @@ class AccessControlService {
         }
       }
     }
-    return AccessPolicy(role, overrides: overrides, rolePermissions: rolePermissions);
+    return AccessPolicy(role, overrides: overrides, rolePermissions: rolePermissions, department: department);
   }
 }
