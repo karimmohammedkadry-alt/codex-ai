@@ -75,6 +75,23 @@ BEGIN
     RAISE EXCEPTION 'Final absence must record the actor and timestamp';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1
+      FROM public.audit_logs audit
+     WHERE audit.actor_uid = '16720000-0000-4000-8000-000000000001'
+       AND audit.action = 'update'
+       AND audit.entity_type = 'attendance_schedule_days'
+       AND audit.entity_id = (
+         SELECT id::text
+           FROM public.attendance_schedule_days
+          WHERE employee_uid = '16720000-0000-4000-8000-000000000002'
+            AND work_date = DATE '2026-12-14'
+       )
+       AND audit.after_data->>'status' = 'absent_finalized'
+  ) THEN
+    RAISE EXCEPTION 'Absence approval must be recorded in the CODEX audit log';
+  END IF;
+
   BEGIN
     UPDATE public.attendance_schedule_days
        SET status = 'scheduled'
