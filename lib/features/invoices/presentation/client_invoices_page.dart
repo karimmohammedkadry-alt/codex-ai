@@ -59,7 +59,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
               .select('invoice_id,description,quantity,unit_price,line_total')
               .inFilter('invoice_id',invoiceIds),
           db.from('client_payments')
-              .select('id,invoice_id,amount,currency,payment_method,reference,notes,paid_at,created_by_uid')
+              .select('id,invoice_id,amount,currency,payment_method,reference,notes,paid_at,created_by_uid,status')
               .inFilter('invoice_id',invoiceIds)
               .order('paid_at',ascending:false),
         ]);
@@ -191,7 +191,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final reserved=existing.where((r)=>['pending','completed'].contains(r['status']))
       .fold<double>(0,(sum,r)=>sum+((r['amount'] as num?)?.toDouble()??0));
   final paid=(payment['amount'] as num?)?.toDouble()??0;
-  final remaining=(paid-reserved).clamp(0.0,paid);
+  final remaining=(paid-reserved).clamp(0.0,paid).toDouble();
   if(remaining<=0){_message('تم حجز أو استرداد كامل قيمة هذه الدفعة بالفعل.');return;}
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_ReversalDialog(remaining:remaining));
   if(values==null||!mounted)return;
