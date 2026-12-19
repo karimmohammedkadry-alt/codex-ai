@@ -113,9 +113,11 @@ class AccessPolicy {
     this.role, {
     Map<CodexPermission, bool> overrides = const {},
     Map<CodexPermission, bool>? rolePermissions,
+    this.department,
   })  : _overrides = Map.unmodifiable(overrides),
         _rolePermissions = rolePermissions == null ? null : Map.unmodifiable(rolePermissions);
   final CodexRole role;
+  final String? department;
   final Map<CodexPermission, bool> _overrides;
   final Map<CodexPermission, bool>? _rolePermissions;
 
