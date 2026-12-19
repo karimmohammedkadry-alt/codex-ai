@@ -1,6 +1,6 @@
 -- Department permissions and project contribution regression test.
 -- Run only in an isolated/disposable Supabase project after applying
--- 20261216090000_employee_departments_and_project_contributions.sql.
+-- 20261219164505_employee_departments_and_project_contributions.sql.
 -- All synthetic fixtures are inside one transaction and rolled back.
 
 begin;
