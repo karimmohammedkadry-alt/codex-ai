@@ -45,7 +45,21 @@ class TasksPage extends ConsumerWidget {
             var filter = 'all';
             var assignmentFilter = 'all';
             var priorityFilter = 'all';
+            var projectFilter = 'all';
+            var clientFilter = 'all';
             var visibleCount = 50;
+            final projectOptions = <String, String>{
+              for (final task in items)
+                if (task.projectId?.isNotEmpty == true)
+                  task.projectId!: task.projectName.isNotEmpty
+                      ? task.projectName
+                      : 'مشروع ${task.projectId!.substring(0, task.projectId!.length > 6 ? 6 : task.projectId!.length)}',
+            };
+            final clientOptions = <String, String>{
+              for (final task in items)
+                if (task.clientId.isNotEmpty)
+                  task.clientId: task.clientName.isNotEmpty ? task.clientName : 'عميل',
+            };
             return StatefulBuilder(builder: (context, setLocalState) {
               final normalized = searchQuery.trim().toLowerCase();
               final visibleItems = items.where((task) {
@@ -66,7 +80,10 @@ class TasksPage extends ConsumerWidget {
                   _ => true,
                 };
                 final matchesPriority = priorityFilter == 'all' || task.priority.databaseValue == priorityFilter;
-                return matchesSearch && matchesFilter && matchesAssignment && matchesPriority;
+                final matchesProject = projectFilter == 'all' || task.projectId == projectFilter;
+                final matchesClient = clientFilter == 'all' || task.clientId == clientFilter;
+                return matchesSearch && matchesFilter && matchesAssignment &&
+                    matchesPriority && matchesProject && matchesClient;
               }).toList();
               return ListView(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
@@ -153,6 +170,53 @@ class TasksPage extends ConsumerWidget {
                           priorityFilter = option.$1;
                           visibleCount = 50;
                         }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    DropdownButton<String>(
+                      value: projectFilter,
+                      hint: const Text('المشروع'),
+                      items: [
+                        const DropdownMenuItem(value: 'all', child: Text('كل المشروعات')),
+                        ...projectOptions.entries.map((entry) => DropdownMenuItem(
+                          value: entry.key,
+                          child: Text(entry.value, overflow: TextOverflow.ellipsis),
+                        )),
+                      ],
+                      onChanged: (value) => setLocalState(() {
+                        projectFilter = value ?? 'all';
+                        visibleCount = 50;
+                      }),
+                    ),
+                    DropdownButton<String>(
+                      value: clientFilter,
+                      hint: const Text('العميل'),
+                      items: [
+                        const DropdownMenuItem(value: 'all', child: Text('كل العملاء')),
+                        ...clientOptions.entries.map((entry) => DropdownMenuItem(
+                          value: entry.key,
+                          child: Text(entry.value, overflow: TextOverflow.ellipsis),
+                        )),
+                      ],
+                      onChanged: (value) => setLocalState(() {
+                        clientFilter = value ?? 'all';
+                        visibleCount = 50;
+                      }),
+                    ),
+                    if (projectFilter != 'all' || clientFilter != 'all')
+                      TextButton.icon(
+                        onPressed: () => setLocalState(() {
+                          projectFilter = 'all';
+                          clientFilter = 'all';
+                          visibleCount = 50;
+                        }),
+                        icon: const Icon(Icons.filter_alt_off_outlined),
+                        label: const Text('مسح ربط المشروع والعميل'),
                       ),
                   ],
                 ),
@@ -270,8 +334,29 @@ class TasksPage extends ConsumerWidget {
           child: SizedBox(
             height: MediaQuery.sizeOf(context).height * .58,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('ملفات المهمة: ${task.title}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900), maxLines: 2, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 12),
+              Text('تفاصيل المهمة: ${task.title}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900), maxLines: 2, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 8),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(task.description.trim().isEmpty ? 'لا يوجد وصف مضاف للمهمة.' : task.description),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 6, runSpacing: 6, children: [
+                      Chip(label: Text(task.statusLabel)),
+                      Chip(label: Text('الأولوية: ${task.priorityLabel}')),
+                      Chip(label: Text('التسليم: ${_date(task.dueAt)}')),
+                      if (task.clientName.isNotEmpty) Chip(label: Text('العميل: ${task.clientName}')),
+                      if (task.projectName.isNotEmpty) Chip(label: Text('المشروع: ${task.projectName}')),
+                      if (task.estimatedMinutes != null) Chip(label: Text('تقديري: ${task.estimatedMinutes} دقيقة')),
+                      if (task.actualMinutes != null) Chip(label: Text('فعلي: ${task.actualMinutes} دقيقة')),
+                    ]),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text('المرفقات', style: TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
               FilledButton.icon(
                 onPressed: canUpload ? () async {
                   try {
@@ -352,6 +437,17 @@ class TasksPage extends ConsumerWidget {
     final supabase = ref.read(supabaseClientProvider);
     if (supabase == null) return;
     List<Map<String, dynamic>> employees = [];
+    List<Map<String, dynamic>> projects = [];
+    final canViewProjects = policy?.allows(CodexPermission.viewProjects) == true ||
+        policy?.allows(CodexPermission.manageProjects) == true;
+    if (canViewProjects) {
+      try {
+        final rows = await supabase.from('projects').select('id,name').order('name');
+        projects = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      } catch (_) {
+        projects = [];
+      }
+    }
     try {
       final response = await supabase.from('chat_contacts').select('firebase_uid,full_name,username,role,job_title,department');
       employees = (response as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -368,6 +464,7 @@ class TasksPage extends ConsumerWidget {
       builder: (_) => _TaskFormDialog(
         clients: clients,
         employees: employees,
+        projects: projects,
         currentUid: supabase.auth.currentUser?.id,
       ),
     );
@@ -383,9 +480,10 @@ class TasksPage extends ConsumerWidget {
 }
 
 class _TaskFormDialog extends StatefulWidget {
-  const _TaskFormDialog({required this.clients, required this.employees, required this.currentUid});
+  const _TaskFormDialog({required this.clients, required this.employees, required this.projects, required this.currentUid});
   final List<Client> clients;
   final List<Map<String, dynamic>> employees;
+  final List<Map<String, dynamic>> projects;
   final String? currentUid;
   @override
   State<_TaskFormDialog> createState() => _TaskFormDialogState();
@@ -399,6 +497,8 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
   DateTime _due = DateTime.now().add(const Duration(days: 1));
   String _clientId = '';
   String _clientName = '';
+  String? _projectId;
+  String _projectName = '';
   String? _assignedToUid;
 
   @override
@@ -460,6 +560,26 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                 },
               ),
               const SizedBox(height: 10),
+              if (widget.projects.isNotEmpty)
+                DropdownButtonFormField<String?>(
+                  value: _projectId,
+                  decoration: const InputDecoration(labelText: 'ربط بمشروع (اختياري)'),
+                  items: [
+                    const DropdownMenuItem<String?>(value: null, child: Text('بدون مشروع')),
+                    ...widget.projects.map((project) => DropdownMenuItem<String?>(
+                      value: project['id'] as String,
+                      child: Text(project['name'] as String? ?? 'مشروع'),
+                    )),
+                  ],
+                  onChanged: (value) {
+                    setState(() {
+                      _projectId = value;
+                      final matches = widget.projects.where((project) => project['id'] == value);
+                      _projectName = matches.isEmpty ? '' : matches.first['name'] as String? ?? '';
+                    });
+                  },
+                ),
+              const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: () async {
                   final picked = await showDatePicker(
@@ -491,6 +611,8 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
               dueAt: _due,
               clientId: _clientId,
               clientName: _clientName,
+              projectId: _projectId,
+              projectName: _projectName,
               assignedToUid: _assignedToUid ?? widget.currentUid,
             ));
           },
@@ -521,6 +643,7 @@ TaskItem _copyTask(TaskItem task, {TaskStatus? status}) => TaskItem(
   assignedToUid: task.assignedToUid,
   createdByUid: task.createdByUid,
   projectId: task.projectId,
+  projectName: task.projectName,
   estimatedMinutes: task.estimatedMinutes,
   actualMinutes: task.actualMinutes,
 );

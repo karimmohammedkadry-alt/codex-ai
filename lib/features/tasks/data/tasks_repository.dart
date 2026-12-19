@@ -22,6 +22,16 @@ class SupabaseTasksRepository implements TasksRepository {
       final clients = await _client.from('clients').select('id,full_name').inFilter('id', clientIds);
       for (final row in clients) { names[row['id'] as String] = row['full_name'] as String? ?? ''; }
     }
+    final projectIds = rows.map((r) => r['project_id']).whereType<String>().toSet().toList();
+    final projectNames = <String, String>{};
+    if (projectIds.isNotEmpty) {
+      try {
+        final projects = await _client.from('projects').select('id,name').inFilter('id', projectIds);
+        for (final row in projects) { projectNames[row['id'] as String] = row['name'] as String? ?? ''; }
+      } catch (_) {
+        // Task visibility does not imply project-directory visibility.
+      }
+    }
     return rows.map((row) => TaskItem(
       id: row['id'] as String,
       title: row['title'] as String? ?? '',
@@ -34,6 +44,7 @@ class SupabaseTasksRepository implements TasksRepository {
       assignedToUid: row['assigned_to_uid'] as String?,
       createdByUid: row['created_by_uid'] as String?,
       projectId: row['project_id'] as String?,
+      projectName: projectNames[row['project_id']] ?? '',
       estimatedMinutes: row['estimated_minutes'] as int?,
       actualMinutes: row['actual_minutes'] as int?,
     )).toList();

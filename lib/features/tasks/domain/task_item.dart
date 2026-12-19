@@ -14,6 +14,7 @@ class TaskItem {
     this.assignedToUid,
     this.createdByUid,
     this.projectId,
+    this.projectName = '',
     this.estimatedMinutes,
     this.actualMinutes,
   });
@@ -29,6 +30,7 @@ class TaskItem {
   final String? assignedToUid;
   final String? createdByUid;
   final String? projectId;
+  final String projectName;
   final int? estimatedMinutes;
   final int? actualMinutes;
 
