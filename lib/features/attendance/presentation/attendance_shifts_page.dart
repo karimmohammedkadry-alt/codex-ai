@@ -8,7 +8,7 @@ import 'attendance_cairo_business_date_provider.dart';
 
 final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref) async {
   final client = ref.watch(supabaseClientProvider);
-  if (client == null) throw StateError('Supabase is not configured.');
+  if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
   final canSeeTeam = (policy?.allows(CodexPermission.manageAttendance) ?? false) ||
       (policy?.allows(CodexPermission.viewTeam) ?? false);
@@ -34,7 +34,7 @@ final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref)
 
 final attendanceScheduleDaysProvider = FutureProvider.autoDispose<_ScheduleData>((ref) async {
   final client = ref.watch(supabaseClientProvider);
-  if (client == null) throw StateError('Supabase is not configured.');
+  if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
   final today = await ref.watch(attendanceCairoBusinessDateProvider.future);
   final from = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 7));
   final to = from.add(const Duration(days: 67));
@@ -668,7 +668,7 @@ String _clock(dynamic value) {
   return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
 }
 String _duration(dynamic value) {
-  if (value == null) return 'غير مكتمل';
+  if (value == null) return 'غير محدد';
   final minutes = int.tryParse(value.toString());
   if (minutes == null) return '—';
   return '${minutes ~/ 60} س ${minutes % 60} د';
