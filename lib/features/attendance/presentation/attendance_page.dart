@@ -8,7 +8,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/widgets/codex_page_header.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../../../core/utils/excel_export_codec.dart';
 import 'attendance_cairo_business_date_provider.dart';
@@ -194,6 +193,96 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
   }
 }
 
+class _AttendanceHero extends StatelessWidget {
+  const _AttendanceHero({required this.dateLabel});
+  final String dateLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.fromLTRB(20, 19, 18, 18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF2563EB), Color(0xFF174080), Color(0xFF080A0F)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2563EB).withOpacity(.16),
+            blurRadius: 26,
+            offset: const Offset(0, 11),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            left: -34,
+            top: -48,
+            child: Container(
+              width: 150,
+              height: 150,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withOpacity(.10), width: 19),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.schedule_rounded, color: Color(0xFFBBD7FF), size: 15),
+                      SizedBox(width: 7),
+                      Text('CODEX TEAM OPERATIONS', style: TextStyle(
+                        color: Color(0xFFBBD7FF), fontSize: 9,
+                        letterSpacing: 1.25, fontWeight: FontWeight.w900,
+                      )),
+                    ]),
+                    const SizedBox(height: 10),
+                    const Text('الحضور والانصراف', style: TextStyle(
+                      color: Colors.white, fontSize: 22,
+                      fontWeight: FontWeight.w900, height: 1.2,
+                    )),
+                    const SizedBox(height: 7),
+                    Text('متابعة الدوام وسجل الفريق • $dateLabel',
+                      style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF9ACBFF), Color(0xFF2563EB), Color(0xFF102B65)],
+                  ),
+                  border: Border.all(color: Colors.white.withOpacity(.62), width: 1.3),
+                  boxShadow: [BoxShadow(
+                    color: Colors.black.withOpacity(.22),
+                    blurRadius: 18, offset: const Offset(0, 8),
+                  )],
+                ),
+                child: const Icon(Icons.fingerprint_rounded, color: Colors.white, size: 31),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class AttendancePage extends ConsumerWidget {
   const AttendancePage({super.key});
 
@@ -245,11 +334,7 @@ class AttendancePage extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
-                  CodexPageHeader(
-                    icon: Icons.access_time_rounded,
-                    title: 'سجل الدوام اليومي',
-                    subtitle: 'متابعة الحضور والانصراف — ${_date(today)}',
-                  ),
+                  _AttendanceHero(dateLabel: _date(today)),
                   const SizedBox(height: 12),
                   Row(children: [
                     Expanded(child: _AttendanceMetric(value: '$presentToday', label: 'حضور اليوم*')),
