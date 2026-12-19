@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
-import '../../../core/widgets/codex_page_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../../core/providers/core_providers.dart';
@@ -63,14 +62,11 @@ class CrmPage extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
                 children: [
-                  const CodexPageHeader(
-                    icon: Icons.hub_rounded,
-                    title: 'إدارة علاقات العملاء',
-                    subtitle: 'تابع كل مكالمة واجتماع وفرصة بيع بخط زمني واضح.',
-                  ),
+                  const _CrmHero(),
                   const SizedBox(height: 14),
                   LayoutBuilder(builder: (context, box) {
-                    final width = (box.maxWidth - 20) / 3;
+                    final columns = box.maxWidth >= 720 ? 3 : box.maxWidth >= 420 ? 2 : 1;
+                    final width = (box.maxWidth - 10 * (columns - 1)) / columns;
                     return Wrap(spacing: 10, runSpacing: 10, children: [
                       SizedBox(width: width, child: _Metric(title: 'إجمالي الأنشطة', value: '${items.length}', icon: Icons.timeline)),
                       SizedBox(width: width, child: _Metric(title: 'متابعات معلقة', value: '$pending', icon: Icons.notifications_active_outlined)),
@@ -279,3 +275,113 @@ class _ActivityCard extends StatelessWidget {
   }
 }
 class _EmptyState extends StatelessWidget { const _EmptyState(); @override Widget build(BuildContext context) => const Padding(padding: EdgeInsets.symmetric(vertical: 56), child: Column(children: [Icon(Icons.timeline, size: 48), SizedBox(height: 12), Text('لا توجد أنشطة حتى الآن'), Text('أضف مكالمة أو ملاحظة أو موعد متابعة للبدء.') ])); }
+
+
+class _CrmHero extends StatelessWidget {
+  const _CrmHero();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2563EB).withValues(alpha: .16),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            end: -42,
+            top: -58,
+            child: Container(
+              width: 190,
+              height: 190,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withValues(alpha: .10), width: 1.2),
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            end: 8,
+            top: -18,
+            child: Container(
+              width: 110,
+              height: 110,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withValues(alpha: .08)),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .14),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white.withValues(alpha: .12)),
+                      ),
+                      child: const Icon(Icons.hub_rounded, color: Colors.white, size: 23),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text(
+                        'CODEX RELATIONSHIP INTELLIGENCE',
+                        style: TextStyle(
+                          color: Color(0xFFEAF1FF),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.05,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: const Text(
+                        'CRM',
+                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                const Text(
+                  'إدارة علاقات العملاء',
+                  style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, height: 1.2),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'كل تواصل له سياق، وكل متابعة لها موعد. راقب العلاقة مع العميل من أول تواصل وحتى إتمام الصفقة.',
+                  style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 12, height: 1.7),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
