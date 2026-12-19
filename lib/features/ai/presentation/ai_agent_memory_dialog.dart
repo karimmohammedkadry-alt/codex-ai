@@ -70,7 +70,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
   }
 
   String _userLabel(Map<String, dynamic>? user) {
-    if (user == null) return 'مستخدم غير معروف';
+    if (user == null) return 'ذاكرة عامة مشتركة';
     final name = (user['full_name'] ?? '').toString().trim();
     final department = (user['department'] ?? '').toString().trim();
     return name.isEmpty
@@ -89,10 +89,6 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
     required List<Map<String, dynamic>> runs,
     Map<String, dynamic>? existing,
   }) async {
-    if (users.isEmpty) {
-      _message('لا يوجد موظفون نشطون يمكن إسناد الذاكرة إليهم.');
-      return;
-    }
 
     final key = TextEditingController(text: existing?['memory_key']?.toString() ?? '');
     final value = TextEditingController(
@@ -105,14 +101,15 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
     );
 
     final currentOwner = existing?['owner_uid']?.toString();
+    bool isGlobal = existing != null && currentOwner == null;
     String ownerUid = users.any((user) => user['firebase_uid'] == currentOwner)
         ? currentOwner!
-        : users.first['firebase_uid'].toString();
+        : (users.isNotEmpty ? users.first['firebase_uid'].toString() : (currentOwner ?? ''));
     final currentType = existing?['memory_type']?.toString() ?? 'context';
     String memoryType = ['context', 'preference', 'fact', 'instruction'].contains(currentType)
         ? currentType
         : 'context';
-    final currentRun = existing?['source_run_id']?.toString();
+    final currentRun = isGlobal ? null : existing?['source_run_id']?.toString();
     if (currentRun != null && !runs.any((run) => run['id']?.toString() == currentRun)) {
       try {
         final source = await ref.read(supabaseClientProvider)!
@@ -140,37 +137,58 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setLocal) => AlertDialog(
-          title: Text(existing == null ? 'إضافة ذاكرة للموظف' : 'تعديل الذاكرة'),
+          title: Text(existing == null ? 'إضافة ذاكرة' : 'تعديل الذاكرة'),
           content: SizedBox(
             width: 560,
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DropdownButtonFormField<String>(
-                    value: ownerUid,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'صاحب الذاكرة'),
-                    items: [
-                      for (final user in users)
-                        DropdownMenuItem(
-                          value: user['firebase_uid'].toString(),
-                          child: Text(_userLabel(user), overflow: TextOverflow.ellipsis),
-                        ),
+                  DropdownButtonFormField<bool>(
+                    value: isGlobal,
+                    decoration: const InputDecoration(labelText: 'نطاق الذاكرة'),
+                    items: const [
+                      DropdownMenuItem(value: true, child: Text('ذاكرة عامة مشتركة للوكيل')),
+                      DropdownMenuItem(value: false, child: Text('ذاكرة خاصة بموظف')),
                     ],
                     onChanged: (next) {
                       if (next != null) {
                         setLocal(() {
-                          ownerUid = next;
-                          if (!runs.any((run) =>
-                              run['id']?.toString() == sourceRunId &&
-                              run['requested_by_uid']?.toString() == ownerUid)) {
-                            sourceRunId = null;
-                          }
+                          isGlobal = next;
+                          if (isGlobal) sourceRunId = null;
                         });
                       }
                     },
                   ),
+                  if (!isGlobal && users.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                                        value: ownerUid,
+                                        isExpanded: true,
+                                        decoration: const InputDecoration(labelText: 'صاحب الذاكرة'),
+                                        items: [
+                                          for (final user in users)
+                                            DropdownMenuItem(
+                                              value: user['firebase_uid'].toString(),
+                                              child: Text(_userLabel(user), overflow: TextOverflow.ellipsis),
+                                            ),
+                                        ],
+                                        onChanged: (next) {
+                                          if (next != null) {
+                                            setLocal(() {
+                                              ownerUid = next;
+                                              if (!runs.any((run) =>
+                                                  run['id']?.toString() == sourceRunId &&
+                                                  run['requested_by_uid']?.toString() == ownerUid)) {
+                                                sourceRunId = null;
+                                              }
+                                            });
+                                          }
+                                        },
+                                      ),
+                  ],
+                  if (!isGlobal && users.isEmpty)
+                    const Text('لا يوجد موظفون نشطون لإسناد ذاكرة خاصة إليهم.'),
                   const SizedBox(height: 10),
                   TextField(
                     controller: key,
@@ -207,21 +225,24 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  DropdownButtonFormField<String?>(
-                    value: sourceRunId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'عملية التشغيل المصدر (اختياري)'),
-                    items: [
-                      const DropdownMenuItem<String?>(value: null, child: Text('بدون مصدر')),
-                      for (final run in runs.where((run) =>
-                          run['requested_by_uid']?.toString() == ownerUid))
-                        DropdownMenuItem<String?>(
-                          value: run['id'].toString(),
-                          child: Text(_runLabel(run), overflow: TextOverflow.ellipsis),
-                        ),
-                    ],
-                    onChanged: (next) => setLocal(() => sourceRunId = next),
-                  ),
+                  if (!isGlobal) ...[
+                    DropdownButtonFormField<String?>(
+                      value: sourceRunId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'عملية التشغيل المصدر (اختياري)'),
+                      items: [
+                        const DropdownMenuItem<String?>(value: null, child: Text('بدون مصدر')),
+                        for (final run in runs.where((run) =>
+                            run['requested_by_uid']?.toString() == ownerUid))
+                          DropdownMenuItem<String?>(
+                            value: run['id'].toString(),
+                            child: Text(_runLabel(run), overflow: TextOverflow.ellipsis),
+                          ),
+                      ],
+                      onChanged: (next) => setLocal(() => sourceRunId = next),
+                    ),
+                  ] else
+                    const Text('الذاكرة العامة لا ترتبط بتشغيل موظف بعينه.'),
                   const SizedBox(height: 8),
                   TextField(
                     controller: expiry,
@@ -279,13 +300,16 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
       }
 
       final db = ref.read(supabaseClientProvider)!;
+      if (!isGlobal && ownerUid.isEmpty) {
+        throw const FormatException('اختر الموظف صاحب الذاكرة.');
+      }
       final payload = <String, dynamic>{
         'agent_id': widget.agentId,
-        'owner_uid': ownerUid,
+        'owner_uid': isGlobal ? null : ownerUid,
         'memory_key': memoryKey,
         'memory_value': decoded,
         'memory_type': memoryType,
-        'source_run_id': sourceRunId,
+        'source_run_id': isGlobal ? null : sourceRunId,
         'expires_at': expiresAt?.toUtc().toIso8601String(),
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       };
@@ -365,7 +389,8 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
       await ref.read(supabaseClientProvider)!
           .from('codex_ai_agent_memory')
           .delete()
-          .eq('id', memory['id']);
+          .eq('id', memory['id'])
+          .eq('agent_id', widget.agentId);
       _message('تم حذف الذاكرة.');
       _refresh();
     } catch (error) {
@@ -399,7 +424,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'كل سجل مرتبط بموظف محدد ووكيل محدد. الذاكرة المنتهية لا تُحمّل في سياق التشغيل.',
+                    'يدعم الوكيل ذاكرة عامة مشتركة وذاكرة خاصة بكل موظف. الذاكرة المنتهية لا تُحمّل في سياق التشغيل.',
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                   const SizedBox(height: 10),
