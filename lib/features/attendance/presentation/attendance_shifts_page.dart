@@ -139,6 +139,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
                   canManage: canManage,
                   onCreate: () => _createAssignment(context, ref, loaded),
                   onGenerate: (assignment) => _generateDays(context, ref, assignment),
+                  onEnd: (assignment) => _endAssignment(context, ref, assignment),
                 ),
               ],
             ),
@@ -398,6 +399,35 @@ class AttendanceShiftsPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _endAssignment(BuildContext context, WidgetRef ref, Map<String, dynamic> assignment) async {
+    final effectiveFrom = DateTime.tryParse(assignment['effective_from'].toString()) ?? DateTime.now();
+    final today = DateTime.now();
+    final initial = today.isBefore(effectiveFrom) ? effectiveFrom : today;
+    final endDate = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: effectiveFrom,
+      lastDate: DateTime(2100),
+      helpText: 'آخر يوم عمل على هذا الشيفت',
+    );
+    if (endDate == null) return;
+    try {
+      final removed = await ref.read(supabaseClientProvider)!.rpc(
+        'close_attendance_shift_assignment',
+        params: {'p_assignment_id': assignment['id'], 'p_effective_to': _dateKey(endDate)},
+      );
+      ref.invalidate(attendanceShiftDataProvider);
+      ref.invalidate(attendanceScheduleDaysProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('تم إنهاء التعيين. تمت إزالة ${removed ?? 0} أيام مستقبلية غير معتمدة من الجدول.'),
+        ));
+      }
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنهاء التعيين: $error')));
+    }
+  }
+
   Future<void> _generateDays(BuildContext context, WidgetRef ref, Map<String, dynamic> assignment) async {
     final fromDefault = DateTime.tryParse(assignment['effective_from'].toString()) ?? DateTime.now();
     final from = fromDefault.isAfter(DateTime.now()) ? fromDefault : DateTime.now();
@@ -517,13 +547,14 @@ class _ShiftsTab extends StatelessWidget {
 }
 
 class _AssignmentsTab extends StatelessWidget {
-  const _AssignmentsTab({required this.assignments, required this.employees, required this.shifts, required this.canManage, required this.onCreate, required this.onGenerate});
+  const _AssignmentsTab({required this.assignments, required this.employees, required this.shifts, required this.canManage, required this.onCreate, required this.onGenerate, required this.onEnd});
   final List<Map<String, dynamic>> assignments;
   final List<Map<String, dynamic>> employees;
   final List<Map<String, dynamic>> shifts;
   final bool canManage;
   final VoidCallback onCreate;
   final ValueChanged<Map<String, dynamic>> onGenerate;
+  final ValueChanged<Map<String, dynamic>> onEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -540,7 +571,17 @@ class _AssignmentsTab extends StatelessWidget {
             child: ListTile(
               title: Text(employeeNames[assignment['employee_uid']] ?? 'موظف'),
               subtitle: Text('${shiftNames[assignment['shift_id']] ?? 'شيفت'}  •  من ${assignment['effective_from']}  •  حتى ${assignment['effective_to'] ?? 'مفتوح'}'),
-              trailing: canManage ? IconButton(tooltip: 'توليد أيام الجدول', onPressed: () => onGenerate(assignment), icon: const Icon(Icons.calendar_month_outlined)) : const Icon(Icons.chevron_left_rounded),
+              trailing: canManage ? PopupMenuButton<String>(
+                onSelected: (value) {
+                  if (value == 'generate') onGenerate(assignment);
+                  if (value == 'end') onEnd(assignment);
+                },
+                itemBuilder: (_) => [
+                  const PopupMenuItem(value: 'generate', child: Text('توليد أيام الجدول')),
+                  if (assignment['effective_to'] == null)
+                    const PopupMenuItem(value: 'end', child: Text('إنهاء التعيين')),
+                ],
+              ) : const Icon(Icons.chevron_left_rounded),
             ),
           ),
       ],
