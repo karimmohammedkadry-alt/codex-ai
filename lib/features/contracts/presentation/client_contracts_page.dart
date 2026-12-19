@@ -33,7 +33,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       throw StateError('ليس لديك صلاحية عرض العقود');
     }
     final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('Supabase غير متصل');
+    if (db == null) throw StateError('تعذر الاتصال بالخدمة');
     final contracts = await db.from('client_contracts').select().order('created_at', ascending: false).limit(200);
     final canViewClients = policy?.allows(CodexPermission.viewClients) == true ||
         policy?.allows(CodexPermission.manageClients) == true;
@@ -181,7 +181,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                   future: future,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-                    if (snapshot.hasError) return Text('تعذر تحميل المستندات: ${snapshot.error}');
+                    if (snapshot.hasError) return const Text('تعذر تحميل المستندات الآن. حاول مرة أخرى.');
                     final docs = snapshot.data ?? [];
                     if (docs.isEmpty) return const Center(child: Text('لا توجد مستندات مرفقة بهذا العقد.'));
                     return ListView.separated(
@@ -312,7 +312,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.description_outlined, size: 42),
                 const Text('تعذر تحميل العقود'),
-                Text('${snap.error}', textAlign: TextAlign.center),
+                const Text('تعذر فتح المستند. تحقق من اتصالك وحاول مرة أخرى.', textAlign: TextAlign.center),
                 TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
               ]),
             ));
