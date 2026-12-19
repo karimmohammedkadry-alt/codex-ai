@@ -40,7 +40,7 @@ Complete the existing employee and HR experience without creating a second ident
 ### 3. Server-generated daily schedule snapshots
 
 Migration:
-- `20261220100000_phase67_generate_attendance_schedule_days.sql`
+- `20261219180000_phase67_generate_attendance_schedule_days.sql`
 
 Adds `public.generate_attendance_schedule_days(uuid,date,date)`:
 - Requires an active CODEX account and `attendance.manage`.
@@ -54,7 +54,7 @@ Adds `public.generate_attendance_schedule_days(uuid,date,date)`:
 ### 4. Attendance metrics and absence review
 
 Migration:
-- `20261220110000_phase67_attendance_schedule_metrics.sql`
+- `20261219180100_phase67_attendance_schedule_metrics.sql`
 
 Adds:
 - `late_minutes`: elapsed whole minutes after the scheduled start plus grace.
