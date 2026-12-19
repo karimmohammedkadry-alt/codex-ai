@@ -121,30 +121,6 @@ async function loadAgentAndTools(
   return { agent: agent as JsonObject, tools, definitions };
 }
 
-function modelPlanSchema() {
-  return {
-    type: "object",
-    additionalProperties: false,
-    required: ["summary", "tool_calls"],
-    properties: {
-      summary: { type: "string", maxLength: 4000 },
-      tool_calls: {
-        type: "array",
-        maxItems: 8,
-        items: {
-          type: "object",
-          additionalProperties: false,
-          required: ["tool_key", "input"],
-          properties: {
-            tool_key: { type: "string", maxLength: 80 },
-            input: { type: "object" },
-          },
-        },
-      },
-    },
-  };
-}
-
 async function callGemini(
   apiKey: string,
   model: string,
@@ -168,21 +144,18 @@ async function callGemini(
               "Only propose tools from the supplied allowlist. Never invent tool keys.",
               "Never claim a tool has executed. Return a plan only.",
               "Do not reveal personal data or secrets. Summarize only what is necessary.",
-              "Return JSON matching the response schema.",
+              "Return JSON matching this shape: {summary:string, tool_calls:[{tool_key:string,input:object}]}.",
+              `Allowed tools and their input schemas: ${JSON.stringify(tools.map((tool) => ({
+                key: tool.key,
+                description: tool.description,
+                input_schema: tool.inputSchema,
+              })))}`,
             ].join("\n"),
           }],
         },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        tools: [{
-          functionDeclarations: tools.map((tool) => ({
-            name: tool.key,
-            description: tool.description,
-            parameters: tool.inputSchema,
-          })),
-        }],
         generationConfig: {
           responseMimeType: "application/json",
-          responseSchema: modelPlanSchema(),
           maxOutputTokens: 1800,
         },
       }),
