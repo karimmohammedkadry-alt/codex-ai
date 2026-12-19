@@ -206,9 +206,8 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                     leading: const CircleAvatar(child: Icon(Icons.api_outlined)),
                     title: Text(row['display_name'] as String? ?? row['provider_key'], style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(
-                      'المعرف: ${row['provider_key']}\nالحالة: ${_status(row['connection_status'])}\nHealth Check: ${(row['public_config'] as Map?)?['health_url'] ?? 'غير محدد'}\nالسر: ${(row['secret_reference'] as String?)?.startsWith('vault:') == true ? 'محفوظ في Vault' : 'غير محفوظ في Vault'}'
-                      '${row['last_checked_at'] == null ? '' : '\nآخر اختبار: ${row['last_checked_at']}'}'
-                      '${row['last_error'] == null ? '' : '\nالخطأ: ${row['last_error']}'}',
+                      'الحالة: ${_status(row['connection_status'])}'
+                      '${row['last_checked_at'] == null ? '' : '\nآخر فحص: ${row['last_checked_at']}'}',
                     ),
                     isThreeLine: true,
                     trailing: canManage ? Wrap(
