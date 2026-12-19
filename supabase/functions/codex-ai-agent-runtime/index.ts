@@ -451,6 +451,8 @@ async function executeTool(
     const rows = data ?? [];
     return {
       count: rows.length,
+      requested_limit: Number(input.limit ?? 50),
+      may_be_truncated: rows.length === Number(input.limit ?? 50),
       by_status: rows.reduce((acc: Record<string, number>, row: JsonObject) => {
         const status = String(row.status ?? "unknown");
         acc[status] = (acc[status] ?? 0) + 1;
@@ -466,6 +468,8 @@ async function executeTool(
     const rows = data ?? [];
     return {
       count: rows.length,
+      requested_limit: Number(input.limit ?? 50),
+      may_be_truncated: rows.length === Number(input.limit ?? 50),
       by_status: rows.reduce((acc: Record<string, number>, row: JsonObject) => {
         const status = String(row.status ?? "unknown");
         acc[status] = (acc[status] ?? 0) + 1;
@@ -485,7 +489,14 @@ async function executeTool(
       const currency = String(row.currency ?? "غير محدد").toUpperCase();
       totals[currency] = (totals[currency] ?? 0) + Number(row.amount ?? 0);
     }
-    return { count: (data ?? []).length, open_pipeline_by_currency: totals };
+    const rows = data ?? [];
+    const limit = Number(input.limit ?? 50);
+    return {
+      count: rows.length,
+      requested_limit: limit,
+      may_be_truncated: rows.length === limit,
+      open_pipeline_by_currency: totals,
+    };
   }
   if (key === "finance.cash.summary") {
     const days = Number(input.days ?? 30);
@@ -509,7 +520,19 @@ async function executeTool(
       totals[currency].expenses += Number(row.amount ?? 0);
     }
     for (const values of Object.values(totals)) values.net_movement = values.received - values.expenses;
-    return { days, by_currency: totals, note: "Recorded net cash movement is not accounting profit." };
+    return {
+      days,
+      by_currency: totals,
+      records_returned: {
+        payments: (payments.data ?? []).length,
+        expenses: (expenses.data ?? []).length,
+      },
+      may_be_truncated: {
+        payments: (payments.data ?? []).length === 1000,
+        expenses: (expenses.data ?? []).length === 1000,
+      },
+      note: "Recorded net cash movement is not accounting profit. Totals include only returned rows; check may_be_truncated before treating them as complete.",
+    };
   }
   if (key === "tasks.create") {
     await requirePermission(userClient, "tasks.manage");
