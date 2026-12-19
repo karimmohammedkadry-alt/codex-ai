@@ -174,7 +174,7 @@ class EmployeeWorkspacePage extends ConsumerWidget {
               Text('مساحة العمل', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 10),
               if (destinations.isEmpty)
-                const _EmployeeEmptyCard(message: 'لا توجد أقسام مفعّلة لحسابك. تواصل مع Owner لتحديد الصلاحيات.')
+                const _EmployeeEmptyCard(message: 'لا توجد أقسام متاحة لحسابك حاليًا. تواصل مع مسؤول الشركة إذا كنت تحتاج إلى صلاحيات إضافية.')
               else
                 LayoutBuilder(builder: (context, constraints) {
                   final columns = constraints.maxWidth >= 680 ? 3 : 2;
@@ -193,7 +193,7 @@ class EmployeeWorkspacePage extends ConsumerWidget {
                 }),
               const SizedBox(height: 16),
               const Text(
-                'الصلاحيات المعروضة هنا يحددها Owner لكل حساب. إخفاء القسم من الواجهة لا يغني عن حماية البيانات بصلاحيات Supabase.',
+                'تظهر هنا الأقسام والأدوات المتاحة حسب دورك في الشركة.',
                 style: TextStyle(fontSize: 11, color: Colors.grey, height: 1.5),
               ),
             ],
