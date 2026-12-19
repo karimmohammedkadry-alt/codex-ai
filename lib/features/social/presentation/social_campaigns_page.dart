@@ -70,16 +70,12 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
         if(snapshot.hasError)return Center(child:Text('تعذر تحميل الحملات: ${snapshot.error}'));
         final data=snapshot.data!;final campaigns=data.campaigns;
         return ListView(padding:const EdgeInsets.all(16),children:[
-          Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Row(children:[
-              const Expanded(child:Text('إدارة الحملات',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16))),
-              IconButton(onPressed:_refresh,tooltip:'تحديث',icon:const Icon(Icons.refresh)),
-              if(widget.canManage)FilledButton.icon(onPressed:_addCampaign,icon:const Icon(Icons.add),label:const Text('حملة جديدة')),
-            ]),
-            const SizedBox(height:8),
-            Text('الحملات: ${campaigns.length} • المؤشرات اليومية: ${data.metrics.length}'),
-            const Text('سجل الميزانية والإنفاق والنتائج يدويًا. لا يتم تشغيل إعلانات أو دفع ميزانيات من داخل CODEX.',style:TextStyle(fontSize:12,color:Colors.grey)),
-          ]))),
+          _CampaignsHero(
+            campaignCount: campaigns.length,
+            metricCount: data.metrics.length,
+            onRefresh: _refresh,
+            onAdd: widget.canManage ? _addCampaign : null,
+          ),
           if(campaigns.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد حملات مسجلة.'))),
           for(final campaign in campaigns)
             Builder(builder:(context){
@@ -225,4 +221,107 @@ class _CampaignMetricDialogState extends State<_CampaignMetricDialog>{
    },child:const Text('حفظ النتائج')),
   ],
  ));
+}
+
+
+class _CampaignsHero extends StatelessWidget {
+  const _CampaignsHero({
+    required this.campaignCount,
+    required this.metricCount,
+    required this.onRefresh,
+    required this.onAdd,
+  });
+
+  final int campaignCount;
+  final int metricCount;
+  final VoidCallback onRefresh;
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+      ),
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .14), blurRadius: 22, offset: const Offset(0, 10)),
+      ],
+    ),
+    child: Stack(
+      children: [
+        PositionedDirectional(
+          end: -32,
+          top: -48,
+          child: Icon(Icons.campaign_rounded, size: 185, color: Colors.white.withValues(alpha: .055)),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.ads_click_rounded, color: Color(0xFFBFD4FF), size: 19),
+                  const SizedBox(width: 8),
+                  const Expanded(child: Text('CODEX CAMPAIGN INTELLIGENCE', style: TextStyle(color: Color(0xFFEAF1FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0))),
+                  IconButton(onPressed: onRefresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              const Text('إدارة الحملات', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 6),
+              const Text('تابع أهداف الحملات والميزانيات والنتائج المسجلة في لوحة واحدة.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _CampaignMetric(label: 'الحملات', value: campaignCount.toString()),
+                  _CampaignMetric(label: 'المؤشرات اليومية', value: metricCount.toString()),
+                ],
+              ),
+              const SizedBox(height: 10),
+              const Text('الميزانيات والإنفاق تُسجّل يدويًا؛ لا يتم تشغيل الإعلانات أو الدفع من داخل CODEX.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.5)),
+              if (onAdd != null) ...[
+                const SizedBox(height: 14),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.icon(
+                    onPressed: onAdd,
+                    style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF173B86)),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('حملة جديدة'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _CampaignMetric extends StatelessWidget {
+  const _CampaignMetric({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(13), border: Border.all(color: Colors.white.withValues(alpha: .10))),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(value, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+        const SizedBox(width: 7),
+        Text(label, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, fontWeight: FontWeight.w700)),
+      ],
+    ),
+  );
 }
