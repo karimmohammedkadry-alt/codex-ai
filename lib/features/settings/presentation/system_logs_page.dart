@@ -1,0 +1,186 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/logging/app_logger.dart';
+import '../../../core/security/access_policy.dart';
+import '../../../core/theme/codex_theme.dart';
+import '../../../core/widgets/codex_page_header.dart';
+import '../../../core/providers/core_providers.dart';
+
+class SystemLogsPage extends ConsumerWidget {
+  const SystemLogsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
+    return ref.watch(accessPolicyProvider).when(
+      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (_, __) => const _Denied(),
+      data: (policy) => policy.role == CodexRole.owner ? _LogsContent(isArabic: isArabic) : const _Denied(),
+    );
+  }
+}
+
+class _LogsContent extends StatefulWidget {
+  const _LogsContent({required this.isArabic});
+  final bool isArabic;
+  @override
+  State<_LogsContent> createState() => _LogsContentState();
+}
+
+class _LogsContentState extends State<_LogsContent> {
+  String filter = 'all';
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return Scaffold(
+      appBar: AppBar(title: Text(ar ? 'سجلات النظام' : 'System Logs')),
+      body: ValueListenableBuilder<int>(
+        valueListenable: AppLogger.revision,
+        builder: (context, revision, child) {
+          final all = AppLogger.entries;
+          final items = all.where((e) => filter == 'all' || (filter == 'errors' && e.level == AppLogLevel.error) || (filter == 'warnings' && e.level == AppLogLevel.warning)).toList();
+          final errorCount = all.where((e) => e.level == AppLogLevel.error).length;
+          return ListView(
+            padding: const EdgeInsets.all(18),
+            children: [
+              CodexPageHeader(icon: Icons.monitor_heart_outlined, title: ar ? 'حالة النظام وسجلات الأخطاء' : 'System health & logs', subtitle: ar ? 'الأخطاء والتحذيرات التي تم التقاطها أثناء جلسة التطبيق الحالية.' : 'Errors and warnings captured during the current app session.'),
+              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(child: _Metric(label: ar ? 'كل السجلات' : 'All', count: all.length, icon: Icons.receipt_long_outlined)),
+                const SizedBox(width: 8),
+                Expanded(child: _Metric(label: ar ? 'أخطاء' : 'Errors', count: errorCount, icon: Icons.error_outline, danger: true)),
+                const SizedBox(width: 8),
+                Expanded(child: _Metric(label: ar ? 'تحذيرات' : 'Warnings', count: all.length - errorCount, icon: Icons.warning_amber_rounded)),
+              ]),
+              const SizedBox(height: 12),
+              Card(child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(ar
+                  ? 'تنبيه حول التغطية: هذه النسخة تعرض السجلات التي التقطها التطبيق منذ فتحه، بحد أقصى 500 سجل. لا تشمل سجلات الخادم أو الأحداث السابقة، ولا تُحفظ بعد إغلاق التطبيق.'
+                  : 'Coverage: this version shows entries captured since app launch, up to 500. It does not include server-side or previous events and is not retained after the app closes.',
+                  style: Theme.of(context).textTheme.bodySmall),
+              )),
+              const SizedBox(height: 12),
+              SegmentedButton<String>(
+                segments: [
+                  ButtonSegment(value: 'all', label: Text(ar ? 'الكل' : 'All')),
+                  ButtonSegment(value: 'errors', label: Text(ar ? 'الأخطاء' : 'Errors')),
+                  ButtonSegment(value: 'warnings', label: Text(ar ? 'التحذيرات' : 'Warnings')),
+                ],
+                selected: {filter},
+                onSelectionChanged: (value) => setState(() => filter = value.first),
+              ),
+              const SizedBox(height: 12),
+              if (items.isEmpty)
+                Card(child: Padding(
+                  padding: const EdgeInsets.all(26),
+                  child: Column(children: [
+                    const Icon(Icons.check_circle_outline, size: 38, color: CodexColors.primary),
+                    const SizedBox(height: 8),
+                    Text(ar ? 'لا توجد سجلات في هذا العرض' : 'No entries in this view', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ]),
+                ))
+              else
+                ...items.map((entry) => _EntryCard(entry: entry, isArabic: ar)),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: OutlinedButton.icon(
+                  onPressed: all.isEmpty ? null : () => _clear(context, ar),
+                  icon: const Icon(Icons.delete_sweep_outlined),
+                  label: Text(ar ? 'مسح سجلات الجلسة' : 'Clear session logs'),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _clear(BuildContext context, bool ar) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(ar ? 'مسح السجلات؟' : 'Clear logs?'),
+        content: Text(ar ? 'سيتم مسح سجلات الجلسة الحالية فقط.' : 'Only current session entries will be cleared.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(ar ? 'إلغاء' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(ar ? 'مسح' : 'Clear')),
+        ],
+      ),
+    );
+    if (yes == true) AppLogger.clearSessionEntries();
+  }
+}
+
+class _EntryCard extends StatelessWidget {
+  const _EntryCard({required this.entry, required this.isArabic});
+  final AppLogEntry entry;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = entry.level == AppLogLevel.error;
+    final color = error ? Colors.red.shade700 : Colors.orange.shade800;
+    final time = entry.occurredAt.toLocal().toString().split('.').first;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ExpansionTile(
+        leading: Icon(error ? Icons.error_outline : Icons.warning_amber_rounded, color: color),
+        title: Text(entry.message, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('${error ? (isArabic ? 'خطأ' : 'Error') : (isArabic ? 'تحذير' : 'Warning')} • $time'),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          _Detail(label: isArabic ? 'المكان' : 'Location', value: entry.location),
+          _Detail(label: isArabic ? 'السبب المحتمل' : 'Likely cause', value: entry.cause),
+          _Detail(label: isArabic ? 'الحل المقترح' : 'Suggested resolution', value: entry.recommendation),
+          if (entry.details.isNotEmpty) _Detail(label: isArabic ? 'تفاصيل الخطأ' : 'Error details', value: entry.details),
+        ],
+      ),
+    );
+  }
+}
+
+class _Detail extends StatelessWidget {
+  const _Detail({required this.label, required this.value});
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 4),
+      SelectableText(value, style: Theme.of(context).textTheme.bodySmall),
+    ]),
+  );
+}
+
+class _Metric extends StatelessWidget {
+  const _Metric({required this.label, required this.count, required this.icon, this.danger = false});
+  final String label;
+  final int count;
+  final IconData icon;
+  final bool danger;
+  @override
+  Widget build(BuildContext context) => Card(child: Padding(
+    padding: const EdgeInsets.all(10),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: danger ? Colors.red : CodexColors.primary),
+      const SizedBox(height: 7),
+      Text('$count', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
+      Text(label, style: Theme.of(context).textTheme.bodySmall),
+    ]),
+  ));
+}
+
+class _Denied extends StatelessWidget {
+  const _Denied();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('سجلات النظام')),
+    body: const Center(child: Text('هذه الصفحة متاحة لمالك النظام فقط.')),
+  );
+}
