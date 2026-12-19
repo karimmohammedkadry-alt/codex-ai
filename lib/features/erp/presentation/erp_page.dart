@@ -8,7 +8,7 @@ import 'finance_panels.dart';
 
 final erpProjectsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
-  if (client == null) throw StateError('Supabase is not configured.');
+  if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
   final rows = await client.from('projects')
       .select('id,name,description,status,priority,start_date,due_date,owner_uid,created_at')
       .order('created_at', ascending: false);
@@ -175,7 +175,7 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
 
   Future<List<Map<String, dynamic>>> _load() async {
     final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('Supabase غير متصل');
+    if (db == null) throw StateError('تعذر الاتصال بالخدمة');
     final rows = await db.from('client_invoices')
         .select('invoice_number,status,total_amount,paid_amount,currency,due_date')
         .order('created_at', ascending: false)
@@ -215,7 +215,7 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
         if (snapshot.hasError) {
           return Card(child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Text('تعذر تحميل ملخص الفواتير: ${snapshot.error}'),
+            child: Text('تعذر تحميل ملخص الفواتير الآن. حاول مرة أخرى.'),
           ));
         }
         final rows = snapshot.data ?? [];
