@@ -12,7 +12,7 @@ function redactSystemLogValue(value: unknown): string {
       "$1=[REDACTED]",
     )
     .replace(
-      /([?&](?:access_token|refresh_token|token|api_key|apikey|client_secret|code_verifier|signature)=)[^&#\s"'<>]+/gi,
+      /([?&](?:access_token|refresh_token|token|api_key|apikey|client_secret|code_verifier|signature|code|state)=)[^&#\s"'<>]+/gi,
       "$1[REDACTED]",
     )
     .replace(/eyJ[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}/g, "[REDACTED_TOKEN]")
