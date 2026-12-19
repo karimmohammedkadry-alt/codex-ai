@@ -380,6 +380,8 @@ async function planRun(
     const { error: summaryError } = await adminClient.from("codex_ai_agent_runs").update({
       output_summary: plan.summary,
       tool_trace: planTrace,
+      model_provider: String(agent.model_provider ?? "gemini"),
+      model_name: String(agent.model_name || "gemini-3.1-flash-lite"),
       input_tokens: plan.inputTokens,
       output_tokens: plan.outputTokens,
     }).eq("id", runId);
