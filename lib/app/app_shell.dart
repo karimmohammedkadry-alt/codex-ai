@@ -13,11 +13,11 @@ class AppShell extends ConsumerWidget {
 
   static const destinations = <_ShellDestination>[
     _ShellDestination(label: 'الرئيسية', icon: Icons.space_dashboard_outlined, selectedIcon: Icons.space_dashboard_rounded, location: '/home'),
-    _ShellDestination(label: 'العملاء وCRM', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/clients'),
-    _ShellDestination(label: 'إدارة العمل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/tasks'),
+    _ShellDestination(label: 'الأعمال', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/clients'),
+    _ShellDestination(label: 'التشغيل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/tasks'),
     _ShellDestination(label: 'السوشيال', icon: Icons.campaign_outlined, selectedIcon: Icons.campaign_rounded, location: '/social'),
     _ShellDestination(label: 'الفريق', icon: Icons.groups_2_outlined, selectedIcon: Icons.groups_2_rounded, location: '/chat'),
-    _ShellDestination(label: 'الإدارة', icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings_rounded, location: '/settings'),
+    _ShellDestination(label: 'التحكم', icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings_rounded, location: '/settings'),
   ];
 
   int _selectedIndex(String location) {
@@ -67,7 +67,7 @@ class AppShell extends ConsumerWidget {
                   },
                 ),
                 _MoreGroup(
-                  title: 'العملاء والمبيعات',
+                  title: 'مركز الأعمال',
                   icon: Icons.handshake_outlined,
                   expanded: ['/clients','/crm','/sales','/contracts','/invoices'].any(current.startsWith),
                   children: [
@@ -79,7 +79,7 @@ class AppShell extends ConsumerWidget {
                   ],
                 ),
                 _MoreGroup(
-                  title: 'إدارة العمل والتنفيذ',
+                  title: 'مركز التشغيل',
                   icon: Icons.work_outline_rounded,
                   expanded: ['/tasks','/projects','/knowledge','/automation'].any(current.startsWith),
                   children: [
@@ -90,7 +90,7 @@ class AppShell extends ConsumerWidget {
                   ],
                 ),
                 _MoreGroup(
-                  title: 'الفريق والموظفون',
+                  title: 'مركز الفريق',
                   icon: Icons.groups_2_outlined,
                   expanded: ['/chat','/attendance','/targets','/users'].any(current.startsWith),
                   children: [
@@ -102,7 +102,7 @@ class AppShell extends ConsumerWidget {
                   ],
                 ),
                 _MoreGroup(
-                  title: 'الإدارة والتقارير',
+                  title: 'مركز التحكم',
                   icon: Icons.settings_suggest_outlined,
                   expanded: ['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/settings','/profile'].any(current.startsWith),
                   children: [
@@ -526,29 +526,29 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                               selected: widget.selected == 0,
                               onTap: () => widget.onSelect('/home'),
                             ),
-                          _SidebarGroup(title: 'العملاء والمبيعات', icon: Icons.handshake_outlined, children: [
+                          _SidebarGroup(title: 'مركز الأعمال', icon: Icons.handshake_outlined, children: [
                             _SidebarUtility(icon: Icons.people_alt_outlined, label: 'العملاء', onTap: () => widget.onSelect('/clients')),
                             _SidebarUtility(icon: Icons.hub_outlined, label: 'CRM والمتابعات', onTap: () => widget.onSelect('/crm')),
                             _SidebarUtility(icon: Icons.point_of_sale_outlined, label: 'المبيعات والعروض', onTap: () => widget.onSelect('/sales')),
                             _SidebarUtility(icon: Icons.description_outlined, label: 'العقود', onTap: () => widget.onSelect('/contracts')),
                             _SidebarUtility(icon: Icons.receipt_long_outlined, label: 'الفواتير', onTap: () => widget.onSelect('/invoices')),
                           ]),
-                          _SidebarGroup(title: 'التشغيل والمشروعات', icon: Icons.work_outline_rounded, children: [
+                          _SidebarGroup(title: 'مركز التشغيل', icon: Icons.work_outline_rounded, children: [
                             _SidebarUtility(icon: Icons.task_alt_outlined, label: 'المهام', onTap: () => widget.onSelect('/tasks')),
                             _SidebarUtility(icon: Icons.account_tree_outlined, label: 'المشروعات', onTap: () => widget.onSelect('/projects')),
                             _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => widget.onSelect('/knowledge')),
                             _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => widget.onSelect('/automation')),
                           ]),
-                          _SidebarGroup(title: 'الفريق والموارد البشرية', icon: Icons.groups_2_outlined, children: [
+                          _SidebarGroup(title: 'مركز الفريق', icon: Icons.groups_2_outlined, children: [
                             _SidebarUtility(icon: Icons.forum_outlined, label: 'مركز المحادثات', onTap: () => widget.onSelect('/chat')),
                             _SidebarUtility(icon: Icons.track_changes_outlined, label: 'الأهداف والأداء', onTap: () => widget.onSelect('/targets')),
                             _SidebarUtility(icon: Icons.access_time_rounded, label: 'الحضور والانصراف', onTap: () => widget.onSelect('/attendance')),
                             _SidebarUtility(icon: Icons.manage_accounts_outlined, label: 'المستخدمون', onTap: () => widget.onSelect('/users')),
                           ]),
-                          _SidebarGroup(title: 'التسويق والسوشيال', icon: Icons.campaign_outlined, children: [
+                          _SidebarGroup(title: 'مركز السوشيال', icon: Icons.campaign_outlined, children: [
                             _SidebarUtility(icon: Icons.campaign_outlined, label: 'مركز السوشيال', onTap: () => widget.onSelect('/social')),
                           ]),
-                          _SidebarGroup(title: 'المالية والإدارة والتحليلات', icon: Icons.admin_panel_settings_outlined, children: [
+                          _SidebarGroup(title: 'مركز التحكم', icon: Icons.admin_panel_settings_outlined, children: [
                             _SidebarUtility(icon: Icons.account_balance_wallet_outlined, label: 'المالية والتشغيل', onTap: () => widget.onSelect('/erp')),
                             _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => widget.onSelect('/reports')),
                             _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => widget.onSelect('/notifications')),
