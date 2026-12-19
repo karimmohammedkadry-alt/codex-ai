@@ -43,7 +43,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
           .eq('is_active', true)
           .order('full_name'),
       db.from('codex_ai_agent_runs')
-          .select('id,status,input_summary,created_at')
+          .select('id,status,input_summary,created_at,requested_by_uid')
           .eq('agent_id', widget.agentId)
           .order('created_at', ascending: false)
           .limit(100),
