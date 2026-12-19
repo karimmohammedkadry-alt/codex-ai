@@ -5,12 +5,6 @@
 
 BEGIN;
 
-CREATE TEMP TABLE phase67_test_dates ON COMMIT DROP AS
-SELECT pg_catalog.date_trunc(
-  'week',
-  (pg_catalog.now() AT TIME ZONE 'Africa/Cairo') + interval '7 days'
-)::date AS start_date;
-
 INSERT INTO public.app_users (firebase_uid, full_name, role, is_active)
 VALUES
   ('16700000-0000-4000-8000-000000000001', 'Phase 67 Test Owner', 'owner', true),
@@ -37,7 +31,7 @@ VALUES (
   '16700000-0000-4000-8000-000000000020',
   '16700000-0000-4000-8000-000000000002',
   '16700000-0000-4000-8000-000000000010',
-  (SELECT start_date FROM phase67_test_dates), (SELECT start_date + 6 FROM phase67_test_dates),
+  start_date, (start_date + 6),
   '16700000-0000-4000-8000-000000000001'
 );
 
@@ -46,10 +40,10 @@ INSERT INTO public.attendance_shift_assignments (
 )
 VALUES
   ('16700000-0000-4000-8000-000000000025', '16700000-0000-4000-8000-000000000005',
-   '16700000-0000-4000-8000-000000000010', (SELECT start_date FROM phase67_test_dates), (SELECT start_date + 6 FROM phase67_test_dates),
+   '16700000-0000-4000-8000-000000000010', start_date, (start_date + 6),
    '16700000-0000-4000-8000-000000000001'),
   ('16700000-0000-4000-8000-000000000026', '16700000-0000-4000-8000-000000000006',
-   '16700000-0000-4000-8000-000000000010', (SELECT start_date FROM phase67_test_dates), (SELECT start_date + 6 FROM phase67_test_dates),
+   '16700000-0000-4000-8000-000000000010', start_date, (start_date + 6),
    '16700000-0000-4000-8000-000000000001');
 
 SET LOCAL ROLE authenticated;
@@ -65,6 +59,7 @@ DECLARE
   second_count integer;
   close_count integer;
   saved_count integer;
+  start_date date := start_date;
 BEGIN
   IF public.codex_cairo_business_date()
      <> (pg_catalog.now() AT TIME ZONE 'Africa/Cairo')::date THEN
@@ -73,8 +68,8 @@ BEGIN
 
   first_count := public.generate_attendance_schedule_days(
     '16700000-0000-4000-8000-000000000020',
-    (SELECT start_date FROM phase67_test_dates),
-    (SELECT start_date + 6 FROM phase67_test_dates)
+    start_date,
+    (start_date + 6)
   );
   IF first_count <> 5 THEN
     RAISE EXCEPTION 'Expected 5 weekdays generated; received %', first_count;
@@ -82,8 +77,8 @@ BEGIN
 
   second_count := public.generate_attendance_schedule_days(
     '16700000-0000-4000-8000-000000000020',
-    (SELECT start_date FROM phase67_test_dates),
-    (SELECT start_date + 6 FROM phase67_test_dates)
+    start_date,
+    (start_date + 6)
   );
   IF second_count <> 0 THEN
     RAISE EXCEPTION 'Generator must be idempotent; second run inserted % rows', second_count;
@@ -100,7 +95,7 @@ BEGIN
 
   close_count := public.close_attendance_shift_assignment(
     '16700000-0000-4000-8000-000000000020',
-    (SELECT start_date + 2 FROM phase67_test_dates)
+    (start_date + 2)
   );
   IF close_count <> 2 THEN
     RAISE EXCEPTION 'Expected 2 future snapshots removed after assignment closure; found %', close_count;
@@ -116,8 +111,8 @@ BEGIN
   BEGIN
     PERFORM public.generate_attendance_schedule_days(
       '16700000-0000-4000-8000-000000000020',
-      (SELECT start_date - 1 FROM phase67_test_dates),
-      (SELECT start_date + 6 FROM phase67_test_dates)
+      (start_date - 1),
+      (start_date + 6)
     );
     RAISE EXCEPTION 'Out-of-assignment date range unexpectedly succeeded';
   EXCEPTION WHEN invalid_parameter_value THEN
@@ -127,8 +122,8 @@ BEGIN
   BEGIN
     PERFORM public.generate_attendance_schedule_days(
       '16700000-0000-4000-8000-000000000020',
-      (SELECT start_date FROM phase67_test_dates),
-      (SELECT start_date + 6 FROM phase67_test_dates)
+      start_date,
+      (start_date + 6)
     );
     RAISE EXCEPTION 'Generator exceeded the closed assignment end date';
   EXCEPTION WHEN invalid_parameter_value THEN
@@ -144,8 +139,8 @@ BEGIN
   BEGIN
     PERFORM public.generate_attendance_schedule_days(
       '16700000-0000-4000-8000-000000000020',
-      (SELECT start_date FROM phase67_test_dates),
-      (SELECT start_date + 6 FROM phase67_test_dates)
+      start_date,
+      (start_date + 6)
     );
     RAISE EXCEPTION 'Member unexpectedly generated team schedule snapshots';
   EXCEPTION WHEN insufficient_privilege THEN
@@ -159,8 +154,8 @@ BEGIN
   );
   IF public.generate_attendance_schedule_days(
     '16700000-0000-4000-8000-000000000025',
-    (SELECT start_date FROM phase67_test_dates),
-    (SELECT start_date + 6 FROM phase67_test_dates)
+    start_date,
+    (start_date + 6)
   ) <> 5 THEN
     RAISE EXCEPTION 'Admin should be allowed to generate their team's schedule';
   END IF;
@@ -173,8 +168,8 @@ BEGIN
   BEGIN
     PERFORM public.generate_attendance_schedule_days(
       '16700000-0000-4000-8000-000000000026',
-      (SELECT start_date FROM phase67_test_dates),
-      (SELECT start_date + 6 FROM phase67_test_dates)
+      start_date,
+      (start_date + 6)
     );
     RAISE EXCEPTION 'Disabled account unexpectedly generated schedule snapshots';
   EXCEPTION WHEN insufficient_privilege THEN
