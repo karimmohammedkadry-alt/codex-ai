@@ -100,6 +100,17 @@ BEGIN
     NULL;
   END;
 
+  BEGIN
+    PERFORM public.generate_attendance_schedule_days(
+      '16700000-0000-4000-8000-000000000020',
+      DATE '2027-01-04',
+      DATE '2027-01-10'
+    );
+    RAISE EXCEPTION 'Generator exceeded the closed assignment end date';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    NULL;
+  END;
+
   SELECT pg_catalog.set_config(
     'request.jwt.claims',
     '{"sub":"16700000-0000-4000-8000-000000000002","role":"authenticated"}',
