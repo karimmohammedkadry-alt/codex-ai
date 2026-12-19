@@ -706,6 +706,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
   try {
+    const { userClient, adminClient, user } = await authenticate(req);
     const contentLength = Number(req.headers.get("content-length") ?? 0);
     if (Number.isFinite(contentLength) && contentLength > 32768) {
       return json({ error: "Request body exceeds the 32 KB limit." }, 413);
@@ -721,7 +722,6 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Request body must be valid JSON." }, 400);
     }
     if (!isObject(parsedBody)) return json({ error: "Invalid request body." }, 400);
-    const { userClient, adminClient, user } = await authenticate(req);
     const body = parsedBody;
     const action = boundedText(body.action, 20);
 
