@@ -372,11 +372,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
       return matchesSearch && (statusFilter == 'all' || status == statusFilter);
      }).toList();
      return ListView(padding:const EdgeInsets.all(16),children:[
-     const CodexPageHeader(
-      icon: Icons.receipt_long_outlined,
-      title: 'فواتير العملاء',
-      subtitle: 'إنشاء الفواتير ومتابعة التحصيل والأرصدة المستحقة لكل عميل.',
-     ),
+     const _InvoicesHero(),
      const SizedBox(height:12),
      Row(children:[
       Expanded(child:_InvoiceMetric('قيمة الفواتير المرسلة',_formatInvoiceTotals(totalByCurrency))),
@@ -783,4 +779,40 @@ class _PaymentDialogState extends State<_PaymentDialog>{
    FilledButton(onPressed:(){final a=double.tryParse(_amount.text.trim());if(a==null||a<=0||a>widget.balance)return;Navigator.pop(context,{'amount':a,'payment_method':_method,'reference':_reference.text.trim().isEmpty?null:_reference.text.trim(),'notes':_notes.text.trim().isEmpty?null:_notes.text.trim()});},child:const Text('تأكيد الدفعة')),
   ],
  ));
+}
+
+
+class _InvoicesHero extends StatelessWidget {
+  const _InvoicesHero();
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(19),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(23),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+      boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.13), blurRadius: 22, offset: const Offset(0, 9))],
+    ),
+    child: const Row(children: [
+      _InvoicesHeroMark(),
+      SizedBox(width: 13),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('CODEX BILLING', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
+        SizedBox(height: 4),
+        Text('فواتير العملاء', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+        SizedBox(height: 4),
+        Text('إنشاء الفواتير ومتابعة التحصيل والأرصدة المستحقة لكل عميل.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.4)),
+      ])),
+    ]),
+  );
+}
+
+class _InvoicesHeroMark extends StatelessWidget {
+  const _InvoicesHeroMark();
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 48, height: 48,
+    decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withOpacity(.18))),
+    child: const Icon(Icons.receipt_long_rounded, color: Colors.white, size: 25),
+  );
 }
