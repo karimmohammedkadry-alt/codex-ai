@@ -203,7 +203,8 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             ),
             const SizedBox(height: 14),
             LayoutBuilder(builder: (context, box) {
-              final width = (box.maxWidth - 20) / 3;
+              final columns = box.maxWidth >= 760 ? 3 : 2;
+              final width = (box.maxWidth - (columns - 1) * 10) / columns;
               return Wrap(spacing: 10, runSpacing: 10, children: [
                 SizedBox(width: width, child: _ClientStat(label: 'إجمالي العملاء', value: '${clients.length}', icon: Icons.people_alt_outlined)),
                 SizedBox(width: width, child: _ClientStat(label: 'عملاء نشطون', value: '$activeCount', icon: Icons.trending_up_rounded)),
