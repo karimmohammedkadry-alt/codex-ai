@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_page_header.dart';
+import 'ai_agent_console_dialog.dart';
 
 
 class AiAssistantPage extends ConsumerStatefulWidget{
@@ -91,7 +92,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
  @override Widget build(BuildContext context){
   final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi)??false;
   return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
-   appBar:AppBar(title:const Text('مساعد CODEX والتحليلات الذكية'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
+   appBar:AppBar(title:const Text('مساعد CODEX والتحليلات الذكية'),actions:[if(canManage) IconButton(onPressed:()=>showDialog<void>(context:context,builder:(_)=>const AiAgentConsoleDialog()),icon:const Icon(Icons.smart_toy_outlined),tooltip:'إدارة AI Agents'),IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
    body:FutureBuilder<_AiSnapshot>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
     if(snap.hasError)return Center(child:Text('تعذر تحميل التحليلات: ${snap.error}'));
