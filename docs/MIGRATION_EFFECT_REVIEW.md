@@ -179,3 +179,25 @@ The original read-only audit above records the state before the user's later exp
 The original 11 SECURITY DEFINER advisor warnings were not broadly revoked. The invoice payment RPC is intentionally SECURITY DEFINER because it must atomically write the payment ledger and protected invoice balance; it checks active-account status and `finance.manage`, uses an empty search_path, and EXECUTE is revoked from PUBLIC/anon and granted only to authenticated. The advisor now reports 12 such functions; this new warning is expected for the explicitly permission-guarded RPC and should be tracked rather than "fixed" by disabling the RPC.
 
 No Flutter build, Android build, production web deployment, Storage change, or Social change was performed.
+
+## Phase 66 follow-up — source filename alignment (2026-12-19)
+
+The Phase 66 branch aligned four non-Social migration filenames with their exact production ledger version prefixes. The source contents were verified byte-for-byte before the old paths were removed:
+
+- `20261215132907_add_erp_view_permission.sql`
+- `20261215132552_fix_invoice_payment_integrity.sql`
+- `20261215132553_guard_self_attendance_checkin.sql`
+- `20261215132658_create_attendance_shift_tables.sql`
+
+No SQL body was edited during the four filename alignments, and no migration was replayed. The Social scheduler filename/version mismatch remains intentionally excluded. The employee department/project contribution migration was later applied successfully to Production as version `20261219164505`; its rollback-based regression script remains unexecuted and should be run only in an isolated disposable database.
+
+
+## Phase 66 static review — employee departments and project contributions (2026-12-19)
+
+Static inspection of the pending `20261219164505_employee_departments_and_project_contributions.sql` found invalid single-dollar PL/pgSQL delimiters and references to authorization helpers in the wrong schema. The live CODEX helpers are `private.is_active_codex_user()`, `private.current_firebase_uid()`, `private.current_codex_role_key()`, and `private.has_codex_permission(text)`.
+
+The Phase 66 branch corrected the migration source to use the existing private helper layer, replace `private.has_codex_permission(text)` rather than introduce a separate public permission helper, preserve the Owner-only `users.manage` guard, and use an empty search path for SECURITY DEFINER functions. Contribution writes are restricted to the guarded RPC, duplicate employees are rejected, and the trigger serializes changes per project.
+
+A new rollback-based regression script was added at `supabase/tests/employee_departments_project_contributions.sql`. It covers department defaults, explicit permission overrides, the Owner-only permission boundary, contribution total validation, duplicate/non-member rejection, atomic preservation after rejected updates, and Member read/write scope.
+
+**Verification boundary:** source-level static checks passed for balanced function delimiters, helper schema references, and contribution-table grants. The migration was subsequently applied successfully to Production and post-apply checks confirmed the tables, RLS, grants, RPCs, and department permission seed rows. The rollback-based regression script has not been executed; run it only against an isolated disposable database. No synthetic test fixtures were inserted into Production.
