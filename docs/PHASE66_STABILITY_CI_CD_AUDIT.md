@@ -95,7 +95,7 @@ The project currently lists 11 Edge Functions, all with status **ACTIVE**:
 The production migration ledger currently includes 137 records; its latest listed version is `20261215132907` (`add_erp_view_permission`). The Phase 66 branch contains 138 migration SQL files.
 
 PR #36 adds:
-- `20261216090000_employee_departments_and_project_contributions.sql`
+- `20261219164505_employee_departments_and_project_contributions.sql`
 
 That migration is **not present in the production migration ledger** and has not been applied.
 
@@ -200,7 +200,7 @@ The project currently lists 11 Edge Functions, all with status **ACTIVE**:
 The production migration ledger currently includes 137 records; its latest listed version is `20261215132907` (`add_erp_view_permission`). The Phase 66 branch contains 138 migration SQL files.
 
 PR #36 adds:
-- `20261216090000_employee_departments_and_project_contributions.sql`
+- `20261219164505_employee_departments_and_project_contributions.sql`
 
  delimiters.
 - It referenced helper functions in `public`, while the live CODEX authorization helpers are in the `private` schema.
@@ -294,3 +294,14 @@ Only this Phase 66 audit document is added by the Phase 66 branch.
 The latest audited commit passes Flutter analysis/tests, Web and Windows builds, and the connected Vercel preview build. The outstanding work is Android verification, isolated execution of the corrected employee-department/contribution migration and its regression test, and targeted resolution of Supabase/Vercel review items. The non-Social migration filename reconciliation has been completed on this branch; the Social scheduler discrepancy remains excluded.
 
 PR #36 must remain Draft. No Production release is authorized by this audit.
+
+
+### Production application record — 2026-12-19
+
+The corrected employee department/project contribution migration was applied successfully to the CODEX SYSTEM production Supabase project. Supabase recorded it as version `20261219164505`, name `employee_departments_and_project_contributions`. The GitHub migration filename was aligned to that exact applied version.
+
+Post-apply checks confirmed both tables exist, RLS is enabled on both, authenticated users have SELECT only, and anon has no SELECT or DML access. The three department permission matrices were seeded with 71 permissions each (Sales: 17 allowed; Marketing: 15; Social: 13). The department-aware private permission helper and the two guarded RPCs exist with an empty search path. Supabase critical issue checks returned no critical findings.
+
+The two public RPCs are SECURITY DEFINER functions and are callable by authenticated users; the functions enforce active-user/Owner or project-management authorization internally and use an empty search path. Supabase's generic advisor therefore reports them among authenticated-callable SECURITY DEFINER functions. This warning is recorded for explicit review, not treated as a passed regression test.
+
+The rollback-based regression SQL script remains unexecuted; it contains synthetic fixtures and was deliberately not run against Production. No Vercel deployment was triggered.
