@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import 'ai_agent_memory_dialog.dart';
 
 class AiAgentConsoleDialog extends ConsumerStatefulWidget {
   const AiAgentConsoleDialog({super.key});
@@ -507,6 +508,18 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                                 onPressed: () => _configureTools(agent),
                                 icon: const Icon(Icons.extension_outlined),
                                 label: const Text('إدارة الأدوات'),
+                              ),
+                            if (canManage)
+                              OutlinedButton.icon(
+                                onPressed: () => showDialog<void>(
+                                  context: context,
+                                  builder: (_) => AiAgentMemoryDialog(
+                                    agentId: agent['id'].toString(),
+                                    agentName: agent['name']?.toString() ?? 'Agent',
+                                  ),
+                                ),
+                                icon: const Icon(Icons.psychology_outlined),
+                                label: const Text('إدارة الذاكرة'),
                               ),
                             if (canUseAi)
                               FilledButton.tonalIcon(
