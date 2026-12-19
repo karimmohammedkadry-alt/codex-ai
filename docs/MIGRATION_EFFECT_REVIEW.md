@@ -179,3 +179,14 @@ The original read-only audit above records the state before the user's later exp
 The original 11 SECURITY DEFINER advisor warnings were not broadly revoked. The invoice payment RPC is intentionally SECURITY DEFINER because it must atomically write the payment ledger and protected invoice balance; it checks active-account status and `finance.manage`, uses an empty search_path, and EXECUTE is revoked from PUBLIC/anon and granted only to authenticated. The advisor now reports 12 such functions; this new warning is expected for the explicitly permission-guarded RPC and should be tracked rather than "fixed" by disabling the RPC.
 
 No Flutter build, Android build, production web deployment, Storage change, or Social change was performed.
+
+## Phase 66 follow-up — source filename alignment (2026-12-19)
+
+The Phase 66 branch aligned four non-Social migration filenames with their exact production ledger version prefixes. The source contents were verified byte-for-byte before the old paths were removed:
+
+- `20261215132907_add_erp_view_permission.sql`
+- `20261215132552_fix_invoice_payment_integrity.sql`
+- `20261215132553_guard_self_attendance_checkin.sql`
+- `20261215132658_create_attendance_shift_tables.sql`
+
+No SQL body was edited, no migration was replayed, and no production database state changed. The Social scheduler filename/version mismatch remains intentionally excluded. The employee department/project contribution migration remains unapplied and requires an isolated database test before production approval.
