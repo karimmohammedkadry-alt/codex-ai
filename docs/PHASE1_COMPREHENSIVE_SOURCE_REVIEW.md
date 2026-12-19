@@ -56,13 +56,13 @@ These are source-level confirmations only; they do not prove every workflow succ
 - The CRM feed can filter to the current employee, but it does not yet display a resolved employee name on every activity card.
 - Sales quotation creation writes the quote and its items in separate requests with a compensating delete. Replace this with an atomic database operation before treating quote creation as transactionally complete.
 - Invoice creation follows a similar parent/line-item multi-request pattern. Keep the current rollback path, but replace it with an atomic operation for stronger reliability.
-- The invoice register shows totals and allows payment recording, but does not yet present a full payment ledger/receipt history inside each invoice detail.
+- Invoice details now show the payment ledger entries, including amount, method, timestamp, reference, and notes. Receipt-file management and audited refund/reversal workflows remain unimplemented.
 - Contract signatures currently store signer/status/provider metadata. No live external e-signature provider integration was verified in the reviewed UI.
 - Contract document upload/preview/download was not found in the reviewed contract page.
 - Sales opportunity and quote workflows still need a complete employee-level acceptance pass against actual role permissions and row-level policies.
 
 ### P2 — Operational completeness
-- Tasks need richer employee, project, priority, and client filters, plus a fuller task detail/edit workflow.
+- Tasks now include current-employee, unassigned/team, and priority filters. Richer project/client filters and a fuller task detail/edit workflow remain open.
 - Project timeline is a phase-range and due-date preview; it is not a dependency-aware Gantt plan. Task start dates and dependencies are not represented in the reviewed implementation.
 - Client follow-up summaries become activity-derived only after the new branch migration is applied; before that, the form can still save a manually selected next-follow-up date.
 - Offline cache, mutation queue, and conflict-safe synchronization remain unimplemented. The current product remains online-only.
