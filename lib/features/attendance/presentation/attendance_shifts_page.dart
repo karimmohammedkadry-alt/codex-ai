@@ -490,7 +490,7 @@ class _ScheduleTab extends StatelessWidget {
                     _StatusPill(status: day['status']?.toString() ?? 'scheduled'),
                     if (canManage &&
                         !attendanceKeys.contains('${day['employee_uid']}|${day['work_date']}') &&
-                        DateTime.tryParse(day['work_date'].toString())?.isBefore(DateTime.now()) == true &&
+                        DateTime.tryParse(day['work_date'].toString())?.isBefore(DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day)) == true &&
                         (day['status'] == 'scheduled' || day['status'] == 'absence_pending'))
                       IconButton(
                         tooltip: day['status'] == 'absence_pending' ? 'اعتماد الغياب' : 'تسجيل غياب معلّق',
