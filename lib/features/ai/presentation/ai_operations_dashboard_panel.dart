@@ -51,12 +51,14 @@ class _AiOperationsDashboardPanelState
         .map((row) => Map<String, dynamic>.from(row)).toList();
     final runIds = runs.map((run) => run['id'].toString()).toList();
     var failedCalls = 0;
+    var toolCallsMayBeTruncated = false;
     if (runIds.isNotEmpty) {
       final calls = await db.from('codex_ai_agent_tool_calls')
           .select('id,status')
           .inFilter('run_id', runIds)
-          .limit(2000);
-      failedCalls = (calls as List)
+          .limit(1000);
+      toolCallsMayBeTruncated = (calls as List).length == 1000;
+      failedCalls = calls
           .where((call) => call['status'] == 'failed')
           .length;
     }
@@ -67,6 +69,9 @@ class _AiOperationsDashboardPanelState
       pendingApprovals: approvals.length,
       failedToolCalls: failedCalls,
       runWindowMayBeTruncated: runs.length == 500,
+      agentsMayBeTruncated: agents.length == 500,
+      approvalsMayBeTruncated: approvals.length == 500,
+      toolCallsMayBeTruncated: toolCallsMayBeTruncated,
     );
   }
 
@@ -150,11 +155,14 @@ class _AiOperationsDashboardPanelState
                         _AiOpsMetric(label: 'بانتظار إجراء', value: queued.toString()),
                       ],
                     ),
-                    if (data.runWindowMayBeTruncated)
+                    if (data.runWindowMayBeTruncated ||
+                        data.agentsMayBeTruncated ||
+                        data.approvalsMayBeTruncated ||
+                        data.toolCallsMayBeTruncated)
                       const Padding(
                         padding: EdgeInsets.only(top: 8),
                         child: Text(
-                          'وصلت القراءة إلى حد 500 عملية؛ قد تكون أرقام آخر 7 أيام غير مكتملة.',
+                          'وصلت قراءة مصدر واحد على الأقل إلى حد الصفوف؛ قد تكون بعض المؤشرات غير مكتملة.',
                           style: TextStyle(fontSize: 11, color: Colors.orange),
                         ),
                       ),
@@ -196,6 +204,9 @@ class _AiOperationsSnapshot {
     required this.pendingApprovals,
     required this.failedToolCalls,
     required this.runWindowMayBeTruncated,
+    required this.agentsMayBeTruncated,
+    required this.approvalsMayBeTruncated,
+    required this.toolCallsMayBeTruncated,
   });
 
   final int agentCount;
@@ -204,6 +215,9 @@ class _AiOperationsSnapshot {
   final int pendingApprovals;
   final int failedToolCalls;
   final bool runWindowMayBeTruncated;
+  final bool agentsMayBeTruncated;
+  final bool approvalsMayBeTruncated;
+  final bool toolCallsMayBeTruncated;
 }
 
 class _AiOpsMetric extends StatelessWidget {
