@@ -385,6 +385,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 _source = null;
                 _channel = null;
                 _assignment = null;
+                _assignedEmployee = null;
                 _phoneFilter = null;
               });
             }, child: const Text('مسح البحث والفلاتر'))])))
