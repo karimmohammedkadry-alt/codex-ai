@@ -87,15 +87,19 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   if(values==null||!mounted)return;
   final items=(values.remove('items') as List).map((item)=>Map<String,dynamic>.from(item as Map)).toList();
   try{
-   final inserted=await db.from('client_invoices').insert({...values,'created_by_uid':uid}).select('id').single();
-   final id=inserted['id'] as String;
-   try{
-    await db.from('client_invoice_items').insert(items.map((item)=>({...item,'invoice_id':id})).toList());
-   }catch(_){
-    await db.from('client_invoices').delete().eq('id',id);
-    rethrow;
-   }
-   _refresh();_message('تم إنشاء الفاتورة كمسودة.');
+   await db.rpc('create_codex_invoice',params:{
+    'p_invoice':{
+     'client_id':values['client_id'],
+     'invoice_number':values['invoice_number'],
+     'currency':values['currency']??'EGP',
+     'issue_date':values['issue_date'],
+     'due_date':values['due_date'],
+     'discount_amount':values['discount_amount']??0,
+     'tax_amount':values['tax_amount']??0,
+    },
+    'p_items':items,
+   });
+   _refresh();_message('تم إنشاء الفاتورة وبنودها كمسودة في عملية واحدة.');
   }catch(e){_message('تعذر إنشاء الفاتورة: $e');}
  }
  Future<void> _recordPayment(Map<String,dynamic> invoice)async{
