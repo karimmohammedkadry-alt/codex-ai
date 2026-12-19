@@ -151,6 +151,8 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
   Widget build(BuildContext context) {
     final clientsAsync = ref.watch(clientsProvider);
     final policy = ref.watch(accessPolicyProvider);
+    final assigneeNames = ref.watch(clientAssigneeNamesProvider).valueOrNull ?? const <String, String>{};
+    final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(title: const Text('العملاء', style: TextStyle(fontWeight: FontWeight.w800)), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home'))),
       body: clientsAsync.when(
@@ -368,6 +370,11 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             }, child: const Text('مسح البحث والفلاتر'))])))
             else ...filtered.map((client) => _ClientCard(
               client: client,
+              assignedToLabel: client.assignedToUserId == null
+                  ? 'غير مسند'
+                  : client.assignedToUserId == currentUid
+                      ? 'أنت'
+                      : assigneeNames[client.assignedToUserId] ?? 'موظف آخر',
               onTap: () => context.push('/clients/${client.id}'),
               onAssign: policy.maybeWhen(data: (p) => p.allows(CodexPermission.assignClients), orElse: () => false)
                   ? () => _assignClient(client)
@@ -393,8 +400,9 @@ class _ClientStat extends StatelessWidget {
 }
 
 class _ClientCard extends StatelessWidget {
-  const _ClientCard({required this.client, required this.onTap, this.onAssign});
+  const _ClientCard({required this.client, required this.assignedToLabel, required this.onTap, this.onAssign});
   final Client client;
+  final String assignedToLabel;
   final VoidCallback onTap;
   final VoidCallback? onAssign;
 
@@ -433,6 +441,7 @@ class _ClientCard extends StatelessWidget {
       leadSector,
       leadCity,
       if ((client.source ?? '').trim().isNotEmpty) 'المصدر: ${client.source}',
+      'المسؤول: $assignedToLabel',
     ].where((value) => value.trim().isNotEmpty).join(' • ');
     final hasPhone = client.hasUsablePhone && _whatsAppNumber.isNotEmpty;
     final canUseWhatsApp = client.canUseWhatsApp;
