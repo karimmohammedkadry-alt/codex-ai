@@ -24,11 +24,16 @@ A screen being present does not by itself prove that its external provider or pr
 - Business data remains cloud-backed through Supabase. Device secure storage is used only for the optional App Lock verifier and attempt throttling, never as an offline business-data store.
 - App Lock supports PIN, pattern, and password. Biometric/face/Windows Hello unlock has been removed.
 
-## Latest production database cleanup
+## Production database history and current inventory
 
-- Consolidated 11 duplicate permissive SELECT policy pairs into 11 single policies while preserving the original visibility predicates. Also revoked direct API execution of the trigger-only `notify_task_assignee()` function from PUBLIC/anon/authenticated while retaining its task trigger.
-- Applied to production and verified: 70/70 public tables retain RLS; no table/action/role group has multiple permissive policies.
-- Migration source: `supabase/migrations/20261213210000_merge_duplicate_select_policies_phase63.sql`.
+- Historical Phase 63 cleanup consolidated 11 duplicate permissive SELECT policy pairs and revoked direct API execution of the trigger-only `notify_task_assignee()` function while retaining its task trigger. At that point, 70/70 public tables had RLS enabled and no table/action/role group had multiple permissive policies.
+- A later production inventory recorded 75/75 public tables with RLS enabled, 211 policy rows, and three multiple-permissive-policy findings in attendance shift tables. Treat this as the latest recorded inventory, not a live guarantee; refresh it before release decisions.
+- The 2026-12-19 inventory also identified 17 authenticated-executable SECURITY DEFINER functions for continued review. Their presence alone does not establish an exploitable vulnerability.
+- Migration source for the historical Phase 63 cleanup: `supabase/migrations/20261213210000_merge_duplicate_select_policies_phase63.sql`.
+
+## Current completion roadmap
+
+See [CODEX three-stage completion roadmap](docs/CODEX_THREE_STAGE_COMPLETION_ROADMAP.md) for the agreed scope covering functional completion, the existing Premium Corporate redesign, and AI Agent foundations across all three stages.
 
 ## Platforms and build status
 
@@ -79,7 +84,7 @@ flutter test
 ## Supabase backend
 
 - Production project: `CODEX SYSTEM` (`oogqvkespiaevnmuvozb`), region `eu-west-1`.
-- The current production database has **70 public tables; all 70 have RLS enabled**. CODEX is online-only: the application requires a live Supabase Auth health response before opening the product UI; no offline workspace or local business-data mode is supported.
+- The latest recorded production inventory has **75 public tables; all 75 have RLS enabled**. CODEX is online-only: the application requires a live Supabase Auth health response before opening the product UI; no offline workspace or local business-data mode is supported.
 - SQL migrations are stored in `supabase/migrations/`.
 - Before applying migrations, compare local and remote history with `supabase migration list`. Never run `supabase db push` while versions are out of sync.
 - The Phase 62 audit branch reconciles the local filename for `harden_client_excel_import_idempotency` with the version already recorded remotely. No production schema or business data was changed by that filename correction.
@@ -117,4 +122,4 @@ The AI assistant requires the `GEMINI_API_KEY` Edge Function secret. Never place
 
 ## Current verification limits
 
-Flutter analyze, Flutter tests, and platform builds were intentionally not run in the Phase 63 completion pass, per the project owner's instruction. No successful Web, Windows, or Android artifact is claimed. The pubspec.lock file must be regenerated with Flutter pub get because `cryptography` and `flutter_secure_storage` are declared but absent from the lockfile. This was not hand-edited.
+Flutter analyze, Flutter tests, and platform builds were intentionally not run in the Phase 63 completion pass, per the project owner's instruction. No successful Web, Windows, or Android artifact is claimed. The current `pubspec.lock` contains entries for `cryptography` and `flutter_secure_storage`. Dependency resolution and platform builds remain unverified in this completion cycle.
