@@ -95,7 +95,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    appBar:AppBar(title:const Text('مساعد CODEX والتحليلات الذكية'),actions:[if(canManage) IconButton(onPressed:()=>showDialog<void>(context:context,builder:(_)=>const AiAgentConsoleDialog()),icon:const Icon(Icons.smart_toy_outlined),tooltip:'إدارة AI Agents'),IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
    body:FutureBuilder<_AiSnapshot>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return Center(child:Text('تعذر تحميل التحليلات: ${snap.error}'));
+    if(snap.hasError)return const Center(child:Text('تعذر تحميل التحليلات الآن. حاول مرة أخرى.'));
     final d=snap.data!;final now=DateTime.now();
     final overdue=d.tasks.where((t)=>!['done','cancelled'].contains(t['status'])&&(DateTime.tryParse(t['due_at']?.toString()??'')?.isBefore(now)??false)).length;
     final blocked=d.tasks.where((t)=>t['status']=='blocked').length;
