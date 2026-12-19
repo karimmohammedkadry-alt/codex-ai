@@ -9,7 +9,7 @@ import '../../../core/widgets/codex_page_header.dart';
 
 final projectsListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final db = ref.watch(supabaseClientProvider);
-  if (db == null) throw StateError('اتصال قاعدة البيانات غير متاح');
+  if (db == null) throw StateError('تعذر الاتصال بالخدمة');
   final rows = await db.from('projects')
       .select('id,name,description,status,priority,start_date,due_date,owner_uid,created_at')
       .order('created_at', ascending: false)
@@ -1021,7 +1021,7 @@ class _TimelineRangeRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(children: [
           Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
-          const Text('نطاق زمني غير مكتمل', style: TextStyle(fontSize: 10, color: Colors.grey)),
+          const Text('أضف تاريخ البداية والنهاية لعرض الجدول الزمني', style: TextStyle(fontSize: 10, color: Colors.grey)),
         ]),
       );
     }
