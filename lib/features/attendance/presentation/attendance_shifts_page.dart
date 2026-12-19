@@ -358,7 +358,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
                   title: const Text('بداية التعيين'),
                   subtitle: Text(_dateLabel(from)),
                   trailing: const Icon(Icons.calendar_today_outlined),
-                  onTap: () async { final v = await showDatePicker(context: context, initialDate: from, firstDate: DateTime(2020), lastDate: DateTime(2100)); if (v != null) setDialogState(() => from = v); },
+                  onTap: () async { final v = await showDatePicker(context: context, initialDate: from, firstDate: DateTime(2020), lastDate: DateTime(2100)); if (v != null) setDialogState(() { from = v; if (until.isBefore(from) || until.difference(from).inDays > 90) until = from.add(const Duration(days: 30)); }); },
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
