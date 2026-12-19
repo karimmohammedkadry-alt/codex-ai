@@ -97,7 +97,7 @@ All four scripts are explicitly for an isolated/disposable Supabase database and
 2. Run all four SQL regression scripts on an approved disposable Supabase project after applying the branch migrations there.
 3. Exercise Owner, Admin, Member, and disabled-account behavior against RLS.
 4. Verify narrow layouts, Arabic/English direction, Web, Windows, and Android.
-5. Review both Phase 67 migrations before separately approving any Production application.
+5. Review all three Phase 67 migrations before separately approving any Production application.
 
 ## Change-control boundary
 
