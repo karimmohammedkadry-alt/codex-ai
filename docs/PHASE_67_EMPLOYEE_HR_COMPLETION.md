@@ -42,7 +42,7 @@ Complete the existing employee and HR experience without creating a second ident
 Migration:
 - `20261219180000_phase67_generate_attendance_schedule_days.sql`
 
-Adds `public.generate_attendance_schedule_days(uuid,date,date)`:
+Adds `public.codex_cairo_business_date()` as the authoritative business-date source for the app, plus `public.generate_attendance_schedule_days(uuid,date,date)`:
 - Requires an active CODEX account and `attendance.manage`.
 - Validates the assignment and effective date range.
 - Limits one generation request to at most 91 calendar days.
@@ -93,8 +93,7 @@ Both scripts are explicitly for an isolated/disposable Supabase database and end
 2. Run the two SQL regression scripts on an approved disposable Supabase project after applying the branch migrations there.
 3. Exercise Owner, Admin, Member, and disabled-account behavior against RLS.
 4. Verify narrow layouts, Arabic/English direction, Web, Windows, and Android.
-5. Review the existing device-local attendance date handling against the Cairo business-date model before treating monthly attendance totals as authoritative.
-6. Review both Phase 67 migrations before separately approving any Production application.
+5. Review both Phase 67 migrations before separately approving any Production application.
 
 ## Change-control boundary
 
