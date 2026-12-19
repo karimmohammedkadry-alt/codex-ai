@@ -64,7 +64,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
 
   Future<_FinanceSnapshot> _load() async {
     final client = ref.read(supabaseClientProvider);
-    if (client == null) throw StateError('Supabase غير متصل');
+    if (client == null) throw StateError('تعذر الاتصال بالخدمة');
     final coreResults = await Future.wait([
       client.from('client_payments')
           .select('id,client_id,project_id,amount,currency,payment_type,milestone_name,status,due_date,paid_at,payment_method,created_at')
@@ -102,7 +102,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
 
   Future<List<Map<String, dynamic>>> _fetchAllFinanceRows(String table, String orderColumn) async {
     final client = ref.read(supabaseClientProvider);
-    if (client == null) throw StateError('اتصال قاعدة البيانات غير متاح.');
+    if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
     final output = <Map<String, dynamic>>[];
     var offset = 0;
     while (true) {
@@ -122,7 +122,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
   Future<void> _exportFinanceReports() async {
     try {
       final client = ref.read(supabaseClientProvider);
-      if (client == null) throw StateError('اتصال قاعدة البيانات غير متاح.');
+      if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
       final results = await Future.wait([
         _fetchAllFinanceRows('client_payments', 'created_at'),
         _fetchAllFinanceRows('operational_expenses', 'expense_date'),
@@ -271,7 +271,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Card(child: Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())));
         }
-        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: Text('تعذر تحميل البيانات المالية: ${snapshot.error}')));
+        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: const Text('تعذر تحميل البيانات المالية الآن. حاول مرة أخرى.')));
         final data = snapshot.data!;
         final paid = _totalsForMetric(data.summary, 'paid_payments');
         final pending = _totalsForMetric(data.summary, 'pending_payments');
@@ -301,7 +301,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                   OutlinedButton.icon(onPressed: _addExpense, icon: const Icon(Icons.add), label: const Text('تسجيل مصروف')),
                 ]),
               ],
-              const Padding(padding: EdgeInsets.only(top: 8), child: Text('المؤشرات تجمع كل السجلات المسموح لك برؤيتها من قاعدة البيانات، وكل عملة معروضة منفصلة. القوائم التفصيلية أدناه تعرض آخر 50 سجل فقط.', style: TextStyle(fontSize: 11, color: Colors.grey))),
+              const Padding(padding: EdgeInsets.only(top: 8), child: Text('تُعرض كل عملة بشكل منفصل، وتظهر أحدث السجلات في القوائم التفصيلية.', style: TextStyle(fontSize: 11, color: Colors.grey))),
               const Divider(height: 26),
               const Text('آخر المدفوعات', style: TextStyle(fontWeight: FontWeight.w800)),
               if (data.payments.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text('لا توجد مدفوعات مسجلة بعد.')),
@@ -386,7 +386,7 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
 
   Future<List<Map<String, dynamic>>> _load() async {
     final client = ref.read(supabaseClientProvider);
-    if (client == null) throw StateError('Supabase غير متصل');
+    if (client == null) throw StateError('تعذر الاتصال بالخدمة');
     final projects = await client.from('projects').select('id,name').order('created_at', ascending: false);
     final finance = await client.from('project_financials').select('id,project_id,contract_amount,estimated_cost,actual_cost,currency,payment_terms,notes');
     final byProject = {for (final row in finance) row['project_id'] as String: Map<String, dynamic>.from(row)};
@@ -421,7 +421,7 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const Card(child: Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())));
-        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: Text('تعذر تحميل تكاليف المشروعات: ${snapshot.error}')));
+        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: const Text('تعذر تحميل تكاليف المشروعات الآن. حاول مرة أخرى.')));
         final projects = snapshot.data ?? [];
         return Card(child: Padding(
           padding: const EdgeInsets.all(16),
@@ -474,7 +474,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
 
   Future<List<Map<String, dynamic>>> _load() async {
     final client = ref.read(supabaseClientProvider);
-    if (client == null) throw StateError('Supabase غير متصل');
+    if (client == null) throw StateError('تعذر الاتصال بالخدمة');
     final rows = await client.from('client_subscriptions')
       .select('id,client_id,service_name,amount,currency,billing_interval,next_billing_date,status,notes')
       .order('next_billing_date');
@@ -605,7 +605,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const Card(child: Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())));
-        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: Text('تعذر تحميل الاشتراكات: ${snapshot.error}')));
+        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: const Text('تعذر تحميل الاشتراكات الآن. حاول مرة أخرى.')));
         final rows = snapshot.data ?? [];
         return Card(child: Padding(
           padding: const EdgeInsets.all(16),
