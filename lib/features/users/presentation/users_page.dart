@@ -100,7 +100,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         items: const [
           DropdownMenuItem(value: 'sales', child: Text('Sales — المبيعات')),
           DropdownMenuItem(value: 'marketing', child: Text('Marketing — التسويق')),
-          DropdownMenuItem(value: 'social', child: Text('Social Media — السوشيال ميديا')),
+          DropdownMenuItem(value: 'social', child: Text('Media — الميديا')),
         ],
         onChanged: role == 'admin' ? null : (value) => setDialogState(() => department = value ?? 'sales'),
       ),
