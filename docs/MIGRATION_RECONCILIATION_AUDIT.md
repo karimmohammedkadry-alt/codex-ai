@@ -129,3 +129,17 @@ The Social scheduler is intentionally not modified. Production already contains 
 The three attendance tables are present with RLS enabled: `attendance_shifts`, `attendance_shift_assignments`, and `attendance_schedule_days`. Regression SQL for finance integrity, self-check-in hardening, and shift schema passed in rollback transactions. Synthetic fixture rows were verified absent after rollback.
 
 This follow-up does not authorize or imply a blanket `supabase db push`. No other unreviewed SQL files were applied.
+
+
+## Phase 66 follow-up — migration filename alignment (2026-12-19)
+
+A later read-only comparison against the live migration ledger found that four non-Social source files still used version prefixes different from their corresponding production ledger entries. On the Phase 66 review branch, the filenames were aligned to the exact remote versions:
+
+- `20261213170000_add_erp_view_permission.sql` → `20261215132907_add_erp_view_permission.sql`
+- `20261215130000_fix_invoice_payment_integrity.sql` → `20261215132552_fix_invoice_payment_integrity.sql`
+- `20261215150000_guard_self_attendance_checkin.sql` → `20261215132553_guard_self_attendance_checkin.sql`
+- `20261215170000_create_attendance_shift_tables.sql` → `20261215132658_create_attendance_shift_tables.sql`
+
+Each new file was fetched and compared with its previous source before the old path was removed. All four file contents were identical; only filenames changed. This is a repository-only correction and did not alter the production migration ledger or execute SQL.
+
+The Social scheduler mismatch remains untouched by design. The new `20261216090000_employee_departments_and_project_contributions.sql` migration is still pending and has not been applied to Production. Isolated database validation remains required before any approval to apply it.
