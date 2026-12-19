@@ -75,6 +75,16 @@ BEGIN
     RAISE EXCEPTION 'Expected late/15/480; found %/%/%',
       saved_status, saved_late, saved_worked;
   END IF;
+
+  BEGIN
+    UPDATE public.attendance_schedule_days
+       SET late_minutes = 999
+     WHERE employee_uid = '16710000-0000-4000-8000-000000000002'
+       AND work_date = DATE '2027-01-04';
+    RAISE EXCEPTION 'Client unexpectedly edited server-calculated lateness';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 END
 $metrics$;
 
