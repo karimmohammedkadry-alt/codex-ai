@@ -599,9 +599,15 @@ class _TaskDependenciesDialog extends StatefulWidget {
 }
 
 class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
-  late final Set<String> _selected = {...widget.initialIds};
+  late final Set<String> _selected;
   final _lag = TextEditingController(text: '0');
   String _type = 'finish_to_start';
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = {...widget.initialIds};
+  }
 
   @override
   void dispose() {
