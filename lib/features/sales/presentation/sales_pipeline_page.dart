@@ -116,10 +116,10 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     final db = ref.read(supabaseClientProvider);
     if (db == null || ownerUid.isEmpty) return;
     try {
-      await db.from('sales_opportunities').update({
-        'owner_uid': ownerUid,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', opportunity['id']);
+      await db.rpc('update_codex_sales_opportunity', params: {
+        'p_opportunity_id': opportunity['id'],
+        'p_owner_uid': ownerUid,
+      });
       _refresh();
     } catch (e) {
       if (mounted) _message('تعذر تغيير مسؤول الفرصة: $e');
@@ -130,15 +130,10 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
-      final probability = switch (stage) {
-        'lead' => 10, 'qualified' => 30, 'proposal' => 55,
-        'negotiation' => 75, 'won' => 100, 'lost' => 0, _ => 10,
-      };
-      await db.from('sales_opportunities').update({
-        'stage': stage,
-        'probability': probability,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', opportunity['id']);
+      await db.rpc('update_codex_sales_opportunity', params: {
+        'p_opportunity_id': opportunity['id'],
+        'p_stage': stage,
+      });
       _refresh();
     } catch (e) {
       if (mounted) _message('تعذر تحديث المرحلة: $e');
