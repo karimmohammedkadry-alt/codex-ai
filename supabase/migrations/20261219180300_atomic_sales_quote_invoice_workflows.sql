@@ -2,7 +2,6 @@
 -- Every parent row and its line items are written in the same PostgreSQL transaction.
 -- Permission checks are repeated server-side; client-side visibility is not authorization.
 
-begin;
 
 create or replace function public.create_codex_sales_quotation(
   p_quote jsonb,
@@ -42,7 +41,7 @@ begin
       using errcode = '23503';
   end if;
 
-  if pg_catalog.nullif(pg_catalog.btrim(p_quote->>'quote_number'), '') is null then
+  if nullif(pg_catalog.btrim(p_quote->>'quote_number'), '') is null then
     raise exception 'Quotation number is required'
       using errcode = '22023';
   end if;
@@ -51,7 +50,7 @@ begin
     select 1
       from pg_catalog.jsonb_to_recordset(p_items)
         as i(description text, quantity numeric, unit_price numeric)
-     where pg_catalog.nullif(pg_catalog.btrim(i.description), '') is null
+     where nullif(pg_catalog.btrim(i.description), '') is null
         or i.quantity is null or i.quantity <= 0
         or i.unit_price is null or i.unit_price < 0
   ) then
@@ -134,7 +133,7 @@ begin
   if p_quotation_id is null
      or p_invoice is null
      or pg_catalog.jsonb_typeof(p_invoice) <> 'object'
-     or pg_catalog.nullif(pg_catalog.btrim(p_invoice->>'invoice_number'), '') is null then
+     or nullif(pg_catalog.btrim(p_invoice->>'invoice_number'), '') is null then
     raise exception 'A quotation and invoice number are required'
       using errcode = '22023';
   end if;
@@ -279,4 +278,3 @@ revoke all on function public.update_codex_sales_quotation_status(uuid, text)
 grant execute on function public.update_codex_sales_quotation_status(uuid, text)
   to authenticated;
 
-commit;
