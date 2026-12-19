@@ -20,7 +20,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
 
   Future<List<Map<String, dynamic>>> _load() async {
     final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('Supabase غير متصل');
+    if (db == null) throw StateError('تعذر الاتصال بالخدمة');
     final rows = await db.from('api_integrations')
       .select('id,provider_key,display_name,connection_status,secret_reference,public_config,last_checked_at,last_error,last_response_ms,last_status_code,last_result_details,updated_at')
       .order('display_name');
@@ -53,7 +53,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       await _invokeCheck(integrationId, secret: secret);
       _refresh();
     } catch (e) {
-      _message('تعذر حفظ أو اختبار التكامل: $e');
+      _message('تعذر حفظ التكامل أو التحقق من الاتصال. راجع الإعدادات وحاول مرة أخرى.');
       _refresh();
     }
   }
@@ -92,7 +92,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         _message('لم ينجح الاتصال: ${data['message'] ?? data['status'] ?? 'راجع إعدادات التكامل'}');
       }
     } catch (e) {
-      _message('تعذر اختبار الاتصال: $e');
+      _message('تعذر اختبار الاتصال الآن. حاول مرة أخرى.');
     }
   }
 
@@ -128,7 +128,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         ),
       );
     } catch (e) {
-      _message('تعذر تحميل سجل الاختبارات: $e');
+      _message('تعذر تحميل سجل الاختبارات. حاول مرة أخرى.');
     }
   }
 
@@ -143,7 +143,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       }).eq('id', row['id']);
       _refresh();
     } catch (e) {
-      _message('تعذر تحديث التكامل: $e');
+      _message('تعذر تحديث إعدادات التكامل. حاول مرة أخرى.');
     }
   }
 
@@ -176,7 +176,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
           future: _future,
           builder: (context, snap) {
             if (snap.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
-            if (snap.hasError) return Center(child: Text('تعذر تحميل التكاملات: ${snap.error}'));
+            if (snap.hasError) return const Center(child: Text('تعذر تحميل التكاملات الآن. حاول مرة أخرى.'));
             final rows = snap.data ?? [];
             return ListView(
               padding: const EdgeInsets.all(16),
@@ -184,7 +184,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                 const CodexPageHeader(
                   icon: Icons.hub_outlined,
                   title: 'تكاملات API والخدمات',
-                  subtitle: 'إدارة اتصالات الخدمات الخارجية وفحوصات الاتصال وسجل الاختبارات.',
+                  subtitle: 'إدارة الخدمات المتصلة بالنظام ومتابعة حالة الاتصال بها.',
                 ),
                 const SizedBox(height:12),
                 Card(child: Padding(
@@ -192,7 +192,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('سجل الخدمات الخارجية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                     const SizedBox(height: 6),
-                    const Text('أضف رابط HTTPS عامًّا لاختبار Health Check أو Webhook تجريبي. مفاتيح API وكلمات المرور تُحفظ في Supabase Vault ولا تُعرض مرة أخرى. اختبار Webhook يرسل حدثًا تجريبيًا فقط؛ لا توجد بعد عمليات إرسال تلقائية لأحداث العمل.'),
+                    const Text('أضف الخدمات التي يعتمد عليها فريقك، وتحقق من إعداداتها وحالة الاتصال قبل استخدامها.'),
                     const SizedBox(height: 8),
                     Text('عدد التكاملات: ${rows.length}', style: Theme.of(context).textTheme.bodySmall),
                   ]),
