@@ -660,9 +660,11 @@ String _dateKey(DateTime value) => '${value.year}-${value.month.toString().padLe
 String _dateLabel(DateTime value) => '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
 String _clock(dynamic value) {
   if (value == null) return '—';
-  final parsed = DateTime.tryParse('2000-01-01T${value.toString()}');
-  if (parsed == null) return value.toString();
-  return '${parsed.hour.toString().padLeft(2, '0')}:${parsed.minute.toString().padLeft(2, '0')}';
+  final raw = value.toString();
+  final parsed = DateTime.tryParse(raw) ?? DateTime.tryParse('2000-01-01T$raw');
+  if (parsed == null) return raw;
+  final local = parsed.toLocal();
+  return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
 }
 String _duration(dynamic value) {
   if (value == null) return 'غير مكتمل';
