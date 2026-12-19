@@ -117,6 +117,12 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF NEW.late_minutes IS DISTINCT FROM OLD.late_minutes
+     OR NEW.worked_minutes IS DISTINCT FROM OLD.worked_minutes THEN
+    RAISE EXCEPTION 'Calculated attendance metrics are server-managed'
+      USING ERRCODE = '42501';
+  END IF;
+
   IF OLD.status = 'absent_finalized' AND NEW.status IS DISTINCT FROM OLD.status THEN
     RAISE EXCEPTION 'Finalized absence is immutable; use a separately audited correction workflow'
       USING ERRCODE = '42501';
