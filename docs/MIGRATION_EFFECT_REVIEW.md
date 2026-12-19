@@ -189,7 +189,7 @@ The Phase 66 branch aligned four non-Social migration filenames with their exact
 - `20261215132553_guard_self_attendance_checkin.sql`
 - `20261215132658_create_attendance_shift_tables.sql`
 
-No SQL body was edited, no migration was replayed, and no production database state changed. The Social scheduler filename/version mismatch remains intentionally excluded. The employee department/project contribution migration remains unapplied and requires an isolated database test before production approval.
+No SQL body was edited during the four filename alignments, and no migration was replayed. The Social scheduler filename/version mismatch remains intentionally excluded. The employee department/project contribution migration was later applied successfully to Production as version `20261219164505`; its rollback-based regression script remains unexecuted and should be run only in an isolated disposable database.
 
 
 ## Phase 66 static review — employee departments and project contributions (2026-12-19)
@@ -200,4 +200,4 @@ The Phase 66 branch corrected the migration source to use the existing private h
 
 A new rollback-based regression script was added at `supabase/tests/employee_departments_project_contributions.sql`. It covers department defaults, explicit permission overrides, the Owner-only permission boundary, contribution total validation, duplicate/non-member rejection, atomic preservation after rejected updates, and Member read/write scope.
 
-**Verification boundary:** source-level static checks passed for balanced function delimiters, helper schema references, and contribution-table grants. Neither the migration nor the regression script has been executed. They remain unverified and must be run against an isolated disposable database before any production approval. No Production SQL was executed as part of Phase 66.
+**Verification boundary:** source-level static checks passed for balanced function delimiters, helper schema references, and contribution-table grants. The migration was subsequently applied successfully to Production and post-apply checks confirmed the tables, RLS, grants, RPCs, and department permission seed rows. The rollback-based regression script has not been executed; run it only against an isolated disposable database. No synthetic test fixtures were inserted into Production.
