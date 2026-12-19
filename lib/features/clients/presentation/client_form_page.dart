@@ -110,7 +110,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
                 final picked = await showDatePicker(
                   context: context,
                   initialDate: _nextFollowUpAt ?? DateTime.now().add(const Duration(days: 1)),
-                  firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                  firstDate: DateTime(2020),
                   lastDate: DateTime(2100),
                 );
                 if (picked != null) setState(() => _nextFollowUpAt = picked);
