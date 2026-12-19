@@ -153,19 +153,12 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     if (values == null || !mounted) return;
     final item = Map<String,dynamic>.from(values.remove('item') as Map);
     try {
-      final inserted = await db.from('sales_quotations').insert({
-        ...values,
-        'created_by_uid': uid,
-      }).select('id').single();
-      final quoteId = inserted['id'] as String;
-      try {
-        await db.from('sales_quotation_items').insert({...item, 'quotation_id': quoteId});
-      } catch (_) {
-        await db.from('sales_quotations').delete().eq('id', quoteId);
-        rethrow;
-      }
+      await db.rpc('create_codex_sales_quotation', params: {
+        'p_quote': values,
+        'p_items': [item],
+      });
       _refresh();
-      if (mounted) _message('تم إنشاء عرض السعر كمسودة');
+      if (mounted) _message('تم إنشاء عرض السعر كمسودة داخل عملية حفظ واحدة');
     } catch (e) {
       if (mounted) _message('تعذر إنشاء عرض السعر: $e');
     }
@@ -207,40 +200,18 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     final uid=db?.auth.currentUser?.id;
     if(db==null||uid==null)return;
     try{
-      final items=await db.from('sales_quotation_items').select('description,quantity,unit_price').eq('quotation_id',quote['id']);
-      if(items.isEmpty){_message('عرض السعر لا يحتوي على بنود.');return;}
-      final invoiceNumber='INV-${DateTime.now().millisecondsSinceEpoch}';
       final now=DateTime.now();
-      final inserted=await db.from('client_invoices').insert({
-        'client_id':quote['client_id'],
-        'quotation_id':quote['id'],
-        'invoice_number':invoiceNumber,
-        'status':'draft',
-        'currency':quote['currency']??'EGP',
-        'issue_date':now.toIso8601String().substring(0,10),
-        'due_date':now.add(const Duration(days:14)).toIso8601String().substring(0,10),
-        'subtotal':quote['subtotal'],
-        'discount_amount':quote['discount_amount'],
-        'tax_amount':quote['tax_amount'],
-        'total_amount':quote['total_amount'],
-        'paid_amount':0,
-        'notes':'تم إنشاء الفاتورة من عرض السعر ${quote['quote_number']}.',
-        'created_by_uid':uid,
-      }).select('id').single();
-      final invoiceId=inserted['id'] as String;
-      try{
-        await db.from('client_invoice_items').insert(items.map((item)=>{
-          'invoice_id':invoiceId,
-          'description':item['description'],
-          'quantity':item['quantity'],
-          'unit_price':item['unit_price'],
-        }).toList());
-      }catch(_){
-        await db.from('client_invoices').delete().eq('id',invoiceId);
-        rethrow;
-      }
+      await db.rpc('create_codex_invoice_from_quotation', params: {
+        'p_quotation_id': quote['id'],
+        'p_invoice': {
+          'invoice_number': 'INV-${DateTime.now().millisecondsSinceEpoch}',
+          'issue_date': now.toIso8601String().substring(0,10),
+          'due_date': now.add(const Duration(days:14)).toIso8601String().substring(0,10),
+          'notes': 'تم إنشاء الفاتورة من عرض السعر ${quote['quote_number']}.',
+        },
+      });
       _refresh();
-      if(mounted)_message('تم إنشاء مسودة فاتورة من عرض السعر.');
+      if(mounted)_message('تم إنشاء مسودة الفاتورة وبنودها داخل عملية حفظ واحدة.');
     }catch(e){
       if(mounted)_message('تعذر إنشاء الفاتورة: $e');
     }
@@ -250,15 +221,10 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
-      await db.from('sales_quotations').update({
-        'status': status,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', quote['id']);
-      if(status=='accepted' && quote['opportunity_id']!=null){
-        await db.from('sales_opportunities').update({
-          'stage':'won','probability':100,'updated_at':DateTime.now().toUtc().toIso8601String(),
-        }).eq('id',quote['opportunity_id']);
-      }
+      await db.rpc('update_codex_sales_quotation_status', params: {
+        'p_quotation_id': quote['id'],
+        'p_status': status,
+      });
       _refresh();
     } catch (e) {
       if (mounted) _message('تعذر تحديث العرض: $e');

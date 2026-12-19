@@ -83,3 +83,13 @@ A module is not considered complete because its UI exists or a commit was create
 2. An approved runtime test plan with real role-based scenarios.
 3. Verification of success and failure paths, including transaction rollback and audit history.
 4. A recorded acceptance decision before Production release.
+
+
+## Follow-up implementation tranche — atomic sales workflow and user-role UX
+
+- User creation now presents the system hierarchy explicitly: Owner (visible but not creatable through ordinary user onboarding), Admin, and Employee.
+- Employee department display uses Sales, Marketing, and Media labels. The existing database key `social` is retained as a compatibility key for the Media department; no destructive data rename is performed.
+- Sales quotation creation now calls a single database RPC that inserts the quotation and all line items in one transaction.
+- Invoice-from-quotation creation now calls a single database RPC that validates the accepted quotation and copies its line items in one transaction.
+- Quotation status and the linked opportunity's Won transition now share one database transaction.
+- These source changes are not runtime-accepted until the migration history is reconciled and approved test scenarios are executed. No Production migration, Flutter test, analyzer, build, CI workflow, or Vercel deployment is claimed by this commit.

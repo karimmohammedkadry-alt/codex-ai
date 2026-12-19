@@ -106,8 +106,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
       ),
           TextFormField(controller: jobTitle, focusNode: jobTitleFocus, textInputAction: TextInputAction.done, onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 3), decoration: const InputDecoration(labelText: 'المسمى الوظيفي (اختياري)')), 
           const SizedBox(height: 10),
-          DropdownButtonFormField<String>(value: role, decoration: const InputDecoration(labelText: 'الدور'), items: const [DropdownMenuItem(value: 'admin', child: Text('مدير')), DropdownMenuItem(value: 'member', child: Text('موظف'))], onChanged: (v) => setDialogState(() => role = v ?? 'member')),
-          const SizedBox(height: 8), const Text('لا يمكن إنشاء حساب Owner من هذه الشاشة؛ حسابات المالكين تُجهّز بإجراء إداري موثوق.', style: TextStyle(fontSize: 12)),
+          DropdownButtonFormField<String>(value: role, decoration: const InputDecoration(labelText: 'الدور'), items: const [DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner — المالك (إجراء خاص)')), DropdownMenuItem(value: 'admin', child: Text('Admin — مدير')), DropdownMenuItem(value: 'member', child: Text('Employee — موظف'))], onChanged: (v) => setDialogState(() => role = v ?? 'member')),
+          const SizedBox(height: 8), const Text('يمكن إنشاء Admin أو Employee. إنشاء Owner محجوز لإجراء إداري آمن منفصل. صلاحيات كل حساب قابلة للتخصيص، والقسم يحدد صلاحيات الموظف الافتراضية.', style: TextStyle(fontSize: 12)),
         ])))),
         actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, formKey.currentState?.validate() == true), child: const Text('إنشاء الحساب'))],
       ),
@@ -125,7 +125,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   String _departmentLabel(String? value) => switch (value) {
     'sales' => 'Sales',
     'marketing' => 'Marketing',
-    'social' => 'Social Media',
+    'social' => 'Media — الميديا',
     'management' => 'Management',
     _ => value?.isNotEmpty == true ? value! : 'غير محدد',
   };
@@ -253,7 +253,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                 items: const [
                                   DropdownMenuItem(value: 'sales', child: Text('Sales')),
                                   DropdownMenuItem(value: 'marketing', child: Text('Marketing')),
-                                  DropdownMenuItem(value: 'social', child: Text('Social Media')),
+                                  DropdownMenuItem(value: 'social', child: Text('Media')),
                                 ],
                                 onChanged: _busy ? null : (value) {
                                   if (value != null && value != user.department) {
@@ -264,7 +264,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                               ),
                             DropdownButton<String>(
                               value: const ['owner', 'admin', 'member'].contains(user.role) ? user.role : 'member',
-                              items: const [DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner')), DropdownMenuItem(value: 'admin', child: Text('Admin')), DropdownMenuItem(value: 'member', child: Text('Member'))],
+                              items: const [DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner')), DropdownMenuItem(value: 'admin', child: Text('Admin — مدير')), DropdownMenuItem(value: 'member', child: Text('Employee — موظف'))],
                               onChanged: (_busy || user.role == 'owner') ? null : (role) { if (role != null && role != user.role) _confirm('تغيير الدور', 'تغيير دور ${user.fullName} إلى $role؟', () => _run(() => ref.read(userManagementRepositoryProvider)!.setRole(user.uid, role))); },
                             ),
                             FilterChip(label: Text(user.isActive ? 'نشط' : 'معطّل'), selected: user.isActive, onSelected: _busy ? null : (active) => _confirm(active ? 'تفعيل الحساب' : 'تعطيل الحساب', 'هل تريد ${active ? 'تفعيل' : 'تعطيل'} حساب ${user.fullName}؟', () => _run(() => ref.read(userManagementRepositoryProvider)!.setActive(user.uid, active)))),
