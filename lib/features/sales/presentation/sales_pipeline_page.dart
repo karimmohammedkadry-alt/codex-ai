@@ -15,6 +15,7 @@ class SalesPipelinePage extends ConsumerStatefulWidget {
 class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with SingleTickerProviderStateMixin {
   late final TabController _tabs;
   late Future<_SalesSnapshot> _future;
+  final TextEditingController _opportunitySearch = TextEditingController();
   static const _stages = {
     'lead': 'عميل محتمل', 'qualified': 'مؤهل', 'proposal': 'عرض سعر',
     'negotiation': 'تفاوض', 'won': 'تم البيع', 'lost': 'خسارة',
@@ -34,6 +35,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   @override
   void dispose() {
     _tabs.dispose();
+    _opportunitySearch.dispose();
     super.dispose();
   }
 
@@ -341,7 +343,6 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   Widget _opportunities(_SalesSnapshot data, bool canManage) {
     final rows = data.opportunities;
     if (rows.isEmpty) return const Center(child: Text('لا توجد فرص بيع. ابدأ بإضافة أول فرصة.'));
-    var searchQuery = '';
     var stageFilter = 'all';
     var ownerFilter = 'all';
     var sourceFilter = 'all';
@@ -349,7 +350,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         .where((value) => value.isNotEmpty).toSet().toList()..sort();
 
     return StatefulBuilder(builder: (context, setLocalState) {
-      final normalized = searchQuery.trim().toLowerCase();
+      final normalized = _opportunitySearch.text.trim().toLowerCase();
       final visibleRows = rows.where((row) {
         final title = row['title']?.toString() ?? '';
         final client = _clientName(data, row['client_id']?.toString());
@@ -376,7 +377,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
           ),
           const SizedBox(height: 12),
           TextField(
-            onChanged: (value) => setLocalState(() => searchQuery = value),
+            controller: _opportunitySearch,
+            onChanged: (_) => setLocalState(() {}),
             textDirection: TextDirection.rtl,
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search_rounded),
@@ -445,7 +447,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                 ),
               TextButton.icon(
                 onPressed: () => setLocalState(() {
-                  searchQuery = '';
+                  _opportunitySearch.clear();
                   stageFilter = 'all';
                   ownerFilter = 'all';
                   sourceFilter = 'all';
