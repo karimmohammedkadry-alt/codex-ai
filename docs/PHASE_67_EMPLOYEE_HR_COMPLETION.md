@@ -82,16 +82,17 @@ Absence workflow:
 
 ## Regression assets
 
+- `supabase/tests/employee_departments_project_contributions.sql` (existing department defaults, per-user overrides, and project-share validation)
 - `supabase/tests/phase67_attendance_schedule_generator.sql`
 - `supabase/tests/phase67_attendance_metrics.sql`
 - `supabase/tests/phase67_absence_review.sql`
 
-All three scripts are explicitly for an isolated/disposable Supabase database and end with rollback. They must not be run against Production.
+All four scripts are explicitly for an isolated/disposable Supabase database and end with rollback. They must not be run against Production.
 
 ## Release gates still required
 
 1. Run `flutter analyze` and the relevant Flutter tests on this exact branch.
-2. Run all three SQL regression scripts on an approved disposable Supabase project after applying the branch migrations there.
+2. Run all four SQL regression scripts on an approved disposable Supabase project after applying the branch migrations there.
 3. Exercise Owner, Admin, Member, and disabled-account behavior against RLS.
 4. Verify narrow layouts, Arabic/English direction, Web, Windows, and Android.
 5. Review both Phase 67 migrations before separately approving any Production application.
