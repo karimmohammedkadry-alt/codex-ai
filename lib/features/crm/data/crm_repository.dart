@@ -135,7 +135,9 @@ CrmActivityType _activityType(String? value) => switch (value) {
   'email' => CrmActivityType.email,
   'meeting' => CrmActivityType.meeting,
   'note' => CrmActivityType.note,
-  _ => CrmActivityType.followUp,
+  'follow_up' => CrmActivityType.followUp,
+  'status_change' => CrmActivityType.note,
+  _ => CrmActivityType.note,
 };
 CrmFollowUpStatus _followUpStatus(String? value) => switch (value) {
   'completed' => CrmFollowUpStatus.completed,
