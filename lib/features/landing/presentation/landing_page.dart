@@ -148,12 +148,31 @@ class LandingPage extends StatelessWidget {
                 child: Container(
                   color: _navy,
                   padding: EdgeInsets.symmetric(horizontal: compact ? 20 : 52, vertical: 24),
-                  child: Row(children: [
-                    const Expanded(child: Text('CODEX SYSTEM  •  Software built to help your business grow.',
-                      style: TextStyle(color: Color(0xFFB9CBE0), fontSize: 11, fontWeight: FontWeight.w600))),
-                    TextButton(onPressed: () => context.go('/login'),
-                      child: const Text('الدخول إلى مساحة العمل', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
-                  ]),
+                  child: compact
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'CODEX SYSTEM  •  Software built to help your business grow.',
+                            style: TextStyle(color: Color(0xFFB9CBE0), fontSize: 11, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton(
+                              onPressed: () => context.go('/login'),
+                              child: const Text('الدخول إلى مساحة العمل',
+                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(children: [
+                        const Expanded(child: Text('CODEX SYSTEM  •  Software built to help your business grow.',
+                          style: TextStyle(color: Color(0xFFB9CBE0), fontSize: 11, fontWeight: FontWeight.w600))),
+                        TextButton(onPressed: () => context.go('/login'),
+                          child: const Text('الدخول إلى مساحة العمل', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+                      ]),
                 ),
               ),
             ],
