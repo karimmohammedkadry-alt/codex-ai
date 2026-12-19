@@ -96,7 +96,8 @@ class AppShell extends ConsumerWidget {
                   children: [
                     _MoreItem(icon: Icons.forum_outlined, title: 'مركز المحادثات', selected: current.startsWith('/chat'), onTap: () => _navigate(sheetContext, '/chat')),
                     _MoreItem(icon: Icons.track_changes_outlined, title: 'الأهداف والأداء', selected: current.startsWith('/targets'), onTap: () => _navigate(sheetContext, '/targets')),
-                    _MoreItem(icon: Icons.access_time_rounded, title: 'الحضور والانصراف', selected: current.startsWith('/attendance'), onTap: () => _navigate(sheetContext, '/attendance')),
+                    _MoreItem(icon: Icons.access_time_rounded, title: 'الحضور والانصراف', selected: current == '/attendance', onTap: () => _navigate(sheetContext, '/attendance')),
+                    _MoreItem(icon: Icons.calendar_month_outlined, title: 'الشيفتات وجداول الدوام', selected: current.startsWith('/attendance/shifts'), onTap: () => _navigate(sheetContext, '/attendance/shifts')),
                     _MoreItem(icon: Icons.manage_accounts_outlined, title: 'إدارة المستخدمين', selected: current.startsWith('/users'), onTap: () => _navigate(sheetContext, '/users')),
                   ],
                 ),
@@ -385,6 +386,7 @@ const _workspaceSearchItems = <_WorkspaceSearchItem>[
   _WorkspaceSearchItem('مركز المحادثات', '/chat', Icons.forum_outlined, 'chat messages'),
   _WorkspaceSearchItem('الموظفون والصلاحيات', '/users', Icons.manage_accounts_outlined, 'users employees permissions'),
   _WorkspaceSearchItem('الحضور والانصراف', '/attendance', Icons.access_time_outlined, 'attendance'),
+  _WorkspaceSearchItem('الشيفتات وجداول الدوام', '/attendance/shifts', Icons.calendar_month_outlined, 'attendance shifts schedule'),
   _WorkspaceSearchItem('الأهداف والأداء', '/targets', Icons.track_changes_outlined, 'targets performance'),
   _WorkspaceSearchItem('التقارير والتحليلات', '/reports', Icons.assessment_outlined, 'reports analytics'),
   _WorkspaceSearchItem('الإشعارات', '/notifications', Icons.notifications_none_outlined, 'notifications'),
