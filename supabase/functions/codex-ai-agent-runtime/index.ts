@@ -492,7 +492,7 @@ async function executeRun(
         throw new Error("A required human approval is missing.");
       }
 
-      const { error: startError } = await adminClient
+      const { data: startedCall, error: startError } = await adminClient
         .from("codex_ai_agent_tool_calls")
         .update({
           status: "running",
@@ -500,17 +500,23 @@ async function executeRun(
           approved_by_uid: run.approved_by_uid ?? null,
           approved_at: run.approved_at ?? null,
         })
-        .eq("id", call.id).in("status", ["proposed", "approved"]);
-      if (startError) throw new Error("Unable to claim Agent tool call.");
+        .eq("id", call.id).in("status", ["proposed", "approved"])
+        .select("id").maybeSingle();
+      if (startError || !startedCall) {
+        throw new Error("Agent tool call was already claimed or is no longer executable.");
+      }
 
       try {
         const output = await executeTool(userClient, userId, call.tool_key, validation.value);
         const summary = JSON.stringify(output).slice(0, 3000);
-        const { error: finishError } = await adminClient
+        const { data: finishedCall, error: finishError } = await adminClient
           .from("codex_ai_agent_tool_calls")
           .update({ status: "succeeded", output_summary: summary, finished_at: new Date().toISOString() })
-          .eq("id", call.id).eq("status", "running");
-        if (finishError) throw new Error("Unable to persist Agent tool result.");
+          .eq("id", call.id).eq("status", "running")
+          .select("id").maybeSingle();
+        if (finishError || !finishedCall) {
+          throw new Error("Unable to persist Agent tool result or the call state changed.");
+        }
         results.push({ tool_key: call.tool_key, status: "succeeded", output });
       } catch (toolError) {
         await adminClient.from("codex_ai_agent_tool_calls").update({
