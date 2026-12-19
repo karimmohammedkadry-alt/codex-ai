@@ -23,6 +23,10 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   late Future<List<ManagedUser>> _users;
   String? _error;
   bool _busy = false;
+  String __searchQuery = '';
+  bool? _activeFilter;
+  String ___roleFilter = 'all';
+  String __departmentFilter = 'all';
 
   @override
   void initState() {
@@ -214,14 +218,9 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           );
         }
         final users = snapshot.data ?? const <ManagedUser>[];
-        var searchQuery = '';
-        bool? activeFilter;
-        String roleFilter = 'all';
-        String departmentFilter = 'all';
-
         return StatefulBuilder(
           builder: (context, setLocalState) {
-            final normalized = searchQuery.trim().toLowerCase();
+            final normalized = _searchQuery.trim().toLowerCase();
             final visibleUsers = users.where((user) {
               final matchesSearch = normalized.isEmpty ||
                   user.fullName.toLowerCase().contains(normalized) ||
@@ -230,13 +229,13 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                   (user.department?.toLowerCase().contains(normalized) ?? false) ||
                   (user.jobTitle?.toLowerCase().contains(normalized) ?? false) ||
                   user.role.toLowerCase().contains(normalized);
-              final matchesRole = roleFilter == 'all' || user.role == roleFilter;
-              final matchesDepartment = departmentFilter == 'all' ||
-                  user.department == departmentFilter;
+              final matchesRole = __roleFilter == 'all' || user.role == _roleFilter;
+              final matchesDepartment = __departmentFilter == 'all' ||
+                  user.department == _departmentFilter;
               return matchesSearch &&
                   matchesRole &&
                   matchesDepartment &&
-                  (activeFilter == null || user.isActive == activeFilter);
+                  (__activeFilter == null || user.isActive == _activeFilter);
             }).toList();
 
             final activeCount = users.where((u) => u.isActive).length;
@@ -347,15 +346,15 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                           child: Column(
                             children: [
                               TextField(
-                                onChanged: (value) => setLocalState(() => searchQuery = value),
+                                onChanged: (value) => setLocalState(() => _searchQuery = value),
                                 textDirection: TextDirection.rtl,
                                 decoration: InputDecoration(
                                   hintText: 'ابحث بالاسم أو البريد أو اسم المستخدم أو الوظيفة...',
                                   prefixIcon: const Icon(Icons.search_rounded),
-                                  suffixIcon: searchQuery.isEmpty ? null : IconButton(
+                                  suffixIcon: _searchQuery.isEmpty ? null : IconButton(
                                     onPressed: () {
                                       _uiFeedback();
-                                      setLocalState(() => searchQuery = '');
+                                      setLocalState(() => _searchQuery = '');
                                     },
                                     icon: const Icon(Icons.close_rounded),
                                     tooltip: 'مسح البحث',
@@ -370,19 +369,19 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                     _TeamFilterChip(
                                       label: 'كل الحسابات',
                                       selected: activeFilter == null,
-                                      onTap: () { _uiFeedback(); setLocalState(() => activeFilter = null); },
+                                      onTap: () { _uiFeedback(); setLocalState(() => __activeFilter = null); },
                                     ),
                                     _TeamFilterChip(
                                       label: 'نشط',
-                                      selected: activeFilter == true,
+                                      selected: _activeFilter == true,
                                       color: const Color(0xFF15966A),
-                                      onTap: () { _uiFeedback(); setLocalState(() => activeFilter = true); },
+                                      onTap: () { _uiFeedback(); setLocalState(() => _activeFilter = true); },
                                     ),
                                     _TeamFilterChip(
                                       label: 'موقوف',
-                                      selected: activeFilter == false,
+                                      selected: _activeFilter == false,
                                       color: const Color(0xFFD97706),
-                                      onTap: () { _uiFeedback(); setLocalState(() => activeFilter = false); },
+                                      onTap: () { _uiFeedback(); setLocalState(() => _activeFilter = false); },
                                     ),
                                     const SizedBox(width: 8),
                                     Container(width: 1, height: 28, color: Theme.of(context).dividerColor),
@@ -394,18 +393,18 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                     ),
                                     _TeamFilterChip(
                                       label: 'Owner',
-                                      selected: roleFilter == 'owner',
-                                      onTap: () { _uiFeedback(); setLocalState(() => roleFilter = 'owner'); },
+                                      selected: _roleFilter == 'owner',
+                                      onTap: () { _uiFeedback(); setLocalState(() => _roleFilter = 'owner'); },
                                     ),
                                     _TeamFilterChip(
                                       label: 'Admin',
-                                      selected: roleFilter == 'admin',
-                                      onTap: () { _uiFeedback(); setLocalState(() => roleFilter = 'admin'); },
+                                      selected: _roleFilter == 'admin',
+                                      onTap: () { _uiFeedback(); setLocalState(() => _roleFilter = 'admin'); },
                                     ),
                                     _TeamFilterChip(
                                       label: 'Employee',
-                                      selected: roleFilter == 'member',
-                                      onTap: () { _uiFeedback(); setLocalState(() => roleFilter = 'member'); },
+                                      selected: _roleFilter == 'member',
+                                      onTap: () { _uiFeedback(); setLocalState(() => _roleFilter = 'member'); },
                                     ),
                                   ],
                                 ),
@@ -421,7 +420,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                     child: DropdownButtonHideUnderline(
                                       child: DropdownButton<String>(
                                         isExpanded: true,
-                                        value: departmentFilter,
+                                        value: _departmentFilter,
                                         items: const [
                                           DropdownMenuItem(value: 'all', child: Text('كل الأقسام')),
                                           DropdownMenuItem(value: 'sales', child: Text('Sales — المبيعات')),
@@ -432,7 +431,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                         onChanged: (value) {
                                           if (value == null) return;
                                           _uiFeedback();
-                                          setLocalState(() => departmentFilter = value);
+                                          setLocalState(() => _departmentFilter = value);
                                         },
                                       ),
                                     ),
@@ -986,7 +985,7 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
     final initials = user.fullName.trim().isEmpty ? '?' : user.fullName.trim().characters.first.toUpperCase();
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 360 + math.min(widget.index, 10) * 35),
+      duration: Duration(milliseconds: 360 + math.min(widget.index, 10).toInt() * 35),
       curve: Curves.easeOutCubic,
       builder: (context, progress, child) => Opacity(
         opacity: progress,
