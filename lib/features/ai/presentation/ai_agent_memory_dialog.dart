@@ -113,6 +113,23 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
         ? currentType
         : 'context';
     final currentRun = existing?['source_run_id']?.toString();
+    if (currentRun != null && !runs.any((run) => run['id']?.toString() == currentRun)) {
+      try {
+        final source = await ref.read(supabaseClientProvider)!
+            .from('codex_ai_agent_runs')
+            .select('id,status,input_summary,created_at,requested_by_uid')
+            .eq('id', currentRun)
+            .eq('agent_id', widget.agentId)
+            .maybeSingle();
+        if (source != null &&
+            source['requested_by_uid']?.toString() == ownerUid) {
+          runs.add(Map<String, dynamic>.from(source));
+        }
+      } catch (_) {
+        // If the source is no longer visible, leave it unselected rather than
+        // presenting an unverifiable run as a valid memory source.
+      }
+    }
     String? sourceRunId = runs.any((run) =>
         run['id']?.toString() == currentRun &&
         run['requested_by_uid']?.toString() == ownerUid)
