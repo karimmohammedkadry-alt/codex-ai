@@ -40,7 +40,7 @@ final attendanceScheduleDaysProvider = FutureProvider.autoDispose<List<Map<Strin
   String key(DateTime value) =>
       '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
   final rows = await client.from('attendance_schedule_days')
-      .select('id,employee_uid,assignment_id,shift_id,work_date,scheduled_start_at,scheduled_end_at,grace_minutes,status,notes')
+      .select('id,employee_uid,assignment_id,shift_id,work_date,scheduled_start_at,scheduled_end_at,grace_minutes,status,notes,late_minutes,worked_minutes')
       .gte('work_date', key(from))
       .lte('work_date', key(to))
       .order('work_date');
@@ -399,7 +399,7 @@ class _ScheduleTab extends StatelessWidget {
               child: ListTile(
                 leading: const Icon(Icons.event_available_outlined),
                 title: Text('${employeeNames[day['employee_uid']] ?? 'موظف'} · ${shiftNames[day['shift_id']] ?? 'شيفت'}'),
-                subtitle: Text('${day['work_date']}  •  ${_clock(day['scheduled_start_at'])}–${_clock(day['scheduled_end_at'])}  •  سماح ${day['grace_minutes']} د'),
+                subtitle: Text('${day['work_date']}  •  ${_clock(day['scheduled_start_at'])}–${_clock(day['scheduled_end_at'])}  •  سماح ${day['grace_minutes']} د  •  تأخير ${day['late_minutes'] ?? 0} د  •  عمل ${_duration(day['worked_minutes'])}'),
                 trailing: _StatusPill(status: day['status']?.toString() ?? 'scheduled'),
               ),
             ),
@@ -543,6 +543,12 @@ String _clock(dynamic value) {
   final parsed = DateTime.tryParse('2000-01-01T${value.toString()}');
   if (parsed == null) return value.toString();
   return '${parsed.hour.toString().padLeft(2, '0')}:${parsed.minute.toString().padLeft(2, '0')}';
+}
+String _duration(dynamic value) {
+  if (value == null) return 'غير مكتمل';
+  final minutes = int.tryParse(value.toString());
+  if (minutes == null) return '—';
+  return '${minutes ~/ 60} س ${minutes % 60} د';
 }
 String _workingDays(dynamic value) {
   if (value is! List) return '—';
