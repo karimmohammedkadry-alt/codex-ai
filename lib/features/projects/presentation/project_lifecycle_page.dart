@@ -125,7 +125,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     };
     if (!allowed) return;
     final table = ['project_phases', '', 'project_qa_cases', 'project_bugs', 'project_deployments'][tab];
-    final column = ['status', 'status', 'status', 'status'][tab];
+    final column = ['status', 'status', 'status', 'status', 'status'][tab];
     final patch = <String, dynamic>{column: status, 'updated_at': DateTime.now().toUtc().toIso8601String()};
     if (tab == 0) {
       patch['completed_at'] = status == 'completed' ? DateTime.now().toUtc().toIso8601String() : null;
@@ -202,9 +202,9 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
                   child: TabBarView(controller: _tabs, children: [
                     _RecordList(rows: data.phases, empty: 'لم تتم إضافة مراحل بعد', title: (r) => _phaseLabels[r['phase_key']] ?? r['name']?.toString() ?? 'مرحلة', subtitle: (r) => r['description']?.toString() ?? '—', statusLabels: _phaseStatuses, canChange: canManagePhases, onStatus: (r,s) => _changeStatus(0,r,s)),
                     _ProjectTaskTimeline(tasks: data.tasks, dependencies: data.dependencies),
-                    _RecordList(rows: data.qa, empty: 'لا توجد حالات اختبار بعد', title: (r) => r['title']?.toString() ?? 'اختبار', subtitle: (r) => 'المتوقع: ${r['expected_result'] ?? 'غير محدد'}', statusLabels: _qaStatuses, canChange: canManageQa, onStatus: (r,s) => _changeStatus(1,r,s)),
-                    _RecordList(rows: data.bugs, empty: 'لا توجد عيوب مسجلة', title: (r) => r['title']?.toString() ?? 'عيب', subtitle: (r) => 'الأولوية: ${r['severity'] ?? 'medium'} • ${r['description'] ?? ''}', statusLabels: _bugStatuses, canChange: canManageBugs, onStatus: (r,s) => _changeStatus(2,r,s)),
-                    _RecordList(rows: data.deployments, empty: 'لا توجد عمليات نشر مسجلة', title: (r) => '${r['environment'] == 'production' ? 'Production' : 'Staging'} • ${r['version_label'] ?? 'بدون إصدار'}', subtitle: (r) => r['deployment_url']?.toString() ?? r['notes']?.toString() ?? '—', statusLabels: _deployStatuses, canChange: canManageDeployments, onStatus: (r,s) => _changeStatus(3,r,s)),
+                    _RecordList(rows: data.qa, empty: 'لا توجد حالات اختبار بعد', title: (r) => r['title']?.toString() ?? 'اختبار', subtitle: (r) => 'المتوقع: ${r['expected_result'] ?? 'غير محدد'}', statusLabels: _qaStatuses, canChange: canManageQa, onStatus: (r,s) => _changeStatus(2,r,s)),
+                    _RecordList(rows: data.bugs, empty: 'لا توجد عيوب مسجلة', title: (r) => r['title']?.toString() ?? 'عيب', subtitle: (r) => 'الأولوية: ${r['severity'] ?? 'medium'} • ${r['description'] ?? ''}', statusLabels: _bugStatuses, canChange: canManageBugs, onStatus: (r,s) => _changeStatus(3,r,s)),
+                    _RecordList(rows: data.deployments, empty: 'لا توجد عمليات نشر مسجلة', title: (r) => '${r['environment'] == 'production' ? 'Production' : 'Staging'} • ${r['version_label'] ?? 'بدون إصدار'}', subtitle: (r) => r['deployment_url']?.toString() ?? r['notes']?.toString() ?? '—', statusLabels: _deployStatuses, canChange: canManageDeployments, onStatus: (r,s) => _changeStatus(4,r,s)),
                   ]),
                 ),
               ],
@@ -224,7 +224,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
                 return FloatingActionButton.extended(
                   onPressed: () => _addRecord(index, snapshot.data!),
                   icon: const Icon(Icons.add),
-                  label: Text(['مرحلة جديدة','اختبار جديد','تسجيل عيب','تسجيل نشر'][index]),
+                  label: Text(['مرحلة جديدة','','اختبار جديد','تسجيل عيب','تسجيل نشر'][index]),
                 );
               },
             );
@@ -267,7 +267,7 @@ class _ProjectTaskTimeline extends StatelessWidget {
     final minDate = parsed.map((x) => x.$1).reduce((a,b) => a.isBefore(b) ? a : b);
     final maxDateRaw = parsed.map((x) => x.$2).reduce((a,b) => a.isAfter(b) ? a : b);
     final maxDate = maxDateRaw.isAfter(minDate) ? maxDateRaw : minDate.add(const Duration(days:1));
-    final span = maxDate.difference(minDate).inSeconds.toDouble().clamp(1.0,double.infinity);
+    final span = maxDate.difference(minDate).inSeconds.toDouble().clamp(1.0,double.infinity).toDouble();
 
     return ListView(
       padding: const EdgeInsets.all(12),
@@ -293,7 +293,7 @@ class _ProjectTaskTimeline extends StatelessWidget {
                   final safeWidth=(width*box.maxWidth).clamp(8.0,box.maxWidth).toDouble();
                   return SizedBox(height:18,child:Stack(children:[
                     Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(20)))),
-                    Positioned(left:(left*box.maxWidth).clamp(0.0,(box.maxWidth-safeWidth).clamp(0.0,box.maxWidth)),width:safeWidth,top:2,bottom:2,child:DecoratedBox(decoration:BoxDecoration(color:Theme.of(context).colorScheme.primary,borderRadius:BorderRadius.circular(20)))),
+                    Positioned(left:(left*box.maxWidth).clamp(0.0,(box.maxWidth-safeWidth).clamp(0.0,box.maxWidth).toDouble()).toDouble(),width:safeWidth,top:2,bottom:2,child:DecoratedBox(decoration:BoxDecoration(color:Theme.of(context).colorScheme.primary,borderRadius:BorderRadius.circular(20)))),
                   ]));
                 }),
                 finalDependenciesForTask(dependencies,tasks[i]['id'] as String,titles).isEmpty
@@ -391,20 +391,20 @@ class _LifecycleFormState extends State<_LifecycleForm> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
-        title: Text(['إضافة مرحلة','إضافة حالة اختبار','تسجيل عيب','تسجيل عملية نشر'][widget.tab]),
+        title: Text(['إضافة مرحلة','الجدول الزمني','إضافة حالة اختبار','تسجيل عيب','تسجيل عملية نشر'][widget.tab]),
         content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (widget.tab > 0 && phaseOptions.isNotEmpty)
+          if (widget.tab != 0 && widget.tab != 1 && phaseOptions.isNotEmpty)
             DropdownButtonFormField<String>(value: _phaseId, decoration: const InputDecoration(labelText: 'المرحلة المرتبطة (اختياري)'), items: phaseOptions.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(), onChanged: (v) => setState(() => _phaseId = v)),
           if (widget.tab == 0) ...[
             DropdownButtonFormField<String>(value: _phase, decoration: const InputDecoration(labelText: 'المرحلة'), items: phases.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(), onChanged: (v) => setState(() => _phase = v ?? 'planning')),
             TextField(controller: _title, decoration: const InputDecoration(labelText: 'اسم مخصص (اختياري)')),
             TextField(controller: _description, decoration: const InputDecoration(labelText: 'الوصف'), minLines: 2, maxLines: 3),
           ] else ...[
-            TextField(controller: _title, decoration: InputDecoration(labelText: widget.tab == 1 ? 'اسم الاختبار' : widget.tab == 2 ? 'عنوان العيب' : 'رقم الإصدار'),),
+            TextField(controller: _title, decoration: InputDecoration(labelText: widget.tab == 2 ? 'اسم الاختبار' : widget.tab == 3 ? 'عنوان العيب' : 'رقم الإصدار'),),
             TextField(controller: _description, decoration: const InputDecoration(labelText: 'الوصف / خطوات التنفيذ / ملاحظات'), minLines: 2, maxLines: 3),
-            if (widget.tab == 1) TextField(controller: _expected, decoration: const InputDecoration(labelText: 'النتيجة المتوقعة'), minLines: 2, maxLines: 3),
-            if (widget.tab == 2) DropdownButtonFormField<String>(value: _severity, decoration: const InputDecoration(labelText: 'الخطورة'), items: const [DropdownMenuItem(value:'low',child:Text('منخفضة')),DropdownMenuItem(value:'medium',child:Text('متوسطة')),DropdownMenuItem(value:'high',child:Text('مرتفعة')),DropdownMenuItem(value:'critical',child:Text('حرجة'))], onChanged:(v)=>setState(()=>_severity=v??'medium')),
-            if (widget.tab == 3) ...[
+            if (widget.tab == 2) TextField(controller: _expected, decoration: const InputDecoration(labelText: 'النتيجة المتوقعة'), minLines: 2, maxLines: 3),
+            if (widget.tab == 3) DropdownButtonFormField<String>(value: _severity, decoration: const InputDecoration(labelText: 'الخطورة'), items: const [DropdownMenuItem(value:'low',child:Text('منخفضة')),DropdownMenuItem(value:'medium',child:Text('متوسطة')),DropdownMenuItem(value:'high',child:Text('مرتفعة')),DropdownMenuItem(value:'critical',child:Text('حرجة'))], onChanged:(v)=>setState(()=>_severity=v??'medium')),
+            if (widget.tab == 4) ...[
               DropdownButtonFormField<String>(value: _environment, decoration: const InputDecoration(labelText: 'البيئة'), items: const [DropdownMenuItem(value:'staging',child:Text('Staging')),DropdownMenuItem(value:'production',child:Text('Production'))], onChanged:(v)=>setState(()=>_environment=v??'staging')),
               TextField(controller: _url, decoration: const InputDecoration(labelText: 'رابط النشر (اختياري)')),
             ],
@@ -419,10 +419,10 @@ class _LifecycleFormState extends State<_LifecycleForm> {
               case 0:
                 result = {'phase_key':_phase,'name':_title.text.trim().isEmpty ? phases[_phase] : _title.text.trim(),'description':_description.text.trim().isEmpty ? null : _description.text.trim(),'status':'planned','sort_order':widget.phases.length};
                 break;
-              case 1:
+              case 2:
                 result = {'title':_title.text.trim(),'phase_id':_phaseId,'test_steps':_description.text.trim(),'expected_result':_expected.text.trim(),'status':'not_run'};
                 break;
-              case 2:
+              case 3:
                 result = {'title':_title.text.trim(),'phase_id':_phaseId,'description':_description.text.trim(),'severity':_severity,'status':'open'};
                 break;
               default:
