@@ -42,6 +42,8 @@ final employeeLeaveBalancesProvider = FutureProvider.autoDispose<List<Map<String
 final employeeLeaveUsersProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('Supabase is not configured.');
+  final policy = await ref.watch(accessPolicyProvider.future);
+  if (!policy.allows(CodexPermission.viewAllLeave) && !policy.allows(CodexPermission.manageLeave)) return [];
   final rows = await client.from('app_users')
       .select('firebase_uid,full_name').eq('is_active', true).order('full_name');
   return rows.map((row) => Map<String, dynamic>.from(row)).toList();
