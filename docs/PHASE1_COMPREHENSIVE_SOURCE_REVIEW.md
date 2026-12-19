@@ -72,8 +72,8 @@ These are source-level confirmations only; they do not prove every workflow succ
 ## Migration and release controls
 
 - The four historical filename/version mismatches were reconciled after verifying the corresponding Production functions, generated columns, triggers, and active social-sync cron job.
-- The branch now contains 146 migration files and Production has 146 ledger entries. All migration names and versions are aligned; there are no remaining missing or extra migration entries.
-- Five new migrations were applied in order: secure sales-opportunity updates, client contact-summary synchronization, atomic sales quotation/invoice workflows, the generated-line-total correction, and switching the sales RPCs to SECURITY INVOKER.
+- The branch now contains 147 migration files and Production has 147 ledger entries. All migration names and versions are aligned; there are no remaining missing or extra migration entries.
+- Six new migrations were applied in order: secure sales-opportunity updates, client contact-summary synchronization, atomic sales quotation/invoice workflows, the generated-line-total correction, switching the sales RPCs to SECURITY INVOKER, and atomic standalone invoice creation.
 - No `main` merge, Vercel deployment, or Production release was performed. Flutter tests, analyzer, and build have not yet been run.
 
 ## Closure rule
@@ -89,7 +89,7 @@ A module is not considered complete because its UI exists or a commit was create
 
 - User creation now presents the system hierarchy explicitly: Owner (visible but not creatable through ordinary user onboarding), Admin, and Employee.
 - Employee department display uses Sales, Marketing, and Media labels. The existing database key `social` is retained as a compatibility key for the Media department; no destructive data rename is performed.
-- Sales quotation creation now calls a single database RPC that inserts the quotation and all line items in one transaction.
+- Sales quotation creation now calls a single database RPC that inserts the quotation and all line items in one transaction. Standalone invoice creation and invoice-from-quotation creation both use single-transaction RPCs; neither path performs parent-plus-items multi-request saves.
 - Invoice-from-quotation creation now calls a single database RPC that validates the accepted quotation and copies its line items in one transaction.
 - Quotation status and the linked opportunity's Won transition now share one database transaction.
 - These source changes are not runtime-accepted until the migration history is reconciled and approved test scenarios are executed. No Production migration, Flutter test, analyzer, build, CI workflow, or Vercel deployment is claimed by this commit.
@@ -112,3 +112,11 @@ A module is not considered complete because its UI exists or a commit was create
 - The task details/attachments sheet now shows description, status, priority, due date, linked client/project, and estimated/actual minutes before the attachment list.
 - Project names are resolved only when the signed-in user can read the project directory; task access does not implicitly grant project-directory access.
 - This is a source-level UI update only. Full task editing, start dates, dependency-aware scheduling, and runtime UI acceptance remain open.
+
+
+## Standalone invoice atomicity update — 2026-12-19
+
+- The invoice register's manual invoice form previously still used separate parent and line-item requests even after invoice-from-quotation had been converted. This was identified in source review and fixed.
+- Manual invoice creation now calls `create_codex_invoice`, which validates the client, invoice number, dates, line items, discount, and tax; computes totals on the server; and inserts invoice plus all line items atomically.
+- The function uses SECURITY INVOKER and relies on the existing Finance RLS policies; the UI no longer inserts invoice rows or line items directly.
+- Rollback-only database verification passed under the authenticated Owner role: valid two-line invoice created under RLS, total amount computed as expected, invalid line item rejected without leaving a parent invoice. No real invoice or payment data was retained.
