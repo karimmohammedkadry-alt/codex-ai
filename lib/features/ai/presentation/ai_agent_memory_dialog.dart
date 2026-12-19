@@ -315,12 +315,20 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
       };
 
       if (existing == null) {
-        await db.from('codex_ai_agent_memory').insert(payload);
-      } else {
         await db.from('codex_ai_agent_memory')
+            .insert(payload)
+            .select('id')
+            .single();
+      } else {
+        final updated = await db.from('codex_ai_agent_memory')
             .update(payload)
             .eq('id', existing['id'])
-            .eq('agent_id', widget.agentId);
+            .eq('agent_id', widget.agentId)
+            .select('id')
+            .maybeSingle();
+        if (updated == null) {
+          throw StateError('لم يتم تحديث الذاكرة؛ قد تكون غير موجودة أو لا تملك صلاحية تعديلها.');
+        }
       }
       _message('تم حفظ الذاكرة.');
       _refresh();
@@ -387,11 +395,16 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
     );
     if (confirmed != true || !mounted) return;
     try {
-      await ref.read(supabaseClientProvider)!
+      final deleted = await ref.read(supabaseClientProvider)!
           .from('codex_ai_agent_memory')
           .delete()
           .eq('id', memory['id'])
-          .eq('agent_id', widget.agentId);
+          .eq('agent_id', widget.agentId)
+          .select('id')
+          .maybeSingle();
+      if (deleted == null) {
+        throw StateError('لم يتم حذف الذاكرة؛ قد تكون حُذفت بالفعل أو لا تملك صلاحية حذفها.');
+      }
       _message('تم حذف الذاكرة.');
       _refresh();
     } catch (error) {
