@@ -53,6 +53,9 @@ class SupabaseTasksRepository implements TasksRepository {
 
   @override
   Future<void> saveTask(TaskItem task) async {
+    if (task.status == TaskStatus.inProgress || task.status == TaskStatus.done) {
+      await _validateTaskDependencies(task);
+    }
     final uid = _client.auth.currentUser?.id;
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     final values = <String, dynamic>{
@@ -77,6 +80,91 @@ class SupabaseTasksRepository implements TasksRepository {
       });
     } else {
       await _client.from('tasks').update(values).eq('id', task.id);
+    }
+  }
+
+  Future<void> _validateTaskDependencies(TaskItem task) async {
+    final rows = await _client
+        .from('task_dependencies')
+        .select('depends_on_task_id,dependency_type,lag_minutes')
+        .eq('task_id', task.id);
+    if (rows.isEmpty) return;
+
+    final dependencyRows = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final ids = dependencyRows
+        .map((row) => row['depends_on_task_id'] as String?)
+        .whereType<String>()
+        .toSet()
+        .toList();
+    if (ids.length != dependencyRows.length) {
+      throw StateError('تعذر قراءة كل متطلبات المهمة؛ لم يتم تغيير حالتها.');
+    }
+
+    final predecessors = await _client
+        .from('tasks')
+        .select('id,title,status,start_at,completed_at')
+        .inFilter('id', ids);
+    final byId = <String, Map<String, dynamic>>{
+      for (final row in predecessors)
+        row['id'] as String: Map<String, dynamic>.from(row),
+    };
+    if (byId.length != ids.length) {
+      throw StateError('لا يمكن التحقق من جميع المهام السابقة بسبب الصلاحيات أو نقص البيانات.');
+    }
+
+    final now = DateTime.now().toUtc();
+    final failures = <String>[];
+    for (final dependency in dependencyRows) {
+      final id = dependency['depends_on_task_id'] as String;
+      final predecessor = byId[id]!;
+      final title = (predecessor['title'] as String?)?.trim().isNotEmpty == true
+          ? predecessor['title'] as String
+          : 'مهمة سابقة';
+      final type = dependency['dependency_type'] as String? ?? 'finish_to_start';
+      final lag = dependency['lag_minutes'] as int? ?? 0;
+      final predecessorStatus = predecessor['status'] as String? ?? 'todo';
+      final predecessorStart = DateTime.tryParse(predecessor['start_at'] as String? ?? '')?.toUtc();
+      final predecessorFinish = DateTime.tryParse(predecessor['completed_at'] as String? ?? '')?.toUtc();
+      final lagDuration = Duration(minutes: lag);
+      var satisfied = true;
+
+      switch (type) {
+        case 'finish_to_start':
+          satisfied = predecessorStatus == 'done' &&
+              (lag == 0 || (predecessorFinish != null && !now.isBefore(predecessorFinish.add(lagDuration))));
+          break;
+        case 'start_to_start':
+          final currentStart = task.startAt?.toUtc();
+          satisfied = predecessorStart != null &&
+              currentStart != null &&
+              !currentStart.isBefore(predecessorStart.add(lagDuration));
+          break;
+        case 'finish_to_finish':
+          if (task.status == TaskStatus.done) {
+            satisfied = predecessorStatus == 'done' &&
+                (lag == 0 || (predecessorFinish != null && !now.isBefore(predecessorFinish.add(lagDuration))));
+          }
+          break;
+        case 'start_to_finish':
+          if (task.status == TaskStatus.done) {
+            satisfied = predecessorStart != null &&
+                !now.isBefore(predecessorStart.add(lagDuration));
+          }
+          break;
+        default:
+          satisfied = false;
+      }
+
+      if (!satisfied) failures.add(title);
+    }
+
+    if (failures.isNotEmpty) {
+      final uniqueTitles = failures.toSet().join('، ');
+      throw StateError(
+        task.status == TaskStatus.done
+            ? 'لا يمكن إكمال المهمة قبل استيفاء الاعتماد على: $uniqueTitles'
+            : 'لا يمكن بدء المهمة قبل استيفاء الاعتماد على: $uniqueTitles',
+      );
     }
   }
 
