@@ -22,6 +22,7 @@ import '../../features/social/presentation/social_hub_page.dart';
 import '../../features/social/presentation/social_account_dashboard_page.dart';
 import '../../features/attendance/presentation/attendance_page.dart';
 import '../../features/attendance/presentation/attendance_shifts_page.dart';
+import '../../features/leave/presentation/employee_leave_page.dart';
 import '../../features/contracts/presentation/client_contracts_page.dart';
 import '../../features/projects/presentation/projects_page.dart';
 import '../../features/projects/presentation/project_lifecycle_page.dart';
@@ -74,6 +75,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/social/accounts/:accountId', name: 'social-account-dashboard', builder: (context, state) => SocialAccountDashboardPage(accountId: state.pathParameters['accountId']!)),
         GoRoute(path: '/attendance', name: 'attendance', builder: (context, state) => const AttendancePage()),
         GoRoute(path: '/attendance/shifts', name: 'attendance-shifts', builder: (context, state) => const AttendanceShiftsPage()),
+        GoRoute(path: '/leave', name: 'employee-leave', builder: (context, state) => const EmployeeLeavePage()),
         GoRoute(path: '/contracts', name: 'contracts', builder: (context, state) => const ClientContractsPage()),
         GoRoute(path: '/projects', name: 'projects', builder: (context, state) => const ProjectsPage()),
         GoRoute(path: '/knowledge', name: 'knowledge', builder: (context, state) => const KnowledgeBasePage()),
