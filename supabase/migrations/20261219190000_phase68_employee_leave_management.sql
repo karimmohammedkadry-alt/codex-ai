@@ -103,6 +103,24 @@ DECLARE
 BEGIN
   actor_uid := private.current_firebase_uid();
 
+  IF TG_OP = 'UPDATE'
+     AND current_user = 'postgres'
+     AND pg_catalog.current_setting('codex.internal_leave_review', true) = 'on' THEN
+    IF NEW.employee_uid IS DISTINCT FROM OLD.employee_uid
+       OR NEW.leave_type_code IS DISTINCT FROM OLD.leave_type_code
+       OR NEW.start_date IS DISTINCT FROM OLD.start_date
+       OR NEW.end_date IS DISTINCT FROM OLD.end_date
+       OR NEW.requested_days IS DISTINCT FROM OLD.requested_days
+       OR NEW.reason IS DISTINCT FROM OLD.reason
+       OR NEW.created_at IS DISTINCT FROM OLD.created_at
+       OR OLD.status <> 'pending' THEN
+      RAISE EXCEPTION 'Leave request details are immutable after submission'
+        USING ERRCODE = '42501';
+    END IF;
+    NEW.updated_at := pg_catalog.now();
+    RETURN NEW;
+  END IF;
+
   IF TG_OP = 'INSERT' THEN
     IF NOT private.is_active_codex_account()
        OR NOT private.has_codex_permission('leave.request')
@@ -255,6 +273,8 @@ BEGIN
      WHERE id = balance_row.id;
   END IF;
 
+  PERFORM pg_catalog.set_config('codex.internal_leave_review', 'on', true);
+
   UPDATE public.employee_leave_requests
      SET status = p_decision,
          reviewed_by_uid = actor_uid,
@@ -262,6 +282,8 @@ BEGIN
          review_note = NULLIF(pg_catalog.btrim(p_review_note), ''),
          updated_at = pg_catalog.now()
    WHERE id = request_row.id;
+
+  PERFORM pg_catalog.set_config('codex.internal_leave_review', 'off', true);
 END;
 $function$;
 
@@ -295,10 +317,14 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  PERFORM pg_catalog.set_config('codex.internal_leave_review', 'on', true);
+
   UPDATE public.employee_leave_requests
      SET status = 'cancelled',
          updated_at = pg_catalog.now()
    WHERE id = request_row.id;
+
+  PERFORM pg_catalog.set_config('codex.internal_leave_review', 'off', true);
 END;
 $function$;
 
