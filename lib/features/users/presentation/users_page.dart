@@ -703,23 +703,140 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   }
 }
 
+String _permissionLabel(CodexPermission permission) {
+  final parts = permissionKey(permission).split('.');
+  const scopes = {
+    'home': 'الرئيسية',
+    'clients': 'العملاء',
+    'targets': 'الأهداف',
+    'crm': 'CRM',
+    'tasks': 'المهام',
+    'projects': 'المشروعات',
+    'team': 'الفريق',
+    'users': 'المستخدمين',
+    'reports': 'التقارير',
+    'settings': 'الإعدادات',
+    'notifications': 'الإشعارات',
+    'audit': 'التدقيق',
+    'messages': 'الرسائل',
+    'chat': 'المحادثات',
+    'erp': 'ERP',
+    'social': 'السوشيال',
+    'finance': 'المالية',
+    'subscriptions': 'الاشتراكات',
+    'attendance': 'الحضور',
+    'contracts': 'العقود',
+    'knowledge': 'قاعدة المعرفة',
+    'automation': 'الأتمتة',
+    'ai': 'الذكاء الاصطناعي',
+    'integrations': 'التكاملات',
+    'phases': 'مراحل المشروعات',
+    'qa': 'الجودة',
+    'bugs': 'الأخطاء',
+    'deployments': 'النشر',
+    'sales': 'المبيعات',
+    'infrastructure': 'البنية التحتية',
+    'tickets': 'التذاكر',
+    'whatsapp': 'واتساب',
+  };
+  const actions = {
+    'view': 'عرض',
+    'view_all': 'عرض الكل',
+    'manage': 'إدارة',
+    'manage_team': 'إدارة الفريق',
+    'delete': 'حذف',
+    'delete_crm': 'حذف',
+    'export_all': 'تصدير الكل',
+    'import': 'استيراد',
+    'assign': 'إسناد',
+    'update_assigned': 'تحديث العناصر المسندة',
+    'team_announce': 'إرسال إعلانات الفريق',
+    'create': 'إنشاء',
+    'generate_weekly': 'إنشاء التقرير الأسبوعي',
+    'owner_weekly': 'عرض تقارير المالك',
+  };
+  if (parts.length != 2) return permissionKey(permission);
+  final action = actions[parts[1]] ?? parts[1].replaceAll('_', ' ');
+  final scope = scopes[parts[0]] ?? parts[0];
+  return '$action $scope';
+}
+
 class _PermissionTile extends StatelessWidget {
-  const _PermissionTile({required this.permission, required this.current, required this.onChanged, this.locked = false});
+  const _PermissionTile({
+    required this.permission,
+    required this.current,
+    required this.onChanged,
+    this.locked = false,
+  });
   final CodexPermission permission;
   final bool? current;
   final ValueChanged<bool?> onChanged;
   final bool locked;
+
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context) {
+    final allowed = current == true;
+    final denied = current == false;
+    final accent = locked
+        ? const Color(0xFF7656D6)
+        : allowed
+            ? const Color(0xFF15966A)
+            : denied
+                ? const Color(0xFFD97706)
+                : const Color(0xFF64748B);
+    final status = locked
+        ? 'صلاحية محمية للمالك'
+        : allowed
+            ? 'سماح مخصص لهذا المستخدم'
+            : denied
+                ? 'منع مخصص لهذا المستخدم'
+                : 'يتبع الصلاحيات الافتراضية للدور';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 7),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent.withOpacity(.16)),
+      ),
+      child: ListTile(
         dense: true,
-        title: Text(permissionKey(permission)),
-        subtitle: Text(locked
-            ? 'مخصصة للمالك فقط ولا يمكن تفويضها'
-            : current == null ? 'افتراضي حسب الدور' : current! ? 'مسموح بتجاوز الدور' : 'ممنوع بتجاوز الدور'),
+        contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 3, 9, 3),
+        leading: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: accent.withOpacity(.10),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(
+            locked ? Icons.lock_rounded : allowed ? Icons.check_rounded : denied ? Icons.block_rounded : Icons.tune_rounded,
+            color: accent,
+            size: 17,
+          ),
+        ),
+        title: Text(
+          _permissionLabel(permission),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+        ),
+        subtitle: Text(
+          status,
+          style: TextStyle(fontSize: 9, color: accent, fontWeight: FontWeight.w700),
+        ),
         trailing: locked
-            ? const Icon(Icons.lock_outline)
-            : DropdownButton<bool?>(value: current, items: const [DropdownMenuItem(value: null, child: Text('افتراضي')), DropdownMenuItem(value: true, child: Text('سماح')), DropdownMenuItem(value: false, child: Text('منع'))], onChanged: onChanged),
-      );
+            ? const Icon(Icons.shield_rounded, color: Color(0xFF7656D6), size: 19)
+            : DropdownButton<bool?>(
+                value: current,
+                borderRadius: BorderRadius.circular(12),
+                items: const [
+                  DropdownMenuItem(value: null, child: Text('افتراضي')),
+                  DropdownMenuItem(value: true, child: Text('سماح')),
+                  DropdownMenuItem(value: false, child: Text('منع')),
+                ],
+                onChanged: onChanged,
+              ),
+      ),
+    );
+  }
 }
 
 class _ErrorPanel extends StatelessWidget {
