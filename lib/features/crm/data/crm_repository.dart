@@ -19,14 +19,20 @@ class SupabaseCrmRepository implements CrmRepository {
         : await _client.from('client_activities').select(columns).eq('client_id', clientId).order('occurred_at', ascending: false);
     final clientIds = rows.map((r) => r['client_id'] as String).toSet().toList();
     final names = <String, String>{};
+    final phones = <String, String>{};
     if (clientIds.isNotEmpty) {
-      final clients = await _client.from('clients').select('id,full_name').inFilter('id', clientIds);
-      for (final row in clients) { names[row['id'] as String] = row['full_name'] as String? ?? ''; }
+      final clients = await _client.from('clients').select('id,full_name,phone').inFilter('id', clientIds);
+      for (final row in clients) {
+        final id = row['id'] as String;
+        names[id] = row['full_name'] as String? ?? '';
+        phones[id] = row['phone'] as String? ?? '';
+      }
     }
     return rows.map((row) => CrmActivity(
       id: row['id'] as String,
       clientId: row['client_id'] as String,
       clientName: names[row['client_id']] ?? '',
+      clientPhone: phones[row['client_id']] ?? '',
       title: row['title'] as String? ?? '',
       description: row['description'] as String? ?? '',
       outcome: row['outcome'] as String?,
