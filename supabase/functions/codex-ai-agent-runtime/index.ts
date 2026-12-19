@@ -177,18 +177,26 @@ async function loadScopedMemory(
 ): Promise<JsonObject[]> {
   if (agent.memory_enabled !== true) return [];
   const now = new Date().toISOString();
-  const { data, error } = await userClient
+  const memoryQuery = () => userClient
     .from("codex_ai_agent_memory")
     .select("memory_key,memory_value,memory_type,expires_at,updated_at")
     .eq("agent_id", agentId)
-    .eq("owner_uid", ownerUid)
     .or(`expires_at.is.null,expires_at.gt.${now}`)
     .order("updated_at", { ascending: false })
     .limit(20);
-  if (error) throw new Error("Unable to load this Agent's scoped memory.");
+  const [{ data: shared, error: sharedError }, { data: personal, error: personalError }] =
+    await Promise.all([
+      memoryQuery().is("owner_uid", null),
+      memoryQuery().eq("owner_uid", ownerUid),
+    ]);
+  if (sharedError || personalError) {
+    throw new Error("Unable to load this Agent's scoped memory.");
+  }
+  // Shared context is presented first; personal context follows and may refine it.
+  const data = [...(shared ?? []), ...(personal ?? [])];
   let budget = 6000;
   const memory: JsonObject[] = [];
-  for (const row of data ?? []) {
+  for (const row of data) {
     const item: JsonObject = {
       key: boundedText(row.memory_key, 120),
       type: boundedText(row.memory_type, 40),
