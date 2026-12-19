@@ -341,74 +341,190 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   Widget _opportunities(_SalesSnapshot data, bool canManage) {
     final rows = data.opportunities;
     if (rows.isEmpty) return const Center(child: Text('لا توجد فرص بيع. ابدأ بإضافة أول فرصة.'));
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-      children: [
-        const CodexPageHeader(
-          icon: Icons.trending_up_rounded,
-          title: 'إدارة فرص البيع',
-          subtitle: 'تابع مراحل البيع والقيمة المتوقعة ومسؤول كل فرصة.',
-        ),
-        const SizedBox(height: 12),
-        for (final row in rows)
-          Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(child: Text(row['title'] as String? ?? 'فرصة بيع', style: const TextStyle(fontWeight: FontWeight.w900))),
-                  Chip(label: Text(_stages[row['stage']] ?? 'غير محدد')),
-                ]),
-                Text(_clientName(data, row['client_id'] as String?)),
-                Text('المسؤول: ${_employeeName(data, row['owner_uid'] as String?)}',
-                  style: Theme.of(context).textTheme.bodySmall),
-                const SizedBox(height: 8),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  _InfoPill('القيمة', '${_money((row['amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
-                  _InfoPill('احتمال الإغلاق', '${row['probability']}%'),
-                  if (row['expected_close_date'] != null) _InfoPill('الإغلاق المتوقع', row['expected_close_date'].toString()),
-                ]),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => SalesActivityPage(opportunityId: row['id'] as String),
-                    )),
-                    icon: const Icon(Icons.history),
-                    label: const Text('سجل المتابعة'),
-                  ),
-                ),
-                if (canManage) Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: 10,
-                  runSpacing: 6,
-                  children: [
-                    DropdownButton<String>(
-                      value: _stages.containsKey(row['stage']) ? row['stage'] as String : 'lead',
-                      underline: const SizedBox.shrink(),
-                      items: _stages.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
-                      onChanged: (v) { if (v != null) _changeStage(row, v); },
-                    ),
-                    DropdownButton<String>(
-                      value: data.employees.any((e) => e['firebase_uid'] == row['owner_uid'])
-                          ? row['owner_uid'] as String
-                          : null,
-                      hint: const Text('تعيين المسؤول'),
-                      underline: const SizedBox.shrink(),
-                      items: data.employees.map((e) => DropdownMenuItem(
-                        value: e['firebase_uid'] as String,
-                        child: Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف'),
-                      )).toList(),
-                      onChanged: (v) { if (v != null) _changeOwner(row, v); },
-                    ),
-                  ],
-                ),
-              ]),
+    var searchQuery = '';
+    var stageFilter = 'all';
+    var ownerFilter = 'all';
+    var sourceFilter = 'all';
+    final sources = rows.map((row) => row['source']?.toString().trim() ?? '')
+        .where((value) => value.isNotEmpty).toSet().toList()..sort();
+
+    return StatefulBuilder(builder: (context, setLocalState) {
+      final normalized = searchQuery.trim().toLowerCase();
+      final visibleRows = rows.where((row) {
+        final title = row['title']?.toString() ?? '';
+        final client = _clientName(data, row['client_id']?.toString());
+        final owner = _employeeName(data, row['owner_uid']?.toString());
+        final source = row['source']?.toString() ?? '';
+        final matchesSearch = normalized.isEmpty ||
+            title.toLowerCase().contains(normalized) ||
+            client.toLowerCase().contains(normalized) ||
+            owner.toLowerCase().contains(normalized) ||
+            source.toLowerCase().contains(normalized);
+        return matchesSearch &&
+            (stageFilter == 'all' || row['stage'] == stageFilter) &&
+            (ownerFilter == 'all' || row['owner_uid'] == ownerFilter) &&
+            (sourceFilter == 'all' || source == sourceFilter);
+      }).toList();
+
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+        children: [
+          const CodexPageHeader(
+            icon: Icons.trending_up_rounded,
+            title: 'إدارة فرص البيع',
+            subtitle: 'تابع مراحل البيع والقيمة المتوقعة ومسؤول كل فرصة.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            onChanged: (value) => setLocalState(() => searchQuery = value),
+            textDirection: TextDirection.rtl,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search_rounded),
+              hintText: 'ابحث باسم الفرصة أو العميل أو المسؤول أو المصدر',
             ),
           ),
-      ],
-    );
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('كل المراحل'),
+                selected: stageFilter == 'all',
+                onSelected: (_) => setLocalState(() => stageFilter = 'all'),
+              ),
+              for (final entry in _stages.entries)
+                ChoiceChip(
+                  label: Text(entry.value),
+                  selected: stageFilter == entry.key,
+                  onSelected: (_) => setLocalState(() => stageFilter = entry.key),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              SizedBox(
+                width: 220,
+                child: DropdownButtonFormField<String>(
+                  value: ownerFilter,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'مسؤول الفرصة'),
+                  items: [
+                    const DropdownMenuItem(value: 'all', child: Text('كل المسؤولين')),
+                    ...data.employees.map((employee) => DropdownMenuItem(
+                      value: employee['firebase_uid']?.toString() ?? '',
+                      child: Text(
+                        employee['full_name']?.toString() ??
+                            employee['username']?.toString() ?? 'موظف',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    )),
+                  ],
+                  onChanged: (value) => setLocalState(() => ownerFilter = value ?? 'all'),
+                ),
+              ),
+              if (sources.isNotEmpty)
+                SizedBox(
+                  width: 220,
+                  child: DropdownButtonFormField<String>(
+                    value: sourceFilter,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'مصدر الفرصة'),
+                    items: [
+                      const DropdownMenuItem(value: 'all', child: Text('كل المصادر')),
+                      ...sources.map((source) => DropdownMenuItem(
+                        value: source,
+                        child: Text(source, overflow: TextOverflow.ellipsis),
+                      )),
+                    ],
+                    onChanged: (value) => setLocalState(() => sourceFilter = value ?? 'all'),
+                  ),
+                ),
+              TextButton.icon(
+                onPressed: () => setLocalState(() {
+                  searchQuery = '';
+                  stageFilter = 'all';
+                  ownerFilter = 'all';
+                  sourceFilter = 'all';
+                }),
+                icon: const Icon(Icons.filter_alt_off_outlined),
+                label: const Text('مسح الفلاتر'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text('${visibleRows.length} من ${rows.length} فرصة', style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 8),
+          if (visibleRows.isEmpty)
+            const Card(child: Padding(
+              padding: EdgeInsets.all(22),
+              child: Center(child: Text('لا توجد فرص مطابقة للبحث والفلاتر.')),
+            )),
+          for (final row in visibleRows)
+            Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text(row['title'] as String? ?? 'فرصة بيع', style: const TextStyle(fontWeight: FontWeight.w900))),
+                    Chip(label: Text(_stages[row['stage']] ?? 'غير محدد')),
+                  ]),
+                  Text(_clientName(data, row['client_id'] as String?)),
+                  Text('المسؤول: ${_employeeName(data, row['owner_uid'] as String?)}',
+                    style: Theme.of(context).textTheme.bodySmall),
+                  if ((row['source']?.toString() ?? '').isNotEmpty)
+                    Text('المصدر: ${row['source']}', style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    _InfoPill('القيمة', '${_money((row['amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
+                    _InfoPill('احتمال الإغلاق', '${row['probability']}%'),
+                    if (row['expected_close_date'] != null) _InfoPill('الإغلاق المتوقع', row['expected_close_date'].toString()),
+                  ]),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => SalesActivityPage(opportunityId: row['id'] as String),
+                      )),
+                      icon: const Icon(Icons.history),
+                      label: const Text('سجل المتابعة'),
+                    ),
+                  ),
+                  if (canManage) Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 10,
+                    runSpacing: 6,
+                    children: [
+                      DropdownButton<String>(
+                        value: _stages.containsKey(row['stage']) ? row['stage'] as String : 'lead',
+                        underline: const SizedBox.shrink(),
+                        items: _stages.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+                        onChanged: (v) { if (v != null) _changeStage(row, v); },
+                      ),
+                      DropdownButton<String>(
+                        value: data.employees.any((e) => e['firebase_uid'] == row['owner_uid'])
+                            ? row['owner_uid'] as String
+                            : null,
+                        hint: const Text('تعيين المسؤول'),
+                        underline: const SizedBox.shrink(),
+                        items: data.employees.map((e) => DropdownMenuItem(
+                          value: e['firebase_uid'] as String,
+                          child: Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف'),
+                        )).toList(),
+                        onChanged: (v) { if (v != null) _changeOwner(row, v); },
+                      ),
+                    ],
+                  ),
+                ]),
+              ),
+            ),
+        ],
+      );
+    });
   }
 
   Widget _quotations(_SalesSnapshot data, bool canManage, bool canManageFinance, bool canManageContracts) {
