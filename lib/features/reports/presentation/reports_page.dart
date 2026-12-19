@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
-import '../../../core/widgets/codex_page_header.dart';
 
 import '../../clients/presentation/clients_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
@@ -90,11 +89,7 @@ class ReportsPage extends ConsumerWidget {
             final countableTasks = data.tasks.where((t) => t.status != TaskStatus.cancelled).length;
             final completion = countableTasks == 0 ? 0.0 : completed / countableTasks;
             return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 32), children: [
-              const CodexPageHeader(
-                icon: Icons.query_stats_rounded,
-                title: 'مركز التقارير والتحليلات',
-                subtitle: 'قراءة سريعة لمؤشرات التشغيل والأداء.',
-              ),
+              const _ReportsHero(),
               const SizedBox(height: 10),
               const Text('تُعرض المؤشرات التي تسمح بها صلاحيات حسابك فقط.', style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
               const SizedBox(height: 14),
@@ -141,6 +136,97 @@ class ReportsPage extends ConsumerWidget {
 }
 
 
+
+class _ReportsHero extends StatelessWidget {
+  const _ReportsHero();
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.fromLTRB(20, 20, 18, 18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2563EB).withOpacity(dark ? .12 : .18),
+            blurRadius: 28,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            left: -26,
+            top: -42,
+            child: Container(
+              width: 150,
+              height: 150,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withOpacity(.10), width: 18),
+                boxShadow: [BoxShadow(color: Colors.white.withOpacity(.06), blurRadius: 28)],
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.insights_rounded, color: Color(0xFFBBD7FF), size: 16),
+                        SizedBox(width: 7),
+                        Text('CODEX INTELLIGENCE', style: TextStyle(
+                          color: Color(0xFFBBD7FF), fontSize: 9,
+                          letterSpacing: 1.5, fontWeight: FontWeight.w900,
+                        )),
+                      ],
+                    ),
+                    SizedBox(height: 10),
+                    Text('مركز التقارير والتحليلات', style: TextStyle(
+                      color: Colors.white, fontSize: 21, height: 1.2,
+                      fontWeight: FontWeight.w900,
+                    )),
+                    SizedBox(height: 7),
+                    Text('رؤية أوضح لأداء الأعمال والتشغيل واتخاذ القرار.',
+                      style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF8BC2FF), Color(0xFF2563EB), Color(0xFF102B65)],
+                  ),
+                  border: Border.all(color: Colors.white.withOpacity(.55), width: 1.3),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(.22), blurRadius: 22, offset: const Offset(0, 10))],
+                ),
+                child: const Icon(Icons.query_stats_rounded, color: Colors.white, size: 32),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class OwnerWeeklyReportsPanel extends ConsumerStatefulWidget {
   const OwnerWeeklyReportsPanel({super.key});
