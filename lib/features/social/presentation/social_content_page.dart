@@ -96,23 +96,13 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Card(child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  const Expanded(child: Text('خطة المحتوى والنشر', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-                  IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
-                  if (widget.canManage) FilledButton.icon(onPressed: () => _add(data), icon: const Icon(Icons.add), label: const Text('إضافة محتوى')),
-                ]),
-                const SizedBox(height: 8),
-                Wrap(spacing: 8, children: [
-                  Chip(label: Text('قيد التخطيط: $planned')),
-                  Chip(label: Text('منشور: $published')),
-                  Chip(label: Text('إجمالي: ${rows.length}')),
-                ]),
-                const Text('هذه لوحة تخطيط ومتابعة فقط؛ CODEX لا ينشر تلقائيًا على المنصات في الوقت الحالي.', style: TextStyle(fontSize: 12, color: Colors.grey)),
-              ]),
-            )),
+            _ContentPlanHero(
+              planned: planned,
+              published: published,
+              total: rows.length,
+              onRefresh: _refresh,
+              onAdd: widget.canManage ? () => _add(data) : null,
+            ),
             if (rows.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('لا توجد منشورات مخططة بعد.'))),
             for (final row in rows)
               Card(child: ListTile(
@@ -272,4 +262,112 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
     ),
   );
   }
+}
+
+
+class _ContentPlanHero extends StatelessWidget {
+  const _ContentPlanHero({
+    required this.planned,
+    required this.published,
+    required this.total,
+    required this.onRefresh,
+    required this.onAdd,
+  });
+
+  final int planned;
+  final int published;
+  final int total;
+  final VoidCallback onRefresh;
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+      ),
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .14), blurRadius: 22, offset: const Offset(0, 10)),
+      ],
+    ),
+    child: Stack(
+      children: [
+        PositionedDirectional(
+          end: -34,
+          top: -54,
+          child: Icon(Icons.auto_awesome_mosaic_rounded, size: 190, color: Colors.white.withValues(alpha: .055)),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.calendar_view_week_rounded, color: Color(0xFFBFD4FF), size: 19),
+                  const SizedBox(width: 8),
+                  const Expanded(child: Text('CODEX CONTENT STUDIO', style: TextStyle(color: Color(0xFFEAF1FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.1))),
+                  IconButton(
+                    onPressed: onRefresh,
+                    tooltip: 'تحديث',
+                    icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              const Text('خطة المحتوى والنشر', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 6),
+              const Text('نظّم الأفكار والمسودات ومواعيد النشر، وتابع ما تم نشره عبر حساباتك.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _ContentMetric(label: 'قيد التخطيط', value: planned.toString()),
+                  _ContentMetric(label: 'منشور', value: published.toString()),
+                  _ContentMetric(label: 'الإجمالي', value: total.toString()),
+                ],
+              ),
+              if (onAdd != null) ...[
+                const SizedBox(height: 14),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.icon(
+                    onPressed: onAdd,
+                    style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF173B86)),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('إضافة محتوى'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ContentMetric extends StatelessWidget {
+  const _ContentMetric({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(13), border: Border.all(color: Colors.white.withValues(alpha: .10))),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(value, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+        const SizedBox(width: 7),
+        Text(label, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, fontWeight: FontWeight.w700)),
+      ],
+    ),
+  );
 }
