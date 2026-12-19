@@ -99,19 +99,22 @@ PR #36 adds:
 
 That migration is **not present in the production migration ledger** and has not been applied. It must remain pending until its effects and SQL tests are validated against an isolated database.
 
-### Migration version reconciliation blocker
+### Migration version reconciliation
 
-The read-only comparison also found local filenames whose version prefixes differ from the production ledger entries with the same logical migration names:
+Phase 66 identified four non-Social migration filenames whose version prefixes differed from the production ledger. On the Phase 66 branch, these four files were renamed to the exact production ledger versions:
 
-| Local branch file | Production ledger version |
-|---|---|
-| `20261213170000_add_erp_view_permission.sql` | `20261215132907` |
-| `20261215130000_fix_invoice_payment_integrity.sql` | `20261215132552` |
-| `20261215150000_guard_self_attendance_checkin.sql` | `20261215132553` |
-| `20261215170000_create_attendance_shift_tables.sql` | `20261215132658` |
-| `20261213220000_schedule_social_sync_securely.sql` | `20261213191258` |
+| Previous local filename | Phase 66 filename | Production ledger version |
+|---|---|---|
+| `20261213170000_add_erp_view_permission.sql` | `20261215132907_add_erp_view_permission.sql` | `20261215132907` |
+| `20261215130000_fix_invoice_payment_integrity.sql` | `20261215132552_fix_invoice_payment_integrity.sql` | `20261215132552` |
+| `20261215150000_guard_self_attendance_checkin.sql` | `20261215132553_guard_self_attendance_checkin.sql` | `20261215132553` |
+| `20261215170000_create_attendance_shift_tables.sql` | `20261215132658_create_attendance_shift_tables.sql` | `20261215132658` |
 
-The Social scheduler mismatch remains explicitly outside this phase's change scope. The other version differences require exact reconciliation before any future migration push. Do not infer that a migration is safe to replay merely because its logical name appears in the remote ledger.
+Each destination file was fetched after creation and its full text compared with the original source before the old path was removed. All four contents were identical; only the filenames changed. No migration SQL was executed and the production ledger was not modified.
+
+The Social scheduler remains intentionally mismatched: local `20261213220000_schedule_social_sync_securely.sql` versus production `20261213191258_schedule_social_sync_securely`. It is excluded from Phase 66.
+
+Do not infer that a migration is safe to replay merely because its logical name appears in the remote ledger. The new employee department/contribution migration remains unapplied and requires isolated validation.
 
 ### Current Supabase advisor warnings
 
@@ -147,7 +150,7 @@ The size and breadth of this PR make a careful diff review and isolated migratio
 | Android APK | NOT VERIFIED | Run the existing manual workflow and inspect the artifact |
 | Connected Vercel preview | READY | No Production promotion |
 | Separate `codex-ai` Vercel status | UNVERIFIED | Investigate from the Vercel team that owns that project |
-| Supabase migration history | BLOCKED | Reconcile local filenames against exact remote versions |
+| Supabase migration history | PARTIALLY RECONCILED | Four non-Social filenames now match; Social scheduler mismatch remains intentionally excluded |
 | Employee department/contribution migration | NOT APPLIED | Validate on an isolated database, including SQL regression tests |
 | Supabase security warnings | REVIEW REQUIRED | Review each SECURITY DEFINER function and enable leaked-password protection through approved Auth settings |
 | Production release | NOT APPROVED | Requires all applicable gates and explicit owner approval |
