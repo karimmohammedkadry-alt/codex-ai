@@ -86,6 +86,7 @@ async function authenticate(req: Request) {
 
 async function loadAgentAndTools(
   userClient: SupabaseClient,
+  userId: string,
   agentId: string,
 ): Promise<{ agent: JsonObject; tools: RuntimeTool[]; definitions: CodexToolDefinition[] }> {
   await requirePermission(userClient, "ai.view");
@@ -97,6 +98,25 @@ async function loadAgentAndTools(
     .single();
   if (agentError || !agent) throw new Error("Enabled AI Agent not found.");
 
+  const { data: actor, error: actorError } = await userClient
+    .from("app_users")
+    .select("role,department,is_active")
+    .eq("firebase_uid", userId)
+    .single();
+  if (actorError || !actor || actor.is_active !== true) {
+    throw new Error("Active employee profile not found.");
+  }
+  const role = String(actor.role ?? "").toLowerCase();
+  const isPrivileged = role === "owner" || role === "admin";
+  const agentDepartment = String(agent.department_key ?? "").trim().toLowerCase();
+  const actorDepartmentRaw = String(actor.department ?? "").trim().toLowerCase();
+  const actorDepartment = actorDepartmentRaw === "media" ? "social" : actorDepartmentRaw;
+  const normalizedAgentDepartment = agentDepartment === "media" ? "social" : agentDepartment;
+  if (agentDepartment && !isPrivileged &&
+      (agentDepartment === "management" || normalizedAgentDepartment !== actorDepartment)) {
+    throw new Error("This Agent is outside your department scope.");
+  }
+
   const { data: rows, error: toolsError } = await userClient
     .from("codex_ai_agent_tools")
     .select("id,tool_key,permission_key,approval_required,risk_level,enabled")
@@ -105,9 +125,6 @@ async function loadAgentAndTools(
   if (toolsError) throw new Error("Unable to load Agent tools.");
 
   const tools = (rows ?? []) as RuntimeTool[];
-  if (tools.length > Number(agent.max_tool_calls_per_run ?? 8)) {
-    throw new Error("Agent tool registry exceeds its configured call limit.");
-  }
   const definitions: CodexToolDefinition[] = [];
   for (const tool of tools) {
     const definition = getCodexToolDefinition(tool.tool_key);
@@ -198,7 +215,7 @@ async function planRun(
     return json({ error: "agent_id and a prompt of 3–3000 characters are required." }, 400);
   }
 
-  const { agent, tools, definitions } = await loadAgentAndTools(userClient, agentId);
+  const { agent, tools, definitions } = await loadAgentAndTools(userClient, userId, agentId);
   if (String(agent.model_provider ?? "gemini") !== "gemini") {
     return json({ error: "This runtime currently supports the Gemini provider only." }, 422);
   }
