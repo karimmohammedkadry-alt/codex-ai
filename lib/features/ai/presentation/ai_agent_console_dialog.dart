@@ -314,6 +314,8 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   String _statusLabel(String status) => switch (status) {
     'queued' => 'في قائمة التنفيذ',
     'awaiting_approval' => 'بانتظار الموافقة',
+    'proposed' => 'مقترح',
+    'approved' => 'تم الاعتماد',
     'running' => 'قيد التنفيذ',
     'succeeded' => 'اكتمل',
     'failed' => 'فشل',
@@ -387,6 +389,9 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
               final knownCost = data.runs.fold<double>(0, (sum, run) =>
                   sum + ((run['estimated_cost'] as num?)?.toDouble() ?? 0));
               return ListView(children: [
+                const Text('مؤشرات آخر 40 عملية تشغيل محمّلة',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   _metricCard(context, 'اكتملت', succeededCount.toString()),
                   _metricCard(context, 'فشلت', failedCount.toString()),
