@@ -30,7 +30,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
 
   Future<List<ManagedUser>> _load() async {
     final repository = ref.read(userManagementRepositoryProvider);
-    if (repository == null) throw StateError('إعدادات Supabase غير مكتملة.');
+    if (repository == null) throw StateError('تعذر تحميل بيانات الموظفين. حاول مرة أخرى.');
     return repository.listUsers();
   }
 
