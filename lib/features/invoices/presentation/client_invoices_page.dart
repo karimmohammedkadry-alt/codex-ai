@@ -211,7 +211,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   try{
    await db.rpc('review_codex_payment_reversal',params:{'p_reversal_id':reversal['id'],'p_decision':decision});
    _refresh();
-   _message(decision=='approved'?'تم اعتماد عكس القيد الداخلي وتحديث رصيد الفاتورة. لم يتم تنفيذ رد مالي خارجي.':'تم رفض طلب الاسترداد.');
+   _message(decision=='approved'?'تم اعتماد عكس القيد الداخلي وتحديث رصيد الفاتورة. لم يتم تنفيذ رد مالي خارجي.':'تم رفض طلب عكس القيد الداخلي.');
   }catch(e){_message('تعذر مراجعة عكس القيد: $e');}
  }
 
@@ -743,7 +743,7 @@ class _ReversalDialogState extends State<_ReversalDialog>{
  final _reference=TextEditingController();
  @override void dispose(){_amount.dispose();_reason.dispose();_reference.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
-  title:const Text('طلب عكس قيد داخلي دفعة'),
+  title:const Text('طلب عكس قيد دفعة داخلي'),
   content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
    Text('المتاح لعكسه: ${widget.remaining.toStringAsFixed(2)}'),
    const SizedBox(height:8),
