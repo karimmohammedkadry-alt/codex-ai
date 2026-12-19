@@ -279,6 +279,40 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
     }
   }
 
+  Future<void> _cleanupExpired() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تنظيف الذاكرة المنتهية؟'),
+        content: const Text('سيتم حذف كل سجلات الذاكرة التي انتهت صلاحيتها لهذا الوكيل. لا يمكن التراجع عن الحذف.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف المنتهي'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final now = DateTime.now().toUtc().toIso8601String();
+      final deleted = await ref.read(supabaseClientProvider)!
+          .from('codex_ai_agent_memory')
+          .delete()
+          .eq('agent_id', widget.agentId)
+          .lt('expires_at', now)
+          .select('id');
+      _message('تم حذف ${(deleted as List).length} سجل ذاكرة منتهي.');
+      _refresh();
+    } catch (error) {
+      _message('تعذر تنظيف الذاكرة المنتهية: $error');
+    }
+  }
+
   Future<void> _delete(Map<String, dynamic> memory) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -340,13 +374,21 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                   const SizedBox(height: 10),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: FilledButton.icon(
-                      onPressed: () => _edit(users: data.users, runs: data.runs),
-                      icon: const Icon(Icons.add),
-                      label: const Text('إضافة ذاكرة'),
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () => _edit(users: data.users, runs: data.runs),
+                        icon: const Icon(Icons.add),
+                        label: const Text('إضافة ذاكرة'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _cleanupExpired,
+                        icon: const Icon(Icons.cleaning_services_outlined),
+                        label: const Text('تنظيف المنتهي'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 8),
                   Expanded(
