@@ -435,7 +435,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
         curve: Curves.easeInOutCubic,
         decoration: const BoxDecoration(
           color: CodexColors.navy,
-          border: Border(left: BorderSide(color: Color(0xFF243B5A))),
+          border: Border(left: BorderSide(color: CodexColors.sidebarBorder)),
         ),
         child: SafeArea(
           child: Column(
@@ -484,7 +484,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                   child: IconButton(
                     tooltip: 'توسيع القائمة الجانبية',
                     onPressed: () => setState(() => _collapsed = false),
-                    icon: const Icon(Icons.keyboard_double_arrow_left_rounded, color: Color(0xFF78B8FF)),
+                    icon: const Icon(Icons.keyboard_double_arrow_left_rounded, color: CodexColors.sidebarAccent),
                   ),
                 ),
               Expanded(
