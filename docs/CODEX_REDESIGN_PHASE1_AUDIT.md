@@ -287,3 +287,63 @@ For every target screen, record:
 8. responsive layout requirements.
 
 No schema changes should be proposed until the mapping above establishes a genuine data-model gap. Existing Production data must not be deleted, reseeded, or overwritten as part of a visual redesign.
+
+
+## 14. Verified Production data-contract findings (read-only)
+
+### Existing RBAC model
+
+The live schema already contains:
+- `roles(role_key, display_name, description)`
+- `permissions(permission_key, description)`
+- `role_permissions(role_key, permission_key, is_allowed)`
+- `user_permission_overrides(id, firebase_uid, permission_key, is_allowed, granted_by, created_at)`
+- `department_permissions(department_key, permission_key, is_allowed)`
+- `app_users` with role, job_title, department, active state, username, and profile fields.
+
+Live roles are currently:
+- `owner` — Owner
+- `admin` — Admin
+- `member` — Member
+
+Live permission assignment snapshot:
+- Owner: 66 allowed permission rows out of 66.
+- Admin: 54 allowed permission rows out of 64.
+- Member: 24 allowed permission rows out of 55.
+
+The current model already supports role-level permissions, department-level permissions, and per-user overrides. Do not replace it with a second competing RBAC schema. The design needs a clear distinction between:
+- account authority role (Owner / Admin / Member);
+- employee specialty/job function (Sales / Marketing / Media / Developer / Finance / Operations);
+- department;
+- permission template / baseline;
+- individual per-user overrides.
+
+The current database does not expose a standalone `departments` table in the inspected public schema; department identity is currently stored as text in `app_users.department` and as `department_key` in `department_permissions`. A proper Departments Management screen therefore needs a data-model decision, not just a UI form.
+
+### Important legacy and excluded-feature findings
+
+- `app_users.firebase_uid` and `user_permission_overrides.firebase_uid` remain in the live schema, and existing RLS policies use `private.current_firebase_uid()`. The current username sign-in is implemented through the Supabase Edge Function, but these legacy column/helper names must not be renamed or dropped casually. Trace their actual JWT/user identity semantics and all dependencies before any migration.
+- The live permission catalog still contains `signatures.manage` and `signatures.view`. Electronic signatures are explicitly excluded from the redesigned product. Hide/remove the signature workflow from product navigation and new UI, but do not delete historic records or revoke database permissions until all references, contracts, policies, and audit dependencies have been traced and a safe deprecation migration is prepared.
+- The permission catalog still contains `tickets.*` support permissions. This does not require a standalone Customer Support hub. Preserve any existing records and allow only relevant embedded workflows if they are still used; do not add a new top-level support section.
+- The catalog contains `bugs.*` and `qa.*` permissions, indicating existing support for project issue/quality workflows that should be surfaced in Operations Hub rather than rebuilt from scratch.
+
+### Social data contract
+
+The live schema includes `social_accounts`, `social_campaigns`, and `social_posts`, with account connection status, provider account/post identifiers, sync timestamps/errors, post scheduling/publication timestamps, and campaign relationships. These existing structures are the starting point for Social Hub. Before any change, map the OAuth token vault and Edge Function paths as well as the RLS policies; never expose tokens in client code or replace account records during visual work.
+
+### Other data-model cautions
+
+- `clients` already supports owner/assignment, source/status, notes, custom fields, archive state, last contact, and next follow-up. Avoid duplicating a lead table unless the business lifecycle requires a genuinely separate entity.
+- `tasks` already links optional projects and clients and stores assignee, due/start/completion times, estimates, and automation metadata.
+- `projects` already stores owner, creator, status, priority, and date range.
+- Finance/ERP, invoice/payment, contracts, and project lifecycle workflows have existing schema and atomic RPC work from prior development. Map those contracts before adding any replacement tables.
+
+## 15. Updated Phase 1 risks and non-negotiable safeguards
+
+1. No duplicate role/permission tables or parallel permission engine.
+2. No destructive removal of Firebase-named columns/helpers until their Supabase JWT identity dependencies are fully traced.
+3. No electronic signature UI in the redesigned product; historical database artifacts remain untouched until safe deprecation is proven.
+4. No new standalone Customer Support hub and no Payroll or Document Center.
+5. No department table migration until current department permission semantics and existing user values are inventoried.
+6. No social OAuth/token changes during visual redesign.
+7. No Production migrations are justified by this audit alone. Any future schema change must be created as a migration file through the established workflow, reviewed, and separately approved before Production application.
