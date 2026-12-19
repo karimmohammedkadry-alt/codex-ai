@@ -190,3 +190,14 @@ The Phase 66 branch aligned four non-Social migration filenames with their exact
 - `20261215132658_create_attendance_shift_tables.sql`
 
 No SQL body was edited, no migration was replayed, and no production database state changed. The Social scheduler filename/version mismatch remains intentionally excluded. The employee department/project contribution migration remains unapplied and requires an isolated database test before production approval.
+
+
+## Phase 66 static review — employee departments and project contributions (2026-12-19)
+
+Static inspection of the pending `20261216090000_employee_departments_and_project_contributions.sql` found invalid single-dollar PL/pgSQL delimiters and references to authorization helpers in the wrong schema. The live CODEX helpers are `private.is_active_codex_user()`, `private.current_firebase_uid()`, `private.current_codex_role_key()`, and `private.has_codex_permission(text)`.
+
+The Phase 66 branch corrected the migration source to use the existing private helper layer, replace `private.has_codex_permission(text)` rather than introduce a separate public permission helper, preserve the Owner-only `users.manage` guard, and use an empty search path for SECURITY DEFINER functions. Contribution writes are restricted to the guarded RPC, duplicate employees are rejected, and the trigger serializes changes per project.
+
+A new rollback-based regression script was added at `supabase/tests/employee_departments_project_contributions.sql`. It covers department defaults, explicit permission overrides, the Owner-only permission boundary, contribution total validation, duplicate/non-member rejection, atomic preservation after rejected updates, and Member read/write scope.
+
+**Verification boundary:** source-level static checks passed for balanced function delimiters, helper schema references, and contribution-table grants. Neither the migration nor the regression script has been executed. They remain unverified and must be run against an isolated disposable database before any production approval. No Production SQL was executed as part of Phase 66.
