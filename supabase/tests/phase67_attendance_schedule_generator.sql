@@ -31,7 +31,7 @@ VALUES (
   '16700000-0000-4000-8000-000000000020',
   '16700000-0000-4000-8000-000000000002',
   '16700000-0000-4000-8000-000000000010',
-  start_date, (start_date + 6),
+  (pg_catalog.date_trunc('week', (pg_catalog.now() AT TIME ZONE 'Africa/Cairo') + interval '7 days'))::date, ((pg_catalog.date_trunc('week', (pg_catalog.now() AT TIME ZONE 'Africa/Cairo') + interval '7 days'))::date + 6),
   '16700000-0000-4000-8000-000000000001'
 );
 
@@ -40,10 +40,10 @@ INSERT INTO public.attendance_shift_assignments (
 )
 VALUES
   ('16700000-0000-4000-8000-000000000025', '16700000-0000-4000-8000-000000000005',
-   '16700000-0000-4000-8000-000000000010', start_date, (start_date + 6),
+   '16700000-0000-4000-8000-000000000010', (pg_catalog.date_trunc('week', (pg_catalog.now() AT TIME ZONE 'Africa/Cairo') + interval '7 days'))::date, ((pg_catalog.date_trunc('week', (pg_catalog.now() AT TIME ZONE 'Africa/Cairo') + interval '7 days'))::date + 6),
    '16700000-0000-4000-8000-000000000001'),
   ('16700000-0000-4000-8000-000000000026', '16700000-0000-4000-8000-000000000006',
-   '16700000-0000-4000-8000-000000000010', start_date, (start_date + 6),
+   '16700000-0000-4000-8000-000000000010', (pg_catalog.date_trunc('week', (pg_catalog.now() AT TIME ZONE 'Africa/Cairo') + interval '7 days'))::date, ((pg_catalog.date_trunc('week', (pg_catalog.now() AT TIME ZONE 'Africa/Cairo') + interval '7 days'))::date + 6),
    '16700000-0000-4000-8000-000000000001');
 
 SET LOCAL ROLE authenticated;
@@ -59,7 +59,7 @@ DECLARE
   second_count integer;
   close_count integer;
   saved_count integer;
-  start_date date := start_date;
+  start_date date := (pg_catalog.date_trunc('week', (pg_catalog.now() AT TIME ZONE 'Africa/Cairo') + interval '7 days'))::date;
 BEGIN
   IF public.codex_cairo_business_date()
      <> (pg_catalog.now() AT TIME ZONE 'Africa/Cairo')::date THEN
