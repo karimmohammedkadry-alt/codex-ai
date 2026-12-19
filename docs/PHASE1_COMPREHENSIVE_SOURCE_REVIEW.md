@@ -103,3 +103,12 @@ A module is not considered complete because its UI exists or a commit was create
 - Database transaction tests passed using a rollback-only transaction: invalid quotation items were rejected without leaving a parent quote; a valid quotation and its two items were created; quote status transitions to sent/accepted succeeded; an invoice and its two items were created; a second active invoice for the same quote was rejected; unauthenticated quotation creation was denied.
 - The first database test exposed that both `line_total` columns are generated columns. A corrective migration removed attempts to write those columns, and the transaction tests passed after the correction. The four sales RPCs were then changed to `SECURITY INVOKER`; the RLS transaction test passed again. The Security Advisor returned to 17 SECURITY DEFINER warnings (the same set recorded before this sales tranche), with no additional warnings from the new sales RPCs.
 - These database tests do not replace the Flutter widget/unit suite or role-by-role UI acceptance. No Flutter test, analyzer, build, GitHub Actions run, merge, or Vercel deployment has been completed.
+
+
+## Task workflow update — 2026-12-19
+
+- Added project and client filters to the task list.
+- Task creation can now link an optional project as well as a client.
+- The task details/attachments sheet now shows description, status, priority, due date, linked client/project, and estimated/actual minutes before the attachment list.
+- Project names are resolved only when the signed-in user can read the project directory; task access does not implicitly grant project-directory access.
+- This is a source-level UI update only. Full task editing, start dates, dependency-aware scheduling, and runtime UI acceptance remain open.
