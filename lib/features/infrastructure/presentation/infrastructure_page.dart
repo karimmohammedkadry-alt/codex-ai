@@ -86,11 +86,7 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
     if(snap.hasError)return Center(child:Text('تعذر تحميل المراقبة: ${snap.error}'));
     final data=snap.data!;
     return ListView(padding:const EdgeInsets.all(16),children:[
-     const CodexPageHeader(
-      icon: Icons.monitor_heart_outlined,
-      title: 'مراقبة البنية التحتية',
-      subtitle: 'متابعة حالة المواقع والخدمات ونتائج الفحوصات المسجلة.',
-     ),
+     _InfrastructureHero(monitorCount:data.monitors.length,checkCount:data.checks.length),
      const SizedBox(height:12),
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Text('سجل المواقع والخدمات',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
@@ -144,4 +140,59 @@ class _MonitorDialogState extends State<_MonitorDialog>{
    },child:const Text('حفظ')),
   ],
  ));
+}
+
+
+class _InfrastructureHero extends StatelessWidget {
+ const _InfrastructureHero({required this.monitorCount,required this.checkCount});
+ final int monitorCount;
+ final int checkCount;
+
+ @override
+ Widget build(BuildContext context)=>Container(
+  clipBehavior:Clip.antiAlias,
+  decoration:BoxDecoration(
+   gradient:const LinearGradient(begin:Alignment.topRight,end:Alignment.bottomLeft,colors:[Color(0xFF2563EB),Color(0xFF173B86),Color(0xFF080A0F)]),
+   borderRadius:BorderRadius.circular(24),
+   boxShadow:[BoxShadow(color:const Color(0xFF2563EB).withValues(alpha:.14),blurRadius:22,offset:const Offset(0,10))],
+  ),
+  child:Stack(children:[
+   PositionedDirectional(end:-36,top:-52,child:Icon(Icons.monitor_heart_rounded,size:190,color:Colors.white.withValues(alpha:.055))),
+   Padding(
+    padding:const EdgeInsets.all(19),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     const Row(children:[
+      Icon(Icons.monitor_heart_outlined,color:Color(0xFFBFD4FF),size:19),
+      SizedBox(width:8),
+      Text('CODEX INFRASTRUCTURE CONTROL',style:TextStyle(color:Color(0xFFEAF1FF),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1.0)),
+     ]),
+     const SizedBox(height:12),
+     const Text('مراقبة البنية التحتية',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w900)),
+     const SizedBox(height:6),
+     const Text('رؤية حالة المواقع والخدمات ونقاط المراقبة ونتائج الفحوصات المسجلة.',style:TextStyle(color:Color(0xFFDCE8FF),fontSize:11,height:1.6)),
+     const SizedBox(height:15),
+     Wrap(spacing:8,runSpacing:8,children:[
+      _InfrastructureMetric(label:'نقاط المراقبة',value:monitorCount.toString()),
+      _InfrastructureMetric(label:'الفحوصات المسجلة',value:checkCount.toString()),
+     ]),
+    ]),
+   ),
+  ]),
+ );
+}
+
+class _InfrastructureMetric extends StatelessWidget {
+ const _InfrastructureMetric({required this.label,required this.value});
+ final String label;
+ final String value;
+ @override
+ Widget build(BuildContext context)=>Container(
+  padding:const EdgeInsets.symmetric(horizontal:11,vertical:8),
+  decoration:BoxDecoration(color:Colors.white.withValues(alpha:.12),borderRadius:BorderRadius.circular(13),border:Border.all(color:Colors.white.withValues(alpha:.10))),
+  child:Row(mainAxisSize:MainAxisSize.min,children:[
+   Text(value,style:const TextStyle(color:Colors.white,fontSize:15,fontWeight:FontWeight.w900)),
+   const SizedBox(width:7),
+   Text(label,style:const TextStyle(color:Color(0xFFDCE8FF),fontSize:10,fontWeight:FontWeight.w700)),
+  ]),
+ );
 }
