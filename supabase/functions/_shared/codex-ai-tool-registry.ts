@@ -17,7 +17,7 @@ export type CodexToolDefinition = {
 const definitions: Record<string, CodexToolDefinition> = {
   "tasks.summary": {
     key: "tasks.summary",
-    description: "Summarize tasks visible to the signed-in employee.",
+    description: "Summarize up to the requested number of tasks visible to the signed-in employee. The result reports its row limit and whether it may be truncated.",
     permissionKey: "tasks.view",
     risk: "low",
     approvalRequired: false,
@@ -32,7 +32,7 @@ const definitions: Record<string, CodexToolDefinition> = {
   },
   "projects.summary": {
     key: "projects.summary",
-    description: "Summarize projects visible to the signed-in employee.",
+    description: "Summarize up to the requested number of projects visible to the signed-in employee. The result reports its row limit and whether it may be truncated.",
     permissionKey: "projects.view",
     risk: "low",
     approvalRequired: false,
@@ -47,7 +47,7 @@ const definitions: Record<string, CodexToolDefinition> = {
   },
   "sales.pipeline.summary": {
     key: "sales.pipeline.summary",
-    description: "Summarize sales opportunities visible to the signed-in employee, grouped by currency.",
+    description: "Summarize up to the requested number of sales opportunities visible to the signed-in employee, grouped by currency. The result flags possible truncation.",
     permissionKey: "sales.view",
     risk: "low",
     approvalRequired: false,
@@ -62,7 +62,7 @@ const definitions: Record<string, CodexToolDefinition> = {
   },
   "finance.cash.summary": {
     key: "finance.cash.summary",
-    description: "Summarize visible recorded cash movements grouped by currency. This is not accounting profit.",
+    description: "Summarize up to 1,000 visible payment rows and 1,000 expense rows from the requested period, grouped by currency. The result flags possible truncation. This is not accounting profit.",
     permissionKey: "finance.view",
     risk: "medium",
     approvalRequired: false,
