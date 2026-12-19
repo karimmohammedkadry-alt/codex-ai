@@ -67,6 +67,15 @@ Any new tool requires a typed JSON schema, explicit permission key, risk level, 
 - Track model provider/name, token counts and cost only when returned by the provider; unknown values remain null, not guessed.
 - Memory must be separated by Agent and owner scope, source-linked to a run, expire when configured, and never become an implicit authorization source.
 
+## Phase 2 implementation progress — 19 December 2026
+
+- Added `supabase/functions/_shared/codex-ai-tool-registry.ts`: a code-owned allowlist with strict input validation for task, project, sales-pipeline, finance-summary, and task-creation tools. Tool definitions cannot introduce arbitrary SQL or executable code. The permission keys were checked against the Production permission catalog.
+- Added `supabase/functions/codex-ai-agent-runtime/index.ts`: authenticated plan/execute/cancel endpoints; per-tool permission re-checks; Gemini structured planning; server-side allowlist/schema validation; run-level approval enforcement; scoped user-client data access; service-role-only trace persistence; run claiming; tool result/error traces; and cancellation state handling.
+- The runtime is source code only. It has **not** been deployed, and its required Edge Function secrets (`SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`) have not been configured or verified.
+- Production currently has zero Agent profiles, zero Agent tool rows, zero enabled tools, zero Agent runs, zero pending approvals, and zero tool-call records. The code registry exists, but no Agent can run until profiles/tool rows are configured and the runtime is deployed.
+- No schema migration was created because the Supabase CLI migration workflow is unavailable in this environment and the owner declined creating a separate Supabase development branch. No Production SQL, Edge Function deployment, or secret changes were performed.
+- Retry recovery, durable idempotency keys, and complete run/tool transition RPCs still need a reviewed database migration. The runtime currently claims a queued run once and fails closed on non-queued runs; it does not promise automatic retries after an interrupted execution.
+
 ## Implementation sequence
 
 1. Add the server-side runtime Edge Function and strict typed registry.
