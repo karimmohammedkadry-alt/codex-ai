@@ -656,7 +656,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                             child: Text('جاري إعداد خطة الوكيل. لن تتاح الموافقة قبل اكتمال الخطة وتفاصيل الأدوات.',
                                 style: TextStyle(fontSize: 12, color: Colors.orange)),
                           ),
-                        if (run['status'] == 'queued' &&
+                        if (run['status'] == 'queued' && _isPlanReady(run) &&
                             (run['requested_by_uid'] == currentUid || canManage))
                           FilledButton.tonalIcon(
                             onPressed: () => _executeRun(run),
