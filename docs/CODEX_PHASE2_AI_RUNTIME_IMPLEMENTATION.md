@@ -71,6 +71,11 @@ Any new tool requires a typed JSON schema, explicit permission key, risk level, 
 - Added `supabase/functions/_shared/codex-ai-tool-registry.ts`: a code-owned allowlist with strict input validation for task, project, sales-pipeline, finance-summary, and task-creation tools. Tool definitions cannot introduce arbitrary SQL or executable code. The permission keys were checked against the Production permission catalog.
 - Added `supabase/functions/codex-ai-agent-runtime/index.ts`: authenticated registry/plan/execute/cancel endpoints; per-tool permission re-checks; employee department scoping; Gemini structured planning; server-side allowlist/schema validation; run-level approval enforcement; scoped user-client data access; service-role-only trace persistence; run claiming; tool result/error traces; and cancellation state handling.
 - Rebuilt the Flutter Agent console to create/enable Agents, configure only permission-filtered allowlisted tools, request runs, review run approvals, execute approved runs, cancel active runs, and inspect recent run summaries.
+- Added per-run tool-call trace visibility in the console, including tool key, state, approval requirement, output summary and sanitized error message.
+- Added an operations overview for succeeded/failed run counts, recorded input/output tokens, recorded estimated cost, and average duration for runs with both start and finish timestamps. Cost remains explicitly sourced from the database/provider; missing values are not fabricated.
+- Hardened tool-call claiming and completion updates: state transitions now require a matching row to be returned, so a stale or concurrently claimed call fails closed instead of proceeding as if the claim succeeded.
+- Added owner-scoped, Agent-scoped, unexpired memory retrieval for planning. Only rows whose owner_uid matches the authenticated caller are loaded; global memory is deliberately excluded from this runtime context. Retrieval is capped to 20 rows and a 6,000-character serialized budget, and memory is explicitly treated as untrusted context rather than instructions.
+- Memory write/curation UI, deletion, automated expiry cleanup, and cross-run memory lifecycle controls remain unfinished. Existing RLS currently permits memory writes/deletes only to AI managers, so the runtime does not attempt to bypass that policy.
 - The runtime is source code only. It has **not** been deployed, and its required Edge Function secrets (`SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`) have not been configured or verified.
 - Production currently has zero Agent profiles, zero Agent tool rows, zero enabled tools, zero Agent runs, zero pending approvals, and zero tool-call records. The code registry exists, but no Agent can run until profiles/tool rows are configured and the runtime is deployed.
 - No schema migration was created because the Supabase CLI migration workflow is unavailable in this environment and the owner declined creating a separate Supabase development branch. No Production SQL, Edge Function deployment, or secret changes were performed.
@@ -81,8 +86,8 @@ Any new tool requires a typed JSON schema, explicit permission key, risk level, 
 1. Add the server-side runtime Edge Function and strict typed registry.
 2. Add reviewed database RPCs for atomic run claiming, immutable approval binding, tool-call transitions and cancellation.
 3. Connect the Flutter Agent console to create runs, review approvals, display run history and inspect tool traces.
-4. Add bounded scoped memory read/write and expiry handling.
-5. Add run monitoring and management dashboards for usage, latency, errors, approvals and cost.
+4. Complete scoped memory management: explicit write/curation controls, owner-safe deletion, expiry cleanup and source-run review. Read-only owner-scoped memory retrieval is now implemented.
+5. Expand run monitoring beyond the current console overview: approval queue health, per-tool failure rates, latency distributions, provider-level usage and reliable cost reporting.
 6. Add specialist Agent profiles only after the runtime and permission boundaries are accepted.
 
 ## Current blockers / safety boundaries
