@@ -72,8 +72,8 @@ These are source-level confirmations only; they do not prove every workflow succ
 ## Migration and release controls
 
 - The four historical filename/version mismatches were reconciled after verifying the corresponding Production functions, generated columns, triggers, and active social-sync cron job.
-- The branch now contains 147 migration files and Production has 147 ledger entries. All migration names and versions are aligned; there are no remaining missing or extra migration entries.
-- Six new migrations were applied in order: secure sales-opportunity updates, client contact-summary synchronization, atomic sales quotation/invoice workflows, the generated-line-total correction, switching the sales RPCs to SECURITY INVOKER, and atomic standalone invoice creation.
+- The branch now contains 154 migration files and Production has 154 ledger entries. All migration names and versions are aligned; there are no remaining missing or extra migration entries.
+- New Production migrations now include guarded sales-opportunity updates, client contact-summary synchronization, atomic quotation/invoice creation, generated-line-total correction, SECURITY INVOKER sales RPCs, atomic standalone invoice creation, payment receipts and reversals, reversal locking/state corrections, task dependency RPCs, and the Phase 1 workflow foundations. The local migration filenames and all 154 Production ledger versions are aligned.
 - No `main` merge, Vercel deployment, or Production release was performed. Flutter tests, analyzer, and build have not yet been run.
 
 ## Closure rule
@@ -167,3 +167,16 @@ Review update: 2026-12-19 22:xx Cairo time.
 5. Run Flutter unit/widget tests, analyzer, platform builds, and role-by-role RLS acceptance in a controlled test environment.
 6. Perform a page-by-page visual audit across all 33 routes in Arabic/English, RTL/LTR, desktop/tablet/mobile, light/dark/system themes. The current work reuses shared page components but does not claim that every screen has passed this visual audit.
 7. Do not merge to `main` or deploy to Vercel until the acceptance record is approved.
+
+
+## Expanded workflow foundations — 2026-12-19
+
+- Employee creation now presents **Owner / Admin / Employee**. The legacy database role `member` remains the internal Employee key. Employee departments are labeled **Sales / Marketing / Media** while the old `social` department key remains unchanged for existing users. Owner provisioning remains protected.
+- The permission-driven navigation continues to determine which screens appear; individual permission overrides remain the mechanism for custom access. The page-by-page visual redesign is not yet complete.
+- Task records now support start dates and optional project links. Task details show their client/project and schedule. Project lifecycle has a dependency-aware timeline view, and task details can update predecessor links through one atomic RPC. Database guards reject self/cross-project/cyclic dependencies.
+- Contract document upload/preview metadata and private storage bucket are present. Contract signature records/events store provider metadata, but no external e-signature provider has been connected yet.
+- AI Agent foundations include agent profiles, enabled tools tied to the permission catalog, model/memory controls, run records, approval records, and queryable tool-call traces. Run request and approval/rejection transitions were tested under RLS. Actual agent execution, tool adapters, and model-cost metering are still open.
+- Payment history now supports private receipt metadata/storage, pending reversal requests, and approved/rejected reversal records. Approved reversals update invoice balances without deleting original payment rows. The workflow records external refund evidence; it does not itself transfer money through a bank or payment processor.
+- Receipt metadata and private bucket policy were verified. A full binary upload/download through the Flutter app has not yet been run.
+- Supabase Security Advisor currently reports 19 SECURITY DEFINER functions executable by authenticated users and one leaked-password-protection warning. Two additional SECURITY DEFINER review RPCs were added for AI-run approval and payment-reversal approval; both enforce active-user/permission checks, use an empty search path, and revoke public/anon execution. The warning remains visible for review.
+- Flutter widget/unit tests, analyzer, and build have not run. The repository workflow is not configured to run on this development branch, and no pull request was opened to avoid triggering an unintended Vercel Preview. No merge to `main` or Vercel deployment occurred.
