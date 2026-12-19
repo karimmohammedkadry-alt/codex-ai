@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../data/clients_repository.dart';
@@ -9,7 +10,14 @@ final clientsRepositoryProvider = Provider<ClientsRepository>((ref) {
   if (client == null) throw StateError('Supabase is not configured; demo data is disabled.');
   return SupabaseClientsRepository(client);
 });
-final clientsProvider = FutureProvider<List<Client>>((ref) => ref.watch(clientsRepositoryProvider).getClients());
+final clientsProvider = FutureProvider<List<Client>>((ref) async {
+  try {
+    return await ref.watch(clientsRepositoryProvider).getClients();
+  } catch (error, stackTrace) {
+    AppLogger.error('Clients list loading failed', error, stackTrace);
+    rethrow;
+  }
+});
 final clientsActionsProvider = Provider<ClientsActions>((ref) => ClientsActions(ref));
 
 final clientAssigneeNamesProvider = FutureProvider<Map<String, String>>((ref) async {
@@ -40,11 +48,21 @@ class ClientsActions {
   ClientsActions(this.ref);
   final Ref ref;
   Future<void> save(Client client) async {
-    await ref.read(clientsRepositoryProvider).saveClient(client);
-    ref.invalidate(clientsProvider);
+    try {
+      await ref.read(clientsRepositoryProvider).saveClient(client);
+      ref.invalidate(clientsProvider);
+    } catch (error, stackTrace) {
+      AppLogger.error('Client save failed', error, stackTrace);
+      rethrow;
+    }
   }
   Future<void> delete(String id) async {
-    await ref.read(clientsRepositoryProvider).deleteClient(id);
-    ref.invalidate(clientsProvider);
+    try {
+      await ref.read(clientsRepositoryProvider).deleteClient(id);
+      ref.invalidate(clientsProvider);
+    } catch (error, stackTrace) {
+      AppLogger.error('Client deletion failed', error, stackTrace);
+      rethrow;
+    }
   }
 }
