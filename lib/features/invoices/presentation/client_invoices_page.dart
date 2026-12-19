@@ -222,7 +222,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     (status=='cancelled' && ['draft','sent','overdue'].contains(current) && paidAmount <= 0);
   if(!allowed){_message('تغيير الحالة غير مسموح من الحالة الحالية.');return;}
   final db=ref.read(supabaseClientProvider);if(db==null)return;
-  try{await db.from('client_invoices').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',invoice['id']);_refresh();}
+  try{final updated=await db.from('client_invoices').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',invoice['id']).select('id').maybeSingle();if(updated==null){_message('لم يتم تحديث الفاتورة؛ قد لا تملك الصلاحية أو أن السجل لم يعد موجودًا.');return;}_refresh();}
   catch(e){_message('تعذر تحديث حالة الفاتورة: $e');}
  }
 
