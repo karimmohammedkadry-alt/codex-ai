@@ -31,6 +31,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
   String? _source;
   String? _channel;
   String? _assignment;
+  String? _assignedEmployee;
   String? _phoneFilter;
   @override
   void dispose() { _search.dispose(); super.dispose(); }
@@ -189,6 +190,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 (_source == null || (c.source ?? '').trim() == _source) &&
                 (_channel == null || (field(c, 'channel').isNotEmpty ? field(c, 'channel') : field(c, 'lead_channel')) == _channel) &&
                 (_assignment == null || (_assignment == 'assigned' ? c.assignedToUserId != null : c.assignedToUserId == null)) &&
+                (_assignedEmployee == null || c.assignedToUserId == _assignedEmployee) &&
                 (_phoneFilter == null || (_phoneFilter == 'with_phone' ? c.hasUsablePhone : !c.hasUsablePhone));
           }).toList();
           final activeCount = clients.where((c) => c.status != ClientStatus.inactive && c.status != ClientStatus.notInterested).length;
@@ -332,7 +334,24 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                     onChanged: (value) => setState(() => _phoneFilter = value),
                   ),
                 ),
-                if (_status != null || _sector != null || _city != null || _priority != null || _source != null || _channel != null || _assignment != null || _phoneFilter != null || query.isNotEmpty)
+                if (assigneeNames.isNotEmpty)
+                  SizedBox(
+                    width: 230,
+                    child: DropdownButtonFormField<String?>(
+                      initialValue: _assignedEmployee,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'الموظف المسؤول'),
+                      items: [
+                        const DropdownMenuItem<String?>(value: null, child: Text('كل الموظفين')),
+                        ...assigneeNames.entries.map((entry) => DropdownMenuItem<String?>(
+                          value: entry.key,
+                          child: Text(entry.value, overflow: TextOverflow.ellipsis),
+                        )),
+                      ],
+                      onChanged: (value) => setState(() => _assignedEmployee = value),
+                    ),
+                  ),
+                if (_status != null || _sector != null || _city != null || _priority != null || _source != null || _channel != null || _assignment != null || _assignedEmployee != null || _phoneFilter != null || query.isNotEmpty)
                   TextButton.icon(
                     onPressed: () {
                       _search.clear();
@@ -344,6 +363,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                         _source = null;
                         _channel = null;
                         _assignment = null;
+                        _assignedEmployee = null;
                         _phoneFilter = null;
                       });
                     },
