@@ -122,6 +122,11 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF OLD.status IN ('present', 'late') AND NEW.status IS DISTINCT FROM OLD.status THEN
+    RAISE EXCEPTION 'Attendance-derived status cannot be changed manually'
+      USING ERRCODE = '42501';
+  END IF;
+
   IF NEW.status IN ('present', 'late') AND NEW.status IS DISTINCT FROM OLD.status THEN
     RAISE EXCEPTION 'Present and late statuses are derived only from attendance records'
       USING ERRCODE = '42501';
