@@ -234,7 +234,11 @@ class AccessPolicy {
     if (location.startsWith('/invoices')) return allows(CodexPermission.viewFinance);
     if (location.startsWith('/settings/excel-training')) return allows(CodexPermission.manageSettings) || allows(CodexPermission.importClients);
     if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
-    if (location.startsWith('/attendance')) return allows(CodexPermission.viewAttendance);
+    if (location.startsWith('/attendance')) {
+      return allows(CodexPermission.viewAttendance) ||
+          allows(CodexPermission.viewAllAttendance) ||
+          allows(CodexPermission.manageAttendance);
+    }
     if (location.startsWith('/contracts')) return allows(CodexPermission.viewContracts) || allows(CodexPermission.manageContracts);
     if (location.startsWith('/knowledge')) return allows(CodexPermission.viewKnowledge);
     if (location.startsWith('/automation')) return allows(CodexPermission.viewAutomation);
