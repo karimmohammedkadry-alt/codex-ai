@@ -347,3 +347,38 @@ The live schema includes `social_accounts`, `social_campaigns`, and `social_post
 5. No department table migration until current department permission semantics and existing user values are inventoried.
 6. No social OAuth/token changes during visual redesign.
 7. No Production migrations are justified by this audit alone. Any future schema change must be created as a migration file through the established workflow, reviewed, and separately approved before Production application.
+
+
+## 16. Additional screen behavior findings
+
+### Startup gate and first loading screen
+- `main.dart` uses a startup gate before constructing `CodexApp`.
+- While startup is in progress, it displays a separate white splash with the CODEX mark, decorative glow, and linear progress indicators.
+- This is not a content-shaped skeleton. The target is a branded white startup/loading experience that uses a compact logo mark plus realistic skeleton placeholders for the shell/content when the app is preparing data. Avoid showing fabricated percentage progress when no measurable progress exists.
+- `CodexApp` already uses a 220ms Fade + very small Slide transition through `AnimatedSwitcher`, and shows `CodexLoadingSkeleton` while the router child is unavailable. Preserve and refine this rather than adding competing transition systems.
+
+### Existing employee permission workflow
+- `UsersPage` already has a per-employee permission dialog.
+- The dialog reads the employee's existing overrides and writes through the current repository RPCs to set or clear an individual override.
+- This is real existing functionality and must be retained. The redesign should turn it into a clear Employee Permissions page/detail experience and add the missing template/role/access views around the same permission engine.
+- The current employee list labels some departments as Sales, Marketing, Media, and Management. This is presentation mapping over text values, not evidence of a normalized department catalog.
+- Owner permission controls are locked in the current dialog. Preserve Owner protection and verify Admin delegation limits in the full permission audit.
+
+### Social Hub composition
+- The Social Hub is currently a tabbed workspace with Accounts, Content, Campaigns, and Analytics.
+- Dedicated content, campaign, and analytics page widgets already exist and are embedded inside the tab view.
+- Keep this as the baseline for the new Social Hub; add route/deep-link support only where it materially improves navigation, refresh behavior, and permission handling.
+- The account area explicitly distinguishes a pasted profile link from a verified OAuth connection. Preserve this distinction in all status labels and dashboards.
+
+### Login exact current behavior
+- The username and password fields, password visibility control, and Sign In button are already present.
+- The language and theme toggle controls are currently rendered in the login header.
+- The redesign change is narrow: remove only those login-page toggles and their callbacks from the login presentation component; do not alter username authentication, Supabase Edge Function invocation, password visibility, error mapping, or loading/disabled state.
+
+## 17. Design baseline derived from source
+
+- Existing light theme already uses a blue primary palette, white surfaces, cool-gray background/borders, Material 3, and Arabic Noto Naskh typography.
+- The existing primary blue is `#0756D9` in the shared theme; startup uses a brighter `#087BFF`. Normalize the design tokens during the implementation phase to the approved Electric Blue token `#2563EB`, after reviewing contrast and component states.
+- Dark theme exists and uses a deep navy surface system; keep it available from Settings only.
+- The application already supports Arabic and English locales. Keep the feature but do not show a language switch on Login.
+- Existing route transition is short and restrained (220ms). New transitions should remain subtle, respect reduced motion, and not stack multiple animations on the same navigation event.
