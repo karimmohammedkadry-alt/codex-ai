@@ -41,7 +41,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
 
   Future<_SalesSnapshot> _load() async {
     final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('Supabase غير متصل');
+    if (db == null) throw StateError('تعذر الاتصال بالخدمة');
 
     final opportunities = await db
         .from('sales_opportunities')
@@ -261,7 +261,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.point_of_sale_outlined, size: 42),
                 const Text('تعذر تحميل بيانات المبيعات'),
-                Text('${snap.error}', textAlign: TextAlign.center),
+                const Text('تعذر تحميل بيانات المبيعات. تحقق من اتصالك وحاول مرة أخرى.', textAlign: TextAlign.center),
                 TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
               ]),
             ));
