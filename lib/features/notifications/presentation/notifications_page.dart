@@ -28,7 +28,7 @@ class NotificationsPage extends ConsumerWidget {
                   ref.invalidate(notificationsProvider);
                 } catch (_) {
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تعذر تحديث حالة الإشعارات في قاعدة البيانات.')),
+                    const SnackBar(content: Text('تعذر تحديث الإشعارات الآن. حاول مرة أخرى.')),
                   );
                 }
               },
@@ -56,7 +56,7 @@ class NotificationsPage extends ConsumerWidget {
                 loading: () => const CodexLoadingSkeleton(),
                 error: (_, __) => Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Text('تعذر تحميل الإشعارات من قاعدة البيانات'),
+                    const Text('تعذر تحميل الإشعارات الآن.'),
                     TextButton(onPressed: () => ref.invalidate(notificationsProvider), child: const Text('إعادة المحاولة')),
                   ]),
                 ),
