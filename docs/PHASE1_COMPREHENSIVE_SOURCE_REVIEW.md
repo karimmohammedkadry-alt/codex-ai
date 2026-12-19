@@ -72,8 +72,8 @@ These are source-level confirmations only; they do not prove every workflow succ
 ## Migration and release controls
 
 - The four historical filename/version mismatches were reconciled after verifying the corresponding Production functions, generated columns, triggers, and active social-sync cron job.
-- The branch now contains 145 migration files and Production has 145 ledger entries. All migration names and versions are aligned; there are no remaining missing or extra migration entries.
-- Four new migrations were applied in order: secure sales-opportunity updates, client contact-summary synchronization, atomic sales quotation/invoice workflows, and the generated-line-total correction.
+- The branch now contains 146 migration files and Production has 146 ledger entries. All migration names and versions are aligned; there are no remaining missing or extra migration entries.
+- Five new migrations were applied in order: secure sales-opportunity updates, client contact-summary synchronization, atomic sales quotation/invoice workflows, the generated-line-total correction, and switching the sales RPCs to SECURITY INVOKER.
 - No `main` merge, Vercel deployment, or Production release was performed. Flutter tests, analyzer, and build have not yet been run.
 
 ## Closure rule
@@ -101,5 +101,5 @@ A module is not considered complete because its UI exists or a commit was create
 - The four historical timestamp mismatches were reconciled by confirming the corresponding deployed objects before renaming local migration files to the already-recorded Production versions.
 - Four new migrations were applied and verified in the Production ledger: `secure_sales_opportunity_updates`, `sync_client_contact_summary`, `atomic_sales_quote_invoice_workflows`, and `fix_generated_line_totals_in_atomic_sales`.
 - Database transaction tests passed using a rollback-only transaction: invalid quotation items were rejected without leaving a parent quote; a valid quotation and its two items were created; quote status transitions to sent/accepted succeeded; an invoice and its two items were created; a second active invoice for the same quote was rejected; unauthenticated quotation creation was denied.
-- The first database test exposed that both `line_total` columns are generated columns. A corrective migration removed attempts to write those columns, and the transaction tests passed after the correction.
+- The first database test exposed that both `line_total` columns are generated columns. A corrective migration removed attempts to write those columns, and the transaction tests passed after the correction. The four sales RPCs were then changed to `SECURITY INVOKER`; the RLS transaction test passed again. The Security Advisor returned to 17 SECURITY DEFINER warnings (the same set recorded before this sales tranche), with no additional warnings from the new sales RPCs.
 - These database tests do not replace the Flutter widget/unit suite or role-by-role UI acceptance. No Flutter test, analyzer, build, GitHub Actions run, merge, or Vercel deployment has been completed.
