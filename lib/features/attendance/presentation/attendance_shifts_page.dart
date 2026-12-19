@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
@@ -64,7 +63,9 @@ class AttendanceShiftsPage extends ConsumerWidget {
     final schedule = ref.watch(attendanceScheduleDaysProvider);
     final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
 
-    return Directionality(
+    return DefaultTabController(
+      length: 3,
+      child: Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
@@ -132,6 +133,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
                 label: const Text('تعيين شيفت'),
               )
             : null,
+      ),
       ),
     );
   }
