@@ -60,6 +60,11 @@ DECLARE
   close_count integer;
   saved_count integer;
 BEGIN
+  IF public.codex_cairo_business_date()
+     <> (pg_catalog.now() AT TIME ZONE 'Africa/Cairo')::date THEN
+    RAISE EXCEPTION 'Cairo business-date RPC did not return the server business date';
+  END IF;
+
   first_count := public.generate_attendance_schedule_days(
     '16700000-0000-4000-8000-000000000020',
     DATE '2027-01-04',
