@@ -17,7 +17,7 @@ class CrmActivity {
   final String? performedByUid;
   final String? outcome;
   final String clientPhone;
-  bool get isFollowUp => type == CrmActivityType.followUp;
+  bool get isFollowUp => type == CrmActivityType.followUp || followUpAt != null;
   String get typeLabel => switch (type) { CrmActivityType.call => 'مكالمة', CrmActivityType.whatsapp => 'واتساب', CrmActivityType.email => 'بريد إلكتروني', CrmActivityType.meeting => 'اجتماع', CrmActivityType.note => 'ملاحظة', CrmActivityType.followUp => 'متابعة' };
   String get statusLabel => switch (status) { CrmFollowUpStatus.pending => 'معلقة', CrmFollowUpStatus.completed => 'مكتملة', CrmFollowUpStatus.cancelled => 'ملغاة' };
   String get priorityLabel => switch (priority) { CrmPriority.low => 'منخفضة', CrmPriority.medium => 'متوسطة', CrmPriority.high => 'عالية' };
