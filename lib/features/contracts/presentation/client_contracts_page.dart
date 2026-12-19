@@ -84,10 +84,40 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     if (db == null) return;
     Future<List<Map<String, dynamic>>> load() async {
       final rows = await db.from('contract_documents')
-          .select('id,file_name,storage_path,mime_type,file_size_bytes,created_at')
+          .select('id,file_name,storage_path,mime_type,file_size_bytes,uploaded_by_uid,created_at')
           .eq('contract_id', contract['id'])
           .order('created_at', ascending: false);
-      return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      final documents = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      final canViewTeam = ref.read(accessPolicyProvider).valueOrNull
+              ?.allows(CodexPermission.viewTeam) == true;
+      if (canViewTeam && documents.isNotEmpty) {
+        final uploaderIds = documents
+            .map((document) => document['uploaded_by_uid'] as String?)
+            .whereType<String>()
+            .toSet()
+            .toList();
+        if (uploaderIds.isNotEmpty) {
+          try {
+            final people = await db
+                .from('chat_contacts')
+                .select('firebase_uid,full_name,username')
+                .inFilter('firebase_uid', uploaderIds);
+            final names = <String, String>{
+              for (final person in people)
+                person['firebase_uid'] as String:
+                    (person['full_name'] as String?)?.trim().isNotEmpty == true
+                        ? (person['full_name'] as String).trim()
+                        : (person['username'] as String? ?? 'موظف'),
+            };
+            for (final document in documents) {
+              document['uploaded_by_name'] = names[document['uploaded_by_uid']];
+            }
+          } catch (_) {
+            // Document access must not fail if the viewer cannot read the team directory.
+          }
+        }
+      }
+      return documents;
     }
     var future = load();
     await showDialog<void>(
@@ -163,7 +193,14 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.description_outlined),
                           title: Text(doc['file_name']?.toString() ?? 'مستند'),
-                          subtitle: Text('${((doc['file_size_bytes'] as num?)?.toInt() ?? 0) ~/ 1024} KB'),
+                          subtitle: Text(
+                            [
+                              '${((doc['file_size_bytes'] as num?)?.toInt() ?? 0) ~/ 1024} KB',
+                              _documentTimestampLabel(doc['created_at']),
+                              if ((doc['uploaded_by_name'] as String?)?.isNotEmpty == true)
+                                'بواسطة: ${doc['uploaded_by_name']}',
+                            ].join(' • '),
+                          ),
                           trailing: IconButton(
                             tooltip: 'فتح المستند',
                             icon: const Icon(Icons.open_in_new),
@@ -363,6 +400,16 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       ]),
     ));
   }
+}
+
+String _documentTimestampLabel(dynamic value) {
+  final date = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+  if (date == null) return 'تاريخ الرفع غير متاح';
+  final day = date.day.toString().padLeft(2, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  final hour = date.hour.toString().padLeft(2, '0');
+  final minute = date.minute.toString().padLeft(2, '0');
+  return 'رُفع $day/$month/${date.year} • $hour:$minute';
 }
 
 class _ContractsData {
