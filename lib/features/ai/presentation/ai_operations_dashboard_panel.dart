@@ -112,7 +112,7 @@ class _AiOperationsDashboardPanelState
                 }
                 if (state.hasError) {
                   return Text(
-                    'تعذر تحميل مؤشرات الوكلاء: ${state.error}',
+                    'تعذر تحميل مؤشرات الوكلاء الآن. حاول مرة أخرى.',
                     style: TextStyle(color: colors.error),
                   );
                 }
@@ -162,14 +162,14 @@ class _AiOperationsDashboardPanelState
                       const Padding(
                         padding: EdgeInsets.only(top: 8),
                         child: Text(
-                          'وصلت قراءة مصدر واحد على الأقل إلى حد الصفوف؛ قد تكون بعض المؤشرات غير مكتملة.',
+                          'تعذر عرض جميع النتائج في هذه الفترة. جرّب تحديد نطاق زمني أقصر.',
                           style: TextStyle(fontSize: 11, color: Colors.orange),
                         ),
                       ),
                     const Padding(
                       padding: EdgeInsets.only(top: 8),
                       child: Text(
-                        'الأرقام مبنية على السجلات التي تسمح بها صلاحيات Supabase، وليست توقعات أو بيانات تقديرية.',
+                        'تعكس المؤشرات نشاط الوكلاء المسجل خلال الفترة المحددة.',
                         style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ),
