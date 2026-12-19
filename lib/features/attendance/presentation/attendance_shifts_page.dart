@@ -62,6 +62,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
   const AttendanceShiftsPage({super.key});
 
   Future<void> _refresh(WidgetRef ref) async {
+    ref.invalidate(attendanceCairoBusinessDateProvider);
     ref.invalidate(attendanceShiftDataProvider);
     ref.invalidate(attendanceScheduleDaysProvider);
     await Future.wait([
