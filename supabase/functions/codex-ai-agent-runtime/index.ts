@@ -14,6 +14,8 @@ const corsHeaders = {
 };
 
 type JsonObject = Record<string, unknown>;
+const TOOL_QUERY_TIMEOUT_MS = 15000;
+
 type RuntimeTool = {
   id: string;
   tool_key: string;
@@ -444,7 +446,9 @@ async function executeTool(
   input: JsonObject,
 ): Promise<JsonObject> {
   if (key === "tasks.summary") {
-    let query = userClient.from("tasks").select("id,status,priority,due_at").limit(Number(input.limit ?? 50));
+    let query = userClient.from("tasks").select("id,status,priority,due_at")
+      .limit(Number(input.limit ?? 50))
+      .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS));
     if (typeof input.status === "string") query = query.eq("status", input.status);
     const { data, error } = await query;
     if (error) throw error;
@@ -461,7 +465,9 @@ async function executeTool(
     };
   }
   if (key === "projects.summary") {
-    let query = userClient.from("projects").select("id,status,due_date").limit(Number(input.limit ?? 50));
+    let query = userClient.from("projects").select("id,status,due_date")
+      .limit(Number(input.limit ?? 50))
+      .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS));
     if (typeof input.status === "string") query = query.eq("status", input.status);
     const { data, error } = await query;
     if (error) throw error;
@@ -480,7 +486,8 @@ async function executeTool(
   if (key === "sales.pipeline.summary") {
     let query = userClient.from("sales_opportunities")
       .select("id,stage,amount,currency,probability,expected_close_date")
-      .limit(Number(input.limit ?? 50));
+      .limit(Number(input.limit ?? 50))
+      .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS));
     if (typeof input.stage === "string") query = query.eq("stage", input.stage);
     const { data, error } = await query;
     if (error) throw error;
@@ -503,9 +510,11 @@ async function executeTool(
     const since = new Date(Date.now() - days * 86400000).toISOString();
     const [payments, expenses] = await Promise.all([
       userClient.from("client_payments").select("amount,currency,paid_at,status")
-        .eq("status", "paid").gte("paid_at", since).limit(1000),
+        .eq("status", "paid").gte("paid_at", since).limit(1000)
+        .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS)),
       userClient.from("operational_expenses").select("amount,currency,expense_date")
-        .gte("expense_date", since.slice(0, 10)).limit(1000),
+        .gte("expense_date", since.slice(0, 10)).limit(1000)
+        .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS)),
     ]);
     if (payments.error || expenses.error) throw new Error("Finance summary could not be loaded.");
     const totals: Record<string, { received: number; expenses: number; net_movement: number }> = {};
@@ -545,7 +554,10 @@ async function executeTool(
       created_by_uid: userId,
     };
     if (typeof input.due_at === "string") row.due_at = new Date(input.due_at).toISOString();
-    const { data, error } = await userClient.from("tasks").insert(row).select("id,title,status").single();
+    const { data, error } = await userClient.from("tasks").insert(row)
+      .select("id,title,status")
+      .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS))
+      .single();
     if (error || !data) throw new Error("Task creation was rejected by the business permission policies.");
     return { task_id: data.id, title: data.title, status: data.status };
   }
