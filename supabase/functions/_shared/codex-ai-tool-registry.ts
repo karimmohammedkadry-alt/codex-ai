@@ -40,7 +40,7 @@ const definitions: Record<string, CodexToolDefinition> = {
       type: "object",
       additionalProperties: false,
       properties: {
-        status: { type: "string", enum: ["planning", "active", "on_hold", "completed", "cancelled"] },
+        status: { type: "string", enum: ["planned", "active", "on_hold", "completed", "cancelled"] },
         limit: { type: "integer", minimum: 1, maximum: 100 },
       },
     },
