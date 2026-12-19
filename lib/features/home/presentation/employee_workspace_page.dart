@@ -50,8 +50,37 @@ class EmployeeWorkspacePage extends ConsumerWidget {
     final canTasks = policy?.allows(CodexPermission.viewTasks) ?? false;
     final tasks = canTasks ? ref.watch(tasksProvider) : null;
     final theme = Theme.of(context);
+    final department = policy?.department;
+    final departmentTitle = switch (department) {
+      'sales' => 'مساحة المبيعات',
+      'marketing' => 'مساحة التسويق',
+      'social' => 'مساحة الميديا',
+      _ => 'مساحة الموظف',
+    };
+    final departmentSubtitle = switch (department) {
+      'sales' => 'العملاء وفرص البيع والمتابعات اليومية.',
+      'marketing' => 'تنظيم الحملات والمشروعات ومتابعة الأداء.',
+      'social' => 'تنفيذ المحتوى ومهام الميديا ومتابعة التسليمات.',
+      _ => 'مهامك ومتابعتك اليومية حسب الصلاحيات الممنوحة لك.',
+    };
+    final departmentDestinations = <_EmployeeDestination>[
+      if (department == 'sales' && (policy?.allowsLocation('/clients') ?? false))
+        const _EmployeeDestination('العملاء', 'إدارة العملاء المسندين إليك', Icons.people_alt_outlined, '/clients'),
+      if (department == 'sales' && (policy?.allowsLocation('/crm') ?? false))
+        const _EmployeeDestination('متابعات CRM', 'تسجيل التواصل والنتائج', Icons.hub_outlined, '/crm'),
+      if (department == 'sales' && (policy?.allowsLocation('/sales') ?? false))
+        const _EmployeeDestination('فرص البيع', 'متابعة مراحل البيع والعروض', Icons.trending_up_rounded, '/sales'),
+      if (department == 'marketing' && (policy?.allowsLocation('/social') ?? false))
+        const _EmployeeDestination('قنوات المحتوى', 'متابعة مساحة السوشيال الحالية', Icons.campaign_outlined, '/social'),
+      if (department == 'marketing' && (policy?.allowsLocation('/projects') ?? false))
+        const _EmployeeDestination('المشروعات', 'تنظيم وتنفيذ خطط التسويق', Icons.account_tree_outlined, '/projects'),
+      if (department == 'social' && (policy?.allowsLocation('/social') ?? false))
+        const _EmployeeDestination('مساحة الميديا', 'متابعة قنوات ومهام المحتوى', Icons.video_library_outlined, '/social'),
+      if (department == 'social' && (policy?.allowsLocation('/projects') ?? false))
+        const _EmployeeDestination('مشروعات الإنتاج', 'متابعة مراحل تسليم العمل', Icons.movie_creation_outlined, '/projects'),
+    ];
 
-    final destinations = <_EmployeeDestination>[
+    final destinations = <_EmployeeDestination>[...departmentDestinations,
       if (policy?.allowsLocation('/tasks') ?? false)
         const _EmployeeDestination('مهامي', 'تابع المهام المسندة إليك', Icons.task_alt_rounded, '/tasks'),
       if (policy?.allowsLocation('/attendance') ?? false) ...[
@@ -74,7 +103,7 @@ class EmployeeWorkspacePage extends ConsumerWidget {
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('مساحة الموظف', style: TextStyle(fontWeight: FontWeight.w900)),
+          title: Text(departmentTitle, style: const TextStyle(fontWeight: FontWeight.w900)),
           actions: [
             IconButton(
               tooltip: 'الإشعارات',
@@ -111,13 +140,13 @@ class EmployeeWorkspacePage extends ConsumerWidget {
             children: [
               const CodexPageHeader(
                 icon: Icons.workspaces_outline,
-                title: 'أهلاً بيك في مساحة عملك',
-                subtitle: 'كل مهامك ومتابعتك اليومية في مكان واحد.',
+                title: departmentTitle,
+                subtitle: departmentSubtitle,
               ),
               const SizedBox(height: 22),
               Row(
                 children: [
-                  Expanded(child: Text('مهامك الحالية', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
+                  Expanded(child: Text(department == 'sales' ? 'مهام ومتابعات البيع' : department == 'marketing' ? 'مهام التسويق الحالية' : department == 'social' ? 'مهام إنتاج الميديا' : 'مهامك الحالية', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
                   if (canTasks)
                     TextButton(onPressed: () => context.push('/tasks'), child: const Text('عرض الكل')),
                 ],
