@@ -192,7 +192,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
       .fold<double>(0,(sum,r)=>sum+((r['amount'] as num?)?.toDouble()??0));
   final paid=(payment['amount'] as num?)?.toDouble()??0;
   final remaining=(paid-reserved).clamp(0.0,paid).toDouble();
-  if(remaining<=0){_message('تم حجز أو استرداد كامل قيمة هذه الدفعة بالفعل.');return;}
+  if(remaining<=0){_message('تم حجز أو عكس كامل قيمة هذه الدفعة بالفعل.');return;}
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_ReversalDialog(remaining:remaining));
   if(values==null||!mounted)return;
   final db=ref.read(supabaseClientProvider);if(db==null)return;
@@ -202,8 +202,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     'p_reason':values['reason'],'p_reference':values['reference'],
    });
    _refresh();
-   _message('تم تسجيل طلب الاسترداد للمراجعة. لن يتغير رصيد الفاتورة قبل اعتماده.');
-  }catch(e){_message('تعذر تسجيل طلب الاسترداد: $e');}
+   _message('تم تسجيل طلب عكس القيد الداخلي للمراجعة. لن يتغير رصيد الفاتورة قبل اعتماده، ولن يتم تنفيذ أي تحويل مالي خارجي.');
+  }catch(e){_message('تعذر تسجيل طلب عكس القيد: $e');}
  }
 
  Future<void> _reviewReversal(Map<String,dynamic> reversal,String decision) async {
@@ -211,8 +211,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   try{
    await db.rpc('review_codex_payment_reversal',params:{'p_reversal_id':reversal['id'],'p_decision':decision});
    _refresh();
-   _message(decision=='approved'?'تم اعتماد الاسترداد وتحديث رصيد الفاتورة.':'تم رفض طلب الاسترداد.');
-  }catch(e){_message('تعذر مراجعة الاسترداد: $e');}
+   _message(decision=='approved'?'تم اعتماد عكس القيد الداخلي وتحديث رصيد الفاتورة. لم يتم تنفيذ رد مالي خارجي.':'تم رفض طلب الاسترداد.');
+  }catch(e){_message('تعذر مراجعة عكس القيد: $e');}
  }
 
  Future<void> _setStatus(Map<String,dynamic> invoice,String status)async{
@@ -443,7 +443,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
           ),
           Wrap(spacing:6,runSpacing:4,children:[
            if(canManage)TextButton.icon(onPressed:()=>_uploadReceipt(payment),icon:const Icon(Icons.attach_file),label:Text('إرفاق إيصال (${receipts.length})')),
-           if(canManage && payment['status']=='paid')TextButton.icon(onPressed:()=>_requestReversal(payment,d),icon:const Icon(Icons.undo),label:const Text('طلب استرداد')),
+           if(canManage && payment['status']=='paid')TextButton.icon(onPressed:()=>_requestReversal(payment,d),icon:const Icon(Icons.undo),label:const Text('طلب عكس قيد داخلي')),
           ]),
           ...receipts.map((receipt)=>ListTile(
            dense:true,contentPadding:const EdgeInsetsDirectional.only(start:28),
@@ -459,7 +459,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
             margin:const EdgeInsetsDirectional.only(start:24,bottom:6),
             child:ListTile(
              dense:true,
-             title:Text('استرداد ${reversal['amount']} ${reversal['currency']??invoice['currency']} • $statusLabel'),
+             title:Text('عكس قيد ${reversal['amount']} ${reversal['currency']??invoice['currency']} • $statusLabel'),
              subtitle:Text(reversal['reason']?.toString()??'—'),
              trailing:canManage&&status=='pending'?Wrap(mainAxisSize:MainAxisSize.min,children:[
               IconButton(onPressed:()=>_reviewReversal(reversal,'approved'),icon:const Icon(Icons.check_circle_outline),tooltip:'اعتماد'),
@@ -743,15 +743,15 @@ class _ReversalDialogState extends State<_ReversalDialog>{
  final _reference=TextEditingController();
  @override void dispose(){_amount.dispose();_reason.dispose();_reference.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
-  title:const Text('طلب استرداد دفعة'),
+  title:const Text('طلب عكس قيد داخلي دفعة'),
   content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
-   Text('المتاح للاسترداد: ${widget.remaining.toStringAsFixed(2)}'),
+   Text('المتاح لعكسه: ${widget.remaining.toStringAsFixed(2)}'),
    const SizedBox(height:8),
-   TextField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'مبلغ الاسترداد')),
+   TextField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'مبلغ عكس القيد')),
    const SizedBox(height:8),
-   TextField(controller:_reason,minLines:2,maxLines:3,decoration:const InputDecoration(labelText:'سبب الاسترداد')),
+   TextField(controller:_reason,minLines:2,maxLines:3,decoration:const InputDecoration(labelText:'سبب عكس القيد')),
    const SizedBox(height:8),
-   TextField(controller:_reference,decoration:const InputDecoration(labelText:'مرجع العملية الخارجية (اختياري)')),
+   TextField(controller:_reference,decoration:const InputDecoration(labelText:'مرجع مستند داعم (اختياري)')),
   ])),
   actions:[
    TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
