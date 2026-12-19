@@ -1213,6 +1213,7 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
   final _description = TextEditingController();
   String _priority = 'medium';
   String? _assigned;
+  DateTime? _start;
   DateTime? _due;
 
   List<Map<String, dynamic>> get _employeeOptions {
@@ -1275,6 +1276,14 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
             ),
             OutlinedButton.icon(
               onPressed: () async {
+                final value = await showDatePicker(context: context, firstDate: DateTime.now().subtract(const Duration(days: 1)), lastDate: DateTime(2100), initialDate: _start ?? DateTime.now());
+                if (value != null) setState(() => _start = value);
+              },
+              icon: const Icon(Icons.play_circle_outline),
+              label: Text(_start == null ? 'تاريخ بداية المهمة (اختياري)' : 'البداية: ${_date(_start!)}'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () async {
                 final value = await showDatePicker(context: context, firstDate: DateTime.now().subtract(const Duration(days: 1)), lastDate: DateTime(2100), initialDate: _due ?? DateTime.now().add(const Duration(days: 1)));
                 if (value != null) setState(() => _due = value);
               },
@@ -1295,6 +1304,7 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
               'status': 'todo',
               'priority': _priority,
               'assigned_to_uid': _assigned ?? widget.currentUid,
+              'start_at': _start?.toUtc().toIso8601String(),
               'due_at': _due?.toUtc().toIso8601String(),
             });
           },
