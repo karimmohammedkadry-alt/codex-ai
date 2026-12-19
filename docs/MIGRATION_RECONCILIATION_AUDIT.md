@@ -142,7 +142,7 @@ A later read-only comparison against the live migration ledger found that four n
 
 Each new file was fetched and compared with its previous source before the old path was removed. All four file contents were identical; only filenames changed. This is a repository-only correction and did not alter the production migration ledger or execute SQL.
 
-The Social scheduler mismatch remains untouched by design. The new `20261216090000_employee_departments_and_project_contributions.sql` migration is still pending and has not been applied to Production. Isolated database validation remains required before any approval to apply it.
+The Social scheduler mismatch remains untouched by design. The new `20261219164505_employee_departments_and_project_contributions.sql` migration is still pending and has not been applied to Production. Isolated database validation remains required before any approval to apply it.
 
 
 ### Phase 66 inventory result
