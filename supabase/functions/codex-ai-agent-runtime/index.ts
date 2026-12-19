@@ -341,7 +341,7 @@ async function planRun(
       }
     }
 
-    await adminClient.from("codex_ai_agent_runs").update({
+    const { error: summaryError } = await adminClient.from("codex_ai_agent_runs").update({
       output_summary: plan.summary,
       tool_trace: proposals.map((proposal) => ({
         tool_key: proposal.tool_key,
@@ -351,14 +351,16 @@ async function planRun(
       input_tokens: plan.inputTokens,
       output_tokens: plan.outputTokens,
     }).eq("id", runId);
+    if (summaryError) throw new Error("Unable to persist Agent planning summary and usage.");
 
-    const { data: finalRun } = await adminClient
+    const { data: finalRun, error: finalRunError } = await adminClient
       .from("codex_ai_agent_runs")
       .select("status,approval_required")
       .eq("id", runId)
       .single();
+    if (finalRunError || !finalRun) throw new Error("Unable to confirm final Agent planning state.");
 
-    if (finalRun?.status === "queued" && !needsApproval) {
+    if (finalRun.status === "queued" && !needsApproval) {
       const executed = await executeRun(userClient, adminClient, userId, runId);
       return json({ run_id: runId, status: executed.status, summary: plan.summary, tool_results: executed.results });
     }
