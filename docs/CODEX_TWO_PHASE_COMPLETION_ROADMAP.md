@@ -116,6 +116,17 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 - The latest recorded migration inventory was 154 local migration files aligned with 154 Production ledger entries. Recheck before any future migration work.
 - Flutter tests, analyzer, and builds have not been run in this work session. No Production migration, merge to `main`, or Vercel deployment was performed.
 
+### Follow-up acceptance audit — 19 December 2026
+
+- A read-only Production catalog inspection found no task-status trigger or RPC that checks predecessor completion/start conditions before a task status update. The existing task update trigger protects assignment/creator/client ownership fields only. The dependency-set RPC validates and atomically replaces dependency edges; it does not enforce status transitions. Server-side dependency enforcement remains a release-blocking Phase 1 item.
+- The Production payment reversal RPC definitions were inspected read-only. Reversal requests serialize on a payment advisory lock, reserve pending and completed amounts, and reject requests exceeding the original payment amount. Review is restricted to Finance managers and only pending reversals can be reviewed; invoice balance changes occur in the same transaction as approval. The UI now calls this an **internal payment-ledger reversal**, explicitly stating that approval does not issue an external bank/payment-gateway refund.
+- Contract document rows already record uploader UID and creation time. The contract document list now displays local upload date/time and, only when the viewer has team-directory permission, the uploader's directory name. This is metadata visibility, not true version lineage: there is still no replacement/version relationship or download audit event. Those remain open.
+- Electronic-signature UI and Dart permissions are absent, but legacy signature tables and related database permission rows remain in Production. Their reviewed schema cleanup is still outstanding.
+- The latest route inventory has not been accepted screen-by-screen across all 33 routes. Role-by-role action acceptance, security-advisor remediation evidence, and a verified backup/restore drill also remain outstanding.
+- No tests, analyzer, build, Production schema change, merge, or deployment was performed during this follow-up.
+
+**Phase 1 status: NOT COMPLETE.** The work above closes some UI clarity and audit-visibility gaps, but the outstanding server-side enforcement, document version/audit schema, signature-schema cleanup, visual/permission acceptance, and security/backup evidence prevent an honest Phase 1 completion sign-off.
+
 ## Working discipline
 
 For every module: **Inventory → implement evidenced gaps → review → acceptance**.  
