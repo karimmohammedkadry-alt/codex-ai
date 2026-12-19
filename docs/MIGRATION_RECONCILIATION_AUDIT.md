@@ -142,7 +142,7 @@ A later read-only comparison against the live migration ledger found that four n
 
 Each new file was fetched and compared with its previous source before the old path was removed. All four file contents were identical; only filenames changed. This is a repository-only correction and did not alter the production migration ledger or execute SQL.
 
-The Social scheduler mismatch remains untouched by design. The new `20261219164505_employee_departments_and_project_contributions.sql` migration is still pending and has not been applied to Production. Isolated database validation remains required before any approval to apply it.
+The Social scheduler mismatch remains untouched by design. The `20261219164505_employee_departments_and_project_contributions.sql` migration was applied successfully to Production. Its rollback-based regression test remains pending isolated execution.
 
 
 ### Phase 66 inventory result
@@ -156,4 +156,4 @@ After the four non-Social filename alignments, the current read-only inventory r
 - Two local-only files: the Social scheduler source and the new employee department/project contribution migration.
 - One remote-only record: the Social scheduler migration at version `20261213191258`.
 
-The Social scheduler source/ledger discrepancy remains excluded. The employee department/project contribution migration is pending and has not been applied. The inventory is evidence of filename/ledger alignment only; it is not approval for a migration push.
+The Social scheduler source/ledger discrepancy remains excluded. The employee department/project contribution migration is recorded in Production as version `20261219164505`. The inventory is evidence of filename/ledger alignment only.
