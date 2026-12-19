@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { logSystemError } from "../_shared/system_logger.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -461,6 +462,7 @@ Deno.serve(async (req: Request) => {
       warnings: partialErrors,
     });
   } catch (error) {
+    logSystemError("social-sync", "sync_failed", error);
     const message = safeMessage(error);
     if (accountId) {
       const timestamp = new Date().toISOString();
