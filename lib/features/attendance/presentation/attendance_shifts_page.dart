@@ -11,7 +11,7 @@ final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref)
   if (client == null) throw StateError('Supabase is not configured.');
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
   final canSeeTeam = (policy?.allows(CodexPermission.manageAttendance) ?? false) ||
-      (policy?.allows(CodexPermission.viewAllAttendance) ?? false);
+      (policy?.allows(CodexPermission.viewTeam) ?? false);
   final uid = client.auth.currentUser?.id;
   final employeeQuery = canSeeTeam
       ? client.from('app_users').select('firebase_uid,full_name,department,job_title').eq('is_active', true).order('full_name')
