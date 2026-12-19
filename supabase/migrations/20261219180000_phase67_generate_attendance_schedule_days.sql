@@ -94,7 +94,7 @@ BEGIN
     assignment_row.employee_uid,
     assignment_row.id,
     calendar_day::date
-  FROM pg_catalog.generate_series(p_from, p_to, interval '1 day') AS calendar_day
+  FROM pg_catalog.generate_series(p_from, p_to, interval '1 day') AS generated(calendar_day)
   WHERE extract(isodow FROM calendar_day)::smallint = ANY(shift_row.working_days)
   ON CONFLICT (employee_uid, work_date) DO NOTHING;
 
