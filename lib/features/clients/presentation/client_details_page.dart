@@ -12,7 +12,7 @@ import '../domain/client.dart';
 
 final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, clientId) async {
   final db = ref.watch(supabaseClientProvider);
-  if (db == null) throw StateError('Supabase is not configured.');
+  if (db == null) throw StateError('تعذر الاتصال بالخدمة.');
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
   if (policy == null) throw StateError('تعذر التحقق من صلاحيات سجل العميل.');
 
