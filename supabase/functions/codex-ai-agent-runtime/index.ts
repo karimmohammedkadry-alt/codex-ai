@@ -297,15 +297,23 @@ async function planRun(
     const allowed = new Map(definitions.map((definition) => [definition.key, definition]));
     const configured = new Map(tools.map((tool) => [tool.tool_key, tool]));
     const proposals: JsonObject[] = [];
+    const maxToolCalls = Math.max(1, Math.min(20, Number(agent.max_tool_calls_per_run ?? 8)));
+    if (plan.calls.length > maxToolCalls) {
+      throw new Error(`The model proposed ${plan.calls.length} tools, exceeding this Agent's limit of ${maxToolCalls}.`);
+    }
 
-    for (const rawCall of plan.calls.slice(0, Number(agent.max_tool_calls_per_run ?? 8))) {
-      if (!isObject(rawCall)) continue;
+    for (const rawCall of plan.calls) {
+      if (!isObject(rawCall)) throw new Error("The model returned a malformed tool call.");
       const key = boundedText(rawCall.tool_key, 80);
       const definition = allowed.get(key);
       const configuredTool = configured.get(key);
-      if (!definition || !configuredTool) continue;
+      if (!definition || !configuredTool) {
+        throw new Error(`The model proposed a tool that is not enabled for this Agent: ${key || "unknown"}.`);
+      }
       const validated = validateCodexToolInput(definition, rawCall.input);
-      if (!validated.ok) continue;
+      if (!validated.ok) {
+        throw new Error(`The model returned invalid input for tool ${key}: ${validated.error}`);
+      }
       const needsApproval = definition.approvalRequired ||
         configuredTool.approval_required ||
         ["high", "critical"].includes(configuredTool.risk_level);
