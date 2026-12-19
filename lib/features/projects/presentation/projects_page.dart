@@ -740,6 +740,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                       project: widget.project,
                       phases: data.phases,
                       tasks: items,
+                      dependencies: data.dependencies,
                     ),
                   ],
                   const SizedBox(height: 20),
@@ -860,11 +861,13 @@ class _ProjectTimeline extends StatelessWidget {
     required this.project,
     required this.phases,
     required this.tasks,
+    required this.dependencies,
   });
 
   final Map<String, dynamic> project;
   final List<Map<String, dynamic>> phases;
   final List<Map<String, dynamic>> tasks;
+  final List<Map<String, dynamic>> dependencies;
 
   DateTime? _date(dynamic value) =>
       value == null ? null : DateTime.tryParse(value.toString());
@@ -884,6 +887,7 @@ class _ProjectTimeline extends StatelessWidget {
       addDate(phase['due_date']);
     }
     for (final task in tasks) {
+      addDate(task['start_at']);
       addDate(task['due_at']);
     }
 
@@ -916,7 +920,7 @@ class _ProjectTimeline extends StatelessWidget {
             const Text('الجدول الزمني للمشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
             const SizedBox(height: 4),
             const Text(
-              'المراحل تظهر كفترات زمنية. المهام تظهر بمواعيد التسليم فقط لأن تاريخ بدايتها غير محفوظ حاليًا.',
+              'المراحل والمهام تظهر كنطاقات زمنية، وروابط الاعتماد توضح المهام التي يجب إكمالها أولًا.',
               style: TextStyle(fontSize: 11, color: Colors.grey),
             ),
             const SizedBox(height: 12),
@@ -955,20 +959,33 @@ class _ProjectTimeline extends StatelessWidget {
                 padding: EdgeInsets.symmetric(vertical: 6),
                 child: Text('لا توجد مراحل متاحة للعرض لهذا الحساب.'),
               ),
-            if (tasks.any((task) => task['due_at'] != null)) ...[
+            if (tasks.any((task) => task['due_at'] != null || task['start_at'] != null)) ...[
               const Divider(height: 22),
-              const Text('مواعيد تسليم المهام', style: TextStyle(fontWeight: FontWeight.w800)),
-              for (final task in tasks.where((task) => task['due_at'] != null))
+              const Text('جدول المهام', style: TextStyle(fontWeight: FontWeight.w800)),
+              for (final task in tasks.where((task) => task['due_at'] != null || task['start_at'] != null))
+                _TimelineRangeRow(
+                  title: task['title']?.toString() ?? 'مهمة',
+                  start: task['start_at'] ?? task['due_at'],
+                  end: task['due_at'] ?? task['start_at'],
+                  rangeStart: rangeStart,
+                  totalDays: totalDays,
+                  color: task['status'] == 'done' ? Colors.green : Theme.of(context).colorScheme.tertiary,
+                ),
+            ],
+            if (dependencies.isNotEmpty) ...[
+              const Divider(height: 22),
+              const Text('اعتماد المهام', style: TextStyle(fontWeight: FontWeight.w800)),
+              for (final dependency in dependencies)
                 Padding(
-                  padding: const EdgeInsets.only(top: 7),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.flag_outlined, size: 16),
-                      const SizedBox(width: 7),
-                      Expanded(child: Text(task['title']?.toString() ?? 'مهمة', maxLines: 1, overflow: TextOverflow.ellipsis)),
-                      Text(task['due_at'].toString().substring(0, 10), style: const TextStyle(fontSize: 11, color: Colors.grey)),
-                    ],
-                  ),
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(children: [
+                    const Icon(Icons.account_tree_outlined, size: 15),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(
+                      '${tasks.firstWhere((task) => task['title'] != null && task['id']?.toString() == dependency['task_id']?.toString(), orElse: () => {'title': 'مهمة'})['title']} تعتمد على ${tasks.firstWhere((task) => task['id']?.toString() == dependency['depends_on_task_id']?.toString(), orElse: () => {'title': 'مهمة أخرى'})['title']}',
+                      style: const TextStyle(fontSize: 11),
+                    )),
+                  ]),
                 ),
             ],
           ],
