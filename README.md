@@ -74,9 +74,10 @@ flutter test
 
 - Private company access uses **username + password**.
 - Public sign-up, social sign-in, email login, and phone login are not part of the app's intended authentication flow.
-- Supported roles: **Owner, Admin, Member**.
-- Multiple active Owners are supported.
-- Only an active Owner can create Admin/Member accounts, change their roles, deactivate accounts, and manage per-user permission overrides.
+- System roles: **Owner, Admin, Employee**. The existing database role key `member` is presented in the interface as Employee for compatibility.
+- Employee departments: **Sales, Marketing, Media**. The existing database key `social` is retained internally for Media so existing accounts are not renamed destructively.
+- Multiple active Owners are supported. Owner creation is reserved for a separate privileged provisioning path and is not offered in ordinary user creation.
+- Only an active Owner can create Admin/Employee accounts, change their roles, deactivate accounts, and manage per-user permission overrides.
 - Account creation uses the `codex-create-user` Edge Function.
 - Username login uses `codex-username-login`, which resolves the username on the server before authenticating with Supabase.
 - PostgreSQL RLS is the authoritative data-access boundary. Client-side route and menu checks are navigation conveniences only.
