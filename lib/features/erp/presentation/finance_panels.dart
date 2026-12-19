@@ -212,7 +212,15 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     );
     if (data == null) return;
     try {
-      await client.from('operational_expenses').update(data).eq('id', expense['id']);
+      final updated = await client
+          .from('operational_expenses')
+          .update(data)
+          .eq('id', expense['id'])
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError('لم يتم تحديث المصروف؛ قد لا تملك الصلاحية أو أن السجل لم يعد موجودًا.');
+      }
       if (mounted) {
         _refresh();
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث المصروف.')));
@@ -226,10 +234,13 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
     try {
-      await client.from('client_payments').update({
+      final updated = await client.from('client_payments').update({
         'status': status,
         'paid_at': status == 'paid' ? DateTime.now().toUtc().toIso8601String() : null,
-      }).eq('id', payment['id']);
+      }).eq('id', payment['id']).eq('status', 'pending').select('id').maybeSingle();
+      if (updated == null) {
+        throw StateError('لم يتم تحديث الدفعة؛ ربما تم تغيير حالتها بالفعل أو لا تملك الصلاحية.');
+      }
       if (mounted) {
         _refresh();
         ScaffoldMessenger.of(context).showSnackBar(
