@@ -78,10 +78,13 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
-      await db.from('sales_activities').update({
+      final updated = await db.from('sales_activities').update({
         'follow_up_status': 'completed',
         'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', activity['id']);
+      }).eq('id', activity['id']).select('id').maybeSingle();
+      if (updated == null) {
+        throw StateError('لم يتم تحديث المتابعة؛ قد لا تملك الصلاحية أو أن السجل لم يعد موجودًا.');
+      }
       _refresh();
     } catch (e) {
       if (mounted) _message('تعذر إكمال المتابعة: $e');
