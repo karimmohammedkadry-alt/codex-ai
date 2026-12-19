@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/widgets/codex_page_header.dart';
 
 class ClientContractsPage extends ConsumerStatefulWidget {
   const ClientContractsPage({super.key});
@@ -321,11 +320,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
             final rows = _filter == 'all' ? all : all.where((e) => e['status'] == _filter).toList();
             final active = all.where((e) => e['status'] == 'active').length;
             return ListView(padding: const EdgeInsets.fromLTRB(16,16,16,96), children: [
-              const CodexPageHeader(
-                icon: Icons.description_outlined,
-                title: 'إدارة اتفاقيات العملاء',
-                subtitle: 'العقود وقيمتها وحالتها والعميل المرتبط بها.',
-              ),
+              const _ContractsHero(),
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(child: _Metric('كل العقود',all.length)),
@@ -486,5 +481,84 @@ class _ContractDialogState extends State<_ContractDialog> {
         },child:const Text('حفظ كمسودة')),
       ],
     ));
+  }
+}
+
+
+class _ContractsHero extends StatelessWidget {
+  const _ContractsHero();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2563EB).withValues(alpha: .14),
+            blurRadius: 22,
+            offset: const Offset(0, 11),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            end: -30,
+            top: -44,
+            child: Transform.rotate(
+              angle: -.18,
+              child: Icon(Icons.description_rounded, size: 190, color: Colors.white.withValues(alpha: .055)),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 43,
+                      height: 43,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .13),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white.withValues(alpha: .12)),
+                      ),
+                      child: const Icon(Icons.verified_user_outlined, color: Colors.white, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text(
+                        'CODEX CLIENT AGREEMENTS',
+                        style: TextStyle(color: Color(0xFFEAF1FF), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0),
+                      ),
+                    ),
+                    const Text('LEGAL', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                const Text(
+                  'عقود واتفاقيات العملاء',
+                  style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, height: 1.2),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'نظرة منظمة على الاتفاقيات، حالتها، قيمتها والعميل المرتبط بكل عقد؛ من المسودة وحتى الإغلاق.',
+                  style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 12, height: 1.7),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
