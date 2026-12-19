@@ -137,7 +137,9 @@ export function validateCodexToolInput(
     if (unknown) return { ok: false, error: `Unsupported input field: ${unknown}` };
   }
   for (const key of required) {
-    if (!(key in value)) return { ok: false, error: `Missing required input: ${key}` };
+    if (!Object.prototype.hasOwnProperty.call(value, key)) {
+      return { ok: false, error: `Missing required input: ${key}` };
+    }
   }
   for (const [key, item] of Object.entries(value)) {
     if (!Object.prototype.hasOwnProperty.call(properties, key)) continue;
@@ -153,8 +155,12 @@ export function validateCodexToolInput(
       if (Array.isArray(rule.enum) && !rule.enum.includes(item)) {
         return { ok: false, error: `${key} has an unsupported value.` };
       }
-      if (rule.format === "date-time" && Number.isNaN(Date.parse(item))) {
-        return { ok: false, error: `${key} must be an ISO date-time.` };
+      if (rule.format === "date-time") {
+        const isRfc3339DateTime =
+          /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(item);
+        if (!isRfc3339DateTime || Number.isNaN(Date.parse(item))) {
+          return { ok: false, error: `${key} must be an ISO date-time with an explicit timezone.` };
+        }
       }
     } else if (rule.type === "integer") {
       if (typeof item !== "number" || !Number.isInteger(item)) {
