@@ -230,6 +230,7 @@ class AccessPolicy {
     if (location.startsWith('/social')) return allows(CodexPermission.viewSocial);
     if (location.startsWith('/erp')) return allows(CodexPermission.viewErp);
     if (location.startsWith('/invoices')) return allows(CodexPermission.viewFinance);
+    if (location.startsWith('/settings/system-logs')) return role == CodexRole.owner;
     if (location.startsWith('/settings/excel-training')) return allows(CodexPermission.manageSettings) || allows(CodexPermission.importClients);
     if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
     if (location.startsWith('/attendance')) {
