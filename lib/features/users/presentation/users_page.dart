@@ -23,10 +23,10 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   late Future<List<ManagedUser>> _users;
   String? _error;
   bool _busy = false;
-  String __searchQuery = '';
+  String _searchQuery = '';
   bool? _activeFilter;
-  String ___roleFilter = 'all';
-  String __departmentFilter = 'all';
+  String _roleFilter = 'all';
+  String _departmentFilter = 'all';
 
   @override
   void initState() {
@@ -229,13 +229,13 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                   (user.department?.toLowerCase().contains(normalized) ?? false) ||
                   (user.jobTitle?.toLowerCase().contains(normalized) ?? false) ||
                   user.role.toLowerCase().contains(normalized);
-              final matchesRole = __roleFilter == 'all' || user.role == _roleFilter;
-              final matchesDepartment = __departmentFilter == 'all' ||
+              final matchesRole = _roleFilter == 'all' || user.role == _roleFilter;
+              final matchesDepartment = _departmentFilter == 'all' ||
                   user.department == _departmentFilter;
               return matchesSearch &&
                   matchesRole &&
                   matchesDepartment &&
-                  (__activeFilter == null || user.isActive == _activeFilter);
+                  (_activeFilter == null || user.isActive == _activeFilter);
             }).toList();
 
             final activeCount = users.where((u) => u.isActive).length;
@@ -368,8 +368,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                   children: [
                                     _TeamFilterChip(
                                       label: 'كل الحسابات',
-                                      selected: activeFilter == null,
-                                      onTap: () { _uiFeedback(); setLocalState(() => __activeFilter = null); },
+                                      selected: _activeFilter == null,
+                                      onTap: () { _uiFeedback(); setLocalState(() => _activeFilter = null); },
                                     ),
                                     _TeamFilterChip(
                                       label: 'نشط',
@@ -388,8 +388,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                     const SizedBox(width: 8),
                                     _TeamFilterChip(
                                       label: 'كل الأدوار',
-                                      selected: roleFilter == 'all',
-                                      onTap: () { _uiFeedback(); setLocalState(() => roleFilter = 'all'); },
+                                      selected: _roleFilter == 'all',
+                                      onTap: () { _uiFeedback(); setLocalState(() => _roleFilter = 'all'); },
                                     ),
                                     _TeamFilterChip(
                                       label: 'Owner',
@@ -440,10 +440,10 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                     onPressed: () {
                                       _uiFeedback();
                                       setLocalState(() {
-                                        searchQuery = '';
-                                        activeFilter = null;
-                                        roleFilter = 'all';
-                                        departmentFilter = 'all';
+                                        _searchQuery = '';
+                                        _activeFilter = null;
+                                        _roleFilter = 'all';
+                                        _departmentFilter = 'all';
                                       });
                                     },
                                     child: const Text('إعادة ضبط'),
