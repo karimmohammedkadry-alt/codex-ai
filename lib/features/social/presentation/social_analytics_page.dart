@@ -490,15 +490,18 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
     child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
   );
 
-  Widget _metricGrid(List<(String, String)> values) => GridView.builder(
+  Widget _metricGrid(List<(String, String)> values) => LayoutBuilder(
+    builder: (context, constraints) {
+      final columns = constraints.maxWidth >= 560 ? 3 : 2;
+      return GridView.builder(
     shrinkWrap: true,
     physics: const NeverScrollableScrollPhysics(),
     itemCount: values.length,
-    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: 2,
+    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: columns,
       mainAxisSpacing: 8,
       crossAxisSpacing: 8,
-      childAspectRatio: 2.5,
+      mainAxisExtent: constraints.maxWidth < 360 ? 88 : 96,
     ),
     itemBuilder: (context, index) => Card(
       child: Padding(
@@ -515,6 +518,8 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
         ),
       ),
     ),
+    );
+    },
   );
 
   Widget _postCard(
