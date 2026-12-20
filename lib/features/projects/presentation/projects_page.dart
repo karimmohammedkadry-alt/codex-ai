@@ -239,7 +239,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                 TextField(
                   controller: _search,
                   onChanged: (_) => setState(() => _visibleCount = 50),
-                  textDirection: TextDirection.rtl,
+                  textDirection: Directionality.of(context),
                   decoration: InputDecoration(
                     hintText: 'ابحث باسم المشروع أو وصفه...',
                     prefixIcon: const Icon(Icons.search_rounded),
@@ -547,7 +547,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     final selected = await showDialog<String>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: AlertDialog(
           title: const Text('إضافة عضو للمشروع'),
           content: SizedBox(
@@ -596,7 +596,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     final save = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: AlertDialog(
           title: const Text('نِسب مساهمة الموظفين'),
           content: SizedBox(width: 440, child: ListView(shrinkWrap: true, children: [
@@ -733,7 +733,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     final projectStatus = widget.project['status']?.toString() ?? 'planned';
     final tasks = _future;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: SafeArea(
         child: SizedBox(
           height: MediaQuery.sizeOf(context).height * .88,
@@ -1168,7 +1168,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: Text(widget.existing == null ? 'مشروع جديد' : 'تعديل المشروع'),
       content: SizedBox(
@@ -1296,7 +1296,7 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: const Text('إضافة مهمة للمشروع'),
       content: SizedBox(
