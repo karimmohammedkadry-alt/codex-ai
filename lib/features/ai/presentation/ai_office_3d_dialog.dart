@@ -109,7 +109,7 @@ class _AiOffice3dDialogState extends ConsumerState<AiOffice3dDialog> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: AlertDialog(
         title: const _AiOfficeTitle(),
         content: SizedBox(
