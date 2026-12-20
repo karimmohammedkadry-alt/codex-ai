@@ -105,3 +105,13 @@ Navigation remains permission-filtered at the primary destinations and route aut
 - CRM, invoice, sales, contract, and attendance-shift dialogs use responsive width constraints on narrow screens.
 - Invoice PDF generation intentionally retains PDF RTL layout; this is document formatting, not app UI direction.
 - All updates are source-level only. No analyzer, build, automated tests, or physical-device visual checks have been run.
+
+
+## Responsive pass 4 — 2026-12-20
+
+- AI Assistant, AI Agent Console, AI Agent Memory, and 3D AI Office dialogs now inherit the active application direction instead of forcing RTL.
+- Infrastructure monitoring, Integrations, Notifications, Automation, Knowledge Base, Employee Targets, and the public Landing page now inherit the active locale direction.
+- AI Agent Console and Memory dialogs, 3D Office, Infrastructure, Integrations, Automation, Knowledge Base, and Employee Target dialogs now constrain their content width against the available viewport on narrow screens.
+- The Settings page already derives its direction from the selected locale and was left unchanged.
+- No changes were made to Logs implementation; the separately agreed deferral remains in effect.
+- Source-level only. No analyzer, build, tests, or device-level visual verification have been run.
