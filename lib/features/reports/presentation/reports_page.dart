@@ -70,7 +70,7 @@ class ReportsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final snapshot = ref.watch(operationsSnapshotProvider);
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(title: const Text('تقارير الأداء'), actions: [
           IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(operationsSnapshotProvider), icon: const Icon(Icons.refresh)),
@@ -629,10 +629,10 @@ class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
       (e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف';
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: const Text('إنشاء مجموعة أهداف أسبوعية'),
-      content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: MediaQuery.sizeOf(context).width < 520 ? MediaQuery.sizeOf(context).width * .78 : 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
         DropdownButtonFormField<String>(
           initialValue: _employee,
           decoration: const InputDecoration(labelText: 'الموظف'),
@@ -688,9 +688,9 @@ class _TargetDialogState extends State<_TargetDialog> {
   @override
   void dispose() { _label.dispose(); _value.dispose(); super.dispose(); }
   @override
-  Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
+  Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
     title: const Text('تحديد هدف للموظف'),
-    content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+    content: SizedBox(width: MediaQuery.sizeOf(context).width < 500 ? MediaQuery.sizeOf(context).width * .78 : 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _label, decoration: const InputDecoration(labelText: 'اسم المؤشر (مثل عدد العملاء الجدد)')),
       const SizedBox(height: 10),
       TextField(controller: _value, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'القيمة المستهدفة')),
