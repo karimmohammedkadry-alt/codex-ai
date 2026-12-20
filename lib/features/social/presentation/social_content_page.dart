@@ -250,7 +250,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
     textDirection: Directionality.of(context),
     child: AlertDialog(
       title: Text(widget.initialData == null ? 'إضافة محتوى إلى الخطة' : 'تعديل المحتوى'),
-      content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان المحتوى *')),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
