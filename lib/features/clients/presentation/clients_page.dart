@@ -154,7 +154,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
     final policy = ref.watch(accessPolicyProvider);
     final assigneeNames = ref.watch(clientAssigneeNamesProvider).valueOrNull ?? const <String, String>{};
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
-    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+    return Directionality(textDirection: Directionality.of(context), child: Scaffold(
       appBar: AppBar(title: const Text('العملاء', style: TextStyle(fontWeight: FontWeight.w800)), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home'))),
       body: clientsAsync.when(
         loading: () => const CodexLoadingSkeleton(),
