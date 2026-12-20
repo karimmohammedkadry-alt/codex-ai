@@ -139,7 +139,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
         builder: (dialogContext, setLocal) => AlertDialog(
           title: Text(existing == null ? 'إضافة ذاكرة' : 'تعديل الذاكرة'),
           content: SizedBox(
-            width: 560,
+            width: MediaQuery.sizeOf(context).width < 640 ? MediaQuery.sizeOf(context).width * .88 : 560,
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -419,7 +419,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
       child: AlertDialog(
         title: _AgentMemoryTitle(agentName: widget.agentName),
         content: SizedBox(
-          width: 760,
+          width: MediaQuery.sizeOf(context).width < 840 ? MediaQuery.sizeOf(context).width * .88 : 760,
           height: MediaQuery.sizeOf(context).height * .72,
           child: FutureBuilder<_MemorySnapshot>(
             future: _snapshot,
