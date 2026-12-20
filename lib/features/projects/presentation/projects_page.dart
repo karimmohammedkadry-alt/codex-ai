@@ -599,7 +599,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         textDirection: Directionality.of(context),
         child: AlertDialog(
           title: const Text('نِسب مساهمة الموظفين'),
-          content: SizedBox(width: 440, child: ListView(shrinkWrap: true, children: [
+          content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 440, child: ListView(shrinkWrap: true, children: [
             const Text('النسبة اختيارية لكل موظف. اترك الحقل فارغًا إذا لم تحدد نسبة. مجموع النسب المحددة لا يمكن أن يتجاوز 100%.'),
             const SizedBox(height: 12),
             for (final member in data.members)
@@ -1172,7 +1172,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
     child: AlertDialog(
       title: Text(widget.existing == null ? 'مشروع جديد' : 'تعديل المشروع'),
       content: SizedBox(
-        width: 440,
+        width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 440,
         child: SingleChildScrollView(child: Form(
           key: _form,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1300,7 +1300,7 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
     child: AlertDialog(
       title: const Text('إضافة مهمة للمشروع'),
       content: SizedBox(
-        width: 420,
+        width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 420,
         child: SingleChildScrollView(child: Form(
           key: _form,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
