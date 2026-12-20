@@ -30,7 +30,7 @@ class HomePage extends ConsumerWidget {
     final activities = policy?.allows(CodexPermission.viewCrm) == true
         ? ref.watch(crmActivitiesProvider) : null;
     final theme = Theme.of(context);
-    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+    return Directionality(textDirection: Directionality.of(context), child: Scaffold(
       appBar: AppBar(
         title: const Text('CODEX SYSTEM', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1)),
         actions: [
