@@ -132,7 +132,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: AlertDialog(
             title: Text('سجل إصدارات: ${article['title']}'),
             content: SizedBox(
@@ -165,7 +165,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: AlertDialog(
           title: Text(article['title'] as String? ?? 'مقال'),
           content: SizedBox(
@@ -217,7 +217,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageKnowledge) ?? false;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('قاعدة المعرفة'),
@@ -430,7 +430,7 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: Text(widget.article == null ? 'إضافة مقال للمعرفة الداخلية' : 'تعديل المقال'),
       content: SizedBox(
