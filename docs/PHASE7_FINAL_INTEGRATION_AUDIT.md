@@ -192,3 +192,16 @@ A subsequent line-range inspection of `supabase/migrations/20261220203000_secure
 - The result is not a valid, internally consistent migration source. The earlier preflight only checked schema compatibility; it did not establish SQL syntax validity.
 
 **Disposition:** migration remains unapplied and is now explicitly blocked pending a clean, single-definition rewrite and source review. Do not apply it to Production. The OAuth callback and username-login source changes depend on the RPCs from this migration and must not be deployed until the corrected migration is applied under separate explicit authorization. No Production data or Edge Function state was changed by this finding.
+
+## 6C. Corrected migration source review
+
+The malformed pending migration was replaced on the development branch with one clean, single-definition SQL script.
+
+- Rebuilt `private.codex_login_rate_limits` with a SHA-256 digest key, bounded window counters, an indexed `updated_at`, RLS enabled, and no grants to `public`, `anon`, or `authenticated`.
+- Rebuilt the target-user permission helper using the same effective-permission precedence observed in the live `private.has_codex_permission`: active account, Owner special case, individual override, active permission template, department default, then role default.
+- Restricted both public RPC wrappers to `service_role`; the login limiter also validates the JWT role claim and rejects invalid digest/limit/window parameters.
+- Replaced the earlier deprecated `auth.role()` check with the JWT role claim check.
+- Read-only Production catalog inspection confirmed the referenced columns exist on `app_users`, `user_permission_overrides`, `user_permission_template_assignments`, `permission_templates`, `permission_template_items`, `department_permissions`, `role_permissions`, and `social_oauth_states`.
+- The corrected SQL was inspected in three contiguous ranges after commit. This is source review only, not database execution or a successful migration test.
+
+**Disposition:** corrected migration source is committed but remains unapplied. OAuth callback and username-login Edge Function changes remain undeployed and dependent on this migration. Production migration application and Edge Function deployment still require separate explicit user approvals.
