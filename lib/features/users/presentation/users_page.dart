@@ -328,7 +328,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           ],
         ),
           content: SizedBox(
-            width: 520,
+            width: MediaQuery.sizeOf(context).width < 580 ? MediaQuery.sizeOf(context).width * .82 : 520,
             height: MediaQuery.sizeOf(context).height * .62,
             child: ListView(
               children: [
@@ -388,7 +388,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           builder: (context, setEditor) => AlertDialog(
             title: Text(existing == null ? 'قالب صلاحيات جديد' : 'تعديل القالب'),
             content: SizedBox(
-              width: 540,
+              width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .82 : 540,
               height: MediaQuery.sizeOf(context).height * .68,
               child: Form(
                 key: formKey,
@@ -518,7 +518,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
               ],
             ),
             content: SizedBox(
-              width: 560,
+              width: MediaQuery.sizeOf(context).width < 620 ? MediaQuery.sizeOf(context).width * .82 : 560,
               height: MediaQuery.sizeOf(context).height * .62,
               child: Column(
                 children: [
@@ -836,7 +836,6 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             children: [
                               TextField(
                                 onChanged: (value) => setLocalState(() => _searchQuery = value),
-                                textDirection: TextDirection.rtl,
                                 decoration: InputDecoration(
                                   hintText: 'ابحث بالاسم أو البريد أو اسم المستخدم أو الوظيفة...',
                                   prefixIcon: const Icon(Icons.search_rounded),
