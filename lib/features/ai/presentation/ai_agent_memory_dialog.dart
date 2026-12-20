@@ -415,7 +415,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: AlertDialog(
         title: _AgentMemoryTitle(agentName: widget.agentName),
         content: SizedBox(
