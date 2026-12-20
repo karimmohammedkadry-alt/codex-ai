@@ -47,7 +47,20 @@ alter table public.user_permission_template_assignments enable row level securit
 drop policy if exists permission_templates_owner_read on public.permission_templates;
 create policy permission_templates_owner_read on public.permission_templates
   for select to authenticated
-  using (private.current_codex_role_key() = 'owner' and private.is_active_codex_user());
+  using (
+    (private.current_codex_role_key() = 'owner' and private.is_active_codex_user())
+    or exists (
+      select 1
+      from public.user_permission_template_assignments a
+      join public.app_users u on u.firebase_uid = a.firebase_uid
+      where a.template_id = permission_templates.id
+        and a.firebase_uid = private.current_firebase_uid()
+        and u.is_active = true
+        and permission_templates.is_active = true
+        and (permission_templates.department_key is null
+          or permission_templates.department_key is not distinct from u.department)
+    )
+  );
 
 drop policy if exists permission_template_items_scoped_read on public.permission_template_items;
 create policy permission_template_items_scoped_read on public.permission_template_items
@@ -61,8 +74,7 @@ create policy permission_template_items_scoped_read on public.permission_templat
       join public.app_users u on u.firebase_uid = a.firebase_uid
       where a.template_id = permission_template_items.template_id
         and a.firebase_uid = private.current_firebase_uid()
-        and t.is_active = true
-        and u.is_active = true
+        and t.is_active = true and u.is_active = true
         and (t.department_key is null or t.department_key is not distinct from u.department)
     )
   );
@@ -71,15 +83,7 @@ drop policy if exists user_permission_template_assignments_scoped_read on public
 create policy user_permission_template_assignments_scoped_read on public.user_permission_template_assignments
   for select to authenticated
   using (
-    (firebase_uid = private.current_firebase_uid()
-      and exists (
-        select 1
-        from public.permission_templates t
-        join public.app_users u on u.firebase_uid = user_permission_template_assignments.firebase_uid
-        where t.id = user_permission_template_assignments.template_id
-          and t.is_active = true and u.is_active = true
-          and (t.department_key is null or t.department_key is not distinct from u.department)
-      ))
+    firebase_uid = private.current_firebase_uid()
     or (private.current_codex_role_key() = 'owner' and private.is_active_codex_user())
   );
 
