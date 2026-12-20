@@ -150,7 +150,7 @@ class HomePage extends ConsumerWidget {
             ]),
             const SizedBox(height: 12),
             LayoutBuilder(builder: (context, c) {
-              final cols = c.maxWidth >= 900 ? 4 : c.maxWidth >= 560 ? 2 : 2;
+              final cols = c.maxWidth >= 900 ? 4 : c.maxWidth >= 560 ? 2 : 1;
               final width = (c.maxWidth - (cols - 1) * 12) / cols;
               return Wrap(spacing: 12, runSpacing: 12, children: [
                 if (clients != null)
