@@ -1591,6 +1591,15 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     final user = widget.user;
+    final templateMismatch = user.assignedTemplateDepartment != null &&
+        user.assignedTemplateDepartment != user.department;
+    final templateStatus = user.assignedTemplateName == null
+        ? null
+        : templateMismatch
+            ? ' · غير متوافق'
+            : user.assignedTemplateActive == false
+                ? ' · مؤرشف'
+                : '';
     final trimmedName = user.fullName.trim();
     final initials = trimmedName.isEmpty ? '?' : trimmedName.substring(0, 1).toUpperCase();
     return TweenAnimationBuilder<double>(
@@ -1717,6 +1726,16 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                           _UserInfoPill(label: _roleLabel, color: _roleColor, icon: Icons.verified_user_outlined),
                           if (user.department?.isNotEmpty == true)
                             _UserInfoPill(label: widget.departmentLabel, color: const Color(0xFF64748B), icon: Icons.apartment_rounded),
+                          if (user.assignedTemplateName != null)
+                            _UserInfoPill(
+                              label: 'قالب: ' + user.assignedTemplateName! + templateStatus!,
+                              color: templateMismatch || user.assignedTemplateActive == false
+                                  ? const Color(0xFFD97706)
+                                  : const Color(0xFF2563EB),
+                              icon: templateMismatch || user.assignedTemplateActive == false
+                                  ? Icons.warning_amber_rounded
+                                  : Icons.admin_panel_settings_outlined,
+                            ),
                           if (user.jobTitle?.isNotEmpty == true)
                             _UserInfoPill(label: user.jobTitle!, color: const Color(0xFF64748B), icon: Icons.work_outline_rounded),
                         ],
