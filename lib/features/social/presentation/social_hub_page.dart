@@ -127,7 +127,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
     final canPublishContent = policy?.allows(CodexPermission.publishSocialContent) == true;
     final canDeleteContent = policy?.allows(CodexPermission.deleteSocialContent) == true;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: DefaultTabController(
         length: 4,
         child: Scaffold(
