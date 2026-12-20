@@ -113,7 +113,7 @@ class _AiOffice3dDialogState extends ConsumerState<AiOffice3dDialog> {
       child: AlertDialog(
         title: const _AiOfficeTitle(),
         content: SizedBox(
-          width: 900,
+          width: MediaQuery.sizeOf(context).width < 980 ? MediaQuery.sizeOf(context).width * .88 : 900,
           height: MediaQuery.sizeOf(context).height * .78,
           child: FutureBuilder<_OfficeSnapshot>(
             future: _snapshot,
