@@ -56,13 +56,6 @@ Deno.serve(async (req) => {
       status: 401, headers: { ...cors, "Content-Type": "application/json" },
     });
   }
-  if (!geminiKey) {
-    return new Response(JSON.stringify({
-      error: "AI_PROVIDER_NOT_CONFIGURED",
-      message: "أضف GEMINI_API_KEY كـ Edge Function Secret في Supabase لتفعيل مساعد CODEX.",
-    }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });
-  }
-
   const { data: canView, error: permissionError } = await userClient.rpc(
     "has_codex_permission",
     { p_permission_key: "ai.view" },
@@ -71,6 +64,13 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: "You do not have permission to use the CODEX AI assistant." }), {
       status: 403, headers: { ...cors, "Content-Type": "application/json" },
     });
+  }
+
+  if (!geminiKey) {
+    return new Response(JSON.stringify({
+      error: "AI_PROVIDER_NOT_CONFIGURED",
+      message: "أضف GEMINI_API_KEY كـ Edge Function Secret في Supabase لتفعيل مساعد CODEX.",
+    }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });
   }
 
   try {
