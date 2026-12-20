@@ -77,7 +77,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final jobTitle = profile?['job_title']?.toString() ?? '';
     final department = profile?['department']?.toString() ?? '';
     if (!_nameInitialized && fullName != '—') { _displayName.text = fullName; _nameInitialized = true; }
-    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+    return Directionality(textDirection: Directionality.of(context), child: Scaffold(
       appBar: AppBar(title: const Text('الملف الشخصي')),
       body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920), child: ListView(padding: const EdgeInsets.fromLTRB(18, 18, 18, 36), children: [
         _ProfileHero(name: fullName, username: username, role: role, jobTitle: jobTitle, department: department),
