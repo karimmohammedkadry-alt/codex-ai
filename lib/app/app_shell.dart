@@ -288,6 +288,9 @@ class AppShell extends ConsumerWidget {
           ]));
         }
         if (constraints.maxWidth >= 850) {
+          // Keep portrait/small tablets compact; use a labelled rail when
+          // landscape space is available without squeezing the workspace.
+          final extendedRail = constraints.maxWidth >= 1000;
           return Scaffold(body: Row(children: [
             NavigationRail(
               backgroundColor: Theme.of(context).colorScheme.surface,
@@ -296,7 +299,10 @@ class AppShell extends ConsumerWidget {
                 _CodexUiEffects.tap();
                 context.go(safeVisibleDestinations[i].location);
               },
-              labelType: NavigationRailLabelType.all,
+              extended: extendedRail,
+              minWidth: 76,
+              minExtendedWidth: 208,
+              labelType: extendedRail ? NavigationRailLabelType.none : NavigationRailLabelType.all,
               groupAlignment: -.85,
               destinations: [for (final d in safeVisibleDestinations) NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label))],
             ),
@@ -458,7 +464,9 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
       ),
       child: AnimatedContainer(
         width: _collapsed ? 76 : 264,
-        duration: const Duration(milliseconds: 260),
+        duration: MediaQuery.of(context).disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 260),
         curve: Curves.easeInOutCubic,
         decoration: const BoxDecoration(
           color: CodexColors.navy,
