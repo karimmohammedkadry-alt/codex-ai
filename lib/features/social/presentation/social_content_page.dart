@@ -65,6 +65,27 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
     }
   }
 
+  Future<void> _edit(Map<String,dynamic> row, _ContentData data) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    final values = await showDialog<Map<String,dynamic>>(
+      context: context,
+      builder: (_) => _SocialPostDialog(
+        accounts: data.accounts,
+        campaigns: data.campaigns,
+        initialData: row,
+      ),
+    );
+    if (values == null) return;
+    try {
+      await db.from('social_posts').update(values).eq('id', row['id']);
+      _refresh();
+      _message('تم تحديث بيانات المحتوى.');
+    } catch (e) {
+      _message('تعذر تعديل المحتوى: $e');
+    }
+  }
+
   Future<void> _changeStatus(Map<String,dynamic> row, String status, {DateTime? scheduledAt}) async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
@@ -147,7 +168,9 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
                 isThreeLine: true,
                 trailing: (widget.canEdit || widget.canSchedule || widget.canPublish || widget.canDelete) ? PopupMenuButton<String>(
                   onSelected: (v) {
-                    if (v == 'scheduled') {
+                    if (v == 'edit') {
+                      _edit(row, data);
+                    } else if (v == 'scheduled') {
                       _schedule(row);
                     } else if (v == 'delete') {
                       _delete(row);
@@ -157,6 +180,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
                   },
                   itemBuilder: (_) => [
                     if (widget.canEdit) ...const [
+                      PopupMenuItem(value: 'edit', child: Text('تعديل المحتوى')),
                       PopupMenuItem(value: 'idea', child: Text('فكرة')),
                       PopupMenuItem(value: 'draft', child: Text('مسودة')),
                       PopupMenuItem(value: 'approved', child: Text('معتمد')),
@@ -181,8 +205,9 @@ class _ContentData {
 }
 
 class _SocialPostDialog extends StatefulWidget {
-  const _SocialPostDialog({required this.accounts, required this.campaigns});
+  const _SocialPostDialog({required this.accounts, required this.campaigns, this.initialData});
   final List<Map<String,dynamic>> accounts, campaigns;
+  final Map<String,dynamic>? initialData;
   @override
   State<_SocialPostDialog> createState() => _SocialPostDialogState();
 }
@@ -190,11 +215,24 @@ class _SocialPostDialog extends StatefulWidget {
 class _SocialPostDialogState extends State<_SocialPostDialog> {
   final _title = TextEditingController();
   final _caption = TextEditingController();
-  String _platform = 'instagram';
-  String _type = 'reel';
-  String _status = 'draft';
+  late String _platform;
+  late String _type;
+  late String _status;
   String? _accountId;
   String? _campaignId;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialData;
+    _title.text = initial?['title'] as String? ?? '';
+    _caption.text = initial?['caption'] as String? ?? '';
+    _platform = initial?['platform'] as String? ?? 'instagram';
+    _type = initial?['content_type'] as String? ?? 'reel';
+    _status = initial?['status'] as String? ?? 'draft';
+    _accountId = initial?['social_account_id'] as String?;
+    _campaignId = initial?['campaign_id'] as String?;
+  }
 
   @override
   void dispose() { _title.dispose(); _caption.dispose(); super.dispose(); }
@@ -207,7 +245,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
     return Directionality(
     textDirection: TextDirection.rtl,
     child: AlertDialog(
-      title: const Text('إضافة محتوى إلى الخطة'),
+      title: Text(widget.initialData == null ? 'إضافة محتوى إلى الخطة' : 'تعديل المحتوى'),
       content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان المحتوى *')),
         const SizedBox(height: 8),
@@ -252,14 +290,6 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
           ], onChanged:(v)=>setState(()=>_campaignId=v),
         ),
         const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value:_status, decoration:const InputDecoration(labelText:'الحالة الأولية'),
-          items:const [
-            DropdownMenuItem(value:'idea',child:Text('فكرة')),
-            DropdownMenuItem(value:'draft',child:Text('مسودة')),
-          ], onChanged:(v)=>setState(()=>_status=v??_status),
-        ),
-        const SizedBox(height: 8),
         TextField(controller:_caption,minLines:2,maxLines:5,decoration:const InputDecoration(labelText:'الكابشن / النص')),
         const SizedBox(height: 8),
       ]))),
@@ -270,9 +300,9 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
           Navigator.pop(context,{
             'social_account_id':_accountId,'campaign_id':_campaignId,'platform':_platform,
             'title':_title.text.trim(),'caption':_caption.text.trim().isEmpty?null:_caption.text.trim(),
-            'content_type':_type,'status':_status,
+            'content_type':_type,
           });
-        },child:const Text('حفظ الخطة')),
+        },child:Text(widget.initialData == null ? 'حفظ الخطة' : 'حفظ التعديلات')),
       ],
     ),
   );
