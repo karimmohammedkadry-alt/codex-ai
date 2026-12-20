@@ -80,6 +80,7 @@ as $$
 declare
   v_uid text;
   v_updated_id uuid;
+  v_current_status text;
 begin
   if not private.is_active_codex_user() then
     raise exception 'Active CODEX account required' using errcode = '42501';
@@ -90,8 +91,21 @@ begin
     raise exception 'Authenticated CODEX user required' using errcode = '42501';
   end if;
 
-  if p_status not in ('idea', 'draft', 'approved', 'scheduled', 'published', 'cancelled') then
+  if p_status is null or p_status not in ('idea', 'draft', 'approved', 'scheduled', 'published', 'cancelled') then
     raise exception 'Unsupported social post status' using errcode = '22023';
+  end if;
+
+  select status into v_current_status
+    from public.social_posts
+   where id = p_post_id
+   for update;
+
+  if not found then
+    raise exception 'Social post not found' using errcode = 'P0002';
+  end if;
+
+  if v_current_status = 'published' and p_status <> 'published' then
+    raise exception 'Published content cannot be moved back to a planning state' using errcode = '22023';
   end if;
 
   if p_status = 'scheduled' then
@@ -102,6 +116,9 @@ begin
       raise exception 'A future schedule time is required' using errcode = '22023';
     end if;
   elsif p_status = 'published' then
+    if v_current_status not in ('draft', 'approved', 'scheduled', 'published') then
+      raise exception 'Only draft, approved or scheduled content can be marked published' using errcode = '22023';
+    end if;
     if not private.has_codex_permission('social.publish') then
       raise exception 'social.publish permission required' using errcode = '42501';
     end if;
