@@ -172,6 +172,40 @@ void main() {
           reason: 'Permissions absent from the merged role/department map fail closed');
     });
 
+    test('permission template layer sits between department grants and individual overrides', () {
+      final policy = AccessPolicy(
+        CodexRole.member,
+        rolePermissions: {
+          CodexPermission.viewSocial: false,
+          CodexPermission.manageSocial: false,
+          CodexPermission.viewClients: false,
+        },
+        templatePermissions: {
+          CodexPermission.viewSocial: true,
+          CodexPermission.manageSocial: true,
+          CodexPermission.viewClients: true,
+        },
+        overrides: {
+          CodexPermission.viewSocial: false,
+        },
+      );
+      expect(policy.allows(CodexPermission.viewSocial), isFalse,
+          reason: 'An individual deny must beat a template grant');
+      expect(policy.allows(CodexPermission.manageSocial), isTrue,
+          reason: 'A template grant must beat the inherited department/role result');
+      expect(policy.allows(CodexPermission.viewClients), isTrue,
+          reason: 'A template may grant a permission absent from the baseline');
+    });
+
+    test('permission templates cannot delegate user administration', () {
+      final policy = AccessPolicy(
+        CodexRole.member,
+        templatePermissions: {CodexPermission.manageUsers: true},
+      );
+      expect(policy.allows(CodexPermission.manageUsers), isFalse);
+      expect(policy.allowsLocation('/users'), isFalse);
+    });
+
     test('user administration cannot be delegated through permission overrides', () {
       for (final role in ['admin', 'member']) {
         final policy = AccessPolicy.fromClaims({
