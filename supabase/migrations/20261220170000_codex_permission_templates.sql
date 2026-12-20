@@ -280,6 +280,7 @@ returns void
 language plpgsql security definer set search_path = '' as $function$
 declare
   v_actor text := private.current_firebase_uid();
+  v_target_role text;
   v_previous uuid;
 begin
   if v_actor is null or private.current_codex_role_key() is distinct from 'owner' then
@@ -289,7 +290,7 @@ begin
     raise exception 'Invalid permission template target' using errcode = '22023';
   end if;
 
-  select role into v_previous
+  select role into v_target_role
     from public.app_users
    where firebase_uid = p_target_uid and role <> 'owner'
    for update;
