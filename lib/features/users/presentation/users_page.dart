@@ -554,6 +554,15 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                       children: [
                                         Expanded(child: Text(item.name,
                                             style: const TextStyle(fontWeight: FontWeight.w800))),
+                                        if (!item.isActive)
+                                          const Padding(
+                                            padding: EdgeInsetsDirectional.only(end: 7),
+                                            child: Chip(
+                                              label: Text('مؤرشف', style: TextStyle(fontSize: 9)),
+                                              visualDensity: VisualDensity.compact,
+                                              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                            ),
+                                          ),
                                         Text(item.permissions.length.toString() + ' صلاحية',
                                             style: Theme.of(context).textTheme.bodySmall),
                                       ],
