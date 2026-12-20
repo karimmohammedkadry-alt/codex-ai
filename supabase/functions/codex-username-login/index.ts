@@ -48,8 +48,17 @@ Deno.serve(async (req: Request) => {
     ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
     ?? 'unknown';
   const clientIp = forwardedFor.slice(0, 128);
+  // HMAC-SHA-256 prevents offline guessing of username/IP keys if the
+  // rate-limit table is ever exposed. The service-role key remains server-only.
+  const hmacKey = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(serviceRoleKey),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
   const hashKey = async (value: string) => {
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+    const digest = await crypto.subtle.sign('HMAC', hmacKey, new TextEncoder().encode(value));
     return [...new Uint8Array(digest)].map((v) => v.toString(16).padStart(2, '0')).join('');
   };
   const ipKey = await hashKey(`codex-login:ip:${clientIp}`);
