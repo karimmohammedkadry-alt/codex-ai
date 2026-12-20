@@ -750,6 +750,7 @@ String _permissionLabel(CodexPermission permission) {
     'subscriptions': 'الاشتراكات',
     'attendance': 'الحضور',
     'contracts': 'العقود',
+    'signatures': 'التوقيعات',
     'knowledge': 'قاعدة المعرفة',
     'automation': 'الأتمتة',
     'ai': 'الذكاء الاصطناعي',
