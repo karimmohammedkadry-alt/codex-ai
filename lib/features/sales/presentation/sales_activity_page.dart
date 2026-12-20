@@ -99,7 +99,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
   Widget build(BuildContext context) {
     final canView = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.viewSales) ?? false;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('سجل متابعة فرصة البيع'),
@@ -368,11 +368,11 @@ class _SalesActivityDialogState extends State<_SalesActivityDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: AlertDialog(
           title: const Text('تسجيل نشاط مبيعات'),
           content: SizedBox(
-            width: 460,
+            width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 DropdownButtonFormField<String>(
