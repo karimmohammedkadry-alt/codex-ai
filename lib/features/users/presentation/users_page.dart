@@ -366,6 +366,289 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     }
   }
 
+  Future<void> _managePermissionTemplates({ManagedUser? target}) async {
+    final repository = ref.read(userManagementRepositoryProvider);
+    if (repository == null) return;
+
+    Future<void> editTemplate(PermissionTemplate? existing, StateSetter refresh) async {
+      final name = TextEditingController(text: existing?.name ?? '');
+      final description = TextEditingController(text: existing?.description ?? '');
+      final permissions = <String, bool>{...?existing?.permissions};
+      String department = existing?.departmentKey ?? 'all';
+      final formKey = GlobalKey<FormState>();
+      final saved = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (editorContext) => StatefulBuilder(
+          builder: (context, setEditor) => AlertDialog(
+            title: Text(existing == null ? 'قالب صلاحيات جديد' : 'تعديل القالب'),
+            content: SizedBox(
+              width: 540,
+              height: MediaQuery.sizeOf(context).height * .68,
+              child: Form(
+                key: formKey,
+                child: Column(
+                  children: [
+                    TextFormField(
+                      controller: name,
+                      maxLength: 80,
+                      decoration: const InputDecoration(labelText: 'اسم القالب'),
+                      validator: (value) => value == null || value.trim().length < 2
+                          ? 'الاسم مطلوب (حرفان على الأقل)'
+                          : null,
+                    ),
+                    TextFormField(
+                      controller: description,
+                      maxLines: 2,
+                      decoration: const InputDecoration(labelText: 'الوصف'),
+                    ),
+                    DropdownButtonFormField<String>(
+                      value: department,
+                      decoration: const InputDecoration(labelText: 'نطاق القالب'),
+                      items: const [
+                        DropdownMenuItem(value: 'all', child: Text('عام — كل الأقسام')),
+                        DropdownMenuItem(value: 'sales', child: Text('Sales')),
+                        DropdownMenuItem(value: 'marketing', child: Text('Marketing')),
+                        DropdownMenuItem(value: 'social', child: Text('Media')),
+                      ],
+                      onChanged: (value) => setEditor(() => department = value ?? 'all'),
+                    ),
+                    const SizedBox(height: 8),
+                    const Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text('لكل صلاحية: موروثة / سماح / منع',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                    ),
+                    Expanded(
+                      child: ListView(
+                        children: [
+                          for (final permission in CodexPermission.values)
+                            if (permission != CodexPermission.manageUsers)
+                              CheckboxListTile(
+                                dense: true,
+                                tristate: true,
+                                value: permissions[permissionKey(permission)],
+                                title: Text(_permissionLabel(permission),
+                                    style: const TextStyle(fontSize: 11)),
+                                subtitle: Text(
+                                  permissions.containsKey(permissionKey(permission))
+                                      ? (permissions[permissionKey(permission)]! ? 'سماح صريح' : 'منع صريح')
+                                      : 'موروثة',
+                                  style: const TextStyle(fontSize: 9),
+                                ),
+                                onChanged: (value) => setEditor(() {
+                                  final key = permissionKey(permission);
+                                  if (value == null) {
+                                    permissions.remove(key);
+                                  } else {
+                                    permissions[key] = value;
+                                  }
+                                }),
+                              ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(editorContext), child: const Text('إلغاء')),
+              FilledButton(
+                onPressed: () {
+                  if (formKey.currentState?.validate() != true) return;
+                  Navigator.pop(editorContext, {
+                    'name': name.text.trim(),
+                    'description': description.text.trim(),
+                    'department': department == 'all' ? null : department,
+                    'permissions': Map<String, bool>.from(permissions),
+                  });
+                },
+                child: const Text('حفظ'),
+              ),
+            ],
+          ),
+        ),
+      );
+      name.dispose();
+      description.dispose();
+      if (saved == null) return;
+      await _run(() async {
+        if (existing == null) {
+          await repository.createPermissionTemplate(
+            name: saved['name'] as String,
+            description: saved['description'] as String,
+            departmentKey: saved['department'] as String?,
+            permissions: saved['permissions'] as Map<String, bool>,
+          );
+        } else {
+          await repository.updatePermissionTemplate(
+            id: existing.id,
+            name: saved['name'] as String,
+            description: saved['description'] as String,
+            departmentKey: saved['department'] as String?,
+            permissions: saved['permissions'] as Map<String, bool>,
+          );
+        }
+      });
+      refresh(() {});
+    }
+
+    try {
+      var templates = await repository.listPermissionTemplates(includeArchived: true);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, refresh) => AlertDialog(
+            title: Row(
+              children: [
+                const Icon(Icons.admin_panel_settings_outlined, color: Color(0xFF2563EB)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(target == null
+                      ? 'قوالب الصلاحيات'
+                      : 'تطبيق قالب على ' + target.fullName),
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: 560,
+              height: MediaQuery.sizeOf(context).height * .62,
+              child: Column(
+                children: [
+                  if (target != null)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      margin: const EdgeInsets.only(bottom: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2563EB).withOpacity(.07),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        'الدور: ' + target.role + ' · القسم: ' + (target.department ?? 'عام') +
+                        '\nتطبيق القالب لا يمسح الاستثناءات الفردية.',
+                        style: const TextStyle(fontSize: 11, height: 1.5),
+                      ),
+                    ),
+                  Expanded(
+                    child: templates.isEmpty
+                        ? const Center(child: Text('لا توجد قوالب محفوظة.'))
+                        : ListView.separated(
+                            itemCount: templates.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 7),
+                            itemBuilder: (context, index) {
+                              final item = templates[index];
+                              final matches = item.departmentKey == null ||
+                                  item.departmentKey == target?.department;
+                              return Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(13),
+                                  border: Border.all(color: Theme.of(context).dividerColor),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(child: Text(item.name,
+                                            style: const TextStyle(fontWeight: FontWeight.w800))),
+                                        Text(item.permissions.length.toString() + ' صلاحية',
+                                            style: Theme.of(context).textTheme.bodySmall),
+                                      ],
+                                    ),
+                                    Text('النطاق: ' + (item.departmentKey ?? 'عام'),
+                                        style: Theme.of(context).textTheme.bodySmall),
+                                    if (item.description?.isNotEmpty == true)
+                                      Text(item.description!,
+                                          style: Theme.of(context).textTheme.bodySmall),
+                                    Wrap(
+                                      alignment: WrapAlignment.end,
+                                      children: [
+                                        if (target != null && item.isActive && matches)
+                                          TextButton(
+                                            onPressed: () async {
+                                              Navigator.pop(dialogContext);
+                                              await _run(() => repository.applyPermissionTemplate(target.uid, item.id));
+                                            },
+                                            child: const Text('تطبيق على المستخدم'),
+                                          ),
+                                        if (item.isActive)
+                                          IconButton(
+                                            tooltip: 'تعديل',
+                                            onPressed: () async {
+                                              await editTemplate(item, refresh);
+                                              templates = await repository.listPermissionTemplates(includeArchived: true);
+                                              refresh(() {});
+                                            },
+                                            icon: const Icon(Icons.edit_outlined, size: 18),
+                                          ),
+                                        if (item.isActive)
+                                          IconButton(
+                                            tooltip: 'أرشفة',
+                                            onPressed: () async {
+                                              final confirmed = await showDialog<bool>(
+                                                context: context,
+                                                builder: (confirmContext) => AlertDialog(
+                                                  title: const Text('أرشفة القالب'),
+                                                  content: Text('إيقاف القالب: ' + item.name + '؟'),
+                                                  actions: [
+                                                    TextButton(onPressed: () => Navigator.pop(confirmContext, false), child: const Text('إلغاء')),
+                                                    FilledButton(onPressed: () => Navigator.pop(confirmContext, true), child: const Text('أرشفة')),
+                                                  ],
+                                                ),
+                                              );
+                                              if (confirmed == true) {
+                                                await _run(() => repository.archivePermissionTemplate(item.id));
+                                                templates = await repository.listPermissionTemplates(includeArchived: true);
+                                                refresh(() {});
+                                              }
+                                            },
+                                            icon: const Icon(Icons.archive_outlined, size: 18),
+                                          ),
+                                      ],
+                                    ),
+                                    if (target != null && item.isActive && !matches)
+                                      const Text('القالب مخصص لقسم مختلف.',
+                                          textAlign: TextAlign.end,
+                                          style: TextStyle(fontSize: 10, color: Colors.orange)),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق')),
+              if (target != null)
+                TextButton(
+                  onPressed: () async {
+                    Navigator.pop(dialogContext);
+                    await _run(() => repository.clearPermissionTemplate(target.uid));
+                  },
+                  child: const Text('إزالة القالب')),
+              FilledButton.icon(
+                onPressed: () async {
+                  await editTemplate(null, refresh);
+                  templates = await repository.listPermissionTemplates(includeArchived: true);
+                  refresh(() {});
+                },
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('قالب جديد'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) setState(() => _error = 'تعذر تحميل قوالب الصلاحيات: $e');
+    }
+  }
+
   void _uiFeedback() {
     HapticFeedback.selectionClick();
     unawaited(SystemSound.play(SystemSoundType.click));
@@ -380,6 +663,11 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           onPressed: _busy ? null : () { _uiFeedback(); _refresh(); },
           icon: const Icon(Icons.refresh_rounded),
           tooltip: 'تحديث',
+        ),
+        IconButton(
+          onPressed: _busy ? null : () { _uiFeedback(); _managePermissionTemplates(); },
+          icon: const Icon(Icons.admin_panel_settings_outlined),
+          tooltip: 'قوالب الصلاحيات',
         ),
         Padding(
           padding: const EdgeInsetsDirectional.only(end: 10),
@@ -691,6 +979,10 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                         onPermissions: () {
                                           _uiFeedback();
                                           _managePermissions(visibleUsers[i]);
+                                        },
+                                        onTemplates: () {
+                                          _uiFeedback();
+                                          _managePermissionTemplates(target: visibleUsers[i]);
                                         },
                                       ),
                                     ),
@@ -1264,6 +1556,7 @@ class _ManagedUserCard extends StatefulWidget {
     required this.onRoleChanged,
     required this.onActiveChanged,
     required this.onPermissions,
+    required this.onTemplates,
   });
   final ManagedUser user;
   final int index;
@@ -1273,6 +1566,7 @@ class _ManagedUserCard extends StatefulWidget {
   final ValueChanged<String?> onRoleChanged;
   final ValueChanged<bool> onActiveChanged;
   final VoidCallback onPermissions;
+  final VoidCallback onTemplates;
 
   @override
   State<_ManagedUserCard> createState() => _ManagedUserCardState();
@@ -1436,6 +1730,12 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                             child: Text('إدارة الحساب', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w900)),
                           ),
                           if (user.role != 'owner')
+                            TextButton.icon(
+                              onPressed: widget.busy ? null : widget.onTemplates,
+                              icon: const Icon(Icons.admin_panel_settings_outlined, size: 15),
+                              label: const Text('القالب'),
+                              style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
+                            ),
                             TextButton.icon(
                               onPressed: widget.busy ? null : widget.onPermissions,
                               icon: const Icon(Icons.tune_rounded, size: 15),
