@@ -385,7 +385,7 @@ class _SocialAccountDialogState extends State<_SocialAccountDialog> {
       child: AlertDialog(
         title: const Text('إضافة صفحة سوشيال'),
         content: SizedBox(
-          width: 440,
+          width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 440,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             TextField(
               controller: _url,
@@ -479,7 +479,7 @@ class _SocialMetricDialogState extends State<_SocialMetricDialog> {
     textDirection: Directionality.of(context),
     child: AlertDialog(
       title: const Text('إضافة مؤشرات الحساب'),
-      content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(contentPadding: EdgeInsets.zero, title: const Text('تاريخ القياس'), subtitle: Text('${_date.day}/${_date.month}/${_date.year}'), trailing: TextButton(
           onPressed: () async {
             final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 1)));
