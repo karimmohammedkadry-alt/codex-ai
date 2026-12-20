@@ -10,6 +10,10 @@ class ManagedUser {
     this.username,
     this.department,
     this.jobTitle,
+    this.assignedTemplateId,
+    this.assignedTemplateName,
+    this.assignedTemplateDepartment,
+    this.assignedTemplateActive,
   });
 
   final String uid;
@@ -20,6 +24,10 @@ class ManagedUser {
   final String? username;
   final String? department;
   final String? jobTitle;
+  final String? assignedTemplateId;
+  final String? assignedTemplateName;
+  final String? assignedTemplateDepartment;
+  final bool? assignedTemplateActive;
 
   factory ManagedUser.fromMap(Map<String, dynamic> map) => ManagedUser(
         uid: map['firebase_uid'] as String,
@@ -30,6 +38,25 @@ class ManagedUser {
         username: map['username'] as String?,
         department: map['department'] as String?,
         jobTitle: map['job_title'] as String?,
+        assignedTemplateId: map['assigned_template_id'] as String?,
+        assignedTemplateName: map['assigned_template_name'] as String?,
+        assignedTemplateDepartment: map['assigned_template_department'] as String?,
+        assignedTemplateActive: map['assigned_template_active'] as bool?,
+      );
+
+  ManagedUser withTemplate(Map<String, dynamic>? template) => ManagedUser(
+        uid: uid,
+        fullName: fullName,
+        role: role,
+        isActive: isActive,
+        email: email,
+        username: username,
+        department: department,
+        jobTitle: jobTitle,
+        assignedTemplateId: template?['id'] as String?,
+        assignedTemplateName: template?['name'] as String?,
+        assignedTemplateDepartment: template?['department_key'] as String?,
+        assignedTemplateActive: template?['is_active'] as bool?,
       );
 }
 
@@ -76,7 +103,39 @@ class UserManagementRepository {
         .from('app_users')
         .select('firebase_uid,username,full_name,email,role,is_active,department,job_title')
         .order('full_name');
-    return rows.map((row) => ManagedUser.fromMap(row)).toList();
+    final users = rows.map((row) => ManagedUser.fromMap(row)).toList();
+    if (users.isEmpty) return users;
+
+    try {
+      final assignments = await _client
+          .from('user_permission_template_assignments')
+          .select('firebase_uid,template_id')
+          .inFilter('firebase_uid', users.map((user) => user.uid).toList());
+      if (assignments.isEmpty) return users;
+      final templateIds = assignments
+          .map((row) => row['template_id'] as String)
+          .toSet()
+          .toList();
+      final templates = await _client
+          .from('permission_templates')
+          .select('id,name,department_key,is_active')
+          .inFilter('id', templateIds);
+      final byId = {
+        for (final template in templates)
+          template['id'] as String: template,
+      };
+      final byUser = {
+        for (final assignment in assignments)
+          assignment['firebase_uid'] as String:
+              byId[assignment['template_id'] as String],
+      };
+      return users
+          .map((user) => user.withTemplate(byUser[user.uid]))
+          .toList();
+    } catch (_) {
+      // Keep the employee directory available if template metadata is not readable.
+      return users;
+    }
   }
 
   Future<Map<String, bool>> getOverrides(String uid) async {
