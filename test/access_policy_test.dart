@@ -149,6 +149,29 @@ void main() {
       expect(permissionKey(CodexPermission.manageWhatsapp), 'whatsapp.manage');
     });
 
+    test('department grants are inherited while individual overrides take precedence', () {
+      // AccessControlService merges department grants into this effective map
+      // after loading role defaults. Per-user overrides must still win over it.
+      final policy = AccessPolicy(
+        CodexRole.member,
+        rolePermissions: {
+          CodexPermission.viewSocial: true, // inherited from the media department
+          CodexPermission.manageSocial: true,
+          CodexPermission.viewClients: false,
+        },
+        overrides: {
+          CodexPermission.viewSocial: false,
+          CodexPermission.manageSocial: false,
+          CodexPermission.viewClients: true,
+        },
+      );
+      expect(policy.allows(CodexPermission.viewSocial), isFalse);
+      expect(policy.allows(CodexPermission.manageSocial), isFalse);
+      expect(policy.allows(CodexPermission.viewClients), isTrue);
+      expect(policy.allows(CodexPermission.viewFinance), isFalse,
+          reason: 'Permissions absent from the merged role/department map fail closed');
+    });
+
     test('user administration cannot be delegated through permission overrides', () {
       for (final role in ['admin', 'member']) {
         final policy = AccessPolicy.fromClaims({
