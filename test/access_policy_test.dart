@@ -149,6 +149,18 @@ void main() {
       expect(permissionKey(CodexPermission.manageWhatsapp), 'whatsapp.manage');
     });
 
+    test('user administration cannot be delegated through permission overrides', () {
+      for (final role in ['admin', 'member']) {
+        final policy = AccessPolicy.fromClaims({
+          'codex_role': role,
+          'codex_role_version': 2,
+          'codex_permission_overrides': {'users.manage': true},
+        });
+        expect(policy.allows(CodexPermission.manageUsers), isFalse);
+        expect(policy.allowsLocation('/users'), isFalse);
+      }
+    });
+
     test('owner has every declared permission', () {
       final policy = AccessPolicy(CodexRole.owner);
       for (final permission in CodexPermission.values) {
