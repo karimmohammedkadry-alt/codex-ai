@@ -78,7 +78,7 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
  }
  @override Widget build(BuildContext context){
   final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageInfrastructure)??false;
-  return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
+  return Directionality(textDirection:Directionality.of(context),child:Scaffold(
    appBar:AppBar(title:const Text('مراقبة البنية التحتية'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_add,icon:const Icon(Icons.add),label:const Text('إضافة نقطة مراقبة')):null,
    body:FutureBuilder<_InfraData>(future:_future,builder:(context,snap){
@@ -122,7 +122,7 @@ class _MonitorDialog extends StatefulWidget{const _MonitorDialog();@override Sta
 class _MonitorDialogState extends State<_MonitorDialog>{
  final _name=TextEditingController();final _url=TextEditingController();String _type='website';int _interval=5;
  @override void dispose(){_name.dispose();_url.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+ @override Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
   title:const Text('إضافة نقطة مراقبة'),
   content:SizedBox(width:440,child:Column(mainAxisSize:MainAxisSize.min,children:[
    TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم الخدمة')),
