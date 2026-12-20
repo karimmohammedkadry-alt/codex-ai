@@ -3,9 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 
 class SocialContentPage extends ConsumerStatefulWidget {
-  const SocialContentPage({required this.canView, required this.canManage, super.key});
+  const SocialContentPage({required this.canView, required this.canCreate, required this.canEdit, required this.canSchedule, required this.canPublish, required this.canDelete, super.key});
   final bool canView;
-  final bool canManage;
+  final bool canCreate;
+  final bool canEdit;
+  final bool canSchedule;
+  final bool canPublish;
+  final bool canDelete;
   @override
   ConsumerState<SocialContentPage> createState() => _SocialContentPageState();
 }
@@ -61,19 +65,46 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
     }
   }
 
-  Future<void> _changeStatus(Map<String,dynamic> row, String status) async {
+  Future<void> _changeStatus(Map<String,dynamic> row, String status, {DateTime? scheduledAt}) async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
-      final update = <String,dynamic>{
-        'status': status,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      };
-      if (status == 'published') update['published_at'] = DateTime.now().toUtc().toIso8601String();
-      await db.from('social_posts').update(update).eq('id', row['id']);
+      await db.rpc('transition_codex_social_post', params: {
+        'p_post_id': row['id'],
+        'p_status': status,
+        'p_scheduled_at': scheduledAt?.toUtc().toIso8601String(),
+        'p_post_url': null,
+      });
       _refresh();
+      if (status == 'published') _message('تم تسجيل حالة المنشور كمنشور داخل CODEX. لم يتم إرسال منشور إلى المنصة من هذه العملية.');
     } catch (e) {
       _message('تعذر تحديث حالة المحتوى: $e');
+    }
+  }
+
+  Future<void> _schedule(Map<String,dynamic> row) async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: now.add(const Duration(days: 1)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(now));
+    if (time == null) return;
+    await _changeStatus(row, 'scheduled', scheduledAt: DateTime(date.year, date.month, date.day, time.hour, time.minute));
+  }
+
+  Future<void> _delete(Map<String,dynamic> row) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      await db.from('social_posts').delete().eq('id', row['id']);
+      _refresh();
+      _message('تم حذف المحتوى.');
+    } catch (e) {
+      _message('تعذر حذف المحتوى: $e');
     }
   }
 
@@ -101,7 +132,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
               published: published,
               total: rows.length,
               onRefresh: _refresh,
-              onAdd: widget.canManage ? () => _add(data) : null,
+              onAdd: widget.canCreate ? () => _add(data) : null,
             ),
             if (rows.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('لا توجد منشورات مخططة بعد.'))),
             for (final row in rows)
@@ -114,15 +145,26 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
                   '${row['post_url'] ?? ''}',
                 ),
                 isThreeLine: true,
-                trailing: widget.canManage ? PopupMenuButton<String>(
-                  onSelected: (v) => _changeStatus(row, v),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'idea', child: Text('فكرة')),
-                    PopupMenuItem(value: 'draft', child: Text('مسودة')),
-                    PopupMenuItem(value: 'approved', child: Text('معتمد')),
-                    PopupMenuItem(value: 'scheduled', child: Text('مجدول')),
-                    PopupMenuItem(value: 'published', child: Text('تم النشر')),
-                    PopupMenuItem(value: 'cancelled', child: Text('إلغاء')),
+                trailing: (widget.canEdit || widget.canSchedule || widget.canPublish || widget.canDelete) ? PopupMenuButton<String>(
+                  onSelected: (v) {
+                    if (v == 'scheduled') {
+                      _schedule(row);
+                    } else if (v == 'delete') {
+                      _delete(row);
+                    } else {
+                      _changeStatus(row, v);
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    if (widget.canEdit) ...const [
+                      PopupMenuItem(value: 'idea', child: Text('فكرة')),
+                      PopupMenuItem(value: 'draft', child: Text('مسودة')),
+                      PopupMenuItem(value: 'approved', child: Text('معتمد')),
+                      PopupMenuItem(value: 'cancelled', child: Text('إلغاء')),
+                    ],
+                    if (widget.canSchedule) const PopupMenuItem(value: 'scheduled', child: Text('جدولة المحتوى')),
+                    if (widget.canPublish) const PopupMenuItem(value: 'published', child: Text('تسجيل أنه نُشر')),
+                    if (widget.canDelete) const PopupMenuItem(value: 'delete', child: Text('حذف المحتوى')),
                   ],
                 ) : null,
               )),
@@ -148,16 +190,14 @@ class _SocialPostDialog extends StatefulWidget {
 class _SocialPostDialogState extends State<_SocialPostDialog> {
   final _title = TextEditingController();
   final _caption = TextEditingController();
-  final _url = TextEditingController();
   String _platform = 'instagram';
   String _type = 'reel';
   String _status = 'draft';
   String? _accountId;
   String? _campaignId;
-  DateTime? _scheduledAt;
 
   @override
-  void dispose() { _title.dispose(); _caption.dispose(); _url.dispose(); super.dispose(); }
+  void dispose() { _title.dispose(); _caption.dispose(); super.dispose(); }
 
   Future<void> _pickSchedule() async {
     final date = await showDatePicker(
@@ -223,39 +263,24 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value:_status, decoration:const InputDecoration(labelText:'الحالة'),
+          value:_status, decoration:const InputDecoration(labelText:'الحالة الأولية'),
           items:const [
             DropdownMenuItem(value:'idea',child:Text('فكرة')),
             DropdownMenuItem(value:'draft',child:Text('مسودة')),
-            DropdownMenuItem(value:'approved',child:Text('معتمد')),
-            DropdownMenuItem(value:'scheduled',child:Text('مجدول')),
           ], onChanged:(v)=>setState(()=>_status=v??_status),
         ),
         const SizedBox(height: 8),
         TextField(controller:_caption,minLines:2,maxLines:5,decoration:const InputDecoration(labelText:'الكابشن / النص')),
         const SizedBox(height: 8),
-        ListTile(
-          contentPadding:EdgeInsets.zero,
-          title:const Text('موعد النشر'),
-          subtitle:Text(_scheduledAt?.toLocal().toString().substring(0,16)??'غير محدد'),
-          trailing:TextButton(onPressed:_pickSchedule,child:const Text('تحديد')),
-        ),
-        TextField(controller:_url,decoration:const InputDecoration(labelText:'رابط المنشور بعد النشر (اختياري)')),
       ]))),
       actions:[
         TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
         FilledButton(onPressed:(){
           if(_title.text.trim().length<2)return;
-          if(_status=='scheduled'&&_scheduledAt==null)return;
-          final uri=_url.text.trim().isEmpty?null:Uri.tryParse(_url.text.trim());
-          if(_url.text.trim().isNotEmpty&&(uri==null||!['https','http'].contains(uri.scheme)))return;
           Navigator.pop(context,{
             'social_account_id':_accountId,'campaign_id':_campaignId,'platform':_platform,
             'title':_title.text.trim(),'caption':_caption.text.trim().isEmpty?null:_caption.text.trim(),
             'content_type':_type,'status':_status,
-            'scheduled_at':_scheduledAt?.toUtc().toIso8601String(),
-            'published_at':_status=='published'?DateTime.now().toUtc().toIso8601String():null,
-            'post_url':_url.text.trim().isEmpty?null:_url.text.trim(),
           });
         },child:const Text('حفظ الخطة')),
       ],
