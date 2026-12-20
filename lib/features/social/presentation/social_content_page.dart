@@ -247,7 +247,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
     final matchingAccounts = widget.accounts.where((a) => a['platform'] == _platform).toList();
     final matchingCampaigns = widget.campaigns.where((a) => a['platform'] == _platform).toList();
     return Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: Text(widget.initialData == null ? 'إضافة محتوى إلى الخطة' : 'تعديل المحتوى'),
       content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
