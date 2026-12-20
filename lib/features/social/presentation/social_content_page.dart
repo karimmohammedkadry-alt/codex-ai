@@ -78,7 +78,13 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
     );
     if (values == null) return;
     try {
-      await db.from('social_posts').update(values).eq('id', row['id']);
+      await db.from('social_posts').update({
+        'title': values['title'],
+        'caption': values['caption'],
+        'content_type': values['content_type'],
+        'campaign_id': values['campaign_id'],
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', row['id']);
       _refresh();
       _message('تم تحديث بيانات المحتوى.');
     } catch (e) {
@@ -217,7 +223,6 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
   final _caption = TextEditingController();
   late String _platform;
   late String _type;
-  late String _status;
   String? _accountId;
   String? _campaignId;
 
@@ -229,7 +234,6 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
     _caption.text = initial?['caption'] as String? ?? '';
     _platform = initial?['platform'] as String? ?? 'instagram';
     _type = initial?['content_type'] as String? ?? 'reel';
-    _status = initial?['status'] as String? ?? 'draft';
     _accountId = initial?['social_account_id'] as String?;
     _campaignId = initial?['campaign_id'] as String?;
   }
@@ -258,7 +262,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
             DropdownMenuItem(value:'linkedin',child:Text('LinkedIn')),
             DropdownMenuItem(value:'youtube',child:Text('YouTube')),
             DropdownMenuItem(value:'other',child:Text('أخرى')),
-          ], onChanged:(v)=>setState((){_platform=v??_platform;_accountId=null;_campaignId=null;}),
+          ], onChanged: widget.initialData == null ? (v)=>setState((){_platform=v??_platform;_accountId=null;_campaignId=null;}) : null,
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
@@ -279,7 +283,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
           items:[
             const DropdownMenuItem<String?>(value:null,child:Text('بدون حساب محدد')),
             ...matchingAccounts.map((a)=>DropdownMenuItem<String?>(value:a['id'] as String,child:Text('${a['display_name']}'))),
-          ], onChanged:(v)=>setState(()=>_accountId=v),
+          ], onChanged: widget.initialData == null ? (v)=>setState(()=>_accountId=v) : null,
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String?>(
