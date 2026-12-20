@@ -136,14 +136,27 @@ The SECURITY DEFINER count is an advisor warning, not proof that all 26 function
 
 Leaked-password protection remains disabled and needs an owner decision/configuration review.
 
+
+
+## 6A. Follow-up source fixes committed (not deployed)
+
+The following source changes are committed on the development branch only:
+
+- `codex-ai-assistant`: the `ai.view` permission check now runs before the Gemini secret availability check, avoiding provider-configuration disclosure to unauthorized signed-in users.
+- `social-oauth-callback`: after atomically consuming the OAuth state and before provider token exchange/persistence, the callback calls a service-role-only `is_codex_user_authorized` RPC to revalidate that the initiating user is still active and still has `social.manage`.
+- `codex-username-login`: adds distributed, atomic throttling before username lookup: 30 requests per IP digest and 5 requests per username+IP digest in a 15-minute window. Only SHA-256 digests are stored; raw username/IP values are not stored. Rate-limit RPC errors fail closed with HTTP 503; blocked attempts return HTTP 429.
+- New migration: `20261220203000_secure_oauth_owner_revalidation_and_login_rate_limits.sql`. It creates the private rate-limit table and two service-role-only RPCs. It is **not applied to Production**.
+
+No Edge Function was deployed. Production Edge Function versions therefore remain unchanged. These source edits have not been built or runtime-tested.
+
 ## 6. Remaining Phase 7 exit gates
 
 | Gate | Status | Required evidence |
 |---|---|---|
 | Permission-RPC migration | **Applied and verified** | Complete |
-| AI permission-check ordering | Follow-up finding | Source fix and separately authorized Edge Function deployment |
-| OAuth callback revocation handling | Follow-up finding | Revalidate initiating user and permission before token persistence |
-| Username login throttling | Follow-up finding | Add and verify rate limiting |
+| AI permission-check ordering | Source fixed; not deployed | Separately authorized Edge Function deployment and runtime check |
+| OAuth callback revocation handling | Source fixed; migration pending | Apply supporting migration, deploy callback, then test revoked-user callback |
+| Username login throttling | Source fixed; migration pending | Apply supporting migration, deploy login function, then verify 429 and window reset |
 | Owner/Admin/Member/disabled-user matrix | Not runtime-verified | Positive and negative UI, RPC, RLS and Edge Function checks |
 | Remaining SECURITY DEFINER warnings | Open review | Function-by-function authorization evidence |
 | Leaked-password protection | Open configuration item | Owner decision and Auth setting review |
@@ -154,7 +167,7 @@ Leaked-password protection remains disabled and needs an owner decision/configur
 
 ## 7. Execution boundaries respected
 
-- One explicitly authorized Production migration was applied; no other SQL mutation or business-data change was performed.
+- The earlier permission-RPC migration was applied under explicit authorization. The new OAuth/rate-limit migration is committed only and has not been applied.
 - No Edge Function deployment.
 - No GitHub merge to `main`.
 - No Vercel deployment or build trigger.
@@ -165,4 +178,4 @@ Leaked-password protection remains disabled and needs an owner decision/configur
 
 ## Final status
 
-**Phase 7 remains in progress.** The permission-RPC mismatch is fixed at the database layer and its grants are verified. Three Edge Function follow-ups remain documented: AI permission-check ordering, OAuth callback permission revocation handling, and username-login throttling. Runtime role-matrix, backup/restore, and cross-platform verification remain open. Phase 8 responsive and cross-device consolidation follows after the Phase 7 exit gates are closed.
+**Phase 7 remains in progress.** The permission-RPC mismatch is fixed at the database layer and its grants are verified. Source-level fixes for AI permission-check ordering, OAuth callback owner revalidation, and distributed username-login throttling have now been committed to the development branch. The supporting migration is committed but **not applied to Production**. Edge Functions have not been redeployed, so live behavior remains unchanged until the migration is approved and the functions are separately authorized for deployment. Runtime role-matrix, backup/restore, and cross-platform verification remain open. Phase 8 responsive and cross-device consolidation follows after the Phase 7 exit gates are closed.
