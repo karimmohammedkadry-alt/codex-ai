@@ -109,7 +109,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       await showDialog<void>(
         context: context,
         builder: (_) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: AlertDialog(
             title: Text('سجل اختبارات ${row['display_name']}'),
             content: SizedBox(
@@ -163,7 +163,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
   Widget build(BuildContext context) {
     final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageIntegrations) ?? false;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('تكاملات API والخدمات'),
@@ -270,7 +270,7 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: const Text('إضافة تكامل API'),
       content: SizedBox(
@@ -357,7 +357,7 @@ class _SecretDialogState extends State<_SecretDialog> {
   void dispose() { _secret.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: const Text('إدخال بيانات المصادقة'),
       content: TextField(controller: _secret, obscureText: true, enableSuggestions: false, autocorrect: false,
