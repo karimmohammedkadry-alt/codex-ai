@@ -149,6 +149,8 @@ The following source changes are committed on the development branch only:
 
 No Edge Function was deployed. Production Edge Function versions therefore remain unchanged. These source edits have not been built or runtime-tested.
 
+Production preflight confirmed `social_oauth_states.owner_uid` is text and the permission-template columns required by the helper are present. The new rate-limit table and both RPCs do not yet exist in Production. The pending migration includes an index for stale rate-limit cleanup.
+
 ## 6. Remaining Phase 7 exit gates
 
 | Gate | Status | Required evidence |
