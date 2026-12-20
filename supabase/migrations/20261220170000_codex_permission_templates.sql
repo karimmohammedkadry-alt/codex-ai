@@ -40,6 +40,9 @@ create table if not exists public.user_permission_template_assignments (
   assigned_at timestamptz not null default now()
 );
 
+create index if not exists user_permission_template_assignments_template_idx
+  on public.user_permission_template_assignments(template_id);
+
 alter table public.permission_templates enable row level security;
 alter table public.permission_template_items enable row level security;
 alter table public.user_permission_template_assignments enable row level security;
