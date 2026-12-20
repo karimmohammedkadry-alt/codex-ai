@@ -381,7 +381,7 @@ class _SocialAccountDialogState extends State<_SocialAccountDialog> {
   Widget build(BuildContext context) {
     final parsed = _parse(_url.text);
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: AlertDialog(
         title: const Text('إضافة صفحة سوشيال'),
         content: SizedBox(
@@ -476,7 +476,7 @@ class _SocialMetricDialogState extends State<_SocialMetricDialog> {
   );
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: const Text('إضافة مؤشرات الحساب'),
       content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
