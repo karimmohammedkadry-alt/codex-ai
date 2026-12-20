@@ -53,6 +53,7 @@ Navigation remains permission-filtered at the primary destinations and route aut
 ### Android / narrow screens
 - [ ] Bottom navigation and More sheet remain reachable with system insets.
 - [ ] Forms use full-width fields and avoid clipped action rows.
+- [x] Project and Social dialogs scale their content width down on narrow screens.
 - [ ] Tables use intentional horizontal scrolling or card layouts.
 - [x] Employee creation dialog constrains its height to 88% of the available screen and uses narrower insets on phones.
 - [ ] Other dialogs and bottom sheets fit short screens and the on-screen keyboard.
@@ -60,8 +61,10 @@ Navigation remains permission-filtered at the primary destinations and route aut
 
 ### Shared behavior
 - [x] Core Clients, Tasks, Projects, ERP, Social Hub, and Social Content editor inherit the app's selected locale direction instead of forcing RTL.
+- [x] Project and Task dialogs, Social dialogs, and Client search inherit the selected locale direction.
 - [ ] Arabic RTL and English LTR visually checked on each navigation pattern.
 - [ ] Role-restricted destinations stay hidden and routes remain denied when unauthorized.
+- [x] Social analytics metric grid uses two columns on narrow widths and three columns when content width reaches 560 px, with fixed compact tile heights.
 - [ ] Loading, empty, error, and long-content states remain usable.
 - [ ] Reduced-motion preference suppresses nonessential transitions.
 - [ ] Light and dark themes retain readable contrast.
@@ -81,3 +84,12 @@ Navigation remains permission-filtered at the primary destinations and route aut
 - The Social Content editor dialog follows the same inherited locale direction.
 - The Add Employee dialog now uses a screen-relative maximum height (88%) and narrower horizontal insets on phone-sized screens.
 - These are source-level corrections only; visual confirmation in both locales and on physical devices remains outstanding.
+
+
+## Responsive pass 2 — 2026-12-20
+
+- Removed remaining forced RTL wrappers from Project and Task dialogs and Social account/metric dialogs; these now inherit the active app direction.
+- Client search no longer hardcodes RTL text direction.
+- Project forms and Social dialogs use a narrower screen-relative width on screens below 540 px while retaining their desktop max widths.
+- Social analytics metric tiles now adapt from two to three columns based on available content width, and use a compact fixed tile height to reduce clipping on phones.
+- Device-level verification is still outstanding; source-level layout changes are not represented as tested.
