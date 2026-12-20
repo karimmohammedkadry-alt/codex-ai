@@ -569,7 +569,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     final canUseAi = policy?.allows(CodexPermission.viewAi) == true || canManage;
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: AlertDialog(
         title: const _AgentConsoleTitle(),
         content: SizedBox(
