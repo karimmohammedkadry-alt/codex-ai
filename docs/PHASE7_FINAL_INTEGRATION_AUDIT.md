@@ -205,3 +205,62 @@ The malformed pending migration was replaced on the development branch with one 
 - The corrected SQL was inspected in three contiguous ranges after commit. This is source review only, not database execution or a successful migration test.
 
 **Disposition:** corrected migration source is committed but remains unapplied. OAuth callback and username-login Edge Function changes remain undeployed and dependent on this migration. Production migration application and Edge Function deployment still require separate explicit user approvals.
+
+
+## 8. 2026-12-20 execution addendum — supersedes earlier pending statuses
+
+This addendum is the current state of Phase 7 and supersedes earlier statements in this document that the corrected OAuth/rate-limit migration was pending or that the three dependent Edge Functions were not deployed.
+
+### Production migration applied and verified
+
+- Applied migration: `20261220201525_secure_oauth_owner_revalidation_and_login_rate_limits`.
+- Confirmed in the Production migration ledger.
+- Confirmed `private.codex_login_rate_limits` exists with RLS enabled.
+- Confirmed `anon` and `authenticated` cannot SELECT the private rate-limit table.
+- Confirmed `anon` and `authenticated` cannot EXECUTE either server-only RPC.
+- Confirmed `service_role` can EXECUTE `public.is_codex_user_authorized(text,text)` and `public.consume_codex_login_attempt(text,integer,integer)`.
+- The migration was applied after explicit user approval. No OAuth state, Social token, account, content, or client record was modified by the migration.
+
+### Edge Functions deployed
+
+Production deployment results:
+
+| Function | Previous version | Deployed version | JWT verification |
+|---|---:|---:|---|
+| `codex-ai-assistant` | 7 | 8 | true |
+| `social-oauth-callback` | 1 | 2 | false |
+| `codex-username-login` | 5 | 7 | false |
+
+All three functions report ACTIVE after deployment. The assistant deployment included its shared structured logger dependency. The OAuth callback now revalidates the initiating active user's `social.manage` permission before exchanging or storing provider credentials. The login endpoint applies distributed 15-minute fixed-window limits before username lookup: 30 attempts per IP digest and 5 per username+IP digest. Login rate-limit keys were further hardened to HMAC-SHA-256 using the server-only service-role key as the HMAC key; the database still stores only 64-character hex digests, and no new secret was required. The HMAC change was committed to the development branch and deployed as login version 7.
+
+No live password attempts, OAuth round-trip, or Social sync were triggered. Function deployment status and configuration were verified through the Supabase function inventory.
+
+### Authorization and advisor review
+
+- A read-only claim-context check resolved the active Owner correctly and returned Owner-only `users.manage=true`.
+- The sampled Admin resolved as active Admin and did not inherit Owner-only `users.manage`, `ai.view`, or `finance.manage` permissions by default. Admin access remains delegated by configured permissions, not automatically elevated.
+- Production currently has two active Owners and one active Admin; there is no active Member account, so the Member runtime matrix cannot be sampled without creating a test account. No test user was created.
+- All 26 authenticated-callable `SECURITY DEFINER` warnings have `search_path=''`; none grants EXECUTE to `anon`. The reviewed RPC bodies enforce caller identity, active-account checks and/or specific role/permission checks appropriate to each operation. These are exposed atomic business RPCs used by the app; blanket revocation would break supported workflows. The Supabase advisor warning remains because authenticated users can call these guarded RPCs. It is not being represented as cleared.
+- The private rate-limit table's RLS-without-policy INFO finding is intentional: only the service role has table privileges; anon/authenticated have none.
+- Security Advisor still reports leaked-password protection disabled.
+- Performance Advisor reports three multiple-permissive-policy warnings on attendance schedule/shift tables. They are optimization findings, not evidence of an authorization bypass; no policy rewrite was applied without a separately reviewed migration.
+- Health Advisor returned no findings at the time of this review.
+
+### Backup, restore, and operational constraints
+
+The CODEX Supabase organization is on the Free plan. Current Supabase documentation states that automated daily database backups are provided on Pro, Team, and Enterprise plans; Free-plan projects should create regular CLI database dumps and keep off-site copies. See [Supabase Database Backups](https://supabase.com/docs/guides/platform/backups).
+
+No backup inventory or independent restore proof was available through the connected Supabase tools. A production restore was deliberately not attempted: it can make the project unavailable and roll database state backward. No isolated restore target exists, consistent with the user's instruction not to create a separate test environment. Therefore backup/restore readiness remains an open release gate. Enabling a paid plan or arranging an external off-site backup requires an owner decision and any applicable cost approval.
+
+Leaked-password protection could not be enabled through the available connected Supabase controls in this session. It remains an Auth dashboard configuration item and must be enabled/reviewed by the project owner.
+
+### Cross-platform, build, and runtime verification
+
+- No Build, Tests, or Analyzer were run. The user had asked to defer these until the final verification window, and no separate isolated test environment is available. No production credentials were exercised as test credentials.
+- The Member role matrix remains unverified because no active Member exists in Production.
+- Desktop, Tablet, and Android smoke checks remain open for Phase 8's responsive consolidation; they cannot be truthfully marked complete from database/function inspection alone.
+- Login CORS origins are restricted in the deployed login function to the three explicit Vercel origins in source. Vercel project-domain verification could not be completed because the connected Vercel team scope returned an authorization error; do not assume a custom production domain is covered until the project domains are checked.
+
+### Current Phase 7 disposition
+
+**Core migration and three Edge Function deployments are complete and verified at the control-plane level. Phase 7 is not yet fully closed.** Remaining exit gates are: owner enabling leaked-password protection, establishing an off-site backup/restore plan appropriate to the Free plan, confirming the production frontend origin against the login CORS allowlist, deciding whether to consolidate the three attendance policy pairs, and completing the final permitted build/runtime verification and available cross-platform smoke checks. No Vercel build/deployment, GitHub merge to main, production restore, social sync, or user data mutation was performed.
