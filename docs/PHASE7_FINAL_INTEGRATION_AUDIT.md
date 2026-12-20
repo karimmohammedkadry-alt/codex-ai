@@ -181,3 +181,14 @@ Production preflight confirmed `social_oauth_states.owner_uid` is text and the p
 ## Final status
 
 **Phase 7 remains in progress.** The permission-RPC mismatch is fixed at the database layer and its grants are verified. Source-level fixes for AI permission-check ordering, OAuth callback owner revalidation, and distributed username-login throttling have now been committed to the development branch. The supporting migration is committed but **not applied to Production**. Edge Functions have not been redeployed, so live behavior remains unchanged until the migration is approved and the functions are separately authorized for deployment. Runtime role-matrix, backup/restore, and cross-platform verification remain open. Phase 8 responsive and cross-device consolidation follows after the Phase 7 exit gates are closed.
+
+## 6B. Migration source integrity blocker
+
+A subsequent line-range inspection of `supabase/migrations/20261220203000_secure_oauth_owner_revalidation_and_login_rate_limits.sql` found that the committed file is malformed and must not be applied:
+
+- The `CREATE TABLE` statement is truncated immediately after the `key_hash` check expression; the closing quote, check terminator, remaining columns, and table terminator are missing at that location.
+- The login RPC's hash-validation condition is also truncated before its closing quote and boolean expression.
+- A detached `or p_limit is null ...` fragment and a second copy of table/function definitions appear after the function comments.
+- The result is not a valid, internally consistent migration source. The earlier preflight only checked schema compatibility; it did not establish SQL syntax validity.
+
+**Disposition:** migration remains unapplied and is now explicitly blocked pending a clean, single-definition rewrite and source review. Do not apply it to Production. The OAuth callback and username-login source changes depend on the RPCs from this migration and must not be deployed until the corrected migration is applied under separate explicit authorization. No Production data or Edge Function state was changed by this finding.
