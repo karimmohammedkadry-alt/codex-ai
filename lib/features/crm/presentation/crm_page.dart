@@ -20,7 +20,7 @@ class CrmPage extends ConsumerWidget {
         (policy.valueOrNull?.allows(CodexPermission.viewClients) == true);
     final clients = ref.watch(clientsProvider);
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
-    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+    return Directionality(textDirection: Directionality.of(context), child: Scaffold(
       appBar: AppBar(title: const Text('CRM والمتابعات', style: TextStyle(fontWeight: FontWeight.w900)), actions: [
         if (canCreateActivity)
           IconButton(tooltip: 'إضافة نشاط', onPressed: () => _showCreateDialog(context, ref), icon: const Icon(Icons.add_circle_outline)),
@@ -76,7 +76,7 @@ class CrmPage extends ConsumerWidget {
                   const SizedBox(height: 18),
                   TextField(
                     onChanged: (value) => setLocalState(() => searchQuery = value),
-                    textDirection: TextDirection.rtl,
+                    textDirection: Directionality.of(context),
                     decoration: const InputDecoration(
                       prefixIcon: Icon(Icons.search_rounded),
                       hintText: 'ابحث باسم العميل أو النشاط أو التفاصيل',
@@ -191,7 +191,7 @@ class CrmPage extends ConsumerWidget {
     var client = clients.first; var type = CrmActivityType.call; var priority = CrmPriority.medium; var due = DateTime.now().add(const Duration(days: 1)); var scheduleFollowUp = false;
     await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
       title: const Text('إضافة نشاط للعميل'),
-      content: SizedBox(width: 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
         DropdownButtonFormField(items: clients.map((c) => DropdownMenuItem(value: c, child: Text(c.name))).toList(), value: client, decoration: const InputDecoration(labelText: 'العميل'), onChanged: (v) { if (v != null) setState(() => client = v); }),
         const SizedBox(height: 10), DropdownButtonFormField<CrmActivityType>(value: type, decoration: const InputDecoration(labelText: 'نوع النشاط'), items: CrmActivityType.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmActivityType.call => 'مكالمة', CrmActivityType.whatsapp => 'واتساب', CrmActivityType.email => 'بريد إلكتروني', CrmActivityType.meeting => 'اجتماع', CrmActivityType.note => 'ملاحظة', CrmActivityType.followUp => 'متابعة' }))).toList(), onChanged: (v) { if(v != null) setState(() { type = v; if (v == CrmActivityType.followUp) scheduleFollowUp = true; }); }),
         const SizedBox(height: 10), TextFormField(controller: title, decoration: const InputDecoration(labelText: 'عنوان النشاط'), validator: (v) => v == null || v.trim().isEmpty ? 'أدخل عنوان النشاط' : null),
