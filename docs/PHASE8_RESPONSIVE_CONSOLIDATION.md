@@ -115,3 +115,11 @@ Navigation remains permission-filtered at the primary destinations and route aut
 - The Settings page already derives its direction from the selected locale and was left unchanged.
 - No changes were made to Logs implementation; the separately agreed deferral remains in effect.
 - Source-level only. No analyzer, build, tests, or device-level visual verification have been run.
+
+
+## Responsive pass 5 — 2026-12-20
+
+- Workspace More sheet now inherits the selected locale direction instead of forcing RTL.
+- Global workspace search input follows Arabic RTL / English LTR, and its dialog width and results viewport height are constrained by the available screen size.
+- Home dashboard metric cards now use a single column on very narrow content widths, two columns from 560 px, and four columns from 900 px to avoid compressed cards on small phones.
+- These are source-level adjustments. Build, analyzer, tests, and physical-device verification remain deferred and are not claimed.
