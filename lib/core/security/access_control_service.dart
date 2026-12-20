@@ -60,6 +60,36 @@ class AccessControlService {
         }
       }
     }
-    return AccessPolicy(role, overrides: overrides, rolePermissions: rolePermissions, department: department);
+    // A template is a separate inherited layer. It must not overwrite
+    // individual overrides, which AccessPolicy evaluates at higher priority.
+    final templatePermissions = <CodexPermission, bool>{};
+    final assignment = await _client
+        .from('user_permission_template_assignments')
+        .select('template_id')
+        .eq('firebase_uid', user.id)
+        .maybeSingle();
+    final templateId = assignment?['template_id'] as String?;
+    if (templateId != null) {
+      final templateRows = await _client
+          .from('permission_template_items')
+          .select('permission_key,is_allowed')
+          .eq('template_id', templateId);
+      for (final item in templateRows) {
+        final key = item['permission_key'] as String?;
+        for (final permission in CodexPermission.values) {
+          if (permissionKey(permission) == key) {
+            templatePermissions[permission] = item['is_allowed'] == true;
+            break;
+          }
+        }
+      }
+    }
+    return AccessPolicy(
+      role,
+      overrides: overrides,
+      rolePermissions: rolePermissions,
+      templatePermissions: templatePermissions,
+      department: department,
+    );
   }
 }
