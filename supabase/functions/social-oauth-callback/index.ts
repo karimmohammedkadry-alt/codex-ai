@@ -74,6 +74,20 @@ Deno.serve(async (req: Request) => {
 
   const accountId = oauthState.social_account_id as string;
   const provider = oauthState.provider as string;
+
+  // Revalidate the initiating CODEX user after the OAuth round-trip and before
+  // exchanging or persisting provider credentials. Permission may have changed
+  // while the user was at the provider consent screen.
+  const { data: ownerStillAuthorized, error: ownerAuthorizationError } = await admin.rpc(
+    "is_codex_user_authorized",
+    {
+      p_firebase_uid: String(oauthState.owner_uid ?? ""),
+      p_permission_key: "social.manage",
+    },
+  );
+  if (ownerAuthorizationError || ownerStillAuthorized !== true) {
+    return html("تم إلغاء صلاحية ربط الحساب أو تعطيل المستخدم الذي بدأ العملية. ابدأ الربط من جديد بعد مراجعة صلاحيات الحساب.", false, 403);
+  }
   const fail = async (message: string, status = 400) => {
     await admin.from("social_accounts").update({
       connection_status: "needs_attention",
