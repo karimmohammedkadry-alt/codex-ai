@@ -34,7 +34,7 @@ class ErpPage extends ConsumerWidget {
       if (canSubscriptions) _ErpModule('اشتراكات العملاء', 'الخدمات المتكررة ومواعيد التجديد', Icons.autorenew_rounded, const Color(0xFF0D9488)),
     ];
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('المالية والتشغيل', style: TextStyle(fontWeight: FontWeight.w900)),
