@@ -115,13 +115,16 @@ class AccessPolicy {
     this.role, {
     Map<CodexPermission, bool> overrides = const {},
     Map<CodexPermission, bool>? rolePermissions,
+    Map<CodexPermission, bool> templatePermissions = const {},
     this.department,
   })  : _overrides = Map.unmodifiable(overrides),
-        _rolePermissions = rolePermissions == null ? null : Map.unmodifiable(rolePermissions);
+        _rolePermissions = rolePermissions == null ? null : Map.unmodifiable(rolePermissions),
+        _templatePermissions = Map.unmodifiable(templatePermissions);
   final CodexRole role;
   final String? department;
   final Map<CodexPermission, bool> _overrides;
   final Map<CodexPermission, bool>? _rolePermissions;
+  final Map<CodexPermission, bool> _templatePermissions;
 
   bool allows(CodexPermission permission) {
     // User administration is an Owner-only capability in the database as well.
@@ -132,6 +135,8 @@ class AccessPolicy {
     if (role == CodexRole.owner) return true;
     final override = _overrides[permission];
     if (override != null) return override;
+    final templatePermission = _templatePermissions[permission];
+    if (templatePermission != null) return templatePermission;
     final rolePermissions = _rolePermissions;
     if (rolePermissions != null) return rolePermissions[permission] ?? false;
     switch (permission) {
