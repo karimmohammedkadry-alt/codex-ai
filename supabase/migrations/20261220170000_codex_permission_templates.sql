@@ -185,6 +185,18 @@ begin
    for update;
   if not found then raise exception 'Active permission template not found'; end if;
 
+  if exists (
+    select 1
+      from public.user_permission_template_assignments a
+      join public.app_users u on u.firebase_uid = a.firebase_uid
+     where a.template_id = p_template_id
+       and p_department_key is not null
+       and u.department is distinct from p_department_key
+  ) then
+    raise exception 'Unassign users outside the new department before changing template scope'
+      using errcode = '22023';
+  end if;
+
   update public.permission_templates
      set name = btrim(p_name),
          description = nullif(btrim(coalesce(p_description,'')),''),
