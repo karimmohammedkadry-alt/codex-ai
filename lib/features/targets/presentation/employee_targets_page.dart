@@ -343,7 +343,7 @@ class _CreateTargetDialogState extends State<_CreateTargetDialog> {
       textDirection: Directionality.of(context),
       child: AlertDialog(
         title: const Text('إنشاء هدف أسبوعي'),
-        content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .88 : 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButtonFormField<String>(
             value: _employeeUid,
             isExpanded: true,
@@ -420,7 +420,7 @@ class _ProgressDialogState extends State<_ProgressDialog> {
     textDirection: Directionality.of(context),
     child: AlertDialog(
       title: Text('تسجيل إنجاز: ${widget.metricLabel}'),
-      content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: MediaQuery.sizeOf(context).width < 500 ? MediaQuery.sizeOf(context).width * .88 : 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: _value, keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: const InputDecoration(labelText: 'الكمية المنجزة')),
         const SizedBox(height: 10),
