@@ -126,9 +126,43 @@ begin
   if auth.role() is distinct from 'service_role' then
     raise exception 'service role required' using errcode = '42501';
   end if;
-  if p_key_hash is null or p_key_hash !~ '^[0-9a-f]{64}$' or
-     p_limit < 1 or p_limit > 100 or
-     p_window_seconds < 60 or p_window_seconds > 3600 then
+  if p_key_hash is null or p_key_hash !~ '^[0-9a-f]{64}
+    raise exception 'invalid rate limit parameters' using errcode = '22023';
+  end if;
+
+  delete from private.codex_login_rate_limits
+   where updated_at < v_now - interval '24 hours';
+
+  insert into private.codex_login_rate_limits(key_hash, window_started_at, attempt_count, updated_at)
+  values (p_key_hash, v_now, 1, v_now)
+  on conflict (key_hash) do update
+    set window_started_at = case
+          when private.codex_login_rate_limits.window_started_at <= v_now - make_interval(secs => p_window_seconds)
+          then v_now
+          else private.codex_login_rate_limits.window_started_at
+        end,
+        attempt_count = case
+          when private.codex_login_rate_limits.window_started_at <= v_now - make_interval(secs => p_window_seconds)
+          then 1
+          else private.codex_login_rate_limits.attempt_count + 1
+        end,
+        updated_at = v_now
+  returning attempt_count into v_attempt_count;
+
+  return v_attempt_count <= p_limit;
+end;
+$function$;
+
+revoke all on function public.consume_codex_login_attempt(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.consume_codex_login_attempt(text, integer, integer) to service_role;
+
+comment on function public.is_codex_user_authorized(text, text) is
+  'Service-role-only check that revalidates an active CODEX user and their effective permission for an in-flight server-side OAuth callback.';
+comment on function public.consume_codex_login_attempt(text, integer, integer) is
+  'Service-role-only atomic sliding-window counter keyed by SHA-256 digests; stores no raw usernames or IP addresses.';
+ or
+     p_limit is null or p_limit < 1 or p_limit > 100 or
+     p_window_seconds is null or p_window_seconds < 60 or p_window_seconds > 3600 then
     raise exception 'invalid rate limit parameters' using errcode = '22023';
   end if;
 
