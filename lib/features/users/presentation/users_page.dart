@@ -333,7 +333,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                     borderRadius: BorderRadius.circular(13),
                   ),
                   child: const Text(
-                    'خصص الوصول لهذا المستخدم. اختيار «افتراضي» يعيد تطبيق صلاحيات الدور، بينما السماح أو المنع ينشئ تجاوزًا فرديًا.',
+                    'خصص الوصول لهذا المستخدم. اختيار «افتراضي» يعيد تطبيق الصلاحيات الموروثة من الدور والقسم، بينما السماح أو المنع ينشئ تجاوزًا فرديًا.',
                     style: TextStyle(fontSize: 11, height: 1.55),
                   ),
                 ),
