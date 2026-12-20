@@ -199,16 +199,6 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
   @override
   void dispose() { _title.dispose(); _caption.dispose(); super.dispose(); }
 
-  Future<void> _pickSchedule() async {
-    final date = await showDatePicker(
-      context: context, initialDate: _scheduledAt ?? DateTime.now(),
-      firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 365)),
-    );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_scheduledAt ?? DateTime.now()));
-    if (time == null) return;
-    setState(() => _scheduledAt = DateTime(date.year,date.month,date.day,time.hour,time.minute));
-  }
 
   @override
   Widget build(BuildContext context) {
