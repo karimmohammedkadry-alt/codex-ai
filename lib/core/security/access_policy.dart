@@ -124,6 +124,11 @@ class AccessPolicy {
   final Map<CodexPermission, bool>? _rolePermissions;
 
   bool allows(CodexPermission permission) {
+    // User administration is an Owner-only capability in the database as well.
+    // Never let a stale or manually injected override expose its navigation.
+    if (permission == CodexPermission.manageUsers) {
+      return role == CodexRole.owner;
+    }
     if (role == CodexRole.owner) return true;
     final override = _overrides[permission];
     if (override != null) return override;
