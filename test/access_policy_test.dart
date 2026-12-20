@@ -103,6 +103,39 @@ void main() {
       expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
     });
 
+    test('social content permissions are independent capabilities', () {
+      expect(permissionKey(CodexPermission.createSocialContent), 'social.create');
+      expect(permissionKey(CodexPermission.editSocialContent), 'social.edit');
+      expect(permissionKey(CodexPermission.scheduleSocialContent), 'social.schedule');
+      expect(permissionKey(CodexPermission.publishSocialContent), 'social.publish');
+      expect(permissionKey(CodexPermission.deleteSocialContent), 'social.delete');
+
+      final member = AccessPolicy(CodexRole.member);
+      expect(member.allows(CodexPermission.createSocialContent), isFalse);
+      expect(member.allows(CodexPermission.editSocialContent), isFalse);
+      expect(member.allows(CodexPermission.scheduleSocialContent), isFalse);
+      expect(member.allows(CodexPermission.publishSocialContent), isFalse);
+      expect(member.allows(CodexPermission.deleteSocialContent), isFalse);
+
+      final delegated = AccessPolicy(
+        CodexRole.member,
+        overrides: {
+          CodexPermission.createSocialContent: true,
+          CodexPermission.scheduleSocialContent: true,
+        },
+      );
+      expect(delegated.allows(CodexPermission.createSocialContent), isTrue);
+      expect(delegated.allows(CodexPermission.scheduleSocialContent), isTrue);
+      expect(delegated.allows(CodexPermission.publishSocialContent), isFalse);
+
+      final admin = AccessPolicy(CodexRole.admin);
+      expect(admin.allows(CodexPermission.createSocialContent), isTrue);
+      expect(admin.allows(CodexPermission.editSocialContent), isTrue);
+      expect(admin.allows(CodexPermission.scheduleSocialContent), isTrue);
+      expect(admin.allows(CodexPermission.publishSocialContent), isTrue);
+      expect(admin.allows(CodexPermission.deleteSocialContent), isTrue);
+    });
+
     test('database role defaults are authoritative and missing rows fail closed', () {
       final policy = AccessPolicy(CodexRole.member, rolePermissions: {
         CodexPermission.viewReports: true,
