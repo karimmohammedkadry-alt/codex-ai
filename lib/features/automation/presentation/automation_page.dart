@@ -57,7 +57,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
   Widget build(BuildContext context){
     final policy=ref.watch(accessPolicyProvider).valueOrNull;
     final canManage=policy?.allows(CodexPermission.manageAutomation)??false;
-    return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
+    return Directionality(textDirection:Directionality.of(context),child:Scaffold(
       appBar:AppBar(title:const Text('الأتمتة وقواعد التشغيل'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')],bottom:TabBar(controller:_tabs,tabs:const[Tab(text:'القواعد',icon:Icon(Icons.rule_folder_outlined)),Tab(text:'سجل التنفيذ',icon:Icon(Icons.history))])),
       floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:const Text('قاعدة جديدة')):null,
       body:FutureBuilder<_AutomationData>(future:_future,builder:(context,snap){
@@ -122,7 +122,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
   @override
   void dispose(){_name.dispose();_description.dispose();_actionTitle.dispose();_body.dispose();super.dispose();}
   @override
-  Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+  Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
     title:const Text('إنشاء قاعدة أتمتة'),
     content:SizedBox(width:460,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
       TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم القاعدة *')),
