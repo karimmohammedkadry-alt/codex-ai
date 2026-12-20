@@ -241,7 +241,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     final canManageFinance = policy?.allows(CodexPermission.manageFinance) ?? false;
     final canManageContracts = policy?.allows(CodexPermission.manageContracts) ?? false;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('المبيعات وعروض الأسعار'),
@@ -340,7 +340,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
           TextField(
             controller: _opportunitySearch,
             onChanged: (_) => setLocalState(() {}),
-            textDirection: TextDirection.rtl,
+            textDirection: Directionality.of(context),
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search_rounded),
               hintText: 'ابحث باسم الفرصة أو العميل أو المسؤول أو المصدر',
@@ -569,10 +569,10 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
   void dispose() { _title.dispose(); _amount.dispose(); _notes.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: const Text('إضافة فرصة بيع'),
-      content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: _title, decoration: const InputDecoration(labelText: 'اسم الفرصة *')),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(initialValue: _client, decoration: const InputDecoration(labelText: 'العميل'), items: widget.clients.map((c) => DropdownMenuItem(value: c['id'] as String, child: Text((c['company_name'] as String?)?.trim().isNotEmpty == true ? c['company_name'] as String : c['full_name'] as String? ?? 'عميل'))).toList(), onChanged: (v) => setState(() => _client = v ?? _client)),
@@ -659,10 +659,10 @@ class _QuotationDialogState extends State<_QuotationDialog>{
   void dispose(){_number.dispose();_description.dispose();_quantity.dispose();_price.dispose();_discount.dispose();_tax.dispose();super.dispose();}
   @override
   Widget build(BuildContext context)=>Directionality(
-    textDirection:TextDirection.rtl,
+    textDirection:Directionality.of(context),
     child:AlertDialog(
       title:const Text('إنشاء عرض سعر'),
-      content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      content:SizedBox(width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width * .78 : 480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         TextField(controller:_number,decoration:const InputDecoration(labelText:'رقم العرض')),
         const SizedBox(height:8),
         DropdownButtonFormField<String>(initialValue:_client,decoration:const InputDecoration(labelText:'العميل'),items:widget.clients.map((c)=>DropdownMenuItem(value:c['id'] as String,child:Text((c['company_name'] as String?)?.trim().isNotEmpty==true?c['company_name'] as String:c['full_name'] as String? ?? 'عميل'))).toList(),onChanged:(v)=>setState(()=>_client=v??_client)),
