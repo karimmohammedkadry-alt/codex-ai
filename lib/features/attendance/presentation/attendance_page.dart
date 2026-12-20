@@ -311,7 +311,7 @@ class AttendancePage extends ConsumerWidget {
     final canSeeReports = policy?.allows(CodexPermission.viewReports) ?? false;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('الحضور والانصراف', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -594,11 +594,11 @@ class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog
   }
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: const Text('تصحيح سجل الحضور'),
       content: SizedBox(
-        width: 460,
+        width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460,
         child: SingleChildScrollView(
           child: Column(
           mainAxisSize: MainAxisSize.min,
