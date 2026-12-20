@@ -307,7 +307,10 @@ class AppShell extends ConsumerWidget {
               destinations: [for (final d in safeVisibleDestinations) NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label))],
             ),
             const VerticalDivider(width: 1),
-            Expanded(child: CodexWorkspaceBackground(child: _pageTransition(pageChild, location))),
+            Expanded(child: Column(children: [
+              _WorkspaceTopBar(onSearch: () => _openWorkspaceSearch(context, ref)),
+              Expanded(child: CodexWorkspaceBackground(child: _pageTransition(pageChild, location))),
+            ])),
           ]));
         }
         final phoneIndex = visibleSelected >= 0 && visibleSelected < phoneDestinations.length ? visibleSelected : phoneDestinations.length;
