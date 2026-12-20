@@ -7,7 +7,7 @@ enum CodexPermission {
   manageCrm, deleteCrmActivities, viewTasks, manageTasks, manageTeamTasks,
   viewProjects, manageProjects, viewTeam, manageUsers, viewReports,
   viewAllReports, viewSettings, manageSettings, viewNotifications, viewAuditLogs,
-  announceTeam, viewChat, viewErp, manageTargets, viewSocial, manageSocial, viewFinance, manageFinance, viewSubscriptions, manageSubscriptions,
+  announceTeam, viewChat, viewErp, manageTargets, viewSocial, manageSocial, createSocialContent, editSocialContent, scheduleSocialContent, publishSocialContent, deleteSocialContent, viewFinance, manageFinance, viewSubscriptions, manageSubscriptions,
   viewAttendance, viewAllAttendance, manageAttendance,
   viewContracts, manageContracts, viewSignatures, manageSignatures, viewKnowledge, manageKnowledge,
   viewAutomation, manageAutomation, viewAi, manageAi, viewIntegrations, manageIntegrations,
@@ -49,6 +49,11 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.manageTargets: return 'targets.manage';
     case CodexPermission.viewSocial: return 'social.view';
     case CodexPermission.manageSocial: return 'social.manage';
+    case CodexPermission.createSocialContent: return 'social.create';
+    case CodexPermission.editSocialContent: return 'social.edit';
+    case CodexPermission.scheduleSocialContent: return 'social.schedule';
+    case CodexPermission.publishSocialContent: return 'social.publish';
+    case CodexPermission.deleteSocialContent: return 'social.delete';
     case CodexPermission.viewFinance: return 'finance.view';
     case CodexPermission.manageFinance: return 'finance.manage';
     case CodexPermission.viewSubscriptions: return 'subscriptions.view';
@@ -176,6 +181,11 @@ class AccessPolicy {
       case CodexPermission.manageTeamTasks:
       case CodexPermission.manageTargets:
       case CodexPermission.manageSocial:
+      case CodexPermission.createSocialContent:
+      case CodexPermission.editSocialContent:
+      case CodexPermission.scheduleSocialContent:
+      case CodexPermission.publishSocialContent:
+      case CodexPermission.deleteSocialContent:
       case CodexPermission.manageProjects:
       case CodexPermission.viewTeam:
       case CodexPermission.viewAllReports:
