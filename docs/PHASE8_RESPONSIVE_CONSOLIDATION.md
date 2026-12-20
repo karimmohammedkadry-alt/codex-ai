@@ -45,6 +45,7 @@ Navigation remains permission-filtered at the primary destinations and route aut
 
 ### Tablet
 - [x] Navigation rail switches compact/extended presentation at 1000 px.
+- [x] Tablet workspace retains the same top-bar page search available on desktop.
 - [ ] 850–999 px portrait/tablet layouts retain usable content width.
 - [ ] 1000–1119 px landscape layouts retain readable page content.
 - [ ] Keyboard, touch, and RTL rail interactions remain correct.
