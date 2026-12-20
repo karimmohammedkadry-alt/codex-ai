@@ -193,7 +193,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
         builder: (dialogContext, setLocal) => AlertDialog(
           title: const Text('إنشاء AI Agent'),
           content: SizedBox(
-            width: 440,
+            width: MediaQuery.sizeOf(context).width < 520 ? MediaQuery.sizeOf(context).width * .88 : 440,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 DropdownButtonFormField<String>(
@@ -305,7 +305,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
           builder: (dialogContext, setLocal) => AlertDialog(
             title: Text('أدوات ' + (agent['name']?.toString() ?? 'Agent')),
             content: SizedBox(
-              width: 520,
+              width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .88 : 520,
               child: tools.isEmpty
                   ? const Text('لا توجد أدوات متاحة بصلاحيات حسابك.')
                   : ListView(shrinkWrap: true, children: [
@@ -363,7 +363,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       builder: (dialogContext) => AlertDialog(
         title: Text('تشغيل ' + (agent['name']?.toString() ?? 'Agent')),
         content: SizedBox(
-          width: 480,
+          width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width * .88 : 480,
           child: TextField(
             controller: prompt,
             minLines: 3,
@@ -416,7 +416,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       builder: (dialogContext) => AlertDialog(
         title: Text(isApproval ? 'تأكيد اعتماد إجراءات الوكيل' : 'تأكيد رفض التشغيل'),
         content: SizedBox(
-          width: 460,
+          width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .88 : 460,
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -573,7 +573,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       child: AlertDialog(
         title: const _AgentConsoleTitle(),
         content: SizedBox(
-          width: 760,
+          width: MediaQuery.sizeOf(context).width < 840 ? MediaQuery.sizeOf(context).width * .88 : 760,
           height: MediaQuery.sizeOf(context).height * .72,
           child: FutureBuilder<_AgentConsoleSnapshot>(
             future: _snapshot,
