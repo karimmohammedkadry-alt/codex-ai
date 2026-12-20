@@ -252,7 +252,7 @@ The CODEX Supabase organization is on the Free plan. Current Supabase documentat
 
 No backup inventory or independent restore proof was available through the connected Supabase tools. A production restore was deliberately not attempted: it can make the project unavailable and roll database state backward. No isolated restore target exists, consistent with the user's instruction not to create a separate test environment. Therefore backup/restore readiness remains an open release gate. Enabling a paid plan or arranging an external off-site backup requires an owner decision and any applicable cost approval.
 
-Leaked-password protection could not be enabled through the available connected Supabase controls in this session. It remains an Auth dashboard configuration item and must be enabled/reviewed by the project owner.
+Leaked-password protection is **not available on the current Free plan**; Supabase documentation lists it as Pro Plan and above. It therefore cannot be enabled merely by changing a dashboard toggle on the current plan. An upgrade is a paid plan decision and was not made. Documentation: [Supabase Password Security](https://supabase.com/docs/guides/auth/password-security).
 
 ### Cross-platform, build, and runtime verification
 
