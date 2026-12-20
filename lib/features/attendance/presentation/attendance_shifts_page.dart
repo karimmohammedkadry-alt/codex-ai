@@ -84,7 +84,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
     return DefaultTabController(
       length: 3,
       child: Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('الشيفتات وجداول الدوام', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -171,7 +171,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         title: Text(isPending ? 'تسجيل غياب معلّق' : 'اعتماد الغياب نهائيًا'),
         content: isPending
-            ? SizedBox(width: 420, child: TextField(controller: notes, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'سبب أو ملاحظة (مطلوب)', border: OutlineInputBorder())))
+            ? SizedBox(width: MediaQuery.sizeOf(context).width < 500 ? MediaQuery.sizeOf(context).width * .78 : 420, child: TextField(controller: notes, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'سبب أو ملاحظة (مطلوب)', border: OutlineInputBorder())))
             : Text('سيتم اعتماد غياب الموظف بتاريخ ${day['work_date']}. لا يمكن اعتباره حضورًا تلقائيًا بعد الاعتماد؛ أي تصحيح يحتاج إجراءً إداريًا موثقًا.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
@@ -217,7 +217,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
         builder: (context, setDialogState) => AlertDialog(
           title: Text(shift == null ? 'إنشاء شيفت جديد' : 'تعديل الشيفت'),
           content: SizedBox(
-            width: 480,
+            width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width * .78 : 480,
             child: SingleChildScrollView(
               child: Form(
                 key: formKey,
@@ -337,7 +337,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('تعيين شيفت لموظف'),
           content: SizedBox(
-            width: 460,
+            width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
