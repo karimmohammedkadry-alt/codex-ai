@@ -93,3 +93,15 @@ Navigation remains permission-filtered at the primary destinations and route aut
 - Project forms and Social dialogs use a narrower screen-relative width on screens below 540 px while retaining their desktop max widths.
 - Social analytics metric tiles now adapt from two to three columns based on available content width, and use a compact fixed tile height to reduce clipping on phones.
 - Device-level verification is still outstanding; source-level layout changes are not represented as tested.
+
+
+## Responsive pass 3 — 2026-12-20
+
+- User management permission-template and related dialogs now scale down on narrow viewports; user search no longer forces RTL.
+- Attendance page and attendance-shift dialogs inherit the selected locale direction; correction/scheduling dialogs use screen-relative widths on narrow devices.
+- Reports page and target-management dialogs inherit locale direction and constrain wide dialogs on phones.
+- Profile and Home page shells no longer force Arabic RTL when the app is in English.
+- CRM, invoices, sales activity, sales pipeline, contracts, and team chat now inherit the active app direction instead of forcing RTL in their page/dialog wrappers.
+- CRM, invoice, sales, contract, and attendance-shift dialogs use responsive width constraints on narrow screens.
+- Invoice PDF generation intentionally retains PDF RTL layout; this is document formatting, not app UI direction.
+- All updates are source-level only. No analyzer, build, automated tests, or physical-device visual checks have been run.
