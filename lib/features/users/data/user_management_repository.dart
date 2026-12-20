@@ -33,6 +33,40 @@ class ManagedUser {
       );
 }
 
+class PermissionTemplate {
+  const PermissionTemplate({
+    required this.id,
+    required this.name,
+    required this.permissions,
+    this.description,
+    this.departmentKey,
+    this.isActive = true,
+  });
+
+  final String id;
+  final String name;
+  final String? description;
+  final String? departmentKey;
+  final bool isActive;
+  final Map<String, bool> permissions;
+
+  factory PermissionTemplate.fromMap(Map<String, dynamic> map) {
+    final rawItems = map['permission_template_items'] as List? ?? const [];
+    return PermissionTemplate(
+      id: map['id'] as String,
+      name: map['name'] as String,
+      description: map['description'] as String?,
+      departmentKey: map['department_key'] as String?,
+      isActive: map['is_active'] as bool? ?? false,
+      permissions: {
+        for (final item in rawItems)
+          (item as Map<String, dynamic>)['permission_key'] as String:
+              item['is_allowed'] as bool? ?? false,
+      },
+    );
+  }
+}
+
 class UserManagementRepository {
   UserManagementRepository(this._client);
   final SupabaseClient _client;
@@ -83,5 +117,60 @@ class UserManagementRepository {
 
   Future<void> clearOverride(String uid, String key) async {
     await _client.rpc('clear_codex_user_permission', params: {'p_target_uid': uid, 'p_permission_key': key});
+  }
+
+  Future<List<PermissionTemplate>> listPermissionTemplates({bool includeArchived = false}) async {
+    var query = _client.from('permission_templates').select(
+      'id,name,description,department_key,is_active,permission_template_items(permission_key,is_allowed)',
+    );
+    if (!includeArchived) query = query.eq('is_active', true);
+    final rows = await query.order('name');
+    return rows.map((row) => PermissionTemplate.fromMap(row)).toList();
+  }
+
+  Future<String> createPermissionTemplate({
+    required String name,
+    String? description,
+    String? departmentKey,
+    required Map<String, bool> permissions,
+  }) async {
+    final result = await _client.rpc('create_codex_permission_template', params: {
+      'p_name': name.trim(),
+      'p_description': description?.trim(),
+      'p_department_key': departmentKey,
+      'p_permissions': permissions,
+    });
+    return result as String;
+  }
+
+  Future<void> updatePermissionTemplate({
+    required String id,
+    required String name,
+    String? description,
+    String? departmentKey,
+    required Map<String, bool> permissions,
+  }) async {
+    await _client.rpc('update_codex_permission_template', params: {
+      'p_template_id': id,
+      'p_name': name.trim(),
+      'p_description': description?.trim(),
+      'p_department_key': departmentKey,
+      'p_permissions': permissions,
+    });
+  }
+
+  Future<void> archivePermissionTemplate(String id) async {
+    await _client.rpc('archive_codex_permission_template', params: {'p_template_id': id});
+  }
+
+  Future<void> applyPermissionTemplate(String uid, String templateId) async {
+    await _client.rpc('apply_codex_permission_template', params: {
+      'p_target_uid': uid,
+      'p_template_id': templateId,
+    });
+  }
+
+  Future<void> clearPermissionTemplate(String uid) async {
+    await _client.rpc('clear_codex_permission_template', params: {'p_target_uid': uid});
   }
 }
