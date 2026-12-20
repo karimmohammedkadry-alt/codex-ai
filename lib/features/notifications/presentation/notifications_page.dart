@@ -14,7 +14,7 @@ class NotificationsPage extends ConsumerWidget {
     final enabled = ref.watch(notificationsEnabledProvider);
     final notifications = ref.watch(notificationsProvider);
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('مركز الإشعارات'),
