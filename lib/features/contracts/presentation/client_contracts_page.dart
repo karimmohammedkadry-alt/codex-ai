@@ -123,11 +123,11 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: AlertDialog(
             title: Text('مستندات العقد: ${contract['title']}'),
             content: SizedBox(
-              width: 520,
+              width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .78 : 520,
               height: 420,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (canManage)
@@ -233,7 +233,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: AlertDialog(
           title: const Text('تحويل العقد إلى مشروع؟'),
           content: Text('سيتم إنشاء مشروع داخلي باسم «${contract['title']}» وربطه بالعقد، مع إنشاء مراحل المشروع الافتراضية.'),
@@ -265,7 +265,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     final next = await showDialog<String>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: AlertDialog(
           title: const Text('تغيير حالة العقد'),
           content: Column(mainAxisSize: MainAxisSize.min, children: statuses.entries.map((e) =>
@@ -293,7 +293,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     final canCreate = canManage && (access?.allows(CodexPermission.viewClients) == true || access?.allows(CodexPermission.manageClients) == true);
     final canViewDocuments = access?.allows(CodexPermission.viewContracts) ?? false;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(title: const Text('عقود العملاء'), actions: [
           IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
@@ -437,9 +437,9 @@ class _ContractDialogState extends State<_ContractDialog> {
   @override void dispose() { _title.dispose();_number.dispose();_description.dispose();_value.dispose();super.dispose(); }
 
   @override Widget build(BuildContext context) {
-    return Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+    return Directionality(textDirection:Directionality.of(context),child:AlertDialog(
       title: const Text('إنشاء عقد عميل'),
-      content: SizedBox(width:460,child:SingleChildScrollView(child:Form(
+      content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460,child:SingleChildScrollView(child:Form(
         key:_form,child:Column(mainAxisSize:MainAxisSize.min,children:[
           TextFormField(controller:_title,decoration:const InputDecoration(labelText:'عنوان العقد'),
             validator:(v)=>v == null || v.trim().isEmpty ? 'اكتب عنوان العقد' : null),
