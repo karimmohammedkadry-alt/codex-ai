@@ -173,7 +173,7 @@ class TasksPage extends ConsumerWidget {
                 const SizedBox(height: 16),
                 TextField(
                   onChanged: (value) => setLocalState(() { searchQuery = value; visibleCount = 50; }),
-                  textDirection: TextDirection.rtl,
+                  textDirection: Directionality.of(context),
                   decoration: const InputDecoration(
                     prefixIcon: Icon(Icons.search_rounded),
                     hintText: 'ابحث عن مهمة أو عميل أو وصف...',
@@ -442,7 +442,7 @@ class TasksPage extends ConsumerWidget {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (sheetContext) => StatefulBuilder(builder: (context, setSheetState) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: SafeArea(child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 22),
           child: SizedBox(
@@ -782,7 +782,7 @@ class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: const Text('اعتماد المهمة على مهام سابقة'),
       content: SizedBox(
@@ -920,7 +920,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: Text(widget.existing == null ? 'إنشاء مهمة' : 'تعديل المهمة'),
       content: SizedBox(
