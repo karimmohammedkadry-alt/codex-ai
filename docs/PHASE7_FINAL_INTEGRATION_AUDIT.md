@@ -3,106 +3,166 @@
 **Audit date:** 2026-12-20  
 **Repository:** `karimmohammedkadry-alt/codex-ai`  
 **Branch:** `codex/phase1-core-redesign-ai-foundation`  
-**Audited branch head:** `4b28cb562ee914c1e5a7e6eb283276e74850b138`  
 **Production Supabase project:** `oogqvkespiaevnmuvozb` (`CODEX SYSTEM`)
 
 ## Executive decision
 
 **Phase 7 is in progress; release readiness is not established.**
 
-The live project is active and the Phase 6 migration set is present in Production. A new Edge Function permission-RPC integration mismatch was found and a corrective migration was committed to the development branch. That migration is **not yet applied to Production**.
+The permission-RPC integration migration has now been applied successfully to Production and verified. The dependent AI and Social Edge Functions were reviewed against the new RPC and their authorization paths. No Edge Function was redeployed, and no live OAuth or Social sync operation was triggered.
 
-No Production database write, Edge Function deployment, Vercel deployment, merge, build, test, or analyzer run was performed in this continuation.
+## 1. Production database and migration
 
-## 1. Source-control state
-
-- Development branch head: `4b28cb562ee914c1e5a7e6eb283276e74850b138`.
-- Comparison against `main`: **689 commits ahead, 0 behind**.
-- No merge to `main` was performed.
-- The corrective migration is committed on the development branch:
-  `supabase/migrations/20261220200000_expose_authenticated_codex_permission_check.sql`.
-- No Vercel action was performed.
-
-## 2. Production database state
-
-- Project status: `ACTIVE_HEALTHY`.
-- PostgreSQL: 17.12, region `eu-west-1`.
+- Project status: `ACTIVE_HEALTHY`; PostgreSQL 17.12; region `eu-west-1`.
 - Public base tables: **89**.
 - Public tables without RLS: **0**.
-- Production migration ledger: **171** entries.
-- The 17 Phase 6 migrations previously committed to the development branch are present in the Production migration ledger.
-- The new Phase 7 permission-RPC migration is not yet in the Production ledger.
+- Production migration ledger: **172** entries after this migration.
+- New applied migration: `20261220200643_expose_authenticated_codex_permission_check`.
+- Repository migration source: `supabase/migrations/20261220200000_expose_authenticated_codex_permission_check.sql`.
 
-Current data counts observed read-only:
+The migration creates `public.has_codex_permission(text)` as a narrow `SECURITY INVOKER` wrapper over `private.has_codex_permission(text)`. It accepts only a permission key and evaluates the current caller; it does not accept a target user.
+
+### Verified function privileges
+
+| Check | Result |
+|---|---|
+| Function exists in public schema | Yes |
+| SECURITY INVOKER | Yes |
+| Empty search_path | Yes |
+| EXECUTE for authenticated | Granted |
+| EXECUTE for anon | Revoked |
+| EXECUTE for PUBLIC | Revoked |
+| Migration recorded in Production ledger | Yes |
+
+The private implementation checks the caller's identity and role, applies Owner-only handling for `users.manage`, and resolves individual override, active permission template, department permission, then role permission. A disabled role returns false. The wrapper itself does not elevate privileges.
+
+## 2. Live data preservation
+
+Read-only counts observed during the review:
 - Application users: **3**.
 - Clients: **264**.
 - Social accounts: **2**.
 - Audit records: **1,038**.
 
-No business records, Social accounts, tokens, or connections were modified.
+No business records, Social accounts, tokens, connections, or content were modified.
 
-## 3. Confirmed integration finding — permission RPC
+## 3. Edge Function review
 
-The private authorization function exists as `private.has_codex_permission(text)`. The public RPC function `public.has_codex_permission(text)` did not exist at inspection time.
+The Production project reports **11 active Edge Functions**.
 
-The deployed Edge Functions `codex-ai-assistant`, `social-oauth-start`, and `social-sync` call `rpc("has_codex_permission")` through the default public schema. The call therefore does not match the current database function location and can fail before the intended permission decision is returned.
+### AI assistant — `codex-ai-assistant` (version 7)
 
-Corrective migration committed:
-- Adds a narrow `SECURITY INVOKER` public wrapper.
-- Delegates only to the current-caller permission check in the private schema.
-- Revokes execution from `PUBLIC` and `anon`.
-- Grants execution only to `authenticated`.
-- Does not accept a target-user identifier or expose permission catalog rows.
+- Requires a Bearer session and validates it with Supabase Auth.
+- Calls the new public `has_codex_permission` RPC for `ai.view`.
+- Reads operational and financial data through the caller-scoped client, so RLS still limits visible rows.
+- Inserts proposed actions into `ai_action_logs`; the live INSERT policy requires active account, `ai.view`, caller-matching `requested_by_uid`, bounded action count, and pending/approved state consistency.
+- No direct action execution occurs in this function; proposals are recorded for the approval workflow.
 
-**Status: committed to GitHub branch; Production application and post-application verification are pending explicit authorization.**
+**Follow-up:** the function checks whether `GEMINI_API_KEY` exists before checking `ai.view`. This can disclose provider-configuration availability to a signed-in user without AI permission. Reorder the checks so authorization happens first. No Edge Function deployment was performed.
 
-## 4. Edge Functions and security review
+### Social OAuth start — `social-oauth-start` (version 1)
 
-The live project currently reports 11 active Edge Functions. The username-login function uses `verify_jwt=false` as expected for a password-login entry point and performs credential verification through Supabase Auth. The user-creation function verifies the caller session and requires an active Owner account before using the service role.
+- Requires and validates a signed-in session.
+- Calls the new public RPC for `social.manage`.
+- Reads the target social account through the caller-scoped client and RLS.
+- Creates a random, hashed, short-lived OAuth state and a PKCE verifier for TikTok.
+- Provider credentials are read from server-side secrets.
 
-Supabase Security Issues currently report:
-- 26 authenticated-callable `SECURITY DEFINER` function warnings.
-- 1 warning because leaked-password protection is disabled.
+### Social OAuth callback — `social-oauth-callback` (version 1)
 
-These are not being represented as cleared. Each privileged function still needs role-by-role positive and negative validation; the advisor warnings alone do not prove exploitability or safety.
+- Public callback is expected for provider redirects.
+- Consumes a matching, unexpired OAuth state atomically and only once.
+- Exchanges the provider code server-side and stores tokens through the server-side token RPC.
+- Returns a no-store response and escapes displayed error text.
 
-## 5. Other integration areas reviewed
+**Follow-up:** `owner_uid` is stored in OAuth state but is not revalidated against the current active user and `social.manage` permission at callback time. State is random, hashed, short-lived, and single-use, but permission revocation during the OAuth window is not enforced. Consider checking the initiating owner is still active and authorized before persisting provider credentials. No live OAuth attempt was made.
 
-- **RBAC:** app-user, role, department, individual override, and permission-template read paths were compared with the live RLS policies.
-- **CRM:** client activity read/write/delete policies were compared with the repository's direct operations.
-- **Finance:** finance and subscription table policies were compared with the current finance panel queries and atomic invoice/quotation RPCs. The export audit RPC exists in Production.
-- **Tasks/projects:** scoped read and mutation policies were reviewed against the feature access model.
-- **Social:** granular create/edit/schedule/publish/delete policies and the status-transition RPC were compared with the content page operations.
-- **AI:** AI Agent and assistant RPC usage was reviewed; the permission-RPC mismatch above remains the confirmed blocker.
+### Social sync — `social-sync` (version 1)
 
-This is a source/schema review, not runtime proof. No end-user impersonation or role matrix tests were run.
+- User-originated requests validate the session and require `social.manage` through the new public RPC.
+- Internal scheduler requests use the service-role bearer only after the scheduler validates its separate cron secret through `verify_social_sync_cron_secret`.
+- User-originated account reads remain subject to RLS.
+- Sync uses server-side stored tokens and records run outcomes.
 
-## 6. Remaining exit gates
+No sync was triggered, to avoid changing existing Social state or consuming provider API quota.
+
+### Social scheduler — `social-sync-scheduler` (version 2)
+
+- Requires a configured cron secret.
+- Verifies the candidate against the database function before loading connected accounts.
+- Uses the service-role key only for internal calls to the sync function.
+- The service-role bypass is therefore behind the separate scheduler secret check.
+
+### Username login — `codex-username-login` (version 5)
+
+- `verify_jwt=false` is expected for a password-login entry point.
+- Uses Supabase Auth to verify the password and returns a user-scoped session.
+- Uses a generic error for missing, inactive, or invalid credentials.
+
+**Follow-up:** username lookup occurs before the Supabase Auth password attempt. Nonexistent/inactive username probes do not reach the Auth password endpoint's normal attempt throttling. Add an explicit edge-level rate limit or a common throttling mechanism for all lookup outcomes. No credential attempts were made.
+
+### User creation — `codex-create-user` (version 4)
+
+- Validates the caller session.
+- Requires an active Owner before using the service role.
+- Restricts new accounts to Admin or Member.
+- Rolls back the Auth user and profile if profile insertion or audit insertion fails.
+
+### Automation — `codex-automation-engine` (version 4)
+
+- Current endpoint is retired and returns HTTP 410; it states that automations are processed by database event triggers. This is intentional endpoint retirement, not an active automation executor.
+
+## 4. RBAC, RLS and business workflows reviewed
+
+- **RBAC:** app-user, role, department, individual override, and permission-template operations were compared with live policies and function definitions.
+- **CRM:** client activity and assignment policies were reviewed against repository direct operations.
+- **Sales:** opportunity read scope is owner/creator unless the caller has sales.manage; mutation requires sales.manage.
+- **Finance:** payment and expense access requires finance.view/finance.manage; invoice-linked payments are restricted to the atomic invoice payment RPC path.
+- **Subscriptions:** separate view/manage permissions are present.
+- **Projects:** read scope is project owner/member unless projects.manage; mutations require projects.manage.
+- **Tasks:** reads are scoped to assigned/created tasks unless team-management permission applies; mutations require task-management permission.
+- **Social content:** create/edit/delete are separately gated; status transitions use the dedicated permission-checked RPC.
+- **AI action logs:** insert and read policies require ai.view and caller identity for requested_by_uid.
+
+These checks are schema/source reviews, not end-user runtime impersonation tests. Positive and negative Owner/Admin/Member/disabled-user cases remain unverified.
+
+## 5. Security Advisor and remaining risks
+
+Current Supabase Security Advisor warnings observed:
+- **26** authenticated-callable SECURITY DEFINER functions.
+- **1** leaked-password-protection warning.
+
+The SECURITY DEFINER count is an advisor warning, not proof that all 26 functions are exploitable. Reviewed functions use an empty search_path and many contain explicit caller/permission checks, but every function still requires a complete authorization review and role-matrix evidence. Do not mark the warnings as cleared.
+
+Leaked-password protection remains disabled and needs an owner decision/configuration review.
+
+## 6. Remaining Phase 7 exit gates
 
 | Gate | Status | Required evidence |
 |---|---|---|
-| Permission-RPC migration | Pending | Explicit Production approval, apply migration, then verify authenticated and anon execute grants |
-| Edge Function integration | Pending | Confirm AI assistant and Social OAuth/sync permission checks succeed after migration |
-| Owner/Admin/Member/disabled-user matrix | Not runtime-verified | Positive and negative UI, RPC, RLS and Edge Function tests |
-| Remaining SECURITY DEFINER warnings | Open review | Inspect each callable function and verify authorization behavior |
+| Permission-RPC migration | **Applied and verified** | Complete |
+| AI permission-check ordering | Follow-up finding | Source fix and separately authorized Edge Function deployment |
+| OAuth callback revocation handling | Follow-up finding | Revalidate initiating user and permission before token persistence |
+| Username login throttling | Follow-up finding | Add and verify rate limiting |
+| Owner/Admin/Member/disabled-user matrix | Not runtime-verified | Positive and negative UI, RPC, RLS and Edge Function checks |
+| Remaining SECURITY DEFINER warnings | Open review | Function-by-function authorization evidence |
 | Leaked-password protection | Open configuration item | Owner decision and Auth setting review |
-| Backup and restore readiness | Not verified in this continuation | Current backup inventory and isolated restore drill |
+| Backup and restore readiness | Not verified | Current backup inventory and isolated restore drill |
 | Desktop/Tablet/Android behavior | Not verified | Approved responsive smoke checks |
 | Build/Tests/Analyzer | Not run | Separate user authorization required |
 | Production deployment | Not performed | Separate explicit authorization required |
 
 ## 7. Execution boundaries respected
 
-- No Production migration or SQL mutation.
-- No Production data or settings changes.
+- One explicitly authorized Production migration was applied; no other SQL mutation or business-data change was performed.
 - No Edge Function deployment.
 - No GitHub merge to `main`.
 - No Vercel deployment or build trigger.
 - No Build, Tests, or Analyzer run.
-- No Social connection or token changes.
+- No Social connection, token, content, or sync changes.
 - Logs work remains deferred to the designated final step of Phase 7.
 - No Payroll, Leave Management, electronic-signature feature, or standalone Document Center scope was introduced.
 
 ## Final status
 
-**Phase 7 is not complete.** The first confirmed integration mismatch has a corrective migration committed on the development branch. Production application is pending approval, and the remaining role-matrix and platform checks still need evidence. Phase 8 responsive and cross-device consolidation follows after Phase 7's integration gates are closed.
+**Phase 7 remains in progress.** The permission-RPC mismatch is fixed at the database layer and its grants are verified. Three Edge Function follow-ups remain documented: AI permission-check ordering, OAuth callback permission revocation handling, and username-login throttling. Runtime role-matrix, backup/restore, and cross-platform verification remain open. Phase 8 responsive and cross-device consolidation follows after the Phase 7 exit gates are closed.
