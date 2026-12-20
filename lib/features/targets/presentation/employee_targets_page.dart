@@ -218,7 +218,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
     final completed = _targets.where((e) => (e['actual_value'] as num? ?? 0) >= (e['target_value'] as num? ?? 1)).length;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('أهداف الموظفين والأداء'),
@@ -340,7 +340,7 @@ class _CreateTargetDialogState extends State<_CreateTargetDialog> {
   Widget build(BuildContext context) {
     final selected = widget.templates[_metricKey]!;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: AlertDialog(
         title: const Text('إنشاء هدف أسبوعي'),
         content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -417,7 +417,7 @@ class _ProgressDialogState extends State<_ProgressDialog> {
   }
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: Text('تسجيل إنجاز: ${widget.metricLabel}'),
       content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
