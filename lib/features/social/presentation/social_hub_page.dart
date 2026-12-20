@@ -121,6 +121,11 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageSocial) == true;
     final canView = policy?.allows(CodexPermission.viewSocial) == true;
+    final canCreateContent = policy?.allows(CodexPermission.createSocialContent) == true;
+    final canEditContent = policy?.allows(CodexPermission.editSocialContent) == true;
+    final canScheduleContent = policy?.allows(CodexPermission.scheduleSocialContent) == true;
+    final canPublishContent = policy?.allows(CodexPermission.publishSocialContent) == true;
+    final canDeleteContent = policy?.allows(CodexPermission.deleteSocialContent) == true;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DefaultTabController(
@@ -145,7 +150,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
           body: TabBarView(
             children: [
               _accountsBody(canView, canManage),
-              SocialContentPage(canView: canView, canManage: canManage),
+              SocialContentPage(canView: canView, canCreate: canCreateContent, canEdit: canEditContent, canSchedule: canScheduleContent, canPublish: canPublishContent, canDelete: canDeleteContent),
               SocialCampaignsPage(canView: canView, canManage: canManage),
               SocialAnalyticsPage(canView: canView),
             ],
