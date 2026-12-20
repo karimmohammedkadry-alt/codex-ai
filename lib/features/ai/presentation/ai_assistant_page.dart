@@ -240,7 +240,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
  }
  @override Widget build(BuildContext context){
   final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi)??false;
-  return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
+  return Directionality(textDirection:Directionality.of(context),child:Scaffold(
    appBar:AppBar(title:const Text('مساعد CODEX والتحليلات الذكية'),actions:[if(canManage) IconButton(onPressed:()=>showDialog<void>(context:context,builder:(_)=>const AiAgentConsoleDialog()),icon:const Icon(Icons.smart_toy_outlined),tooltip:'إدارة AI Agents'),IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
    body:FutureBuilder<_AiSnapshot>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
