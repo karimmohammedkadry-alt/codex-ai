@@ -73,7 +73,7 @@ class AppShell extends ConsumerWidget {
       isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
         child: Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Localizations.localeOf(sheetContext).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * .86),
             child: ListView(
@@ -188,14 +188,14 @@ class AppShell extends ConsumerWidget {
           return AlertDialog(
             title: const Text('بحث في صفحات النظام'),
             content: SizedBox(
-              width: 480,
+              width: (MediaQuery.sizeOf(dialogContext).width - 64).clamp(0.0, 480.0),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
                     autofocus: true,
                     onChanged: (value) => setDialogState(() => query = value),
-                    textDirection: TextDirection.rtl,
+                    textDirection: Localizations.localeOf(dialogContext).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                     decoration: const InputDecoration(
                       prefixIcon: Icon(Icons.search_rounded),
                       hintText: 'ابحث عن صفحة أو قسم...',
@@ -203,7 +203,7 @@ class AppShell extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
-                    height: 320,
+                    height: (MediaQuery.sizeOf(dialogContext).height * .42).clamp(160.0, 320.0),
                     child: matches.isEmpty
                         ? const Center(child: Text('لا توجد صفحات مطابقة.'))
                         : ListView.builder(
