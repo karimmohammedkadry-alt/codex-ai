@@ -108,7 +108,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageProjects) ?? false;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('إدارة المشروعات'),
