@@ -1078,6 +1078,9 @@ String _permissionLabel(CodexPermission permission) {
     'update_assigned': 'تحديث العناصر المسندة',
     'team_announce': 'إرسال إعلانات الفريق',
     'create': 'إنشاء',
+    'edit': 'تعديل',
+    'schedule': 'جدولة',
+    'publish': 'تسجيل النشر',
     'generate_weekly': 'إنشاء التقرير الأسبوعي',
     'owner_weekly': 'عرض تقارير المالك',
   };
