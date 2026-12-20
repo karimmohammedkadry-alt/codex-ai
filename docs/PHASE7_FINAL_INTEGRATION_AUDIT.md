@@ -3,83 +3,106 @@
 **Audit date:** 2026-12-20  
 **Repository:** `karimmohammedkadry-alt/codex-ai`  
 **Branch:** `codex/phase1-core-redesign-ai-foundation`  
-**Audited branch head:** `650260da89c87ef720c86783ddbc67fb209beb50`  
+**Audited branch head:** `4b28cb562ee914c1e5a7e6eb283276e74850b138`  
 **Production Supabase project:** `oogqvkespiaevnmuvozb` (`CODEX SYSTEM`)
 
 ## Executive decision
 
-**Phase 7 audit started; operational completion is BLOCKED.**
+**Phase 7 is in progress; release readiness is not established.**
 
-The repository and Production database were inspected read-only. The available evidence is not sufficient to declare the system release-ready or to perform a safe Production rollout. The outstanding gates below must be closed before Phase 7 can be marked complete.
+The live project is active and the Phase 6 migration set is present in Production. A new Edge Function permission-RPC integration mismatch was found and a corrective migration was committed to the development branch. That migration is **not yet applied to Production**.
 
-No Production database write, migration application, deployment, merge, build, test, or analyzer run was performed during this audit.
+No Production database write, Edge Function deployment, Vercel deployment, merge, build, test, or analyzer run was performed in this continuation.
 
-## 1. Source-control integration
+## 1. Source-control state
 
-- Development branch head: `650260da89c87ef720c86783ddbc67fb209beb50`.
-- Comparison against `main`: **606 commits ahead, 0 behind**.
+- Development branch head: `4b28cb562ee914c1e5a7e6eb283276e74850b138`.
+- Comparison against `main`: **689 commits ahead, 0 behind**.
 - No merge to `main` was performed.
-- A GitHub Actions workflow-run lookup for this branch returned **0 runs**. Therefore, there is no current-branch CI evidence to use as a release gate.
-- A previous Phase 66 audit contains successful checks for a different audited commit/branch. Those results are historical and are not evidence that this current branch head passes.
+- The corrective migration is committed on the development branch:
+  `supabase/migrations/20261220200000_expose_authenticated_codex_permission_check.sql`.
+- No Vercel action was performed.
 
-## 2. Supabase Production integration and migration drift
+## 2. Production database state
 
-Live project status: `ACTIVE_HEALTHY`, PostgreSQL 17.12, region `eu-west-1`.
+- Project status: `ACTIVE_HEALTHY`.
+- PostgreSQL: 17.12, region `eu-west-1`.
+- Public base tables: **89**.
+- Public tables without RLS: **0**.
+- Production migration ledger: **171** entries.
+- The 17 Phase 6 migrations previously committed to the development branch are present in the Production migration ledger.
+- The new Phase 7 permission-RPC migration is not yet in the Production ledger.
 
-- Production migration ledger: **154** entries.
-- Development branch migration directory: **157** SQL files.
-- Latest Production migration: `20261219203225_phase1_policy_and_index_hardening`.
-- Three later migrations exist on the development branch and are not recorded in the Production ledger:
-  1. `20261220123000_scope_ai_agent_memory_by_department.sql`
-  2. `20261220130000_atomic_ai_task_execution_and_cancellation.sql`
-  3. `20261220143000_require_finalized_ai_agent_plan_before_approval.sql`
+Current data counts observed read-only:
+- Application users: **3**.
+- Clients: **264**.
+- Social accounts: **2**.
+- Audit records: **1,038**.
 
-These migrations remain pending. They were not applied, repaired, or marked as applied. Their effects must be reviewed against the live schema and function definitions, then validated against an isolated database before any separate Production approval.
+No business records, Social accounts, tokens, or connections were modified.
 
-## 3. Live data and access safeguards
+## 3. Confirmed integration finding — permission RPC
 
-The live public-table inventory returned **79 tables**, all with RLS enabled.
+The private authorization function exists as `private.has_codex_permission(text)`. The public RPC function `public.has_codex_permission(text)` did not exist at inspection time.
 
-The inventory included:
-- 264 client records.
-- 2 connected Social accounts.
-- 3 application users.
-- 1,038 audit-log rows.
-- Existing finance, attendance, project, task, and AI Agent tables.
+The deployed Edge Functions `codex-ai-assistant`, `social-oauth-start`, and `social-sync` call `rpc("has_codex_permission")` through the default public schema. The call therefore does not match the current database function location and can fail before the intended permission decision is returned.
 
-These are live business records and integrations. No data was modified. No Social account, token, connection, or content was changed.
+Corrective migration committed:
+- Adds a narrow `SECURITY INVOKER` public wrapper.
+- Delegates only to the current-caller permission check in the private schema.
+- Revokes execution from `PUBLIC` and `anon`.
+- Grants execution only to `authenticated`.
+- Does not accept a target-user identifier or expose permission catalog rows.
 
-**Important:** RLS being enabled on a table is not, by itself, proof that every policy or RPC is correct. Role-by-role negative and positive access tests remain required.
+**Status: committed to GitHub branch; Production application and post-application verification are pending explicit authorization.**
 
-## 4. Recovery and continuity gate
+## 4. Edge Functions and security review
 
-The existing `docs/BACKUP_RECOVERY_AUDIT.md` records that a prior review could not verify an automated database backup inventory or a completed restore drill, and that Storage objects require independent backup coverage. This audit did not reconfigure backups or perform a restore.
+The live project currently reports 11 active Edge Functions. The username-login function uses `verify_jwt=false` as expected for a password-login entry point and performs credential verification through Supabase Auth. The user-creation function verifies the caller session and requires an active Owner account before using the service role.
 
-Before operational sign-off, confirm the current backup plan and retention, independently protect Storage objects, escrow configuration/secrets securely, and complete a restore drill in an isolated environment. Do not treat GitHub source control as a database or Storage backup.
+Supabase Security Issues currently report:
+- 26 authenticated-callable `SECURITY DEFINER` function warnings.
+- 1 warning because leaked-password protection is disabled.
 
-## 5. Required exit gates
+These are not being represented as cleared. Each privileged function still needs role-by-role positive and negative validation; the advisor warnings alone do not prove exploitability or safety.
 
-| Gate | Current status | Required evidence |
+## 5. Other integration areas reviewed
+
+- **RBAC:** app-user, role, department, individual override, and permission-template read paths were compared with the live RLS policies.
+- **CRM:** client activity read/write/delete policies were compared with the repository's direct operations.
+- **Finance:** finance and subscription table policies were compared with the current finance panel queries and atomic invoice/quotation RPCs. The export audit RPC exists in Production.
+- **Tasks/projects:** scoped read and mutation policies were reviewed against the feature access model.
+- **Social:** granular create/edit/schedule/publish/delete policies and the status-transition RPC were compared with the content page operations.
+- **AI:** AI Agent and assistant RPC usage was reviewed; the permission-RPC mismatch above remains the confirmed blocker.
+
+This is a source/schema review, not runtime proof. No end-user impersonation or role matrix tests were run.
+
+## 6. Remaining exit gates
+
+| Gate | Status | Required evidence |
 |---|---|---|
-| Phase 5 feature and Supabase workflow completion | Not established as complete | Feature-by-feature acceptance and integration evidence |
-| Phase 6 role/permission enforcement | Not established as complete | Owner/Admin/Member/disabled-user positive and negative tests across UI, RPC, RLS and Edge Functions |
-| Migration drift reconciliation | Blocked | Review and isolated validation of the three pending migrations |
-| Current-branch CI | Not verified | Approved CI run for the exact audited commit |
-| Web/Desktop/Android verification | Not verified for this commit | Approved build and smoke-test evidence for supported targets |
-| Backup and restore readiness | Not verified | Current backup inventory plus successful isolated restore drill |
-| Production rollout | Not authorized/performed | Separate explicit approval after all gates pass |
+| Permission-RPC migration | Pending | Explicit Production approval, apply migration, then verify authenticated and anon execute grants |
+| Edge Function integration | Pending | Confirm AI assistant and Social OAuth/sync permission checks succeed after migration |
+| Owner/Admin/Member/disabled-user matrix | Not runtime-verified | Positive and negative UI, RPC, RLS and Edge Function tests |
+| Remaining SECURITY DEFINER warnings | Open review | Inspect each callable function and verify authorization behavior |
+| Leaked-password protection | Open configuration item | Owner decision and Auth setting review |
+| Backup and restore readiness | Not verified in this continuation | Current backup inventory and isolated restore drill |
+| Desktop/Tablet/Android behavior | Not verified | Approved responsive smoke checks |
+| Build/Tests/Analyzer | Not run | Separate user authorization required |
+| Production deployment | Not performed | Separate explicit authorization required |
 
-## 6. Safety and execution record
+## 7. Execution boundaries respected
 
-- Read-only Supabase inspection only.
 - No Production migration or SQL mutation.
 - No Production data or settings changes.
+- No Edge Function deployment.
 - No GitHub merge to `main`.
 - No Vercel deployment or build trigger.
 - No Build, Tests, or Analyzer run.
 - No Social connection or token changes.
-- No Payroll, Leave Management, electronic-signature, or standalone Document Center scope was introduced.
+- Logs work remains deferred to the designated final step of Phase 7.
+- No Payroll, Leave Management, electronic-signature feature, or standalone Document Center scope was introduced.
 
 ## Final status
 
-**Phase 7 is in progress, not complete.** The branch/Production migration drift and missing current-commit verification are hard blockers. The next safe work is to complete the outstanding Phase 5 and Phase 6 acceptance evidence, validate the three pending migrations in an isolated environment, then obtain authorization for current-commit CI and platform smoke tests. Production rollout remains a separate approval.
+**Phase 7 is not complete.** The first confirmed integration mismatch has a corrective migration committed on the development branch. Production application is pending approval, and the remaining role-matrix and platform checks still need evidence. Phase 8 responsive and cross-device consolidation follows after Phase 7's integration gates are closed.
