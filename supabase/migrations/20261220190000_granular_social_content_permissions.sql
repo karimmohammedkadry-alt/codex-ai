@@ -82,8 +82,9 @@ declare
   v_updated_id uuid;
   v_current_status text;
 begin
-  if not private.is_active_codex_user() then
-    raise exception 'Active CODEX account required' using errcode = '42501';
+  if not private.is_active_codex_user()
+     or not private.has_codex_permission('social.view') then
+    raise exception 'Active CODEX account with social.view permission required' using errcode = '42501';
   end if;
 
   v_uid := private.current_firebase_uid();
