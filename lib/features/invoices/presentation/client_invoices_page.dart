@@ -343,7 +343,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  @override Widget build(BuildContext context){
   final policy=ref.watch(accessPolicyProvider).valueOrNull;
   final canManage=policy?.allows(CodexPermission.manageFinance)??false;
-  return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
+  return Directionality(textDirection:Directionality.of(context),child:Scaffold(
    appBar:AppBar(title:const Text('فواتير العملاء'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:()async{final d=await _future;if(mounted)_create(d);},icon:const Icon(Icons.add),label:const Text('فاتورة جديدة')):null,
    body:FutureBuilder<_InvoiceData>(future:_future,builder:(context,snap){
@@ -391,7 +391,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      const SizedBox(height:12),
      TextField(
       onChanged:(value)=>setLocalState(()=>searchQuery=value),
-      textDirection:TextDirection.rtl,
+      textDirection:Directionality.of(context),
       decoration:const InputDecoration(prefixIcon:Icon(Icons.search_rounded),hintText:'ابحث برقم الفاتورة أو اسم العميل'),
      ),
      const SizedBox(height:8),
@@ -580,11 +580,11 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: const Text('إنشاء فاتورة'),
       content: SizedBox(
-        width: 520,
+        width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .78 : 520,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -758,9 +758,9 @@ class _ReversalDialogState extends State<_ReversalDialog>{
  final _reason=TextEditingController();
  final _reference=TextEditingController();
  @override void dispose(){_amount.dispose();_reason.dispose();_reference.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+ @override Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
   title:const Text('طلب عكس قيد دفعة داخلي'),
-  content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
+  content:SizedBox(width: MediaQuery.sizeOf(context).width < 500 ? MediaQuery.sizeOf(context).width * .78 : 420,child:Column(mainAxisSize:MainAxisSize.min,children:[
    Text('المتاح لعكسه: ${widget.remaining.toStringAsFixed(2)}'),
    const SizedBox(height:8),
    TextField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'مبلغ عكس القيد')),
@@ -785,9 +785,9 @@ class _PaymentDialog extends StatefulWidget{const _PaymentDialog({required this.
 class _PaymentDialogState extends State<_PaymentDialog>{
  final _amount=TextEditingController();final _reference=TextEditingController();final _notes=TextEditingController();String _method='cash';
  @override void dispose(){_amount.dispose();_reference.dispose();_notes.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+ @override Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
   title:const Text('تسجيل دفعة على الفاتورة'),
-  content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
+  content:SizedBox(width: MediaQuery.sizeOf(context).width < 500 ? MediaQuery.sizeOf(context).width * .78 : 420,child:Column(mainAxisSize:MainAxisSize.min,children:[
    Text('الرصيد المتبقي: ${widget.balance.toStringAsFixed(2)}'),
    const SizedBox(height:8),TextField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'قيمة الدفعة')),
    const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:_method,decoration:const InputDecoration(labelText:'طريقة الدفع'),items:const[DropdownMenuItem(value:'cash',child:Text('نقدًا')),DropdownMenuItem(value:'bank_transfer',child:Text('تحويل بنكي')),DropdownMenuItem(value:'instapay',child:Text('إنستاباي')),DropdownMenuItem(value:'card',child:Text('بطاقة')),DropdownMenuItem(value:'other',child:Text('أخرى'))],onChanged:(v)=>setState(()=>_method=v??'cash')),
