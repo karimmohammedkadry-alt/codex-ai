@@ -143,3 +143,18 @@ Next Stage 3 work:
 - The AppShell transition helper remains a confirmed compile blocker in the current source blob `a0dc5beef84e510a0dd6359647302eb7b2124fbb`. Its declaration and call sites were rechecked: line 41, line 286, line 312, line 318. The helper still references `context` without accepting it. Stage 4 should resolve this by passing a reduced-motion boolean or a valid build context into the helper.
 - No source code, Production data, Edge Functions, migrations, secrets, or deployment settings were changed during this review pass.
 - Flutter analyzer, tests, and build remain unexecuted. This pass is source inspection only.
+
+
+## 5. Source review pass 3 — client authorization and account creation
+
+### Confirmed findings
+- `test/profile_module_test.dart` contains a policy test that only checks the length of two hard-coded strings and a scope test that checks whether the literal text `sessionUserProvider` contains itself. These are tautological/static assertions; they do not exercise password validation or verify that profile mutations use the signed-in user. Mark as a test-quality defect, not proof that the underlying profile flow is broken.
+- `AccessPolicy` explicitly documents itself as client-side navigation hints only; Supabase RLS remains authoritative. This distinction must remain in the security review. A hidden route or client policy result is not backend authorization.
+- `manageUsers` is explicitly Owner-only in the client policy, including when a stale or injected override is present. This is a positive source-level guard; still requires backend/RLS verification.
+- The `codex-create-user` source currently allows only `https://codex-system-three.vercel.app` as an origin and requires an active Owner. This is a source fact only. Do not label the origin list as a defect until the actual production frontend hostname and deployed function source are compared again; the previous production comparison indicated multiple origins and must be reconciled before any deployment.
+- The UI and Edge Function agree on Member department keys `sales`, `marketing`, and `social`; `social` is displayed as Media. No schema change recommended.
+
+### Review boundaries
+- No changes to application source, database, deployed functions, secrets, OAuth connections, or Vercel.
+- No Flutter build, analyzer, or tests executed.
+- Account creation is not to be exercised against Production.
