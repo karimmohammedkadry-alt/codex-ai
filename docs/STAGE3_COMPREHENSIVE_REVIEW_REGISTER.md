@@ -120,3 +120,17 @@ Next Stage 3 work:
 - **Evidence:** source inventory contains 20 test files, 64 test/testWidgets cases, and 304 `expect` calls. The verification workflow pins Flutter 3.50.3 and runs `flutter analyze` plus `flutter test`, but only on manual dispatch, pushes to `main`, and pull requests targeting `main`. No workflow run exists for the current development branch.
 - **Impact:** branch changes have not been automatically analyzed or tested. A manual workflow dispatch is not exposed by the connected GitHub actions in this session.
 - **Disposition:** keep tests/build/analyzer unverified until the workflow is run on this exact commit through an approved route. Do not push to main or create a PR just to trigger CI.
+
+### ST3-007 — Deployed Edge Function source differs from the development branch
+
+- **Severity:** High (release/source-of-truth reconciliation required)
+- **Evidence:** read-only `get_edge_function` content was compared with the matching branch `index.ts` for all 11 active Production Edge Functions. Six matched exactly. Five did not:
+  - `social-sync` v1: Production code does not import the shared `system_logger.ts`; branch source does.
+  - `check-infrastructure` v8: Production code does not import the shared `system_logger.ts`; branch source does.
+  - `generate-owner-weekly-pdf` v5: Production code lacks attendance metrics now present in branch source.
+  - `codex-create-user` v4: Production allowlist contains three Vercel origins, while branch source contains only `https://codex-system-three.vercel.app`. A future deployment from this branch could narrow the allowed-origin set and break other existing frontends.
+  - `codex-ai-assistant` v8: two-character escaping difference in the prompt separator around the inserted context/user prompt; determine whether this is intended or accidental before deployment.
+- **Exact matches observed:** `social-oauth-start` v1, `codex-automation-engine` v4, `codex-username-login` v7, `social-sync-scheduler` v2, `social-oauth-callback` v2, and `test-api-integration` v5.
+- **Impact:** the Git branch is not an exact source mirror of the deployed Edge Function inventory. Blindly redeploying every branch function could alter production behavior, especially the create-user CORS allowlist.
+- **Disposition:** reconcile each mismatch individually in Stage 3/4. Preserve all three existing production origins unless the actual frontend/domain inventory proves an origin obsolete. Do not redeploy any function as part of this review; production function changes require separate explicit approval.
+- **Execution status:** read-only source comparison complete; no function was modified or deployed.
