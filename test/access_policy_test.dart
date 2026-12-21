@@ -103,6 +103,34 @@ void main() {
       expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
     });
 
+    test('finance-only managers can reach the ERP and invoice workspaces', () {
+      final financeManager = AccessPolicy(CodexRole.member, rolePermissions: {
+        CodexPermission.viewHome: true,
+        CodexPermission.viewErp: false,
+        CodexPermission.viewFinance: false,
+        CodexPermission.manageFinance: true,
+      });
+      expect(financeManager.allowsLocation('/erp'), isTrue,
+          reason: 'Finance management grants access to the ERP workspace that hosts finance modules');
+      expect(financeManager.allowsLocation('/invoices'), isTrue,
+          reason: 'A finance manager must be able to open the invoice workspace without a separate view grant');
+
+      final financeReader = AccessPolicy(CodexRole.member, rolePermissions: {
+        CodexPermission.viewFinance: true,
+        CodexPermission.manageFinance: false,
+      });
+      expect(financeReader.allowsLocation('/invoices'), isTrue);
+      expect(financeReader.allowsLocation('/erp'), isTrue);
+
+      final subscriptionsManager = AccessPolicy(CodexRole.member, rolePermissions: {
+        CodexPermission.viewSubscriptions: false,
+        CodexPermission.manageSubscriptions: true,
+      });
+      expect(subscriptionsManager.allowsLocation('/erp'), isTrue);
+      expect(subscriptionsManager.allowsLocation('/invoices'), isFalse,
+          reason: 'Subscription management must not grant invoice access');
+    });
+
     test('social content permissions are independent capabilities', () {
       expect(permissionKey(CodexPermission.createSocialContent), 'social.create');
       expect(permissionKey(CodexPermission.editSocialContent), 'social.edit');
