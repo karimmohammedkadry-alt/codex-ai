@@ -53,10 +53,10 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
     final before=row['before_data'];
     final after=row['after_data'];
     await showDialog<void>(context:context,builder:(ctx)=>Directionality(
-      textDirection:TextDirection.rtl,
+      textDirection:Directionality.of(context),
       child:AlertDialog(
         title:Text('تفاصيل التغيير • ${row['entity_type']}'),
-        content:SizedBox(width:620,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        content:SizedBox(width:MediaQuery.sizeOf(ctx).width < 680 ? MediaQuery.sizeOf(ctx).width * .9 : 620,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('الإجراء: ${row['action']}'),
           Text('المعرف: ${row['entity_id']??'—'}'),
           Text('المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}'),
@@ -73,7 +73,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
   }
   @override
   Widget build(BuildContext context)=>Directionality(
-    textDirection:TextDirection.rtl,
+    textDirection:Directionality.of(context),
     child:Scaffold(
       appBar:AppBar(title:const Text('سجل المراجعة والتغييرات'),actions:[IconButton(onPressed:_refresh,tooltip:'تحديث',icon:const Icon(Icons.refresh))]),
       body:FutureBuilder<List<Map<String,dynamic>>>(
@@ -109,6 +109,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
             TextField(
               controller:_search,
               onChanged:(_)=>setState(()=>{}),
+              textDirection:Directionality.of(context),
               decoration:const InputDecoration(
                 prefixIcon:Icon(Icons.search),
                 hintText:'بحث بالمنفذ أو نوع السجل أو المعرف أو الإجراء',
@@ -149,8 +150,8 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
             for(final row in rows)
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(row['action']){'insert'=>Icons.add,'update'=>Icons.edit_outlined,'delete'=>Icons.delete_outline,_=>Icons.history})),
-                title:Text('${row['entity_type']} • ${row['action']}',style:const TextStyle(fontWeight:FontWeight.w800)),
-                subtitle:Text('المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}\n${row['created_at']}'),
+                title:Text('${row['entity_type']} • ${row['action']}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w800)),
+                subtitle:Text('المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}\n${row['created_at']}',maxLines:2,overflow:TextOverflow.ellipsis),
                 isThreeLine:true,
                 trailing:const Icon(Icons.chevron_left),
                 onTap:()=>_details(row),
