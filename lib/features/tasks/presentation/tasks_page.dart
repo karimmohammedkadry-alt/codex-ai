@@ -440,6 +440,9 @@ class TasksPage extends ConsumerWidget {
         (policy?.allows(CodexPermission.manageTeamTasks) == true ||
             task.assignedToUid == currentUid ||
             task.createdByUid == currentUid);
+    final canDeleteAttachments =
+        policy?.allows(CodexPermission.manageTasks) == true &&
+        policy?.allows(CodexPermission.manageTeamTasks) == true;
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
     Future<List<Map<String, dynamic>>> loadFiles() async {
@@ -615,15 +618,60 @@ class TasksPage extends ConsumerWidget {
                     leading: const Icon(Icons.description_outlined),
                     title: Text(file['file_name'] as String? ?? 'ملف'),
                     subtitle: Text('${((file['file_size_bytes'] as num?) ?? 0) ~/ 1024} KB'),
-                    trailing: const Icon(Icons.open_in_new_rounded),
-                    onTap: () async {
-                      try {
-                        final url = await client.storage.from('codex-task-files').createSignedUrl(file['storage_path'] as String, 300);
-                        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-                      } catch (error) {
-                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر فتح الملف: $error')));
-                      }
-                    },
+                    trailing: Wrap(
+                      spacing: 2,
+                      children: [
+                        IconButton(
+                          tooltip: 'فتح الملف',
+                          icon: const Icon(Icons.open_in_new_rounded),
+                          onPressed: () async {
+                            try {
+                              final url = await client.storage.from('codex-task-files').createSignedUrl(file['storage_path'] as String, 300);
+                              await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                            } catch (error) {
+                              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر فتح الملف: $error')));
+                            }
+                          },
+                        ),
+                        if (canDeleteAttachments)
+                          IconButton(
+                            tooltip: 'حذف المرفق',
+                            icon: const Icon(Icons.delete_outline_rounded),
+                            onPressed: () async {
+                              final confirmed = await showDialog<bool>(
+                                context: context,
+                                builder: (dialogContext) => AlertDialog(
+                                  title: const Text('حذف المرفق؟'),
+                                  content: const Text('سيتم حذف الملف نهائيًا من مساحة التخزين.'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(dialogContext, false),
+                                      child: const Text('إلغاء'),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () => Navigator.pop(dialogContext, true),
+                                      child: const Text('حذف'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirmed != true) return;
+                              try {
+                                final storagePath = file['storage_path'] as String;
+                                await client.storage.from('codex-task-files').remove([storagePath]);
+                                await client.from('task_attachments').delete().eq('id', file['id'] as String);
+                                if (context.mounted) setSheetState(() => filesFuture = loadFiles());
+                              } catch (error) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('تعذر حذف المرفق: $error')),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                      ],
+                    ),
                   )).toList());
                 },
               )),
