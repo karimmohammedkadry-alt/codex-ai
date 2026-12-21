@@ -82,3 +82,13 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Stage 1 / previous Phase 7: implementation pass closed, including the deferred Logs UI. Production migration and three Edge Function deployments remain recorded as completed; CORS origin and runtime-role evidence move to Stage 3.
 - Stage 2 / previous Phase 8: responsive source pass 8 committed, including audit/system logs, project metrics, sales/social labels, and attendance action rows. Visual/device checks move to Stage 3.
 - Stage 3–5 remain the next work. No build, analyzer, automated tests, comprehensive runtime review, defect-fix campaign, merge, or launch has been performed yet.
+
+### Stage 3 progress update — 2026-12-21
+
+- Initial source/Production inventory and first defect-discovery pass completed; see [Stage 3 Comprehensive Review Register](STAGE3_COMPREHENSIVE_REVIEW_REGISTER.md).
+- Confirmed a critical source-level compile blocker in `lib/app/app_shell.dart`: the page-transition helper references an undefined `context`.
+- Confirmed an outdated sidebar color test and a tautological profile test; broad integration coverage is missing for several major modules.
+- Production inventory currently reports 173 migration ledger entries, 11 active Edge Functions, 2 active Owners, 1 active Admin, and no active Member.
+- Supabase Advisor currently reports 26 authenticated SECURITY DEFINER warnings, 3 multiple-permissive Attendance policy warnings, 20 unindexed foreign keys, 119 unused indexes, and leaked-password protection disabled on the Free plan. Findings are recorded with context in the register.
+- Executable Flutter analyzer/tests/builds remain not run: no Flutter/Dart SDK or checked-out repository is available in this execution container; the available CI workflow has no run for the development branch and no workflow-dispatch action is exposed here. No PR/main push was created to trigger it.
+- Stage 3 remains **in progress**. Stage 4 must fix the confirmed compile blocker and stale/weak tests before the full verification suite can be considered meaningful.
