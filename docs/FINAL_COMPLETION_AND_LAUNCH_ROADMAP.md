@@ -186,3 +186,14 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Confirmed useful restrictions: authenticated permission checks, HTTPS-only targets, rejection of credentials/query/hash in integration URLs, A/AAAA validation, redirect limits, and cross-origin redirect blocking for credential-bearing integration checks.
 - Recorded ST3-020: both outbound-check functions validate DNS and then fetch by hostname without pinning the connection to the validated IP set. This creates a potential DNS-rebinding/TOCTOU SSRF path; the integration-check path may send Vault-retrieved credentials. No exploit was attempted and no endpoint was contacted.
 - No integration secrets, monitor settings, Production data, functions, migrations, deployments, builds, analyzer, or tests were changed/run.
+
+
+### Stage 3 progress update — source/Production review pass 12 (Communications and Audit)
+
+- Reviewed internal chat, chat attachment UI and private Storage bucket, notification repository/page, audit log page, Knowledge Base revision display, and corresponding Production RLS, triggers, bucket limits, and constraints.
+- Confirmed message content/sender fields are immutable in a database trigger; recipient read receipts are one-time and server-timestamped. Private chat attachments are bound to message membership and restricted by bucket size/MIME limits.
+- Confirmed recipient-scoped notifications and `audit.view`-scoped audit log reads.
+- Recorded ST3-021: Audit Log UI only loads the newest 300 records and searches locally, with no pagination.
+- Recorded ST3-022: Chat UI only loads the newest 150 messages per conversation, with no older-history pagination. Unread aggregation also caps at 5,000 rows.
+- Notification view is currently capped at 200 rows; task categories route to Tasks.
+- Review was read-only. No messages, attachments, signed URLs, notifications, audit records, or knowledge articles were created or modified. No Production migration, deployment, build, analyzer, or test was run.
