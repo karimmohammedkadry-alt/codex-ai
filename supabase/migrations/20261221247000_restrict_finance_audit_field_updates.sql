@@ -21,6 +21,8 @@ grant update (
   currency,
   payment_terms,
   notes,
+  project_id,
+  updated_by_uid,
   updated_at
 ) on table public.project_financials to authenticated;
 
