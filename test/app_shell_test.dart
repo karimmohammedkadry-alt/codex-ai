@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
-  testWidgets('mobile shell groups navigation and preserves access to secondary routes', (tester) async {
+  testWidgets('tablet shell groups navigation and preserves access to secondary routes', (tester) async {
     tester.view.physicalSize = const Size(800, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -83,6 +83,43 @@ void main() {
     expect(find.text('/knowledge'), findsOneWidget);
     router.dispose();
   });
+  testWidgets('phone shell fits a narrow Android viewport without overflow', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: [
+        ShellRoute(
+          builder: (context, state, child) => AppShell(child: child),
+          routes: [
+            GoRoute(path: '/home', builder: (context, state) => const Scaffold(body: Text('home'))),
+            GoRoute(path: '/clients', builder: (context, state) => const Scaffold(body: Text('clients'))),
+            GoRoute(path: '/tasks', builder: (context, state) => const Scaffold(body: Text('tasks'))),
+            GoRoute(path: '/social', builder: (context, state) => const Scaffold(body: Text('social'))),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('الرئيسية'), findsOneWidget);
+    expect(find.text('الأعمال'), findsOneWidget);
+    expect(find.text('التشغيل'), findsOneWidget);
+    expect(find.text('السوشيال'), findsOneWidget);
+    expect(find.text('المزيد'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    router.dispose();
+  });
+
   testWidgets('restricted users do not see empty navigation groups', (tester) async {
     tester.view.physicalSize = const Size(800, 1800);
     tester.view.devicePixelRatio = 1;
