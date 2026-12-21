@@ -230,3 +230,17 @@ Next Stage 3 work:
 ### Review boundary
 - This was source/migration inspection only. No OAuth round-trip, provider API request, social sync, scheduled job, account status, token, or Production record was modified or exercised.
 - No deployed Edge Function was changed. No Flutter build, analyzer, or tests were run.
+
+
+## 8. Source review pass 6 — Provider data completeness
+
+### ST3-013 — Facebook and Instagram post sync does not follow pagination
+- **Severity:** Medium (data completeness)
+- **Location:** `supabase/functions/social-sync/index.ts`, Facebook `/{page-id}/posts` and Instagram `/{ig-id}/media` fetch paths.
+- **Evidence:** both requests specify `limit: "100"` and process only the returned `data` array. Neither path follows the provider's paging cursor/next URL. TikTok, by contrast, explicitly paginates up to five pages and returns a partial warning if more data remains.
+- **Impact:** accounts with more than 100 available posts/media will have only the first page imported; older content and its metrics remain absent without a partial-sync warning. This can make the CODEX historical content and analytics view incomplete.
+- **Disposition:** Stage 4 should implement bounded pagination for Meta providers, preserve provider rate limits, and report whether older records remain. Define a deliberate historical lookback/window and persist a continuation cursor if needed; avoid unbounded full-history pulls on every six-hour sync.
+
+### Additional verified metric semantics
+- Provider metric rows explicitly distinguish `daily_period` from `lifetime_snapshot`; TikTok cumulative counters are not labelled as daily increments.
+- Facebook account insights cover a rolling 90-day period. Provider API errors on optional insights are surfaced as partial sync warnings, while post fetch failures fail the run.
