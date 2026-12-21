@@ -588,3 +588,14 @@ Next Stage 3 work:
 - Read-only inspection of the finance export handler and Production `log_client_export` function.
 - No financial rows were exported or changed; no permission was changed.
 - No Production migration, build, analyzer, test, deployment, or Vercel action was run.
+
+
+### Review pass 21 — Subscriptions lifecycle and Production scheduler
+
+- Reviewed the subscription UI, client_subscriptions schema/constraints/RLS/triggers, and the active Production cron.job schedule.
+- Confirmed the UI supports manual create/edit/pause/resume/cancel and stores billing interval plus next_billing_date. The table also has end_date, but the current dialog does not expose or write it.
+- Confirmed the table has only an audit trigger; the active Production cron inventory contains weekly owner reporting, infrastructure checks, overdue-invoice processing, and social sync, but no subscription renewal/expiry/reminder job.
+- Recorded ST3-033 (Medium — subscription lifecycle capability gap): subscriptions whose next_billing_date passes remain active until a user manually changes status; there is no automatic renewal invoice/payment creation or reminder workflow. This is a confirmed gap against a full recurring-subscription lifecycle, not evidence of unauthorized access. Stage 4 should either implement a safe, idempotent renewal/reminder lifecycle or explicitly scope the module as manual tracking only.
+- Confirmed subscription RLS uses private.has_codex_permission, whose current-UID resolver returns NULL for inactive accounts; inactive accounts therefore do not pass the permission function. No bypass was identified in this pass.
+- Review was read-only. No subscription records, cron jobs, schema, migrations, Production functions, or settings were modified. No builds, analyzer, tests, or deployments were run.
+- Rechecked current Supabase Advisors and recent operational logs; current counts and limitations are summarized in the Stage 3 status note. Advisor warnings are not automatically treated as exploitable vulnerabilities; each requires context and review.
