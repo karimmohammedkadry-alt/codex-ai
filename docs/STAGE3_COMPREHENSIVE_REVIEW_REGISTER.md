@@ -657,3 +657,18 @@ Next Stage 3 work:
 - Security Advisor still reports reviewed authenticated SECURITY DEFINER warnings and the Free-plan leaked-password-protection warning. No blanket revokes were applied.
 - Backup/restore proof remains absent because the user chose to stay on Free without creating backups; this is an accepted but material launch risk.
 - Provider-side scheduled publishing, live OAuth/provider round-trip validation, social sync timing optimization, audit/chat pagination, unified calendar scope, and physical Android-device smoke test remain outstanding.
+
+
+## Development branch verification update — 2026-12-21 (follow-up)
+
+- Current development branch head at review start: `c5a0e76f30351b9376279fa7fcebf0670ecd7833`.
+- GitHub Actions run `50864765851` passed Flutter verification (Analyzer and 65 tests).
+- GitHub Actions run `50864765885` passed Flutter Web and Windows release builds; downloadable artifacts were produced for both platforms.
+- GitHub Actions run `50864765996` passed the Android debug APK build and uploaded artifact `CODEX-System-Android-Test-APK`. A separate run `50866067036` was cancelled during Flutter setup before dependency installation; this does not invalidate the earlier successful APK artifact.
+- Edge Function type-check passed on the reviewed source revision.
+- Supabase Production migration ledger was subsequently rechecked at 176 entries; all 70 migration files in the then-current branch were represented in the ledger. The earlier 173-entry snapshot above is historical and must not be treated as current.
+- Production Edge Function deployments later added `codex-ai-agent-runtime` and advanced `generate-owner-weekly-pdf` to version 6. Deployment status was verified; end-to-end execution against a real Owner session/report remains outstanding.
+- Source review of `lib/core/router/app_router.dart` confirms denied routes now redirect to `/access-denied`, and the guard explicitly exempts that route, so the previously recorded ST3-025 redirect loop is closed in the reviewed source. This is source-level verification, not a runtime navigation test.
+- The Android workflow currently builds a **debug APK** with Production Supabase endpoint/configuration. It is suitable only for controlled internal validation, not public distribution. A signed release APK requires a separately approved signing configuration.
+- Development-branch CI triggers are being enabled in this commit so subsequent development pushes run verification and platform builds without using `main`.
+- No Production migration, Edge Function deployment, Vercel Production deployment, or merge to `main` is part of this update.

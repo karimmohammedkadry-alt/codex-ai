@@ -12,7 +12,7 @@ on:
       - 'pubspec.lock'
       - '.github/workflows/build-android-apk.yml'
   push:
-    branches: [main]
+    branches: [main, codex/phase1-core-redesign-ai-foundation]
     paths:
       - 'lib/**'
       - 'assets/**'
