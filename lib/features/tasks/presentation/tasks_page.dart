@@ -372,7 +372,26 @@ class TasksPage extends ConsumerWidget {
                                       ],
                                     ),
                                   );
-                                  if (confirmed == true) await ref.read(tasksActionsProvider).delete(task.id);
+                                  if (confirmed == true) {
+                                    try {
+                                      await ref.read(tasksActionsProvider).delete(task.id);
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('تم حذف المهمة.')),
+                                        );
+                                      }
+                                    } catch (error) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'تعذر حذف المهمة: ${error.toString().replaceFirst('Bad state: ', '')}',
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  }
                                 } else {
                                   final next = TaskStatus.values[(task.status.index + 1) % TaskStatus.values.length];
                                   try {
