@@ -465,3 +465,38 @@ Next Stage 3 work:
 - Read-only inspection of client logger, Owner-only logs UI, shared Edge logger, and relevant Edge Function catch paths.
 - No log entries were cleared, no server log query was executed, and no secrets/request bodies/headers were retrieved.
 - No Production setting, data, migration, deployment, build, analyzer, or test was changed/run.
+
+
+## 18. Source/Production review pass 16 — Router guards, workspace search, and calendar scope
+
+### Controls verified
+- The router re-reads the current permission policy on navigation refresh and redirects unauthorized routes before building their page.
+- `AccessPolicy.allowsLocation` explicitly handles nested client edit/new routes, team/user pages, reports, attendance, invoices, social, integrations, AI, infrastructure, and other registered modules.
+- Workspace search filters its static route index through `allowsLocation`; the collapsed desktop sidebar applies the same permission filter. Individual expanded sidebar items also independently check route access.
+- The current Production role and department defaults explicitly allow `home.view` for Owner, Admin, Member, and all configured departments.
+
+### ST3-025 — Router can loop when an account is explicitly denied home.view
+- **Severity:** Medium (navigation lockout for a valid permission configuration)
+- **Location:** `lib/core/router/app_router.dart` redirect and `lib/core/security/access_policy.dart`.
+- **Evidence:** for any signed-in route denied by policy, the router redirects to `/home`. The same guard then checks `/home`; if `home.view` is false, it redirects to `/home` again. Production `set_codex_user_permission` allows an Owner to set any known permission key (except non-delegable `users.manage`) to false for an active non-Owner, and `home.view` is a known permission. Current role and department defaults are true, so this is a conditional configuration edge case, not evidence that a current user is affected.
+- **Impact:** a Member/Admin whose `home.view` is explicitly disabled can enter a repeated redirect cycle rather than receiving an Access Denied page or a safe permitted destination.
+- **Disposition:** Stage 4 should add a dedicated access-denied route that does not require `home.view`, and make redirect logic avoid redirecting a route to itself when the fallback is also denied. Add a router test for a user with `home.view=false`. No permission was changed during review.
+
+### ST3-026 — Workspace search is page navigation only, not global business-data search
+- **Severity:** Medium (product capability gap)
+- **Location:** `lib/app/app_shell.dart` (`_workspaceSearchItems`, `_openWorkspaceSearch`).
+- **Evidence:** the search index is a static list of 25 page labels and English keywords. Matching is performed locally against those strings; selecting a result navigates to a route. It does not search clients, tasks, projects, invoices, conversations, content, or other business records. The UI labels it "بحث في الصفحات", which accurately describes the current limited behavior.
+- **Impact:** the planned Global Search / Search Results capability is not implemented; users cannot locate business records from the workspace search.
+- **Disposition:** Stage 4 should either implement permission-scoped, server-side search across approved entity types with pagination and RLS-safe results, or keep this control explicitly named "Page search" and track global record search as a separately scoped feature. Never query privileged tables with service-role access for ordinary user search.
+
+### ST3-027 — Unified Calendar is absent from the current route and feature tree
+- **Severity:** Medium (approved-scope completion gap)
+- **Location:** `lib/core/router/app_router.dart`, `lib/app/app_shell.dart`, repository `lib/features` tree.
+- **Evidence:** the route table has no `/calendar` or equivalent unified-calendar route; the feature tree has no calendar module. Current date-related experiences are limited to attendance shifts, task due dates, and CRM follow-ups within their respective pages.
+- **Impact:** the agreed Unified Calendar experience combining relevant work dates/events is not available as a standalone navigable feature.
+- **Disposition:** Stage 4 should define event sources, visibility permissions, time-zone handling (Cairo business date where attendance is involved), recurrence/updates, and deep links before implementing a unified calendar. Do not silently infer that attendance shifts alone satisfy this requirement.
+
+### Review boundary
+- Read-only inspection of development router, navigation/search source, AccessPolicy, and Production permission RPC/default rows.
+- No user permissions, calendar events, business records, routes, migrations, or Production data were changed.
+- No build, analyzer, test, deployment, or Vercel action was run.
