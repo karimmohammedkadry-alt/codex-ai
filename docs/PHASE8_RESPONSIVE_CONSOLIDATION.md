@@ -142,3 +142,11 @@ Navigation remains permission-filtered at the primary destinations and route aut
 - Attendance record rows no longer place the status chip and edit action side-by-side in the trailing slot. Status is included in a two-line, ellipsized subtitle and the edit action remains a single trailing control when permitted.
 - These changes target the narrow-screen failure modes found during source inspection. They are not a substitute for device-level visual verification.
 - No build, analyzer, tests, or device checks were run. No production service, user data, Social integration, or Logs implementation was changed.
+
+## Responsive pass 8 — 2026-12-21 (final source consolidation)
+
+- Owner System Logs metric cards now adapt to one, two, or three columns by available width; filter chips wrap; search follows locale direction; long error titles are ellipsized.
+- Audit Logs now follows the active locale direction instead of forcing RTL, constrains the before/after details dialog to the viewport on narrow screens, and ellipsizes long audit row labels.
+- The System Logs page remains Owner-only. Its content is session-local and the UI explicitly discloses that it is not server-side or persistent logging. Audit Logs remains a separate database-backed audit trail and is gated by the `viewAuditLogs` route permission, with row access ultimately dependent on Supabase RLS.
+- This closes the current Phase 8 source-level responsive consolidation pass. It does not close device-level visual verification; Desktop, Tablet, Android, RTL/LTR, theme, and reduced-motion checks are assigned to the new Stage 3 comprehensive review.
+- No build, analyzer, tests, device checks, Production database changes, or deployment actions were performed.
