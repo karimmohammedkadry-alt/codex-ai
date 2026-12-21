@@ -551,3 +551,25 @@ Next Stage 3 work:
 - Read-only inspection of development CRM/Sales/Contracts/Invoices source and Production RLS, RPC definitions, foreign keys, and unique constraints.
 - No CRM activity, opportunity, quotation, contract, invoice, payment, or customer record was modified.
 - No Production migration, build, analyzer, test, deployment, or Vercel action was run.
+
+
+## 21. Source/Production review pass 19 — Invoice lifecycle and financial-field integrity
+
+### Positive controls verified
+- Production invoice RLS requires an active account with `finance.view` for reads and `finance.manage` for writes; inserts also bind `created_by_uid` to the authenticated UID.
+- `record_client_invoice_payment` locks the invoice row, accepts only sent/partially-paid/overdue invoices, rejects non-positive or >2-decimal payments and overpayments, inserts the payment, and updates paid amount/status in one transaction.
+- The invoice status trigger blocks direct paid-amount edits outside payment/reversal RPC context, blocks cancelling invoices with received payments, blocks invalid status transitions, and prevents reopening a cancelled invoice.
+- Invoice deletion is blocked when any payment record exists. Reversal approval locks the relevant payment/invoice and updates the invoice and reversal record together.
+- The invoice UI only exposes draft-to-sent and eligible unpaid cancellation actions; payment capture uses the dedicated RPC.
+
+### ST3-031 — Issued invoice commercial fields remain directly mutable by finance managers
+- **Severity:** Medium (financial record integrity / auditability)
+- **Location:** Production `client_invoices_update` RLS policy and `public.guard_client_invoice_status_transition()`.
+- **Evidence:** the update policy permits an active user with `finance.manage` to update an invoice row. The BEFORE UPDATE trigger protects `paid_amount` and validates `status` transitions, but it does not prevent changes to other commercial fields such as `client_id`, `invoice_number`, `currency`, `subtotal`, `discount_amount`, `tax_amount`, `total_amount`, `issue_date`, `due_date`, `quotation_id`, or `contract_id` after the invoice leaves draft. No separate immutable-issued-invoice trigger was found on `client_invoices`.
+- **Impact:** an authorized finance manager using the direct Supabase API (rather than the current UI) can alter the commercial basis or client linkage of an already-issued invoice without going through a controlled amendment/reissue workflow. The audit trigger records row changes, but does not itself enforce commercial immutability.
+- **Disposition:** Stage 4 should enforce server-side immutability of issued invoice commercial fields. Define a controlled amendment/reissue or cancellation-and-replacement process, preserving payment/reversal rules and audit history. Keep only explicitly permitted operational fields editable after issue. Do not modify Production during review.
+
+### Review boundary
+- Read-only inspection of invoice UI, Production invoice RLS, status/payment triggers, and payment/reversal RPCs.
+- No invoice, payment, reversal, customer, or financial record was modified.
+- No Production migration, build, analyzer, test, deployment, or Vercel action was run.
