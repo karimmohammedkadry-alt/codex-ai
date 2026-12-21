@@ -28,7 +28,18 @@ class _CodexLoadingSkeletonState extends State<CodexLoadingSkeleton>
     duration: const Duration(milliseconds: 950),
     lowerBound: .34,
     upperBound: .82,
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations) {
+      _pulse.stop();
+      _pulse.value = .58;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
