@@ -232,3 +232,12 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Recorded ST3-026: current workspace search only matches a static list of 25 page labels/keywords and navigates to routes; it does not search business records.
 - Recorded ST3-027: no unified Calendar route or feature module exists in the current branch, despite the approved product scope.
 - No Production permissions or data were modified. No build, analyzer, test, deployment, or Vercel action was run.
+
+
+### Stage 3 progress update — source/Production review pass 17 (Tasks and Projects)
+
+- Reviewed task repository dependency checks, project workspace/lifecycle source, Production task/project RLS, dependency constraints, and task update triggers.
+- Confirmed task and project visibility is scoped by ownership/team membership and management permissions; dependency graph validation rejects cross-project links and cycles.
+- Recorded ST3-028: the Flutter repository validates predecessor completion/start/lag before moving a task to In Progress or Done, but the Production task update policy and `guard_task_update_fields()` trigger do not enforce dependency satisfaction. An authorized direct API update can bypass this client-only business rule.
+- Stage 4 remediation: enforce dependency transition rules in a database trigger or atomic RPC with row locks; retain UI validation for feedback.
+- Review was read-only. No task/project/dependency rows or automations were modified or triggered. No migration, build, analyzer, test, deployment, or Vercel action was run.
