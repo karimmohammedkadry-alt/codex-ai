@@ -277,3 +277,7 @@ The previously deferred Logs implementation step has now been addressed at the s
 - No logging migration, Production database change, or Edge Function deployment was performed in this final UI pass. No log data was deleted or modified.
 
 **Disposition:** the deferred Logs UI implementation pass is complete at source level. Centralized durable server logs are not claimed: System Logs are session-local, while Audit Logs are database-backed business audit records. Authorization/RLS behavior and responsive rendering still require Stage 3 verification. Build, analyzer, tests, and device checks remain deferred to Stage 3.
+
+### Production Audit Logs access verification — read-only
+
+A read-only Production catalog check confirmed that `public.audit_logs` has RLS enabled and a single SELECT policy whose predicate is `private.has_codex_permission('audit.view')`. The application permission enum maps `viewAuditLogs` to the same `audit.view` key. Current default role permissions are Owner=true, Admin=false, Member=false; the live project currently has two active Owners and one active Admin. This is catalog/configuration evidence, not a simulated request as each user. The Owner-only System Logs page is separately guarded in the application access policy and contains only current-session client diagnostics.
