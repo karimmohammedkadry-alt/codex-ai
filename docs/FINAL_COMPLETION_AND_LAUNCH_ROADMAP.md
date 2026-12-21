@@ -222,3 +222,13 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Confirmed the UI explicitly describes the current-session-only, 500-entry diagnostic buffer and does not present it as server-log history. Common credential patterns are redacted before client retention; server logger output is bounded and structured.
 - No new defect was added. Server-side function logs remain in Supabase's logging facility and are not aggregated into the in-app page; this is a documented operational limitation.
 - Review was read-only. No logs were cleared or server log content retrieved. No Production data/settings, migration, deployment, build, analyzer, or test was changed/run.
+
+
+### Stage 3 progress update — source/Production review pass 16 (Routing, search, and calendar)
+
+- Reviewed the router redirect guard, route-to-permission map, workspace search, expanded/collapsed desktop navigation, and repository feature/route inventory.
+- Confirmed navigation filtering is applied to individual expanded sidebar items and to the page-search index.
+- Recorded ST3-025: if an Owner disables `home.view` for a Member/Admin, the router redirects denied routes to `/home`, then the same guard denies `/home` and redirects to itself. Production permission RPC allows this known permission to be disabled; current role/department defaults remain true.
+- Recorded ST3-026: current workspace search only matches a static list of 25 page labels/keywords and navigates to routes; it does not search business records.
+- Recorded ST3-027: no unified Calendar route or feature module exists in the current branch, despite the approved product scope.
+- No Production permissions or data were modified. No build, analyzer, test, deployment, or Vercel action was run.
