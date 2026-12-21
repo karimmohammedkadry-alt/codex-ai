@@ -135,3 +135,11 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Confirmed that current scheduling is internal planning only; the reviewed scheduler syncs insights and does not dispatch posts to providers. This must be resolved explicitly before claiming auto-publishing at launch.
 - Recorded scale risk from serial per-account syncs under one 120-second cron HTTP timeout.
 - No Production writes, provider requests, account/token changes, deployments, builds, analyzer runs, or tests occurred.
+
+
+### Stage 3 progress update — source review pass 6 (Social data completeness)
+
+- Verified metric basis semantics for daily-period versus lifetime-snapshot values.
+- Found that Facebook and Instagram provider sync fetch only the first 100 posts/media items and do not follow pagination, unlike the bounded TikTok pagination path.
+- Recorded the historical-data completeness gap as ST3-013 for Stage 4 remediation.
+- No Production or provider-side changes; no sync execution, builds, analyzer runs, or tests.
