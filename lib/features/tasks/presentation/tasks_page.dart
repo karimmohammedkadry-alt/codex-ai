@@ -329,7 +329,9 @@ class TasksPage extends ConsumerWidget {
                       leading: Checkbox(
                         value: task.status == TaskStatus.done,
                         onChanged: canManageTasks &&
-                                (canManageTeamTasks || task.assignedToUid == currentUid)
+                                (canManageTeamTasks ||
+                                    task.assignedToUid == currentUid ||
+                                    task.createdByUid == currentUid)
                             ? (checked) async {
                                 try {
                                   await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
