@@ -244,3 +244,26 @@ Next Stage 3 work:
 ### Additional verified metric semantics
 - Provider metric rows explicitly distinguish `daily_period` from `lifetime_snapshot`; TikTok cumulative counters are not labelled as daily increments.
 - Facebook account insights cover a rolling 90-day period. Provider API errors on optional insights are surfaced as partial sync warnings, while post fetch failures fail the run.
+
+
+## 9. Source review pass 7 — Attendance and shift scheduling
+
+### Positive controls verified
+- Self check-in is constrained by a database trigger: active CODEX user, own employee UID, current Cairo business date, server-time window, status/source restrictions, and server-authored audit timestamps.
+- Self check-out is constrained by a separate trigger: only own record, one-time check-out, no modification of the original attendance fields, and server-time window.
+- Manager corrections use the `attendance.manage` path; the DB trigger is the authority, not UI visibility.
+- Shift assignment overlap is serialized with a transaction-scoped advisory lock keyed by employee UID, then checked using date-range overlap.
+- Schedule days are server-generated from active assignments/shifts, have unique employee/date identity, and preserve immutable schedule snapshots.
+- Attendance-derived late/worked-minute metrics are maintained by a server-side trigger. The schedule migration explicitly excludes overtime, break deductions and Leave Management, consistent with the current scope.
+
+### ST3-014 — Shift assignment and schedule generation are separate transactions
+- **Severity:** Low / Medium (workflow atomicity)
+- **Location:** `lib/features/attendance/presentation/attendance_shifts_page.dart`, `_createAssignment`.
+- **Evidence:** the client inserts an `attendance_shift_assignments` row, then makes a separate RPC call to `generate_attendance_schedule_days`. If generation fails, the assignment insert has already committed and remains active without the intended schedule snapshots. The UI itself warns the operator to review assignments before retrying.
+- **Impact:** partial setup can leave a valid assignment with missing schedule rows; retries may require manual inspection and could create confusion about which period was generated.
+- **Disposition:** Stage 4 should introduce one server-side transaction/RPC that validates, inserts the assignment, and generates the bounded schedule atomically, or provide an explicit compensating rollback with audit evidence. Do not delete existing assignments or schedules automatically during review.
+
+### Scope notes
+- Shift schema intentionally disallows overnight shifts in this release.
+- No payroll, overtime, break deductions, or Leave Management were found in the reviewed schedule metrics migration.
+- Review was source/migration inspection only; no attendance rows, schedules, employees, or Production data were changed or exercised.
