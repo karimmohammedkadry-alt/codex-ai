@@ -599,3 +599,14 @@ Next Stage 3 work:
 - Confirmed subscription RLS uses private.has_codex_permission, whose current-UID resolver returns NULL for inactive accounts; inactive accounts therefore do not pass the permission function. No bypass was identified in this pass.
 - Review was read-only. No subscription records, cron jobs, schema, migrations, Production functions, or settings were modified. No builds, analyzer, tests, or deployments were run.
 - Rechecked current Supabase Advisors and recent operational logs; current counts and limitations are summarized in the Stage 3 status note. Advisor warnings are not automatically treated as exploitable vulnerabilities; each requires context and review.
+
+
+### Review pass 22 — Infrastructure monitor reliability and current Advisor snapshot
+
+- Queried the last 24 hours of Supabase operational logs and the corresponding Production infrastructure monitor/check records.
+- Observed 16 HTTP 503 responses for scheduled invocations of /functions/v1/check-infrastructure within 3,078 total log events. These invocations did not create non-up infrastructure check rows; the 168 recorded checks in the same 24-hour window were all up.
+- At the latest read-only inspection, the single active monitor (CODEX SYSTEM Production Web) was up, with HTTP 200 and a 64 ms response. This does not establish the root cause of the earlier 503 responses; they appear to be intermittent function-invocation failures rather than confirmed target downtime.
+- Recorded **ST3-034 (Medium — operational reliability observation):** scheduled infrastructure monitoring has intermittent 503 invocation failures, creating missed monitoring intervals. Stage 4 should inspect platform/function invocation diagnostics and add bounded retry/alerting or an independent health signal; do not mislabel these events as website downtime without monitor evidence.
+- Current Supabase Advisor snapshot: 26 authenticated-callable SECURITY DEFINER warnings (previously reviewed individually; not automatically vulnerabilities), one INFO for the intentionally policy-less private login-rate-limit table, leaked-password protection warning, 20 unindexed foreign keys, 119 unused-index notices, and 3 multiple-permissive Attendance SELECT-policy warnings. Health Advisor returned no findings.
+- The 3 Attendance policy warnings remain a performance/maintainability concern, not evidence of a row-level security bypass based on the prior policy review. Unused-index notices are not deletion instructions; index usage needs workload/retention context.
+- Review was read-only. No monitors, schedules, secrets, functions, data, schema, or settings were changed. No builds, analyzer, tests, or deployments were run.
