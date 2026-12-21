@@ -24,7 +24,11 @@ class ErpPage extends ConsumerWidget {
     final projects = ref.watch(erpProjectsProvider);
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canFinance = policy?.allows(CodexPermission.viewFinance) ?? false;
-    final canSubscriptions = policy?.allows(CodexPermission.viewSubscriptions) ?? false;
+    // The database explicitly grants subscription managers scoped SELECT access.
+    // Keep manager-only permission sets usable without granting unrelated subscription scope.
+    final canSubscriptions =
+        (policy?.allows(CodexPermission.viewSubscriptions) ?? false) ||
+        (policy?.allows(CodexPermission.manageSubscriptions) ?? false);
     final modules = <_ErpModule>[
       _ErpModule('ملخص المشروعات', 'مؤشر سريع؛ إدارة التفاصيل من صفحة المشروعات', Icons.account_tree_outlined, const Color(0xFF4F46E5)),
       if (canFinance) _ErpModule('المالية التشغيلية', 'المدفوعات والتكاليف والمصروفات', Icons.account_balance_wallet_outlined, const Color(0xFFD97706)),
