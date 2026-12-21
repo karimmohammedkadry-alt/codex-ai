@@ -690,7 +690,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                       trailing: Text(
                         entry.value['known_costs'] == 0
                             ? 'التكلفة غير متاحة'
-                            : '${(entry.value['cost'] as num?)?.toStringAsFixed(4) ?? 'غير متاح'}',
+                            : '${entry.value['cost'] is num ? (entry.value['cost'] as num).toStringAsFixed(4) : 'غير متاح'}',
                       ),
                     ),
                 ],

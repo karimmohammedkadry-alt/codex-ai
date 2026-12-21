@@ -3,6 +3,8 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
 
 String _platform(String? value) => switch (value) {
   'facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok',
@@ -22,8 +24,7 @@ IconData _platformIcon(String? value) => switch (value) {
   'tiktok' => Icons.music_note_rounded, 'youtube' => Icons.play_circle_outline,
   'linkedin' => Icons.work_outline, _ => Icons.public,
 };
-import '../../../core/providers/core_providers.dart';
-import '../../../core/security/access_policy.dart';
+
 
 class SocialAccountDashboardPage extends ConsumerStatefulWidget {
   const SocialAccountDashboardPage({required this.accountId, super.key});

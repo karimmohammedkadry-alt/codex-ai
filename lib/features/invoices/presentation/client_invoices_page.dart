@@ -476,7 +476,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
              dense:true,
              title:Text('عكس قيد ${reversal['amount']} ${reversal['currency']??invoice['currency']} • $statusLabel'),
              subtitle:Text(reversal['reason']?.toString()??'—'),
-             trailing:canManage&&status=='pending'?Wrap(mainAxisSize:MainAxisSize.min,children:[
+             trailing:canManage&&status=='pending'?Wrap(children:[
               IconButton(onPressed:()=>_reviewReversal(reversal,'approved'),icon:const Icon(Icons.check_circle_outline),tooltip:'اعتماد'),
               IconButton(onPressed:()=>_reviewReversal(reversal,'rejected'),icon:const Icon(Icons.cancel_outlined),tooltip:'رفض'),
              ]):null,
