@@ -243,7 +243,7 @@ class AccessPolicy {
     if (location.startsWith('/clients')) return allows(CodexPermission.viewClients);
     if (location.startsWith('/crm')) return allows(CodexPermission.viewCrm);
     if (location.startsWith('/calendar')) return allows(CodexPermission.viewTasks) || allows(CodexPermission.viewProjects) || allows(CodexPermission.manageProjects) || allows(CodexPermission.viewSocial);
-    if (location.startsWith('/tasks')) return allows(CodexPermission.viewTasks);
+    if (location.startsWith('/tasks')) return allows(CodexPermission.viewTasks) || allows(CodexPermission.manageTasks);
     if (location.startsWith('/projects')) return allows(CodexPermission.viewProjects) || allows(CodexPermission.manageProjects);
     if (location.startsWith('/team')) return allows(CodexPermission.viewTeam);
     if (location.startsWith('/users')) return allows(CodexPermission.manageUsers);
