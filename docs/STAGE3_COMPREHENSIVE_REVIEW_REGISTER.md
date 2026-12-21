@@ -134,3 +134,12 @@ Next Stage 3 work:
 - **Impact:** the Git branch is not an exact source mirror of the deployed Edge Function inventory. Blindly redeploying every branch function could alter production behavior, especially the create-user CORS allowlist.
 - **Disposition:** reconcile each mismatch individually in Stage 3/4. Preserve all three existing production origins unless the actual frontend/domain inventory proves an origin obsolete. Do not redeploy any function as part of this review; production function changes require separate explicit approval.
 - **Execution status:** read-only source comparison complete; no function was modified or deployed.
+
+
+## 4. Additional source review pass — user department mapping
+
+- Reviewed the employee creation/edit controls in `lib/features/users/presentation/users_page.dart` against `supabase/functions/codex-create-user/index.ts`.
+- The UI stores the Media department under the internal key `social`; the Edge Function accepts `sales`, `marketing`, and `social`. The label mapping renders `social` as “Media — الميديا”. This is an intentional internal-key/display-label mapping, **not a defect**; do not rename the persisted value without a coordinated database and permission migration.
+- The AppShell transition helper remains a confirmed compile blocker in the current source blob `a0dc5beef84e510a0dd6359647302eb7b2124fbb`. Its declaration and call sites were rechecked: line 41, line 286, line 312, line 318. The helper still references `context` without accepting it. Stage 4 should resolve this by passing a reduced-motion boolean or a valid build context into the helper.
+- No source code, Production data, Edge Functions, migrations, secrets, or deployment settings were changed during this review pass.
+- Flutter analyzer, tests, and build remain unexecuted. This pass is source inspection only.
