@@ -259,3 +259,11 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Recorded ST3-031: finance managers can directly update issued invoice commercial fields under the broad `finance.manage` update policy; the invoice trigger protects paid amount and status transitions but does not make client/number/currency/totals/dates/quote-contract linkage immutable after issue.
 - Stage 4 remediation: define and enforce an amendment/reissue policy at the database boundary, preserving audit history and payment/reversal invariants.
 - No Production data or schema was changed. No build, analyzer, test, deployment, or Vercel action was run.
+
+
+### Stage 3 progress update — source/Production review pass 20 (Finance export)
+
+- Compared finance panel export visibility with the Production export-audit RPC.
+- Recorded ST3-032: the UI enables finance report export for `finance.view` or `finance.manage`, but the server-side `log_client_export(report)` RPC requires `reports.view`. Since audit logging is awaited before sharing, valid finance users without Reports permission cannot complete the export.
+- Stage 4 remediation: align UI and RPC on one explicit finance-export permission while preserving RLS-scoped data reads.
+- No export, Production data/schema change, build, analyzer, test, deployment, or Vercel action was performed.
