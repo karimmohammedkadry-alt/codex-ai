@@ -142,6 +142,65 @@ using (
   )
 );
 
+-- Prevent task deletion from cascading away attachment metadata while
+-- leaving the corresponding private Storage objects behind. Team managers
+-- must remove each object through the Storage API before deleting its row.
+create or replace function private.prevent_task_delete_with_attachments()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if exists (
+    select 1
+      from public.task_attachments a
+     where a.task_id = old.id
+  ) then
+    raise exception 'Remove task attachments before deleting this task'
+      using errcode = '23503';
+  end if;
+  return old;
+end;
+$function$;
+
+revoke all on function private.prevent_task_delete_with_attachments() from public, anon, authenticated;
+drop trigger if exists tasks_prevent_delete_with_attachments on public.tasks;
+create trigger tasks_prevent_delete_with_attachments
+before delete on public.tasks
+for each row
+execute function private.prevent_task_delete_with_attachments();
+
+-- Metadata may only be removed after the matching Storage object has been
+-- removed. This makes the UI's Storage-first, metadata-second flow enforceable
+-- even when a client calls the table API directly.
+create or replace function private.prevent_task_attachment_metadata_delete_before_storage_cleanup()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if exists (
+    select 1
+      from storage.objects o
+     where o.bucket_id = 'codex-task-files'
+       and o.name = old.storage_path
+  ) then
+    raise exception 'Remove the task file from Storage before deleting its attachment record'
+      using errcode = '23503';
+  end if;
+  return old;
+end;
+$function$;
+
+revoke all on function private.prevent_task_attachment_metadata_delete_before_storage_cleanup() from public, anon, authenticated;
+drop trigger if exists task_attachments_require_storage_cleanup on public.task_attachments;
+create trigger task_attachments_require_storage_cleanup
+before delete on public.task_attachments
+for each row
+execute function private.prevent_task_attachment_metadata_delete_before_storage_cleanup();
+
 do $verification$
 begin
   if exists (
@@ -197,6 +256,22 @@ begin
        and qual like '%task_attachments%'
   ) then
     raise exception 'Task-file Storage deletion must be linked to attachment metadata';
+  end if;
+
+  if not exists (
+    select 1 from pg_catalog.pg_trigger
+     where tgname = 'tasks_prevent_delete_with_attachments'
+       and not tgisinternal
+  ) then
+    raise exception 'Task deletion must be blocked while attachment records exist';
+  end if;
+
+  if not exists (
+    select 1 from pg_catalog.pg_trigger
+     where tgname = 'task_attachments_require_storage_cleanup'
+       and not tgisinternal
+  ) then
+    raise exception 'Attachment metadata deletion must require Storage cleanup';
   end if;
 end;
 $verification$;
