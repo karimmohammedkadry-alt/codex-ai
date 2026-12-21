@@ -267,3 +267,35 @@ Next Stage 3 work:
 - Shift schema intentionally disallows overnight shifts in this release.
 - No payroll, overtime, break deductions, or Leave Management were found in the reviewed schedule metrics migration.
 - Review was source/migration inspection only; no attendance rows, schedules, employees, or Production data were changed or exercised.
+
+
+## 10. Source review pass 8 — AI Agent runtime and Automation engine
+
+### Positive controls verified
+- AI runtime authenticates the bearer token with Supabase Auth and uses a server-only service-role client only for internal run/trace persistence; caller permissions and data reads use the authenticated user client/RLS.
+- Tool keys are code-owned allowlisted definitions. Database configuration can enable/disable a known tool and add approval requirements, but cannot introduce executable code or SQL. Unknown tool keys and permission-key mismatches are rejected.
+- Input schemas reject unknown properties and validate declared string/integer constraints, enumerations, date-time formats and bounds.
+- Agent access checks active employee, AI view permission and department scope; each configured tool's required permission is rechecked before planning and again before execution.
+- Memory reads are scoped to shared memory plus the requesting employee's own memory under RLS. Memory values are explicitly treated as untrusted context in the model prompt. DB trigger verifies source run belongs to the same Agent and memory owner.
+- Plan snapshots hash tool inputs; execution verifies the stored input digest and tool identity before acting. Approval must post-date the finalized plan; review RPC locks run and pending approval rows.
+- Run execution is claimed with a queued-to-running conditional update. Cancellation and task creation serialize on the same run row; task creation is atomic and retry-safe for the same tool call.
+- The supported tool registry currently includes read-only aggregate summaries plus one mutating action, `tasks.create`; task creation is constrained to the requesting employee, not arbitrary assignees.
+- Automation rules are validated against six supported trigger events and three action types; execution is capped at five actions per rule in the current engine. Unsupported action types fail. Function execution is revoked from public/anon/authenticated; it is invoked internally by database triggers.
+
+### ST3-015 — Automation actions execute synchronously inside the originating database transaction
+- **Severity:** Medium (scale/latency risk)
+- **Location:** `public.process_codex_automation_event`, called by `public.capture_codex_automation_event` triggers; migration sequence `20261210010358` then `20261210010541`.
+- **Evidence:** the queue-based enqueue trigger is explicitly removed in `20261210010541`; the replacement trigger calls `process_codex_automation_event` directly. The function loops through every active matching rule and executes notifications/task inserts inline before the originating business transaction completes.
+- **Impact:** a busy event with many matching rules/actions can extend client/project/task/payment/contract write latency and hold locks longer. There is no independently retryable queued worker in the current path.
+- **Disposition:** Stage 4 should consider a bounded transactional outbox/queue with idempotent event keys and worker retries, while preserving atomic event capture and audit history. Do not switch engines or apply a Production migration during review.
+
+### ST3-016 — Automation rule editor exposes only one action and no condition builder
+- **Severity:** Product capability gap (not a data-integrity defect)
+- **Location:** `lib/features/automation/presentation/automation_page.dart`.
+- **Evidence:** the editor always saves `conditions: {}` and `actions: [action]`, while the database engine supports condition matching and up to five actions.
+- **Impact:** operators cannot configure conditional or multi-action workflows from the current UI, despite the database supporting those capabilities.
+- **Disposition:** Stage 4/feature scope should decide whether to expose a safe condition builder and ordered multi-action editor. Server-side validation remains mandatory.
+
+### Review boundary
+- This was source/migration inspection only. No AI prompt was submitted to Gemini, no Agent run was created/executed/cancelled, no automation rule/event was run, and no task/notification/employee data was changed.
+- No deployed functions, Production schema/data, secrets, OAuth, builds, analyzer or tests were changed/run.
