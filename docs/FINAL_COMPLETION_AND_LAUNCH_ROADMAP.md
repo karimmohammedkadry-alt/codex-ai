@@ -178,3 +178,11 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Compared Production Automation rule validation and event execution limits. The validator accepts up to 10 actions while the processor rejects more than 5, so accepted rules with 6–10 actions fail at runtime. Recorded as ST3-019.
 - Confirmed the automation engine's supported event triggers, read-only automation run history policy, and the current synchronous in-transaction execution path.
 - Review was read-only. No AI/Automation run, Gemini call, task, notification, business event, Production write, migration, deployment, build, analyzer, or test was performed.
+
+
+### Stage 3 progress update — source review pass 11 (Integrations and infrastructure egress)
+
+- Reviewed the API integration test Edge Function, Vault-backed credential flow, infrastructure monitor Edge Function, redirect handling, DNS validation, and relevant UI configuration.
+- Confirmed useful restrictions: authenticated permission checks, HTTPS-only targets, rejection of credentials/query/hash in integration URLs, A/AAAA validation, redirect limits, and cross-origin redirect blocking for credential-bearing integration checks.
+- Recorded ST3-020: both outbound-check functions validate DNS and then fetch by hostname without pinning the connection to the validated IP set. This creates a potential DNS-rebinding/TOCTOU SSRF path; the integration-check path may send Vault-retrieved credentials. No exploit was attempted and no endpoint was contacted.
+- No integration secrets, monitor settings, Production data, functions, migrations, deployments, builds, analyzer, or tests were changed/run.
