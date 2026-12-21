@@ -658,6 +658,7 @@ class TasksPage extends ConsumerWidget {
         employees: employees,
         projects: projects,
         currentUid: uid,
+        canAssignTeam: canAssignTeam,
         existing: existing,
       ),
     );
@@ -707,6 +708,7 @@ class TasksPage extends ConsumerWidget {
         employees: employees,
         projects: projects,
         currentUid: supabase.auth.currentUser?.id,
+        canAssignTeam: canAssignTeam,
       ),
     );
     if (task == null) return;
@@ -888,11 +890,12 @@ class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
 }
 
 class _TaskFormDialog extends StatefulWidget {
-  const _TaskFormDialog({required this.clients, required this.employees, required this.projects, required this.currentUid, this.existing});
+  const _TaskFormDialog({required this.clients, required this.employees, required this.projects, required this.currentUid, required this.canAssignTeam, this.existing});
   final List<Client> clients;
   final List<Map<String, dynamic>> employees;
   final List<Map<String, dynamic>> projects;
   final String? currentUid;
+  final bool canAssignTeam;
   final TaskItem? existing;
   @override
   State<_TaskFormDialog> createState() => _TaskFormDialogState();
@@ -971,7 +974,9 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                   value: employee['firebase_uid'] as String,
                   child: Text((employee['full_name'] as String?) ?? (employee['username'] as String?) ?? 'موظف'),
                 )).toList(),
-                onChanged: (value) => setState(() => _assignedToUid = value),
+                onChanged: widget.canAssignTeam
+                    ? (value) => setState(() => _assignedToUid = value)
+                    : null,
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
