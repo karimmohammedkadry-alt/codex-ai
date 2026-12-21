@@ -69,6 +69,7 @@ begin
   if not found
      or v_invoice.status = 'cancelled'
      or v_invoice.client_id is distinct from v_payment.client_id
+     or v_invoice.project_id is distinct from v_payment.project_id
      or v_invoice.currency is distinct from v_payment.currency
      or new.currency is distinct from v_payment.currency then
     raise exception 'Reversal invoice, client, and currency must match the original payment'
