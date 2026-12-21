@@ -23,11 +23,11 @@ begin
     'private.guard_codex_payment_reversal_integrity()'::pg_catalog.regprocedure
   ));
 
-  if pg_catalog.strpos('v_payment.invoice_id <> new.invoice_id', v_definition) = 0
-     or pg_catalog.strpos('v_invoice.client_id is distinct from v_payment.client_id', v_definition) = 0
-     or pg_catalog.strpos('new.currency is distinct from v_payment.currency', v_definition) = 0
-     or pg_catalog.strpos('v_reserved + new.amount > v_payment.amount', v_definition) = 0
-     or pg_catalog.strpos('request details are immutable', v_definition) = 0 then
+  if pg_catalog.strpos(v_definition, 'v_payment.invoice_id <> new.invoice_id') = 0
+     or pg_catalog.strpos(v_definition, 'v_invoice.client_id is distinct from v_payment.client_id') = 0
+     or pg_catalog.strpos(v_definition, 'new.currency is distinct from v_payment.currency') = 0
+     or pg_catalog.strpos(v_definition, 'v_reserved + new.amount > v_payment.amount') = 0
+     or pg_catalog.strpos(v_definition, 'request details are immutable') = 0 then
     raise exception 'Payment reversal identity, currency, amount, or immutability guard is incomplete';
   end if;
 end;
