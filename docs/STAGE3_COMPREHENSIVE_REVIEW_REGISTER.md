@@ -447,3 +447,21 @@ Next Stage 3 work:
 ### Review boundary
 - Source and Production policy/function definitions were inspected read-only. No client records were exported, imported, modified, or shared. No weekly report was generated or downloaded.
 - No Production migration, Edge Function deployment, build, analyzer, test, or Vercel action was run.
+
+
+## 17. Source review pass 15 — System diagnostics and server logging
+
+### Controls verified
+- The Owner-only System Logs page accurately labels its scope: an in-memory current-session diagnostic buffer, capped at 500 entries, not persistent server logs or historical telemetry.
+- Client diagnostics redact common bearer/JWT, password, token, secret, API-key, authorization, OAuth verifier, and credential-bearing URL patterns before retaining details in the session buffer. Stack traces are printed only in debug mode.
+- The shared Edge Function logger emits structured, bounded messages and redacts common credentials and OAuth query parameters. The reviewed call sites pass error objects rather than request bodies or raw authorization headers.
+- The Social OAuth callback's catch path logs only a static/controlled error message; provider token exchange errors are converted to a generic static exception. The weekly report generator's logged Supabase/storage errors are operational errors, not request bodies or credential values.
+- The UI clearly distinguishes client session diagnostics from server-side Supabase function logs. No claim is made that this page is a complete monitoring or alerting system.
+
+### Residual operational note (not a new defect)
+- Server logs remain in Supabase's function-log facility; the in-app System Logs page does not aggregate them. This is documented in the UI and should remain explicit in release documentation until a separately authorized server-log integration exists.
+
+### Review boundary
+- Read-only inspection of client logger, Owner-only logs UI, shared Edge logger, and relevant Edge Function catch paths.
+- No log entries were cleared, no server log query was executed, and no secrets/request bodies/headers were retrieved.
+- No Production setting, data, migration, deployment, build, analyzer, or test was changed/run.
