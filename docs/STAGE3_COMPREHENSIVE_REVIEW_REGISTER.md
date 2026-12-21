@@ -573,3 +573,18 @@ Next Stage 3 work:
 - Read-only inspection of invoice UI, Production invoice RLS, status/payment triggers, and payment/reversal RPCs.
 - No invoice, payment, reversal, customer, or financial record was modified.
 - No Production migration, build, analyzer, test, deployment, or Vercel action was run.
+
+
+## 22. Source/Production review pass 20 — Finance report export authorization
+
+### ST3-032 — Finance export button and server audit RPC use different permissions
+- **Severity:** Medium (permission mismatch / broken export workflow)
+- **Location:** `lib/features/erp/presentation/finance_panels.dart` (`canExport`, `_exportFinanceReports`) and Production `public.log_client_export(text,integer,jsonb)`.
+- **Evidence:** the finance panel displays the export action when the client-side policy has either `finance.view` or `finance.manage`. After generating the workbook, it calls `log_client_export` with `p_export_type='report'`. Production RPC requires `reports.view` for this export type. The UI does not check `reports.view` before enabling the action. The RPC call occurs before the file-share call and any RPC error is caught by the outer handler, so a finance-authorized user without `reports.view` receives an export failure and the workbook is not shared.
+- **Impact:** the interface advertises an action that the server rejects for some valid permission combinations. It also couples financial export availability to the generic Reports permission rather than a clearly defined finance-export permission.
+- **Disposition:** Stage 4 should align both sides: either require `reports.view` in the UI and explain the requirement, or introduce a dedicated permission for finance report export and enforce it consistently in the RPC. Preserve row-level RLS on all exported tables. No export was performed during review.
+
+### Review boundary
+- Read-only inspection of the finance export handler and Production `log_client_export` function.
+- No financial rows were exported or changed; no permission was changed.
+- No Production migration, build, analyzer, test, deployment, or Vercel action was run.
