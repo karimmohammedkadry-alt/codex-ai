@@ -500,3 +500,25 @@ Next Stage 3 work:
 - Read-only inspection of development router, navigation/search source, AccessPolicy, and Production permission RPC/default rows.
 - No user permissions, calendar events, business records, routes, migrations, or Production data were changed.
 - No build, analyzer, test, deployment, or Vercel action was run.
+
+
+## 19. Source/Production review pass 17 — Task dependency enforcement and project access
+
+### Positive controls verified
+- Production RLS is enabled for `tasks`, `task_dependencies`, and `projects`.
+- Task reads are scoped to the assigned employee/creator or users with `tasks.manage_team`; task updates require `tasks.manage` and either team-management scope or assignment to the current user.
+- Task dependency rows are separately scoped; insertion requires active account, task view/manage permissions, creator identity, and appropriate ownership/team scope.
+- A database trigger validates that dependencies remain within one project and rejects cycles. Project reads are limited to users with project-management permission or the project's owner/member scope; project mutations require `projects.manage`.
+- The task UI/repository performs a detailed dependency check for finish-to-start, start-to-start, finish-to-finish, and start-to-finish rules before changing a task to In Progress or Done.
+
+### ST3-028 — Task dependency completion rules are enforced only in the client, not at the database boundary
+- **Severity:** Medium (workflow integrity bypass)
+- **Location:** `lib/features/tasks/data/tasks_repository.dart`, Production `public.tasks` update policy and `guard_task_update_fields()` trigger.
+- **Evidence:** `saveTask()` calls the client-side `_validateTaskDependencies()` before saving In Progress/Done states. Production RLS permits an otherwise authorized task manager to update an assigned task, and the database `guard_task_update_fields()` trigger enforces employee reassignment/client restrictions and timestamps but does not validate whether predecessor dependencies are satisfied. The dependency trigger validates graph integrity (same project/no cycles) only; it does not guard task status transitions.
+- **Impact:** a caller with legitimate task-update access can bypass the Flutter repository and update the task status directly through the Supabase API, marking it In Progress or Done even when its dependencies are unsatisfied. This is not an RLS data-disclosure issue; it is a server-side business-rule enforcement gap.
+- **Disposition:** Stage 4 should move dependency transition validation into a database trigger or atomic status-transition RPC that locks the relevant task/dependency rows and evaluates all four dependency types and lag rules using server time. Keep the client validation for immediate feedback, but treat it as UX only. Add negative tests for each unsatisfied dependency type and positive tests for satisfied dependencies. Do not alter Production during review.
+
+### Review boundary
+- Read-only inspection of task repository, project UI, Production RLS, task/project triggers, and dependency validation function.
+- No task status, dependency, project, or employee record was modified. No task automation was triggered.
+- No Production migration, build, analyzer, test, deployment, or Vercel action was run.
