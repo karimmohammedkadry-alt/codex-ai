@@ -161,3 +161,11 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Reviewed automation event triggers and the final migration sequence. The current engine executes matching rules synchronously inside the originating database transaction; the earlier queue enqueue trigger is removed.
 - Recorded synchronous automation processing as a scale/latency risk and the UI's missing condition/multi-action editor as a capability gap.
 - No AI/automation execution, Gemini request, Production write, deployment, build, analyzer run or test occurred.
+
+
+### Stage 3 progress update — source review pass 9 (AI Assistant)
+
+- Reviewed assistant authentication, RLS-scoped context retrieval, Gemini prompt/output handling, proposed action validation, approval and execution RPCs.
+- Confirmed aggregate-only model context, currency separation and explicit distinction between net cash movement and profit.
+- Recorded ST3-017: fixed query row caps are aggregated without truncation/completeness metadata, creating a risk of understated metrics on larger datasets.
+- No Gemini calls, AI actions, data exports, Production changes, deployments, builds, analyzer runs or tests occurred.
