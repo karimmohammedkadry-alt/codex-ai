@@ -85,9 +85,10 @@ Deno.serve(async (req: Request) => {
 
     const { data: account, error: accountError } = await requester
       .from("social_accounts")
-      .select("id,platform,display_name,handle,provider_account_id,profile_url,created_by_uid,connection_status")
+      .select("id,platform,display_name,handle,provider_account_id,profile_url,created_by_uid,connection_status,is_active")
       .eq("id", accountId).maybeSingle();
     if (accountError || !account) return json({ error: "Social account not found or not accessible" }, 404);
+    if (account.is_active !== true) return json({ error: "This social account is inactive and cannot be synced." }, 409);
     if (!["facebook", "instagram", "tiktok"].includes(account.platform)) {
       return json({ error: "Unsupported social provider" }, 400);
     }
@@ -230,6 +231,38 @@ Deno.serve(async (req: Request) => {
         return await requestJson(url);
       };
 
+      const graphPaginated = async (
+        path: string,
+        params: Record<string, string> = {},
+        maxPages = 3,
+      ): Promise<{ data: Array<Record<string, any>>; has_more: boolean }> => {
+        const firstUrl = new URL(`https://graph.facebook.com/${version}/${path.replace(/^\//, "")}`);
+        for (const [key, value] of Object.entries(params)) firstUrl.searchParams.set(key, value);
+        firstUrl.searchParams.set("access_token", String(credentials.access_token));
+        const data: Array<Record<string, any>> = [];
+        let nextUrl: URL | null = firstUrl;
+        let pages = 0;
+        while (nextUrl && pages < maxPages) {
+          if (nextUrl.protocol !== "https:" || nextUrl.hostname !== "graph.facebook.com") {
+            throw new Error("Meta pagination returned an unexpected host.");
+          }
+          const page = await requestJson(nextUrl);
+          if (Array.isArray(page.data)) data.push(...page.data);
+          const next = page.paging?.next;
+          if (typeof next === "string" && next.trim()) {
+            const candidate = new URL(next);
+            if (candidate.protocol !== "https:" || candidate.hostname !== "graph.facebook.com") {
+              throw new Error("Meta pagination returned an unexpected host.");
+            }
+            nextUrl = candidate;
+          } else {
+            nextUrl = null;
+          }
+          pages++;
+        }
+        return { data, has_more: nextUrl !== null };
+      };
+
       if (account.platform === "facebook") {
         const pageId = String(credentials.page_id ?? credentials.provider_account_id ?? account.provider_account_id ?? "");
         if (!pageId) throw new Error("Facebook Page ID is missing");
@@ -262,11 +295,12 @@ Deno.serve(async (req: Request) => {
           partialErrors.push("Facebook Page Insights were unavailable for this Page or permission set.");
         }
 
-        const postData = await graph(`${pageId}/posts`, {
+        const postData = await graphPaginated(`${pageId}/posts`, {
           fields: "id,message,permalink_url,created_time,shares,reactions.limit(0).summary(true),comments.limit(0).summary(true)",
           limit: "100",
         });
-        for (const post of postData.data ?? []) {
+        if (postData.has_more) partialErrors.push("Facebook returned more posts than the current three-page sync limit; remaining posts will be collected on a later sync.");
+        for (const post of postData.data) {
           const likes = numberOrNull(post.reactions?.summary?.total_count);
           const comments = numberOrNull(post.comments?.summary?.total_count);
           const shares = numberOrNull(post.shares?.count);
@@ -307,35 +341,37 @@ Deno.serve(async (req: Request) => {
           partialErrors.push("Instagram account insights were unavailable for one or more requested metrics.");
         }
 
-        const mediaData = await graph(`${igId}/media`, {
+        const mediaData = await graphPaginated(`${igId}/media`, {
           fields: "id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count",
           limit: "100",
         });
-        for (const media of mediaData.data ?? []) {
-          let insights: Record<string, number | null> = {
-            views: null, reach: null, impressions: null,
-            likes: numberOrNull(media.like_count),
-            comments: numberOrNull(media.comments_count),
-            shares: null, saves: null,
-          };
-          try {
-            const mediaInsights = await graph(`${media.id}/insights`, {
-              metric: "reach,views,saved,shares,total_interactions",
-            });
-            for (const item of mediaInsights.data ?? []) {
-              const value = numberOrNull(item.values?.[0]?.value ?? item.value);
-              if (item.name === "reach") insights.reach = value;
-              if (item.name === "views") insights.views = value;
-              if (item.name === "saved") insights.saves = value;
-              if (item.name === "shares") insights.shares = value;
-              if (item.name === "total_interactions") {
-                insights.interactions = value;
+        if (mediaData.has_more) partialErrors.push("Instagram returned more media than the current three-page sync limit; remaining media will be collected on a later sync.");
+        for (let index = 0; index < mediaData.data.length; index += 4) {
+          const batch = mediaData.data.slice(index, index + 4);
+          await Promise.all(batch.map(async (media) => {
+            let insights: Record<string, number | null> = {
+              views: null, reach: null, impressions: null,
+              likes: numberOrNull(media.like_count),
+              comments: numberOrNull(media.comments_count),
+              shares: null, saves: null,
+            };
+            try {
+              const mediaInsights = await graph(`${media.id}/insights`, {
+                metric: "reach,views,saved,shares,total_interactions",
+              });
+              for (const item of mediaInsights.data ?? []) {
+                const value = numberOrNull(item.values?.[0]?.value ?? item.value);
+                if (item.name === "reach") insights.reach = value;
+                if (item.name === "views") insights.views = value;
+                if (item.name === "saved") insights.saves = value;
+                if (item.name === "shares") insights.shares = value;
+                if (item.name === "total_interactions") insights.interactions = value;
               }
+            } catch {
+              partialErrors.push("Some Instagram media insights were not available.");
             }
-          } catch {
-            partialErrors.push("Some Instagram media insights were not available.");
-          }
-          await savePost(media, insights);
+            await savePost(media, insights);
+          }));
         }
       }
     } else {

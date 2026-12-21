@@ -111,10 +111,10 @@ Deno.serve(async (req: Request) => {
   try {
     const { data: account, error: accountError } = await admin
       .from("social_accounts")
-      .select("id,platform,handle,provider_account_id")
+      .select("id,platform,handle,provider_account_id,is_active")
       .eq("id", accountId)
       .maybeSingle();
-    if (accountError || !account || account.platform !== provider) {
+    if (accountError || !account || account.platform !== provider || account.is_active !== true) {
       return await fail("تعذر مطابقة الحساب المطلوب مع المنصة.");
     }
 

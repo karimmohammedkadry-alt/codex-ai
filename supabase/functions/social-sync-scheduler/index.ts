@@ -26,10 +26,21 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Invalid scheduled authorization" }, 401);
   }
 
+  const { data: activeAccounts, error: activeAccountsError } = await admin
+    .from("social_accounts")
+    .select("id")
+    .eq("is_active", true);
+  if (activeAccountsError) return json({ error: "Could not load active social accounts" }, 500);
+  const activeAccountIds = (activeAccounts ?? []).map((account) => account.id);
+  if (!activeAccountIds.length) {
+    return json({ success: true, processed: 0, succeeded: 0, failed: 0, results: [] });
+  }
+
   const { data: connections, error } = await admin
     .from("social_provider_connections")
     .select("social_account_id,provider")
-    .eq("connection_status", "connected");
+    .eq("connection_status", "connected")
+    .in("social_account_id", activeAccountIds);
   if (error) return json({ error: "Could not load connected social accounts" }, 500);
 
   const results: Array<Record<string, unknown>> = [];
