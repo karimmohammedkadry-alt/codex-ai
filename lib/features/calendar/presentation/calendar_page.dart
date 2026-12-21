@@ -1,0 +1,359 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
+
+enum _CalendarKind { task, project, social }
+
+class _CalendarEvent {
+  const _CalendarEvent({
+    required this.title,
+    required this.date,
+    required this.kind,
+    this.status = '',
+    this.subtitle = '',
+  });
+  final String title;
+  final DateTime date;
+  final _CalendarKind kind;
+  final String status;
+  final String subtitle;
+}
+
+class CalendarPage extends ConsumerStatefulWidget {
+  const CalendarPage({super.key});
+  @override
+  ConsumerState<CalendarPage> createState() => _CalendarPageState();
+}
+
+class _CalendarPageState extends ConsumerState<CalendarPage> {
+  late Future<List<_CalendarEvent>> _future;
+  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime _selected = DateUtils.dateOnly(DateTime.now());
+  final Set<_CalendarKind> _visibleKinds = _CalendarKind.values.toSet();
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _loadEvents();
+  }
+
+  Future<List<_CalendarEvent>> _loadEvents() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('تعذر الاتصال بالخدمة.');
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy == null) throw StateError('جارٍ التحقق من صلاحيات الحساب.');
+    final events = <_CalendarEvent>[];
+
+    Future<void> loadTasks() async {
+      final rows = await db.from('tasks')
+          .select('id,title,status,start_at,due_at,project_id')
+          .order('due_at', ascending: true)
+          .limit(500);
+      for (final row in rows) {
+        final title = row['title']?.toString().trim() ?? '';
+        final due = DateTime.tryParse(row['due_at']?.toString() ?? '');
+        if (due != null) {
+          events.add(_CalendarEvent(
+            title: title.isEmpty ? 'مهمة بدون عنوان' : title,
+            date: due.toLocal(),
+            kind: _CalendarKind.task,
+            status: row['status']?.toString() ?? '',
+            subtitle: row['project_id'] == null ? 'مهمة' : 'مهمة مرتبطة بمشروع',
+          ));
+        }
+        final start = DateTime.tryParse(row['start_at']?.toString() ?? '');
+        if (start != null && (due == null || !DateUtils.isSameDay(start, due))) {
+          events.add(_CalendarEvent(
+            title: 'بداية: ${title.isEmpty ? 'مهمة' : title}',
+            date: start.toLocal(),
+            kind: _CalendarKind.task,
+            status: row['status']?.toString() ?? '',
+            subtitle: 'بداية المهمة',
+          ));
+        }
+      }
+    }
+
+    Future<void> loadProjects() async {
+      final rows = await db.from('projects')
+          .select('id,name,status,start_date,due_date')
+          .order('due_date', ascending: true)
+          .limit(300);
+      for (final row in rows) {
+        final title = row['name']?.toString().trim() ?? 'مشروع';
+        final due = DateTime.tryParse(row['due_date']?.toString() ?? '');
+        if (due != null) {
+          events.add(_CalendarEvent(
+            title: title,
+            date: due.toLocal(),
+            kind: _CalendarKind.project,
+            status: row['status']?.toString() ?? '',
+            subtitle: 'موعد تسليم المشروع',
+          ));
+        }
+        final start = DateTime.tryParse(row['start_date']?.toString() ?? '');
+        if (start != null && (due == null || !DateUtils.isSameDay(start, due))) {
+          events.add(_CalendarEvent(
+            title: title,
+            date: start.toLocal(),
+            kind: _CalendarKind.project,
+            status: row['status']?.toString() ?? '',
+            subtitle: 'بداية المشروع',
+          ));
+        }
+      }
+    }
+
+    Future<void> loadSocial() async {
+      final rows = await db.from('social_posts')
+          .select('id,title,status,scheduled_at,platform')
+          .not('scheduled_at', 'is', null)
+          .order('scheduled_at', ascending: true)
+          .limit(300);
+      for (final row in rows) {
+        final date = DateTime.tryParse(row['scheduled_at']?.toString() ?? '');
+        if (date == null) continue;
+        final platform = row['platform']?.toString() ?? '';
+        events.add(_CalendarEvent(
+          title: row['title']?.toString().trim().isNotEmpty == true
+              ? row['title'].toString()
+              : 'محتوى اجتماعي',
+          date: date.toLocal(),
+          kind: _CalendarKind.social,
+          status: row['status']?.toString() ?? '',
+          subtitle: platform.isEmpty ? 'خطة المحتوى' : 'خطة المحتوى • $platform',
+        ));
+      }
+    }
+
+    final jobs = <Future<void>>[];
+    if (policy.allows(CodexPermission.viewTasks)) jobs.add(loadTasks());
+    if (policy.allows(CodexPermission.viewProjects) || policy.allows(CodexPermission.manageProjects)) {
+      jobs.add(loadProjects());
+    }
+    if (policy.allows(CodexPermission.viewSocial)) jobs.add(loadSocial());
+    await Future.wait(jobs);
+    events.sort((a, b) => a.date.compareTo(b.date));
+    return events;
+  }
+
+  void _refresh() => setState(() => _future = _loadEvents());
+  void _moveMonth(int amount) {
+    setState(() {
+      _month = DateTime(_month.year, _month.month + amount);
+      if (_selected.month != _month.month || _selected.year != _month.year) {
+        _selected = DateTime(_month.year, _month.month, 1);
+      }
+    });
+  }
+
+  String _monthName(DateTime date) {
+    const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    return '${months[date.month - 1]} ${date.year}';
+  }
+
+  String _dateLabel(DateTime date) {
+    const days = ['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'];
+    return '${days[date.weekday - 1]}، ${date.day} ${_monthName(date)}';
+  }
+
+  Color _kindColor(_CalendarKind kind, BuildContext context) => switch (kind) {
+    _CalendarKind.task => Theme.of(context).colorScheme.primary,
+    _CalendarKind.project => const Color(0xFF0F9D83),
+    _CalendarKind.social => const Color(0xFF9B6ADE),
+  };
+
+  IconData _kindIcon(_CalendarKind kind) => switch (kind) {
+    _CalendarKind.task => Icons.task_alt_rounded,
+    _CalendarKind.project => Icons.account_tree_outlined,
+    _CalendarKind.social => Icons.campaign_outlined,
+  };
+
+  String _kindLabel(_CalendarKind kind) => switch (kind) {
+    _CalendarKind.task => 'المهام',
+    _CalendarKind.project => 'المشروعات',
+    _CalendarKind.social => 'المحتوى',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canSeeAnything = policy != null && (
+      policy.allows(CodexPermission.viewTasks) ||
+      policy.allows(CodexPermission.viewProjects) ||
+      policy.allows(CodexPermission.manageProjects) ||
+      policy.allows(CodexPermission.viewSocial)
+    );
+    if (!canSeeAnything) {
+      return const Scaffold(body: Center(child: Text('ليس لديك صلاحية لعرض التقويم.')));
+    }
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('التقويم الموحد'),
+        actions: [IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh_rounded))],
+      ),
+      body: FutureBuilder<List<_CalendarEvent>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
+          if (snapshot.hasError) {
+            return Center(child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.calendar_month_outlined, size: 42),
+                const SizedBox(height: 12),
+                const Text('تعذر تحميل أحداث التقويم'),
+                const SizedBox(height: 6),
+                Text('${snapshot.error}', textAlign: TextAlign.center),
+                TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+              ]),
+            ));
+          }
+          final events = (snapshot.data ?? [])
+              .where((event) => _visibleKinds.contains(event.kind)).toList();
+          final dayEvents = events.where((event) => DateUtils.isSameDay(event.date, _selected)).toList();
+          final firstWeekday = DateTime(_month.year, _month.month, 1).weekday - 1;
+          final daysInMonth = DateUtils.getDaysInMonth(_month.year, _month.month);
+          final cellCount = ((firstWeekday + daysInMonth + 6) ~/ 7) * 7;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topRight, end: Alignment.bottomLeft,
+                    colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+                  ),
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 34),
+                  const SizedBox(width: 14),
+                  const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('CODEX CALENDAR', style: TextStyle(color: Color(0xFFBBD7FF), fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w900)),
+                    SizedBox(height: 5),
+                    Text('كل مواعيد شغلك في مكان واحد', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+                    SizedBox(height: 4),
+                    Text('المهام والمشروعات وجدول المحتوى', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
+                  ])),
+                ]),
+              ),
+              const SizedBox(height: 16),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final kind in _CalendarKind.values)
+                  FilterChip(
+                    selected: _visibleKinds.contains(kind),
+                    avatar: Icon(_kindIcon(kind), size: 17, color: _kindColor(kind, context)),
+                    label: Text(_kindLabel(kind)),
+                    onSelected: (selected) => setState(() {
+                      if (selected) { _visibleKinds.add(kind); } else { _visibleKinds.remove(kind); }
+                    }),
+                  ),
+              ]),
+              const SizedBox(height: 12),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(children: [
+                    Row(children: [
+                      IconButton(onPressed: () => _moveMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
+                      Expanded(child: Center(child: Text(_monthName(_month), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)))),
+                      IconButton(onPressed: () => _moveMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
+                      TextButton(onPressed: () => setState(() {
+                        _month = DateTime(DateTime.now().year, DateTime.now().month);
+                        _selected = DateUtils.dateOnly(DateTime.now());
+                      }), child: const Text('اليوم')),
+                    ]),
+                    const SizedBox(height: 8),
+                    const Row(children: [
+                      _Weekday('اثن'), _Weekday('ثلا'), _Weekday('أرب'), _Weekday('خمي'), _Weekday('جمع'), _Weekday('سبت'), _Weekday('أحد'),
+                    ]),
+                    const SizedBox(height: 6),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: cellCount,
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, mainAxisSpacing: 5, crossAxisSpacing: 5, childAspectRatio: 1.08),
+                      itemBuilder: (context, index) {
+                        final day = index - firstWeekday + 1;
+                        if (day < 1 || day > daysInMonth) return const SizedBox.shrink();
+                        final date = DateTime(_month.year, _month.month, day);
+                        final selected = DateUtils.isSameDay(date, _selected);
+                        final today = DateUtils.isSameDay(date, DateTime.now());
+                        final count = events.where((event) => DateUtils.isSameDay(event.date, date)).length;
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => setState(() => _selected = date),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: selected ? Theme.of(context).colorScheme.primary : (today ? Theme.of(context).colorScheme.primary.withOpacity(.08) : Colors.transparent),
+                              borderRadius: BorderRadius.circular(12),
+                              border: today && !selected ? Border.all(color: Theme.of(context).colorScheme.primary.withOpacity(.45)) : null,
+                            ),
+                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              Text('$day', style: TextStyle(fontWeight: selected || today ? FontWeight.w900 : FontWeight.w500, color: selected ? Colors.white : null)),
+                              const SizedBox(height: 3),
+                              if (count > 0) Container(
+                                width: 5, height: 5,
+                                decoration: BoxDecoration(color: selected ? Colors.white : Theme.of(context).colorScheme.primary, shape: BoxShape.circle),
+                              ) else const SizedBox(height: 5),
+                            ]),
+                          ),
+                        );
+                      },
+                    ),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(children: [
+                Expanded(child: Text(_dateLabel(_selected), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+                Text('${dayEvents.length} حدث', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
+              ]),
+              const SizedBox(height: 10),
+              if (dayEvents.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(.45), borderRadius: BorderRadius.circular(16)),
+                  child: const Column(children: [
+                    Icon(Icons.event_available_outlined, size: 34),
+                    SizedBox(height: 8),
+                    Text('اليوم ده هادي… مفيش مواعيد مسجلة.', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ]),
+                )
+              else
+                for (final event in dayEvents)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      leading: Container(
+                        width: 42, height: 42,
+                        decoration: BoxDecoration(color: _kindColor(event.kind, context).withOpacity(.12), borderRadius: BorderRadius.circular(13)),
+                        child: Icon(_kindIcon(event.kind), color: _kindColor(event.kind, context)),
+                      ),
+                      title: Text(event.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text(event.subtitle.isEmpty ? event.status : event.subtitle),
+                      trailing: Text('${event.date.hour.toString().padLeft(2, '0')}:${event.date.minute.toString().padLeft(2, '0')}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Weekday extends StatelessWidget {
+  const _Weekday(this.label);
+  final String label;
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Center(child: Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+  );
+}
