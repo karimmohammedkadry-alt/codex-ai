@@ -191,7 +191,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     Navigator.of(sheetContext).pop();
                     switch (event.kind) {
                       case _CalendarKind.task:
-                        context.go('/tasks');
+                        context.go(event.id.isEmpty ? '/tasks' : '/tasks?taskId=${Uri.encodeComponent(event.id)}');
                         break;
                       case _CalendarKind.project:
                         if (event.id.isNotEmpty) context.go('/projects/${event.id}/lifecycle');
