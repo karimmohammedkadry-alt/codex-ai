@@ -1,0 +1,30 @@
+name: CODEX Edge Function Verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/migrations/**'
+      - '.github/workflows/edge-functions-verify.yml'
+  push:
+    branches:
+      - codex/phase1-core-redesign-ai-foundation
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/migrations/**'
+      - '.github/workflows/edge-functions-verify.yml'
+
+jobs:
+  edge-function-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check updated production Edge Functions
+        run: |
+          deno check supabase/functions/social-sync-scheduler/index.ts
+          deno check supabase/functions/social-oauth-callback/index.ts
+          deno check supabase/functions/social-sync/index.ts
