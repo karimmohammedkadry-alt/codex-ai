@@ -40,28 +40,25 @@ class AppShell extends ConsumerWidget {
 
   Widget _pageTransition(BuildContext context, Widget child, String location) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
-    return AnimatedSwitcher(
-      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 320),
-      reverseDuration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (page, animation) {
-        final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: reduceMotion ? Offset.zero : const Offset(0, .018),
-              end: Offset.zero,
-            ).animate(curved),
-            child: ScaleTransition(
-              scale: Tween<double>(begin: reduceMotion ? 1 : .992, end: 1).animate(curved),
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(location),
+      tween: Tween<double>(begin: reduceMotion ? 1 : 0, end: 1),
+      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (context, value, page) {
+        final progress = value.clamp(0.0, 1.0).toDouble();
+        return Opacity(
+          opacity: progress,
+          child: Transform.translate(
+            offset: reduceMotion ? Offset.zero : Offset(0, (1 - progress) * 10),
+            child: Transform.scale(
+              scale: reduceMotion ? 1 : .992 + (.008 * progress),
               child: page,
             ),
           ),
         );
       },
-      child: KeyedSubtree(key: ValueKey(location), child: child),
     );
   }
 
