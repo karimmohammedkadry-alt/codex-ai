@@ -175,8 +175,8 @@ class AppShell extends ConsumerWidget {
         .where((item) => policy?.allowsLocation(item.location) ?? false)
         .toList();
     var query = '';
-    var clientMatches = <Map<String, dynamic>>[];
-    var searchingClients = false;
+    var recordMatches = <Map<String, dynamic>>[];
+    var searchingRecords = false;
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -187,56 +187,112 @@ class AppShell extends ConsumerWidget {
               item.label.toLowerCase().contains(normalized) ||
               item.keywords.toLowerCase().contains(normalized)).toList();
 
-          Future<void> searchClientRecords(String value) async {
+          Future<void> searchWorkspaceRecords(String value) async {
             final term = value.trim().replaceAll(RegExp(r'[%_,()]'), '');
-            if (term.length < 2 || !(policy?.allowsLocation('/clients') ?? false)) {
+            final canSearchClients = policy?.allowsLocation('/clients') ?? false;
+            final canSearchTasks = policy?.allows(CodexPermission.viewTasks) ?? false;
+            final canSearchProjects = (policy?.allows(CodexPermission.viewProjects) ?? false) ||
+                (policy?.allows(CodexPermission.manageProjects) ?? false);
+            if (term.length < 2 ||
+                (!canSearchClients && !canSearchTasks && !canSearchProjects)) {
               setDialogState(() {
-                clientMatches = [];
-                searchingClients = false;
+                recordMatches = [];
+                searchingRecords = false;
               });
               return;
             }
-            setDialogState(() => searchingClients = true);
+            setDialogState(() => searchingRecords = true);
             try {
               final db = ref.read(supabaseClientProvider);
               if (db == null) return;
               final pattern = '%$term%';
-              final results = await Future.wait([
-                db.from('clients')
-                    .select('id,full_name,company_name,phone')
-                    .eq('is_archived', false)
-                    .ilike('full_name', pattern)
-                    .order('created_at', ascending: false)
-                    .limit(5),
-                db.from('clients')
-                    .select('id,full_name,company_name,phone')
-                    .eq('is_archived', false)
-                    .ilike('company_name', pattern)
-                    .order('created_at', ascending: false)
-                    .limit(5),
-                db.from('clients')
-                    .select('id,full_name,company_name,phone')
-                    .eq('is_archived', false)
-                    .ilike('phone', pattern)
-                    .order('created_at', ascending: false)
-                    .limit(5),
-              ]);
+              final queries = <Future<List<dynamic>>>[];
+              if (canSearchClients) {
+                queries.addAll([
+                  db.from('clients')
+                      .select('id,full_name,company_name,phone')
+                      .eq('is_archived', false)
+                      .ilike('full_name', pattern)
+                      .order('created_at', ascending: false)
+                      .limit(5),
+                  db.from('clients')
+                      .select('id,full_name,company_name,phone')
+                      .eq('is_archived', false)
+                      .ilike('company_name', pattern)
+                      .order('created_at', ascending: false)
+                      .limit(5),
+                  db.from('clients')
+                      .select('id,full_name,company_name,phone')
+                      .eq('is_archived', false)
+                      .ilike('phone', pattern)
+                      .order('created_at', ascending: false)
+                      .limit(5),
+                ]);
+              }
+              if (canSearchTasks) {
+                queries.addAll([
+                  db.from('tasks')
+                      .select('id,title,description,project_id,client_id')
+                      .ilike('title', pattern)
+                      .order('due_at', ascending: true)
+                      .limit(5),
+                  db.from('tasks')
+                      .select('id,title,description,project_id,client_id')
+                      .ilike('description', pattern)
+                      .order('due_at', ascending: true)
+                      .limit(5),
+                ]);
+              }
+              if (canSearchProjects) {
+                queries.addAll([
+                  db.from('projects')
+                      .select('id,name,description,status')
+                      .ilike('name', pattern)
+                      .order('created_at', ascending: false)
+                      .limit(5),
+                  db.from('projects')
+                      .select('id,name,description,status')
+                      .ilike('description', pattern)
+                      .order('created_at', ascending: false)
+                      .limit(5),
+                ]);
+              }
+              final results = await Future.wait(queries);
               if (query.trim() != value.trim()) return;
               final unique = <String, Map<String, dynamic>>{};
-              for (final group in results) {
-                for (final row in group) {
-                  final item = Map<String, dynamic>.from(row);
-                  unique[item['id'] as String] = item;
+              var resultIndex = 0;
+              if (canSearchClients) {
+                for (var i = 0; i < 3; i++) {
+                  for (final row in results[resultIndex++]) {
+                    final item = Map<String, dynamic>.from(row)..['_kind'] = 'client';
+                    unique['client:${item['id']}'] = item;
+                  }
                 }
               }
-              setDialogState(() => clientMatches = unique.values.toList());
+              if (canSearchTasks) {
+                for (var i = 0; i < 2; i++) {
+                  for (final row in results[resultIndex++]) {
+                    final item = Map<String, dynamic>.from(row)..['_kind'] = 'task';
+                    unique['task:${item['id']}'] = item;
+                  }
+                }
+              }
+              if (canSearchProjects) {
+                for (var i = 0; i < 2; i++) {
+                  for (final row in results[resultIndex++]) {
+                    final item = Map<String, dynamic>.from(row)..['_kind'] = 'project';
+                    unique['project:${item['id']}'] = item;
+                  }
+                }
+              }
+              setDialogState(() => recordMatches = unique.values.toList());
             } catch (_) {
               if (query.trim() == value.trim()) {
-                setDialogState(() => clientMatches = []);
+                setDialogState(() => recordMatches = []);
               }
             } finally {
               if (query.trim() == value.trim()) {
-                setDialogState(() => searchingClients = false);
+                setDialogState(() => searchingRecords = false);
               }
             }
           }
@@ -252,7 +308,7 @@ class AppShell extends ConsumerWidget {
                     autofocus: true,
                     onChanged: (value) {
                       setDialogState(() => query = value);
-                      searchClientRecords(value);
+                      searchWorkspaceRecords(value);
                     },
                     textDirection: Localizations.localeOf(dialogContext).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                     decoration: const InputDecoration(
@@ -263,40 +319,70 @@ class AppShell extends ConsumerWidget {
                   const SizedBox(height: 12),
                   SizedBox(
                     height: (MediaQuery.sizeOf(dialogContext).height * .42).clamp(160.0, 320.0),
-                    child: matches.isEmpty && clientMatches.isEmpty && !searchingClients
+                    child: matches.isEmpty && recordMatches.isEmpty && !searchingRecords
                         ? const Center(child: Text('لا توجد نتائج مطابقة.'))
                         : ListView.builder(
-                            itemCount: clientMatches.length +
-                                matches.length + (searchingClients ? 1 : 0),
+                            itemCount: recordMatches.length +
+                                matches.length + (searchingRecords ? 1 : 0),
                             itemBuilder: (itemContext, index) {
-                              if (index < clientMatches.length) {
-                                final client = clientMatches[index];
-                                final name = (client['full_name'] as String?)?.trim();
-                                final company = (client['company_name'] as String?)?.trim();
-                                final phone = (client['phone'] as String?)?.trim();
+                              if (index < recordMatches.length) {
+                                final record = recordMatches[index];
+                                final kind = record['_kind'] as String;
+                                final title = switch (kind) {
+                                  'client' => (record['full_name'] as String?)?.trim().isNotEmpty == true
+                                      ? (record['full_name'] as String).trim()
+                                      : 'عميل بدون اسم',
+                                  'task' => record['title']?.toString() ?? 'مهمة بدون عنوان',
+                                  _ => record['name']?.toString() ?? 'مشروع بدون اسم',
+                                };
+                                final subtitle = switch (kind) {
+                                  'client' => [
+                                      if ((record['company_name'] as String?)?.trim().isNotEmpty == true)
+                                        (record['company_name'] as String).trim(),
+                                      if ((record['phone'] as String?)?.trim().isNotEmpty == true)
+                                        (record['phone'] as String).trim(),
+                                    ].join(' • '),
+                                  'task' => (record['description']?.toString() ?? '').trim(),
+                                  _ => [
+                                      if ((record['status']?.toString() ?? '').isNotEmpty)
+                                        record['status'].toString(),
+                                      if ((record['description']?.toString() ?? '').trim().isNotEmpty)
+                                        record['description'].toString().trim(),
+                                    ].join(' • '),
+                                };
+                                final icon = switch (kind) {
+                                  'client' => Icons.person_search_outlined,
+                                  'task' => Icons.task_alt_outlined,
+                                  _ => Icons.account_tree_outlined,
+                                };
                                 return ListTile(
-                                  leading: const Icon(Icons.person_search_outlined),
-                                  title: Text(name?.isNotEmpty == true ? name! : 'عميل بدون اسم'),
-                                  subtitle: Text([
-                                    if (company?.isNotEmpty == true) company!,
-                                    if (phone?.isNotEmpty == true) phone!,
-                                  ].join(' • ')),
+                                  leading: Icon(icon),
+                                  title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  subtitle: subtitle.isEmpty ? null : Text(
+                                    subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  ),
                                   trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                                   onTap: () {
                                     Navigator.of(dialogContext).pop();
                                     _CodexUiEffects.tap();
-                                    context.go('/clients/${Uri.encodeComponent(client['id'] as String)}');
+                                    final id = Uri.encodeComponent(record['id'] as String);
+                                    final destination = switch (kind) {
+                                      'client' => '/clients/$id',
+                                      'task' => '/tasks?taskId=$id',
+                                      _ => '/projects/$id/lifecycle',
+                                    };
+                                    context.go(destination);
                                   },
                                 );
                               }
-                              if (searchingClients && index == clientMatches.length) {
+                              if (searchingRecords && index == recordMatches.length) {
                                 return const Padding(
                                   padding: EdgeInsets.all(12),
                                   child: Center(child: CircularProgressIndicator()),
                                 );
                               }
-                              final item = matches[index - clientMatches.length -
-                                  (searchingClients ? 1 : 0)];
+                              final item = matches[index - recordMatches.length -
+                                  (searchingRecords ? 1 : 0)];
                               return ListTile(
                                 leading: Icon(item.icon),
                                 title: Text(item.label),
