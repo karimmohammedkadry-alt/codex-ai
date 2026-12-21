@@ -320,3 +320,34 @@ Next Stage 3 work:
 ### Review boundary
 - Source inspection only. No Gemini API request, AI action proposal, approval, task creation, or data export was performed.
 - No Production data, AI secrets, Edge Functions, database schema, build, analyzer, or tests were changed/run.
+
+
+## 12. Source/Production review pass 10 — AI Agent RPC boundary and Automation validation
+
+### Positive controls verified
+- The AI Agent runtime authenticates the bearer session with Supabase Auth and requires an active employee profile plus `ai.view`.
+- Agent department scope is checked in the Edge Function before planning. Enabled tools are restricted to a code-owned registry; database rows cannot introduce executable code or SQL. Each enabled tool's permission key must match the registry definition, and the caller's permission is rechecked.
+- Agent memory is loaded through the authenticated user client, separated into shared (`owner_uid IS NULL`) and per-user memory, limited to 20 records per scope and a 6,000-character serialized budget. Memory values are explicitly treated as untrusted context.
+- Agent plans are schema-validated, bounded by per-agent tool-call limits, persisted with input digests, and require approval when the agent, tool definition, configured tool, or risk level requires it. The review RPC requires a finalized plan and locks the run/approval rows. The task-create RPC rechecks active account, `ai.view`, `tasks.manage`, run ownership/manager authority, current agent/tool enablement, finalized plan membership, and approval; task and tool-call success are committed atomically. A retry after committed task creation returns the stored result rather than creating a duplicate.
+- Production RLS read policies were inspected for Agent, tool, run, approval, and memory tables. Run/approval/tool-call visibility is limited to the requester or `ai.manage`; memory visibility is limited to AI managers or the permitted shared/personal and department scope.
+- Production automation triggers were inspected read-only. They fire only for the supported business events and call a SECURITY DEFINER trigger wrapper with a fixed search_path. Automation run history is SELECT-only for authenticated users with `automation.view`; rules are separately gated by `automation.view` / `automation.manage`.
+
+### ST3-018 — Agent department scope is enforced in the Edge Function but omitted from the callable request RPC
+- **Severity:** Low/Medium (authorization consistency and approval-queue integrity)
+- **Location:** Production `public.request_codex_ai_agent_run(uuid,text)` and `supabase/functions/codex-ai-agent-runtime/index.ts`.
+- **Evidence:** the Production RPC is executable by `authenticated` and checks active account, `ai.view`, enabled agent, and all enabled-tool permissions, but it does not enforce the agent/employee department boundary. The runtime's `loadAgentAndTools` performs that department check before it calls the RPC. The Production RLS INSERT policy on `codex_ai_agent_runs` permits an active `ai.view` user to create their own queued/awaiting-approval run; it does not add a department predicate.
+- **Impact:** a caller can invoke the exposed RPC directly for an enabled agent outside their department and create a run/approval record even though the Edge Function would reject the same request before model planning. The direct RPC does not itself execute the model or tools, so this is not evidence of cross-department business-data disclosure or tool execution; it can nevertheless pollute run/approval history and create misleading work for AI managers.
+- **Disposition:** Stage 4 should move the department-scope predicate into a shared private database helper and enforce it in the RPC (and retain the Edge Function check as defense in depth). Add a negative RLS/RPC contract test for cross-department requests and verify Owner/Admin exception behavior. Do not change Production during review.
+
+### ST3-019 — Automation rule validator accepts more actions than the execution engine processes
+- **Severity:** Medium (saved rules can fail at runtime)
+- **Location:** Production `public.validate_codex_automation_rule()` and `public.process_codex_automation_event(text,jsonb,text)`.
+- **Evidence:** the Production validation trigger accepts action arrays containing up to 10 entries. The event processor rejects arrays with more than 5 entries and records the automation run as failed. The current UI exposes only one action, but the authenticated rule-write path and database validator permit larger arrays.
+- **Impact:** a rule with 6–10 actions can be accepted and saved successfully, then fail whenever its matching business event occurs. This is a validation/execution contract mismatch, not merely the UI's missing multi-action editor.
+- **Disposition:** Stage 4 should align the database validator, runtime engine, UI limits, and regression tests to one explicit maximum (preferably five unless product requirements establish otherwise). No automation rules or business events were modified or executed during this review.
+
+### Review boundary
+- Read-only inspection of development-branch source and Production function/RLS/trigger definitions only.
+- No Agent plan/run/approval/cancellation was created or executed; no Gemini request was sent.
+- No automation rule/event, task, notification, customer, employee, or finance data was modified.
+- No Production migration, Edge Function deployment, build, analyzer, or test was run.
