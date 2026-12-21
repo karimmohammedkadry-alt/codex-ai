@@ -206,3 +206,11 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Recorded ST3-023: role changes update only the role. Promoting a Member to Admin does not clear the previous department or department-specific template assignment; the permission resolver can continue applying that template. The UI also does not request a department transition during role change.
 - Confirmed the disabled-account role resolver returns `disabled`, avoiding a NULL comparison bypass in the Owner-only checks reviewed.
 - Review was read-only; no account, role, permission, template, or assignment was modified. No migration, deployment, build, analyzer, or test was run.
+
+
+### Stage 3 progress update — source/Production review pass 14 (Reports and Excel export)
+
+- Reviewed Reports page data gating, Owner weekly report UI and Storage policy, client Excel export helper, import/export RPCs, and Production RLS.
+- Confirmed Owner-only weekly report storage access and permission-checked, atomic client import.
+- Recorded ST3-024: the ClientsPage's private Excel export helper has no call site or visible export control. If reconnected as-is, it generates the workbook before checking export permission and treats export-audit failure as a warning rather than blocking sharing. The Production audit RPC itself correctly checks export permissions, but that does not prevent the current helper from sharing a file when the RPC rejects.
+- No client data was exported/imported or shared; no report was generated/downloaded. Review was read-only, with no Production migration, deployment, build, analyzer, or test.
