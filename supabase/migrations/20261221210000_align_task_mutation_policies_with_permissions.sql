@@ -259,17 +259,27 @@ begin
   end if;
 
   if not exists (
-    select 1 from pg_catalog.pg_trigger
-     where tgname = 'tasks_prevent_delete_with_attachments'
-       and not tgisinternal
+    select 1
+      from pg_catalog.pg_trigger tr
+      join pg_catalog.pg_class tbl on tbl.oid = tr.tgrelid
+      join pg_catalog.pg_namespace ns on ns.oid = tbl.relnamespace
+     where tr.tgname = 'tasks_prevent_delete_with_attachments'
+       and ns.nspname = 'public'
+       and tbl.relname = 'tasks'
+       and not tr.tgisinternal
   ) then
     raise exception 'Task deletion must be blocked while attachment records exist';
   end if;
 
   if not exists (
-    select 1 from pg_catalog.pg_trigger
-     where tgname = 'task_attachments_require_storage_cleanup'
-       and not tgisinternal
+    select 1
+      from pg_catalog.pg_trigger tr
+      join pg_catalog.pg_class tbl on tbl.oid = tr.tgrelid
+      join pg_catalog.pg_namespace ns on ns.oid = tbl.relnamespace
+     where tr.tgname = 'task_attachments_require_storage_cleanup'
+       and ns.nspname = 'public'
+       and tbl.relname = 'task_attachments'
+       and not tr.tgisinternal
   ) then
     raise exception 'Attachment metadata deletion must require Storage cleanup';
   end if;
