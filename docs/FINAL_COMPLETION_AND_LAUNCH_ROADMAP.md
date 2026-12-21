@@ -284,3 +284,32 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Recorded ST3-034 as an operational reliability observation: intermittent scheduled monitor invocation failures may create missed check intervals. Root cause is not established and the 503s are not being reported as confirmed website downtime.
 - Refreshed Supabase Advisor counts: 26 authenticated SECURITY DEFINER warnings, 1 private-table RLS INFO, 1 leaked-password protection warning, 20 unindexed foreign keys, 119 unused indexes, 3 multiple-permissive Attendance policy warnings, and no Health Advisor findings.
 - No Production changes, deployments, builds, analyzer runs, or tests occurred.
+
+
+## Stage 4 execution update — 2026-12-21
+
+Applied and source-versioned Production migrations:
+- `20261221174514_codex_stage4_integrity_scope_guards`
+- `20261221175908_codex_infrastructure_monitor_retry`
+- `20261221180554_codex_attendance_policy_index_cleanup`
+
+Verified fixes include role/template cleanup, AI department scope, automation action limits, task dependency enforcement, issued-invoice immutability, active sales-owner validation, payment precision, export permission/audit, access-denied routing, inactive social-account checks, and pinned-IP HTTPS requests.
+
+Verification:
+- Flutter Analyzer and unit/widget tests PASS.
+- Flutter Web and Windows release builds PASS.
+- Deno type-check for all 12 Edge Functions and pinned HTTPS network test PASS.
+- Android APK build is retrying after an initial Android NDK download/archive error.
+- Production role/RLS checks used rolled-back fixtures; no test accounts remain.
+- Performance Advisor now reports zero unindexed foreign keys and zero multiple-permissive Attendance policies.
+- Infrastructure cron retries every minute with per-monitor interval filtering; observed scheduled HTTP 200 responses and monitor status UP.
+
+Not yet launch-cleared:
+- Android APK artifact and physical-device smoke test.
+- Vercel Preview verification, then Production deployment.
+- Provider-side scheduled publishing and live OAuth/provider validation.
+- 24-hour observation of infrastructure monitoring after retry change.
+- Backup/restore remains unverified by the user's explicit choice; leaked-password protection is unavailable on the Free plan.
+- Audit/chat pagination and unified calendar remain follow-up scope items unless promoted to launch requirements.
+
+Stage 4 remains in progress. Stage 5 is not complete until Android, Vercel Preview, and remaining launch gates are resolved.

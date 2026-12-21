@@ -610,3 +610,50 @@ Next Stage 3 work:
 - Current Supabase Advisor snapshot: 26 authenticated-callable SECURITY DEFINER warnings (previously reviewed individually; not automatically vulnerabilities), one INFO for the intentionally policy-less private login-rate-limit table, leaked-password protection warning, 20 unindexed foreign keys, 119 unused-index notices, and 3 multiple-permissive Attendance SELECT-policy warnings. Health Advisor returned no findings.
 - The 3 Attendance policy warnings remain a performance/maintainability concern, not evidence of a row-level security bypass based on the prior policy review. Unused-index notices are not deletion instructions; index usage needs workload/retention context.
 - Review was read-only. No monitors, schedules, secrets, functions, data, schema, or settings were changed. No builds, analyzer, tests, or deployments were run.
+
+
+## Stage 4 remediation pass 1 — Production fixes and verification (2026-12-21)
+
+### Applied Production migrations
+- `20261221174514_codex_stage4_integrity_scope_guards`: user-role/template cleanup, AI department scope, automation action cap, task dependency guard, issued-invoice immutability, and active sales-owner validation.
+- `20261221175908_codex_infrastructure_monitor_retry`: run monitor scheduler every minute with a 45-second request timeout; per-monitor interval filtering prevents extra checks and enables retry after transient failures.
+- `20261221180554_codex_attendance_policy_index_cleanup`: split three Attendance manage-ALL policies into INSERT/UPDATE/DELETE while retaining scoped SELECT policies; add indexes for all 20 Advisor-reported unindexed foreign-key columns.
+- All three migrations are applied in Production and recorded in Supabase migration history.
+
+### Verified regression checks
+- All temporary fixtures were run inside transactions followed by ROLLBACK; no test users or business records remain.
+- Verified Owner role promotion clears stale department and template assignment.
+- Verified direct AI RPC rejects a Marketing Agent for a Sales Member.
+- Verified task dependency guard blocks a dependent task until its predecessor completes, then permits the transition.
+- Verified issued invoice commercial fields are immutable, inactive sales owners are rejected, and automation rules with more than five actions are rejected.
+- Verified disabled accounts resolve to `disabled`, are inactive, and cannot access `home.view` or `finance.manage`.
+- Owner/Admin/Member permission matrix and scoped RLS checks passed with temporary fixtures; no persistent test account was created.
+
+### Source and Edge Function remediations
+- ST3-007 payment/reversal inputs reject more than two decimal places.
+- ST3-009/ST3-010 inactive social accounts are excluded from sync and rejected by OAuth callback.
+- ST3-013 Meta sync follows up to three pages per run and reports when more history remains.
+- ST3-020 integration and infrastructure requests connect to the exact validated public IP while preserving TLS hostname/certificate validation; redirects are revalidated. The pinned HTTPS Deno network test passed.
+- Production Edge Functions deployed: `social-sync`, `social-sync-scheduler`, `social-oauth-callback`, `test-api-integration`, `check-infrastructure`.
+- ST3-034 retry schedule produced consecutive HTTP 200 invocations and the Production Web monitor stayed UP; continue 24-hour observation because earlier 503 root cause is not conclusively known.
+
+### UI remediations
+- ST3-024 client export has a visible permission-gated action and fail-closed audit logging.
+- ST3-025 denied routes use a dedicated access-denied page, preventing a home redirect loop.
+- ST3-031/ST3-032 issued invoices are protected server-side and finance export permission matches the reports permission.
+- ST3-033 subscriptions are explicitly manual tracking (no automatic charge/invoice); end date is now exposed in the editor.
+- ST3-035 (new): tests exposed duplicate GlobalKey crashes during route transitions. Replaced AnimatedSwitcher with a keyed TweenAnimationBuilder transition; navigation tests pass.
+- Responsive widget tests cover 390px phone, 800px tablet, and 1440px desktop.
+
+### CI/build
+- Flutter Analyzer PASS; Flutter unit/widget tests PASS.
+- Flutter Web release build PASS; Windows Desktop release build PASS.
+- Deno type-check for all 12 Supabase Edge Functions PASS; pinned HTTPS network test PASS.
+- Android APK build is retrying after a transient Android NDK archive download error on the first attempt.
+- Vercel Preview/Production deployment is pending final Android result and preview verification.
+
+### Remaining risks and follow-up scope
+- Performance Advisor now reports zero unindexed foreign keys and zero multiple-permissive Attendance SELECT-policy warnings. Unused-index notices remain, including new indexes not yet exercised; do not delete based only on that notice.
+- Security Advisor still reports reviewed authenticated SECURITY DEFINER warnings and the Free-plan leaked-password-protection warning. No blanket revokes were applied.
+- Backup/restore proof remains absent because the user chose to stay on Free without creating backups; this is an accepted but material launch risk.
+- Provider-side scheduled publishing, live OAuth/provider round-trip validation, social sync timing optimization, audit/chat pagination, unified calendar scope, and physical Android-device smoke test remain outstanding.
