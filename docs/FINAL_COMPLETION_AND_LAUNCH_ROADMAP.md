@@ -197,3 +197,12 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Recorded ST3-022: Chat UI only loads the newest 150 messages per conversation, with no older-history pagination. Unread aggregation also caps at 5,000 rows.
 - Notification view is currently capped at 200 rows; task categories route to Tasks.
 - Review was read-only. No messages, attachments, signed URLs, notifications, audit records, or knowledge articles were created or modified. No Production migration, deployment, build, analyzer, or test was run.
+
+
+### Stage 3 progress update — source/Production review pass 13 (User lifecycle and RBAC)
+
+- Reviewed Production RLS on user/permission tables, Owner-only role/permission/template RPCs, active-owner protections, account triggers, and the employee-management UI/repository.
+- Confirmed direct RBAC table writes are not exposed through user-facing RLS policies; mutation paths use Owner-gated SECURITY DEFINER RPCs, and `users.manage` cannot be delegated.
+- Recorded ST3-023: role changes update only the role. Promoting a Member to Admin does not clear the previous department or department-specific template assignment; the permission resolver can continue applying that template. The UI also does not request a department transition during role change.
+- Confirmed the disabled-account role resolver returns `disabled`, avoiding a NULL comparison bypass in the Owner-only checks reviewed.
+- Review was read-only; no account, role, permission, template, or assignment was modified. No migration, deployment, build, analyzer, or test was run.
