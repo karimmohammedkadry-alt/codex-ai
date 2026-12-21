@@ -132,6 +132,11 @@ declare
   v_invoice_id uuid;
   v_invoice_status text;
 begin
+  if tg_op = 'UPDATE' and new.invoice_id is distinct from old.invoice_id then
+    raise exception 'Invoice line items cannot be moved between invoices'
+      using errcode = '23514';
+  end if;
+
   v_invoice_id := case when tg_op = 'DELETE' then old.invoice_id else new.invoice_id end;
 
   select i.status
