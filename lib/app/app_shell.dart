@@ -25,7 +25,7 @@ class AppShell extends ConsumerWidget {
     if (location.startsWith('/clients') || location.startsWith('/crm') ||
         location.startsWith('/sales') || location.startsWith('/contracts') ||
         location.startsWith('/invoices')) return 1;
-    if (location.startsWith('/tasks') || location.startsWith('/projects') ||
+    if (location.startsWith('/tasks') || location.startsWith('/calendar') || location.startsWith('/projects') ||
         location.startsWith('/knowledge') || location.startsWith('/automation')) return 2;
     if (location.startsWith('/social')) return 3;
     if (location.startsWith('/chat') || location.startsWith('/attendance') ||
@@ -105,9 +105,10 @@ class AppShell extends ConsumerWidget {
                 _MoreGroup(
                   title: 'مركز التشغيل',
                   icon: Icons.work_outline_rounded,
-                  expanded: ['/tasks','/projects','/knowledge','/automation'].any(current.startsWith),
+                  expanded: ['/tasks','/calendar','/projects','/knowledge','/automation'].any(current.startsWith),
                   children: [
                     _MoreItem(icon: Icons.task_alt_outlined, title: 'المهام', selected: current.startsWith('/tasks'), onTap: () => _navigate(sheetContext, '/tasks')),
+                    _MoreItem(icon: Icons.calendar_month_outlined, title: 'التقويم الموحد', selected: current.startsWith('/calendar'), onTap: () => _navigate(sheetContext, '/calendar')),
                     _MoreItem(icon: Icons.account_tree_outlined, title: 'المشروعات', selected: current.startsWith('/projects'), onTap: () => _navigate(sheetContext, '/projects')),
                     _MoreItem(icon: Icons.menu_book_outlined, title: 'قاعدة المعرفة', selected: current.startsWith('/knowledge'), onTap: () => _navigate(sheetContext, '/knowledge')),
                     _MoreItem(icon: Icons.bolt_outlined, title: 'الأتمتة', selected: current.startsWith('/automation'), onTap: () => _navigate(sheetContext, '/automation')),
