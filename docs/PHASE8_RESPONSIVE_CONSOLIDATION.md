@@ -66,7 +66,7 @@ Navigation remains permission-filtered at the primary destinations and route aut
 - [ ] Role-restricted destinations stay hidden and routes remain denied when unauthorized.
 - [x] Social analytics metric grid uses two columns on narrow widths and three columns when content width reaches 560 px, with fixed compact tile heights.
 - [ ] Loading, empty, error, and long-content states remain usable.
-- [ ] Reduced-motion preference suppresses nonessential transitions.
+- [x] Reduced-motion preference suppresses nonessential route transitions and loading shimmer.
 - [ ] Light and dark themes retain readable contrast.
 
 ## Verification limits and release gates
