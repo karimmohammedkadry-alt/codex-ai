@@ -186,3 +186,47 @@ Next Stage 3 work:
 ### Review boundary
 - Source and migration files only. No financial transactions, customer records, production migrations, or deployed functions were changed or exercised.
 - Flutter build, analyzer and tests remain unexecuted.
+
+
+## 7. Source review pass 5 — Social Hub, OAuth, sync and content lifecycle
+
+### Positive controls verified
+- OAuth start authenticates the caller, checks `social.manage`, and reads the selected account through the caller's RLS context.
+- OAuth state uses 32 random bytes, stores only a SHA-256 hash, expires after 10 minutes, and callback atomically consumes it once.
+- OAuth callback revalidates the initiating CODEX user and `social.manage` before provider token exchange/persistence.
+- Provider credentials are stored in Supabase Vault through service-role-only RPCs; client roles have no direct access to OAuth state/token-reference tables.
+- TikTok authorization uses PKCE (S256); the sync worker refreshes TikTok access tokens and stores refreshed credentials through the Vault RPC.
+- Social content CRUD and lifecycle transitions have granular permissions. Direct client updates are restricted to non-lifecycle columns; a guarded RPC uses row locking and validates transitions and future schedule times.
+- Manual publish status is explicitly disclosed in the UI as an internal CODEX status change, not an actual provider publish.
+
+### ST3-009 — Deactivated social accounts remain eligible for scheduled sync
+- **Severity:** Medium
+- **Location:** `lib/features/social/presentation/social_account_dashboard_page.dart` `_deactivate`; `supabase/functions/social-sync-scheduler/index.ts`; `supabase/functions/social-sync/index.ts`.
+- **Evidence:** deactivation sets `social_accounts.is_active=false` only. The scheduler selects every `social_provider_connections` row with `connection_status='connected'` without joining/filtering active accounts. The service-role sync path then loads the account by ID without requiring `is_active=true`.
+- **Impact:** an account hidden/deactivated by the user can continue receiving scheduled provider API requests and token refreshes every six hours.
+- **Disposition:** Stage 4 should exclude inactive accounts in the scheduler and independently reject inactive accounts in the sync worker. Preserve account history and Vault credentials; do not delete or revoke tokens as part of this fix unless separately approved.
+
+### ST3-010 — OAuth callback does not recheck account active state
+- **Severity:** Low / Medium
+- **Location:** `supabase/functions/social-oauth-callback/index.ts`.
+- **Evidence:** callback rechecks the initiating user's active state and `social.manage`, and verifies account ID/provider, but the account lookup does not require `is_active=true`.
+- **Impact:** if an account is deactivated while the user is completing provider consent, callback can still persist credentials and mark it `oauth_connected`.
+- **Disposition:** Stage 4 should require active account state before token exchange and again before persistence, without deleting existing account data.
+
+### ST3-011 — Scheduled content is not dispatched to social providers
+- **Severity:** Product capability gap / launch blocker if actual publishing is in launch scope
+- **Location:** `lib/features/social/presentation/social_content_page.dart`; `supabase/functions/social-sync-scheduler/index.ts`.
+- **Evidence:** the UI's publish action calls `transition_codex_social_post` and explicitly says it only records the post as published inside CODEX. The scheduler invokes `social-sync`, which reads account/post/insight data and stores metrics; no provider publishing endpoint or scheduled-post dispatch path is present in the reviewed worker.
+- **Impact:** content scheduling currently means internal planning metadata; it does not guarantee that a post will be published to Facebook, Instagram or TikTok at the scheduled time.
+- **Disposition:** product decision needed during Stage 4/launch-scope reconciliation. Do not label scheduled content as provider-published or claim auto-publishing. Implement only provider-supported publishing capabilities, with explicit per-platform permission/scope validation and safe retry/idempotency.
+
+### ST3-012 — Scheduled sync runs serially with a global 120-second cron request timeout
+- **Severity:** Medium / scale-dependent
+- **Location:** `supabase/functions/social-sync-scheduler/index.ts`; migration `20261213191258_schedule_social_sync_securely.sql`.
+- **Evidence:** scheduler awaits each account sync sequentially; each individual request may wait up to 90 seconds. The database cron's `net.http_post` timeout is 120 seconds for the entire scheduler invocation.
+- **Impact:** with multiple slow accounts, the scheduler request can exceed its global timeout before processing all connected accounts. Later accounts may be skipped or the scheduler invocation may terminate without a complete summary.
+- **Disposition:** Stage 4 should move to bounded concurrency or enqueue per-account jobs with independent execution/retry tracking. Preserve per-account isolation and avoid unbounded parallel calls.
+
+### Review boundary
+- This was source/migration inspection only. No OAuth round-trip, provider API request, social sync, scheduled job, account status, token, or Production record was modified or exercised.
+- No deployed Edge Function was changed. No Flutter build, analyzer, or tests were run.
