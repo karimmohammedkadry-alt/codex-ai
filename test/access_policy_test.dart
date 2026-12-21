@@ -300,6 +300,18 @@ void main() {
       expect(noAccess.firstAllowedLocation(), isNull);
     });
 
+    test('task managers can open the task workspace without broad view permission', () {
+      final managerOnly = AccessPolicy(CodexRole.member, rolePermissions: {
+        CodexPermission.viewTasks: false,
+        CodexPermission.manageTasks: true,
+        CodexPermission.manageTeamTasks: false,
+      });
+      expect(managerOnly.allows(CodexPermission.viewTasks), isFalse);
+      expect(managerOnly.allows(CodexPermission.manageTasks), isTrue);
+      expect(managerOnly.allowsLocation('/tasks'), isTrue,
+          reason: 'The database grants task managers scoped reads of tasks they manage');
+    });
+
     test('unknown future routes are denied by default', () {
       expect(AccessPolicy(CodexRole.owner).allowsLocation('/future-module'), isFalse);
       expect(AccessPolicy(CodexRole.owner).allowsLocation('/tickets'), isFalse);
