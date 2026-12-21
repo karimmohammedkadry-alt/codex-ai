@@ -299,3 +299,24 @@ Next Stage 3 work:
 ### Review boundary
 - This was source/migration inspection only. No AI prompt was submitted to Gemini, no Agent run was created/executed/cancelled, no automation rule/event was run, and no task/notification/employee data was changed.
 - No deployed functions, Production schema/data, secrets, OAuth, builds, analyzer or tests were changed/run.
+
+
+## 11. Source review pass 9 — CODEX AI Assistant analytics and approved actions
+
+### Positive controls verified
+- Assistant endpoint validates the Supabase bearer session and checks `ai.view` through the authenticated user client before collecting data or calling Gemini.
+- All business data reads use the caller's authenticated client and therefore remain subject to RLS; no service-role data client is used by this endpoint.
+- The model receives aggregate operational/financial context rather than client names or contact details. Financial totals remain grouped by currency; net cash movement is explicitly distinguished from accounting profit; pipeline forecasts are labelled probability-weighted estimates.
+- The assistant is instructed to propose only `create_task` and `notify_owner`, never claim execution, and return at most five proposals. The server independently normalizes/filters action types and bounds text fields.
+- Proposed actions are persisted as pending and cannot be edited through authenticated table UPDATE. Review and execution are separate permission-checked RPCs; execution locks the action log and requires a recorded approval.
+
+### ST3-017 — AI Assistant analytics silently aggregate capped query results
+- **Severity:** Medium (decision-quality / reporting accuracy)
+- **Location:** `supabase/functions/codex-ai-assistant/index.ts`, aggregate input queries and `context` construction.
+- **Evidence:** the endpoint fetches fixed maximums (tasks 1,500; projects 750; sales opportunities 1,000; payments 2,000; expenses 2,000; subscriptions 1,000; targets 1,500), then calculates totals from the returned arrays. Unlike the Agent summary tools, the assistant context does not include returned-row counts or a `may_be_truncated` flag for each dataset.
+- **Impact:** if a visible dataset exceeds its cap, totals, overdue counts, target completion and financial summaries may be understated while the model presents them as complete.
+- **Disposition:** Stage 4 should use database-side aggregate RPCs/counts or bounded pagination, and attach explicit completeness/truncation metadata to every metric. The model must be instructed to qualify conclusions when source coverage is partial.
+
+### Review boundary
+- Source inspection only. No Gemini API request, AI action proposal, approval, task creation, or data export was performed.
+- No Production data, AI secrets, Edge Functions, database schema, build, analyzer, or tests were changed/run.
