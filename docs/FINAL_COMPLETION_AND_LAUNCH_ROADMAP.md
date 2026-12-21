@@ -106,3 +106,13 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Rechecked employee department creation/edit controls against the account-creation Edge Function. The internal department key `social` is intentionally displayed as “Media”; both sides agree, so no department migration is warranted.
 - Reconfirmed the AppShell page-transition helper's undefined `context` reference and its three call sites. It remains an unresolved Stage 4 compile blocker.
 - This pass was read-only apart from this documentation update. No production data, migrations, Edge Functions, deployments, builds, or tests were changed/run.
+
+
+### Stage 3 progress update — source review pass 3
+
+- Reviewed client-side AccessPolicy and account creation boundaries.
+- Confirmed `manageUsers` remains Owner-only in client navigation policy, but backend RLS remains the authorization source of truth.
+- Identified two weak Profile tests that are tautological and do not test the behavior their names claim.
+- Recorded a CORS source-vs-production reconciliation item for `codex-create-user`; no deployment or production change is authorized by this review.
+- Confirmed department identifiers match across UI and Edge Function.
+- No builds, tests, analyzer, Production mutations, or deployments were run.
