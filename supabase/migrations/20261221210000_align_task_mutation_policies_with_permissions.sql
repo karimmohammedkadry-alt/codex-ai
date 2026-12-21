@@ -115,6 +115,7 @@ for delete
 to authenticated
 using (
   private.is_active_codex_account()
+  and private.has_codex_permission('tasks.manage')
   and private.has_codex_permission('tasks.manage_team')
   and exists (
     select 1
