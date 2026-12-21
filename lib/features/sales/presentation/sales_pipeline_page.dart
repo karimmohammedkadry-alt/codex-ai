@@ -239,6 +239,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageSales) ?? false;
     final canManageFinance = policy?.allows(CodexPermission.manageFinance) ?? false;
+    final canCreateInvoice = canManageFinance &&
+        (policy?.allows(CodexPermission.viewFinance) ?? false);
     final canManageContracts = policy?.allows(CodexPermission.manageContracts) ?? false;
     return Directionality(
       textDirection: Directionality.of(context),
@@ -282,7 +284,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
               ),
               Expanded(child: TabBarView(controller: _tabs, children: [
                 _opportunities(data, canManage),
-                _quotations(data, canManage, canManageFinance, canManageContracts),
+                _quotations(data, canManage, canCreateInvoice, canManageContracts),
               ])),
             ]);
           },
@@ -490,7 +492,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     });
   }
 
-  Widget _quotations(_SalesSnapshot data, bool canManage, bool canManageFinance, bool canManageContracts) {
+  Widget _quotations(_SalesSnapshot data, bool canManage, bool canCreateInvoice, bool canManageContracts) {
     if (data.quotations.isEmpty) return const Center(child: Text('لا توجد عروض أسعار حتى الآن.'));
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
@@ -502,13 +504,13 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
               leading: const CircleAvatar(child: Icon(Icons.request_quote_outlined)),
               title: Text(row['quote_number'] as String? ?? 'عرض سعر', style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text('${_clientName(data,row['client_id'] as String?)} • ${_quoteStatuses[row['status']] ?? row['status']}'),
-              trailing: (canManage || canManageFinance || canManageContracts) ? PopupMenuButton<String>(
+              trailing: (canManage || canCreateInvoice || canManageContracts) ? PopupMenuButton<String>(
                 onSelected: (v) {
                   if(v=='create_contract') {
                     if(row['status']=='accepted') _createContractFromQuote(row);
                     else _message('يجب قبول عرض السعر قبل إنشاء العقد.');
                   } else if(v=='create_invoice') {
-                    if(row['status']=='accepted' && canManageFinance) _createInvoiceFromQuote(row);
+                    if(row['status']=='accepted' && canCreateInvoice) _createInvoiceFromQuote(row);
                   } else if (_quoteStatuses.containsKey(v) && canManage) {
                     _changeQuoteStatus(row,v);
                   }
@@ -516,7 +518,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                 itemBuilder: (_) => [
                   if (canManage) ..._quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))),
                   if(row['status']=='accepted' && canManageContracts) const PopupMenuItem(value:'create_contract',child:Text('إنشاء مسودة عقد')),
-                  if(row['status']=='accepted' && canManageFinance) const PopupMenuItem(value:'create_invoice',child:Text('إنشاء مسودة فاتورة')),
+                  if(row['status']=='accepted' && canCreateInvoice) const PopupMenuItem(value:'create_invoice',child:Text('إنشاء مسودة فاتورة')),
                 ],
               ) : Text('${_money((row['total_amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
             ),
