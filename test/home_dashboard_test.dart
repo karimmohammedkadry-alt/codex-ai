@@ -10,7 +10,7 @@ import 'package:codex_system/features/tasks/presentation/tasks_providers.dart';
 import 'package:codex_system/features/crm/presentation/crm_providers.dart';
 
 void main() {
-  testWidgets('dashboard shows database source and live module totals without seeded demo values', (tester) async {
+  testWidgets('dashboard renders the workspace overview without exposing backend implementation details', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -32,8 +32,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('قاعدة بيانات CODEX عبر Supabase'), findsOneWidget);
-    expect(find.text('نظرة عامة'), findsOneWidget);
+    expect(find.text('مساحة عملك في مكان واحد'), findsOneWidget);
+    expect(find.textContaining('قاعدة بيانات CODEX عبر Supabase'), findsNothing);
+    
     expect(find.text('العملاء'), findsWidgets);
     expect(find.text('كل المهام'), findsWidgets);
     await tester.scrollUntilVisible(find.text('الوصول السريع'), 350, scrollable: find.byType(Scrollable).first);

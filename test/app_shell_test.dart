@@ -41,8 +41,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('الرئيسية'), findsOneWidget);
-    expect(find.text('العملاء وCRM'), findsOneWidget);
-    expect(find.text('إدارة العمل'), findsOneWidget);
+    expect(find.text('مركز الأعمال'), findsOneWidget);
+    expect(find.text('مركز التشغيل'), findsOneWidget);
     expect(find.text('السوشيال'), findsOneWidget);
     expect(find.text('المزيد'), findsOneWidget);
 
@@ -50,28 +50,28 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('بحث في صفحات النظام'), findsOneWidget);
-    await tester.tap(find.text('العملاء والمبيعات'));
+    await tester.tap(find.text('مركز الأعمال'));
     await tester.pumpAndSettle();
     for (final label in ['CRM والمتابعات', 'المبيعات وعروض الأسعار', 'العقود', 'فواتير العملاء']) {
       expect(find.text(label), findsOneWidget);
     }
 
-    await tester.ensureVisible(find.text('إدارة العمل والتنفيذ'));
-    await tester.tap(find.text('إدارة العمل والتنفيذ'));
+    await tester.ensureVisible(find.text('مركز التشغيل'));
+    await tester.tap(find.text('مركز التشغيل'));
     await tester.pumpAndSettle();
     for (final label in ['المهام', 'المشروعات', 'قاعدة المعرفة', 'الأتمتة']) {
       expect(find.text(label), findsOneWidget);
     }
 
-    await tester.ensureVisible(find.text('الفريق والموظفون'));
-    await tester.tap(find.text('الفريق والموظفون'));
+    await tester.ensureVisible(find.text('مركز الفريق'));
+    await tester.tap(find.text('مركز الفريق'));
     await tester.pumpAndSettle();
     for (final label in ['مركز المحادثات', 'الأهداف والأداء', 'الحضور والانصراف', 'إدارة المستخدمين']) {
       expect(find.text(label), findsOneWidget);
     }
 
-    await tester.ensureVisible(find.text('الإدارة والتقارير'));
-    await tester.tap(find.text('الإدارة والتقارير'));
+    await tester.ensureVisible(find.text('مركز التحكم'));
+    await tester.tap(find.text('مركز التحكم'));
     await tester.pumpAndSettle();
     for (final label in ['المالية والتشغيل', 'التقارير والتحليلات', 'مساعد CODEX', 'تكاملات API', 'مراقبة البنية التحتية', 'سجل المراجعة', 'الإعدادات']) {
       expect(find.text(label), findsOneWidget);
@@ -117,15 +117,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
-    expect(find.text('العملاء والمبيعات'), findsNothing);
-    expect(find.text('إدارة العمل والتنفيذ'), findsNothing);
-    expect(find.text('الفريق والموظفون'), findsNothing);
-    expect(find.text('الإدارة والتقارير'), findsNothing);
+    expect(find.text('مركز الأعمال'), findsNothing);
+    expect(find.text('مركز التشغيل'), findsNothing);
+    expect(find.text('مركز الفريق'), findsNothing);
+    expect(find.text('مركز التحكم'), findsNothing);
     router.dispose();
   });
 
 
-  testWidgets('desktop shell uses the premium navy sidebar and highlights the active route', (tester) async {
+  testWidgets('desktop shell uses the approved dark sidebar and highlights the active route', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -155,17 +155,17 @@ void main() {
 
     final sidebar = tester.widgetList<AnimatedContainer>(find.byType(AnimatedContainer)).firstWhere(
       (widget) => widget.decoration is BoxDecoration &&
-          (widget.decoration as BoxDecoration).color == const Color(0xFF07172D),
+          (widget.decoration as BoxDecoration).color == const Color(0xFF080A0F),
       orElse: () => throw TestFailure('Premium navy sidebar container was not found'),
     );
-    expect((sidebar.decoration as BoxDecoration).color, const Color(0xFF07172D));
+    expect((sidebar.decoration as BoxDecoration).color, const Color(0xFF080A0F));
     expect(find.text('clients'), findsOneWidget);
     expect(
       tester.widgetList<ListTile>(find.byType(ListTile)).any((tile) => tile.selected),
       isTrue,
     );
 
-    await tester.tap(find.text('بحث في الصفحات'));
+    await tester.tap(find.text('بحث في صفحات النظام'));
     await tester.pumpAndSettle();
     expect(find.text('بحث في صفحات النظام'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, 'مبيعات');
