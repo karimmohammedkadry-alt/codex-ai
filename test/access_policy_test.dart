@@ -103,7 +103,7 @@ void main() {
       expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
     });
 
-    test('finance management never substitutes for finance read access', () {
+    test('finance and subscription routes respect explicit read grants', () {
       final financeManagerOnly = AccessPolicy(CodexRole.member, rolePermissions: {
         CodexPermission.viewHome: true,
         CodexPermission.viewErp: false,
