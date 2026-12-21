@@ -123,3 +123,12 @@ Navigation remains permission-filtered at the primary destinations and route aut
 - Global workspace search input follows Arabic RTL / English LTR, and its dialog width and results viewport height are constrained by the available screen size.
 - Home dashboard metric cards now use a single column on very narrow content widths, two columns from 560 px, and four columns from 900 px to avoid compressed cards on small phones.
 - These are source-level adjustments. Build, analyzer, tests, and physical-device verification remain deferred and are not claimed.
+
+
+## Responsive pass 6 — 2026-12-21
+
+- The shared loading skeleton now respects the operating system's reduced-motion preference: shimmer is held at a stable opacity instead of continuously pulsing when animations are disabled.
+- Loading skeleton cards now reflow to one column when the available content width is very narrow, two columns at 420 px, and up to four columns at 900 px; available width is clamped to avoid negative card constraints in constrained windows.
+- The app-level route transition now reads reduced-motion preference from the MaterialApp builder's MediaQuery context and removes the slide/fade duration when reduced motion is requested.
+- No production services, user data, Social integrations, or Logs were changed in this pass.
+- Source-level verification only. No Flutter build, analyzer, tests, or device checks were run.
