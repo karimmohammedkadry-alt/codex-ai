@@ -1,33 +1,93 @@
-export function isPublicIpAddress(ip: string): boolean {
-  const value = ip.toLowerCase().replace(/^\[|\]$/g, "");
-  if (value.includes(":")) {
-    const first = Number.parseInt(value.split(":")[0] || "0", 16);
-    return first >= 0x2000 && first <= 0x3fff &&
-      !value.startsWith("2001:db8:") &&
-      !value.startsWith("2001:0:") &&
-      !value.startsWith("2002:");
+function parseIpv4(value: string): number[] | null {
+  const parts = value.split(".");
+  if (parts.length !== 4) return null;
+  const octets = parts.map((part) => {
+    if (!/^(0|[1-9][0-9]{0,2})$/.test(part)) return -1;
+    return Number(part);
+  });
+  return octets.every((part) => part >= 0 && part <= 255) ? octets : null;
+}
+
+function parseIpv6(value: string): number[] | null {
+  if (!value.includes(":") || value.includes("%")) return null;
+  let input = value.toLowerCase();
+  if (input.includes(".")) {
+    const split = input.lastIndexOf(":");
+    if (split < 0) return null;
+    const ipv4 = parseIpv4(input.slice(split + 1));
+    if (!ipv4) return null;
+    const high = ((ipv4[0] << 8) | ipv4[1]).toString(16);
+    const low = ((ipv4[2] << 8) | ipv4[3]).toString(16);
+    input = input.slice(0, split + 1) + high + ":" + low;
   }
 
-  const parts = value.split(".").map(Number);
-  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
-    return false;
-  }
-  const [a, b, c] = parts;
+  if ((input.match(/::/g) ?? []).length > 1) return null;
+  const compressed = input.includes("::");
+  const halves = compressed ? input.split("::") : [input];
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = compressed && halves[1] ? halves[1].split(":") : [];
+  const parseGroups = (groups: string[]): number[] | null => {
+    const result: number[] = [];
+    for (const group of groups) {
+      if (!/^[0-9a-f]{1,4}$/.test(group)) return null;
+      result.push(Number.parseInt(group, 16));
+    }
+    return result;
+  };
+  const a = parseGroups(left);
+  const b = parseGroups(right);
+  if (!a || !b) return null;
+  const missing = 8 - a.length - b.length;
+  if ((!compressed && missing !== 0) || (compressed && missing < 1)) return null;
+  return [...a, ...Array(compressed ? missing : 0).fill(0), ...b];
+}
+
+function isPublicIpv4(octets: number[]): boolean {
+  const [a, b, c] = octets;
   return !(
-    a === 0 || a === 10 || a === 127 ||
+    a === 0 || a === 10 || a === 127 || a >= 224 ||
+    (a === 100 && b >= 64 && b <= 127) ||
     (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) ||
-    (a === 100 && b >= 64 && b <= 127) ||
-    (a === 198 && (b === 18 || b === 19)) ||
-    (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+    (a === 192 && b === 0 && c <= 2) ||
     (a === 192 && b === 88 && c === 99) ||
+    (a === 192 && b === 168) ||
+    (a === 198 && (b === 18 || b === 19)) ||
     (a === 198 && b === 51 && c === 100) ||
-    (a === 203 && b === 0 && c === 113) ||
-    a >= 224
+    (a === 203 && b === 0 && c === 113)
   );
 }
 
+export function isPublicIpAddress(ip: string): boolean {
+  const value = ip.trim().replace(/^\[([\s\S]*)\]$/, "$1");
+  if (!value || value !== ip.trim()) return false;
+
+  if (!value.includes(":")) {
+    const ipv4 = parseIpv4(value);
+    return ipv4 !== null && isPublicIpv4(ipv4);
+  }
+
+  const groups = parseIpv6(value);
+  if (!groups) return false;
+
+  // IPv4-mapped IPv6 must inherit the embedded IPv4 address classification.
+  const mapped = groups.slice(0, 5).every((group) => group === 0) &&
+    groups[5] === 0xffff;
+  if (mapped) return isPublicIpv4([
+    groups[6] >> 8, groups[6] & 0xff, groups[7] >> 8, groups[7] & 0xff,
+  ]);
+
+  // Accept only global-unicast space (2000::/3), then exclude special-purpose
+  // allocations that are not globally reachable or are reserved for transition/docs.
+  const first = groups[0];
+  if (first < 0x2000 || first > 0x3fff) return false;
+  if (groups[0] === 0x2001 && groups[1] <= 0x01ff) return false; // 2001::/23
+  if (groups[0] === 0x2001 && groups[1] === 0x0db8) return false; // documentation
+  if (groups[0] === 0x2002) return false; // 6to4
+  if (groups[0] === 0x3fff && (groups[1] & 0xf000) === 0) return false; // 3fff::/20
+  return true;
+}
 function findHeaderEnd(bytes: Uint8Array, length: number): number {
   for (let index = 0; index <= length - 4; index++) {
     if (
