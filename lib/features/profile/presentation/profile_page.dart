@@ -216,7 +216,7 @@ class _ProfileTag extends StatelessWidget {
       children: [
         Icon(icon, color: const Color(0xFFBFD4FF), size: 12),
         const SizedBox(width: 5),
-        Text(label, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800)),
+        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800))),
       ],
     ),
   );
