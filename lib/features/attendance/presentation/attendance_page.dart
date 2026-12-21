@@ -445,19 +445,18 @@ class AttendancePage extends ConsumerWidget {
                         child: ListTile(
                           leading: CircleAvatar(child: Icon(checkedOut ? Icons.check_circle_outline : Icons.access_time)),
                           title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                          subtitle: Text('${row['work_date']} • حضور ${_time(row['check_in_at'])} • انصراف ${_time(row['check_out_at'])}'),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Chip(label: Text(status), visualDensity: VisualDensity.compact),
-                              if (canManage)
-                                IconButton(
+                          subtitle: Text(
+                            '${row['work_date']} • حضور ${_time(row['check_in_at'])} • انصراف ${_time(row['check_out_at'])} • الحالة: $status',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: canManage
+                              ? IconButton(
                                   tooltip: 'تصحيح سجل الحضور',
                                   onPressed: () => _editRecord(context, ref, row),
                                   icon: const Icon(Icons.edit_outlined),
-                                ),
-                            ],
-                          ),
+                                )
+                              : null,
                         ),
                       );
                     }),
