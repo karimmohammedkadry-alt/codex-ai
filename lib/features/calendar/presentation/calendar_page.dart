@@ -34,6 +34,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   late Future<List<_CalendarEvent>> _future;
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   DateTime _selected = DateUtils.dateOnly(DateTime.now());
+  bool _weekView = false;
   final Set<_CalendarKind> _visibleKinds = _CalendarKind.values.toSet();
 
   @override
@@ -219,9 +220,14 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   void _refresh() => setState(() => _future = _loadEvents());
   void _moveMonth(int amount) {
     setState(() {
-      _month = DateTime(_month.year, _month.month + amount);
-      if (_selected.month != _month.month || _selected.year != _month.year) {
-        _selected = DateTime(_month.year, _month.month, 1);
+      if (_weekView) {
+        _selected = _selected.add(Duration(days: amount * 7));
+        _month = DateTime(_selected.year, _selected.month);
+      } else {
+        _month = DateTime(_month.year, _month.month + amount);
+        if (_selected.month != _month.month || _selected.year != _month.year) {
+          _selected = DateTime(_month.year, _month.month, 1);
+        }
       }
     });
   }
@@ -291,9 +297,11 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           final events = (snapshot.data ?? [])
               .where((event) => _visibleKinds.contains(event.kind)).toList();
           final dayEvents = events.where((event) => DateUtils.isSameDay(event.date, _selected)).toList();
-          final firstWeekday = DateTime(_month.year, _month.month, 1).weekday - 1;
+          final weekStart = DateUtils.dateOnly(_selected)
+              .subtract(Duration(days: _selected.weekday - 1));
+          final firstWeekday = _weekView ? 0 : DateTime(_month.year, _month.month, 1).weekday - 1;
           final daysInMonth = DateUtils.getDaysInMonth(_month.year, _month.month);
-          final cellCount = ((firstWeekday + daysInMonth + 6) ~/ 7) * 7;
+          final cellCount = _weekView ? 7 : ((firstWeekday + daysInMonth + 6) ~/ 7) * 7;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
             children: [
@@ -340,6 +348,11 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       IconButton(onPressed: () => _moveMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
                       Expanded(child: Center(child: Text(_monthName(_month), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)))),
                       IconButton(onPressed: () => _moveMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
+                      IconButton(
+                        tooltip: _weekView ? 'عرض الشهر' : 'عرض الأسبوع',
+                        onPressed: () => setState(() => _weekView = !_weekView),
+                        icon: Icon(_weekView ? Icons.calendar_view_month_rounded : Icons.view_week_rounded),
+                      ),
                       TextButton(onPressed: () => setState(() {
                         _month = DateTime(DateTime.now().year, DateTime.now().month);
                         _selected = DateUtils.dateOnly(DateTime.now());
@@ -357,8 +370,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, mainAxisSpacing: 5, crossAxisSpacing: 5, childAspectRatio: 1.08),
                       itemBuilder: (context, index) {
                         final day = index - firstWeekday + 1;
-                        if (day < 1 || day > daysInMonth) return const SizedBox.shrink();
-                        final date = DateTime(_month.year, _month.month, day);
+                        if (!_weekView && (day < 1 || day > daysInMonth)) return const SizedBox.shrink();
+                        final date = _weekView ? weekStart.add(Duration(days: index)) : DateTime(_month.year, _month.month, day);
                         final selected = DateUtils.isSameDay(date, _selected);
                         final today = DateUtils.isSameDay(date, DateTime.now());
                         final count = events.where((event) => DateUtils.isSameDay(event.date, date)).length;
