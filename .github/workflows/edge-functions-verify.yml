@@ -28,3 +28,5 @@ jobs:
           deno check supabase/functions/social-sync-scheduler/index.ts
           deno check supabase/functions/social-oauth-callback/index.ts
           deno check supabase/functions/social-sync/index.ts
+          deno check supabase/functions/test-api-integration/index.ts
+          deno test --allow-net supabase/functions/tests/pinned_https_test.ts

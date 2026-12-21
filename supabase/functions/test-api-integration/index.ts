@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isPublicIpAddress, pinnedHttpsRequest } from "../_shared/pinned_https.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -9,24 +10,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
 
-function isPrivateIp(ip: string): boolean {
-  if (ip.includes(":")) {
-    const value = ip.toLowerCase();
-    return value === "::" || value === "::1" || value.startsWith("fc") ||
-      value.startsWith("fd") || value.startsWith("fe80:") ||
-      value.startsWith("::ffff:") || value.startsWith("2001:db8:");
-  }
-  const p = ip.split(".").map(Number);
-  if (p.length !== 4 || p.some((v) => !Number.isInteger(v) || v < 0 || v > 255)) return true;
-  return p[0] === 0 || p[0] === 10 || p[0] === 127 ||
-    (p[0] === 169 && p[1] === 254) ||
-    (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-    (p[0] === 192 && p[1] === 168) ||
-    (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-    (p[0] === 198 && (p[1] === 18 || p[1] === 19)) || p[0] >= 224;
-}
-
-async function validatePublicUrl(raw: string): Promise<{ url: URL; host: string }> {
+async function validatePublicUrl(raw: string): Promise<{ url: URL; host: string; addresses: string[] }> {
   const url = new URL(raw);
   if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
       (url.port && url.port !== "443")) throw new Error("استخدم رابط HTTPS عام بدون بيانات دخول أو query tokens.");
@@ -47,23 +31,22 @@ async function validatePublicUrl(raw: string): Promise<{ url: URL; host: string 
       if (answer.type === (type === "A" ? 1 : 28)) addresses.push(String(answer.data));
     }
   }
-  if (!addresses.length || addresses.some(isPrivateIp)) throw new Error("الرابط لا يشير حصريًا إلى عنوان IP عام.");
-  return { url, host };
+  if (!addresses.length || addresses.some((address) => !isPublicIpAddress(address))) throw new Error("الرابط لا يشير حصريًا إلى عنوان IP عام.");
+  return { url, host, addresses };
 }
 
 async function requestHealth(
-  url: URL,
+  target: { url: URL; host: string; addresses: string[] },
   headers: Headers,
   expectedStatus: number | null,
   checkMode: string,
   integration: { id: string; provider_key: string; display_name: string },
 ) {
-  let current = url;
+  let current = target;
   let response: Response | null = null;
   for (let redirects = 0; redirects <= 3; redirects++) {
-    response = await fetch(current, {
+    response = await pinnedHttpsRequest(current.url, current.addresses, {
       method: checkMode === "webhook" ? "POST" : "HEAD",
-      redirect: "manual",
       headers: checkMode === "webhook"
         ? new Headers([...headers.entries(), ["Content-Type", "application/json"]])
         : headers,
@@ -76,24 +59,22 @@ async function requestHealth(
           sent_at: new Date().toISOString(),
         }),
       } : {}),
-      signal: AbortSignal.timeout(9000),
-    });
+    }, 9000);
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
       await response.body?.cancel();
       if (!location || redirects === 3) throw new Error("عدد التحويلات أكبر من المسموح.");
       const nextUrl = new URL(location, current);
       if (nextUrl.origin !== current.origin) throw new Error("Cross-origin redirects are blocked to protect API credentials.");
-      current = (await validatePublicUrl(nextUrl.toString())).url;
+      current = await validatePublicUrl(nextUrl.toString());
       continue;
     }
     if (checkMode === "health" && response.status === 405) {
       await response.body?.cancel();
-      response = await fetch(current, {
-        method: "GET", redirect: "manual",
+      response = await pinnedHttpsRequest(current.url, current.addresses, {
+        method: "GET",
         headers: { ...Object.fromEntries(headers.entries()), Range: "bytes=0-0" },
-        signal: AbortSignal.timeout(9000),
-      });
+      }, 9000);
     }
     break;
   }
@@ -186,7 +167,7 @@ Deno.serve(async (req: Request) => {
     const expectedStatus = Number.isInteger(config.expected_status) && Number(config.expected_status) >= 100 && Number(config.expected_status) <= 599
       ? Number(config.expected_status) : null;
     const started = Date.now();
-    const result = await requestHealth(validated.url, headers, expectedStatus, checkMode, integration);
+    const result = await requestHealth(validated, headers, expectedStatus, checkMode, integration);
     checkedAt = new Date().toISOString();
     const connectionStatus = result.connected ? "connected" : "error";
     const lastError = result.connected ? null : `Unexpected HTTP status ${result.status_code}`;

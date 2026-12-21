@@ -1,0 +1,32 @@
+import { isPublicIpAddress, pinnedHttpsRequest } from "../_shared/pinned_https.ts";
+
+Deno.test("public address filter rejects private, loopback, link-local and reserved ranges", () => {
+  for (const address of [
+    "0.0.0.0", "10.0.0.1", "127.0.0.1", "169.254.1.1", "172.16.0.1",
+    "192.168.1.1", "100.64.0.1", "198.18.0.1", "192.0.2.1",
+    "198.51.100.1", "203.0.113.1", "224.0.0.1", "255.255.255.255",
+    "::", "::1", "fc00::1", "fd00::1", "fe80::1", "ff02::1",
+    "2001:db8::1", "::ffff:127.0.0.1",
+  ]) {
+    if (isPublicIpAddress(address)) throw new Error("Expected a non-public address to be rejected: " + address);
+  }
+  for (const address of ["1.1.1.1", "8.8.8.8", "2001:4860:4860::8888"]) {
+    if (!isPublicIpAddress(address)) throw new Error("Expected a public address to be accepted: " + address);
+  }
+});
+
+Deno.test("pinned HTTPS uses the supplied public IP while validating the hostname", async () => {
+  const addresses = await Deno.resolveDns("example.com", "A");
+  if (!addresses.length || addresses.some((address) => !isPublicIpAddress(address))) {
+    throw new Error("example.com did not resolve exclusively to public IPv4 addresses.");
+  }
+  const response = await pinnedHttpsRequest(
+    new URL("https://example.com/"),
+    addresses,
+    { method: "HEAD", headers: { "User-Agent": "CODEX-Pinned-HTTPS-Test/1.0" } },
+    9000,
+  );
+  if (response.status < 200 || response.status >= 400) {
+    throw new Error("Unexpected example.com HTTP status: " + response.status);
+  }
+});
