@@ -264,3 +264,16 @@ Leaked-password protection is **not available on the current Free plan**; Supaba
 ### Current Phase 7 disposition
 
 **Core migration and three Edge Function deployments are complete and verified at the control-plane level. Phase 7 is not yet fully closed.** Remaining exit gates are: owner enabling leaked-password protection, establishing an off-site backup/restore plan appropriate to the Free plan, confirming the production frontend origin against the login CORS allowlist, deciding whether to consolidate the three attendance policy pairs, and completing the final permitted build/runtime verification and available cross-platform smoke checks. No Vercel build/deployment, GitHub merge to main, production restore, social sync, or user data mutation was performed.
+
+## 9. Final Logs implementation step — 2026-12-21
+
+The previously deferred Logs implementation step has now been addressed at the source/UI layer, as the final implementation item carried over from Phase 7:
+
+- The Owner-only System Logs page remains explicitly Owner-gated through the access policy and is available at `/settings/system-logs`.
+- System Logs are intentionally session-local diagnostics (up to 500 captured entries); the UI explicitly tells the Owner that they do not include server-side or historical events and are not retained after the app closes. This is not represented as centralized server logging.
+- System Logs metric cards now reflow to one, two, or three columns according to available width; filter controls wrap on narrow screens; long entry titles are ellipsized; search follows the active locale direction.
+- The separate Audit Logs page at `/audit` continues to query the append-only `audit_logs` table with a 300-row cap, supports search/filter and redacts sensitive-key values in displayed before/after JSON. Its page direction now follows the selected locale, its details dialog scales to narrow viewports, and long row labels are constrained.
+- Route-level access policy maps `/audit` to `viewAuditLogs`; `/settings/system-logs` is Owner-only. The Audit Logs data query remains subject to the Production table's RLS policy; this source review does not substitute for the runtime role/RLS verification in the comprehensive review stage.
+- No logging migration, Production database change, or Edge Function deployment was performed in this final UI pass. No log data was deleted or modified.
+
+**Disposition:** the deferred Logs UI implementation pass is complete at source level. Centralized durable server logs are not claimed: System Logs are session-local, while Audit Logs are database-backed business audit records. Authorization/RLS behavior and responsive rendering still require Stage 3 verification. Build, analyzer, tests, and device checks remain deferred to Stage 3.
