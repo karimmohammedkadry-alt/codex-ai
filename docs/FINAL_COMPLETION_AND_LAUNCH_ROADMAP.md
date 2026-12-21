@@ -250,3 +250,12 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Recorded ST3-029: the Sales opportunity owner RPC validates the active caller but does not validate that the target employee is active. The foreign key only checks existence in app_users. Stage 4 should reject inactive targets transactionally.
 - Recorded ST3-030 as informational/no defect: CRM merges client and Sales activities but disables CRM mutation controls for Sales-origin rows; Sales page owns those updates.
 - No customer or financial data was modified. No Production migration, build, analyzer, test, deployment, or Vercel action was run.
+
+
+### Stage 3 progress update — source/Production review pass 19 (Invoice lifecycle)
+
+- Reviewed invoice UI lifecycle, Production invoice RLS, status guard trigger, payment recording RPC, reversal review RPC, and invoice-delete protection.
+- Confirmed payment recording/reversal and status transitions have database-side transaction and integrity checks.
+- Recorded ST3-031: finance managers can directly update issued invoice commercial fields under the broad `finance.manage` update policy; the invoice trigger protects paid amount and status transitions but does not make client/number/currency/totals/dates/quote-contract linkage immutable after issue.
+- Stage 4 remediation: define and enforce an amendment/reissue policy at the database boundary, preserving audit history and payment/reversal invariants.
+- No Production data or schema was changed. No build, analyzer, test, deployment, or Vercel action was run.
