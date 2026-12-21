@@ -102,3 +102,12 @@ Next Stage 3 work:
 - No GitHub PR, merge, main push, Vercel build/deployment, or release action was performed.
 - No backup was created; the user's Free-plan/no-backup decision remains in force and restore readiness remains unverified.
 - Logs were not changed in this review.
+
+### ST3-000 — AppShell page-transition helper references an undefined BuildContext
+
+- **Severity:** Critical (compile/analyzer blocker)
+- **Location:** `lib/app/app_shell.dart:41-42`
+- **Evidence:** `AppShell` extends `ConsumerWidget`, but `_pageTransition(Widget child, String location)` reads `MediaQuery.of(context)` without declaring a `BuildContext context` parameter or a context field. The helper is invoked from three places in `build` (around lines 286, 312, and 318), but the build method's local `context` is not in scope inside this separate instance method.
+- **Impact:** Dart analyzer/compiler should report an undefined name for `context`; this is expected to block the Flutter verification workflow before test execution.
+- **Disposition:** Stage 4 must pass the current build context into this helper (or derive reduced-motion in build and pass the boolean), then run analyzer/build/tests. Do not mark fixed until analyzer confirms.
+- **Execution status:** source-level compile blocker confirmed; analyzer not run because Flutter SDK is unavailable in this execution environment.
