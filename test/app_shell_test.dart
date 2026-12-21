@@ -41,8 +41,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('الرئيسية'), findsOneWidget);
-    expect(find.text('مركز الأعمال'), findsOneWidget);
-    expect(find.text('مركز التشغيل'), findsOneWidget);
+    expect(find.text('الأعمال'), findsOneWidget);
+    expect(find.text('التشغيل'), findsOneWidget);
     expect(find.text('السوشيال'), findsOneWidget);
     expect(find.text('المزيد'), findsOneWidget);
 
@@ -165,7 +165,7 @@ void main() {
       isTrue,
     );
 
-    await tester.tap(find.text('بحث في صفحات النظام'));
+    await tester.tap(find.text('بحث في الصفحات'));
     await tester.pumpAndSettle();
     expect(find.text('بحث في صفحات النظام'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, 'مبيعات');
