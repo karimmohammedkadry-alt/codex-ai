@@ -125,3 +125,13 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Recorded a medium UI validation defect: payment and reversal forms accept more than two decimal places although the database rejects such amounts.
 - Recorded a contract duplicate race as schema-confirmation-required; actual Production uniqueness must be checked read-only before classifying it as a confirmed defect.
 - No Production writes, financial transactions, migration applications, Edge Function deployments, tests, builds, or analyzer runs occurred.
+
+
+### Stage 3 progress update — source review pass 5 (Social Hub)
+
+- Reviewed social account management, OAuth start/callback, Vault token storage, scheduled sync, provider sync worker, granular content permissions, and content lifecycle transitions.
+- Confirmed OAuth state hashing/expiry/single-use, owner permission revalidation, server-only token storage, and guarded lifecycle transitions.
+- Recorded inactive-account sync and OAuth callback active-state revalidation gaps.
+- Confirmed that current scheduling is internal planning only; the reviewed scheduler syncs insights and does not dispatch posts to providers. This must be resolved explicitly before claiming auto-publishing at launch.
+- Recorded scale risk from serial per-account syncs under one 120-second cron HTTP timeout.
+- No Production writes, provider requests, account/token changes, deployments, builds, analyzer runs, or tests occurred.
