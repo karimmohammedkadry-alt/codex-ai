@@ -427,3 +427,23 @@ Next Stage 3 work:
 - Read-only inspection of RBAC table policies, role/permission RPC definitions, account triggers, and development-branch UI/repository source.
 - No user role, department, activation state, override, template, or assignment was changed. No account was created or deactivated.
 - No Production migration, deployment, build, analyzer, or test was run.
+
+
+## 16. Source/Production review pass 14 — Reports and client Excel export
+
+### Positive controls verified
+- The Reports page only loads client/task/CRM metrics when the corresponding client-side permission policy allows those reads; actual data access remains subject to Supabase RLS.
+- Owner weekly report UI is additionally gated to the Owner role and `viewOwnerWeeklyReports`. The report Storage bucket is private, and Production Storage policies restrict report objects to active Owner accounts.
+- Production `log_client_export` validates supported export types, requires an active CODEX UID, and checks `clients.export_all` plus `clients.view_all` for all-client export; other export categories have their own permission checks.
+- Client Excel import is handled through an atomic SECURITY DEFINER RPC requiring `clients.import`, with a 10,000-row cap, duplicate checks, per-row outcomes, transaction rollback on failure, and batch UUID idempotency.
+
+### ST3-024 — Client Excel export implementation is currently unreachable and does not enforce export permission before file generation
+- **Severity:** Medium (missing export workflow; potential data-governance gap if the helper is reconnected)
+- **Location:** `lib/features/clients/presentation/clients_page.dart` (`_exportClients`) and Production `public.log_client_export`.
+- **Evidence:** the private `_exportClients(List<Client>)` method has no call site in the ClientsPage source and no export control is rendered in that page. Within the method, the workbook is generated before any permission check. The method chooses the audit export type based only on `viewAllClients`; it does not check `clients.export_all` before creating/sharing the file. An audit RPC failure is caught and deliberately does not block the share operation. The Production audit RPC correctly rejects all-client export unless both `clients.export_all` and `clients.view_all` are present.
+- **Impact:** as currently written, the ClientsPage exposes no reachable Excel export action. If the helper is reconnected without adding a permission gate, a user who can view clients but lacks export permission could still generate/share a workbook; the audit failure would only produce a warning and would not prevent the export.
+- **Disposition:** Stage 4 should either remove the dead helper if export is out of scope, or add an explicit export-permission check before workbook generation and sharing, align export type selection with both view and export permissions, and decide whether audit failure should block sensitive exports. Add tests for assigned-only export, all-client export, and view-without-export permission. No client workbook was generated or shared during review.
+
+### Review boundary
+- Source and Production policy/function definitions were inspected read-only. No client records were exported, imported, modified, or shared. No weekly report was generated or downloaded.
+- No Production migration, Edge Function deployment, build, analyzer, test, or Vercel action was run.
