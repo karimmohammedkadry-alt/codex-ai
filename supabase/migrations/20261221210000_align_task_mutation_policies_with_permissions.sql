@@ -134,6 +134,12 @@ using (
   and private.is_active_codex_account()
   and private.has_codex_permission('tasks.manage')
   and private.has_codex_permission('tasks.manage_team')
+  and exists (
+    select 1
+      from public.task_attachments a
+      join public.tasks t on t.id = a.task_id
+     where a.storage_path = storage.objects.name
+  )
 );
 
 do $verification$
@@ -179,6 +185,18 @@ begin
        and qual like '%tasks.manage_team%'
   ) then
     raise exception 'Permission-scoped attachment deletion policy is missing';
+  end if;
+
+  if not exists (
+    select 1 from pg_catalog.pg_policies
+     where schemaname = 'storage'
+       and tablename = 'objects'
+       and policyname = 'codex_task_files_delete'
+       and cmd = 'DELETE'
+       and qual like '%tasks.manage_team%'
+       and qual like '%task_attachments%'
+  ) then
+    raise exception 'Task-file Storage deletion must be linked to attachment metadata';
   end if;
 end;
 $verification$;
