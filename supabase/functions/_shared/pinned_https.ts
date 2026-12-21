@@ -102,9 +102,9 @@ export async function pinnedHttpsRequest(
 
   let lastError: unknown = new Error("No validated address was reachable.");
   for (const address of resolvedAddresses) {
-    let tcp: Deno.Conn | null = null;
+    let tcp: Deno.TcpConn | null = null;
     let tls: Deno.TlsConn | null = null;
-    let timer: number | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let timedOut = false;
     try {
       tcp = await Deno.connect({
@@ -112,7 +112,7 @@ export async function pinnedHttpsRequest(
         port: 443,
         transport: "tcp",
         signal: AbortSignal.timeout(timeoutMs),
-      });
+      }) as Deno.TcpConn;
       const handshakeTimeout = new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
           timedOut = true;
