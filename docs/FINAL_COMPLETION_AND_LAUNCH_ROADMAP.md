@@ -92,3 +92,10 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Supabase Advisor currently reports 26 authenticated SECURITY DEFINER warnings, 3 multiple-permissive Attendance policy warnings, 20 unindexed foreign keys, 119 unused indexes, and leaked-password protection disabled on the Free plan. Findings are recorded with context in the register.
 - Executable Flutter analyzer/tests/builds remain not run: no Flutter/Dart SDK or checked-out repository is available in this execution container; the available CI workflow has no run for the development branch and no workflow-dispatch action is exposed here. No PR/main push was created to trigger it.
 - Stage 3 remains **in progress**. Stage 4 must fix the confirmed compile blocker and stale/weak tests before the full verification suite can be considered meaningful.
+
+### Stage 3 progress update — Production function reconciliation
+
+- Read-only comparison completed for all 11 active Production Edge Functions against the development branch `index.ts` files.
+- Six functions match exactly; five have source drift. The highest-risk mismatch is `codex-create-user`: Production currently allows three Vercel origins while the branch source allows only one. Two functions lack the branch's newer shared logger import, the deployed weekly PDF function lacks newer attendance metrics, and the AI Assistant has a two-character prompt escaping difference.
+- These mismatches are documented in the Stage 3 register. No Edge Function was redeployed. Production allowlisted origins and existing Social connections must be preserved during reconciliation.
+- Stage 3 remains **in progress**; source inventory is not a substitute for executable verification. Flutter tests/analyzer/build are still blocked by the absence of a local SDK and the lack of a connected workflow-dispatch action.
