@@ -276,3 +276,11 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - This is a Medium capability gap if CODEX is expected to operate a full recurring billing lifecycle; otherwise the module must be explicitly described as manual subscription tracking.
 - Confirmed subscription permission resolution rejects inactive users because current_firebase_uid() returns NULL for inactive accounts.
 - Review was read-only. No Production data, schema, cron, secrets, functions, or migrations were changed; no build, analyzer, tests, or deployment ran.
+
+
+### Stage 3 progress update — source/Production review pass 22 (Infrastructure monitor reliability)
+
+- Read-only review of the last 24 hours of Production logs found 16 HTTP 503 responses from scheduled check-infrastructure invocations. The corresponding 168 recorded infrastructure checks were all up; the active Production Web monitor was currently up (HTTP 200, 64 ms).
+- Recorded ST3-034 as an operational reliability observation: intermittent scheduled monitor invocation failures may create missed check intervals. Root cause is not established and the 503s are not being reported as confirmed website downtime.
+- Refreshed Supabase Advisor counts: 26 authenticated SECURITY DEFINER warnings, 1 private-table RLS INFO, 1 leaked-password protection warning, 20 unindexed foreign keys, 119 unused indexes, 3 multiple-permissive Attendance policy warnings, and no Health Advisor findings.
+- No Production changes, deployments, builds, analyzer runs, or tests occurred.
