@@ -133,3 +133,12 @@ Navigation remains permission-filtered at the primary destinations and route aut
 - Profile role/job/department chips now ellipsize long labels instead of allowing a single long value to widen the profile hero on narrow screens.
 - No production services, user data, Social integrations, or Logs were changed in this pass.
 - Source-level verification only. No Flutter build, analyzer, tests, or device checks were run.
+
+## Responsive pass 7 — 2026-12-21
+
+- Project summary metrics now reflow to one column below 560 px, two columns from 560 px, and four columns from 900 px; this avoids squeezing four project metrics into two narrow columns on phones.
+- Sales opportunity titles are limited to two lines with ellipsis so long customer/opportunity names cannot push the stage chip outside the card.
+- Social account display names are limited to one line with ellipsis to protect account cards from unusually long names.
+- Attendance record rows no longer place the status chip and edit action side-by-side in the trailing slot. Status is included in a two-line, ellipsized subtitle and the edit action remains a single trailing control when permitted.
+- These changes target the narrow-screen failure modes found during source inspection. They are not a substitute for device-level visual verification.
+- No build, analyzer, tests, or device checks were run. No production service, user data, Social integration, or Logs implementation was changed.
