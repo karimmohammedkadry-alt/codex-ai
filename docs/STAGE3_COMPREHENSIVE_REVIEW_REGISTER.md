@@ -50,7 +50,8 @@
 - **Location:** `lib/core/security/access_policy.dart` vs Production `public.role_permissions`
 - **Evidence:** 76 Dart permission keys vs 75 distinct database keys. Only `reports.owner_weekly` is missing from the role-permission catalog. Current client-side Owner policy bypass allows Owner; non-Owner defaults deny it.
 - **Impact:** likely intentional Owner-only behavior, but template/delegation expectations are not proven from this count alone.
-- **Disposition:** confirm the key is intentionally Owner-only and ensure the database authorization function and permission-template foreign-key/catalog behavior match that intent before release.
+- **Follow-up evidence:** the Production permission function grants Owner all permissions and otherwise fails closed when no role default exists; the three department rows for this key are all explicitly false. The Reports page additionally requires both `viewOwnerWeeklyReports` and `policy.role == CodexRole.owner` before loading Owner weekly reports.
+- **Disposition:** **Not a defect under current behavior.** Keep this permission Owner-only; retain the explicit role check. The missing role-default row is consistent with the Owner-only intent.
 
 ### ST3-005 — Migration ledger timestamp labels differ from final source filenames
 
@@ -111,3 +112,11 @@ Next Stage 3 work:
 - **Impact:** Dart analyzer/compiler should report an undefined name for `context`; this is expected to block the Flutter verification workflow before test execution.
 - **Disposition:** Stage 4 must pass the current build context into this helper (or derive reduced-motion in build and pass the boolean), then run analyzer/build/tests. Do not mark fixed until analyzer confirms.
 - **Execution status:** source-level compile blocker confirmed; analyzer not run because Flutter SDK is unavailable in this execution environment.
+
+
+### ST3-006 — Test inventory and CI trigger constraints
+
+- **Severity:** Medium (verification process gap)
+- **Evidence:** source inventory contains 20 test files, 64 test/testWidgets cases, and 304 `expect` calls. The verification workflow pins Flutter 3.50.3 and runs `flutter analyze` plus `flutter test`, but only on manual dispatch, pushes to `main`, and pull requests targeting `main`. No workflow run exists for the current development branch.
+- **Impact:** branch changes have not been automatically analyzed or tested. A manual workflow dispatch is not exposed by the connected GitHub actions in this session.
+- **Disposition:** keep tests/build/analyzer unverified until the workflow is run on this exact commit through an approved route. Do not push to main or create a PR just to trigger CI.
