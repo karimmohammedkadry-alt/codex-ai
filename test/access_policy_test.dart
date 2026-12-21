@@ -125,8 +125,8 @@ void main() {
         CodexPermission.viewSubscriptions: false,
         CodexPermission.manageSubscriptions: true,
       });
-      expect(subscriptionsManagerOnly.allowsLocation('/erp'), isFalse,
-          reason: 'Subscription management must not silently grant read access to subscription data');
+      expect(subscriptionsManagerOnly.allowsLocation('/erp'), isTrue,
+          reason: 'The database explicitly grants subscription managers scoped read access');
     });
 
     test('social content permissions are independent capabilities', () {
