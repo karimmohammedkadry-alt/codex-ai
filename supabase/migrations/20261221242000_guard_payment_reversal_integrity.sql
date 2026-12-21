@@ -11,9 +11,11 @@ declare
   v_payment public.client_payments%rowtype;
   v_invoice public.client_invoices%rowtype;
   v_reserved numeric(14,2);
+  v_exclude_id uuid := null;
   v_actor_uid text := private.current_firebase_uid();
 begin
   if tg_op = 'UPDATE' then
+    v_exclude_id := old.id;
     if new.id is distinct from old.id
        or new.payment_id is distinct from old.payment_id
        or new.invoice_id is distinct from old.invoice_id
@@ -79,7 +81,7 @@ begin
       from public.client_payment_reversals r
      where r.payment_id = new.payment_id
        and r.status in ('pending', 'completed')
-       and (tg_op = 'INSERT' or r.id <> old.id);
+       and (v_exclude_id is null or r.id <> v_exclude_id);
 
     if v_reserved + new.amount > v_payment.amount then
       raise exception 'Total pending and completed reversals cannot exceed the original payment'
@@ -123,14 +125,12 @@ begin
     raise exception 'Payment reversal integrity trigger is missing or disabled';
   end if;
 
-  if pg_catalog.position('v_payment.invoice_id <> new.invoice_id' in
-       pg_catalog.lower(pg_catalog.pg_get_functiondef(
+  if pg_catalog.strpos(pg_catalog.lower(pg_catalog.pg_get_functiondef(
          'private.guard_codex_payment_reversal_integrity()'::pg_catalog.regprocedure
-       ))) = 0
-     or pg_catalog.position('v_reserved + new.amount > v_payment.amount' in
-       pg_catalog.lower(pg_catalog.pg_get_functiondef(
+       )), 'v_payment.invoice_id <> new.invoice_id') = 0
+     or pg_catalog.strpos(pg_catalog.lower(pg_catalog.pg_get_functiondef(
          'private.guard_codex_payment_reversal_integrity()'::pg_catalog.regprocedure
-       ))) = 0 then
+       )), 'v_reserved + new.amount > v_payment.amount') = 0 then
     raise exception 'Payment reversal integrity function is missing required guards';
   end if;
 end;
