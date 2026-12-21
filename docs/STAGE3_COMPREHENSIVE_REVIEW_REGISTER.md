@@ -158,3 +158,31 @@ Next Stage 3 work:
 - No changes to application source, database, deployed functions, secrets, OAuth connections, or Vercel.
 - No Flutter build, analyzer, or tests executed.
 - Account creation is not to be exercised against Production.
+
+
+## 6. Source review pass 4 — Sales, invoicing, collections and reversals
+
+### Positive controls verified in source
+- Sales opportunity owner/stage changes route through `update_codex_sales_opportunity`, which rechecks active account and `sales.manage` server-side, validates stage values, and locks the opportunity row before updating.
+- Quote creation and quote-to-invoice conversion use atomic PostgreSQL RPCs. The reviewed RPC source checks active account and the relevant `sales.manage` / `finance.manage` permission, validates client and line items, and creates parent plus items in one transaction.
+- Payment recording uses `record_client_invoice_payment`; the later integrity migration requires an active account, `finance.manage`, positive amount rounded to 2 decimals, locks the invoice row, rejects overpayment, and updates payment + invoice balance transactionally.
+- Reversal requests serialize on a payment advisory lock, lock the invoice row, and reject cumulative pending/completed reversal amounts above the original paid amount. Reversal approval rechecks active account and `finance.manage`, locks reversal/payment/invoice rows, and updates the internal ledger. UI copy correctly states this is an internal accounting reversal, not an external money transfer.
+- Receipt storage is private with a 10 MB limit and an allow-list of PDF/JPEG/PNG; failed receipt-row insertion triggers removal of the just-uploaded object in the client flow.
+
+### ST3-007 — Payment/reversal amount UI accepts precision rejected by server
+- **Severity:** Medium (usability / avoidable transaction rejection)
+- **Location:** `lib/features/invoices/presentation/client_invoices_page.dart`, `_PaymentDialogState` and `_ReversalDialogState`.
+- **Evidence:** both dialogs parse a double and validate only positive amount / available balance. The database payment RPC explicitly rejects values not equal to their 2-decimal rounding; the reversal RPC also requires a 2-decimal amount. The text fields allow decimal input without limiting or validating decimal places.
+- **Impact:** a user can enter a value such as 10.999, pass the UI validation, and receive a database error rather than a clear field-level validation message.
+- **Disposition:** Stage 4 should validate at most two decimal places in both dialogs and show an inline validation message. Do not round silently because that changes the amount the user intended.
+
+### ST3-008 — Contract creation uses a check-then-insert duplicate guard
+- **Severity:** Medium / schema confirmation required
+- **Location:** `lib/features/sales/presentation/sales_pipeline_page.dart`, `_createContractFromQuote`.
+- **Evidence:** the client first queries `client_contracts` for a matching `contract_number`, then performs a separate insert. The reviewed sales-foundation migration defines `sales_quotations.quote_number` as unique but does not define a unique constraint for `client_contracts.contract_number`. The source-level pre-check alone is not concurrency-safe.
+- **Impact:** two concurrent requests may both pass the pre-check and create duplicate contracts unless another database migration/schema constraint enforces uniqueness.
+- **Disposition:** inspect the actual Production table constraints/indexes read-only before classifying as a confirmed data-integrity defect. If no unique constraint exists, Stage 4 should add a server-side atomic conversion RPC and a unique constraint only after an approved migration plan; do not modify Production during review.
+
+### Review boundary
+- Source and migration files only. No financial transactions, customer records, production migrations, or deployed functions were changed or exercised.
+- Flutter build, analyzer and tests remain unexecuted.
