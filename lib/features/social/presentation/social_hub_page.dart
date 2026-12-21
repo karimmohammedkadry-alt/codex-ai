@@ -266,7 +266,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     leading: CircleAvatar(child: Icon(_platformIcon(account['platform'] as String?))),
-                    title: Text(account['display_name'] as String? ?? 'حساب سوشيال', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    title: Text(account['display_name'] as String? ?? 'حساب سوشيال', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(
                       '${account['platform']} • ${account['handle'] ?? 'اسم المستخدم غير متاح'}\n'
                       'الحالة: ${switch (account['connection_status']) {
