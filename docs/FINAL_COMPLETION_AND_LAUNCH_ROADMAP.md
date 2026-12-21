@@ -214,3 +214,11 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Confirmed Owner-only weekly report storage access and permission-checked, atomic client import.
 - Recorded ST3-024: the ClientsPage's private Excel export helper has no call site or visible export control. If reconnected as-is, it generates the workbook before checking export permission and treats export-audit failure as a warning rather than blocking sharing. The Production audit RPC itself correctly checks export permissions, but that does not prevent the current helper from sharing a file when the RPC rejects.
 - No client data was exported/imported or shared; no report was generated/downloaded. Review was read-only, with no Production migration, deployment, build, analyzer, or test.
+
+
+### Stage 3 progress update — source review pass 15 (System diagnostics)
+
+- Reviewed the Owner-only System Logs page, in-memory client logger, shared Edge Function logger, and relevant OAuth/weekly-report error paths.
+- Confirmed the UI explicitly describes the current-session-only, 500-entry diagnostic buffer and does not present it as server-log history. Common credential patterns are redacted before client retention; server logger output is bounded and structured.
+- No new defect was added. Server-side function logs remain in Supabase's logging facility and are not aggregated into the in-app page; this is a documented operational limitation.
+- Review was read-only. No logs were cleared or server log content retrieved. No Production data/settings, migration, deployment, build, analyzer, or test was changed/run.
