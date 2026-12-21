@@ -522,3 +522,32 @@ Next Stage 3 work:
 - Read-only inspection of task repository, project UI, Production RLS, task/project triggers, and dependency validation function.
 - No task status, dependency, project, or employee record was modified. No task automation was triggered.
 - No Production migration, build, analyzer, test, deployment, or Vercel action was run.
+
+
+## 20. Source/Production review pass 18 — CRM, sales pipeline, contracts, and invoice handoff
+
+### Positive controls verified
+- Production RLS is enabled on clients, CRM activities, sales activities, opportunities, quotations, contracts, invoices, invoice items, and payments.
+- Client reads are permission- and assignment-scoped. CRM activity reads/writes require active account and CRM permissions, with client scope checks.
+- Sales activity rows are scoped through their parent opportunity and the current user/team-management permissions.
+- Quotation creation is an atomic RPC: it validates client/opportunity relationship, requires at least one valid line item, validates non-negative discount/tax, calculates totals server-side, and writes quotation + items in one transaction.
+- Quote-to-invoice conversion locks the quotation row, requires an accepted quotation, rejects an existing non-cancelled invoice, requires line items, and creates invoice + copied line items atomically.
+- Production has a unique constraint on `client_contracts.contract_number`; this closes the race around the UI's pre-insert duplicate check for contract creation from a quote.
+- Contract-to-project conversion is atomic, locks the contract, requires active status and no existing project link, and creates/links the project in one transaction.
+
+### ST3-029 — Sales opportunity assignment does not reject inactive employee accounts
+- **Severity:** Medium (ownership and workflow integrity)
+- **Location:** Production `public.update_codex_sales_opportunity(text)` implementation and `sales_opportunities.owner_uid`.
+- **Evidence:** the RPC requires an authenticated active caller with `sales.manage`, locks the target opportunity, then writes `owner_uid = COALESCE(p_owner_uid, owner_uid)`. The `owner_uid` foreign key only verifies that the UID exists in `app_users`; it does not require `app_users.is_active = true`. The RPC body does not query or validate the target account's active status.
+- **Impact:** a manager can assign a live opportunity to an existing but deactivated account. The row remains valid at the FK level, but the inactive employee cannot perform follow-ups, and sales-view users may no longer have an active owner to work from.
+- **Disposition:** Stage 4 should validate the target `app_users` row is active (and, if applicable, eligible for the Sales department) inside the same transaction before changing the owner. Consider an explicit unassigned workflow rather than silently accepting inactive UIDs. No assignment was changed during review.
+
+### ST3-030 — CRM timeline combines two activity sources but deliberately restricts actions on Sales-origin records
+- **Severity:** Informational / no defect
+- **Evidence:** the CRM timeline merges `client_activities` and `sales_activities`, marks Sales-origin records, and disables CRM completion/deletion controls for those rows. Sales follow-up completion is handled in the Sales activity page. The separate repository writes/deletes only `client_activities`; current UI does not route Sales-origin records into those mutations.
+- **Disposition:** no fix required based on reviewed call paths. Preserve the source distinction if the CRM UI is expanded later.
+
+### Review boundary
+- Read-only inspection of development CRM/Sales/Contracts/Invoices source and Production RLS, RPC definitions, foreign keys, and unique constraints.
+- No CRM activity, opportunity, quotation, contract, invoice, payment, or customer record was modified.
+- No Production migration, build, analyzer, test, deployment, or Vercel action was run.
