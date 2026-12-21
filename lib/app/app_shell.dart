@@ -191,7 +191,8 @@ class AppShell extends ConsumerWidget {
           Future<void> searchWorkspaceRecords(String value) async {
             final term = value.trim().replaceAll(RegExp(r'[%_,()]'), '');
             final canSearchClients = policy?.allowsLocation('/clients') ?? false;
-            final canSearchTasks = policy?.allows(CodexPermission.viewTasks) ?? false;
+            final canSearchTasks = (policy?.allows(CodexPermission.viewTasks) ?? false) ||
+                (policy?.allows(CodexPermission.manageTasks) ?? false);
             final canSearchProjects = (policy?.allows(CodexPermission.viewProjects) ?? false) ||
                 (policy?.allows(CodexPermission.manageProjects) ?? false);
             if (term.length < 2 ||
