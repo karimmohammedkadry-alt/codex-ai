@@ -5,7 +5,6 @@ import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/widgets/codex_page_header.dart';
 
 import 'settings_providers.dart';
 import 'app_lock_settings_card.dart';
@@ -199,5 +198,22 @@ class _SettingsHero extends StatelessWidget {
         ]),
       ),
     ]),
+  );
+}
+
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: 4, bottom: 2),
+    child: Text(
+      label,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.w900,
+      ),
+    ),
   );
 }

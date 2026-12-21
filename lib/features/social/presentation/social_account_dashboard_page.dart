@@ -3,6 +3,25 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+String _platform(String? value) => switch (value) {
+  'facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok',
+  'linkedin' => 'LinkedIn', 'youtube' => 'YouTube', _ => 'منصة أخرى',
+};
+
+String _connectionLabel(String? value) => switch (value) {
+  'oauth_connected' => 'متصل رسميًا',
+  'needs_attention' => 'يحتاج مراجعة',
+  'disconnected' => 'غير متصل',
+  'authorization_required' => 'بانتظار التفويض',
+  _ => 'رابط فقط',
+};
+
+IconData _platformIcon(String? value) => switch (value) {
+  'facebook' => Icons.facebook, 'instagram' => Icons.camera_alt_outlined,
+  'tiktok' => Icons.music_note_rounded, 'youtube' => Icons.play_circle_outline,
+  'linkedin' => Icons.work_outline, _ => Icons.public,
+};
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 
@@ -47,29 +66,9 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     return n.toString();
   }
 
-  String _platform(String? value) => switch (value) {
-    'facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok',
-    'linkedin' => 'LinkedIn', 'youtube' => 'YouTube', _ => 'منصة أخرى',
-  };
-
   String _status(String? value) => switch (value) {
     'idea' => 'فكرة', 'draft' => 'مسودة', 'approved' => 'معتمد',
     'scheduled' => 'مجدول', 'published' => 'منشور', 'cancelled' => 'ملغي', _ => 'غير محدد',
-  };
-
-  String _connectionLabel(String? value) => switch (value) {
-    'oauth_connected' => 'متصل رسميًا',
-    'needs_attention' => 'يحتاج مراجعة',
-    'disconnected' => 'غير متصل',
-    'authorization_required' => 'بانتظار التفويض',
-    _ => 'رابط فقط',
-  };
-
-  Color _connectionColor(String? value) => switch (value) {
-    'oauth_connected' => Colors.green,
-    'needs_attention' => Colors.deepOrange,
-    'disconnected' => Colors.blueGrey,
-    _ => Colors.orange,
   };
 
   Future<void> _openProfile(String value) async {
@@ -297,11 +296,6 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     );
   }
 
-  IconData _platformIcon(String? value) => switch (value) {
-    'facebook' => Icons.facebook, 'instagram' => Icons.camera_alt_outlined,
-    'tiktok' => Icons.music_note_rounded, 'youtube' => Icons.play_circle_outline,
-    'linkedin' => Icons.work_outline, _ => Icons.public,
-  };
 }
 
 class _AccountDashboardData {
@@ -309,18 +303,6 @@ class _AccountDashboardData {
   final Map<String, dynamic> account;
   final List<Map<String, dynamic>> metrics;
   final List<Map<String, dynamic>> posts;
-}
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.label, required this.color});
-  final String label;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(30)),
-    child: Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800)),
-  );
 }
 
 class _AnimatedMetric extends StatelessWidget {
@@ -485,7 +467,7 @@ class _SocialAccountHero extends StatelessWidget {
                 const SizedBox(height: 14),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   _AccountHeroTag(label: _connectionLabel(account['connection_status'] as String?), icon: connected ? Icons.link_rounded : Icons.link_off_rounded),
-                  _AccountHeroTag(label: latest == null ? 'لا توجد قياسات' : 'آخر قياس: ${latest['metric_date']}', icon: Icons.insights_outlined),
+                  _AccountHeroTag(label: latest == null ? 'لا توجد قياسات' : 'آخر قياس: ${latest?['metric_date']}', icon: Icons.insights_outlined),
                 ]),
                 const SizedBox(height: 11),
                 const Text('اسم الحساب المستخرج من الرابط قد يكون مبدئيًا. التحقق من الاسم والبيانات المباشرة يحتاج ربطًا رسميًا من المنصة.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.5)),

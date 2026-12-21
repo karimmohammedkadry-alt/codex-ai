@@ -1390,7 +1390,6 @@ class _TeamManagementHeroState extends State<_TeamManagementHero>
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ],

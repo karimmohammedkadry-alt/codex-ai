@@ -248,10 +248,61 @@ class HomePage extends ConsumerWidget {
 
           ],
         ),
-      ),
-    );
+      );
+      }),
+    ),
+  );
   }
 }
+
+class _MetricCard extends StatelessWidget {
+  const _MetricCard({
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.value,
+    required this.foot,
+  });
+
+  final String title;
+  final IconData icon;
+  final Color color;
+  final String value;
+  final String foot;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: color.withOpacity(.10),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: color, size: 20),
+            ),
+            const Spacer(),
+            Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w900,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            )),
+          ]),
+          const SizedBox(height: 12),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+          const SizedBox(height: 4),
+          Text(foot, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
+        ],
+      ),
+    ),
+  );
+}
+
 class _ActionTile extends StatelessWidget {
   const _ActionTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
   final IconData icon; final String title, subtitle; final VoidCallback onTap;

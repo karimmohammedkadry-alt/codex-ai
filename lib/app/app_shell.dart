@@ -38,7 +38,7 @@ class AppShell extends ConsumerWidget {
     return -1;
   }
 
-  Widget _pageTransition(Widget child, String location) {
+  Widget _pageTransition(BuildContext context, Widget child, String location) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     return AnimatedSwitcher(
       duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 320),
@@ -283,7 +283,7 @@ class AppShell extends ConsumerWidget {
             }),
             Expanded(child: Column(children: [
               _WorkspaceTopBar(onSearch: () => _openWorkspaceSearch(context, ref)),
-              Expanded(child: CodexWorkspaceBackground(child: _pageTransition(pageChild, location))),
+              Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
             ])),
           ]));
         }
@@ -309,13 +309,13 @@ class AppShell extends ConsumerWidget {
             const VerticalDivider(width: 1),
             Expanded(child: Column(children: [
               _WorkspaceTopBar(onSearch: () => _openWorkspaceSearch(context, ref)),
-              Expanded(child: CodexWorkspaceBackground(child: _pageTransition(pageChild, location))),
+              Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
             ])),
           ]));
         }
         final phoneIndex = visibleSelected >= 0 && visibleSelected < phoneDestinations.length ? visibleSelected : phoneDestinations.length;
         return Scaffold(
-          body: CodexWorkspaceBackground(child: _pageTransition(pageChild, location)),
+          body: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location)),
           bottomNavigationBar: NavigationBar(
             height: 68,
             selectedIndex: phoneIndex,

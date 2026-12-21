@@ -276,41 +276,6 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               ),
             ),
             const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: effectiveAccountId,
-                    decoration: const InputDecoration(
-                      labelText: 'الحساب / المنصة',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.account_circle_outlined),
-                    ),
-                    items: [
-                      const DropdownMenuItem(
-                        value: '__all__',
-                        child: Text('كل الحسابات'),
-                      ),
-                      for (final account in accounts)
-                        DropdownMenuItem(
-                          value: account['id'] as String,
-                          child: Text('${account['display_name']} — ${_platform(account['platform'] as String?)}'),
-                        ),
-                    ],
-                    onChanged: (value) => setState(() => _selectedAccountId = value ?? '__all__'),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: _pickDate,
-                    icon: const Icon(Icons.calendar_month_outlined),
-                    label: Text('تاريخ التحليل: $_dateKey'),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'اختر الحساب واليوم لعرض الأرقام المسجلة والمنشورات التي نُشرت في هذا التاريخ.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey, height: 1.5),
-                  ),
-                ]),
-              ),
-            ),
-            const SizedBox(height: 12),
             if (accounts.isEmpty)
               const Card(
                 child: Padding(
