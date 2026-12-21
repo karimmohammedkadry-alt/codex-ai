@@ -351,3 +351,23 @@ Next Stage 3 work:
 - No Agent plan/run/approval/cancellation was created or executed; no Gemini request was sent.
 - No automation rule/event, task, notification, customer, employee, or finance data was modified.
 - No Production migration, Edge Function deployment, build, analyzer, or test was run.
+
+
+## 13. Source review pass 11 — outbound HTTP targets, integrations, and infrastructure monitoring
+
+### Positive controls verified
+- `test-api-integration` requires an authenticated Supabase session and `integrations.manage`; it loads integration configuration server-side, retrieves credentials through the Vault-backed RPC, limits supported auth modes and HTTP methods, blocks URL credentials/query/hash/non-HTTPS/nonstandard ports, validates DNS A/AAAA results, limits redirects, and blocks cross-origin redirects so API credentials are not forwarded to a different origin.
+- `check-infrastructure` requires either a valid cron secret or an authenticated caller with `infrastructure.manage`. It restricts checks to public HTTPS hostnames, validates each redirect, limits redirect count, applies request timeouts, caps scheduled batches, and records monitor history. Certificate Transparency results are explicitly labelled advisory rather than a direct certificate check.
+- Integration secrets are not selected into the UI's normal integration list; the UI sends a new secret only to the Edge Function, and the function stores/retrieves it through Vault-backed RPCs.
+
+### ST3-020 — Outbound URL validation is vulnerable to DNS-rebinding/TOCTOU risk
+- **Severity:** High (potential server-side request forgery and credential exposure; exploit not demonstrated)
+- **Location:** `supabase/functions/test-api-integration/index.ts` (`validatePublicUrl` / `requestHealth`) and `supabase/functions/check-infrastructure/index.ts` (`validatePublicHttps` / `checkTarget`).
+- **Evidence:** both functions resolve A/AAAA records through DNS-over-HTTPS and reject answers classified as private, loopback, link-local, or otherwise disallowed. However, after validation they call `fetch()` with the original hostname rather than pinning the outbound connection to the exact validated address set. Redirects repeat the same validate-then-fetch pattern. DNS can therefore change between the validation lookup and the actual outbound connection (DNS rebinding / time-of-check-to-time-of-use).
+- **Impact:** a configured hostname could pass the public-IP check and resolve differently at connection time. In the API integration path, the outbound request can carry a Vault-retrieved Bearer, Basic, or API-key header, creating a potential route for those credentials to be sent to an unintended internal destination. The infrastructure path also performs service-role-backed outbound requests. This is a source-level risk assessment; no rebinding domain, internal endpoint, or exploit request was created or tested.
+- **Disposition:** Stage 4 must use a DNS-pinned outbound transport or a controlled egress proxy that binds resolution and connection to verified public addresses, revalidates every redirect, preserves correct TLS hostname verification, and blocks private/reserved address ranges at connection time. Add safe negative tests for private IPv4/IPv6, mixed public/private DNS answers, redirect rebinding, and DNS changes between lookup and connection. Do not weaken authentication or the current outbound restrictions. No Production function was changed or redeployed.
+
+### Review boundary
+- Source and Production definitions were inspected read-only. No integration secret was created, rotated, read into the chat, or sent to an endpoint.
+- No infrastructure monitor was added or run; no outbound request was made to a user-configured target.
+- No Production data, Edge Functions, migrations, secrets, deployments, builds, analyzer, or tests were changed/run.
