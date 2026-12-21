@@ -103,32 +103,30 @@ void main() {
       expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
     });
 
-    test('finance-only managers can reach the ERP and invoice workspaces', () {
-      final financeManager = AccessPolicy(CodexRole.member, rolePermissions: {
+    test('finance management never substitutes for finance read access', () {
+      final financeManagerOnly = AccessPolicy(CodexRole.member, rolePermissions: {
         CodexPermission.viewHome: true,
         CodexPermission.viewErp: false,
         CodexPermission.viewFinance: false,
         CodexPermission.manageFinance: true,
       });
-      expect(financeManager.allowsLocation('/erp'), isTrue,
-          reason: 'Finance management grants access to the ERP workspace that hosts finance modules');
-      expect(financeManager.allowsLocation('/invoices'), isTrue,
-          reason: 'A finance manager must be able to open the invoice workspace without a separate view grant');
+      expect(financeManagerOnly.allowsLocation('/erp'), isFalse);
+      expect(financeManagerOnly.allowsLocation('/invoices'), isFalse,
+          reason: 'Invoice reads and invoice creation both require the explicit finance.view grant');
 
       final financeReader = AccessPolicy(CodexRole.member, rolePermissions: {
         CodexPermission.viewFinance: true,
         CodexPermission.manageFinance: false,
       });
-      expect(financeReader.allowsLocation('/invoices'), isTrue);
       expect(financeReader.allowsLocation('/erp'), isTrue);
+      expect(financeReader.allowsLocation('/invoices'), isTrue);
 
-      final subscriptionsManager = AccessPolicy(CodexRole.member, rolePermissions: {
+      final subscriptionsManagerOnly = AccessPolicy(CodexRole.member, rolePermissions: {
         CodexPermission.viewSubscriptions: false,
         CodexPermission.manageSubscriptions: true,
       });
-      expect(subscriptionsManager.allowsLocation('/erp'), isTrue);
-      expect(subscriptionsManager.allowsLocation('/invoices'), isFalse,
-          reason: 'Subscription management must not grant invoice access');
+      expect(subscriptionsManagerOnly.allowsLocation('/erp'), isFalse,
+          reason: 'Subscription management must not silently grant read access to subscription data');
     });
 
     test('social content permissions are independent capabilities', () {
