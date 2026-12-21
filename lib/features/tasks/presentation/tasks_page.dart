@@ -85,7 +85,8 @@ class _TasksHero extends StatelessWidget {
 }
 
 class TasksPage extends ConsumerWidget {
-  const TasksPage({super.key});
+  const TasksPage({super.key, this.initialTaskId});
+  final String? initialTaskId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -133,10 +134,12 @@ class TasksPage extends ConsumerWidget {
             return StatefulBuilder(builder: (context, setLocalState) {
               final normalized = searchQuery.trim().toLowerCase();
               final visibleItems = items.where((task) {
-                final matchesSearch = normalized.isEmpty ||
-                    task.title.toLowerCase().contains(normalized) ||
-                    task.description.toLowerCase().contains(normalized) ||
-                    task.clientName.toLowerCase().contains(normalized);
+                final matchesSearch = initialTaskId != null
+                    ? task.id == initialTaskId
+                    : normalized.isEmpty ||
+                        task.title.toLowerCase().contains(normalized) ||
+                        task.description.toLowerCase().contains(normalized) ||
+                        task.clientName.toLowerCase().contains(normalized);
                 final matchesFilter = switch (filter) {
                   'open' => _isOpen(task),
                   'overdue' => _isOpen(task) && task.dueAt.isBefore(DateTime.now()),
@@ -159,6 +162,21 @@ class TasksPage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
               children: [
                 const _TasksHero(),
+                if (initialTaskId != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer.withOpacity(.45),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Row(children: [
+                      Icon(Icons.event_available_rounded),
+                      SizedBox(width: 9),
+                      Expanded(child: Text('تم فتح المهمة المحددة من التقويم.', style: TextStyle(fontWeight: FontWeight.w700))),
+                    ]),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 LayoutBuilder(builder: (context, box) {
                   final columns = box.maxWidth >= 760 ? 3 : box.maxWidth >= 420 ? 3 : 1;
