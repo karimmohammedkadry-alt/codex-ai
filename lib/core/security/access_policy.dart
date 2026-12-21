@@ -273,6 +273,23 @@ class AccessPolicy {
     return false;
   }
 
+  /// Returns the first module the signed-in user can actually open.
+  /// This keeps users with a restricted home permission from being stranded
+  /// on an inaccessible route after login or a deep link.
+  String? firstAllowedLocation({String? excluding}) {
+    const candidates = <String>[
+      '/home', '/clients', '/crm', '/tasks', '/projects', '/calendar',
+      '/reports', '/targets', '/notifications', '/chat', '/social', '/erp',
+      '/invoices', '/attendance', '/contracts', '/knowledge', '/automation',
+      '/ai', '/integrations', '/sales', '/infrastructure', '/team',
+      '/users', '/audit', '/settings',
+    ];
+    for (final candidate in candidates) {
+      if (candidate != excluding && allowsLocation(candidate)) return candidate;
+    }
+    return null;
+  }
+
   factory AccessPolicy.fromClaims(Map<String, dynamic> claims) {
     final role = roleFromClaims(claims);
     final raw = claims['codex_permission_overrides'];
