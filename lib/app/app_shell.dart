@@ -175,14 +175,72 @@ class AppShell extends ConsumerWidget {
         .where((item) => policy?.allowsLocation(item.location) ?? false)
         .toList();
     var query = '';
+    var clientMatches = <Map<String, dynamic>>[];
+    var searchingClients = false;
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
           final normalized = query.trim().toLowerCase();
           final matches = entries.where((item) =>
+              normalized.isEmpty ||
               item.label.toLowerCase().contains(normalized) ||
               item.keywords.toLowerCase().contains(normalized)).toList();
+
+          Future<void> searchClientRecords(String value) async {
+            final term = value.trim().replaceAll(RegExp(r'[%_,()]'), '');
+            if (term.length < 2 || !(policy?.allowsLocation('/clients') ?? false)) {
+              setDialogState(() {
+                clientMatches = [];
+                searchingClients = false;
+              });
+              return;
+            }
+            setDialogState(() => searchingClients = true);
+            try {
+              final db = ref.read(supabaseClientProvider);
+              if (db == null) return;
+              final pattern = '%$term%';
+              final results = await Future.wait([
+                db.from('clients')
+                    .select('id,full_name,company_name,phone')
+                    .eq('is_archived', false)
+                    .ilike('full_name', pattern)
+                    .order('created_at', ascending: false)
+                    .limit(5),
+                db.from('clients')
+                    .select('id,full_name,company_name,phone')
+                    .eq('is_archived', false)
+                    .ilike('company_name', pattern)
+                    .order('created_at', ascending: false)
+                    .limit(5),
+                db.from('clients')
+                    .select('id,full_name,company_name,phone')
+                    .eq('is_archived', false)
+                    .ilike('phone', pattern)
+                    .order('created_at', ascending: false)
+                    .limit(5),
+              ]);
+              if (query.trim() != value.trim()) return;
+              final unique = <String, Map<String, dynamic>>{};
+              for (final group in results) {
+                for (final row in group) {
+                  final item = Map<String, dynamic>.from(row);
+                  unique[item['id'] as String] = item;
+                }
+              }
+              setDialogState(() => clientMatches = unique.values.toList());
+            } catch (_) {
+              if (query.trim() == value.trim()) {
+                setDialogState(() => clientMatches = []);
+              }
+            } finally {
+              if (query.trim() == value.trim()) {
+                setDialogState(() => searchingClients = false);
+              }
+            }
+          }
+
           return AlertDialog(
             title: const Text('بحث في صفحات النظام'),
             content: SizedBox(
@@ -192,7 +250,10 @@ class AppShell extends ConsumerWidget {
                 children: [
                   TextField(
                     autofocus: true,
-                    onChanged: (value) => setDialogState(() => query = value),
+                    onChanged: (value) {
+                      setDialogState(() => query = value);
+                      searchClientRecords(value);
+                    },
                     textDirection: Localizations.localeOf(dialogContext).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                     decoration: const InputDecoration(
                       prefixIcon: Icon(Icons.search_rounded),
@@ -202,12 +263,40 @@ class AppShell extends ConsumerWidget {
                   const SizedBox(height: 12),
                   SizedBox(
                     height: (MediaQuery.sizeOf(dialogContext).height * .42).clamp(160.0, 320.0),
-                    child: matches.isEmpty
-                        ? const Center(child: Text('لا توجد صفحات مطابقة.'))
+                    child: matches.isEmpty && clientMatches.isEmpty && !searchingClients
+                        ? const Center(child: Text('لا توجد نتائج مطابقة.'))
                         : ListView.builder(
-                            itemCount: matches.length,
+                            itemCount: clientMatches.length +
+                                matches.length + (searchingClients ? 1 : 0),
                             itemBuilder: (itemContext, index) {
-                              final item = matches[index];
+                              if (index < clientMatches.length) {
+                                final client = clientMatches[index];
+                                final name = (client['full_name'] as String?)?.trim();
+                                final company = (client['company_name'] as String?)?.trim();
+                                final phone = (client['phone'] as String?)?.trim();
+                                return ListTile(
+                                  leading: const Icon(Icons.person_search_outlined),
+                                  title: Text(name?.isNotEmpty == true ? name! : 'عميل بدون اسم'),
+                                  subtitle: Text([
+                                    if (company?.isNotEmpty == true) company!,
+                                    if (phone?.isNotEmpty == true) phone!,
+                                  ].join(' • ')),
+                                  trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                                  onTap: () {
+                                    Navigator.of(dialogContext).pop();
+                                    _CodexUiEffects.tap();
+                                    context.go('/clients/${Uri.encodeComponent(client['id'] as String)}');
+                                  },
+                                );
+                              }
+                              if (searchingClients && index == clientMatches.length) {
+                                return const Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: Center(child: CircularProgressIndicator()),
+                                );
+                              }
+                              final item = matches[index - clientMatches.length -
+                                  (searchingClients ? 1 : 0)];
                               return ListTile(
                                 leading: Icon(item.icon),
                                 title: Text(item.label),
