@@ -281,6 +281,25 @@ void main() {
       expect(policy.allows(CodexPermission.manageUsers), isTrue);
     });
 
+    test('restricted users receive a reachable fallback instead of a home redirect loop', () {
+      final clientsOnly = AccessPolicy(CodexRole.member, rolePermissions: {
+        CodexPermission.viewHome: false,
+        CodexPermission.viewClients: true,
+      });
+      expect(clientsOnly.allowsLocation('/home'), isFalse);
+      expect(clientsOnly.firstAllowedLocation(), '/clients');
+      expect(clientsOnly.firstAllowedLocation(excluding: '/clients'), isNull);
+
+      final reportsOnly = AccessPolicy(CodexRole.member, rolePermissions: {
+        CodexPermission.viewHome: false,
+        CodexPermission.viewReports: true,
+      });
+      expect(reportsOnly.firstAllowedLocation(), '/reports');
+
+      final noAccess = AccessPolicy(CodexRole.member, rolePermissions: {});
+      expect(noAccess.firstAllowedLocation(), isNull);
+    });
+
     test('unknown future routes are denied by default', () {
       expect(AccessPolicy(CodexRole.owner).allowsLocation('/future-module'), isFalse);
       expect(AccessPolicy(CodexRole.owner).allowsLocation('/tickets'), isFalse);
