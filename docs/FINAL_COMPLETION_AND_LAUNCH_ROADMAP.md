@@ -8,31 +8,27 @@ This roadmap replaces the previous eight-stage sequence with five final stages. 
 
 ## Stage 1 — Phase 7 implementation: closed; release checks transferred to Stage 3
 
-<badge>Implementation pass complete</badge>
+**Status: Implementation pass complete.**
 
 The deferred Logs UI implementation was completed as the final Phase 7 implementation item. The Production Audit Logs RLS predicate and default role permissions were also checked read-only. Production-domain/CORS confirmation and runtime permission behavior are not claimed complete; they are explicit Stage 3 review items.
 
-- Reconcile the current Production schema, migration ledger, Edge Function versions, grants, RLS, and source branch.
-- Complete the deferred Logs work as the final implementation item of this stage, as previously agreed; keep logs restricted to authorized Control Center users and avoid exposing secrets or tokens.
-- Close the CORS production-origin check against the actual deployed frontend origin; do not guess the custom domain.
-- Re-review outstanding Security Advisor and Attendance Performance Advisor findings and document which are fixed, accepted, or blocked. Do not blindly revoke guarded application RPCs.
-- Verify Owner/Admin permission behavior from current production configuration; Member runtime coverage remains unavailable until a legitimate Member account exists or a safe approved verification route is provided.
-- Record the user's accepted operational decision: remain on Supabase Free and do not create backups. Backup/restore readiness remains explicitly unverified and is a launch risk, not a completed control.
-- No production restore, destructive data operation, paid-plan change, or unapproved production migration.
+**Implementation delivered:** production migration and three Edge Function deployments are recorded in the Phase 7 audit; the deferred Logs UI is now implemented, and the Audit Logs RLS predicate/default role permissions were checked read-only.
 
-**Exit evidence:** source and Production inventories agree; Logs final step is reviewed; all remaining operational blockers have a named disposition. This stage cannot be called fully closed while a required production-domain fact or required control remains unknown.
+**Stage 3 handoff checks:** reconcile source and Production inventories; confirm the real frontend CORS origin; re-review outstanding Security/Performance Advisor findings; complete runtime Owner/Admin/Member permission coverage where safely possible. Member runtime coverage is currently unavailable without a legitimate Member account or approved safe verification route.
+
+The user has accepted remaining on Supabase Free without backups. Backup/restore readiness remains explicitly unverified and is a launch risk, not a completed control. No production restore, destructive data operation, paid-plan change, or unapproved production migration was performed.
+
+**Implementation exit:** the Phase 7 code/configuration work, including the final Logs UI item, is committed. Remaining operational evidence is deliberately assigned to Stage 3 and is not represented as release readiness.
 
 ## Stage 2 — Phase 8 source consolidation: closed; device verification transferred to Stage 3
 
-<badge>Source implementation pass complete</badge>
+**Status: Source implementation pass complete.**
 
 Responsive source passes 1–8 are committed. This closes the current source-editing scope for Phase 8, not visual/device certification. All physical/device and viewport verification is moved into Stage 3.
 
-- Finish the source-level responsive pass across navigation, page headers, metric cards, filters, action rows, tables/lists, dialogs, sheets, forms, and long-content states.
-- Confirm Arabic RTL and English LTR behavior throughout the application.
-- Confirm light and dark theme contrast, touch target sizing, keyboard/safe-area behavior, and reduced-motion handling.
-- Review Desktop, Tablet, and Android layouts at representative viewport sizes.
-- Preserve the approved white/light default, black surfaces, electric-blue accent, role-based navigation, and existing business data/integrations.
+**Implementation delivered:** responsive source passes 1–8 are committed across navigation, page headers, metric cards, filters, action rows, lists, dialogs, sheets, forms, long-content states, and Logs screens.
+
+**Stage 3 visual handoff:** verify Arabic RTL and English LTR; light/dark contrast; touch targets; keyboard/safe areas; reduced motion; and Desktop, Tablet, and Android at representative viewports. Preserve the approved white/light default, black surfaces, electric-blue accent, role-based navigation, and existing business data/integrations.
 
 **Exit evidence:** source review plus later visual/device evidence from Stage 3. Source edits alone do not establish visual completion.
 
@@ -79,7 +75,7 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - No paid Supabase upgrade and no backup creation under the current owner decision.
 - Preserve existing Social accounts, connections, tokens, and content.
 - No Payroll, Leave Management, electronic signature, or standalone Document Center.
-- Logs implementation remains deferred to the final implementation item of Stage 1 (the old Phase 7).
+- The deferred Logs UI implementation was completed as the final implementation item of Stage 1 (the old Phase 7); its authorization and responsive behavior still require Stage 3 verification.
 
 ## Current status after the Phase 7/8 implementation passes — 2026-12-21
 
