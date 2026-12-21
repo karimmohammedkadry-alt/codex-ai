@@ -18,7 +18,7 @@ using (
   and private.has_codex_permission('tasks.manage_team')
 );
 
--- The task workspace is intentionally reachable with tasks.manage alone.
+-- Earlier workflow-foundation migrations created a permissive FOR ALL policy.\n-- PostgreSQL combines permissive policies with OR, so leaving it in place would\n-- bypass the scoped INSERT/DELETE policies below. Remove it explicitly.\ndrop policy if exists task_dependencies_manage on public.task_dependencies;\n\n-- The task workspace is intentionally reachable with tasks.manage alone.
 -- Dependency reads and mutations must therefore not additionally require
 -- tasks.view for a manager who is already authorized to manage that task.
 drop policy if exists task_dependencies_read on public.task_dependencies;
