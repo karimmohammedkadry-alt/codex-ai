@@ -143,3 +143,12 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Found that Facebook and Instagram provider sync fetch only the first 100 posts/media items and do not follow pagination, unlike the bounded TikTok pagination path.
 - Recorded the historical-data completeness gap as ST3-013 for Stage 4 remediation.
 - No Production or provider-side changes; no sync execution, builds, analyzer runs, or tests.
+
+
+### Stage 3 progress update — source review pass 7 (Attendance)
+
+- Reviewed self check-in/check-out triggers, attendance correction path, shift overlap enforcement, schedule generation, and calculated attendance metrics.
+- Confirmed database-side self-attendance constraints and advisory-lock protection for overlapping assignments.
+- Recorded a workflow atomicity gap: assignment insertion and schedule generation are separate transactions, so schedule-generation failure can leave a partial assignment.
+- Confirmed current scope excludes overnight shifts, overtime, break deductions, payroll and Leave Management.
+- No Production data writes, employee attendance changes, builds, analyzer runs, or tests occurred.
