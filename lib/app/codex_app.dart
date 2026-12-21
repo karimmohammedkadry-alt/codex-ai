@@ -30,8 +30,6 @@ class CodexApp extends ConsumerWidget {
     final themePreference = ref.watch(preferredThemeProvider);
     final localePreference = ref.watch(preferredLocaleProvider);
 
-    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-
     return MaterialApp.router(
       title: 'C O ᗪ Ξ X System',
       debugShowCheckedModeBanner: false,
@@ -43,8 +41,10 @@ class CodexApp extends ConsumerWidget {
               ? ThemeMode.system
               : ThemeMode.light,
       routerConfig: ref.watch(appRouterProvider),
-      builder: (context, child) => AppLockGuard(
-        child: AnimatedSwitcher(
+      builder: (context, child) {
+        final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+        return AppLockGuard(
+          child: AnimatedSwitcher(
           duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
           switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
@@ -64,8 +64,9 @@ class CodexApp extends ConsumerWidget {
                 title: 'CODEX SYSTEM',
                 subtitle: 'جارٍ تجهيز الصفحة…',
               ),
-        ),
-      ),
+          ),
+        );
+      },
       locale: Locale(localePreference),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
