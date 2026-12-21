@@ -267,3 +267,12 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Recorded ST3-032: the UI enables finance report export for `finance.view` or `finance.manage`, but the server-side `log_client_export(report)` RPC requires `reports.view`. Since audit logging is awaited before sharing, valid finance users without Reports permission cannot complete the export.
 - Stage 4 remediation: align UI and RPC on one explicit finance-export permission while preserving RLS-scoped data reads.
 - No export, Production data/schema change, build, analyzer, test, deployment, or Vercel action was performed.
+
+
+### Stage 3 progress update — source/Production review pass 21 (Subscriptions lifecycle)
+
+- Reviewed the current subscription editor/list, Production table constraints/RLS/audit trigger, and active cron.job inventory.
+- Recorded ST3-033: recurring subscription data is currently tracked manually. There is no scheduled expiry/renewal/reminder processing or automatic invoice/payment creation, and the UI does not expose the existing end_date field.
+- This is a Medium capability gap if CODEX is expected to operate a full recurring billing lifecycle; otherwise the module must be explicitly described as manual subscription tracking.
+- Confirmed subscription permission resolution rejects inactive users because current_firebase_uid() returns NULL for inactive accounts.
+- Review was read-only. No Production data, schema, cron, secrets, functions, or migrations were changed; no build, analyzer, tests, or deployment ran.
