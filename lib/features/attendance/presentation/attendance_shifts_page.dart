@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
-import '../../../core/widgets/codex_page_header.dart';
 import 'attendance_cairo_business_date_provider.dart';
 
 final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref) async {

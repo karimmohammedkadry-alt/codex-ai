@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/widgets/codex_page_header.dart';
 
 class ChatPage extends ConsumerStatefulWidget {
   const ChatPage({super.key});

@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/widgets/codex_page_header.dart';
 import 'finance_panels.dart';
 
 final erpProjectsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
