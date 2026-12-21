@@ -786,7 +786,6 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
     _amount = TextEditingController(text: initial?['amount']?.toString() ?? '');
     _date = TextEditingController(text: initial?['expense_date']?.toString() ??
         DateTime.now().toIso8601String().substring(0, 10));
-    _endDate = TextEditingController(text: initial?['end_date']?.toString() ?? '');
     _notes = TextEditingController(text: initial?['notes']?.toString() ?? '');
     _category = initial?['category']?.toString() ?? 'hosting';
     _method = initial?['payment_method']?.toString() ?? 'instapay';
@@ -939,6 +938,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
       text: initial?['next_billing_date']?.toString() ??
           DateTime.now().add(const Duration(days: 30)).toIso8601String().substring(0, 10),
     );
+    _endDate = TextEditingController(text: initial?['end_date']?.toString() ?? '');
     _notes = TextEditingController(text: initial?['notes']?.toString() ?? '');
     final availableClientIds = widget.clients.map((client) => client['id']?.toString()).toSet();
     final initialClientId = initial?['client_id']?.toString();

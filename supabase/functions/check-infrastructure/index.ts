@@ -59,7 +59,7 @@ async function checkTarget(raw: string, expectedStatus: number | null, monitorTy
   const started = Date.now();
   if (monitorType === "domain") {
     const registration = await getDomainRegistration(host);
-    const details = { monitor_type: monitorType, host, resolved_addresses: addresses, domain_registration: registration, domain_warning: registration.status === "known" && registration.days_remaining <= 30 };
+    const details = { monitor_type: monitorType, host, resolved_addresses: addresses, domain_registration: registration, domain_warning: registration.status === "known" && typeof registration.days_remaining === "number" && registration.days_remaining <= 30 };
     return { status: "up", response_ms: Date.now() - started, status_code: null, details };
   }
   let certificate: any = null, registration: any = null;
@@ -91,8 +91,8 @@ async function checkTarget(raw: string, expectedStatus: number | null, monitorTy
   const details: Record<string, unknown> = { monitor_type: monitorType, host, resolved_addresses: addresses };
   if (monitorType === "ssl") {
     details.domain_registration = registration; details.certificate_transparency = certificate;
-    details.domain_warning = registration?.status === "known" && registration.days_remaining <= 30;
-    details.ssl_warning = certificate?.status === "known" && certificate.days_remaining <= 14;
+    details.domain_warning = registration?.status === "known" && typeof registration.days_remaining === "number" && registration.days_remaining <= 30;
+    details.ssl_warning = certificate?.status === "known" && typeof certificate.days_remaining === "number" && certificate.days_remaining <= 14;
     details.ssl_expiry_source_is_advisory = true;
   }
   return { status: up ? "up" : "down", response_ms: elapsed, status_code: statusCode, details };
