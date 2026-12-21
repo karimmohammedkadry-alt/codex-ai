@@ -487,7 +487,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     final client = ref.read(supabaseClientProvider);
     if (client == null) throw StateError('تعذر الاتصال بالخدمة');
     final rows = await client.from('client_subscriptions')
-      .select('id,client_id,service_name,amount,currency,billing_interval,next_billing_date,status,notes')
+      .select('id,client_id,service_name,amount,currency,billing_interval,next_billing_date,end_date,status,notes')
       .order('next_billing_date');
     final subscriptions = rows.map((row) => Map<String, dynamic>.from(row)).toList();
     final clientIds = subscriptions
@@ -626,13 +626,15 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
               if (canManage) IconButton(onPressed: _add, icon: const Icon(Icons.add_circle_outline), tooltip: 'إضافة اشتراك'),
               IconButton(onPressed: () => setState(() => _future = _load()), icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
             ]),
+            const Text('متابعة يدوية للاشتراكات فقط؛ لا يتم خصم مبالغ أو إصدار فواتير تلقائيًا.', style: TextStyle(fontSize: 11, color: Colors.blueGrey)),
+            const SizedBox(height: 8),
             if (rows.isEmpty) const Text('لا توجد اشتراكات مسجلة حتى الآن.'),
             for (final row in rows)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.autorenew_rounded),
                 title: Text(row['service_name'] as String? ?? 'خدمة متكررة'),
-                subtitle: Text('${row['client_name'] ?? 'عميل'} • ${_interval(row['billing_interval'])} • الحالة: ${_subscriptionStatus(row['status'])} • التجديد: ${row['next_billing_date']}'),
+                subtitle: Text('${row['client_name'] ?? 'عميل'} • ${_interval(row['billing_interval'])} • الحالة: ${_subscriptionStatus(row['status'])} • المراجعة القادمة: ${row['next_billing_date']}${row['end_date'] == null ? '' : ' • الانتهاء: ${row['end_date']}'}'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -784,6 +786,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
     _amount = TextEditingController(text: initial?['amount']?.toString() ?? '');
     _date = TextEditingController(text: initial?['expense_date']?.toString() ??
         DateTime.now().toIso8601String().substring(0, 10));
+    _endDate = TextEditingController(text: initial?['end_date']?.toString() ?? '');
     _notes = TextEditingController(text: initial?['notes']?.toString() ?? '');
     _category = initial?['category']?.toString() ?? 'hosting';
     _method = initial?['payment_method']?.toString() ?? 'instapay';
@@ -920,6 +923,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
   late final TextEditingController _service;
   late final TextEditingController _amount;
   late final TextEditingController _nextDate;
+  late final TextEditingController _endDate;
   String? _clientId;
   String _interval = 'monthly';
   String _currency = 'EGP';
@@ -946,7 +950,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
   }
 
   @override
-  void dispose() { _service.dispose(); _amount.dispose(); _nextDate.dispose(); _notes.dispose(); super.dispose(); }
+  void dispose() { _service.dispose(); _amount.dispose(); _nextDate.dispose(); _endDate.dispose(); _notes.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
     title: Text(widget.initial == null ? 'إضافة اشتراك خدمة' : 'تعديل اشتراك خدمة'),
@@ -979,12 +983,14 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
       FilledButton(onPressed: () {
         final amount = double.tryParse(_amount.text.trim());
-        if (_clientId == null || _service.text.trim().isEmpty || amount == null || amount <= 0 || DateTime.tryParse(_nextDate.text.trim()) == null) return;
+        final endDateText = _endDate.text.trim();
+        if (_clientId == null || _service.text.trim().isEmpty || amount == null || amount <= 0 || DateTime.tryParse(_nextDate.text.trim()) == null || (endDateText.isNotEmpty && DateTime.tryParse(endDateText) == null)) return;
         Navigator.pop(context, {
           'client_id': _clientId, 'service_name': _service.text.trim(), 'amount': amount, 'currency': _currency,
           'billing_interval': _interval,
           'start_date': widget.initial?['start_date'] ?? DateTime.now().toIso8601String().substring(0, 10),
           'next_billing_date': _nextDate.text.trim(),
+          'end_date': endDateText.isEmpty ? null : endDateText,
           'status': widget.initial?['status'] ?? 'active',
           'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         });
