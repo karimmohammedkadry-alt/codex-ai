@@ -18,9 +18,9 @@ final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) asyn
     final canViewTasks = policy != null &&
         (policy.allows(CodexPermission.viewTasks) ||
             policy.allows(CodexPermission.manageTasks));
-    if (!canViewTasks) return repository.fetchNotifications();
+    if (!canViewTasks) return await repository.fetchNotifications();
     final tasks = await ref.watch(tasksProvider.future);
-    return repository.syncTaskNotices(tasks);
+    return await repository.syncTaskNotices(tasks);
   } catch (error, stackTrace) {
     AppLogger.error('Notification loading or synchronization failed', error, stackTrace);
     rethrow;

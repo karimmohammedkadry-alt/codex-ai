@@ -40,36 +40,31 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
   Future<void> _exportClients(List<Client> clients) async {
     try {
       final db = ref.read(supabaseClientProvider);
-      if (db == null) throw StateError('تعذر تحميل بيانات العملاء. تأكد من اتصالك وحاول مرة أخرى.');
+      if (db == null) throw StateError('تعذر تحميل بيانات العملاء.');
+      final policy = ref.read(accessPolicyProvider).valueOrNull;
+      final canExport = policy?.allows(CodexPermission.exportAllClients) ?? false;
+      if (!canExport) throw StateError('لا تملك صلاحية تصدير العملاء.');
+      final canViewAll = policy?.allows(CodexPermission.viewAllClients) ?? false;
+
       final book = Excel.createExcel();
       final sheet = book['Clients'];
       sheet.appendRow(clientExcelExportHeaders.map((v) => TextCellValue(v)).toList());
       for (final client in clients) {
-        sheet.appendRow(
-          clientToExcelExportValues(client).map((value) => TextCellValue(value)).toList(),
-        );
+        sheet.appendRow(clientToExcelExportValues(client).map((value) => TextCellValue(value)).toList());
       }
       final bytes = book.encode();
-      if (bytes == null || bytes.isEmpty) {
-        throw StateError('تعذر إنشاء ملف Excel.');
-      }
-      final policy = ref.read(accessPolicyProvider).valueOrNull;
-      final canViewAll = policy?.allows(CodexPermission.viewAllClients) ?? false;
-      String? auditWarning;
-      try {
-        await db.rpc('log_client_export', params: {
-          'p_export_type': canViewAll ? 'all_clients' : 'assigned_clients',
-          'p_row_count': clients.length,
-          'p_filters': {
-            'is_archived': false,
-            'scope': canViewAll ? 'all_clients_visible_under_rls' : 'assigned_clients_visible_under_rls',
-            'columns_version': 2,
-          },
-        });
-      } catch (error) {
-        // Audit failure must not discard an already generated export.
-        auditWarning = error.toString();
-      }
+      if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء ملف Excel.');
+
+      // Fail closed: do not share a client export unless its audit event is recorded.
+      await db.rpc('log_client_export', params: {
+        'p_export_type': canViewAll ? 'all_clients' : 'assigned_clients',
+        'p_row_count': clients.length,
+        'p_filters': {
+          'is_archived': false,
+          'scope': canViewAll ? 'all_clients_visible_under_rls' : 'assigned_clients_visible_under_rls',
+          'columns_version': 2,
+        },
+      });
       await SharePlus.instance.share(ShareParams(
         files: [
           XFile.fromData(
@@ -78,17 +73,12 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           ),
         ],
-        text: 'بيانات عملاء CODEX — ' + clients.length.toString() + ' سجل',
+        text: 'بيانات عملاء CODEX — ${clients.length} سجل',
         fileNameOverrides: const ['CODEX_Clients_Export.xlsx'],
       ));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(auditWarning == null
-                ? 'تم تجهيز ملف Excel بعدد ' + clients.length.toString() + ' عميلًا.'
-                : 'تم تجهيز الملف، لكن تعذر تسجيل عملية التصدير في سجل التدقيق.'),
-            duration: const Duration(seconds: 5),
-          ),
+          SnackBar(content: Text('تم تجهيز ملف Excel بعدد ${clients.length} عميلًا.')),
         );
       }
     } catch (error) {
@@ -155,7 +145,20 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
     final assigneeNames = ref.watch(clientAssigneeNamesProvider).valueOrNull ?? const <String, String>{};
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(textDirection: Directionality.of(context), child: Scaffold(
-      appBar: AppBar(title: const Text('العملاء', style: TextStyle(fontWeight: FontWeight.w800)), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home'))),
+      appBar: AppBar(
+        title: const Text('العملاء', style: TextStyle(fontWeight: FontWeight.w800)),
+        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home')),
+        actions: [
+          if (policy.maybeWhen(data: (p) => p.allows(CodexPermission.exportAllClients), orElse: () => false))
+            IconButton(
+              tooltip: 'تصدير العملاء Excel',
+              onPressed: clientsAsync.valueOrNull == null
+                  ? null
+                  : () => _exportClients(clientsAsync.valueOrNull!),
+              icon: const Icon(Icons.file_download_outlined),
+            ),
+        ],
+      ),
       body: clientsAsync.when(
         loading: () => const CodexLoadingSkeleton(),
         error: (error, stack) => Center(child: Text('تعذر تحميل العملاء: $error')),

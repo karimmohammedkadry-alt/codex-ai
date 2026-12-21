@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:typed_data';
-import 'package:excel_plus/excel_plus.dart';
+import 'package:excel_plus/excel_plus.dart' hide Border;
 import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
 import '../../../core/providers/core_providers.dart';
@@ -275,7 +275,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageFinance) ?? false;
-    final canExport = (policy?.allows(CodexPermission.viewFinance) ?? false) || canManage;
+    final canExport = policy?.allows(CodexPermission.viewReports) ?? false;
     return FutureBuilder<_FinanceSnapshot>(
       future: _future,
       builder: (context, snapshot) {

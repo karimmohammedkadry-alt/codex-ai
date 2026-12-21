@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/app_shell.dart';
 import '../../features/auth/presentation/login_page.dart';
-import '../../features/home/presentation/home_page.dart';
 import '../../features/home/presentation/employee_workspace_page.dart';
 import '../../features/clients/presentation/clients_page.dart';
 import '../../features/clients/presentation/client_details_page.dart';
@@ -56,19 +55,35 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (sessionRepository == null) return goingToLogin ? null : '/login';
       if (!signedIn && !goingToLogin) return '/login';
       if (signedIn && goingToLogin) return '/home';
-      if (signedIn && accessControl != null) {
+      if (signedIn && accessControl != null && location != '/access-denied') {
         try {
           final policy = await accessControl.currentPolicy().timeout(const Duration(seconds: 8));
-          if (!policy.allowsLocation(state.matchedLocation)) return '/home';
+          if (!policy.allowsLocation(state.matchedLocation)) return '/access-denied';
         } catch (error, stackTrace) {
           AppLogger.error('Route access policy check failed', error, stackTrace);
-          if (state.matchedLocation != '/home') return '/home';
+          if (state.matchedLocation != '/access-denied') return '/access-denied';
         }
       }
       return null;
     },
     routes: [
       GoRoute(path: '/login', name: 'login', builder: (context, state) => const LoginPage()),
+      GoRoute(
+        path: '/access-denied',
+        name: 'access-denied',
+        builder: (context, state) => Scaffold(
+          appBar: AppBar(title: const Text('صلاحية الوصول')),
+          body: const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'ليس لديك صلاحية لفتح هذه الصفحة. تواصل مع مسؤول النظام إذا كنت تحتاج إلى الوصول.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ),
       ShellRoute(builder: (context, state, child) => AppShell(child: child), routes: [
         GoRoute(path: '/home', name: 'home', builder: (context, state) => const RoleBasedHomePage()),
         GoRoute(path: '/clients', name: 'clients', builder: (context, state) => const ClientsPage()),
