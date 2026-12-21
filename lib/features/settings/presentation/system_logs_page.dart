@@ -65,13 +65,16 @@ class _LogsContentState extends State<_LogsContent> {
             children: [
               CodexPageHeader(icon: Icons.monitor_heart_outlined, title: ar ? 'حالة النظام وسجلات الأخطاء' : 'System health & logs', subtitle: ar ? 'الأخطاء والتحذيرات التي تم التقاطها أثناء جلسة التطبيق الحالية.' : 'Errors and warnings captured during the current app session.'),
               const SizedBox(height: 14),
-              Row(children: [
-                Expanded(child: _Metric(label: ar ? 'كل السجلات' : 'All', count: totalOccurrences, icon: Icons.receipt_long_outlined)),
-                const SizedBox(width: 8),
-                Expanded(child: _Metric(label: ar ? 'أخطاء' : 'Errors', count: errorCount, icon: Icons.error_outline, danger: true)),
-                const SizedBox(width: 8),
-                Expanded(child: _Metric(label: ar ? 'تحذيرات' : 'Warnings', count: totalOccurrences - errorCount, icon: Icons.warning_amber_rounded)),
-              ]),
+              LayoutBuilder(builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 760 ? 3 : constraints.maxWidth >= 420 ? 2 : 1;
+                const gap = 8.0;
+                final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+                return Wrap(spacing: gap, runSpacing: gap, children: [
+                  SizedBox(width: width, child: _Metric(label: ar ? 'كل السجلات' : 'All', count: totalOccurrences, icon: Icons.receipt_long_outlined)),
+                  SizedBox(width: width, child: _Metric(label: ar ? 'أخطاء' : 'Errors', count: errorCount, icon: Icons.error_outline, danger: true)),
+                  SizedBox(width: width, child: _Metric(label: ar ? 'تحذيرات' : 'Warnings', count: totalOccurrences - errorCount, icon: Icons.warning_amber_rounded)),
+                ]);
+              }),
               const SizedBox(height: 12),
               Card(child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -84,6 +87,7 @@ class _LogsContentState extends State<_LogsContent> {
               TextField(
                 controller: _searchController,
                 onChanged: (value) => setState(() => _searchQuery = value),
+                textDirection: Directionality.of(context),
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search),
                   hintText: ar ? 'ابحث في الرسالة أو المكان أو التفاصيل' : 'Search message, location or details',
@@ -91,14 +95,14 @@ class _LogsContentState extends State<_LogsContent> {
                 ),
               ),
               const SizedBox(height: 10),
-              SegmentedButton<String>(
-                segments: [
-                  ButtonSegment(value: 'all', label: Text(ar ? 'الكل' : 'All')),
-                  ButtonSegment(value: 'errors', label: Text(ar ? 'الأخطاء' : 'Errors')),
-                  ButtonSegment(value: 'warnings', label: Text(ar ? 'التحذيرات' : 'Warnings')),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilterChip(label: Text(ar ? 'الكل' : 'All'), selected: filter == 'all', onSelected: (_) => setState(() => filter = 'all')),
+                  FilterChip(label: Text(ar ? 'الأخطاء' : 'Errors'), selected: filter == 'errors', onSelected: (_) => setState(() => filter = 'errors')),
+                  FilterChip(label: Text(ar ? 'التحذيرات' : 'Warnings'), selected: filter == 'warnings', onSelected: (_) => setState(() => filter = 'warnings')),
                 ],
-                selected: {filter},
-                onSelectionChanged: (value) => setState(() => filter = value.first),
               ),
               const SizedBox(height: 12),
               if (items.isEmpty)
@@ -157,7 +161,7 @@ class _EntryCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       child: ExpansionTile(
         leading: Icon(error ? Icons.error_outline : Icons.warning_amber_rounded, color: color),
-        title: Text(entry.message, style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(entry.message, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text('${error ? (isArabic ? 'خطأ' : 'Error') : (isArabic ? 'تحذير' : 'Warning')} • $time${entry.occurrences > 1 ? ' • ${isArabic ? 'تكررت' : 'Repeated'} ${entry.occurrences} ${isArabic ? 'مرات' : 'times'}' : ''}'),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
