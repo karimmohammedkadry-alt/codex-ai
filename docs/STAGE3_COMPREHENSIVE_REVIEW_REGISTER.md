@@ -405,3 +405,25 @@ Next Stage 3 work:
 ### Review boundary
 - Production inspection was read-only. No chat message, attachment, signed URL, notification, audit row, or knowledge article was created, changed, opened, or deleted.
 - No build, analyzer, tests, Production migration, Edge Function deployment, or Vercel action was run.
+
+
+## 15. Source/Production review pass 13 — User lifecycle and permission administration
+
+### Positive controls verified
+- Production `app_users` and permission catalog/assignment/override tables have RLS enabled. Direct table mutation policies are absent for the RBAC control tables; authenticated mutation flows use SECURITY DEFINER RPCs.
+- Role changes, account activation/deactivation, department changes, individual permission overrides, and template management RPCs are restricted to an active Owner. `users.manage` is explicitly non-delegable.
+- Role assignment RPC accepts only `admin` or `member`; it cannot create or assign Owner. Owner self-role/self-deactivation protections are present, and the last active Owner cannot be deactivated.
+- Permission override and template RPCs lock target/template rows, reject Owner targets, validate permission keys, and write audit records. Template assignment checks target activity and department compatibility. The current role resolver checks active account status, individual override, matching active template, department defaults for Members, then role defaults.
+- The disabled-account role resolver returns the explicit `disabled` key rather than NULL, so the Owner-only comparisons inspected here do not have a NULL-comparison bypass.
+
+### ST3-023 — Changing a Member to Admin retains the old department and any department-scoped permission template
+- **Severity:** Medium (role/permission consistency; possible unintended privilege carry-over)
+- **Location:** Production `public.set_codex_user_role(text,text)`, `public.has_codex_permission(text)`, and `lib/features/users/presentation/users_page.dart`.
+- **Evidence:** the role RPC updates only `app_users.role`; it does not clear `app_users.department` or reconcile `user_permission_template_assignments`. The UI role-change action calls only `setRole` and does not request or apply a department transition. New Admin creation explicitly requires `department = null`, and the UI disables department selection for Admin. The permission resolver continues applying an assigned active template when its department matches the user's stored department.
+- **Impact:** promoting a Member who has a department-specific template to Admin leaves the former department value and template assignment in place. The template's permissions can continue contributing to the Admin's effective permissions even though Admin accounts are intended not to use employee department profiles. This can create an unexpected access set and inconsistent employee-directory display. No current user account was inspected or changed to demonstrate an affected instance.
+- **Disposition:** Stage 4 should make role transition atomic and explicit: promotion to Admin clears department and either removes or safely revalidates department-scoped template assignments; demotion to Member requires a valid department and revalidates any template. Record before/after permission state in audit logs and add regression coverage for Member→Admin and Admin→Member transitions. Do not change Production during review.
+
+### Review boundary
+- Read-only inspection of RBAC table policies, role/permission RPC definitions, account triggers, and development-branch UI/repository source.
+- No user role, department, activation state, override, template, or assignment was changed. No account was created or deactivated.
+- No Production migration, deployment, build, analyzer, or test was run.
