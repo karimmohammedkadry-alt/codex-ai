@@ -9,6 +9,7 @@ import '../../features/clients/presentation/client_details_page.dart';
 import '../../features/clients/presentation/client_form_page.dart';
 import '../../features/clients/domain/client.dart';
 import '../../features/tasks/presentation/tasks_page.dart';
+import '../../features/calendar/presentation/calendar_page.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
 import '../../features/reports/presentation/reports_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
@@ -92,6 +93,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/clients/:clientId', name: 'client-details', builder: (context, state) => ClientDetailsPage(clientId: state.pathParameters['clientId']!)),
         GoRoute(path: '/crm', name: 'crm', builder: (context, state) => const CrmPage()),
         GoRoute(path: '/tasks', name: 'tasks', builder: (context, state) => const TasksPage()),
+        GoRoute(path: '/calendar', name: 'calendar', builder: (context, state) => const CalendarPage()),
         GoRoute(path: '/chat', name: 'chat', builder: (context, state) => const ChatPage()),
         GoRoute(path: '/social', name: 'social', builder: (context, state) => const SocialHubPage()),
         GoRoute(path: '/social/accounts/:accountId', name: 'social-account-dashboard', builder: (context, state) => SocialAccountDashboardPage(accountId: state.pathParameters['accountId']!)),
