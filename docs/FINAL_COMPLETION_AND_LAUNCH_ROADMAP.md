@@ -99,3 +99,10 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Six functions match exactly; five have source drift. The highest-risk mismatch is `codex-create-user`: Production currently allows three Vercel origins while the branch source allows only one. Two functions lack the branch's newer shared logger import, the deployed weekly PDF function lacks newer attendance metrics, and the AI Assistant has a two-character prompt escaping difference.
 - These mismatches are documented in the Stage 3 register. No Edge Function was redeployed. Production allowlisted origins and existing Social connections must be preserved during reconciliation.
 - Stage 3 remains **in progress**; source inventory is not a substitute for executable verification. Flutter tests/analyzer/build are still blocked by the absence of a local SDK and the lack of a connected workflow-dispatch action.
+
+
+### Stage 3 progress update — source review pass 2
+
+- Rechecked employee department creation/edit controls against the account-creation Edge Function. The internal department key `social` is intentionally displayed as “Media”; both sides agree, so no department migration is warranted.
+- Reconfirmed the AppShell page-transition helper's undefined `context` reference and its three call sites. It remains an unresolved Stage 4 compile blocker.
+- This pass was read-only apart from this documentation update. No production data, migrations, Edge Functions, deployments, builds, or tests were changed/run.
