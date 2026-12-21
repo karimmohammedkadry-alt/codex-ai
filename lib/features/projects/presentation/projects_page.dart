@@ -396,7 +396,8 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     if (db == null) throw StateError('تعذر الاتصال بالخدمة');
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final uid = db.auth.currentUser?.id;
-    final canViewTasks = policy?.allows(CodexPermission.viewTasks) == true;
+    final canViewTasks = policy?.allows(CodexPermission.viewTasks) == true ||
+        policy?.allows(CodexPermission.manageTasks) == true;
     final canViewPhases = policy?.allows(CodexPermission.viewPhases) == true ||
         policy?.allows(CodexPermission.managePhases) == true;
     final canViewTeam = policy?.allows(CodexPermission.viewTeam) == true;
