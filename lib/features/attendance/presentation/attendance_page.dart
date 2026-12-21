@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'dart:typed_data';
-import 'package:excel_plus/excel_plus.dart';
+import 'package:excel_plus/excel_plus.dart' hide Border;
 import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
 import '../../../core/providers/core_providers.dart';

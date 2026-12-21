@@ -10,7 +10,6 @@ import 'package:printing/printing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/widgets/codex_page_header.dart';
 import '../../../core/utils/uuid.dart';
 
 Map<String, double> _invoiceTotalsByCurrency(
@@ -63,8 +62,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
               .inFilter('invoice_id',invoiceIds)
               .order('paid_at',ascending:false),
         ]);
-  final itemRows = detailRows[0] as List;
-  final paymentRows = detailRows[1] as List;
+  final itemRows = detailRows[0];
+  final paymentRows = detailRows[1];
   final paymentIds = paymentRows.map((row) => row['id'] as String).toList();
   final evidenceRows = paymentIds.isEmpty
       ? [<dynamic>[], <dynamic>[]]
@@ -78,8 +77,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
               .inFilter('payment_id',paymentIds)
               .order('created_at',ascending:false),
         ]);
-  final receiptRows = evidenceRows[0] as List;
-  final reversalRows = evidenceRows[1] as List;
+  final receiptRows = evidenceRows[0];
+  final reversalRows = evidenceRows[1];
   final itemsByInvoice=<String,List<Map<String,dynamic>>>{};
   for(final row in itemRows){
    final item=Map<String,dynamic>.from(row);

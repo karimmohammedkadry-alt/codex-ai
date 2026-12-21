@@ -175,7 +175,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
           subtitle: Text(_nextFollowUpAt == null
               ? 'لم يتم تحديد موعد'
               : '${_nextFollowUpAt!.day.toString().padLeft(2, '0')}/${_nextFollowUpAt!.month.toString().padLeft(2, '0')}/${_nextFollowUpAt!.year}'),
-          trailing: Wrap(mainAxisSize: MainAxisSize.min, children: [
+          trailing: Wrap(children: [
             IconButton(
               tooltip: 'تحديد الموعد',
               onPressed: () async {
