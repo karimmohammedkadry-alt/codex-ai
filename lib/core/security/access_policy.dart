@@ -256,7 +256,8 @@ class AccessPolicy {
     if (location.startsWith('/erp')) {
       return allows(CodexPermission.viewErp) ||
           allows(CodexPermission.viewFinance) ||
-          allows(CodexPermission.viewSubscriptions);
+          allows(CodexPermission.viewSubscriptions) ||
+          allows(CodexPermission.manageSubscriptions);
     }
     if (location.startsWith('/invoices')) return allows(CodexPermission.viewFinance);
     if (location.startsWith('/settings/system-logs')) return role == CodexRole.owner;
