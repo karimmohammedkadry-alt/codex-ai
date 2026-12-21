@@ -59,7 +59,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (signedIn && accessControl != null && location != '/access-denied') {
         try {
           final policy = await accessControl.currentPolicy().timeout(const Duration(seconds: 8));
-          if (!policy.allowsLocation(state.matchedLocation)) return '/access-denied';
+          if (!policy.allowsLocation(state.matchedLocation)) {
+            return policy.firstAllowedLocation(excluding: state.matchedLocation) ??
+                '/access-denied';
+          }
         } catch (error, stackTrace) {
           AppLogger.error('Route access policy check failed', error, stackTrace);
           if (state.matchedLocation != '/access-denied') return '/access-denied';
