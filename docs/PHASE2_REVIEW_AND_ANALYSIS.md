@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-21  
 **Branch:** `codex/phase1-core-redesign-ai-foundation`  
-**Reviewed head:** `28802513153a4b918f7e7c5ba41ea7abd0e6d6b9`  
+**Reviewed head:** `a653d45f80c7863383e121abf9cd7ba58ea5c1b0` (Phase 2 review baseline)  
 **Purpose:** analyze Stage 1 discovery results and the existing Stage 3 defect register before starting the dedicated remediation phase.
 
 ## 1. Review boundary
@@ -78,5 +78,20 @@ The highest-priority item to carry into Stage 3 is the incomplete IPv6 public-ad
 The following should not be reopened as fresh defects without new evidence: the AppShell undefined-context issue, obsolete desktop sidebar color assertion, active-account migration's omission of Storage in its current source, and the obvious HTTPS socket cleanup path. They are either corrected in source or appear addressed, with the verification limitations stated above.
 
 ## 7. Stage 3 handoff
+
+Stage 3 remediation has now started on the same development branch.
+
+### Completed source changes in this remediation pass
+- Replaced the permissive IPv6 first-hextet check with strict IPv4/IPv6 syntax parsing.
+- Limited IPv6 acceptance to global-unicast space and blocked special-purpose ranges including 2001::/23, 2001:db8::/32, 2002::/16, and 3fff::/20.
+- Applied the embedded IPv4 address policy to IPv4-mapped IPv6 addresses.
+- Expanded the pinned HTTPS regression test vectors for malformed addresses, special-purpose IPv6, mapped private IPv4, and mixed public/private DNS answers.
+- These are source changes only. No Deno test, build, or runtime request was executed; no live DNS/provider behavior is certified by this commit.
+
+### Still open after this pass
+- Add deterministic tests for redirect revalidation and timeout/socket cleanup; current live external-request test remains non-deterministic.
+- Replace the tautological profile test with behavior-level coverage after tracing the actual profile provider/repository seam.
+- Continue the prioritized register in dependency order; do not infer Production state from branch source.
+
 
 Stage 3 should work from this prioritized register, not start unrelated feature development. First address the P1 security classifier and test design; then process data-integrity and operational findings in dependency order. Add tests to the repository but do not run them against Production. Do not merge, deploy, push to `main`, mutate Production, change Social credentials, or create backups as part of this handoff.
