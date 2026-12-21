@@ -30,6 +30,8 @@ class CodexApp extends ConsumerWidget {
     final themePreference = ref.watch(preferredThemeProvider);
     final localePreference = ref.watch(preferredLocaleProvider);
 
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
     return MaterialApp.router(
       title: 'C O ᗪ Ξ X System',
       debugShowCheckedModeBanner: false,
@@ -43,14 +45,14 @@ class CodexApp extends ConsumerWidget {
       routerConfig: ref.watch(appRouterProvider),
       builder: (context, child) => AppLockGuard(
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
+          duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
           switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
           transitionBuilder: (child, animation) => FadeTransition(
             opacity: animation,
             child: SlideTransition(
               position: Tween<Offset>(
-                begin: const Offset(0, .012),
+                begin: reduceMotion ? Offset.zero : const Offset(0, .012),
                 end: Offset.zero,
               ).animate(animation),
               child: child,
