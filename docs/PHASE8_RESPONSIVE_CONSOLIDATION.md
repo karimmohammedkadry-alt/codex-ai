@@ -130,5 +130,6 @@ Navigation remains permission-filtered at the primary destinations and route aut
 - The shared loading skeleton now respects the operating system's reduced-motion preference: shimmer is held at a stable opacity instead of continuously pulsing when animations are disabled.
 - Loading skeleton cards now reflow to one column when the available content width is very narrow, two columns at 420 px, and up to four columns at 900 px; available width is clamped to avoid negative card constraints in constrained windows.
 - The app-level route transition now reads reduced-motion preference from the MaterialApp builder's MediaQuery context and removes the slide/fade duration when reduced motion is requested.
+- Profile role/job/department chips now ellipsize long labels instead of allowing a single long value to widen the profile hero on narrow screens.
 - No production services, user data, Social integrations, or Logs were changed in this pass.
 - Source-level verification only. No Flutter build, analyzer, tests, or device checks were run.
