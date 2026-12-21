@@ -33,7 +33,18 @@ String _formatInvoiceTotals(Map<String, double> totals) {
 
 double? _parseMoneyAmount(String raw) {
   final normalized = raw.trim().replaceAll(',', '.');
-  if (!RegExp(r'^\d+(?:\.\d{1,2})?
+  if (normalized.isEmpty) return null;
+  final parts = normalized.split('.');
+  if (parts.length > 2 ||
+      parts.any((part) => part.isEmpty || !RegExp(r'^[0-9]+$').hasMatch(part))) {
+    return null;
+  }
+  if (parts.length == 2 && parts[1].length > 2) return null;
+  final amount = double.tryParse(normalized);
+  return amount != null && amount.isFinite ? amount : null;
+}
+
+bool _isIssuedInvoice(Map<String, dynamic> invoice) =>
     const {'sent', 'partially_paid', 'paid', 'overdue'}.contains(invoice['status']);
 
 class ClientInvoicesPage extends ConsumerStatefulWidget{
