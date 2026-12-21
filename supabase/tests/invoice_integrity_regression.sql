@@ -39,6 +39,7 @@ begin
      or pg_catalog.strpos(v_invoice_guard, 'invoice and contract must belong to the same client') = 0
      or pg_catalog.strpos(v_invoice_guard, 'invoice client and currency must match its quotation') = 0
      or pg_catalog.strpos(v_invoice_guard, 'financial identity cannot change after payments') = 0
+     or pg_catalog.strpos(v_item_guard, 'cannot be moved between invoices') = 0
      or pg_catalog.strpos(v_item_guard, 'only change while the invoice is a draft') = 0 then
     raise exception 'Invoice relationship or immutability guards are incomplete';
   end if;
