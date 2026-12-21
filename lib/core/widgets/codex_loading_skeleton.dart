@@ -74,10 +74,10 @@ class _CodexLoadingSkeletonState extends State<CodexLoadingSkeleton>
             final compact = constraints.maxWidth < 640;
             final horizontalPadding = compact ? 18.0 : 28.0;
             final availableWidth = math.min(
-              constraints.maxWidth - horizontalPadding * 2,
+              math.max(0.0, constraints.maxWidth - horizontalPadding * 2),
               1180.0,
             );
-            final cardCount = availableWidth >= 900 ? 4 : 2;
+            final cardCount = availableWidth >= 900 ? 4 : availableWidth >= 420 ? 2 : 1;
             final cardWidth = (availableWidth - 14 * (cardCount - 1)) / cardCount;
             return SingleChildScrollView(
               padding: EdgeInsets.all(horizontalPadding),
