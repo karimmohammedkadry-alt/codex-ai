@@ -1,0 +1,82 @@
+# CODEX — Phase 2 Review & Analysis Report
+
+**Date:** 2026-12-21  
+**Branch:** `codex/phase1-core-redesign-ai-foundation`  
+**Reviewed head:** `28802513153a4b918f7e7c5ba41ea7abd0e6d6b9`  
+**Purpose:** analyze Stage 1 discovery results and the existing Stage 3 defect register before starting the dedicated remediation phase.
+
+## 1. Review boundary
+
+This is a source and repository review. It is not a runtime acceptance test and does not certify current Production state. No Flutter/Dart/Deno tests, analyzer, build, Supabase SQL, Production migration, Edge Function deployment, Vercel action, merge, or release was performed. Social connections, tokens, accounts, and data were not changed.
+
+The previous Stage 3 register contains a mixture of historical findings, later remediation notes, and current limitations. Findings are therefore reclassified below rather than copied forward as if all were still open.
+
+## 2. Stage 1 critical findings — current disposition
+
+| Finding | Current source evidence | Phase 2 assessment |
+|---|---|---|
+| IPv6 public-address validation could permit SSRF targets | `pinned_https.ts` now pins connections to supplied DNS results and verifies TLS using the original hostname. However, `isPublicIpAddress` still uses a first-hextet range check and only excludes a few IPv6 prefixes. It accepts special-purpose ranges such as `2001:2::/48`, `2001:10::/28`, and `3fff::/20`; it also does not fully validate IPv6 syntax before classifying. Existing tests do not cover these ranges. | **OPEN — P1 security**. The pinned transport materially reduces DNS-rebinding risk, but the address classifier is not a complete public-unicast validator. |
+| Active-account migration did not include Storage | Current migration `20261214203842_enforce_active_account_in_non_social_rls.sql` explicitly includes `storage.objects` and excludes policies referencing Social. | **SOURCE FIX PRESENT**. Current Production policy definitions were not re-read in this pass, so live application remains unverified. |
+| HTTPS timeout could leave a connection open | Current `pinnedHttpsRequest` closes the TCP connection on TLS-handshake timeout, closes TLS on request timeout, and closes the connection in `finally`. | **IMPLEMENTATION APPEARS ADDRESSED**. No deterministic timeout/connection-cleanup regression test exists in the current test file; runtime behavior remains unverified. |
+
+## 3. Current test and build confidence
+
+### Confirmed source issues
+- `test/profile_module_test.dart` still contains a tautological assertion: it compares the literal string `sessionUserProvider` with itself. It does not verify that profile mutations use the authenticated session identity.
+- The repository inventory still has no dedicated integration regression suites for several high-value workflows: sales/quotes/invoices/payments, project dependencies, contracts, attendance scheduling, AI approval/execution, automation, integrations, infrastructure, audit logs, and employee permission-template workflows.
+- `supabase/functions/tests/pinned_https_test.ts` covers a small collection of IPv4/IPv6 examples and an external `example.com` request. It does not cover special-purpose IPv6 blocks, mixed public/private DNS answers, redirect rebinding, timeout cleanup, or deterministic connection failures.
+- Current branch CI has no push-run result for the reviewed head. The previous successful CI records in the review register refer to older commits and cannot certify this head.
+
+### Historical blockers now resolved in source
+- The AppShell page-transition helper now accepts `BuildContext context`, and its call sites pass the context. The earlier undefined-context finding is no longer present in current source.
+- The desktop sidebar test now expects the approved `0xFF080A0F` color. The obsolete navy assertion is corrected.
+
+### Test status
+No tests or builds were run in this pass. Source-level test inventory and assertion review must not be described as passing test execution.
+
+## 4. Defect register — prioritized analysis
+
+### P1 — security / data integrity / release confidence
+1. **IPv6 SSRF classification remains incomplete** — continue with a strict parser and IANA special-purpose range policy, then add deterministic positive/negative test vectors.
+2. **Critical business-flow regression coverage is absent** — add focused repository/RPC/UI tests during Stage 3; keep live integration scenarios blocked until a safe isolated target is available.
+3. **Automation execution is synchronous inside the originating database transaction** — a slow or failing action can increase transaction duration and couple business writes to downstream work. Review idempotency, event capture, and bounded outbox/worker design before changing architecture.
+4. **AI analytics can silently aggregate capped query results** — metrics and conclusions need explicit completeness/truncation semantics or database-side aggregate/count queries.
+5. **Task dependency enforcement requires server-side authority** — later Stage 4 notes report a Production guard was applied; current branch SQL/RPC and live state still need exact revision-to-Production reconciliation before treating it as fully closed.
+6. **Issued invoice commercial immutability** — later Stage 4 notes report a Production fix, and current branch has subsequent integrity migrations. Treat as source-remediated in part; verify exact live trigger/RPC definitions before release.
+
+### P2 — operational completeness / reliability
+1. **Subscription renewal is manual tracking, not recurring billing** — the register explicitly records no automatic renewal invoice/payment/reminder job. This is a product-scope limitation, not an authorization defect. Current UI exposes end date; the recent lifecycle guard protects status transitions but does not implement billing automation.
+2. **Social scheduled publishing is not provider dispatch** — scheduled content must not be represented as published. Provider support, scopes, idempotency, and retry behavior remain a product/release decision.
+3. **Social sync remains bounded and may leave older history uncollected** — the reviewed register says Meta pagination is capped at three pages per run and reports remaining history. This is partial coverage by design until continuation/cursor processing is defined.
+4. **Social sync scheduling and provider round-trip validation** — the prior register records serial execution and outstanding live OAuth/provider validation. No such round-trip was performed in this pass.
+5. **Attendance assignment and schedule generation are separate operations** — review whether the workflow has a transaction or compensating rollback that preserves audit evidence.
+6. **Audit log and chat history are capped without complete history navigation** — the register records 300 audit rows and 150 chat messages with no pagination path. This affects data completeness and user operations.
+7. **Unified calendar is absent** — this is a scope gap, not a runtime defect.
+8. **Infrastructure monitor had intermittent scheduled 503s** — the register reports a retry/schedule adjustment and consecutive 200s, but also says the original root cause was not conclusively established and a 24-hour observation was required. Do not call this fully closed without current monitoring evidence.
+
+### P3 — UX / maintainability / capability
+1. **Profile test tautology** — replace with behavior coverage.
+2. **Automation editor has no condition builder and exposes one action** — decide whether this is an approved product limitation or a feature gap.
+3. **Workspace search scope** — later branch work adds cross-entity search for clients, tasks, and projects. Do not describe it as universal/global search across all modules.
+4. **CRM sales-origin timeline entries are intentionally read-only in CRM** — not a defect; preserve ownership in the Sales module.
+5. **Owner-only weekly report permission** — the register concludes the missing role-permission catalog row is intentional because the page also enforces Owner role. No fix indicated.
+
+## 5. Migration and Production reconciliation
+
+- The current development branch contains **188 migration SQL files**.
+- The previous Stage 3 report's Production migration-ledger counts (173, then 176) refer to earlier snapshots. They are historical and cannot be compared directly with the current 188-file branch.
+- The current pass confirmed the active-account migration source includes `storage.objects`; it did not query current Production policies or migration ledger.
+- The current source contains multiple later finance/contract/payment integrity migrations. Their existence in GitHub does not prove they have been applied to Production.
+- No blanket migration push is authorized. Any future Production migration requires exact per-migration review and explicit approval.
+
+## 6. Stage 2 conclusion
+
+**Stage 2 status: analysis substantially completed at source level; live/runtime verification remains explicitly unverified.**
+
+The highest-priority item to carry into Stage 3 is the incomplete IPv6 public-address classifier, despite the surrounding DNS-pinned transport work. The next major confidence gap is the lack of meaningful regression coverage for core workflows and the tautological profile test.
+
+The following should not be reopened as fresh defects without new evidence: the AppShell undefined-context issue, obsolete desktop sidebar color assertion, active-account migration's omission of Storage in its current source, and the obvious HTTPS socket cleanup path. They are either corrected in source or appear addressed, with the verification limitations stated above.
+
+## 7. Stage 3 handoff
+
+Stage 3 should work from this prioritized register, not start unrelated feature development. First address the P1 security classifier and test design; then process data-integrity and operational findings in dependency order. Add tests to the repository but do not run them against Production. Do not merge, deploy, push to `main`, mutate Production, change Social credentials, or create backups as part of this handoff.
