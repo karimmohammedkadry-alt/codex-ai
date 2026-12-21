@@ -146,7 +146,7 @@ Deno.serve(async (req: Request) => {
   const uploadedPaths: string[] = [];
   let oldPaths: string[] = [];
   let metadataSwapped = false;
-  let storageAdmin: ReturnType<typeof createClient> | null = null;
+  let storageAdmin: ReturnType<typeof createClient<any>> | null = null;
 
   try {
     const url = Deno.env.get("SUPABASE_URL");
