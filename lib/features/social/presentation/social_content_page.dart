@@ -119,8 +119,13 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(now));
-    if (time == null) return;
-    await _changeStatus(row, 'scheduled', scheduledAt: DateTime(date.year, date.month, date.day, time.hour, time.minute));
+    if (time == null || !mounted) return;
+    final scheduledAt = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (!scheduledAt.isAfter(DateTime.now())) {
+      _message('اختار موعدًا لاحقًا للوقت الحالي.');
+      return;
+    }
+    await _changeStatus(row, 'scheduled', scheduledAt: scheduledAt);
   }
 
   Future<void> _delete(Map<String,dynamic> row) async {
@@ -192,7 +197,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
                       PopupMenuItem(value: 'approved', child: Text('معتمد')),
                       PopupMenuItem(value: 'cancelled', child: Text('إلغاء')),
                     ],
-                    if (widget.canSchedule) const PopupMenuItem(value: 'scheduled', child: Text('جدولة المحتوى')),
+                    if (widget.canSchedule) const PopupMenuItem(value: 'scheduled', child: Text('جدولة داخل CODEX')),
                     if (widget.canPublish) const PopupMenuItem(value: 'published', child: Text('تسجيل أنه نُشر')),
                     if (widget.canDelete) const PopupMenuItem(value: 'delete', child: Text('حذف المحتوى')),
                   ],
@@ -370,7 +375,7 @@ class _ContentPlanHero extends StatelessWidget {
               const SizedBox(height: 10),
               const Text('خطة المحتوى والنشر', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
               const SizedBox(height: 6),
-              const Text('نظّم الأفكار والمسودات ومواعيد النشر، وتابع ما تم نشره عبر حساباتك.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+              const Text('نظّم الأفكار والمسودات ومواعيد النشر داخل CODEX. الجدولة الحالية تنظيمية ولا ترسل المنشورات تلقائيًا إلى المنصات.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
               const SizedBox(height: 16),
               Wrap(
                 spacing: 8,
