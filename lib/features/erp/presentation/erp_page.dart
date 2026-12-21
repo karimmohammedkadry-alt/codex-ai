@@ -23,10 +23,8 @@ class ErpPage extends ConsumerWidget {
     final theme = Theme.of(context);
     final projects = ref.watch(erpProjectsProvider);
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
-    final canFinance = (policy?.allows(CodexPermission.viewFinance) ?? false) ||
-        (policy?.allows(CodexPermission.manageFinance) ?? false);
-    final canSubscriptions = (policy?.allows(CodexPermission.viewSubscriptions) ?? false) ||
-        (policy?.allows(CodexPermission.manageSubscriptions) ?? false);
+    final canFinance = policy?.allows(CodexPermission.viewFinance) ?? false;
+    final canSubscriptions = policy?.allows(CodexPermission.viewSubscriptions) ?? false;
     final modules = <_ErpModule>[
       _ErpModule('ملخص المشروعات', 'مؤشر سريع؛ إدارة التفاصيل من صفحة المشروعات', Icons.account_tree_outlined, const Color(0xFF4F46E5)),
       if (canFinance) _ErpModule('المالية التشغيلية', 'المدفوعات والتكاليف والمصروفات', Icons.account_balance_wallet_outlined, const Color(0xFFD97706)),
