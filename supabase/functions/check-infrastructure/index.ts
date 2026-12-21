@@ -1,29 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { logSystemError } from "../_shared/system_logger.ts";
+import { isPublicIpAddress, pinnedHttpsRequest } from "../_shared/pinned_https.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-
-function isPrivateIp(ip: string): boolean {
-  if (ip.includes(":")) {
-    const value = ip.toLowerCase();
-    return value === "::1" || value === "::" || value.startsWith("fc") ||
-      value.startsWith("fd") || value.startsWith("fe80:") ||
-      value.startsWith("::ffff:") || value.startsWith("2001:db8:");
-  }
-  const p = ip.split(".").map(Number);
-  if (p.length !== 4 || p.some((v) => !Number.isInteger(v) || v < 0 || v > 255)) return true;
-  return p[0] === 0 || p[0] === 10 || p[0] === 127 ||
-    (p[0] === 169 && p[1] === 254) ||
-    (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-    (p[0] === 192 && p[1] === 168) ||
-    (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-    (p[0] === 198 && (p[1] === 18 || p[1] === 19)) ||
-    p[0] >= 224;
-}
 
 async function validatePublicHttps(raw: string): Promise<{ url: URL; host: string; addresses: string[] }> {
   const url = new URL(raw);
@@ -37,7 +20,7 @@ async function validatePublicHttps(raw: string): Promise<{ url: URL; host: strin
     const data = await response.json();
     for (const answer of data.Answer ?? []) if (answer.type === (type === "A" ? 1 : 28)) answers.push(String(answer.data).replace(/^\[|\]$/g, ""));
   }
-  if (answers.length === 0 || answers.some(isPrivateIp)) throw new Error("The monitor host does not resolve exclusively to public IP addresses.");
+  if (answers.length === 0 || answers.some((address) => !isPublicIpAddress(address))) throw new Error("The monitor host does not resolve exclusively to public IP addresses.");
   return { url, host, addresses: [...new Set(answers)] };
 }
 
@@ -83,7 +66,10 @@ async function checkTarget(raw: string, expectedStatus: number | null, monitorTy
   if (monitorType === "ssl") [registration, certificate] = await Promise.all([getDomainRegistration(host), getCertificateTransparency(host)]);
   let response: Response | null = null;
   for (let redirects = 0; redirects <= 3; redirects++) {
-    response = await fetch(url, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0" } });
+    response = await pinnedHttpsRequest(url, addresses, {
+      method: "HEAD",
+      headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0" },
+    }, 8000);
     if ([301,302,303,307,308].includes(response.status)) {
       const location = response.headers.get("location"); await response.body?.cancel();
       if (!location || redirects === 3) throw new Error("Too many or invalid redirects.");
@@ -92,7 +78,10 @@ async function checkTarget(raw: string, expectedStatus: number | null, monitorTy
     }
     if (response.status === 405) {
       await response.body?.cancel();
-      response = await fetch(url, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0", "Range": "bytes=0-0" } });
+      response = await pinnedHttpsRequest(url, addresses, {
+        method: "GET",
+        headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0", "Range": "bytes=0-0" },
+      }, 8000);
     }
     break;
   }
