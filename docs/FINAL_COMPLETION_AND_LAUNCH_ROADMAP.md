@@ -6,7 +6,11 @@
 
 This roadmap replaces the previous eight-stage sequence with five final stages. It does not claim that any stage is complete merely because its checklist has been written.
 
-## Stage 1 — Close Phase 7: final integration and operational readiness
+## Stage 1 — Phase 7 implementation: closed; release checks transferred to Stage 3
+
+<badge>Implementation pass complete</badge>
+
+The deferred Logs UI implementation was completed as the final Phase 7 implementation item. The Production Audit Logs RLS predicate and default role permissions were also checked read-only. Production-domain/CORS confirmation and runtime permission behavior are not claimed complete; they are explicit Stage 3 review items.
 
 - Reconcile the current Production schema, migration ledger, Edge Function versions, grants, RLS, and source branch.
 - Complete the deferred Logs work as the final implementation item of this stage, as previously agreed; keep logs restricted to authorized Control Center users and avoid exposing secrets or tokens.
@@ -18,7 +22,11 @@ This roadmap replaces the previous eight-stage sequence with five final stages. 
 
 **Exit evidence:** source and Production inventories agree; Logs final step is reviewed; all remaining operational blockers have a named disposition. This stage cannot be called fully closed while a required production-domain fact or required control remains unknown.
 
-## Stage 2 — Close Phase 8: responsive and visual consolidation
+## Stage 2 — Phase 8 source consolidation: closed; device verification transferred to Stage 3
+
+<badge>Source implementation pass complete</badge>
+
+Responsive source passes 1–8 are committed. This closes the current source-editing scope for Phase 8, not visual/device certification. All physical/device and viewport verification is moved into Stage 3.
 
 - Finish the source-level responsive pass across navigation, page headers, metric cards, filters, action rows, tables/lists, dialogs, sheets, forms, and long-content states.
 - Confirm Arabic RTL and English LTR behavior throughout the application.
@@ -73,8 +81,8 @@ This roadmap replaces the previous eight-stage sequence with five final stages. 
 - No Payroll, Leave Management, electronic signature, or standalone Document Center.
 - Logs implementation remains deferred to the final implementation item of Stage 1 (the old Phase 7).
 
-## Current status at roadmap creation
+## Current status after the Phase 7/8 implementation passes — 2026-12-21
 
-- Previous Phase 7: Production permission migration and three Edge Function deployments are reported complete; operational exit gates remain open.
-- Previous Phase 8: multiple responsive source passes are committed; visual/device verification remains open.
-- The final stages 3–5 are planned only; no tests, full review, defect-fix campaign, merge, or launch has been performed by creating this roadmap.
+- Stage 1 / previous Phase 7: implementation pass closed, including the deferred Logs UI. Production migration and three Edge Function deployments remain recorded as completed; CORS origin and runtime-role evidence move to Stage 3.
+- Stage 2 / previous Phase 8: responsive source pass 8 committed, including audit/system logs, project metrics, sales/social labels, and attendance action rows. Visual/device checks move to Stage 3.
+- Stage 3–5 remain the next work. No build, analyzer, automated tests, comprehensive runtime review, defect-fix campaign, merge, or launch has been performed yet.
