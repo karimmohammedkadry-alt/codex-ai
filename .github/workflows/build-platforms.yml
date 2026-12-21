@@ -15,7 +15,7 @@ on:
       - 'build_web.bat'
       - '.github/workflows/build-platforms.yml'
   push:
-    branches: [main, codex/phase1-core-redesign-ai-foundation]
+    branches: [main]
     paths:
       - 'lib/**'
       - 'assets/**'
