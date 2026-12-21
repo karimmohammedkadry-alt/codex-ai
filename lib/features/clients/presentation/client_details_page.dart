@@ -53,7 +53,8 @@ final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>
       });
     }
   }
-  if (policy.allows(CodexPermission.viewTasks)) {
+  if (policy.allows(CodexPermission.viewTasks) ||
+      policy.allows(CodexPermission.manageTasks)) {
     final tasks = await db.from('tasks')
         .select('id,title,description,status,priority,due_at,created_at')
         .eq('client_id', clientId)
