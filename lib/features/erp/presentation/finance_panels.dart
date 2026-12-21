@@ -275,7 +275,10 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageFinance) ?? false;
-    final canExport = policy?.allows(CodexPermission.viewReports) ?? false;
+    // Export reads finance tables under finance.view RLS and the audit RPC
+    // independently requires reports.view. The UI must require both permissions.
+    final canExport = (policy?.allows(CodexPermission.viewFinance) ?? false) &&
+        (policy?.allows(CodexPermission.viewReports) ?? false);
     return FutureBuilder<_FinanceSnapshot>(
       future: _future,
       builder: (context, snapshot) {
