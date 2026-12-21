@@ -262,15 +262,28 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
   Future<void> _setStatus(Map<String,dynamic> contract) async {
     if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageContracts) != true) return;
     final current = contract['status'] as String? ?? 'draft';
+    final allowedNext = switch (current) {
+      'draft' => const ['pending_signature', 'terminated'],
+      'pending_signature' => const ['draft', 'active', 'terminated'],
+      'active' => const ['expired', 'terminated'],
+      _ => const <String>[],
+    };
+    if (allowedNext.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لا توجد انتقالات متاحة لحالة العقد الحالية.')),
+      );
+      return;
+    }
     final next = await showDialog<String>(
       context: context,
       builder: (ctx) => Directionality(
         textDirection: Directionality.of(context),
         child: AlertDialog(
           title: const Text('تغيير حالة العقد'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: statuses.entries.map((e) =>
-            RadioListTile<String>(value: e.key, groupValue: current, title: Text(e.value),
-              onChanged: (v) => Navigator.pop(ctx, v))).toList()),
+          content: Column(mainAxisSize: MainAxisSize.min, children: allowedNext.map((status) =>
+            RadioListTile<String>(value: status, groupValue: null,
+              title: Text(statuses[status] ?? status),
+              onChanged: (value) => Navigator.pop(ctx, value))).toList()),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء'))],
         ),
       ),
