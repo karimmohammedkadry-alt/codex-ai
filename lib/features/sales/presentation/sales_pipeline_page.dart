@@ -433,7 +433,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Expanded(child: Text(row['title'] as String? ?? 'فرصة بيع', style: const TextStyle(fontWeight: FontWeight.w900))),
+                    Expanded(child: Text(row['title'] as String? ?? 'فرصة بيع', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900))),
                     Chip(label: Text(_stages[row['stage']] ?? 'غير محدد')),
                   ]),
                   Text(_clientName(data, row['client_id'] as String?)),
