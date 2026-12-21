@@ -152,3 +152,12 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Recorded a workflow atomicity gap: assignment insertion and schedule generation are separate transactions, so schedule-generation failure can leave a partial assignment.
 - Confirmed current scope excludes overnight shifts, overtime, break deductions, payroll and Leave Management.
 - No Production data writes, employee attendance changes, builds, analyzer runs, or tests occurred.
+
+
+### Stage 3 progress update — source review pass 8 (AI Agents and Automation)
+
+- Reviewed AI Agent authentication, tool registry, permission enforcement, department scoping, memory isolation, approval integrity, execution/cancellation locking, and the atomic task-create RPC.
+- Confirmed the current AI tool registry has read-only aggregate tools plus one controlled task-create mutation.
+- Reviewed automation event triggers and the final migration sequence. The current engine executes matching rules synchronously inside the originating database transaction; the earlier queue enqueue trigger is removed.
+- Recorded synchronous automation processing as a scale/latency risk and the UI's missing condition/multi-action editor as a capability gap.
+- No AI/automation execution, Gemini request, Production write, deployment, build, analyzer run or test occurred.
