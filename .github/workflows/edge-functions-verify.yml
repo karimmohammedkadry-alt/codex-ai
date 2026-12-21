@@ -9,7 +9,7 @@ on:
       - '.github/workflows/edge-functions-verify.yml'
   push:
     branches:
-      - codex/phase1-core-redesign-ai-foundation
+      - main
     paths:
       - 'supabase/functions/**'
       - 'supabase/migrations/**'
