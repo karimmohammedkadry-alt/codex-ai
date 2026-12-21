@@ -116,3 +116,12 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Recorded a CORS source-vs-production reconciliation item for `codex-create-user`; no deployment or production change is authorized by this review.
 - Confirmed department identifiers match across UI and Edge Function.
 - No builds, tests, analyzer, Production mutations, or deployments were run.
+
+
+### Stage 3 progress update — source review pass 4
+
+- Reviewed Sales Pipeline, invoice creation, payment collection, receipt upload, and payment reversal paths against the relevant SQL migration implementations.
+- Confirmed server-side permission checks and transactional/row-locking controls in the reviewed sales and finance RPCs.
+- Recorded a medium UI validation defect: payment and reversal forms accept more than two decimal places although the database rejects such amounts.
+- Recorded a contract duplicate race as schema-confirmation-required; actual Production uniqueness must be checked read-only before classifying it as a confirmed defect.
+- No Production writes, financial transactions, migration applications, Edge Function deployments, tests, builds, or analyzer runs occurred.
