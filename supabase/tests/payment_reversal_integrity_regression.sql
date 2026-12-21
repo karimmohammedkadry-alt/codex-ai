@@ -25,6 +25,7 @@ begin
 
   if pg_catalog.strpos(v_definition, 'v_payment.invoice_id <> new.invoice_id') = 0
      or pg_catalog.strpos(v_definition, 'v_invoice.client_id is distinct from v_payment.client_id') = 0
+     or pg_catalog.strpos(v_definition, 'v_invoice.project_id is distinct from v_payment.project_id') = 0
      or pg_catalog.strpos(v_definition, 'new.currency is distinct from v_payment.currency') = 0
      or pg_catalog.strpos(v_definition, 'v_reserved + new.amount > v_payment.amount') = 0
      or pg_catalog.strpos(v_definition, 'request details are immutable') = 0 then
