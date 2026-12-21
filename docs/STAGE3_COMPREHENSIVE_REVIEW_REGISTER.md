@@ -1,0 +1,104 @@
+# CODEX — Stage 3 Comprehensive Review & Defect Register
+
+**Date:** 2026-12-21  
+**Reviewed branch:** `codex/phase1-core-redesign-ai-foundation`  
+**Reviewed commit:** `d19c9a565de36d17eec6c7a6b350cea8b33d48d2`  
+**Supabase Production project:** `oogqvkespiaevnmuvozb`
+
+## 1. Scope and evidence collected
+
+- Read the current branch tree: 465 tracked files; recursive tree was not truncated.
+- Read `pubspec.yaml` and `analysis_options.yaml`. Project requires Dart >=3.13.0 and Flutter >=3.44.0; the verification workflow pins Flutter 3.50.3.
+- Enumerated 20 Dart test files: 64 test/testWidgets cases and 304 expect calls by source count. This is a source inventory, not a test pass result.
+- Read all 20 test files or relevant complete contents; reviewed app shell, route access policy, theme tokens, login, loading skeleton, dashboard and representative module tests.
+- Read three GitHub Actions workflow definitions. The Flutter verification workflow runs `flutter analyze` and `flutter test`; it is configured for workflow_dispatch, pushes to `main`, and PRs targeting `main`. There are currently zero Actions runs for the development branch.
+- Checked the Production migration ledger: 173 entries. The branch contains 173 SQL migration files. The last two source filenames do not have the same timestamp strings as their corresponding final ledger versions, so reconcile by migration name and resulting DDL before release; do not infer missing migrations from timestamp strings alone.
+- Checked Production Edge Function inventory: 11 functions reported ACTIVE, including assistant v8, username login v7, and OAuth callback v2.
+- Read Supabase issues/advisors: no critical-severity finding was returned; warning/info findings are listed below.
+- Read-only permission catalog query: 75 distinct permission keys across 200 role-permission rows. The Dart permission mapper contains 76 keys; `reports.owner_weekly` is the one key not present in role_permissions. The application treats owner as all-access and Admin/Member default as denied; confirm this is intentionally owner-only and not intended to be delegated.
+- Read-only active role counts: 2 Owners, 1 Admin, 0 active Members.
+
+## 2. Confirmed findings
+
+### ST3-001 — Stale desktop sidebar color assertion
+
+- **Severity:** Medium (test suite blocker when executed)
+- **Location:** `test/app_shell_test.dart`
+- **Evidence:** desktop shell test explicitly searches for `Color(0xFF07172D)` and calls the sidebar “premium navy”. Current `lib/core/theme/codex_theme.dart` defines `CodexColors.navy = Color(0xFF080A0F)` and `CodexColors.sidebar = navy`, matching the approved CODEX black palette.
+- **Impact:** the test is asserting an obsolete visual token and is expected to fail against current source.
+- **Disposition:** fix the stale test in Stage 4; do not revert the approved theme to satisfy an outdated assertion.
+- **Execution status:** not run; source-level contradiction confirmed.
+
+### ST3-002 — Profile test contains a tautological assertion
+
+- **Severity:** Low (false confidence in coverage)
+- **Location:** `test/profile_module_test.dart`
+- **Evidence:** `expect('sessionUserProvider', contains('sessionUserProvider'))` compares a string with itself and does not inspect the profile implementation or prove that mutations are scoped to the active Supabase user.
+- **Impact:** test name claims a security property that is not actually tested.
+- **Disposition:** replace with a behavior test using mocked/fake repository and authenticated session identity in Stage 4.
+
+### ST3-003 — Major module integration coverage is absent
+
+- **Severity:** High (release confidence gap)
+- **Evidence:** the current 20 test files cover authorization policy, app shell/login, loading/header, dashboard, small client/CRM/task domain behavior, Excel codecs, settings defaults, and app-lock configuration. There are no dedicated test files for Sales Pipeline/atomic quote-invoice/payment flows, Projects/dependencies, Social OAuth/publishing/sync, Attendance/shift scheduling, Contracts, AI agent approval/execution/memory, Automation, Knowledge, Integrations, Infrastructure, Audit Logs, or employee permission-template UI/data workflows.
+- **Impact:** critical business paths and integration boundaries currently have no dedicated automated regression suite in the repository test tree.
+- **Disposition:** create focused unit/widget/repository/RPC contract coverage in Stage 4. Runtime integration tests require a safe isolated target; do not use real Production customer data.
+
+### ST3-004 — Permission catalog contains one app-only key
+
+- **Severity:** Low / confirmation required
+- **Location:** `lib/core/security/access_policy.dart` vs Production `public.role_permissions`
+- **Evidence:** 76 Dart permission keys vs 75 distinct database keys. Only `reports.owner_weekly` is missing from the role-permission catalog. Current client-side Owner policy bypass allows Owner; non-Owner defaults deny it.
+- **Impact:** likely intentional Owner-only behavior, but template/delegation expectations are not proven from this count alone.
+- **Disposition:** confirm the key is intentionally Owner-only and ensure the database authorization function and permission-template foreign-key/catalog behavior match that intent before release.
+
+### ST3-005 — Migration ledger timestamp labels differ from final source filenames
+
+- **Severity:** Medium / reconciliation required
+- **Evidence:** source files `20261220200000_expose_authenticated_codex_permission_check.sql` and `20261220203000_secure_oauth_owner_revalidation_and_login_rate_limits.sql` correspond to the final two ledger entries whose versions are `20261220200643` and `20261220201525`. The total source SQL file count and ledger entry count are both 173. The resulting permission wrapper and private login rate-limit objects were previously verified in Production.
+- **Impact:** a naive timestamp-only reconciliation would incorrectly label these migrations pending or missing.
+- **Disposition:** reconcile by migration name and resulting database definitions in Stage 3; do not reapply either migration.
+
+## 3. Production findings (read-only)
+
+Supabase Advisor returned these current groups:
+
+| Finding | Count | Assessment |
+|---|---:|---|
+| Leaked Password Protection Disabled | 1 | Plan limitation on current Free plan; accepted constraint, remains a security warning. |
+| Authenticated SECURITY DEFINER functions | 26 | Previously reviewed as guarded application RPCs with internal checks and empty search_path; retain individual review evidence. Do not blanket-revoke. |
+| Multiple permissive Attendance SELECT policies | 3 | Performance warning on attendance schedule days, shift assignments, and shifts; no privilege bypass established by this warning alone. |
+| RLS enabled without policy | 1 | Private `codex_login_rate_limits`; expected private/service-role-only design, not an exposed public table. |
+| Unindexed foreign keys | 20 | Performance findings requiring workload-aware review. |
+| Unused indexes | 119 | Informational; do not drop based solely on a new/low-traffic project's advisor snapshot. |
+
+Current role defaults queried read-only: Owner has `audit.view`, Admin and Member do not; Admin has no `users.manage`, `finance.manage`, or `ai.view`; Member has no `social.create` or `social.publish`. Active Production accounts remain 2 Owners, 1 Admin, 0 Members.
+
+## 4. Test execution status and blockers
+
+- **Flutter test execution:** NOT RUN.
+- **Flutter analyzer:** NOT RUN.
+- **Builds:** NOT RUN.
+- **Device/browser smoke tests:** NOT RUN.
+- The current execution container has no Flutter or Dart executable and no checked-out repository; therefore local execution is unavailable in this session.
+- The repository's verification workflow is available but its configured triggers are manual dispatch, push to `main`, and PR to `main`. There are zero runs for this development branch. The available GitHub integration exposes workflow-run reads/logs and reruns, but no workflow-dispatch action. No PR or main-branch push was created just to trigger CI.
+- The Android APK workflow labels its output a test APK but passes `APP_ENV=production` and the Production Supabase URL/key. Do not use that APK as a safe test environment or perform test writes against Production.
+- The user has declined a separate test environment. Any test requiring isolated Supabase state or third-party OAuth test credentials must remain blocked until an approved safe target exists.
+
+## 5. Stage 3 status
+
+**Status: In progress — source/Production inventory and first defect discovery pass completed; executable verification remains blocked.**
+
+Next Stage 3 work:
+1. Continue source-level route/permission/data-flow review across Sales, Social, Finance, Attendance, AI, Automation, and integrations.
+2. Reconcile migration names to actual Production function/table definitions and capture CORS frontend-origin evidence.
+3. Review each authenticated SECURITY DEFINER function's body and permission checks; retain the existing no-blanket-revoke rule.
+4. Obtain a safe way to run the existing Flutter verification workflow on this development commit without pushing to `main` or creating a PR; otherwise request the user to run the workflow manually and provide its run URL/logs.
+5. Produce a complete prioritized defect register before Stage 4 fixes.
+
+## 6. Safety and release boundaries
+
+- No Production writes, migrations, Edge Function deployments, OAuth round-trips, login attempts, or customer-data test operations were performed during this review.
+- No GitHub PR, merge, main push, Vercel build/deployment, or release action was performed.
+- No backup was created; the user's Free-plan/no-backup decision remains in force and restore readiness remains unverified.
+- Logs were not changed in this review.
