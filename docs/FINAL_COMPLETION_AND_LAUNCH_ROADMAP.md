@@ -241,3 +241,12 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Recorded ST3-028: the Flutter repository validates predecessor completion/start/lag before moving a task to In Progress or Done, but the Production task update policy and `guard_task_update_fields()` trigger do not enforce dependency satisfaction. An authorized direct API update can bypass this client-only business rule.
 - Stage 4 remediation: enforce dependency transition rules in a database trigger or atomic RPC with row locks; retain UI validation for feedback.
 - Review was read-only. No task/project/dependency rows or automations were modified or triggered. No migration, build, analyzer, test, deployment, or Vercel action was run.
+
+
+### Stage 3 progress update — source/Production review pass 18 (CRM, Sales, Contracts, and Invoices)
+
+- Reviewed CRM combined timeline behavior, Sales pipeline owner/stage changes, quotation creation/status transitions, quote-to-invoice conversion, contract creation, and contract-to-project conversion.
+- Confirmed quotation creation and invoice conversion are transactional; quote-to-invoice locks the quotation, requires accepted status and line items, and prevents a second active invoice. Confirmed Production unique constraint on contract number.
+- Recorded ST3-029: the Sales opportunity owner RPC validates the active caller but does not validate that the target employee is active. The foreign key only checks existence in app_users. Stage 4 should reject inactive targets transactionally.
+- Recorded ST3-030 as informational/no defect: CRM merges client and Sales activities but disables CRM mutation controls for Sales-origin rows; Sales page owns those updates.
+- No customer or financial data was modified. No Production migration, build, analyzer, test, deployment, or Vercel action was run.
