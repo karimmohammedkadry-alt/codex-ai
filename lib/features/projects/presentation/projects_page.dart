@@ -225,7 +225,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                 ),
                 const SizedBox(height: 12),
                 LayoutBuilder(builder: (context, constraints) {
-                  final columns = constraints.maxWidth >= 900 ? 4 : constraints.maxWidth >= 560 ? 2 : 2;
+                  final columns = constraints.maxWidth >= 900 ? 4 : constraints.maxWidth >= 560 ? 2 : 1;
                   final gap = 8.0;
                   final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
                   return Wrap(spacing: gap, runSpacing: gap, children: [
