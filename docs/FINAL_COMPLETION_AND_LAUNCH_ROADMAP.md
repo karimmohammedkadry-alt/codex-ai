@@ -169,3 +169,12 @@ Responsive source passes 1–8 are committed. This closes the current source-edi
 - Confirmed aggregate-only model context, currency separation and explicit distinction between net cash movement and profit.
 - Recorded ST3-017: fixed query row caps are aggregated without truncation/completeness metadata, creating a risk of understated metrics on larger datasets.
 - No Gemini calls, AI actions, data exports, Production changes, deployments, builds, analyzer runs or tests occurred.
+
+
+### Stage 3 progress update — source/Production review pass 10 (AI Agent RPC and Automation)
+
+- Rechecked Agent runtime, tool registry, memory scope, approval flow, cancellation, task-create idempotency, and the corresponding Production RLS/RPC definitions.
+- Confirmed a boundary mismatch: the Edge Function enforces Agent department scope, but the authenticated callable `request_codex_ai_agent_run` RPC and run INSERT policy do not. Recorded as ST3-018; current evidence supports unauthorized run/approval-record creation, not tool execution or business-data disclosure.
+- Compared Production Automation rule validation and event execution limits. The validator accepts up to 10 actions while the processor rejects more than 5, so accepted rules with 6–10 actions fail at runtime. Recorded as ST3-019.
+- Confirmed the automation engine's supported event triggers, read-only automation run history policy, and the current synchronous in-transaction execution path.
+- Review was read-only. No AI/Automation run, Gemini call, task, notification, business event, Production write, migration, deployment, build, analyzer, or test was performed.
