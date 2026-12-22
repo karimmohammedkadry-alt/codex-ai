@@ -301,7 +301,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
      const _AiCommandHero(),
      if(d.truncatedDatasets.isNotEmpty)Card(child:Padding(padding:const EdgeInsets.all(14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Icon(Icons.warning_amber_rounded,color:Colors.orange),const SizedBox(width:10),
-      Expanded(child:Text('التحليل جزئي: وصلنا إلى حد 5,000 سجل في ${d.truncatedDatasets.join('، ')}. المؤشرات لا تشمل بقية السجلات؛ لا تعتبر غياب نتيجة دليلًا قاطعًا.',style:const TextStyle(fontSize:12))),
+      Expanded(child:Text('التحليل جزئي: وصلنا إلى حد 5,000 سجل في ${d.truncatedDatasets.join("، ")}. المؤشرات لا تشمل بقية السجلات؛ لا تعتبر غياب نتيجة دليلًا قاطعًا.',style:const TextStyle(fontSize:12))),
      ]))),
      const SizedBox(height:12),
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
