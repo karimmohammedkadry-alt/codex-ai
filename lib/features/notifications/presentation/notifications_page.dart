@@ -6,11 +6,42 @@ import 'package:go_router/go_router.dart';
 import '../../settings/presentation/settings_providers.dart';
 import 'notifications_providers.dart';
 
-class NotificationsPage extends ConsumerWidget {
+class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends ConsumerState<NotificationsPage> {
+  final List<dynamic> _olderNotifications = [];
+  bool _loadingOlder = false;
+  bool _hasMore = true;
+
+  Future<void> _loadOlder(List<dynamic> currentItems) async {
+    if (_loadingOlder || !_hasMore) return;
+    setState(() => _loadingOlder = true);
+    try {
+      final page = await ref.read(notificationsRepositoryProvider).fetchNotifications(
+        offset: currentItems.length + _olderNotifications.length,
+      );
+      if (!mounted) return;
+      setState(() {
+        _olderNotifications.addAll(page);
+        _hasMore = page.length == 100;
+      });
+    } catch (error, stackTrace) {
+      AppLogger.error('Loading older notifications failed', error, stackTrace);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر تحميل الإشعارات الأقدم. حاول مرة أخرى.')),
+      );
+    } finally {
+      if (mounted) setState(() => _loadingOlder = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final enabled = ref.watch(notificationsEnabledProvider);
     final notifications = ref.watch(notificationsProvider);
     return Directionality(
@@ -58,12 +89,23 @@ class NotificationsPage extends ConsumerWidget {
                   ]),
                 ),
                 data: (items) {
-                  if (items.isEmpty) return const _EmptyNotifications(hasAny: false);
+                  final allItems = [...items, ..._olderNotifications];
+                  if (allItems.isEmpty) return const _EmptyNotifications(hasAny: false);
                   return Column(
                     children: [
-                      for (var index = 0; index < items.length; index++) ...[
+                      for (var index = 0; index < allItems.length; index++) ...[
                         if (index > 0) const SizedBox(height: 10),
-                        _NotificationTile(item: items[index], ref: ref),
+                        _NotificationTile(item: allItems[index], ref: ref),
+                      ],
+                      if (_hasMore) ...[
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: _loadingOlder ? null : () => _loadOlder(items),
+                          icon: _loadingOlder
+                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.expand_more_rounded),
+                          label: Text(_loadingOlder ? 'جارٍ تحميل الأقدم...' : 'تحميل إشعارات أقدم'),
+                        ),
                       ],
                     ],
                   );
