@@ -167,27 +167,50 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
  String? _lastAnswer;
  @override void initState(){super.initState();_future=_load();}
  @override void dispose(){_prompt.dispose();super.dispose();}
+ Future<_PagedAiRows> _loadPagedRows(String table,String columns)async{
+  final db=ref.read(supabaseClientProvider);
+  if(db==null)throw StateError('تعذر الاتصال بالخدمة');
+  const pageSize=500;
+  const maxRows=5000;
+  final rows=<Map<String,dynamic>>[];
+  for(var offset=0;offset<maxRows;offset+=pageSize){
+   final end=(offset+pageSize>maxRows?maxRows:offset+pageSize)-1;
+   final batch=await db.from(table).select(columns).order('id').range(offset,end);
+   rows.addAll((batch as List).map((item)=>Map<String,dynamic>.from(item)));
+   if(batch.length<end-offset+1)return _PagedAiRows(rows,false);
+  }
+  final probe=await db.from(table).select('id').order('id').range(maxRows,maxRows);
+  return _PagedAiRows(rows,(probe as List).isNotEmpty);
+ }
+
  Future<_AiSnapshot> _load()async{
-  final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('تعذر الاتصال بالخدمة');
+  final db=ref.read(supabaseClientProvider);
+  if(db==null)throw StateError('تعذر الاتصال بالخدمة');
   final r=await Future.wait([
-   db.from('tasks').select('id,status,due_at,priority').limit(1000),
-   db.from('projects').select('id,status,due_date').limit(500),
-   db.from('sales_opportunities').select('id,stage,amount,currency,probability,expected_close_date').limit(500),
+   _loadPagedRows('tasks','id,status,due_at,priority'),
+   _loadPagedRows('projects','id,status,due_date'),
+   _loadPagedRows('sales_opportunities','id,stage,amount,currency,probability,expected_close_date'),
    db.from('ai_action_logs').select().order('created_at',ascending:false).limit(100),
-   db.from('client_payments').select('id,amount,currency,status,paid_at,due_date').limit(2000),
-   db.from('operational_expenses').select('id,amount,currency,expense_date').limit(2000),
-   db.from('client_subscriptions').select('id,amount,currency,billing_interval,status,next_billing_date').limit(1000),
-   db.from('employee_targets').select('id,metric_label,target_value,actual_value,period_start,period_end,department_key').limit(1500),
+   _loadPagedRows('client_payments','id,amount,currency,status,paid_at,due_date'),
+   _loadPagedRows('operational_expenses','id,amount,currency,expense_date'),
+   _loadPagedRows('client_subscriptions','id,amount,currency,billing_interval,status,next_billing_date'),
+   _loadPagedRows('employee_targets','id,metric_label,target_value,actual_value,period_start,period_end,department_key'),
   ]);
+  final pages=[r[0] as _PagedAiRows,r[1] as _PagedAiRows,r[2] as _PagedAiRows,
+   r[4] as _PagedAiRows,r[5] as _PagedAiRows,r[6] as _PagedAiRows,r[7] as _PagedAiRows];
   return _AiSnapshot(
-   (r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (r[2] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
+   pages[0].rows,pages[1].rows,pages[2].rows,
    (r[3] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (r[4] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (r[5] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (r[6] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (r[7] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
+   pages[3].rows,pages[4].rows,pages[5].rows,pages[6].rows,
+   {
+    'المهام':pages[0].truncated,
+    'المشروعات':pages[1].truncated,
+    'فرص البيع':pages[2].truncated,
+    'الدفعات':pages[3].truncated,
+    'المصروفات':pages[4].truncated,
+    'الاشتراكات':pages[5].truncated,
+    'أهداف الفريق':pages[6].truncated,
+   },
   );
  }
  void _refresh()=>setState(()=>_future=_load());
@@ -276,6 +299,10 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     final pending=d.actions.where((a)=>a['approval_status']=='pending' || (a['approval_status']=='approved' && (a['proposed_actions'] as List? ?? []).isNotEmpty)).toList();
     return ListView(padding:const EdgeInsets.all(16),children:[
      const _AiCommandHero(),
+     if(d.truncatedDatasets.isNotEmpty)Card(child:Padding(padding:const EdgeInsets.all(14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Icon(Icons.warning_amber_rounded,color:Colors.orange),const SizedBox(width:10),
+      Expanded(child:Text('التحليل جزئي: وصلنا إلى حد 5,000 سجل في ${d.truncatedDatasets.join('، ')}. المؤشرات لا تشمل بقية السجلات؛ لا تعتبر غياب نتيجة دليلًا قاطعًا.',style:const TextStyle(fontSize:12))),
+     ]))),
      const SizedBox(height:12),
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Row(children:[Icon(Icons.auto_awesome,size:28),SizedBox(width:10),Expanded(child:Text('مركز الرؤى واتخاذ القرار',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)))]),
@@ -352,7 +379,17 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   ));
  }
 }
-class _AiSnapshot{const _AiSnapshot(this.tasks,this.projects,this.opportunities,this.actions,this.payments,this.expenses,this.subscriptions,this.targets);final List<Map<String,dynamic>> tasks,projects,opportunities,actions,payments,expenses,subscriptions,targets;}
+class _PagedAiRows{
+ const _PagedAiRows(this.rows,this.truncated);
+ final List<Map<String,dynamic>> rows;
+ final bool truncated;
+}
+class _AiSnapshot{
+ const _AiSnapshot(this.tasks,this.projects,this.opportunities,this.actions,this.payments,this.expenses,this.subscriptions,this.targets,this.completeness);
+ final List<Map<String,dynamic>> tasks,projects,opportunities,actions,payments,expenses,subscriptions,targets;
+ final Map<String,bool> completeness;
+ List<String> get truncatedDatasets=>completeness.entries.where((entry)=>entry.value).map((entry)=>entry.key).toList(growable:false);
+}
 Map<String,double> _sumByCurrency(List<Map<String,dynamic>> rows,double Function(Map<String,dynamic>) amount){
  final totals=<String,double>{};
  for(final row in rows){final currency=(row['currency'] as String? ?? 'غير محدد').toUpperCase();totals[currency]=(totals[currency]??0)+amount(row);}
