@@ -119,63 +119,262 @@ class _AutomationRuleDialog extends StatefulWidget{
   @override
   State<_AutomationRuleDialog> createState()=>_AutomationRuleDialogState();
 }
+
 class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
   final _name=TextEditingController();
   final _description=TextEditingController();
-  final _actionTitle=TextEditingController();
-  final _body=TextEditingController();
+  final List<_AutomationActionDraft> _actions=[_AutomationActionDraft()];
+  final List<_AutomationConditionDraft> _conditions=[];
   String _trigger='clients.created';
-  String _action='notify_owner';
-  String _priority='medium';
+
   @override
-  void dispose(){_name.dispose();_description.dispose();_actionTitle.dispose();_body.dispose();super.dispose();}
+  void dispose(){
+    _name.dispose();
+    _description.dispose();
+    for(final action in _actions){action.dispose();}
+    for(final condition in _conditions){condition.dispose();}
+    super.dispose();
+  }
+
+  void _addAction(){
+    if(_actions.length>=5)return;
+    setState(()=>_actions.add(_AutomationActionDraft()));
+  }
+
+  void _removeAction(int index){
+    if(_actions.length<=1)return;
+    setState(()=>_actions.removeAt(index).dispose());
+  }
+
+  void _addCondition(){
+    if(_conditions.length>=10)return;
+    setState(()=>_conditions.add(_AutomationConditionDraft()));
+  }
+
+  void _removeCondition(int index){
+    setState(()=>_conditions.removeAt(index).dispose());
+  }
+
+  void _save(){
+    if(_name.text.trim().length<2){
+      _message('اكتب اسمًا واضحًا للقاعدة (حرفان على الأقل).');
+      return;
+    }
+    if(_actions.isEmpty||_actions.length>5){
+      _message('أضف إجراءً واحدًا على الأقل، وبحد أقصى 5 إجراءات.');
+      return;
+    }
+    for(final action in _actions){
+      if(action.type=='create_task'&&action.title.text.trim().length<2){
+        _message('عنوان المهمة يجب أن يحتوي على حرفين على الأقل.');
+        return;
+      }
+    }
+    final conditions=<String,dynamic>{};
+    for(final condition in _conditions){
+      final key=condition.field.text.trim();
+      final raw=condition.value.text.trim();
+      if(key.isEmpty||raw.isEmpty){
+        _message('أكمل اسم الحقل والقيمة في كل شرط، أو احذف الشرط غير المكتمل.');
+        return;
+      }
+      if(conditions.containsKey(key)){
+        _message('لا يمكن تكرار حقل الشرط نفسه.');
+        return;
+      }
+      if(condition.valueType=='number'){
+        final number=num.tryParse(raw);
+        if(number==null){_message('قيمة الشرط الرقمي غير صحيحة: $raw');return;}
+        conditions[key]=number;
+      }else if(condition.valueType=='boolean'){
+        if(raw!='true'&&raw!='false'){
+          _message('القيمة المنطقية يجب أن تكون true أو false.');
+          return;
+        }
+        conditions[key]=raw=='true';
+      }else{
+        conditions[key]=raw;
+      }
+    }
+    final actions=_actions.map((draft){
+      final action=<String,dynamic>{'type':draft.type};
+      if(draft.type=='create_task'){
+        action['title']=draft.title.text.trim();
+        if(draft.body.text.trim().isNotEmpty)action['description']=draft.body.text.trim();
+        action['priority']=draft.priority;
+      }else{
+        if(draft.title.text.trim().isNotEmpty)action['title']=draft.title.text.trim();
+        if(draft.body.text.trim().isNotEmpty)action['body']=draft.body.text.trim();
+      }
+      return action;
+    }).toList(growable:false);
+
+    Navigator.pop(context,{
+      'name':_name.text.trim(),
+      'description':_description.text.trim().isEmpty?null:_description.text.trim(),
+      'trigger_event':_trigger,
+      'conditions':conditions,
+      'actions':actions,
+      'is_active':false,
+    });
+  }
+
+  void _message(String message){
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));
+  }
+
   @override
-  Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
-    title:const Text('إنشاء قاعدة أتمتة'),
-    content:SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .88 : 460,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-      TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم القاعدة *')),
-      const SizedBox(height:8),
-      TextField(controller:_description,maxLines:2,decoration:const InputDecoration(labelText:'الوصف')),
-      const SizedBox(height:8),
-      DropdownButtonFormField<String>(initialValue:_trigger,decoration:const InputDecoration(labelText:'عند حدوث'),items:_AutomationPageState.triggers.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),onChanged:(v)=>setState(()=>_trigger=v??_trigger)),
-      const SizedBox(height:8),
-      DropdownButtonFormField<String>(initialValue:_action,decoration:const InputDecoration(labelText:'نفّذ الإجراء'),items:const[
-        DropdownMenuItem(value:'notify_owner',child:Text('إشعار المالك')),
-        DropdownMenuItem(value:'notify_user',child:Text('إشعار منفذ الحدث')),
-        DropdownMenuItem(value:'create_task',child:Text('إنشاء مهمة تلقائيًا')),
-      ],onChanged:(v)=>setState(()=>_action=v??_action)),
-      const SizedBox(height:8),
-      TextField(controller:_actionTitle,decoration:InputDecoration(labelText:_action=='create_task'?'عنوان المهمة *':'عنوان الإشعار')),
-      const SizedBox(height:8),
-      TextField(controller:_body,maxLines:2,decoration:InputDecoration(labelText:_action=='create_task'?'وصف المهمة':'نص الإشعار')),
-      if(_action=='create_task')...[
-        const SizedBox(height:8),
-        DropdownButtonFormField<String>(initialValue:_priority,decoration:const InputDecoration(labelText:'أولوية المهمة'),items:const[
-          DropdownMenuItem(value:'low',child:Text('منخفضة')),
-          DropdownMenuItem(value:'medium',child:Text('متوسطة')),
-          DropdownMenuItem(value:'high',child:Text('عالية')),
-          DropdownMenuItem(value:'urgent',child:Text('عاجلة')),
-        ],onChanged:(v)=>setState(()=>_priority=v??_priority)),
+  Widget build(BuildContext context)=>Directionality(
+    textDirection:Directionality.of(context),
+    child:AlertDialog(
+      title:const Text('إنشاء قاعدة أتمتة'),
+      content:SizedBox(
+        width:MediaQuery.sizeOf(context).width<540
+          ?MediaQuery.sizeOf(context).width*.88
+          :520,
+        child:SingleChildScrollView(
+          child:Column(
+            mainAxisSize:MainAxisSize.min,
+            crossAxisAlignment:CrossAxisAlignment.stretch,
+            children:[
+              TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم القاعدة *')),
+              const SizedBox(height:8),
+              TextField(controller:_description,maxLines:2,decoration:const InputDecoration(labelText:'الوصف')),
+              const SizedBox(height:12),
+              DropdownButtonFormField<String>(
+                initialValue:_trigger,
+                isExpanded:true,
+                decoration:const InputDecoration(labelText:'عند حدوث'),
+                items:_AutomationPageState.triggers.entries.map((entry)=>DropdownMenuItem(
+                  value:entry.key,
+                  child:Text(entry.value,overflow:TextOverflow.ellipsis),
+                )).toList(),
+                onChanged:(value)=>setState(()=>_trigger=value??_trigger),
+              ),
+              const SizedBox(height:18),
+              Row(children:[
+                const Expanded(child:Text('شروط التشغيل',style:TextStyle(fontWeight:FontWeight.w800))),
+                TextButton.icon(onPressed:_conditions.length<10?_addCondition:null,icon:const Icon(Icons.add),label:const Text('إضافة شرط')),
+              ]),
+              const Text('كل الشروط يجب أن تتحقق. المقارنة تطابق القيمة تمامًا.',style:TextStyle(fontSize:12,color:Colors.grey)),
+              for(var i=0;i<_conditions.length;i++)
+                Card(
+                  margin:const EdgeInsets.only(top:8),
+                  child:Padding(
+                    padding:const EdgeInsets.all(10),
+                    child:Column(children:[
+                      Row(children:[
+                        Expanded(child:TextField(
+                          controller:_conditions[i].field,
+                          decoration:const InputDecoration(labelText:'اسم الحقل في الحدث',hintText:'مثال: source أو status'),
+                        )),
+                        IconButton(onPressed:()=>_removeCondition(i),icon:const Icon(Icons.delete_outline),tooltip:'حذف الشرط'),
+                      ]),
+                      const SizedBox(height:6),
+                      Row(children:[
+                        Expanded(child:DropdownButtonFormField<String>(
+                          initialValue:_conditions[i].valueType,
+                          decoration:const InputDecoration(labelText:'نوع القيمة'),
+                          items:const[
+                            DropdownMenuItem(value:'string',child:Text('نص')),
+                            DropdownMenuItem(value:'number',child:Text('رقم')),
+                            DropdownMenuItem(value:'boolean',child:Text('true / false')),
+                          ],
+                          onChanged:(value)=>setState(()=>_conditions[i].valueType=value??'string'),
+                        )),
+                        const SizedBox(width:8),
+                        Expanded(child:TextField(
+                          controller:_conditions[i].value,
+                          decoration:const InputDecoration(labelText:'القيمة المطابقة'),
+                        )),
+                      ]),
+                    ]),
+                  ),
+                ),
+              const Divider(height:26),
+              Row(children:[
+                const Expanded(child:Text('الإجراءات',style:TextStyle(fontWeight:FontWeight.w800))),
+                TextButton.icon(onPressed:_actions.length<5?_addAction:null,icon:const Icon(Icons.add),label:const Text('إضافة إجراء')),
+              ]),
+              const Text('يمكن تنفيذ حتى 5 إجراءات بالترتيب. لا تُفعّل القاعدة إلا بعد مراجعتها.',style:TextStyle(fontSize:12,color:Colors.grey)),
+              for(var i=0;i<_actions.length;i++)
+                Card(
+                  margin:const EdgeInsets.only(top:8),
+                  child:Padding(
+                    padding:const EdgeInsets.all(12),
+                    child:Column(
+                      crossAxisAlignment:CrossAxisAlignment.stretch,
+                      children:[
+                        Row(children:[
+                          Expanded(child:Text('الإجراء ${i+1}',style:const TextStyle(fontWeight:FontWeight.w800))),
+                          if(_actions.length>1)IconButton(onPressed:()=>_removeAction(i),icon:const Icon(Icons.delete_outline),tooltip:'حذف الإجراء'),
+                        ]),
+                        DropdownButtonFormField<String>(
+                          initialValue:_actions[i].type,
+                          isExpanded:true,
+                          decoration:const InputDecoration(labelText:'نوع الإجراء'),
+                          items:const[
+                            DropdownMenuItem(value:'notify_owner',child:Text('إشعار المالك')),
+                            DropdownMenuItem(value:'notify_user',child:Text('إشعار المسؤول عن الحدث أو المكلّف')),
+                            DropdownMenuItem(value:'create_task',child:Text('إنشاء مهمة تلقائيًا')),
+                          ],
+                          onChanged:(value)=>setState(()=>_actions[i].type=value??_actions[i].type),
+                        ),
+                        const SizedBox(height:8),
+                        TextField(
+                          controller:_actions[i].title,
+                          decoration:InputDecoration(labelText:_actions[i].type=='create_task'?'عنوان المهمة *':'عنوان الإشعار'),
+                        ),
+                        const SizedBox(height:8),
+                        TextField(
+                          controller:_actions[i].body,
+                          maxLines:2,
+                          decoration:InputDecoration(labelText:_actions[i].type=='create_task'?'وصف المهمة':'نص الإشعار'),
+                        ),
+                        if(_actions[i].type=='create_task')...[
+                          const SizedBox(height:8),
+                          DropdownButtonFormField<String>(
+                            initialValue:_actions[i].priority,
+                            decoration:const InputDecoration(labelText:'أولوية المهمة'),
+                            items:const[
+                              DropdownMenuItem(value:'low',child:Text('منخفضة')),
+                              DropdownMenuItem(value:'medium',child:Text('متوسطة')),
+                              DropdownMenuItem(value:'high',child:Text('عالية')),
+                              DropdownMenuItem(value:'urgent',child:Text('عاجلة')),
+                            ],
+                            onChanged:(value)=>setState(()=>_actions[i].priority=value??'medium'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+        FilledButton(onPressed:_save,child:const Text('حفظ كمتوقفة')),
       ],
-    ]))),
-    actions:[
-      TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
-      FilledButton(onPressed:(){
-        if(_name.text.trim().length<2)return;
-        if(_action=='create_task'&&_actionTitle.text.trim().length<2)return;
-        final action=<String,dynamic>{'type':_action};
-        if(_actionTitle.text.trim().isNotEmpty)action['title']=_actionTitle.text.trim();
-        if(_body.text.trim().isNotEmpty)action[_action=='create_task'?'description':'body']=_body.text.trim();
-        if(_action=='create_task')action['priority']=_priority;
-        Navigator.pop(context,{
-          'name':_name.text.trim(),'description':_description.text.trim().isEmpty?null:_description.text.trim(),
-          'trigger_event':_trigger,'conditions':<String,dynamic>{},'actions':[action],'is_active':false,
-        });
-      },child:const Text('حفظ كمتوقفة')),
-    ],
-  ));
+    ),
+  );
 }
 
+class _AutomationActionDraft{
+  String type='notify_owner';
+  String priority='medium';
+  final title=TextEditingController();
+  final body=TextEditingController();
+  void dispose(){title.dispose();body.dispose();}
+}
+
+class _AutomationConditionDraft{
+  String valueType='string';
+  final field=TextEditingController();
+  final value=TextEditingController();
+  void dispose(){field.dispose();value.dispose();}
+}
 
 class _ControlCenterHero extends StatelessWidget {
   const _ControlCenterHero({required this.icon, required this.eyebrow, required this.title, required this.subtitle});
