@@ -722,3 +722,11 @@ Next Stage 3 work:
 - **Validation status:** source review only. No Flutter analyzer/build, realtime session, chat query, message/read-receipt mutation, or Production change was performed.
 
 - **Realtime pagination refinement:** the chat page tracks the server-side page offset separately from the number of locally merged messages and advances it for newly arrived realtime inserts, preventing a new message at the top from shifting the next older-page range and silently skipping an older message.
+
+
+## Stage 3 remediation follow-up — Notifications history and recipient scoping (2026-12-22)
+
+- **ST3-027:** notification history no longer stops at a fixed 200-row query. The repository now loads stable 100-row pages ordered by `created_at DESC, id DESC`, and the UI exposes an explicit “load older notifications” control.
+- Notification reads now explicitly constrain `recipient_uid` to the authenticated Supabase user. Single-row read updates and “mark all read” updates use the same recipient scope; “mark all read” updates every unread notification for that recipient, not only IDs present on the currently loaded page.
+- Task-notice retirement/upsert remains recipient-scoped and continues to use the existing task visibility/RLS path.
+- **Validation status:** source review only. No Flutter analyzer/build/test, live notification query, or Production mutation was performed.
