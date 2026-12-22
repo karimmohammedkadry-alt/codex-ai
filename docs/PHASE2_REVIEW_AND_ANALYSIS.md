@@ -102,3 +102,13 @@ Stage 3 remediation has now started on the same development branch.
 
 
 Stage 3 should work from this prioritized register, not start unrelated feature development. First address the P1 security classifier and test design; then process data-integrity and operational findings in dependency order. Add tests to the repository but do not run them against Production. Do not merge, deploy, push to `main`, mutate Production, change Social credentials, or create backups as part of this handoff.
+
+
+### Stage 3 progress — redirect revalidation (2026-12-22)
+- Added shared helper `supabase/functions/_shared/https_redirect.ts`. It resolves relative redirect locations and requires the caller's full target validator to run again before the caller uses the returned URL and DNS addresses.
+- Refactored `test-api-integration` to use the helper with same-origin enforcement. Cross-origin redirects are rejected before the target validator is invoked, preserving the integration credential boundary.
+- Refactored `check-infrastructure` to use the same helper while retaining its existing cross-origin redirect policy; every new host is passed through the monitor's full HTTPS/DNS validation before another pinned request.
+- Added deterministic tests for relative URL resolution, same-origin rejection before DNS validation, propagation of unsafe fresh-DNS results, and empty redirect locations.
+- These tests are authored, not executed. The existing `example.com` network test in `pinned_https_test.ts` remains non-deterministic and is still a cleanup item.
+- The profile identity path was cross-checked against the Supabase username-auth migration: the legacy `app_users.firebase_uid` column stores the Supabase Auth UUID (`auth.uid())), so querying it with `client.auth.currentUser.id` is consistent with the documented schema. The self-name RPC derives the caller identity server-side and limits updates to the caller's active row; authenticated direct table mutation is revoked by the later hardening migration. This is source-level confirmation only, not a live database verification.
+- Timeout/socket cleanup still lacks a deterministic transport-level regression test. It remains open; no test or build was run.
