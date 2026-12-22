@@ -698,3 +698,11 @@ Next Stage 3 work:
 - **Safety boundary:** all reads remain on the signed-in user's Supabase client and therefore retain existing RLS visibility. No service-role aggregation or cross-user data access was introduced.
 - **Residual limitation:** datasets larger than 5,000 visible rows remain partial; the response explicitly identifies that limitation. A future database-side aggregate RPC can remove this cap without transferring full records to the client.
 - **Validation status:** source review only. No Deno tests, Flutter analyzer/build, runtime query, or Production Edge Function deployment was performed.
+
+
+## Stage 3 remediation follow-up — Audit log pagination (2026-12-22)
+
+- **ST3-021:** the audit page no longer reads only the newest 300 rows and then filters locally. It now fetches 100-row pages with a stable `created_at DESC, id DESC` ordering and a one-row lookahead; users can load older records incrementally.
+- Action/entity filters and search are applied to the Supabase query before pagination. Search covers actor UID, entity type, action, and exact UUID entity IDs; reserved filter characters are removed/quoted before building the PostgREST OR expression.
+- The page labels the number of loaded rows rather than implying it is the total audit history. RLS remains enforced by the signed-in client.
+- **Validation status:** source review only. No Flutter analyzer/build, database query, audit data mutation, or Production change was performed.
