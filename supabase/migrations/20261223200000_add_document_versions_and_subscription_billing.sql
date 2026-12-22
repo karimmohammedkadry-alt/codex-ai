@@ -74,7 +74,9 @@ begin
        set is_current = false
      where id = v_previous.id;
   else
-    new.version_group_id := coalesce(new.version_group_id, gen_random_uuid());
+    if new.version_group_id is null then
+      raise exception 'A document version group is required';
+    end if;
     new.version_number := 1;
     new.is_current := true;
   end if;
