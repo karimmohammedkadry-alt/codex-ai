@@ -49,7 +49,7 @@ begin
   if position('for update skip locked' in lower(v_worker)) = 0
      or position('attempt_count' in lower(v_worker)) = 0
      or position('actions_snapshot' in lower(v_worker)) = 0
-     or position('status = ''failed''' in lower(v_worker)) = 0 then
+     or position('then ''failed''' in lower(v_worker)) = 0 then
     raise exception 'queue worker is missing locking, snapshots, or bounded retries';
   end if;
 
