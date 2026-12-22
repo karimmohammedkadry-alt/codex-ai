@@ -537,6 +537,12 @@ class AppShell extends ConsumerWidget {
     final phoneDestinations = allowedPhoneDestinations.isEmpty
         ? <_ShellDestination>[destinations.first]
         : allowedPhoneDestinations;
+    // The phone bar is a filtered subset, so it needs its own selected index.
+    // Reusing visibleSelected can highlight the wrong tab when earlier routes
+    // are hidden by the user's permission policy.
+    final phoneSelected = selectedPath == null
+        ? -1
+        : phoneDestinations.indexWhere((destination) => destination.location == selectedPath);
     final rtl = Localizations.localeOf(context).languageCode == 'ar';
     return Directionality(
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
@@ -579,7 +585,7 @@ class AppShell extends ConsumerWidget {
             ])),
           ]));
         }
-        final phoneIndex = visibleSelected >= 0 && visibleSelected < phoneDestinations.length ? visibleSelected : phoneDestinations.length;
+        final phoneIndex = phoneSelected >= 0 ? phoneSelected : phoneDestinations.length;
         return Scaffold(
           body: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location)),
           bottomNavigationBar: NavigationBar(
