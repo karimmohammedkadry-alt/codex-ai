@@ -12,28 +12,82 @@ class AuditLogsPage extends ConsumerStatefulWidget {
   ConsumerState<AuditLogsPage> createState() => _AuditLogsPageState();
 }
 class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
+  static const int _pageSize=100;
   late Future<List<Map<String,dynamic>>> _future;
+  List<Map<String,dynamic>> _rows=[];
   String _filter='all';
   String _entityFilter='all';
   bool _includeMonitorEvents = false;
+  bool _hasMore=false;
+  bool _loadingMore=false;
   final TextEditingController _search=TextEditingController();
+
   @override
   void initState(){super.initState();_future=_load();}
   @override
   void dispose(){_search.dispose();super.dispose();}
-  Future<List<Map<String,dynamic>>> _load() async {
+
+  Future<List<Map<String,dynamic>>> _fetchPage(int offset) async {
     final db=ref.read(supabaseClientProvider);
     if(db==null) throw StateError('Supabase غير متصل');
-    final columns = 'id,actor_uid,action,entity_type,entity_id,before_data,after_data,created_at';
-    final rows = _includeMonitorEvents
-        ? await db.from('audit_logs').select(columns)
-            .order('created_at', ascending: false).limit(300)
-        : await db.from('audit_logs').select(columns)
-            .neq('entity_type', 'infrastructure_monitors')
-            .order('created_at', ascending: false).limit(300);
-    return rows.map((e)=>Map<String,dynamic>.from(e)).toList();
+    final columns='id,actor_uid,action,entity_type,entity_id,before_data,after_data,created_at';
+    var query=db.from('audit_logs').select(columns);
+    if(!_includeMonitorEvents)query=query.neq('entity_type','infrastructure_monitors');
+    if(_filter!='all')query=query.eq('action',_filter);
+    if(_entityFilter!='all')query=query.eq('entity_type',_entityFilter);
+    final search=_search.text.trim();
+    if(search.isNotEmpty){
+      final safe=search
+        .replaceAll(',', ' ')
+        .replaceAll('(', ' ')
+        .replaceAll(')', ' ')
+        .replaceAll('%', '')
+        .replaceAll('_', '')
+        .trim();
+      if(safe.isNotEmpty){
+        query=query.or('actor_uid.ilike.%$safe%,entity_type.ilike.%$safe%,action.ilike.%$safe%');
+      }
+    }
+    final result=await query
+      .order('created_at',ascending:false)
+      .order('id',ascending:false)
+      .range(offset,offset+_pageSize);
+    return result.map((row)=>Map<String,dynamic>.from(row)).toList();
   }
-  void _refresh()=>setState(()=>_future=_load());
+
+  Future<List<Map<String,dynamic>>> _load() async {
+    final page=await _fetchPage(0);
+    _hasMore=page.length>_pageSize;
+    _rows=page.take(_pageSize).toList();
+    return _rows;
+  }
+
+  void _refresh()=>setState((){
+    _rows=[];
+    _hasMore=false;
+    _future=_load();
+  });
+
+  Future<void> _loadMore() async {
+    if(_loadingMore||!_hasMore)return;
+    setState(()=>_loadingMore=true);
+    try{
+      final page=await _fetchPage(_rows.length);
+      if(!mounted)return;
+      setState((){
+        _rows.addAll(page.take(_pageSize));
+        _hasMore=page.length>_pageSize;
+        _loadingMore=false;
+      });
+    }catch(error){
+      if(!mounted)return;
+      setState(()=>_loadingMore=false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content:Text('تعذر تحميل السجلات الأقدم: $error')),
+      );
+    }
+  }
+
   dynamic _redact(dynamic value){
     const sensitive=['password','secret','token','authorization','api_key','apikey','refresh_token','access_token'];
     if(value is Map){
@@ -81,14 +135,8 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
         builder:(context,snap){
           if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
           if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.shield_outlined,size:42),const Text('تعذر تحميل سجل المراجعة'),Text('${snap.error}',textAlign:TextAlign.center),TextButton(onPressed:_refresh,child:const Text('إعادة المحاولة'))])));
-          final all=snap.data??[];
-          final query=_search.text.trim().toLowerCase();
-          final rows=all.where((e){
-            final actionOk=_filter=='all'||e['action']==_filter;
-            final entityOk=_entityFilter=='all'||e['entity_type']==_entityFilter;
-            final haystack='${e['actor_uid']??'النظام آلي'} ${e['entity_id']??''} ${e['entity_type']} ${e['action']}'.toLowerCase();
-            return actionOk&&entityOk&&(query.isEmpty||haystack.contains(query));
-          }).toList();
+          final all=_rows;
+          final rows=all;
           final entityTypes=<String>{'all',...all.map((e)=>e['entity_type'] as String? ?? 'unknown')}.toList()..sort();
           return ListView(padding:const EdgeInsets.all(16),children:[
             const CodexPageHeader(
@@ -102,17 +150,17 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
               const SizedBox(width:12),
               Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 const Text('سجل مركزي للعمليات الحساسة',style:TextStyle(fontWeight:FontWeight.w900)),
-                Text('آخر ${all.length} عملية مسجلة • فحوصات المراقبة الروتينية مخفية افتراضيًا',style:Theme.of(context).textTheme.bodySmall),
+                Text('المعروض ${all.length} عملية • فحوصات المراقبة الروتينية مخفية افتراضيًا',style:Theme.of(context).textTheme.bodySmall),
               ])),
             ]))),
             const SizedBox(height:10),
             TextField(
               controller:_search,
-              onChanged:(_)=>setState(()=>{}),
+              onSubmitted:(_)=>_refresh(),
               textDirection:Directionality.of(context),
               decoration:const InputDecoration(
                 prefixIcon:Icon(Icons.search),
-                hintText:'بحث بالمنفذ أو نوع السجل أو المعرف أو الإجراء',
+                hintText:'بحث بالمنفذ أو نوع السجل أو الإجراء',
                 border:OutlineInputBorder(),
               ),
             ),
@@ -134,7 +182,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
                 value:e,
                 child:Text(e=='all'?'كل أنواع السجلات':e),
               )).toList(),
-              onChanged:(v)=>setState(()=>_entityFilter=v??'all'),
+              onChanged:(v){setState(()=>_entityFilter=v??'all');_refresh();},
             ),
             const SizedBox(height:8),
             Wrap(spacing:6,children:[
@@ -144,9 +192,10 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
               _chip('delete','حذف'),
             ]),
             const SizedBox(height:6),
-            Text('نتائج البحث: ${rows.length} من ${all.length}',style:Theme.of(context).textTheme.bodySmall),
+            Text('السجلات المحمّلة: ${rows.length}',style:Theme.of(context).textTheme.bodySmall),
             const SizedBox(height:10),
             if(rows.isEmpty) const Padding(padding:EdgeInsets.all(30),child:Center(child:Text('لا توجد عمليات مسجلة في هذا النطاق.'))),
+            if(_hasMore)Padding(padding:const EdgeInsets.symmetric(vertical:14),child:Center(child:OutlinedButton.icon(onPressed:_loadingMore?null:_loadMore,icon:_loadingMore?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.history),label:Text(_loadingMore?'جاري تحميل السجلات':'تحميل سجلات أقدم')))),
             for(final row in rows)
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(row['action']){'insert'=>Icons.add,'update'=>Icons.edit_outlined,'delete'=>Icons.delete_outline,_=>Icons.history})),
@@ -161,5 +210,5 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
       ),
     ),
   );
-  Widget _chip(String value,String label)=>FilterChip(label:Text(label),selected:_filter==value,onSelected:(_)=>setState(()=>_filter=value));
+  Widget _chip(String value,String label)=>FilterChip(label:Text(label),selected:_filter==value,onSelected:(_){setState(()=>_filter=value);_refresh();});
 }
