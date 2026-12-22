@@ -154,6 +154,9 @@ declare
   v_period_start date;
   v_period_end date;
   v_next_start date;
+  v_months integer;
+  v_target_month date;
+  v_target_month_end date;
   v_invoice_id uuid;
   v_created_count integer := 0;
   v_invoice_number text;
@@ -183,16 +186,29 @@ begin
       continue;
     end if;
 
-    v_next_start := case v_subscription.billing_interval
-      when 'monthly' then (v_period_start + interval '1 month')::date
-      when 'quarterly' then (v_period_start + interval '3 months')::date
-      when 'yearly' then (v_period_start + interval '1 year')::date
+    v_months := case v_subscription.billing_interval
+      when 'monthly' then 1
+      when 'quarterly' then 3
+      when 'yearly' then 12
       else null
     end;
 
-    if v_next_start is null then
+    if v_months is null then
       raise exception 'Unsupported billing interval for subscription %', v_subscription.id;
     end if;
+
+    -- Preserve the original day-of-month anchor (e.g. Jan 31 -> Feb 28 -> Mar 31)
+    -- instead of allowing short months to permanently shift future renewals.
+    v_target_month := pg_catalog.date_trunc(
+      'month',
+      v_period_start + pg_catalog.make_interval(months => v_months)
+    )::date;
+    v_target_month_end := (v_target_month + interval '1 month - 1 day')::date;
+    v_next_start := v_target_month
+      + least(
+          extract(day from v_subscription.start_date)::integer,
+          extract(day from v_target_month_end)::integer
+        ) - 1;
 
     v_period_end := v_next_start - 1;
     if v_subscription.end_date is not null then
