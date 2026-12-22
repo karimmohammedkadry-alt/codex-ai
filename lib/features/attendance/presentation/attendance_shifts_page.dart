@@ -8,7 +8,6 @@ import 'attendance_cairo_business_date_provider.dart';
 final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
-  final policy = ref.watch(accessPolicyProvider).valueOrNull;
   final employeeQuery = client.rpc('get_codex_employee_directory');
   final results = await Future.wait([
     client.from('attendance_shifts')
