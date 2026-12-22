@@ -45,7 +45,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
         .replaceAll(String.fromCharCode(92), '')
         .replaceAll('%', '')
         .replaceAll('_', '')
-        .replaceAll(RegExp(r'\\s+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
       if(safe.isNotEmpty){
         var searchFilter='actor_uid.ilike."%$safe%",entity_type.ilike."%$safe%",action.ilike."%$safe%"';
