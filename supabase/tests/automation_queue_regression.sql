@@ -1,0 +1,70 @@
+-- Catalog-level regression checks for the durable automation queue.
+-- Run only after the migration is applied to an approved disposable database.
+
+do $$
+declare
+  v_enqueue text;
+  v_worker text;
+begin
+  if to_regclass('public.automation_runs') is null then
+    raise exception 'automation_runs table is missing';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'automation_runs'
+      and column_name = 'event_key'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'automation_runs'
+      and column_name = 'actions_snapshot'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'automation_runs'
+      and column_name = 'attempt_count'
+  ) then
+    raise exception 'automation queue idempotency/snapshot/retry columns are missing';
+  end if;
+
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public'
+      and indexname = 'automation_runs_rule_event_key_uidx'
+  ) then
+    raise exception 'automation event idempotency index is missing';
+  end if;
+
+  v_enqueue := pg_get_functiondef(
+    'codex_private.enqueue_automation_event()'::regprocedure
+  );
+  if position('insert into public.automation_runs' in lower(v_enqueue)) = 0
+     or position('process_codex_automation_event' in lower(v_enqueue)) > 0
+     or position('actions_snapshot' in lower(v_enqueue)) = 0 then
+    raise exception 'source trigger must enqueue immutable snapshots only';
+  end if;
+
+  v_worker := pg_get_functiondef(
+    'codex_private.process_automation_queue(integer)'::regprocedure
+  );
+  if position('for update skip locked' in lower(v_worker)) = 0
+     or position('attempt_count' in lower(v_worker)) = 0
+     or position('actions_snapshot' in lower(v_worker)) = 0
+     or position('status = ''failed''' in lower(v_worker)) = 0 then
+    raise exception 'queue worker is missing locking, snapshots, or bounded retries';
+  end if;
+
+  if not exists (
+    select 1 from cron.job where jobname = 'codex-automation-queue'
+  ) then
+    raise exception 'scheduled automation queue worker is missing';
+  end if;
+
+  if has_function_privilege(
+    'authenticated',
+    'codex_private.process_automation_queue(integer)',
+    'EXECUTE'
+  ) then
+    raise exception 'authenticated must not execute the private automation worker';
+  end if;
+end;
+$$;
