@@ -101,6 +101,22 @@ export function isPublicIpAddress(ip: string): boolean {
   if (groups[0] === 0x3fff && (groups[1] & 0xf000) === 0) return false; // 3fff::/20
   return true;
 }
+/**
+ * Close the active TLS socket, or the raw TCP socket if TLS was not established.
+ * Exported to keep the resource-cleanup contract independently testable.
+ */
+export function closePinnedConnection(
+  tls: { close(): void } | null,
+  tcp: { close(): void } | null,
+): void {
+  try {
+    if (tls) tls.close();
+    else tcp?.close();
+  } catch {
+    // A timeout callback may already have closed the same connection.
+  }
+}
+
 function findHeaderEnd(bytes: Uint8Array, length: number): number {
   for (let index = 0; index <= length - 4; index++) {
     if (
@@ -239,10 +255,7 @@ export async function pinnedHttpsRequest(
       if (timedOut) throw error;
     } finally {
       if (timer !== undefined) clearTimeout(timer);
-      try { tls?.close(); } catch { /* already closed */ }
-      if (!tls) {
-        try { tcp?.close(); } catch { /* already closed */ }
-      }
+      closePinnedConnection(tls, tcp);
     }
   }
   throw lastError instanceof Error ? lastError : new Error("Pinned HTTPS request failed.");
