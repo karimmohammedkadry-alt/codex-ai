@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
 import '../data/crm_repository.dart';
 import '../domain/crm_activity.dart';
 
@@ -10,6 +11,12 @@ final crmRepositoryProvider = Provider<CrmRepository>((ref) {
   return SupabaseCrmRepository(client);
 });
 final crmActivitiesProvider = FutureProvider<List<CrmActivity>>((ref) async {
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  final canViewCrm = policy != null &&
+      (policy.allows(CodexPermission.viewCrm) ||
+          policy.allows(CodexPermission.manageCrm));
+  if (!canViewCrm) return const <CrmActivity>[];
+
   try {
     return await ref.watch(crmRepositoryProvider).getActivities();
   } catch (error, stackTrace) {
