@@ -82,11 +82,29 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     Future<List<Map<String, dynamic>>> load() async {
-      final rows = await db.from('contract_documents')
-          .select('id,file_name,storage_path,mime_type,file_size_bytes,uploaded_by_uid,created_at,version_group_id,version_number,previous_version_id,is_current')
-          .eq('contract_id', contract['id'])
-          .order('created_at', ascending: false);
-      final documents = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      List<dynamic> rows;
+      var versioningAvailable = true;
+      try {
+        rows = await db.from('contract_documents')
+            .select('id,file_name,storage_path,mime_type,file_size_bytes,uploaded_by_uid,created_at,version_group_id,version_number,previous_version_id,is_current')
+            .eq('contract_id', contract['id'])
+            .order('created_at', ascending: false);
+      } catch (_) {
+        // Keep existing document access working in Preview until the schema
+        // migration is explicitly activated on the connected database.
+        versioningAvailable = false;
+        rows = await db.from('contract_documents')
+            .select('id,file_name,storage_path,mime_type,file_size_bytes,uploaded_by_uid,created_at')
+            .eq('contract_id', contract['id'])
+            .order('created_at', ascending: false);
+      }
+      final documents = rows.map((row) {
+        final document = Map<String, dynamic>.from(row);
+        document['_versioning_enabled'] = versioningAvailable;
+        document['version_number'] ??= 1;
+        document['is_current'] ??= true;
+        return document;
+      }).toList();
       final canViewTeam = ref.read(accessPolicyProvider).valueOrNull
               ?.allows(CodexPermission.viewTeam) == true;
       if (canViewTeam && documents.isNotEmpty) {
@@ -237,7 +255,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                                   }
                                 },
                               ),
-                              if (canManage && doc['is_current'] == true)
+                              if (canManage && doc['_versioning_enabled'] == true && doc['is_current'] == true)
                                 IconButton(
                                   tooltip: 'رفع إصدار جديد',
                                   icon: const Icon(Icons.upload_file),
