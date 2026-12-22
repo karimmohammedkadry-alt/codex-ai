@@ -127,3 +127,24 @@ Stage 3 should work from this prioritized register, not start unrelated feature 
 - Added static regression coverage in `supabase/tests/draft_invoice_item_totals_regression.sql` to assert the enabled trigger and its required invariants.
 - The mixed public/private DNS test now uses the reserved `.test` hostname; the test rejects the mixed address set before any socket or DNS operation. No public-host network test remains.
 - No SQL was applied to Production and no SQL test was executed. The new migration and SQL regression file are source artifacts only; concurrency behavior and trigger interaction still require an approved isolated database test before any release.
+
+
+## Stage 3 remediation — durable automation queue
+
+**Finding:** the active automation trigger called `process_codex_automation_event` synchronously. That function inserted notifications/tasks and wrote run outcomes in the same transaction as the source client/project/task/payment/contract event. A later migration had briefly introduced a queue, but the following migration removed its enqueue triggers and restored synchronous execution. The retired Edge Function returned HTTP 410 and was not a worker.
+
+**Change authored:** `supabase/migrations/20261222150000_move_automation_to_durable_queue.sql`
+- Replaces synchronous action execution in source triggers with enqueue-only event capture.
+- Adds a unique per-rule event key, immutable action snapshot, creator snapshot, attempt counter, and next-attempt timestamp.
+- Uses a private SECURITY DEFINER queue worker with fixed search path and `FOR UPDATE SKIP LOCKED`.
+- Schedules the worker every minute through the existing pg_cron facility.
+- Executes internal notification/task actions separately from the source business transaction.
+- Keeps action writes and succeeded state atomic; failed action blocks roll back their partial writes.
+- Retries up to five times with exponential delay, then records terminal failure.
+- Marks pre-existing queued rows without immutable action snapshots as skipped rather than executing against potentially edited rules.
+
+**Validation artifact:** `supabase/tests/automation_queue_regression.sql` checks required columns/indexes, enqueue-only trigger behavior, worker locking/retry logic, scheduler registration, and execution-grant isolation. It was authored but not executed.
+
+**Documentation:** `PHASE49_AUTOMATION_ENGINE.md` now describes asynchronous queue states and delivery/retry semantics.
+
+**Release caveat:** this is source-level implementation only. The migration has NOT been applied to Production, cron has NOT been scheduled in the live database, and no SQL/test/build/deploy/merge action was performed. The automation UI currently shows queued/running states in history but has not yet been updated with clearer asynchronous status guidance or manual retry controls.
