@@ -43,6 +43,16 @@ begin
     raise exception 'source trigger must enqueue immutable snapshots only';
   end if;
 
+  if position('jsonb_array_length(new.actions) > 5' in lower(
+    pg_get_functiondef('public.validate_codex_automation_rule()'::regprocedure)
+  )) = 0 then
+    raise exception 'automation rule validator must enforce the five-action UI/runtime limit';
+  end if;
+
+  if position('jsonb_each(r.conditions)' in lower(v_enqueue)) = 0 then
+    raise exception 'enqueue trigger must evaluate configured exact-match conditions';
+  end if;
+
   v_worker := pg_get_functiondef(
     'codex_private.process_automation_queue(integer)'::regprocedure
   );
