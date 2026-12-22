@@ -672,3 +672,12 @@ Next Stage 3 work:
 - The Android workflow currently builds a **debug APK** with Production Supabase endpoint/configuration. It is suitable only for controlled internal validation, not public distribution. A signed release APK requires a separately approved signing configuration.
 - Development-branch CI triggers are being enabled in this commit so subsequent development pushes run verification and platform builds without using `main`.
 - No Production migration, Edge Function deployment, Vercel Production deployment, or merge to `main` is part of this update.
+
+
+## Stage 3 remediation follow-up — Automation queue (2026-12-22)
+
+- **ST3-015:** source remediation authored in `supabase/migrations/20261222150000_move_automation_to_durable_queue.sql`. Business triggers now enqueue immutable event/action snapshots; a private `pg_cron` worker claims with `SKIP LOCKED`, executes in a separate transaction, and retries bounded failures. Source-only; Production migration has not been applied.
+- **ST3-019:** the development migration chain already contains the Stage 4 validator correction limiting rules to five actions. The new worker enforces the same five-action runtime limit. No Production change was made in this pass.
+- **ST3-016:** remains open. The automation rule editor still exposes one action and no condition builder; this is a product-capability follow-up, not a prerequisite for the queue's server-side safety.
+- **Regression artifact:** `supabase/tests/automation_queue_regression.sql` added; not executed.
+- **UI:** queued/running/succeeded/failed/skipped/awaiting-approval states now have Arabic labels. No runtime verification was performed.
