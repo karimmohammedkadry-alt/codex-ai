@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 
+/// Shared password rule used by the profile form and its regression tests.
+bool isValidProfilePassword(String value) => value.length >= 10;
+
 final currentProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   final uid = client?.auth.currentUser?.id;
@@ -50,7 +53,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   Future<void> _changePassword() async {
     final value = _newPassword.text;
-    if (value.length < 10) { _message('كلمة المرور الجديدة يجب ألا تقل عن 10 أحرف'); return; }
+    if (!isValidProfilePassword(value)) { _message('كلمة المرور الجديدة يجب ألا تقل عن 10 أحرف'); return; }
     setState(() => _changing = true);
     try {
       await ref.read(authServiceProvider).updatePassword(value);
