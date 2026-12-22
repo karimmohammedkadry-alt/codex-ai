@@ -82,7 +82,20 @@ export function isPublicIpAddress(ip: string): boolean {
   // allocations that are not globally reachable or are reserved for transition/docs.
   const first = groups[0];
   if (first < 0x2000 || first > 0x3fff) return false;
-  if (groups[0] === 0x2001 && groups[1] <= 0x01ff) return false; // 2001::/23
+  if (groups[0] === 0x2001 && groups[1] <= 0x01ff) {
+    // IANA marks most of 2001::/23 non-global, with a small set of
+    // explicitly globally reachable anycast/service allocations.
+    const isGlobalException =
+      (groups[1] === 0x0001 && groups[2] === 0x0000 &&
+        groups[3] === 0x0000 && groups[4] === 0x0000 &&
+        groups[5] === 0x0000 &&
+        (groups[6] === 0x0001 || groups[6] === 0x0002 || groups[6] === 0x0003)) ||
+      (groups[1] === 0x0003) ||
+      (groups[1] === 0x0004 && groups[2] === 0x0112) ||
+      (groups[1] === 0x0020) ||
+      (groups[1] === 0x0030);
+    if (!isGlobalException) return false;
+  }
   if (groups[0] === 0x2001 && groups[1] === 0x0db8) return false; // documentation
   if (groups[0] === 0x2002) return false; // 6to4
   if (groups[0] === 0x3fff && (groups[1] & 0xf000) === 0) return false; // 3fff::/20
