@@ -629,7 +629,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
               if (canManage) IconButton(onPressed: _add, icon: const Icon(Icons.add_circle_outline), tooltip: 'إضافة اشتراك'),
               IconButton(onPressed: () => setState(() => _future = _load()), icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
             ]),
-            const Text('متابعة يدوية للاشتراكات فقط؛ لا يتم خصم مبالغ أو إصدار فواتير تلقائيًا.', style: TextStyle(fontSize: 11, color: Colors.blueGrey)),
+            const Text('يتم تجهيز مسودة فاتورة عند موعد التجديد بعد تفعيل تحديث قاعدة البيانات؛ لا يتم تحصيل مبالغ أو خصمها تلقائيًا.', style: TextStyle(fontSize: 11, color: Colors.blueGrey)),
             const SizedBox(height: 8),
             if (rows.isEmpty) const Text('لا توجد اشتراكات مسجلة حتى الآن.'),
             for (final row in rows)
