@@ -195,7 +195,6 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
             Text('السجلات المحمّلة: ${rows.length}',style:Theme.of(context).textTheme.bodySmall),
             const SizedBox(height:10),
             if(rows.isEmpty) const Padding(padding:EdgeInsets.all(30),child:Center(child:Text('لا توجد عمليات مسجلة في هذا النطاق.'))),
-            if(_hasMore)Padding(padding:const EdgeInsets.symmetric(vertical:14),child:Center(child:OutlinedButton.icon(onPressed:_loadingMore?null:_loadMore,icon:_loadingMore?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.history),label:Text(_loadingMore?'جاري تحميل السجلات':'تحميل سجلات أقدم')))),
             for(final row in rows)
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(row['action']){'insert'=>Icons.add,'update'=>Icons.edit_outlined,'delete'=>Icons.delete_outline,_=>Icons.history})),
@@ -205,6 +204,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
                 trailing:const Icon(Icons.chevron_left),
                 onTap:()=>_details(row),
               )),
+            if(_hasMore)Padding(padding:const EdgeInsets.symmetric(vertical:14),child:Center(child:OutlinedButton.icon(onPressed:_loadingMore?null:_loadMore,icon:_loadingMore?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.history),label:Text(_loadingMore?'جاري تحميل السجلات':'تحميل سجلات أقدم')))),
           ]);
         },
       ),
