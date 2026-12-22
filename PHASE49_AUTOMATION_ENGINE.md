@@ -1,34 +1,54 @@
 # Phase 49 — Automation Engine
 
-## Architecture
-The CODEX database already had an event-driven automation processor and triggers. Phase 49 consolidates on that implementation rather than maintaining a second queue/worker.
+## Runtime model
+
+Automation is an enqueue-and-process workflow, not synchronous business-trigger execution.
+
+1. A business-table trigger identifies a supported event and inserts one queued `automation_runs` row per matching active rule.
+2. The queue row stores the event payload, a stable event key, the rule's action snapshot, and the rule creator UID. Later rule edits or deletion do not rewrite already queued work.
+3. A `pg_cron` job invokes the private queue processor once per minute. It claims rows with `FOR UPDATE SKIP LOCKED`, so concurrent worker invocations do not claim the same run.
+4. The worker executes internal database actions in a transaction separate from the business transaction that created the event. Action writes and the succeeded state commit together.
+5. A failed action block rolls back its partial writes. The run is re-queued with exponential delay and a bounded attempt count; after five attempts it becomes failed.
+
+The retired Edge Function endpoint remains unavailable (HTTP 410); the database queue worker is the configured execution path.
 
 ## Supported events
-- clients.created
-- projects.created
-- tasks.created
-- tasks.completed
-- payments.received (including a payment inserted as paid or changed to paid)
-- contracts.activated
+
+- `clients.created`
+- `projects.created`
+- `tasks.created`
+- `tasks.completed`
+- `payments.received`
+- `contracts.activated`
+
+Automation-generated tasks are excluded from `tasks.created` capture to prevent recursive task creation.
 
 ## Supported actions
-- notify_owner: creates internal CODEX notifications for active Owner accounts.
-- notify_user: creates an internal notification for a configured user, assigned user, or event actor.
-- create_task: creates an internal task and links it to the event's client/project where available.
 
-## Improvements
-- Automation-created tasks are marked with automation_generated and linked to their automation_run_id.
-- Event payloads link notifications to the real entity type and ID.
-- Rules must contain 1–5 actions.
-- Unsupported action types and invalid task actions fail the run instead of being silently marked successful.
-- Automation processor and trigger helper execution are revoked from direct anon/authenticated RPC calls; database triggers call the processor internally.
-- Duplicate triggers added during initial inspection were removed. Existing canonical triggers remain.
-- Automation page continues to manage rules and display execution history; no manual worker button is needed because processing is synchronous with the triggering database event.
+- `notify_owner`: creates internal CODEX notifications for active Owner accounts.
+- `notify_user`: creates an internal notification for a configured user, assigned user, or event actor.
+- `create_task`: creates an internal task and links it to the event's client/project where available.
 
-## Conditions
-The existing condition evaluator supports exact JSON field matching against the event payload. The rule editor currently creates empty conditions, which means unconditional rules.
+No email, WhatsApp, social-provider, or other external side effect is performed by this engine.
 
-## Data safety
-- No sample rules, fake events, clients, tasks, payments, or contracts were inserted.
-- No external messages, email, or third-party actions are sent. Notifications are internal only.
-- Existing database event triggers execute only for the listed events and only when a matching rule is active.
+## Delivery and retry semantics
+
+- A unique `(rule_id, event_key)` index prevents the same captured event from enqueueing duplicate runs for one rule.
+- Creation events use the entity identity; status-transition events also include the database transaction ID so a later legitimate transition is a new event.
+- Each queued run contains an immutable action snapshot and creator identity.
+- A worker claims queue rows using row locks and `SKIP LOCKED`.
+- Internal action writes and the run's succeeded state are atomic.
+- Failures retry up to five attempts with increasing delays (1, 2, 4, 8 minutes, capped at 60 minutes); terminal failures remain visible in execution history.
+- Legacy queued rows created before immutable snapshots existed are marked skipped instead of executing against potentially changed rule definitions.
+
+## Security and operational boundaries
+
+- The enqueue trigger and queue worker are SECURITY DEFINER functions with fixed search paths and no direct execution grants to PUBLIC, anon, or authenticated.
+- Only the database scheduler invokes the worker.
+- Existing RLS continues to govern user access to rules and run history.
+- The UI should treat `queued` and `running` as normal asynchronous states; it must not imply that an action has completed immediately after the source record is saved.
+- The current rule editor creates empty conditions (unconditional matching). The database condition evaluator supports exact JSON field matching.
+
+## Validation status
+
+The migration and a catalog-level SQL regression script are committed. No SQL was applied to Production, no database job was scheduled in the live project, and no tests/builds were run. The migration must be reviewed and applied through the separately approved database-change process before the asynchronous worker is active.
