@@ -77,8 +77,12 @@ final attendanceMonthlyRecordsProvider = FutureProvider.autoDispose<List<Map<Str
 final attendanceUsersProvider = FutureProvider.autoDispose<Map<String, String>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
-  final rows = await client.from('app_users').select('firebase_uid,full_name').eq('is_active', true);
-  return {for (final row in rows) row['firebase_uid'] as String: row['full_name'] as String? ?? 'موظف'};
+  final directory = await client.rpc('get_codex_employee_directory');
+  final rows = (directory as List).where((row) => row['is_active'] == true);
+  return {
+    for (final row in rows)
+      row['firebase_uid'] as String: row['full_name'] as String? ?? 'موظف',
+  };
 });
 
 
@@ -133,11 +137,11 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
     }
 
     if (canSeeTeam) {
-      final employees = await _fetchExcelRows(
-        client, 'app_users',
-        'firebase_uid,full_name,username,role,job_title,department,is_active,created_at',
-        'created_at',
-      );
+      final directory = await client.rpc('get_codex_employee_directory');
+      final employees = (directory as List)
+          .where((row) => row['is_active'] == true)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList();
       addSheet('Employees', employeeExcelColumns, employees);
     }
 
@@ -220,9 +224,10 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
     final employeeIds = approvals.map((row) => row['employee_uid'] as String).toSet().toList();
     var names = <String, String>{};
     if (employeeIds.isNotEmpty) {
-      final people = await db.from('app_users')
-          .select('firebase_uid,full_name')
-          .inFilter('firebase_uid', employeeIds);
+      final directory = await db.rpc('get_codex_employee_directory');
+      final people = (directory as List).where(
+        (person) => employeeIds.contains(person['firebase_uid'] as String),
+      );
       names = {
         for (final person in people)
           person['firebase_uid'] as String:
@@ -244,9 +249,9 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
       final start = DateTime(end.year, end.month, 1);
       final startKey = '${start.year}-${start.month.toString().padLeft(2, '0')}-01';
       final endKey = '${end.year}-${end.month.toString().padLeft(2, '0')}-${end.day.toString().padLeft(2, '0')}';
-      final employees = await db.from('app_users')
-          .select('firebase_uid')
-          .eq('is_active', true);
+      final directory = await db.rpc('get_codex_employee_directory');
+      final employees = (directory as List)
+          .where((employee) => employee['is_active'] == true);
       var submitted = 0;
       for (final employee in employees) {
         final result = await db.rpc('submit_attendance_period', params: {
