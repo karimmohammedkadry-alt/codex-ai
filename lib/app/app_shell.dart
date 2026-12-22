@@ -197,8 +197,15 @@ class AppShell extends ConsumerWidget {
                 (policy?.allows(CodexPermission.manageTasks) ?? false);
             final canSearchProjects = (policy?.allows(CodexPermission.viewProjects) ?? false) ||
                 (policy?.allows(CodexPermission.manageProjects) ?? false);
+            final canSearchSales = (policy?.allows(CodexPermission.viewSales) ?? false) ||
+                (policy?.allows(CodexPermission.manageSales) ?? false);
+            final canSearchContracts = (policy?.allows(CodexPermission.viewContracts) ?? false) ||
+                (policy?.allows(CodexPermission.manageContracts) ?? false);
+            final canSearchInvoices = (policy?.allows(CodexPermission.viewFinance) ?? false) ||
+                (policy?.allows(CodexPermission.manageFinance) ?? false);
             if (term.length < 2 ||
-                (!canSearchClients && !canSearchTasks && !canSearchProjects)) {
+                (!canSearchClients && !canSearchTasks && !canSearchProjects &&
+                 !canSearchSales && !canSearchContracts && !canSearchInvoices)) {
               setDialogState(() {
                 recordMatches = [];
                 searchingRecords = false;
@@ -261,6 +268,32 @@ class AppShell extends ConsumerWidget {
                       .limit(5),
                 ]);
               }
+              if (canSearchSales) {
+                queries.add(db.from('sales_opportunities')
+                    .select('id,title,client_id')
+                    .ilike('title', pattern)
+                    .order('updated_at', ascending: false)
+                    .limit(10));
+              }
+              if (canSearchContracts) {
+                queries.add(db.from('client_contracts')
+                    .select('id,title,contract_number,client_id')
+                    .ilike('title', pattern)
+                    .order('created_at', ascending: false)
+                    .limit(10));
+                queries.add(db.from('client_contracts')
+                    .select('id,title,contract_number,client_id')
+                    .ilike('contract_number', pattern)
+                    .order('created_at', ascending: false)
+                    .limit(10));
+              }
+              if (canSearchInvoices) {
+                queries.add(db.from('client_invoices')
+                    .select('id,invoice_number,client_id,status')
+                    .ilike('invoice_number', pattern)
+                    .order('created_at', ascending: false)
+                    .limit(10));
+              }
               final results = await Future.wait(queries);
               if (!dialogOpen || query.trim() != value.trim()) return;
               final unique = <String, Map<String, dynamic>>{};
@@ -287,6 +320,26 @@ class AppShell extends ConsumerWidget {
                     final item = Map<String, dynamic>.from(row)..['_kind'] = 'project';
                     unique['project:${item['id']}'] = item;
                   }
+                }
+              }
+              if (canSearchSales) {
+                for (final row in results[resultIndex++]) {
+                  final item = Map<String, dynamic>.from(row)..['_kind'] = 'sale';
+                  unique['sale:${item['id']}'] = item;
+                }
+              }
+              if (canSearchContracts) {
+                for (var i = 0; i < 2; i++) {
+                  for (final row in results[resultIndex++]) {
+                    final item = Map<String, dynamic>.from(row)..['_kind'] = 'contract';
+                    unique['contract:${item['id']}'] = item;
+                  }
+                }
+              }
+              if (canSearchInvoices) {
+                for (final row in results[resultIndex++]) {
+                  final item = Map<String, dynamic>.from(row)..['_kind'] = 'invoice';
+                  unique['invoice:${item['id']}'] = item;
                 }
               }
               setDialogState(() => recordMatches = unique.values.toList());
@@ -337,6 +390,9 @@ class AppShell extends ConsumerWidget {
                                       ? (record['full_name'] as String).trim()
                                       : 'عميل بدون اسم',
                                   'task' => record['title']?.toString() ?? 'مهمة بدون عنوان',
+                                  'sale' => record['title']?.toString() ?? 'فرصة بيع',
+                                  'contract' => record['title']?.toString() ?? 'عقد بدون عنوان',
+                                  'invoice' => record['invoice_number']?.toString() ?? 'فاتورة',
                                   _ => record['name']?.toString() ?? 'مشروع بدون اسم',
                                 };
                                 final subtitle = switch (kind) {
@@ -347,6 +403,9 @@ class AppShell extends ConsumerWidget {
                                         (record['phone'] as String).trim(),
                                     ].join(' • '),
                                   'task' => (record['description']?.toString() ?? '').trim(),
+                                  'sale' => 'فرصة في مسار المبيعات',
+                                  'contract' => (record['contract_number']?.toString() ?? '').trim(),
+                                  'invoice' => (record['status']?.toString() ?? '').trim(),
                                   _ => [
                                       if ((record['status']?.toString() ?? '').isNotEmpty)
                                         record['status'].toString(),
@@ -357,6 +416,9 @@ class AppShell extends ConsumerWidget {
                                 final icon = switch (kind) {
                                   'client' => Icons.person_search_outlined,
                                   'task' => Icons.task_alt_outlined,
+                                  'sale' => Icons.trending_up_rounded,
+                                  'contract' => Icons.description_outlined,
+                                  'invoice' => Icons.receipt_long_outlined,
                                   _ => Icons.account_tree_outlined,
                                 };
                                 return ListTile(
@@ -373,6 +435,9 @@ class AppShell extends ConsumerWidget {
                                     final destination = switch (kind) {
                                       'client' => '/clients/$id',
                                       'task' => '/tasks?taskId=$id',
+                                      'sale' => '/sales',
+                                      'contract' => '/contracts',
+                                      'invoice' => '/invoices',
                                       _ => '/projects/$id/lifecycle',
                                     };
                                     context.go(destination);
