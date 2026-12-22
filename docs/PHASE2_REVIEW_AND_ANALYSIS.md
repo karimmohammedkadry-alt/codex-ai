@@ -97,7 +97,7 @@ Stage 3 remediation has now started on the same development branch.
 
 ### Still open after this pass
 - Add deterministic tests for redirect revalidation and timeout/socket cleanup; current live external-request test remains non-deterministic.
-- Replace the tautological profile test with behavior-level coverage after tracing the actual profile provider/repository seam.
+- Add a focused test proving profile reads/mutations are scoped to the authenticated Supabase user ID; the new widget test covers rendering, not the underlying identity filter or RPC authorization.
 - Continue the prioritized register in dependency order; do not infer Production state from branch source.
 
 
