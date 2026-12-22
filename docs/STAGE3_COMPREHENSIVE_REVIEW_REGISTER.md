@@ -681,3 +681,11 @@ Next Stage 3 work:
 - **ST3-016:** remains open. The automation rule editor still exposes one action and no condition builder; this is a product-capability follow-up, not a prerequisite for the queue's server-side safety.
 - **Regression artifact:** `supabase/tests/automation_queue_regression.sql` added; not executed.
 - **UI:** queued/running/succeeded/failed/skipped/awaiting-approval states now have Arabic labels. No runtime verification was performed.
+
+
+## Stage 3 remediation follow-up — Automation rule editor (2026-12-22)
+
+- **ST3-016:** UI limitation addressed in source. The Flutter dialog now supports one to five ordered actions, all three server-supported action types, and up to ten exact-match conditions with string/number/boolean values. New rules remain inactive on save.
+- **Validation alignment:** the UI and worker use the five-action ceiling enforced by the latest database validator. The SQL regression artifact now checks the validator ceiling and that the enqueue trigger evaluates conditions.
+- **Scope boundaries:** conditions use exact JSON equality with AND semantics. No arbitrary operators, external integrations, or automatic activation were introduced.
+- **Validation status:** no Flutter analyzer, build, widget tests, SQL tests, or live DB checks were run.
