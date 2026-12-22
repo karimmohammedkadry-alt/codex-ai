@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const allowedOrigins = new Set([
   'https://codex-system-three.vercel.app',
+  'https://codex-system-git-codex-phase1-core-redesign-a-8301ec-codex-7d26.vercel.app',
 ]);
 const corsHeaders = (origin: string | null) => {
   const headers = new Headers({
