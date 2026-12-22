@@ -168,29 +168,16 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       if (mounted) _message('تحتاج إلى صلاحية إدارة العقود لإنشاء عقد من عرض السعر.');
       return;
     }
-    final db=ref.read(supabaseClientProvider);
-    final uid=db?.auth.currentUser?.id;
-    if(db==null||uid==null)return;
-    try{
-      final existing=await db.from('client_contracts').select('id').eq('contract_number',quote['quote_number']).maybeSingle();
-      if(existing!=null){
-        if(mounted)_message('يوجد عقد مرتبط برقم عرض السعر بالفعل.');
-        return;
-      }
-      await db.from('client_contracts').insert({
-        'client_id':quote['client_id'],
-        'contract_number':quote['quote_number'],
-        'title':'اتفاقية ${quote['quote_number']}',
-        'description':'تم إنشاء مسودة العقد من عرض السعر ${quote['quote_number']}. راجع النطاق والتفاصيل قبل التفعيل.',
-        'contract_value':quote['total_amount'],
-        'currency':quote['currency']??'EGP',
-        'status':'draft',
-        'created_by_uid':uid,
+    final db = ref.read(supabaseClientProvider);
+    if (db == null || db.auth.currentUser == null) return;
+    try {
+      await db.rpc('create_codex_contract_from_quotation', params: {
+        'p_quotation_id': quote['id'],
       });
       _refresh();
-      if(mounted)_message('تم إنشاء مسودة العقد من عرض السعر.');
-    }catch(e){
-      if(mounted)_message('تعذر إنشاء العقد: $e');
+      if (mounted) _message('تم إنشاء مسودة العقد أو استرجاع العقد المرتبط بعرض السعر.');
+    } catch (e) {
+      if (mounted) _message('تعذر إنشاء العقد: $e');
     }
   }
 
