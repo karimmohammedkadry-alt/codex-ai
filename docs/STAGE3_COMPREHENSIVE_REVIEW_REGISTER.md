@@ -706,3 +706,9 @@ Next Stage 3 work:
 - Action/entity filters and search are applied to the Supabase query before pagination. Search covers actor UID, entity type, action, and exact UUID entity IDs; reserved filter characters are removed/quoted before building the PostgREST OR expression.
 - The page labels the number of loaded rows rather than implying it is the total audit history. RLS remains enforced by the signed-in client.
 - **Validation status:** source review only. No Flutter analyzer/build, database query, audit data mutation, or Production change was performed.
+
+
+## Stage 3 source verification follow-up — Agent department authorization (2026-12-22)
+
+- **ST3-018:** the latest development migration `20261221174514_codex_stage4_integrity_scope_guards.sql` replaces `public.request_codex_ai_agent_run` and enforces the department boundary inside the callable database RPC, including the Owner/Admin exception and Media/Social normalization. The Edge Function's department check remains defense in depth.
+- This closes the reviewed source-level authorization mismatch on the development branch. Production has not been modified or re-verified in this pass, and no cross-department RPC test was executed.
