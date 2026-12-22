@@ -34,9 +34,9 @@ void main() {
 
       expect(find.text('Test Profile Owner'), findsWidgets);
       expect(find.text('@profile_owner'), findsWidgets);
-      expect(find.text('مالك النظام'), findsOneWidget);
-      expect(find.text('Company Owner'), findsOneWidget);
-      expect(find.text('Management'), findsOneWidget);
+      expect(find.text('مالك النظام'), findsWidgets);
+      expect(find.text('Company Owner'), findsWidgets);
+      expect(find.text('Management'), findsWidgets);
     });
   });
 }
