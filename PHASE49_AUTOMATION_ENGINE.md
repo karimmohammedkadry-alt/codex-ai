@@ -52,3 +52,15 @@ No email, WhatsApp, social-provider, or other external side effect is performed 
 ## Validation status
 
 The migration and a catalog-level SQL regression script are committed. No SQL was applied to Production, no database job was scheduled in the live project, and no tests/builds were run. The migration must be reviewed and applied through the separately approved database-change process before the asynchronous worker is active.
+
+
+## Rule editor
+
+The Flutter rule dialog supports:
+- One to five ordered actions per rule, matching the database validator and worker limit.
+- The three supported action types: owner notification, event-actor/assignee notification, and task creation.
+- Up to ten exact-match conditions, combined with AND semantics.
+- String, numeric, and boolean condition values. Conditions are matched against the event payload's JSON fields; field names are entered as the underlying payload keys (for example `source`, `status`, `amount`, or `assigned_to_uid`) and values must match the JSON type and value exactly.
+- New rules are saved inactive. An Owner/authorized manager must review and activate them separately.
+
+The editor deliberately does not expose arbitrary SQL, operators, external webhooks, email, WhatsApp, or social publishing. The `notify_user` action targets the event's assigned user when available, otherwise the event actor. The task action defaults its assignee to the event actor or rule creator.
