@@ -739,3 +739,5 @@ Next Stage 3 work:
 - Search requests now ignore late responses after the search dialog closes, preventing an asynchronous result from attempting to update a disposed dialog. Existing stale-query protection remains in place.
 - **Still partial:** results remain bounded (5 per field query for clients/tasks/projects; 10 per added record query), there is no load-more pagination, and CRM activity history/other modules are not indexed. Search should not be described as exhaustive.
 - **Validation status:** source review only. No Flutter analyzer/build/widget test, live database query, or Production change was performed.
+
+- Search failures are now shown distinctly from a valid empty result, so temporary query/RLS/network errors are not presented as “no matching records.”
