@@ -193,6 +193,252 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
   }
 }
 
+class AttendanceApprovalsPanel extends ConsumerStatefulWidget {
+  const AttendanceApprovalsPanel({super.key});
+
+  @override
+  ConsumerState<AttendanceApprovalsPanel> createState() => _AttendanceApprovalsPanelState();
+}
+
+class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPanel> {
+  late Future<_AttendanceApprovalData> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<_AttendanceApprovalData> _load() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('تعذر الاتصال بالخدمة.');
+    final rows = await db.from('attendance_period_approvals')
+        .select('id,employee_uid,period_start,period_end,present_days,late_days,absent_days,worked_minutes,status,submitted_at,reviewed_at,review_comment')
+        .order('submitted_at', ascending: false)
+        .limit(60);
+    final approvals = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final employeeIds = approvals.map((row) => row['employee_uid'] as String).toSet().toList();
+    var names = <String, String>{};
+    if (employeeIds.isNotEmpty) {
+      final people = await db.from('app_users')
+          .select('firebase_uid,full_name')
+          .inFilter('firebase_uid', employeeIds);
+      names = {
+        for (final person in people)
+          person['firebase_uid'] as String:
+              person['full_name'] as String? ?? 'موظف',
+      };
+    }
+    return _AttendanceApprovalData(approvals, names);
+  }
+
+  void _refresh() => setState(() => _future = _load());
+
+  Future<void> _submitCurrentMonth() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
+      final start = DateTime(businessDate.year, businessDate.month, 1);
+      final end = DateTime(businessDate.year, businessDate.month + 1, 0);
+      final startKey = '${start.year}-${start.month.toString().padLeft(2, '0')}-01';
+      final endKey = '${end.year}-${end.month.toString().padLeft(2, '0')}-${end.day.toString().padLeft(2, '0')}';
+      final employees = await db.from('app_users')
+          .select('firebase_uid')
+          .eq('is_active', true);
+      var submitted = 0;
+      for (final employee in employees) {
+        final result = await db.rpc('submit_attendance_period', params: {
+          'p_employee_uid': employee['firebase_uid'],
+          'p_period_start': startKey,
+          'p_period_end': endKey,
+        });
+        if (result != null) submitted++;
+      }
+      _refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تم تجهيز $submitted ملخص حضور للمراجعة.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تجهيز ملخصات الحضور: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _review(Map<String, dynamic> row, String decision) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    String? comment;
+    if (decision == 'rejected') {
+      comment = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) {
+          final controller = TextEditingController();
+          return AlertDialog(
+            title: const Text('سبب رفض ملخص الحضور'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'سبب الرفض',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('إلغاء'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+                child: const Text('تأكيد الرفض'),
+              ),
+            ],
+          );
+        },
+      );
+      if (comment == null || comment.trim().isEmpty) return;
+    }
+    try {
+      await db.rpc('review_attendance_period', params: {
+        'p_approval_id': row['id'],
+        'p_decision': decision,
+        'p_comment': comment,
+      });
+      _refresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر مراجعة ملخص الحضور: $error')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<_AttendanceApprovalData>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: LinearProgressIndicator(),
+            ),
+          );
+        }
+        if (snapshot.hasError) {
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('مراجعة الحضور الشهري', style: TextStyle(fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 6),
+                  const Text('ميزة اعتماد الملخصات غير متاحة حاليًا.'),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        final data = snapshot.data!;
+        final pending = data.rows.where((row) => row['status'] == 'pending').length;
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text('مراجعة الحضور الشهري', style: TextStyle(fontWeight: FontWeight.w900)),
+                    ),
+                    IconButton(
+                      tooltip: 'تحديث',
+                      onPressed: _refresh,
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ],
+                ),
+                Text('ملخصات معلّقة للمراجعة: $pending'),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _submitCurrentMonth,
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: const Text('تجهيز ملخصات الشهر الحالي'),
+                ),
+                if (data.rows.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Text('لا توجد ملخصات حضور مرسلة للمراجعة.'),
+                  ),
+                for (final row in data.rows)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      row['status'] == 'approved'
+                          ? Icons.verified_outlined
+                          : row['status'] == 'rejected'
+                              ? Icons.report_gmailerrorred_outlined
+                              : Icons.pending_actions_outlined,
+                    ),
+                    title: Text(data.names[row['employee_uid']] ?? 'موظف'),
+                    subtitle: Text(
+                      '${row['period_start']} • حضور: ${row['present_days']} • تأخير: ${row['late_days']} • غياب: ${row['absent_days']} • ساعات: ${((row['worked_minutes'] as num?)?.toInt() ?? 0) ~/ 60}',
+                    ),
+                    trailing: row['status'] == 'pending'
+                        ? Wrap(
+                            spacing: 0,
+                            children: [
+                              IconButton(
+                                tooltip: 'اعتماد',
+                                onPressed: () => _review(row, 'approved'),
+                                icon: const Icon(Icons.check_circle_outline, color: Colors.green),
+                              ),
+                              IconButton(
+                                tooltip: 'رفض',
+                                onPressed: () => _review(row, 'rejected'),
+                                icon: const Icon(Icons.cancel_outlined, color: Colors.red),
+                              ),
+                            ],
+                          )
+                        : Chip(
+                            label: Text(row['status'] == 'approved'
+                                ? 'معتمد'
+                                : row['status'] == 'rejected'
+                                    ? 'مرفوض'
+                                    : 'معلّق'),
+                          ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _AttendanceApprovalData {
+  const _AttendanceApprovalData(this.rows, this.names);
+  final List<Map<String, dynamic>> rows;
+  final Map<String, String> names;
+}
+
 class _AttendanceHero extends StatelessWidget {
   const _AttendanceHero({required this.dateLabel});
   final String dateLabel;
@@ -335,6 +581,10 @@ class AttendancePage extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
                   _AttendanceHero(dateLabel: _date(today)),
+                  if (canManage) ...[
+                    const SizedBox(height: 12),
+                    const AttendanceApprovalsPanel(),
+                  ],
                   const SizedBox(height: 12),
                   Row(children: [
                     Expanded(child: _AttendanceMetric(value: '$presentToday', label: 'حضور اليوم*')),
