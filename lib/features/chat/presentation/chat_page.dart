@@ -63,6 +63,35 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     return 'تعذر إكمال العملية الآن. حاول مرة أخرى.';
   }
 
+  static const int _messagePageSize=150;
+  bool _hasOlderMessages=false;
+  bool _loadingOlderMessages=false;
+
+  Future<List<dynamic>> _fetchMessagePage(
+    dynamic client,
+    String uid,
+    String? recipient, {
+    required int offset,
+  }) async {
+    final end=offset+_messagePageSize;
+    if(_teamMode){
+      return await client.from('internal_messages')
+          .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
+          .eq('team_wide',true)
+          .order('created_at',ascending:false)
+          .order('id',ascending:false)
+          .range(offset,end);
+    }
+    if(recipient==null)return <dynamic>[];
+    return await client.from('internal_messages')
+        .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
+        .eq('team_wide',false)
+        .or('and(sender_uid.eq.$uid,recipient_uid.eq.$recipient),and(sender_uid.eq.$recipient,recipient_uid.eq.$uid)')
+        .order('created_at',ascending:false)
+        .order('id',ascending:false)
+        .range(offset,end);
+  }
+
   Future<void> _load({bool showLoading = true}) async {
     final client = ref.read(supabaseClientProvider);
     final uid = client?.auth.currentUser?.id;
@@ -91,24 +120,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
               contacts.any((e) => e['firebase_uid'] == _recipient)
           ? _recipient
           : (contacts.isEmpty ? null : contacts.first['firebase_uid'] as String);
-      final List<dynamic> rows;
-      if (_teamMode) {
-        rows = await client.from('internal_messages')
-            .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
-            .eq('team_wide', true)
-            .order('created_at', ascending: false)
-            .limit(150);
-      } else if (recipient != null) {
-        rows = await client.from('internal_messages')
-            .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
-            .eq('team_wide', false)
-            .or('and(sender_uid.eq.$uid,recipient_uid.eq.$recipient),and(sender_uid.eq.$recipient,recipient_uid.eq.$uid)')
-            .order('created_at', ascending: false)
-            .limit(150);
-      } else {
-        rows = <dynamic>[];
-      }
-      final messages = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+      final rows=await _fetchMessagePage(client,uid,recipient,offset:0);
+      if(_messages.isEmpty)_hasOlderMessages=rows.length>_messagePageSize;
+      final messages=rows.take(_messagePageSize)
+          .map((e)=>Map<String,dynamic>.from(e)).toList();
       final messageIds = messages.map((m) => m['id'] as String).toList();
       List<dynamic> attachmentRows = [];
       if (messageIds.isNotEmpty) {
@@ -161,10 +176,13 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         _uid = uid;
         _contacts = contacts;
         _recipient = recipient;
-        _messages = messages;
-        _attachmentsByMessage
-          ..clear()
-          ..addAll(attachmentsByMessage);
+        final mergedMessages=<String,Map<String,dynamic>>{
+          for(final message in _messages) message['id'] as String:message,
+          for(final message in messages) message['id'] as String:message,
+        };
+        _messages=mergedMessages.values.toList()
+          ..sort((a,b)=>DateTime.parse(b['created_at'] as String).compareTo(DateTime.parse(a['created_at'] as String)));
+        _attachmentsByMessage.addAll(attachmentsByMessage);
         _unreadCounts = unreadCounts;
         _loading = false;
       });
@@ -173,6 +191,48 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         _loading = false;
         _error = _chatError(error);
       });
+    }
+  }
+
+  Future<void> _loadOlderMessages() async {
+    if(_loadingOlderMessages||!_hasOlderMessages||_uid==null)return;
+    final client=ref.read(supabaseClientProvider);
+    if(client==null)return;
+    setState(()=>_loadingOlderMessages=true);
+    try{
+      final rows=await _fetchMessagePage(client,_uid!,_recipient,offset:_messages.length);
+      final older=rows.take(_messagePageSize)
+          .map((e)=>Map<String,dynamic>.from(e)).toList();
+      final ids=older.map((message)=>message['id'] as String).toList();
+      final attachmentRows=<dynamic>[];
+      if(ids.isNotEmpty){
+        try{
+          attachmentRows.addAll(await client.from('chat_message_attachments')
+              .select('id,message_id,file_name,storage_path,content_type,file_size,created_at')
+              .inFilter('message_id',ids));
+        }on PostgrestException catch(error){
+          if(error.code!='42P01')rethrow;
+        }
+      }
+      final grouped=<String,List<Map<String,dynamic>>>{};
+      for(final raw in attachmentRows){
+        final item=Map<String,dynamic>.from(raw);
+        (grouped[item['message_id'] as String]??=<Map<String,dynamic>>[]).add(item);
+      }
+      if(!mounted)return;
+      setState((){
+        _messages=[..._messages,...older]
+          ..sort((a,b)=>DateTime.parse(b['created_at'] as String).compareTo(DateTime.parse(a['created_at'] as String)));
+        _attachmentsByMessage.addAll(grouped);
+        _hasOlderMessages=rows.length>_messagePageSize;
+        _loadingOlderMessages=false;
+      });
+    }catch(error){
+      if(!mounted)return;
+      setState(()=>_loadingOlderMessages=false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content:Text('تعذر تحميل الرسائل الأقدم: ${_chatError(error)}')),
+      );
     }
   }
 
@@ -529,6 +589,16 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
                               ),
+                            ),
+                            if(_hasOlderMessages)Padding(
+                              padding:const EdgeInsets.symmetric(horizontal:12,vertical:6),
+                              child:Center(child:OutlinedButton.icon(
+                                onPressed:_loadingOlderMessages?null:_loadOlderMessages,
+                                icon:_loadingOlderMessages
+                                  ?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2))
+                                  :const Icon(Icons.history),
+                                label:Text(_loadingOlderMessages?'جاري تحميل الرسائل':'تحميل رسائل أقدم'),
+                              )),
                             ),
                             Expanded(
                               child: messages.isEmpty
