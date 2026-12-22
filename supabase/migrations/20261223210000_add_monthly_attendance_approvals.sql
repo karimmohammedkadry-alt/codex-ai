@@ -23,6 +23,7 @@ create table if not exists public.attendance_period_approvals (
   present_days integer not null default 0,
   late_days integer not null default 0,
   absent_days integer not null default 0,
+  excused_days integer not null default 0,
   worked_minutes integer not null default 0,
   status text not null default 'pending',
   submitted_by_uid text not null references public.app_users(firebase_uid) on delete restrict,
@@ -40,7 +41,7 @@ create table if not exists public.attendance_period_approvals (
       and period_end = (period_start + interval '1 month - 1 day')::date
     ),
   constraint attendance_period_approvals_counts_check
-    check (present_days >= 0 and late_days >= 0 and absent_days >= 0 and worked_minutes >= 0),
+    check (present_days >= 0 and late_days >= 0 and absent_days >= 0 and excused_days >= 0 and worked_minutes >= 0),
   constraint attendance_period_approvals_status_check
     check (status in ('pending', 'approved', 'rejected')),
   constraint attendance_period_approvals_review_fields_check
@@ -86,6 +87,7 @@ declare
   v_present integer;
   v_late integer;
   v_absent integer;
+  v_excused integer;
   v_worked integer;
   v_id uuid;
 begin
@@ -109,30 +111,31 @@ begin
     count(distinct work_date) filter (where status in ('present', 'late'))::integer,
     count(distinct work_date) filter (where status = 'late')::integer,
     count(distinct work_date) filter (where status = 'absent')::integer,
+    count(distinct work_date) filter (where status = 'excused')::integer,
     coalesce(sum(
       case when check_out_at is not null
-        then pg_catalog.floor(extract(epoch from (check_out_at - check_in_at)) / 60)
+        then greatest(0, pg_catalog.floor(extract(epoch from (check_out_at - check_in_at)) / 60))
         else 0
       end
     ), 0)::integer
-  into v_present, v_late, v_absent, v_worked
+  into v_present, v_late, v_absent, v_excused, v_worked
   from public.employee_attendance
   where employee_uid = p_employee_uid
     and work_date >= p_period_start
     and work_date <= p_period_end;
 
-  if coalesce(v_present, 0) + coalesce(v_absent, 0) = 0 then
+  if coalesce(v_present, 0) + coalesce(v_absent, 0) + coalesce(v_excused, 0) = 0 then
     return null;
   end if;
 
   insert into public.attendance_period_approvals (
     employee_uid, period_start, period_end, present_days, late_days,
-    absent_days, worked_minutes, status, submitted_by_uid, submitted_at,
+    absent_days, excused_days, worked_minutes, status, submitted_by_uid, submitted_at,
     reviewed_by_uid, reviewed_at, review_comment, updated_at
   ) values (
     p_employee_uid, p_period_start, p_period_end,
     coalesce(v_present, 0), coalesce(v_late, 0), coalesce(v_absent, 0),
-    coalesce(v_worked, 0), 'pending', v_actor_uid, pg_catalog.clock_timestamp(),
+    coalesce(v_excused, 0), coalesce(v_worked, 0), 'pending', v_actor_uid, pg_catalog.clock_timestamp(),
     null, null, null, pg_catalog.clock_timestamp()
   )
   on conflict (employee_uid, period_start, period_end)
@@ -140,6 +143,7 @@ begin
     present_days = excluded.present_days,
     late_days = excluded.late_days,
     absent_days = excluded.absent_days,
+    excused_days = excluded.excused_days,
     worked_minutes = excluded.worked_minutes,
     status = 'pending',
     submitted_by_uid = excluded.submitted_by_uid,
