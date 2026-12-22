@@ -1,0 +1,55 @@
+# CODEX Remaining Feature Completion Tracker
+
+Updated: 2026-12-23
+Target branch: codex/phase1-core-redesign-ai-foundation
+
+This register distinguishes source implementation from production activation. A migration committed to this branch is **not** applied to the Production Supabase project.
+
+## Implemented in this development pass
+
+| Area | Change | Activation state |
+|---|---|---|
+| Contract documents | Version groups, numbered revisions, current-version tracking, immutable version identity, and protection against deleting a revision that has a successor | Migration committed; UI updated to upload a new revision from the current version; database activation pending |
+| Subscription billing | Idempotent invoice generation per subscription billing period, row locking, invoice line creation, next-cycle advancement, and a daily Cairo-time cron job | Migration committed; no payment collection or card charging is performed; database activation pending |
+| Regression coverage | Read-only catalog checks for document versioning and subscription billing objects, function privileges, idempotency, and cron registration | SQL test committed; not yet executed |
+
+## Existing capabilities verified from source or Production metadata
+
+- Task dependency data and a database guard already exist. Do not replace them with a second dependency engine; verify the UI timeline/Gantt and edge cases in the final test phase.
+- The AI Agent runtime is deployed and active. Its request path authenticates the caller, checks the AI permission, scopes agents by department, validates enabled tools against the allowlist, and requires human approval for high-risk tools. Operational end-to-end validation remains outstanding.
+- Social OAuth, connection records, sync history, and scheduled metric synchronization exist. The current scheduled worker synchronizes account data; it does not publish scheduled content to social platforms.
+- Attendance shift assignment and schedule generation have atomic database functions. Device-level clock-in/out and full manager review flow still need validation.
+- Finance invoice/payment lifecycle guards and subscription status transition guards already exist.
+
+## Remaining work and external dependencies
+
+### Social publishing
+Not marked complete. A safe publisher must be implemented separately for each supported provider and content type. It requires verified provider app configuration, publishing scopes, account/page permissions, valid token lifetimes, media upload handling, and provider review where required. The current project configuration does not establish that all of these are available. Never simulate success by merely changing a CODEX post status to published.
+
+### Backup and restore
+Not marked complete. The current Supabase plan/backup constraints do not provide a verified restore workflow. Do not create an unverified backup job or claim recoverability. A plan with suitable backup/PITR retention and a controlled restore target is required before this can be completed safely.
+
+### Attendance review
+Shift scheduling and daily attendance exist, but a manager-approved monthly attendance closeout needs a defined workflow and UI. Do not call the existing schedule finalization a payroll approval. Leave management remains explicitly out of scope.
+
+### Gantt and dependencies
+The dependency model and database enforcement exist. Verify a usable project timeline, all four dependency types, lag handling, cycle rejection, and behavior when a predecessor is delayed. Do not add duplicate dependency storage.
+
+### AI Agent operations
+Runtime and approval tables exist. Remaining work: verify the run lifecycle from request to approved tool execution, idempotency, cancellation, retry handling, usage/cost reporting, and failure recovery without bypassing caller permissions. Never auto-approve high-risk tools.
+
+### Security review
+Production health metadata currently reports 28 authenticated-executable SECURITY DEFINER functions and leaked-password protection disabled. These are review findings, not proof that all 28 functions are vulnerable. Audit each function's authorization checks and call sites before changing grants; do not blanket-revoke. Enable leaked-password protection manually in Supabase Authentication settings after confirming the setting with the project owner.
+
+### Device validation
+CI builds are not device smoke tests. Actual Windows installation, Android install/login, Arabic RTL, file upload/download, notifications, and offline/reconnect flows require the target devices and a controlled account matrix.
+
+## Safety and release controls
+
+- Do not apply the new migrations to Production without fresh explicit approval.
+- Do not merge the development branch into main.
+- Do not create a Production deployment.
+- Preserve all social accounts, provider connections, token references, and existing customer data.
+- Do not add Leave Management or electronic signatures.
+- Run the final analyzer, tests, and platform builds only in the explicitly approved final verification phase.
+- Do not describe any feature as production-ready until the migration is applied, permissions are checked, tests pass, and the user-facing workflow is validated.
