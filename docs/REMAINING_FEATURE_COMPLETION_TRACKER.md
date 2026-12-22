@@ -11,7 +11,8 @@ This register distinguishes source implementation from production activation. A 
 |---|---|---|
 | Contract documents | Version groups, numbered revisions, current-version tracking, immutable version identity, and protection against deleting a revision that has a successor | Migration committed; UI updated to upload a new revision from the current version; database activation pending |
 | Subscription billing | Idempotent invoice generation per subscription billing period, row locking, invoice line creation, next-cycle advancement, and a daily Cairo-time cron job | Migration committed; no payment collection or card charging is performed; database activation pending |
-| Regression coverage | Read-only catalog checks for document versioning and subscription billing objects, function privileges, idempotency, and cron registration | SQL test committed; not yet executed |
+| Attendance closeout | Monthly employee attendance snapshots, pending/approved/rejected review states, owner/admin review permission, required rejection comment, and protected RPC-only writes | Migration and review panel committed; database activation pending |
+| Regression coverage | Read-only catalog checks for document versioning, subscription billing, and attendance approval security | SQL tests committed; not yet executed |
 
 ## Existing capabilities verified from source or Production metadata
 
@@ -30,10 +31,10 @@ Not marked complete. A safe publisher must be implemented separately for each su
 Not marked complete. The current Supabase plan/backup constraints do not provide a verified restore workflow. Do not create an unverified backup job or claim recoverability. A plan with suitable backup/PITR retention and a controlled restore target is required before this can be completed safely.
 
 ### Attendance review
-Shift scheduling and daily attendance exist, but a manager-approved monthly attendance closeout needs a defined workflow and UI. Do not call the existing schedule finalization a payroll approval. Leave management remains explicitly out of scope.
+A monthly closeout and review workflow is now present in the development branch: managers can submit monthly snapshots; Owner/Admin can approve or reject; rejection requires a comment; approved periods cannot be silently resubmitted. Apply the migration and run the regression script before calling it active. It is not payroll processing. Leave management remains explicitly out of scope.
 
 ### Gantt and dependencies
-The dependency model and database enforcement exist. Verify a usable project timeline, all four dependency types, lag handling, cycle rejection, and behavior when a predecessor is delayed. Do not add duplicate dependency storage.
+The dependency model, database enforcement, and a basic visual task timeline already exist. The current timeline is not yet a full Gantt editor: verify date scaling, dependency visualization/editing, all four dependency types, lag handling, cycle rejection, and behavior when a predecessor is delayed. Do not add duplicate dependency storage.
 
 ### AI Agent operations
 Runtime and approval tables exist. Remaining work: verify the run lifecycle from request to approved tool execution, idempotency, cancellation, retry handling, usage/cost reporting, and failure recovery without bypassing caller permissions. Never auto-approve high-risk tools.
