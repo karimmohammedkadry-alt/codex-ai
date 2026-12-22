@@ -39,7 +39,8 @@ begin
   );
   if position('insert into public.automation_runs' in lower(v_enqueue)) = 0
      or position('process_codex_automation_event' in lower(v_enqueue)) > 0
-     or position('actions_snapshot' in lower(v_enqueue)) = 0 then
+     or position('actions_snapshot' in lower(v_enqueue)) = 0
+     or position('v_payload := to_jsonb(new)' in lower(v_enqueue)) > 0 then
     raise exception 'source trigger must enqueue immutable snapshots only';
   end if;
 
