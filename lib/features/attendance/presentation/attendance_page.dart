@@ -213,7 +213,7 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('تعذر الاتصال بالخدمة.');
     final rows = await db.from('attendance_period_approvals')
-        .select('id,employee_uid,period_start,period_end,present_days,late_days,absent_days,worked_minutes,status,submitted_at,reviewed_at,review_comment')
+        .select('id,employee_uid,period_start,period_end,present_days,late_days,absent_days,excused_days,worked_minutes,status,submitted_at,reviewed_at,review_comment')
         .order('submitted_at', ascending: false)
         .limit(60);
     final approvals = rows.map((row) => Map<String, dynamic>.from(row)).toList();
@@ -398,7 +398,7 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
                     ),
                     title: Text(data.names[row['employee_uid']] ?? 'موظف'),
                     subtitle: Text(
-                      '${row['period_start']} • حضور: ${row['present_days']} • تأخير: ${row['late_days']} • غياب: ${row['absent_days']} • ساعات: ${((row['worked_minutes'] as num?)?.toInt() ?? 0) ~/ 60}',
+                      '${row['period_start']} • حضور: ${row['present_days']} • تأخير: ${row['late_days']} • غياب: ${row['absent_days']} • معذور: ${row['excused_days']} • ساعات: ${((row['worked_minutes'] as num?)?.toInt() ?? 0) ~/ 60}',
                     ),
                     trailing: row['status'] == 'pending'
                         ? Wrap(
