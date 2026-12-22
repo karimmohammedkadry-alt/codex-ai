@@ -59,7 +59,8 @@ begin
   select pg_get_functiondef('private.generate_due_subscription_invoices(date)'::regprocedure)
     into v_definition;
   if position('on conflict' in lower(v_definition)) = 0
-     or position('for update skip locked' in lower(v_definition)) = 0 then
+     or position('for update skip locked' in lower(v_definition)) = 0
+     or position('make_interval' in lower(v_definition)) = 0 then
     raise exception 'Subscription invoice generator is missing idempotency or row locking';
   end if;
 
