@@ -741,3 +741,16 @@ Next Stage 3 work:
 - **Validation status:** source review only. No Flutter analyzer/build/widget test, live database query, or Production change was performed.
 
 - Search failures are now shown distinctly from a valid empty result, so temporary query/RLS/network errors are not presented as “no matching records.”
+
+
+
+## Stage 3 follow-up — Scheduled social publishing is not provider-dispatched (2026-12-22)
+
+### ST3-036 — Scheduled social posts are stored as planned state but are not automatically published by the provider
+
+- **Severity:** High for the advertised scheduled-publishing capability; not evidence of an unauthorized publish or credential leak.
+- **Evidence:** the social content schema stores `social_posts.status='scheduled'` and `scheduled_at`. The guarded `transition_codex_social_post` RPC validates `social.schedule` and a future timestamp, then only updates the database row. Its `published` transition similarly records `published_at` and an optional `post_url` after checking `social.publish`; it does not call a platform API or verify a provider publication result.
+- The existing `social-sync-scheduler` cron invokes `social-sync` for connected active accounts. The inspected scheduler and sync handler implement account/content/metrics synchronization; they do not claim or dispatch due `social_posts` for publication.
+- **Impact:** a post can appear as scheduled in CODEX without any mechanism in the reviewed source to publish it to Facebook, Instagram, or TikTok at its scheduled time. A manual status transition can also label a post published without provider confirmation. This is a functional gap and creates a risk of misleading status if the UI treats the database state as proof of external publication.
+- **Disposition:** keep this capability explicitly labelled as planning/manual tracking until a provider-specific publishing workflow is designed. A complete implementation needs a durable due-post queue, atomic claim/idempotency, per-provider eligibility and permission checks, media/format validation, token refresh and revocation handling, provider response verification, bounded retries/dead-letter state, and reconciliation before setting `published`. Do not reuse the six-hour sync cron as a publishing worker. Do not make provider calls, alter social connections/tokens, or deploy a publishing function without a separately reviewed implementation and explicit approval.
+- **Review boundary:** development-branch source and migration review only. No social post was claimed, published, edited, or deleted; no OAuth connection or token was read, refreshed, rotated, or changed; no provider API request, Production mutation, build, analyzer, test, or deployment was performed.
