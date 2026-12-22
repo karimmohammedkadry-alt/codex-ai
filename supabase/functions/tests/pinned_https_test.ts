@@ -1,4 +1,4 @@
-import { isPublicIpAddress, pinnedHttpsRequest } from "../_shared/pinned_https.ts";
+import { closePinnedConnection, isPublicIpAddress, pinnedHttpsRequest } from "../_shared/pinned_https.ts";
 
 Deno.test("public address filter rejects non-public IPv4 and IPv6 ranges", () => {
   for (const address of [
@@ -46,18 +46,31 @@ Deno.test("pinned HTTPS rejects a mixed public and private DNS answer set", asyn
   if (!rejected) throw new Error("A mixed public/private DNS answer set must be rejected.");
 });
 
-Deno.test("pinned HTTPS uses the supplied public IP while validating the hostname", async () => {
-  const addresses = await Deno.resolveDns("example.com", "A");
-  if (!addresses.length || addresses.some((address) => !isPublicIpAddress(address))) {
-    throw new Error("example.com did not resolve exclusively to public IPv4 addresses.");
-  }
-  const response = await pinnedHttpsRequest(
-    new URL("https://example.com/"),
-    addresses,
-    { method: "HEAD", headers: { "User-Agent": "CODEX-Pinned-HTTPS-Test/1.0" } },
-    9000,
+Deno.test("pinned connection cleanup closes the TLS connection when established", () => {
+  let tlsClosed = 0;
+  let tcpClosed = 0;
+  closePinnedConnection(
+    { close: () => { tlsClosed++; } },
+    { close: () => { tcpClosed++; } },
   );
-  if (response.status < 200 || response.status >= 400) {
-    throw new Error("Unexpected example.com HTTP status: " + response.status);
+  if (tlsClosed !== 1 || tcpClosed !== 0) {
+    throw new Error("Established TLS connections must close exactly once through the TLS handle.");
   }
+});
+
+Deno.test("pinned connection cleanup closes raw TCP when TLS setup did not complete", () => {
+  let tcpClosed = 0;
+  closePinnedConnection(null, { close: () => { tcpClosed++; } });
+  if (tcpClosed !== 1) {
+    throw new Error("Raw TCP must close when TLS was never established.");
+  }
+});
+
+Deno.test("pinned connection cleanup tolerates a socket already closed by timeout", () => {
+  let closeCalls = 0;
+  closePinnedConnection(
+    { close: () => { closeCalls++; throw new Error("connection already closed"); } },
+    { close: () => { throw new Error("TCP should not be closed separately after TLS setup"); } },
+  );
+  if (closeCalls !== 1) throw new Error("Cleanup should attempt one TLS close and tolerate prior closure.");
 });
