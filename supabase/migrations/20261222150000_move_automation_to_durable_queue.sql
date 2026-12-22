@@ -20,6 +20,15 @@ create index if not exists automation_runs_due_queue_idx
   on public.automation_runs(next_attempt_at, started_at)
   where status = 'queued';
 
+-- Older queued rows have no action snapshot. Do not execute them using a
+-- possibly edited rule; surface them as skipped for explicit operator review.
+update public.automation_runs
+   set status = 'skipped',
+       error_message = 'Legacy queued event has no immutable action snapshot; review and replay explicitly.',
+       completed_at = now()
+ where status = 'queued'
+   and actions_snapshot is null;
+
 create or replace function codex_private.enqueue_automation_event()
 returns trigger
 language plpgsql
