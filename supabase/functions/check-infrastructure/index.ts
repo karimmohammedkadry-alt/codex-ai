@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { logSystemError } from "../_shared/system_logger.ts";
 import { isPublicIpAddress, pinnedHttpsRequest } from "../_shared/pinned_https.ts";
+import { resolveValidatedRedirect } from "../_shared/https_redirect.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -73,7 +74,7 @@ async function checkTarget(raw: string, expectedStatus: number | null, monitorTy
     if ([301,302,303,307,308].includes(response.status)) {
       const location = response.headers.get("location"); await response.body?.cancel();
       if (!location || redirects === 3) throw new Error("Too many or invalid redirects.");
-      validated = await validatePublicHttps(new URL(location, url).toString());
+      validated = await resolveValidatedRedirect(url, location, validatePublicHttps);
       url = validated.url; host = validated.host; addresses = validated.addresses; continue;
     }
     if (response.status === 405) {
