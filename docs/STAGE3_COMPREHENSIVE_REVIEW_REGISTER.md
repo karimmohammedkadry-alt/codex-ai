@@ -730,3 +730,12 @@ Next Stage 3 work:
 - Notification reads now explicitly constrain `recipient_uid` to the authenticated Supabase user. Single-row read updates and “mark all read” updates use the same recipient scope; “mark all read” updates every unread notification for that recipient, not only IDs present on the currently loaded page.
 - Task-notice retirement/upsert remains recipient-scoped and continues to use the existing task visibility/RLS path.
 - **Validation status:** source review only. No Flutter analyzer/build/test, live notification query, or Production mutation was performed.
+
+
+## Stage 3 remediation follow-up — Workspace search coverage and async lifecycle (2026-12-22)
+
+- **ST3-026:** record search now includes sales opportunities, sales quotations (by quote number), client contracts (by title or contract number), and client invoices (by invoice number), in addition to clients, tasks, and projects.
+- Each added dataset is queried only when the signed-in user's loaded access policy grants its corresponding module permission: Sales, Contracts, or Finance. The signed-in Supabase client and existing RLS remain in use. Result taps route to the corresponding module; entity IDs are not used to bypass module-level access checks.
+- Search requests now ignore late responses after the search dialog closes, preventing an asynchronous result from attempting to update a disposed dialog. Existing stale-query protection remains in place.
+- **Still partial:** results remain bounded (5 per field query for clients/tasks/projects; 10 per added record query), there is no load-more pagination, and CRM activity history/other modules are not indexed. Search should not be described as exhaustive.
+- **Validation status:** source review only. No Flutter analyzer/build/widget test, live database query, or Production change was performed.
