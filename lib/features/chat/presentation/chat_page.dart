@@ -67,6 +67,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   bool _hasOlderMessages=false;
   bool _loadingOlderMessages=false;
   bool _unreadCountsMayBeTruncated=false;
+  int _messageOffset=0;
 
   Future<List<dynamic>> _fetchMessagePage(
     dynamic client,
@@ -122,9 +123,15 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           ? _recipient
           : (contacts.isEmpty ? null : contacts.first['firebase_uid'] as String);
       final rows=await _fetchMessagePage(client,uid,recipient,offset:0);
-      if(_messages.isEmpty)_hasOlderMessages=rows.length>_messagePageSize;
       final messages=rows.take(_messagePageSize)
           .map((e)=>Map<String,dynamic>.from(e)).toList();
+      if(_messages.isEmpty){
+        _hasOlderMessages=rows.length>_messagePageSize;
+        _messageOffset=messages.length;
+      }else{
+        final loadedIds=_messages.map((message)=>message['id']).toSet();
+        _messageOffset+=messages.where((message)=>!loadedIds.contains(message['id'])).length;
+      }
       final messageIds = messages.map((m) => m['id'] as String).toList();
       List<dynamic> attachmentRows = [];
       if (messageIds.isNotEmpty) {
@@ -202,7 +209,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     if(client==null)return;
     setState(()=>_loadingOlderMessages=true);
     try{
-      final rows=await _fetchMessagePage(client,_uid!,_recipient,offset:_messages.length);
+      final rows=await _fetchMessagePage(client,_uid!,_recipient,offset:_messageOffset);
       final older=rows.take(_messagePageSize)
           .map((e)=>Map<String,dynamic>.from(e)).toList();
       final ids=older.map((message)=>message['id'] as String).toList();
@@ -226,6 +233,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         _messages=[..._messages,...older]
           ..sort((a,b)=>DateTime.parse(b['created_at'] as String).compareTo(DateTime.parse(a['created_at'] as String)));
         _attachmentsByMessage.addAll(grouped);
+        _messageOffset+=older.length;
         _hasOlderMessages=rows.length>_messagePageSize;
         _loadingOlderMessages=false;
       });
@@ -243,7 +251,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   int get _totalUnread => _contacts.fold<int>(0, (sum, contact) => sum + _unreadCount(contact['firebase_uid'] as String));
 
   Future<void> _selectRecipient(String? value) async {
-    setState(() { _recipient = value; _selectedAttachment = null; _selectedAttachmentSize = null; _messages.clear(); _attachmentsByMessage.clear(); _hasOlderMessages=false; });
+    setState(() { _recipient = value; _selectedAttachment = null; _selectedAttachmentSize = null; _messages.clear(); _attachmentsByMessage.clear(); _hasOlderMessages=false; _messageOffset=0; });
     await _load(showLoading: false);
   }
 
