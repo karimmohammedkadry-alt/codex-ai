@@ -119,3 +119,11 @@ Stage 3 should work from this prioritized register, not start unrelated feature 
 - Added deterministic tests for established TLS cleanup, pre-TLS TCP cleanup, and idempotent handling of an already-closed TLS socket.
 - Removed the external `example.com` DNS/HTTPS test from the pinned transport suite. The remaining tests do not need an external host or live network.
 - These tests are authored but were not executed. The helper tests verify the cleanup decision and close behavior; they do not replace a full runtime test of Deno's socket timeout behavior.
+
+
+### Stage 3 progress — draft invoice item/header consistency (2026-12-22)
+- Source review found a data-integrity gap: line-item mutation was restricted to draft invoices, but the database did not automatically reconcile the invoice header subtotal/total after an allowed draft line-item insert, update, or delete. Deleting the final line item was also not explicitly prohibited by that guard.
+- Added migration `20261222120000_reconcile_draft_invoice_totals_on_item_mutation.sql`. Its AFTER trigger recomputes the draft invoice subtotal and total from line items, retains discount/tax, rejects a discount larger than the revised subtotal, and rejects an empty invoice. It relies on the existing BEFORE item guard to lock the parent and reject non-draft or payment-bearing invoice edits.
+- Added static regression coverage in `supabase/tests/draft_invoice_item_totals_regression.sql` to assert the enabled trigger and its required invariants.
+- The mixed public/private DNS test now uses the reserved `.test` hostname; the test rejects the mixed address set before any socket or DNS operation. No public-host network test remains.
+- No SQL was applied to Production and no SQL test was executed. The new migration and SQL regression file are source artifacts only; concurrency behavior and trigger interaction still require an approved isolated database test before any release.
