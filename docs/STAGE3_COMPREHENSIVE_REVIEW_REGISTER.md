@@ -689,3 +689,12 @@ Next Stage 3 work:
 - **Validation alignment:** the UI and worker use the five-action ceiling enforced by the latest database validator. The SQL regression artifact now checks the validator ceiling and that the enqueue trigger evaluates conditions.
 - **Scope boundaries:** conditions use exact JSON equality with AND semantics. No arbitrary operators, external integrations, or automatic activation were introduced.
 - **Validation status:** no Flutter analyzer, build, widget tests, SQL tests, or live DB checks were run.
+
+
+## Stage 3 remediation follow-up — AI analytics coverage (2026-12-22)
+
+- **ST3-017:** the dashboard's fixed per-table single-page limits have been replaced with stable ID-ordered pagination in 500-row pages, up to 5,000 visible rows per dataset. It probes one additional row to distinguish a complete dataset from a dataset that exceeds the cap.
+- **Completeness disclosure:** the dashboard displays a visible partial-data warning naming every capped dataset. The Edge Function uses the same bounded pagination for tasks, projects, sales opportunities, payments, expenses, subscriptions, and employee targets; coverage metadata is included in model context and a deterministic server-side warning is appended to the assistant response whenever any dataset exceeds the cap.
+- **Safety boundary:** all reads remain on the signed-in user's Supabase client and therefore retain existing RLS visibility. No service-role aggregation or cross-user data access was introduced.
+- **Residual limitation:** datasets larger than 5,000 visible rows remain partial; the response explicitly identifies that limitation. A future database-side aggregate RPC can remove this cap without transferring full records to the client.
+- **Validation status:** source review only. No Deno tests, Flutter analyzer/build, runtime query, or Production Edge Function deployment was performed.
