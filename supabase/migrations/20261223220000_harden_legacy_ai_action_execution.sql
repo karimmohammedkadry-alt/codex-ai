@@ -85,16 +85,20 @@ with check (
   and private.has_codex_permission('ai.view')
   and requested_by_uid = private.current_firebase_uid()
   and private.is_valid_legacy_ai_actions(proposed_actions)
-  and (
-    (
-      approval_status = 'pending'
-      and pg_catalog.jsonb_array_length(proposed_actions) between 1 and 5
-    )
-    or (
-      approval_status = 'approved'
-      and pg_catalog.jsonb_array_length(proposed_actions) = 0
-    )
-  )
+  and case
+    when pg_catalog.jsonb_typeof(proposed_actions) = 'array' then
+      (
+        (
+          approval_status = 'pending'
+          and pg_catalog.jsonb_array_length(proposed_actions) between 1 and 5
+        )
+        or (
+          approval_status = 'approved'
+          and pg_catalog.jsonb_array_length(proposed_actions) = 0
+        )
+      )
+    else false
+  end
   and reviewed_by_uid is null
   and reviewed_at is null
   and executed_at is null
