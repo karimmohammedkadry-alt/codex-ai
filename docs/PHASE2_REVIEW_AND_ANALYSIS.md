@@ -148,3 +148,5 @@ Stage 3 should work from this prioritized register, not start unrelated feature 
 **Documentation:** `PHASE49_AUTOMATION_ENGINE.md` now describes asynchronous queue states and delivery/retry semantics.
 
 **Release caveat:** this is source-level implementation only. The migration has NOT been applied to Production, cron has NOT been scheduled in the live database, and no SQL/test/build/deploy/merge action was performed. The automation UI currently shows queued/running states in history but has not yet been updated with clearer asynchronous status guidance or manual retry controls.
+
+**UI follow-up:** the automation run history now labels queued/running/succeeded/failed/skipped/awaiting-approval states in Arabic and uses distinct queue/success/failure icons. This is source-only and has not been runtime-verified.
