@@ -66,6 +66,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   static const int _messagePageSize=150;
   bool _hasOlderMessages=false;
   bool _loadingOlderMessages=false;
+  bool _unreadCountsMayBeTruncated=false;
 
   Future<List<dynamic>> _fetchMessagePage(
     dynamic client,
@@ -184,6 +185,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           ..sort((a,b)=>DateTime.parse(b['created_at'] as String).compareTo(DateTime.parse(a['created_at'] as String)));
         _attachmentsByMessage.addAll(attachmentsByMessage);
         _unreadCounts = unreadCounts;
+        _unreadCountsMayBeTruncated = (unreadRows as List).length >= 5000;
         _loading = false;
       });
     } catch (error) {
@@ -241,7 +243,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   int get _totalUnread => _contacts.fold<int>(0, (sum, contact) => sum + _unreadCount(contact['firebase_uid'] as String));
 
   Future<void> _selectRecipient(String? value) async {
-    setState(() { _recipient = value; _selectedAttachment = null; _selectedAttachmentSize = null; });
+    setState(() { _recipient = value; _selectedAttachment = null; _selectedAttachmentSize = null; _messages.clear(); _attachmentsByMessage.clear(); _hasOlderMessages=false; });
     await _load(showLoading: false);
   }
 
@@ -449,7 +451,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       if (canAnnounce)
                         SwitchListTile(
                           value: _teamMode,
-                          onChanged: (v) => setState(() { _teamMode = v; _selectedAttachment = null; _selectedAttachmentSize = null; }),
+                          onChanged: (v) async { setState(() { _teamMode = v; _selectedAttachment = null; _selectedAttachmentSize = null; _messages.clear(); _attachmentsByMessage.clear(); _hasOlderMessages=false; }); await _load(showLoading:false); },
                           title: const Text('إعلان للفريق كله', style: TextStyle(fontWeight: FontWeight.w800)),
                           subtitle: const Text('متاح لأصحاب صلاحية الإعلان'),
                           secondary: const Icon(Icons.campaign_outlined),
@@ -600,6 +602,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                 label:Text(_loadingOlderMessages?'جاري تحميل الرسائل':'تحميل رسائل أقدم'),
                               )),
                             ),
+                            if(_unreadCountsMayBeTruncated)const Padding(padding:EdgeInsets.symmetric(horizontal:12,vertical:4),child:Text('قد يكون عدّاد الرسائل غير المقروءة جزئيًا؛ تم بلوغ حد قراءة 5,000 رسالة.',style:TextStyle(fontSize:11,color:Colors.orange))),
                             Expanded(
                               child: messages.isEmpty
                                   ? Center(child: Text(
