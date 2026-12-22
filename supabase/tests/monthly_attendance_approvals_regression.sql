@@ -48,7 +48,8 @@ begin
   select pg_get_functiondef('public.review_attendance_period(uuid,text,text)'::regprocedure)
     into v_definition;
   if position('attendance.review' in v_definition) = 0
-     or position('status = ''pending''' in v_definition) = 0 then
+     or position('status = ''pending''' in v_definition) = 0
+     or position('submitted_by_uid <> v_actor_uid' in v_definition) = 0 then
     raise exception 'Attendance review permission or pending-state guard is missing';
   end if;
 
