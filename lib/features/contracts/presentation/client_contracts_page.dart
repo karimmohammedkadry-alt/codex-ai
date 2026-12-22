@@ -18,7 +18,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
   late Future<_ContractsData> _future;
   String _filter = 'all';
   static const statuses = {
-    'draft': 'مسودة', 'pending_signature': 'قيد المراجعة',
+    'draft': 'مسودة', 'pending_review': 'قيد المراجعة',
     'active': 'نشط', 'expired': 'منتهي', 'terminated': 'موقوف',
   };
 
@@ -326,8 +326,8 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageContracts) != true) return;
     final current = contract['status'] as String? ?? 'draft';
     final allowedNext = switch (current) {
-      'draft' => const ['pending_signature', 'terminated'],
-      'pending_signature' => const ['draft', 'active', 'terminated'],
+      'draft' => const ['pending_review', 'terminated'],
+      'pending_review' => const ['draft', 'active', 'terminated'],
       'active' => const ['expired', 'terminated'],
       _ => const <String>[],
     };
@@ -429,7 +429,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
 
   Widget _card(Map<String,dynamic> c,_ContractsData data,bool canManage,bool canViewDocuments) {
     final status = c['status'] as String? ?? 'draft';
-    final color = status == 'active' ? Colors.green : status == 'pending_signature' ? Colors.orange :
+    final color = status == 'active' ? Colors.green : status == 'pending_review' ? Colors.orange :
       (status == 'expired' || status == 'terminated') ? Colors.red : Colors.blueGrey;
     return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(
       padding: const EdgeInsets.all(14),
