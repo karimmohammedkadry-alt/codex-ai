@@ -381,17 +381,11 @@ class AttendanceShiftsPage extends ConsumerWidget {
     if (confirmed != true) return;
     try {
       final client = ref.read(supabaseClientProvider)!;
-      final inserted = await client.from('attendance_shift_assignments').insert({
-        'employee_uid': employeeUid,
-        'shift_id': shiftId,
-        'effective_from': _dateKey(from),
-        'effective_to': null,
-        'created_by_uid': client.auth.currentUser!.id,
-      }).select('id').single();
-      await client.rpc('generate_attendance_schedule_days', params: {
-        'p_assignment_id': inserted['id'],
-        'p_from': _dateKey(from),
-        'p_to': _dateKey(until),
+      await client.rpc('create_attendance_shift_assignment', params: {
+        'p_employee_uid': employeeUid,
+        'p_shift_id': shiftId,
+        'p_effective_from': _dateKey(from),
+        'p_schedule_to': _dateKey(until),
       });
       ref.invalidate(attendanceShiftDataProvider);
       ref.invalidate(attendanceScheduleDaysProvider);
