@@ -22,6 +22,7 @@ Deno.test("public address filter accepts representative global-unicast addresses
   for (const address of [
     "1.1.1.1", "8.8.8.8", "93.184.216.34",
     "2001:4860:4860::8888", "2606:4700:4700::1111",
+    "2001:1::1", "2001:3::1", "2001:4:112::1", "2001:20::1", "2001:30::1",
     "[2606:4700:4700::1001]",
   ]) {
     if (!isPublicIpAddress(address)) {
