@@ -52,10 +52,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           actions: [
             TextButton(
               onPressed: !enabled ? null : () async {
-                final unread = notifications.valueOrNull?.where((n) => !n.isRead).toList() ?? [];
                 try {
-                  await ref.read(notificationsRepositoryProvider)
-                      .markAllRead(unread.map((n) => n.id).toList());
+                  await ref.read(notificationsRepositoryProvider).markAllRead();
+                  _olderNotifications.clear();
+                  _hasMore = true;
                   ref.invalidate(notificationsProvider);
                 } catch (error, stackTrace) {
                   AppLogger.error('Mark all notifications as read failed', error, stackTrace);
