@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
 import '../data/tasks_repository.dart';
 import '../domain/task_item.dart';
 
@@ -10,6 +11,12 @@ final tasksRepositoryProvider = Provider<TasksRepository>((ref) {
   return SupabaseTasksRepository(client);
 });
 final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  final canViewTasks = policy != null &&
+      (policy.allows(CodexPermission.viewTasks) ||
+          policy.allows(CodexPermission.manageTasks));
+  if (!canViewTasks) return const <TaskItem>[];
+
   try {
     return await ref.watch(tasksRepositoryProvider).getTasks();
   } catch (error, stackTrace) {
