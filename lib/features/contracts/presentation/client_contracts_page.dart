@@ -245,7 +245,16 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                                   try {
                                     final url = await db.storage.from('codex-contract-documents')
                                         .createSignedUrl(doc['storage_path'].toString(), 300);
-                                    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                                    await db.rpc('log_codex_contract_document_access', params: {
+                                      'p_document_id': doc['id'],
+                                    });
+                                    final launched = await launchUrl(
+                                      Uri.parse(url),
+                                      mode: LaunchMode.externalApplication,
+                                    );
+                                    if (!launched) {
+                                      throw StateError('تعذر فتح تطبيق عرض المستند.');
+                                    }
                                   } catch (error) {
                                     if (mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
