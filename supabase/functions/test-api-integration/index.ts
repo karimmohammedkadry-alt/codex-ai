@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { isPublicIpAddress, pinnedHttpsRequest } from "../_shared/pinned_https.ts";
+import { resolveValidatedRedirect } from "../_shared/https_redirect.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -64,9 +65,12 @@ async function requestHealth(
       const location = response.headers.get("location");
       await response.body?.cancel();
       if (!location || redirects === 3) throw new Error("عدد التحويلات أكبر من المسموح.");
-      const nextUrl = new URL(location, current.url);
-      if (nextUrl.origin !== current.url.origin) throw new Error("Cross-origin redirects are blocked to protect API credentials.");
-      current = await validatePublicUrl(nextUrl.toString());
+      current = await resolveValidatedRedirect(
+        current.url,
+        location,
+        validatePublicUrl,
+        { sameOrigin: true },
+      );
       continue;
     }
     if (checkMode === "health" && response.status === 405) {
