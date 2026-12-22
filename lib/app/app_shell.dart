@@ -274,6 +274,11 @@ class AppShell extends ConsumerWidget {
                     .ilike('title', pattern)
                     .order('updated_at', ascending: false)
                     .limit(10));
+                queries.add(db.from('sales_quotations')
+                    .select('id,quote_number,client_id,status')
+                    .ilike('quote_number', pattern)
+                    .order('created_at', ascending: false)
+                    .limit(10));
               }
               if (canSearchContracts) {
                 queries.add(db.from('client_contracts')
@@ -326,6 +331,10 @@ class AppShell extends ConsumerWidget {
                 for (final row in results[resultIndex++]) {
                   final item = Map<String, dynamic>.from(row)..['_kind'] = 'sale';
                   unique['sale:${item['id']}'] = item;
+                }
+                for (final row in results[resultIndex++]) {
+                  final item = Map<String, dynamic>.from(row)..['_kind'] = 'quotation';
+                  unique['quotation:${item['id']}'] = item;
                 }
               }
               if (canSearchContracts) {
@@ -391,6 +400,7 @@ class AppShell extends ConsumerWidget {
                                       : 'عميل بدون اسم',
                                   'task' => record['title']?.toString() ?? 'مهمة بدون عنوان',
                                   'sale' => record['title']?.toString() ?? 'فرصة بيع',
+                                  'quotation' => record['quote_number']?.toString() ?? 'عرض سعر',
                                   'contract' => record['title']?.toString() ?? 'عقد بدون عنوان',
                                   'invoice' => record['invoice_number']?.toString() ?? 'فاتورة',
                                   _ => record['name']?.toString() ?? 'مشروع بدون اسم',
@@ -404,6 +414,7 @@ class AppShell extends ConsumerWidget {
                                     ].join(' • '),
                                   'task' => (record['description']?.toString() ?? '').trim(),
                                   'sale' => 'فرصة في مسار المبيعات',
+                                  'quotation' => (record['status']?.toString() ?? '').trim(),
                                   'contract' => (record['contract_number']?.toString() ?? '').trim(),
                                   'invoice' => (record['status']?.toString() ?? '').trim(),
                                   _ => [
@@ -416,7 +427,7 @@ class AppShell extends ConsumerWidget {
                                 final icon = switch (kind) {
                                   'client' => Icons.person_search_outlined,
                                   'task' => Icons.task_alt_outlined,
-                                  'sale' => Icons.trending_up_rounded,
+                                  'sale' || 'quotation' => Icons.trending_up_rounded,
                                   'contract' => Icons.description_outlined,
                                   'invoice' => Icons.receipt_long_outlined,
                                   _ => Icons.account_tree_outlined,
@@ -435,7 +446,7 @@ class AppShell extends ConsumerWidget {
                                     final destination = switch (kind) {
                                       'client' => '/clients/$id',
                                       'task' => '/tasks?taskId=$id',
-                                      'sale' => '/sales',
+                                      'sale' || 'quotation' => '/sales',
                                       'contract' => '/contracts',
                                       'invoice' => '/invoices',
                                       _ => '/projects/$id/lifecycle',
