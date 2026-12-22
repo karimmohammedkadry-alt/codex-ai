@@ -765,3 +765,13 @@ Next Stage 3 work:
 - **Fix authored on development branch:** migration `20261222180000_harden_attendance_schedule_assignment_locking.sql` replaces both RPCs. Generation now locks the assignment row `FOR UPDATE`, locks the active shift `FOR SHARE`, validates its date window after obtaining the lock, and rejects a pre-existing schedule snapshot for the same employee/date that belongs to another assignment. Closure retains the same assignment-row lock and scopes attendance blocking checks to the assignment's own effective period.
 - **Regression coverage authored:** `supabase/tests/attendance_assignment_locking_regression.sql` checks the function definitions for these guards. This is a static catalog assertion, not a concurrency integration test.
 - **Residual verification:** migration and SQL assertions have not been executed; no live database, test database, production data, attendance rows, or employee accounts were accessed or changed. Actual concurrent transaction behavior remains unverified. No Flutter build/analyzer/tests or deployment was run.
+
+
+### ST3-038 — Assignment creation and first schedule generation were separate transactions
+
+- **Severity:** Medium; partial operational state.
+- **Evidence:** the attendance UI previously inserted a row into `attendance_shift_assignments`, then made a separate RPC call to generate schedule days. If generation failed (for example, because the shift was deactivated or the date range was invalid), the assignment remained persisted with no initial schedule snapshots. Retrying could then fail on the assignment-overlap guard.
+- **Fix authored on development branch:** migration `20261222181000_create_attendance_assignment_atomically.sql` adds `public.create_attendance_shift_assignment`. It checks the active CODEX account and `attendance.manage`, verifies the employee is active, inserts the assignment, and calls the guarded schedule-generation RPC in the same database transaction. Any generation failure rolls back the assignment insert.
+- The attendance UI now calls this single RPC instead of two independent network operations.
+- **Regression coverage authored:** `supabase/tests/attendance_assignment_atomicity_regression.sql` checks that the RPC includes assignment creation, schedule generation, permission enforcement, and active-employee validation.
+- **Residual verification:** no SQL migration/test execution, database transaction test, Flutter analyzer/build, or UI test was performed. Atomic rollback behavior is supported by PostgreSQL function transaction semantics but remains unverified against the deployed schema. No Production changes or attendance records were made.
