@@ -9,12 +9,7 @@ final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref)
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
-  final canSeeTeam = (policy?.allows(CodexPermission.manageAttendance) ?? false) ||
-      (policy?.allows(CodexPermission.viewTeam) ?? false);
-  final uid = client.auth.currentUser?.id;
-  final employeeQuery = canSeeTeam
-      ? client.from('app_users').select('firebase_uid,full_name,department,job_title').eq('is_active', true).order('full_name')
-      : client.from('app_users').select('firebase_uid,full_name,department,job_title').eq('is_active', true).eq('firebase_uid', uid ?? '').order('full_name');
+  final employeeQuery = client.rpc('get_codex_employee_directory');
   final results = await Future.wait([
     client.from('attendance_shifts')
         .select('id,name,description,start_time,end_time,working_days,grace_minutes,is_active')
@@ -27,7 +22,10 @@ final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref)
   return _ShiftData(
     (results[0] as List).map((row) => Map<String, dynamic>.from(row)).toList(),
     (results[1] as List).map((row) => Map<String, dynamic>.from(row)).toList(),
-    (results[2] as List).map((row) => Map<String, dynamic>.from(row)).toList(),
+    (results[2] as List)
+        .where((row) => row['is_active'] == true)
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList(),
   );
 });
 
