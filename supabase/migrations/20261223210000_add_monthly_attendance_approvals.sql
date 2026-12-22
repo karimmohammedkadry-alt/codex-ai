@@ -195,6 +195,7 @@ begin
          updated_at = pg_catalog.clock_timestamp()
    where id = p_approval_id
      and status = 'pending'
+     and submitted_by_uid <> v_actor_uid
   returning id into v_id;
 
   if v_id is null then
