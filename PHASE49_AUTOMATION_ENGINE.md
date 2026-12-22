@@ -64,3 +64,6 @@ The Flutter rule dialog supports:
 - New rules are saved inactive. An Owner/authorized manager must review and activate them separately.
 
 The editor deliberately does not expose arbitrary SQL, operators, external webhooks, email, WhatsApp, or social publishing. The `notify_user` action targets the event's assigned user when available, otherwise the event actor. The task action defaults its assignee to the event actor or rule creator.
+
+
+Event payloads are intentionally allowlisted and minimal rather than full-row copies: client events retain the client ID and source; project events retain the project ID; task events retain task/project/client IDs, status, priority, assignee, and due date; payment events retain client/project IDs, amount, currency, and status; contract events retain client/project IDs and contract number. Names, contact details, message bodies, credentials, and unrelated row columns are not copied into automation history.
