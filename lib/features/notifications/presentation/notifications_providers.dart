@@ -14,6 +14,10 @@ final notificationsRepositoryProvider = Provider<NotificationsRepository>((ref) 
 final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) async {
   try {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canViewNotifications =
+        policy?.allows(CodexPermission.viewNotifications) ?? false;
+    if (!canViewNotifications) return const <CodexNotification>[];
+
     final repository = ref.watch(notificationsRepositoryProvider);
     final canViewTasks = policy != null &&
         (policy.allows(CodexPermission.viewTasks) ||
