@@ -712,3 +712,11 @@ Next Stage 3 work:
 
 - **ST3-018:** the latest development migration `20261221174514_codex_stage4_integrity_scope_guards.sql` replaces `public.request_codex_ai_agent_run` and enforces the department boundary inside the callable database RPC, including the Owner/Admin exception and Media/Social normalization. The Edge Function's department check remains defense in depth.
 - This closes the reviewed source-level authorization mismatch on the development branch. Production has not been modified or re-verified in this pass, and no cross-department RPC test was executed.
+
+
+## Stage 3 remediation follow-up — Chat history and unread counts (2026-12-22)
+
+- **ST3-022:** direct and team conversations now fetch 150-message pages with deterministic `created_at DESC, id DESC` ordering and a one-row lookahead. A "load older messages" control retrieves the next page; attachment metadata is fetched for each newly loaded page.
+- Realtime refreshes merge the newest page into already loaded history instead of discarding older messages. Switching recipient or team/direct mode clears the prior conversation's message and attachment state to prevent cross-conversation carryover.
+- Unread sender aggregation remains capped at 5,000 rows, but the UI now explicitly warns when that cap is reached instead of presenting the count as necessarily complete.
+- **Validation status:** source review only. No Flutter analyzer/build, realtime session, chat query, message/read-receipt mutation, or Production change was performed.
