@@ -5,6 +5,7 @@ do $$
 declare
   v_enqueue text;
   v_worker text;
+  v_payment_trigger text;
 begin
   if to_regclass('public.automation_runs') is null then
     raise exception 'automation_runs table is missing';
@@ -62,6 +63,25 @@ begin
      or position('actions_snapshot' in lower(v_worker)) = 0
      or position('then ''failed''' in lower(v_worker)) = 0 then
     raise exception 'queue worker is missing locking, snapshots, or bounded retries';
+  end if;
+
+  v_enqueue := pg_get_functiondef(
+    'codex_private.enqueue_automation_event()'::regprocedure
+  );
+  if position('tg_op = ' || quote_literal('insert') in lower(v_enqueue)) = 0
+     or position('new.status = ' || quote_literal('paid') in lower(v_enqueue)) = 0 then
+    raise exception 'payment INSERT paid event branch is missing';
+  end if;
+
+  select pg_get_triggerdef(t.oid)
+    into v_payment_trigger
+    from pg_trigger as t
+   where t.tgrelid = 'public.client_payments'::regclass
+     and t.tgname = 'codex_automation_payments_insert'
+     and not t.tgisinternal;
+  if v_payment_trigger is null
+     or position('AFTER INSERT' in upper(v_payment_trigger)) = 0 then
+    raise exception 'payment INSERT automation trigger is missing';
   end if;
 
   if not exists (

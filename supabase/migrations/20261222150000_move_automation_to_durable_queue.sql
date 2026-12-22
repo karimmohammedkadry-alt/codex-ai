@@ -67,9 +67,14 @@ begin
     end if;
     v_entity_type := 'task';
   elsif tg_table_name = 'client_payments'
-    and tg_op = 'UPDATE'
-    and old.status is distinct from new.status
-    and new.status = 'paid' then
+    and (
+      (tg_op = 'INSERT' and new.status = 'paid')
+      or (
+        tg_op = 'UPDATE'
+        and old.status is distinct from new.status
+        and new.status = 'paid'
+      )
+    ) then
     v_event := 'payments.received';
     v_entity_type := 'payment';
   elsif tg_table_name = 'client_contracts'
@@ -431,6 +436,11 @@ create trigger codex_automation_projects
 
 create trigger codex_automation_tasks
   after insert or update of status on public.tasks
+  for each row execute function codex_private.enqueue_automation_event();
+
+drop trigger if exists codex_automation_payments_insert on public.client_payments;
+create trigger codex_automation_payments_insert
+  after insert on public.client_payments
   for each row execute function codex_private.enqueue_automation_event();
 
 create trigger codex_automation_payments

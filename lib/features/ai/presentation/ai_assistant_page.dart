@@ -186,7 +186,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
  Future<_AiSnapshot> _load()async{
   final db=ref.read(supabaseClientProvider);
   if(db==null)throw StateError('تعذر الاتصال بالخدمة');
-  final r=await Future.wait([
+  final r=await Future.wait<dynamic>(<Future<dynamic>>[
    _loadPagedRows('tasks','id,status,due_at,priority'),
    _loadPagedRows('projects','id,status,due_date'),
    _loadPagedRows('sales_opportunities','id,stage,amount,currency,probability,expected_close_date'),

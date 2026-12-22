@@ -775,3 +775,58 @@ Next Stage 3 work:
 - The attendance UI now calls this single RPC instead of two independent network operations.
 - **Regression coverage authored:** `supabase/tests/attendance_assignment_atomicity_regression.sql` checks that the RPC includes assignment creation, schedule generation, permission enforcement, and active-employee validation.
 - **Residual verification:** no SQL migration/test execution, database transaction test, Flutter analyzer/build, or UI test was performed. Atomic rollback behavior is supported by PostgreSQL function transaction semantics but remains unverified against the deployed schema. No Production changes or attendance records were made.
+
+## Stage 3 follow-up — Final source and Production reconciliation findings (2026-12-23)
+
+### ST3-039 — Audit log search parser was syntactically truncated
+
+- **Severity:** High; Flutter compilation blocker.
+- **Evidence:** the UUID `RegExp` condition ended mid-expression, leaving the method and class structure malformed; the remainder of the intended search filter was displaced after the class closure.
+- **Fix authored:** restored the complete UUID validation, entity-ID filter append, query OR expression, and method/class boundaries. The UUID branch is restricted to canonical 36-character hexadecimal/hyphen identifiers.
+- **Residual verification:** source inspection only; analyzer/build are deferred to the final verification stage.
+
+### ST3-040 — AI dashboard aggregation used an inferred heterogeneous Future list
+
+- **Severity:** High; Flutter type-inference compilation blocker.
+- **Evidence:** `Future.wait` combined paged-row objects and a PostgREST query without an explicit common result type.
+- **Fix authored:** changed the aggregation to `Future.wait<dynamic>(<Future<dynamic>>[...])`; existing typed extraction of each result is preserved.
+- **Residual verification:** source inspection only; analyzer/build are deferred to the final verification stage.
+
+### ST3-041 — Invoice-linked payment policy verification used invalid SQL qualification
+
+- **Severity:** High; migration execution blocker.
+- **Evidence:** the policy verification used `pg_catalog.position(...)`, although `position` is special SQL syntax and cannot be schema-qualified as a normal function call.
+- **Fix authored:** use the SQL `position(...)` syntax and an uppercase search needle against `upper(...)`.
+- **Production status:** the corrected form was used when applying the already-approved migration; this commit aligns the repository source with the applied SQL.
+
+### ST3-042 — Durable automation did not enqueue a payment inserted directly as paid
+
+- **Severity:** Medium; automation event coverage gap.
+- **Evidence:** the trigger function only handled UPDATE transitions to `paid`, and the migration did not create the INSERT trigger on a fresh database.
+- **Fix authored:** support INSERT rows already in `paid` status, retain UPDATE transition handling, and create an idempotent AFTER INSERT trigger. Regression assertions now check both the branch and trigger.
+- **Production status:** the corrected function/trigger behavior was applied and verified in the approved Production migration.
+
+### ST3-043 — Legacy task deletion policy remained permissive beside the scoped policy
+
+- **Severity:** High; authorization-policy ambiguity.
+- **Evidence:** the older `tasks_delete_permission` policy remained active alongside the newer team-manager policy.
+- **Fix authored and applied:** migration `20261222190000_remove_legacy_task_delete_policy.sql` removes the legacy policy and asserts the scoped `tasks_delete_team_manager` policy remains. Production catalog verification confirmed the legacy policy is absent.
+- **Regression coverage:** added a static catalog regression script for both policy conditions.
+
+### ST3-044 — Existing widget test failure remains unresolved pending final test phase
+
+- **Severity:** Medium; test-suite status unknown.
+- **Evidence:** an earlier preview build reported a failure in `test/widget_test.dart`, but the available deployment log did not contain the assertion details needed to identify the failing expectation.
+- **Disposition:** no speculative test change was made. Inspect the exact test output and fix only the demonstrated cause during the explicitly deferred final test phase.
+
+### ST3-045 — Supabase leaked-password protection remains disabled
+
+- **Severity:** Medium; account security hardening.
+- **Evidence:** Supabase issue inspection reports leaked-password protection disabled. This is an Auth dashboard setting, not a database migration.
+- **Disposition:** not changed through the database. Enable it manually in Supabase Dashboard → Authentication → Settings → Password Security. No passwords or user accounts were modified.
+
+### ST3-046 — Vercel Preview deployments temporarily disabled for the controlled source upload
+
+- **Severity:** Operational safeguard.
+- **Evidence:** the project setting was updated before the Git branch write to prevent automatic Preview deployment creation.
+- **Disposition:** keep Preview deployments disabled until the final test/build stage is explicitly authorized. No Production deployment, promotion, merge, or test/build was performed.

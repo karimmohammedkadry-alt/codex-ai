@@ -49,8 +49,8 @@ begin
      and policyname = 'client_payments_update';
 
   if not found
-     or pg_catalog.position('invoice_id IS NULL' in pg_catalog.upper(coalesce(v_policy.qual, ''))) = 0
-     or pg_catalog.position('invoice_id IS NULL' in pg_catalog.upper(coalesce(v_policy.with_check, ''))) = 0 then
+     or position('INVOICE_ID IS NULL' in pg_catalog.upper(coalesce(v_policy.qual, ''))) = 0
+     or position('INVOICE_ID IS NULL' in pg_catalog.upper(coalesce(v_policy.with_check, ''))) = 0 then
     raise exception 'Invoice-linked payment UPDATE remains available through the generic table API';
   end if;
 end;
