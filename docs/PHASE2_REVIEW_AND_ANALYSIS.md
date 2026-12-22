@@ -112,3 +112,10 @@ Stage 3 should work from this prioritized register, not start unrelated feature 
 - These tests are authored, not executed. The existing `example.com` network test in `pinned_https_test.ts` remains non-deterministic and is still a cleanup item.
 - The profile identity path was cross-checked against the Supabase username-auth migration: the legacy `app_users.firebase_uid` column stores the Supabase Auth UUID (`auth.uid())), so querying it with `client.auth.currentUser.id` is consistent with the documented schema. The self-name RPC derives the caller identity server-side and limits updates to the caller's active row; authenticated direct table mutation is revoked by the later hardening migration. This is source-level confirmation only, not a live database verification.
 - Timeout/socket cleanup still lacks a deterministic transport-level regression test. It remains open; no test or build was run.
+
+
+### Stage 3 progress — deterministic pinned-connection cleanup (2026-12-22)
+- Extracted the final TLS/TCP close policy into `closePinnedConnection` and used it in the request's `finally` path. It closes the TLS handle when TLS exists, otherwise closes the raw TCP handle, and tolerates a socket already closed by the timeout callback.
+- Added deterministic tests for established TLS cleanup, pre-TLS TCP cleanup, and idempotent handling of an already-closed TLS socket.
+- Removed the external `example.com` DNS/HTTPS test from the pinned transport suite. The remaining tests do not need an external host or live network.
+- These tests are authored but were not executed. The helper tests verify the cleanup decision and close behavior; they do not replace a full runtime test of Deno's socket timeout behavior.
