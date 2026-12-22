@@ -40,7 +40,7 @@ The dependency model, database enforcement, and a basic visual task timeline alr
 Runtime and approval tables exist. Remaining work: verify the run lifecycle from request to approved tool execution, idempotency, cancellation, retry handling, usage/cost reporting, and failure recovery without bypassing caller permissions. Never auto-approve high-risk tools.
 
 ### Security review
-Production health metadata currently reports 28 authenticated-executable SECURITY DEFINER functions and leaked-password protection disabled. These are review findings, not proof that all 28 functions are vulnerable. Audit each function's authorization checks and call sites before changing grants; do not blanket-revoke. Enable leaked-password protection manually in Supabase Authentication settings after confirming the setting with the project owner.
+Production health metadata currently reports 28 authenticated-executable SECURITY DEFINER functions and leaked-password protection disabled. A read-only review of sensitive permission-management routines found internal Owner-role checks; social/API Vault token read/write routines are granted to service_role rather than authenticated; and several entries are trigger helpers. These findings explain why the warning count must not be treated as 28 confirmed vulnerabilities. The full function-by-function call-site audit remains open; do not blanket-revoke. Enable leaked-password protection manually in Supabase Authentication settings after confirming the setting with the project owner.
 
 ### Device validation
 CI builds are not device smoke tests. Actual Windows installation, Android install/login, Arabic RTL, file upload/download, notifications, and offline/reconnect flows require the target devices and a controlled account matrix.
