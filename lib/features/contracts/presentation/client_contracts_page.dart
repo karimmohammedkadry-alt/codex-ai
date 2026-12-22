@@ -83,7 +83,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     if (db == null) return;
     Future<List<Map<String, dynamic>>> load() async {
       final rows = await db.from('contract_documents')
-          .select('id,file_name,storage_path,mime_type,file_size_bytes,uploaded_by_uid,created_at')
+          .select('id,file_name,storage_path,mime_type,file_size_bytes,uploaded_by_uid,created_at,version_group_id,version_number,previous_version_id,is_current')
           .eq('contract_id', contract['id'])
           .order('created_at', ascending: false);
       final documents = rows.map((row) => Map<String, dynamic>.from(row)).toList();
@@ -119,6 +119,60 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       return documents;
     }
     var future = load();
+
+    Future<void> uploadDocument({
+      required StateSetter setDialogState,
+      Map<String, dynamic>? previousVersion,
+    }) async {
+      try {
+        final file = await FilePicker.pickFile(
+          type: FileType.custom,
+          allowedExtensions: ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg'],
+        );
+        if (file == null) return;
+        final bytes = await file.readAsBytes();
+        if (bytes.length > 25 * 1024 * 1024) {
+          throw Exception('الحد الأقصى لحجم الملف 25 ميجابايت.');
+        }
+        final ext = (file.extension ?? '').toLowerCase();
+        final mime = switch (ext) {
+          'pdf' => 'application/pdf',
+          'doc' => 'application/msword',
+          'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'png' => 'image/png',
+          _ => 'image/jpeg',
+        };
+        final safeName = file.name.split('/').last
+            .split(String.fromCharCode(92)).last
+            .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+        final path = '${contract['id']}/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+        await db.storage.from('codex-contract-documents').uploadBinary(
+          path, bytes, fileOptions: FileOptions(contentType: mime, upsert: false),
+        );
+        try {
+          await db.from('contract_documents').insert({
+            'contract_id': contract['id'],
+            'file_name': file.name,
+            'storage_path': path,
+            'mime_type': mime,
+            'file_size_bytes': bytes.length,
+            'uploaded_by_uid': db.auth.currentUser!.id,
+            if (previousVersion != null) 'previous_version_id': previousVersion['id'],
+          });
+        } catch (_) {
+          await db.storage.from('codex-contract-documents').remove([path]);
+          rethrow;
+        }
+        setDialogState(() => future = load());
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('تعذر رفع مستند العقد: $error')),
+          );
+        }
+      }
+    }
+
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -132,46 +186,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (canManage)
                   FilledButton.icon(
-                    onPressed: () async {
-                      try {
-                        final file = await FilePicker.pickFile(
-                          type: FileType.custom,
-                          allowedExtensions: ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg'],
-                        );
-                        if (file == null) return;
-                        final bytes = await file.readAsBytes();
-                        if (bytes.length > 25 * 1024 * 1024) throw Exception('الحد الأقصى لحجم الملف 25 ميجابايت.');
-                        final ext = (file.extension ?? '').toLowerCase();
-                        final mime = switch (ext) {
-                          'pdf' => 'application/pdf',
-                          'doc' => 'application/msword',
-                          'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                          'png' => 'image/png',
-                          _ => 'image/jpeg',
-                        };
-                        final safeName = file.name.split('/').last.split(String.fromCharCode(92)).last.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-                        final path = '${contract['id']}/${DateTime.now().microsecondsSinceEpoch}_$safeName';
-                        await db.storage.from('codex-contract-documents').uploadBinary(
-                          path, bytes, fileOptions: FileOptions(contentType: mime, upsert: false),
-                        );
-                        try {
-                          await db.from('contract_documents').insert({
-                            'contract_id': contract['id'],
-                            'file_name': file.name,
-                            'storage_path': path,
-                            'mime_type': mime,
-                            'file_size_bytes': bytes.length,
-                            'uploaded_by_uid': db.auth.currentUser!.id,
-                          });
-                        } catch (_) {
-                          await db.storage.from('codex-contract-documents').remove([path]);
-                          rethrow;
-                        }
-                        setDialogState(() => future = load());
-                      } catch (error) {
-                        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر رفع مستند العقد: $error')));
-                      }
-                    },
+                    onPressed: () => uploadDocument(setDialogState: setDialogState),
                     icon: const Icon(Icons.upload_file),
                     label: const Text('رفع مستند'),
                   ),
@@ -195,22 +210,43 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                           subtitle: Text(
                             [
                               '${((doc['file_size_bytes'] as num?)?.toInt() ?? 0) ~/ 1024} KB',
+                              'الإصدار ${doc['version_number'] ?? 1}',
+                              doc['is_current'] == true ? 'الإصدار الحالي' : 'إصدار سابق',
                               _documentTimestampLabel(doc['created_at']),
                               if ((doc['uploaded_by_name'] as String?)?.isNotEmpty == true)
                                 'بواسطة: ${doc['uploaded_by_name']}',
                             ].join(' • '),
                           ),
-                          trailing: IconButton(
-                            tooltip: 'فتح المستند',
-                            icon: const Icon(Icons.open_in_new),
-                            onPressed: () async {
-                              try {
-                                final url = await db.storage.from('codex-contract-documents').createSignedUrl(doc['storage_path'].toString(), 300);
-                                await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-                              } catch (error) {
-                                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر فتح المستند: $error')));
-                              }
-                            },
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'فتح المستند',
+                                icon: const Icon(Icons.open_in_new),
+                                onPressed: () async {
+                                  try {
+                                    final url = await db.storage.from('codex-contract-documents')
+                                        .createSignedUrl(doc['storage_path'].toString(), 300);
+                                    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                                  } catch (error) {
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text('تعذر فتح المستند: $error')),
+                                      );
+                                    }
+                                  }
+                                },
+                              ),
+                              if (canManage && doc['is_current'] == true)
+                                IconButton(
+                                  tooltip: 'رفع إصدار جديد',
+                                  icon: const Icon(Icons.upload_file),
+                                  onPressed: () => uploadDocument(
+                                    setDialogState: setDialogState,
+                                    previousVersion: doc,
+                                  ),
+                                ),
+                            ],
                           ),
                         );
                       },
