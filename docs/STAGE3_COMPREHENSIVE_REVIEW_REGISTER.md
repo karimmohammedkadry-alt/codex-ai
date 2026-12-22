@@ -720,3 +720,5 @@ Next Stage 3 work:
 - Realtime refreshes merge the newest page into already loaded history instead of discarding older messages. Switching recipient or team/direct mode clears the prior conversation's message and attachment state to prevent cross-conversation carryover.
 - Unread sender aggregation remains capped at 5,000 rows, but the UI now explicitly warns when that cap is reached instead of presenting the count as necessarily complete.
 - **Validation status:** source review only. No Flutter analyzer/build, realtime session, chat query, message/read-receipt mutation, or Production change was performed.
+
+- **Realtime pagination refinement:** the chat page tracks the server-side page offset separately from the number of locally merged messages and advances it for newly arrived realtime inserts, preventing a new message at the top from shifting the next older-page range and silently skipping an older message.
