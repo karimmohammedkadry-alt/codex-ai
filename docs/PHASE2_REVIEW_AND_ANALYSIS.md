@@ -88,6 +88,13 @@ Stage 3 remediation has now started on the same development branch.
 - Expanded the pinned HTTPS regression test vectors for malformed addresses, special-purpose IPv6, mapped private IPv4, and mixed public/private DNS answers.
 - These are source changes only. No Deno test, build, or runtime request was executed; no live DNS/provider behavior is certified by this commit.
 
+### Additional Stage 3 remediation updates
+- Refined the IPv6 classifier against the IANA IPv6 Special-Purpose Address Registry: the broad non-global `2001::/23` range is denied while the specifically globally reachable service/anycast allocations are handled separately. Documentation, benchmarking, deprecated transition, 6to4, and `3fff::/20` ranges remain blocked. See the [IANA registry](https://www.iana.org/assignments/iana-ipv6-special-registry).
+- Replaced the profile test's tautological string assertion with a widget-level test that supplies profile data through the Riverpod provider and verifies the rendered identity/role/department fields.
+- Extracted the actual profile password-length rule into `isValidProfilePassword` so both the form and tests use the same implementation.
+- Corrected the profile widget assertions to account for labels rendered in both the hero and detail card.
+- These tests are authored but still not executed, per the current no-test-run boundary.
+
 ### Still open after this pass
 - Add deterministic tests for redirect revalidation and timeout/socket cleanup; current live external-request test remains non-deterministic.
 - Replace the tautological profile test with behavior-level coverage after tracing the actual profile provider/repository seam.
