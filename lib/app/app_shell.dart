@@ -178,7 +178,9 @@ class AppShell extends ConsumerWidget {
     var query = '';
     var recordMatches = <Map<String, dynamic>>[];
     var searchingRecords = false;
-    await showDialog<void>(
+    var dialogOpen = true;
+    try {
+      await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
@@ -260,7 +262,7 @@ class AppShell extends ConsumerWidget {
                 ]);
               }
               final results = await Future.wait(queries);
-              if (query.trim() != value.trim()) return;
+              if (!dialogOpen || query.trim() != value.trim()) return;
               final unique = <String, Map<String, dynamic>>{};
               var resultIndex = 0;
               if (canSearchClients) {
@@ -289,11 +291,11 @@ class AppShell extends ConsumerWidget {
               }
               setDialogState(() => recordMatches = unique.values.toList());
             } catch (_) {
-              if (query.trim() == value.trim()) {
+              if (dialogOpen && query.trim() == value.trim()) {
                 setDialogState(() => recordMatches = []);
               }
             } finally {
-              if (query.trim() == value.trim()) {
+              if (dialogOpen && query.trim() == value.trim()) {
                 setDialogState(() => searchingRecords = false);
               }
             }
@@ -410,7 +412,10 @@ class AppShell extends ConsumerWidget {
           );
         },
       ),
-    );
+      );
+    } finally {
+      dialogOpen = false;
+    }
   }
 
   @override
