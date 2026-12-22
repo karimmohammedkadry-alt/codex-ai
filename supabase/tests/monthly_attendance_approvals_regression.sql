@@ -8,6 +8,14 @@ begin
   end if;
 
   if not exists (
+    select 1 from information_schema.columns
+     where table_schema = 'public' and table_name = 'attendance_period_approvals'
+       and column_name = 'excused_days'
+  ) then
+    raise exception 'Attendance excused-day snapshot column is missing';
+  end if;
+
+  if not exists (
     select 1 from pg_policies
      where schemaname = 'public'
        and tablename = 'attendance_period_approvals'
