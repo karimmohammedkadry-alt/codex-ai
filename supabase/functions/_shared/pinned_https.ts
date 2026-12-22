@@ -89,7 +89,7 @@ export function isPublicIpAddress(ip: string): boolean {
       (groups[1] === 0x0001 && groups[2] === 0x0000 &&
         groups[3] === 0x0000 && groups[4] === 0x0000 &&
         groups[5] === 0x0000 &&
-        (groups[6] === 0x0001 || groups[6] === 0x0002 || groups[6] === 0x0003)) ||
+        (groups[7] === 0x0001 || groups[7] === 0x0002 || groups[7] === 0x0003)) ||
       (groups[1] === 0x0003) ||
       (groups[1] === 0x0004 && groups[2] === 0x0112) ||
       (groups[1] === 0x0020) ||
