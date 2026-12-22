@@ -239,8 +239,9 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
     if (db == null) return;
     try {
       final businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
-      final start = DateTime(businessDate.year, businessDate.month, 1);
-      final end = DateTime(businessDate.year, businessDate.month + 1, 0);
+      // Close the last complete month; never submit a partial current month.
+      final end = DateTime(businessDate.year, businessDate.month, 0);
+      final start = DateTime(end.year, end.month, 1);
       final startKey = '${start.year}-${start.month.toString().padLeft(2, '0')}-01';
       final endKey = '${end.year}-${end.month.toString().padLeft(2, '0')}-${end.day.toString().padLeft(2, '0')}';
       final employees = await db.from('app_users')
@@ -379,7 +380,7 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
                 OutlinedButton.icon(
                   onPressed: _submitCurrentMonth,
                   icon: const Icon(Icons.fact_check_outlined),
-                  label: const Text('تجهيز ملخصات الشهر الحالي'),
+                  label: const Text('تجهيز ملخصات الشهر السابق'),
                 ),
                 if (data.rows.isEmpty)
                   const Padding(
