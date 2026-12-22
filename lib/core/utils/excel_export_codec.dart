@@ -20,7 +20,7 @@ const projectFinancialExcelColumns = <String, String>{
 };
 
 const employeeExcelColumns = <String, String>{
-  'Employee UID':'firebase_uid','Full Name':'full_name','Username':'username','Role':'role',
+  'Employee UID':'firebase_uid','Full Name':'full_name','Role':'role',
   'Job Title':'job_title','Department':'department','Active':'is_active','Created At':'created_at',
 };
 
