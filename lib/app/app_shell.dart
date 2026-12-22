@@ -178,6 +178,7 @@ class AppShell extends ConsumerWidget {
     var query = '';
     var recordMatches = <Map<String, dynamic>>[];
     var searchingRecords = false;
+    var recordSearchFailed = false;
     var dialogOpen = true;
     try {
       await showDialog<void>(
@@ -209,10 +210,14 @@ class AppShell extends ConsumerWidget {
               setDialogState(() {
                 recordMatches = [];
                 searchingRecords = false;
+                recordSearchFailed = false;
               });
               return;
             }
-            setDialogState(() => searchingRecords = true);
+            setDialogState(() {
+              searchingRecords = true;
+              recordSearchFailed = false;
+            });
             try {
               final db = ref.read(supabaseClientProvider);
               if (db == null) return;
@@ -354,7 +359,10 @@ class AppShell extends ConsumerWidget {
               setDialogState(() => recordMatches = unique.values.toList());
             } catch (_) {
               if (dialogOpen && query.trim() == value.trim()) {
-                setDialogState(() => recordMatches = []);
+                setDialogState(() {
+                  recordMatches = [];
+                  recordSearchFailed = true;
+                });
               }
             } finally {
               if (dialogOpen && query.trim() == value.trim()) {
@@ -386,7 +394,9 @@ class AppShell extends ConsumerWidget {
                   SizedBox(
                     height: (MediaQuery.sizeOf(dialogContext).height * .42).clamp(160.0, 320.0),
                     child: matches.isEmpty && recordMatches.isEmpty && !searchingRecords
-                        ? const Center(child: Text('لا توجد نتائج مطابقة.'))
+                        ? Center(child: Text(recordSearchFailed
+                            ? 'تعذر البحث في السجلات الآن. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'
+                            : 'لا توجد نتائج مطابقة.'))
                         : ListView.builder(
                             itemCount: recordMatches.length +
                                 matches.length + (searchingRecords ? 1 : 0),
