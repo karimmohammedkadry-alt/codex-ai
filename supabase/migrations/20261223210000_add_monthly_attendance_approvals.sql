@@ -111,7 +111,7 @@ begin
     count(distinct work_date) filter (where status = 'absent')::integer,
     coalesce(sum(
       case when check_out_at is not null
-        then pg_catalog.floor(pg_catalog.extract(epoch from (check_out_at - check_in_at)) / 60)
+        then pg_catalog.floor(extract(epoch from (check_out_at - check_in_at)) / 60)
         else 0
       end
     ), 0)::integer
