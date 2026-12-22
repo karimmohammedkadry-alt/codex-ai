@@ -61,7 +61,7 @@ function isPublicIpv4(octets: number[]): boolean {
 
 export function isPublicIpAddress(ip: string): boolean {
   const value = ip.trim().replace(/^\[([\s\S]*)\]$/, "$1");
-  if (!value || value !== ip.trim()) return false;
+  if (!value || ip !== ip.trim()) return false;
 
   if (!value.includes(":")) {
     const ipv4 = parseIpv4(value);
