@@ -96,18 +96,14 @@ begin
 
   -- Creation events are unique by entity. State-transition events include
   -- the transaction ID so a later legitimate transition remains a new event.
-  v_event_key := encode(
-    digest(
-      concat_ws(
-        ':',
-        v_event,
-        v_entity_type,
-        new.id::text,
-        case when tg_op = 'INSERT' then 'created' else txid_current()::text end
-      ),
-      'sha256'
-    ),
-    'hex'
+  v_event_key := md5(
+    concat_ws(
+      ':',
+      v_event,
+      v_entity_type,
+      new.id::text,
+      case when tg_op = 'INSERT' then 'created' else txid_current()::text end
+    )
   );
 
   insert into public.automation_runs (
