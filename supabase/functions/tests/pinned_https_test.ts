@@ -35,7 +35,7 @@ Deno.test("pinned HTTPS rejects a mixed public and private DNS answer set", asyn
   let rejected = false;
   try {
     await pinnedHttpsRequest(
-      new URL("https://example.com/"),
+      new URL("https://invalid.test/"),
       ["93.184.216.34", "127.0.0.1"],
       { method: "HEAD" },
       100,
