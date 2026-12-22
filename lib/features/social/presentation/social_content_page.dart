@@ -17,7 +17,13 @@ class SocialContentPage extends ConsumerStatefulWidget {
 class _SocialContentPageState extends ConsumerState<SocialContentPage> {
   late Future<_ContentData> _future;
   @override
-  void initState() { super.initState(); _future = _load(); }
+  void initState() {
+    super.initState();
+    // Do not issue social-data requests for users who cannot view this page.
+    _future = widget.canView
+        ? _load()
+        : Future.value(const _ContentData([], [], []));
+  }
 
   Future<_ContentData> _load() async {
     final db = ref.read(supabaseClientProvider);
@@ -34,7 +40,10 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
     );
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (!widget.canView) return;
+    setState(() => _future = _load());
+  }
   String _status(String? value) => switch(value) {
     'idea' => 'فكرة', 'draft' => 'مسودة', 'approved' => 'معتمد',
     'scheduled' => 'مجدول', 'published' => 'منشور', 'cancelled' => 'ملغي', _ => 'غير محدد',
