@@ -439,6 +439,11 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
        const SizedBox(height:6),
        Text('الإجمالي: ${invoice['total_amount']} ${invoice['currency']} • المدفوع: ${invoice['paid_amount']} • المتبقي: ${(((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)).toStringAsFixed(2)}'),
        Text('تاريخ الاستحقاق: ${invoice['due_date']??'غير محدد'}',style:Theme.of(context).textTheme.bodySmall),
+       if (invoice['subscription_id'] != null)
+        Text(
+         'فاتورة اشتراك • الفترة: ${invoice['billing_period_start'] ?? '—'} إلى ${invoice['billing_period_end'] ?? '—'}',
+         style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
        ExpansionTile(
         tilePadding: EdgeInsets.zero,
         title: Text('تفاصيل البنود (${d.itemsByInvoice[invoice['id']]?.length ?? 0})'),
