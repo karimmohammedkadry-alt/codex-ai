@@ -34,6 +34,15 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     ]);
     return _AutomationData((r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
   }
+  String _statusLabel(dynamic status)=>switch(status){
+    'queued'=>'في الانتظار',
+    'running'=>'قيد التنفيذ',
+    'succeeded'=>'نجح التنفيذ',
+    'failed'=>'فشل التنفيذ',
+    'skipped'=>'تم التخطي',
+    'awaiting_approval'=>'بانتظار الموافقة',
+    _=>'حالة غير معروفة',
+  };
   void _refresh()=>setState(()=>_future=_load());
   Future<void> _create() async{
     final db=ref.read(supabaseClientProvider);
@@ -85,14 +94,14 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
               )),
           ]),
           ListView(padding:const EdgeInsets.all(16),children:[
-            _ControlCenterHero(icon: Icons.route_rounded, eyebrow: 'AUTOMATION ACTIVITY', title: 'سجل تنفيذ الأتمتة', subtitle: 'راجع نتائج التشغيل والأخطاء وحالات انتظار الموافقة.'),
+            _ControlCenterHero(icon: Icons.route_rounded, eyebrow: 'AUTOMATION ACTIVITY', title: 'سجل تنفيذ الأتمتة', subtitle: 'تابع العمليات المنتظرة والجارية والناجحة، وراجع الإخفاقات.'),
             const SizedBox(height:10),
             if(data.runs.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد عمليات تنفيذ مسجلة بعد.'))),
             for(final run in data.runs)
               Card(child:ListTile(
-                leading:CircleAvatar(child:Icon(switch(run['status']){'succeeded'=>Icons.check,'failed'=>Icons.error_outline,'running'=>Icons.sync,'awaiting_approval'=>Icons.pending_outlined,_=>Icons.history})),
+                leading:CircleAvatar(child:Icon(switch(run['status']){'succeeded'=>Icons.check_circle_outline,'failed'=>Icons.error_outline,'running'=>Icons.sync,'queued'=>Icons.schedule_outlined,'skipped'=>Icons.remove_circle_outline,'awaiting_approval'=>Icons.pending_outlined,_=>Icons.history})),
                 title:Text(_AutomationPageState.triggers[run['trigger_event']] ?? (run['trigger_event'] as String? ?? 'حدث')),
-                subtitle:Text('${run['status']} • ${run['started_at']}\n${run['error_message']??''}'),
+                subtitle:Text('${_statusLabel(run['status'])} • ${run['started_at']}\n${run['error_message']??''}'),
                 isThreeLine:true,
               )),
           ]),
