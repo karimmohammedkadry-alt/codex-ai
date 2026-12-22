@@ -273,7 +273,13 @@ Deno.serve(async (req) => {
       throw new Error("Gemini returned an empty response.");
     }
     const parsed = JSON.parse(raw);
-    const response = String(parsed.response ?? "").slice(0, 6000);
+    const truncatedDatasetNames = Object.entries(analyticsCoverage.datasets)
+      .filter(([, coverage]) => coverage.truncated)
+      .map(([name]) => name);
+    const coverageNotice = truncatedDatasetNames.length
+      ? `\\n\\nتنبيه اكتمال البيانات: التحليل جزئي؛ تم بلوغ حد ${ANALYTICS_MAX_ROWS.toLocaleString("en-US")} سجلًا في المجموعات التالية: ${truncatedDatasetNames.join("، ")}. قد توجد سجلات إضافية لم تدخل في الحساب.`
+      : "";
+    const response = (String(parsed.response ?? "") + coverageNotice).slice(0, 6000);
     const proposedActions = (Array.isArray(parsed.proposed_actions) ? parsed.proposed_actions : [])
       .slice(0, 5)
       .flatMap((action: Record<string, unknown>) => {
