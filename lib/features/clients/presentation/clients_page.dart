@@ -85,7 +85,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تصدير العملاء. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.')),
+          SnackBar(content: Text(codexText(context, 'تعذر تصدير العملاء. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.'))),
         );
       }
     }
@@ -116,7 +116,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
               DropdownMenuItem(value: unassigned, child: Text(codexText(context, 'بدون تعيين'))),
               ...employees.map((employee) => DropdownMenuItem(
                 value: employee['firebase_uid'] as String,
-                child: Text((employee['full_name'] as String?) ?? (employee['username'] as String?) ?? 'موظف'),
+                child: Text((employee['full_name'] as String?) ?? (employee['username'] as String?) ?? codexText(context, 'موظف')),
               )),
             ],
             onChanged: (value) => setDialogState(() => selected = value ?? unassigned),
@@ -211,10 +211,10 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           final activeCount = clients.where((c) => c.status != ClientStatus.inactive && c.status != ClientStatus.notInterested).length;
           final convertedCount = clients.where((c) => c.status == ClientStatus.converted).length;
           return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 100), children: [
-            const CodexPageHeader(
+            CodexPageHeader(
               icon: Icons.people_alt_outlined,
-              title: 'إدارة العملاء',
-              subtitle: 'كل بيانات العملاء وفرص البيع في مكان واحد.',
+              title: codexText(context, 'إدارة العملاء'),
+              subtitle: codexText(context, 'كل بيانات العملاء وفرص البيع في مكان واحد.'),
             ),
             const SizedBox(height: 14),
             LayoutBuilder(builder: (context, box) {
