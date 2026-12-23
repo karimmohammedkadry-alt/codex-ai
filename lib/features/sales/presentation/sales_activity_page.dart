@@ -53,10 +53,10 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
 
   Future<void> _add(Map<String, dynamic> opportunity) async {
     final policy = await ref.read(accessPolicyProvider.future);
-    final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final currentUid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     final canManage = policy.allows(CodexPermission.manageSales);
-    final isOpportunityMember = opportunity['owner_uid']?.toString() == uid ||
-        opportunity['created_by_uid']?.toString() == uid;
+    final isOpportunityMember = opportunity['owner_uid']?.toString() == currentUid ||
+        opportunity['created_by_uid']?.toString() == currentUid;
     if (!policy.allows(CodexPermission.viewSales) ||
         (!canManage && !isOpportunityMember)) {
       _message('تسجيل نشاط يتطلب صلاحية إدارة المبيعات أو أن تكون مسؤولًا عن الفرصة.');
