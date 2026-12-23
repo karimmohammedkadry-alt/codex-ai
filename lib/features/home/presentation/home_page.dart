@@ -165,7 +165,7 @@ class HomePage extends ConsumerWidget {
                 ],
               ]);
             }),
-            if (access.maybeWhen(data: (p) => p.allows(CodexPermission.viewFinance) || p.allows(CodexPermission.manageFinance), orElse: () => false)) ...[
+            if (access.maybeWhen(data: (p) => p.allows(CodexPermission.viewFinance), orElse: () => false)) ...[
               const SizedBox(height: 18),
               const FinanceOperationsPanel(),
             ],
