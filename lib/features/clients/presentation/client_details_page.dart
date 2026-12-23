@@ -187,9 +187,20 @@ class ClientDetailsPage extends ConsumerWidget {
     final activities = ref.watch(clientActivitiesProvider(clientId));
     final assigneeNames = ref.watch(clientAssigneeNamesProvider).valueOrNull ?? const <String, String>{};
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
-    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(appBar: AppBar(title: const Text('تفاصيل العميل'), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())), body: clients.when(
+    return Directionality(textDirection: Directionality.of(context), child: Scaffold(appBar: AppBar(title: const Text('تفاصيل العميل'), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())), body: clients.when(
       loading: () => const CodexLoadingSkeleton(),
-      error: (_, __) => const Center(child: Text('تعذر تحميل البيانات')),
+      error: (error, _) => Center(child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('تعذر تحميل بيانات العميل: $error', textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => ref.invalidate(clientsProvider),
+            icon: const Icon(Icons.refresh),
+            label: const Text('إعادة المحاولة'),
+          ),
+        ]),
+      )),
       data: (items) {
         final matches = items.where((item) => item.id == clientId);
         if (matches.isEmpty) return const Center(child: Text('العميل غير موجود'));
@@ -289,7 +300,14 @@ class ClientDetailsPage extends ConsumerWidget {
           const SizedBox(height: 8),
           activities.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => const Text('تعذر تحميل سجل العميل. تحقق من صلاحيات CRM والمبيعات والمهام.'),
+            error: (error, _) => Row(children: [
+              Expanded(child: Text('تعذر تحميل سجل العميل: $error')),
+              IconButton(
+                tooltip: 'إعادة المحاولة',
+                onPressed: () => ref.invalidate(clientActivitiesProvider(clientId)),
+                icon: const Icon(Icons.refresh),
+              ),
+            ]),
             data: (rows) => rows.isEmpty
                 ? const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد أنشطة تواصل مسجلة لهذا العميل حتى الآن.')))
                 : Column(children: rows.map((activity) {
