@@ -48,7 +48,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
   Future<_LifecycleData> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('قاعدة البيانات غير متصلة');
-    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final policy = await ref.read(accessPolicyProvider.future);
     Future<List<dynamic>> rows(CodexPermission viewPermission, CodexPermission managePermission, Future<List<dynamic>> Function() query) async {
       if (policy?.allows(viewPermission) != true && policy?.allows(managePermission) != true) return <dynamic>[];
       return query();
