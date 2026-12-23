@@ -328,7 +328,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                               ? Icons.link_rounded
                               : Icons.link_off_rounded,
                         ),
-                        title: Text(account['display_name'] as String? ?? 'حساب'),
+                        title: Text(account['display_name'] as String? ?? socialText(context, 'حساب')),
                         subtitle: Text(
                           '${_platform(account['platform'] as String?)} • '
                           '${account['last_synced_at'] ?? 'لم تتم مزامنة رسمية بعد'}'
@@ -510,7 +510,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(post['title'] as String? ?? 'منشور بدون عنوان',
+          Text(post['title'] as String? ?? socialText(context, 'منشور بدون عنوان'),
               style: const TextStyle(fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
           Text('${_platform(post['platform'] as String?)} • ${post['content_type'] ?? 'محتوى'}',
@@ -528,7 +528,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
             _smallMetric('Shares', shares),
             _smallMetric('Saves', saves),
             _smallMetric('Interactions', interactions),
-            Chip(label: Text('معدل التفاعل: ${engagementRate == null ? 'غير متاح' : '${engagementRate.toStringAsFixed(2)}%'}')),
+            Chip(label: Text('${socialText(context, 'معدل التفاعل')}: ${engagementRate == null ? socialText(context, 'غير متاح') : '${engagementRate.toStringAsFixed(2)}%'}')),
           ]),
           if (metric == null)
             Padding(
@@ -603,7 +603,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               dense: true,
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.info_outline_rounded, color: Colors.orange),
-              title: Text(issue),
+              title: Text(socialText(context, issue)),
             ),
           const Divider(),
           Text(socialText(context, 'اقتراحات قابلة للتجربة'), style: TextStyle(fontWeight: FontWeight.w800)),
@@ -612,7 +612,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               dense: true,
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.lightbulb_outline_rounded),
-              title: Text(suggestion),
+              title: Text(socialText(context, suggestion)),
             ),
           const SizedBox(height: 4),
           Text(socialText(context, 'التشخيص استرشادي ومبني فقط على البيانات المتاحة. انخفاض الوصول وحده لا يثبت وجود حظر خفي أو Shadowban.'),
