@@ -59,7 +59,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
       AppLogger.error('Social account creation failed', error, stackTrace);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر حفظ الحساب. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')),
+          SnackBar(content: Text(socialText(context, 'تعذر حفظ الحساب. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))),
         );
       }
     }
@@ -88,7 +88,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
         content: SizedBox(
           width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 520.0).toDouble(),
           child: rows.isEmpty
-              ? const Text('لا توجد مؤشرات مسجلة لهذا الحساب حتى الآن.')
+              ? Text(socialText(context, 'لا توجد مؤشرات مسجلة لهذا الحساب حتى الآن.'))
               : SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -265,15 +265,15 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     leading: CircleAvatar(child: Icon(_platformIcon(account['platform'] as String?))),
-                    title: Text(account['display_name'] as String? ?? 'حساب سوشيال', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    title: Text(account['display_name'] as String? ?? socialText(context, 'حساب سوشيال'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(
                       '${account['platform']} • ${account['handle'] ?? 'اسم المستخدم غير متاح'}\n'
                       'الحالة: ${switch (account['connection_status']) {
-                        'oauth_connected' => 'متصل رسميًا',
-                        'needs_attention' => 'يحتاج مراجعة',
-                        'disconnected' => 'غير متصل',
-                        'authorization_required' => 'بانتظار التفويض',
-                        _ => 'رابط فقط',
+                        'oauth_connected' => socialText(context, 'متصل رسميًا'),
+                        'needs_attention' => socialText(context, 'يحتاج مراجعة'),
+                        'disconnected' => socialText(context, 'غير متصل'),
+                        'authorization_required' => socialText(context, 'بانتظار التفويض'),
+                        _ => socialText(context, 'رابط فقط'),
                       }}',
                     ),
                     isThreeLine: false,
@@ -411,7 +411,7 @@ class _SocialAccountDialogState extends State<_SocialAccountDialog> {
                 ]),
               ),
             const SizedBox(height: 10),
-            const Text('سيُحفظ الرابط والبيانات المستخرجة منه فقط. لا يتم تسجيل الدخول إلى حسابك أو جلب أرقام المتابعين تلقائيًا دون ربط رسمي OAuth.',
+            Text(socialText(context, 'سيُحفظ الرابط والبيانات المستخرجة منه فقط. لا يتم تسجيل الدخول إلى حسابك أو جلب أرقام المتابعين تلقائيًا دون ربط رسمي OAuth.'),
               style: TextStyle(color: Colors.grey, fontSize: 11, height: 1.5)),
           ]),
         ),
