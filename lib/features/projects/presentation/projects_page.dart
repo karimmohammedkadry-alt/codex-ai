@@ -88,7 +88,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
       _refresh();
       if (mounted) _message('تم إنشاء المشروع');
     } catch (error) {
-      if (mounted) _message('تعذر إنشاء المشروع: $error');
+      if (mounted) _message('تعذر إنشاء المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.');
     }
   }
 
@@ -506,7 +506,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث بيانات المشروع')));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المشروع: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -554,7 +554,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إضافة المهمة للمشروع')));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة المهمة: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة المهمة للمشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -602,7 +602,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       });
       _refresh();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذرت إضافة العضو: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذرت إضافة العضو. تحقق من عضوية الفريق والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -670,7 +670,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           _refresh();
         }
       } catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ النسب: $error')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ نسب المساهمة. راجع النسب والصلاحيات وحاول مرة أخرى.')));
       }
     }
     for (final controller in controllers.values) { controller.dispose(); }
@@ -724,7 +724,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم ربط اعتماد المهمة.')));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة الاعتماد: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة اعتماد المهمة. تحقق من المهام والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -746,7 +746,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           .eq('id', task['id']);
       _refresh();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة المهمة: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة المهمة. تحقق من المتطلبات والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
