@@ -73,7 +73,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
     try{await db.from('social_campaigns').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',row['id']);_refresh();}
     catch(e){_message('تعذر تحديث حالة الحملة. تحقق من الحالة الحالية والصلاحيات.');}
   }
-  void _message(String v){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(v)));}
+  void _message(String v){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(socialText(context, v))));}
 
   @override
   Widget build(BuildContext context){
