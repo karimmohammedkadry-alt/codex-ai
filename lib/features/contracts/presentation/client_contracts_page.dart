@@ -26,7 +26,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
   void initState() { super.initState(); _future = _load(); }
 
   Future<_ContractsData> _load() async {
-    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final policy = await ref.read(accessPolicyProvider.future);
     if (policy?.allows(CodexPermission.viewContracts) != true &&
         policy?.allows(CodexPermission.manageContracts) != true) {
       throw StateError('ليس لديك صلاحية عرض العقود');
