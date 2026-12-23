@@ -82,9 +82,9 @@ class CrmPage extends ConsumerWidget {
                     final columns = box.maxWidth >= 720 ? 3 : box.maxWidth >= 420 ? 2 : 1;
                     final width = (box.maxWidth - 10 * (columns - 1)) / columns;
                     return Wrap(spacing: 10, runSpacing: 10, children: [
-                      SizedBox(width: width, child: _Metric(title: 'إجمالي الأنشطة', value: '${items.length}', icon: Icons.timeline)),
-                      SizedBox(width: width, child: _Metric(title: 'متابعات معلقة', value: '$pending', icon: Icons.notifications_active_outlined)),
-                      SizedBox(width: width, child: _Metric(title: 'متأخرة', value: '$overdue', icon: Icons.alarm, danger: overdue > 0)),
+                      SizedBox(width: width, child: _Metric(title: codexText(context, 'إجمالي الأنشطة'), value: '${items.length}', icon: Icons.timeline)),
+                      SizedBox(width: width, child: _Metric(title: codexText(context, 'متابعات معلقة'), value: '$pending', icon: Icons.notifications_active_outlined)),
+                      SizedBox(width: width, child: _Metric(title: codexText(context, 'متأخرة'), value: '$overdue', icon: Icons.alarm, danger: overdue > 0)),
                     ]);
                   }),
                   const SizedBox(height: 18),
@@ -227,8 +227,8 @@ class CrmPage extends ConsumerWidget {
       title: Text(codexText(context, 'إضافة نشاط للعميل')),
       content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
         DropdownButtonFormField(items: clients.map((c) => DropdownMenuItem(value: c, child: Text(c.name))).toList(), value: client, decoration: InputDecoration(labelText: codexText(context, 'العميل')), onChanged: (v) { if (v != null) setState(() => client = v); }),
-        SizedBox(height: 10), DropdownButtonFormField<CrmActivityType>(value: type, decoration: InputDecoration(labelText: codexText(context, 'نوع النشاط')), items: CrmActivityType.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmActivityType.call => 'مكالمة', CrmActivityType.whatsapp => 'واتساب', CrmActivityType.email => 'بريد إلكتروني', CrmActivityType.meeting => 'اجتماع', CrmActivityType.note => 'ملاحظة', CrmActivityType.followUp => 'متابعة' }))).toList(), onChanged: (v) { if(v != null) setState(() { type = v; if (v == CrmActivityType.followUp) scheduleFollowUp = true; }); }),
-        SizedBox(height: 10), TextFormField(controller: title, decoration: InputDecoration(labelText: codexText(context, 'عنوان النشاط')), validator: (v) => v == null || v.trim().isEmpty ? 'أدخل عنوان النشاط' : null),
+        SizedBox(height: 10), DropdownButtonFormField<CrmActivityType>(value: type, decoration: InputDecoration(labelText: codexText(context, 'نوع النشاط')), items: CrmActivityType.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmActivityType.call => codexText(context, 'مكالمة'), CrmActivityType.whatsapp => codexText(context, 'واتساب'), CrmActivityType.email => codexText(context, 'بريد إلكتروني'), CrmActivityType.meeting => codexText(context, 'اجتماع'), CrmActivityType.note => codexText(context, 'ملاحظة'), CrmActivityType.followUp => codexText(context, 'متابعة') }))).toList(), onChanged: (v) { if(v != null) setState(() { type = v; if (v == CrmActivityType.followUp) scheduleFollowUp = true; }); }),
+        SizedBox(height: 10), TextFormField(controller: title, decoration: InputDecoration(labelText: codexText(context, 'عنوان النشاط')), validator: (v) => v == null || v.trim().isEmpty ? codexText(context, 'أدخل عنوان النشاط') : null),
         SizedBox(height: 10), TextFormField(controller: description, maxLines: 3, decoration: InputDecoration(labelText: codexText(context, 'التفاصيل / الملاحظات'))),
         SizedBox(height: 10), TextFormField(controller: outcome, maxLines: 2, decoration: InputDecoration(labelText: codexText(context, 'نتيجة التواصل (اختياري)'), hintText: codexText(context, 'مثال: مهتم — طلب عرض سعر — لم يرد'))),
         const SizedBox(height: 8),
@@ -242,7 +242,7 @@ class CrmPage extends ConsumerWidget {
               : (value) => setState(() => scheduleFollowUp = value == true),
         ),
         if (type == CrmActivityType.followUp || scheduleFollowUp) ...[
-          SizedBox(height: 10), DropdownButtonFormField<CrmPriority>(value: priority, decoration: InputDecoration(labelText: codexText(context, 'الأولوية')), items: CrmPriority.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmPriority.low => 'منخفضة', CrmPriority.medium => 'متوسطة', CrmPriority.high => 'عالية' }))).toList(), onChanged: (v) { if(v != null) setState(() => priority = v); }),
+          SizedBox(height: 10), DropdownButtonFormField<CrmPriority>(value: priority, decoration: InputDecoration(labelText: codexText(context, 'الأولوية')), items: CrmPriority.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmPriority.low => codexText(context, 'منخفضة'), CrmPriority.medium => codexText(context, 'متوسطة'), CrmPriority.high => codexText(context, 'عالية') }))).toList(), onChanged: (v) { if(v != null) setState(() => priority = v); }),
           const SizedBox(height: 8), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event), title: Text(codexText(context, 'موعد المتابعة')), subtitle: Text(_date(due)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now().add(const Duration(days: 3650))); if (picked != null) setState(() => due = picked); }, child: Text(codexText(context, 'تغيير')))),
         ],
       ])))),
