@@ -108,10 +108,10 @@ class AttendanceShiftsPage extends ConsumerWidget {
         ),
         body: data.when(
           loading: () => const CodexLoadingSkeleton(),
-          error: (error, _) => _LoadError(message: 'تعذر تحميل إعدادات الشيفتات: $error', onRetry: () => ref.invalidate(attendanceShiftDataProvider)),
+          error: (error, _) => _LoadError(message: 'تعذر تحميل إعدادات الشيفتات. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.', onRetry: () => ref.invalidate(attendanceShiftDataProvider)),
           data: (loaded) => schedule.when(
             loading: () => const CodexLoadingSkeleton(),
-            error: (error, _) => _LoadError(message: 'تعذر تحميل جدول الدوام: $error', onRetry: () => ref.invalidate(attendanceScheduleDaysProvider)),
+            error: (error, _) => _LoadError(message: 'تعذر تحميل جدول الدوام. حاول تحديث الصفحة.', onRetry: () => ref.invalidate(attendanceScheduleDaysProvider)),
             data: (scheduleData) => TabBarView(
               children: [
                 _ScheduleTab(
@@ -192,7 +192,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
         ref.invalidate(attendanceScheduleDaysProvider);
         if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث حالة الغياب وتسجيل الإجراء.')));
       } catch (error) {
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة الغياب: $error')));
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة الغياب. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));
       }
     }
     notes.dispose();
@@ -299,7 +299,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
         ref.invalidate(attendanceShiftDataProvider);
         if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الشيفت.')));
       } catch (error) {
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الشيفت: $error')));
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الشيفت. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
       }
     }
     name.dispose(); description.dispose(); grace.dispose();
@@ -312,7 +312,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
           .eq('id', shift['id']);
       ref.invalidate(attendanceShiftDataProvider);
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة الشيفت: $error')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة الشيفت. تحقق من الحالة الحالية والصلاحيات.')));
     }
   }
 
@@ -389,7 +389,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تعيين الشيفت وتوليد جدول الدوام للفترة المحددة.')));
     } catch (error) {
       ref.invalidate(attendanceShiftDataProvider);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إكمال التعيين أو توليد الجدول: $error. راجع التعيينات قبل إعادة المحاولة.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إكمال التعيين أو توليد الجدول. راجع التعيينات قبل إعادة المحاولة.')));
     }
   }
 
@@ -418,7 +418,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
         ));
       }
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنهاء التعيين: $error')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنهاء التعيين. تحقق من وجود جدول مرتبط والصلاحيات.')));
     }
   }
 
@@ -442,7 +442,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
       ref.invalidate(attendanceScheduleDaysProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث لقطات جدول الدوام.')));
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر توليد الجدول: $error')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر توليد الجدول. تحقق من بيانات التعيين والصلاحيات.')));
     }
   }
 }
