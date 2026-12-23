@@ -9,11 +9,19 @@ import '../../../core/theme/codex_theme.dart';
 final projectsListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final db = ref.watch(supabaseClientProvider);
   if (db == null) throw StateError('تعذر الاتصال بالخدمة');
-  final rows = await db.from('projects')
-      .select('id,name,description,status,priority,start_date,due_date,owner_uid,created_at')
-      .order('created_at', ascending: false)
-      .limit(300);
-  return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  const pageSize = 500;
+  final rows = <Map<String, dynamic>>[];
+  for (var offset = 0;; offset += pageSize) {
+    final page = await db
+        .from('projects')
+        .select('id,name,description,status,priority,start_date,due_date,owner_uid,created_at')
+        .order('created_at', ascending: false)
+        .order('id', ascending: true)
+        .range(offset, offset + pageSize - 1);
+    rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+    if (page.length < pageSize) break;
+  }
+  return rows;
 });
 
 class ProjectsPage extends ConsumerStatefulWidget {
