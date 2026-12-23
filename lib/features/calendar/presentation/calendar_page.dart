@@ -46,8 +46,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   Future<List<_CalendarEvent>> _loadEvents() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('تعذر الاتصال بالخدمة.');
-    final policy = ref.read(accessPolicyProvider).valueOrNull;
-    if (policy == null) throw StateError('جارٍ التحقق من صلاحيات الحساب.');
+    final policy = await ref.read(accessPolicyProvider.future);
     final events = <_CalendarEvent>[];
 
     Future<void> loadTasks() async {
@@ -385,7 +384,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                               border: today && !selected ? Border.all(color: Theme.of(context).colorScheme.primary.withOpacity(.45)) : null,
                             ),
                             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Text('$day', style: TextStyle(fontWeight: selected || today ? FontWeight.w900 : FontWeight.w500, color: selected ? Colors.white : null)),
+                              Text('${date.day}', style: TextStyle(fontWeight: selected || today ? FontWeight.w900 : FontWeight.w500, color: selected ? Colors.white : null)),
                               const SizedBox(height: 3),
                               if (count > 0) Container(
                                 width: 5, height: 5,
