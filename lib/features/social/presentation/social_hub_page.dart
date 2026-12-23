@@ -85,7 +85,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
       builder: (dialogContext) => AlertDialog(
         title: Text('مؤشرات ${account['display_name']}'),
         content: SizedBox(
-          width: 520,
+          width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 520.0).toDouble(),
           child: rows.isEmpty
               ? const Text('لا توجد مؤشرات مسجلة لهذا الحساب حتى الآن.')
               : SingleChildScrollView(
