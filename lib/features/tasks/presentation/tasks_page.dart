@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:file_picker/file_picker.dart';
@@ -56,12 +57,12 @@ class _TasksHero extends StatelessWidget {
               )),
             ]),
             SizedBox(height: 10),
-            Text('مركز إدارة المهام', style: TextStyle(
+            Text(codexText(context, 'مركز إدارة المهام'), style: TextStyle(
               color: Colors.white, fontSize: 22,
               fontWeight: FontWeight.w900, height: 1.2,
             )),
             SizedBox(height: 7),
-            Text('خطط بوضوح، وزّع المسؤوليات، وتابع الإنجاز.',
+            Text(codexText(context, 'خطط بوضوح، وزّع المسؤوليات، وتابع الإنجاز.'),
               style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
           ],
         )),
@@ -98,12 +99,12 @@ class TasksPage extends ConsumerWidget {
     return Directionality(
       textDirection: Directionality.of(context),
       child: Scaffold(
-        appBar: AppBar(title: const Text('المهام والأنشطة')),
+        appBar: AppBar(title: Text(codexText(context, 'المهام والأنشطة'))),
         floatingActionButton: canManageTasks
             ? FloatingActionButton.extended(
                 onPressed: () => _createTask(context, ref),
                 icon: const Icon(Icons.add_task),
-                label: const Text('مهمة جديدة'),
+                label: Text(codexText(context, 'مهمة جديدة')),
               )
             : null,
         body: tasks.when(
@@ -112,12 +113,12 @@ class TasksPage extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('تعذر تحميل المهام. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.', textAlign: TextAlign.center),
+                Text(codexText(context, 'تعذر تحميل المهام. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.'), textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: () => ref.invalidate(tasksProvider),
                   icon: const Icon(Icons.refresh),
-                  label: const Text('إعادة المحاولة'),
+                  label: Text(codexText(context, 'إعادة المحاولة')),
                 ),
               ]),
             ),
@@ -186,7 +187,7 @@ class TasksPage extends ConsumerWidget {
                     child: const Row(children: [
                       Icon(Icons.event_available_rounded),
                       SizedBox(width: 9),
-                      Expanded(child: Text('تم فتح المهمة المحددة من التقويم.', style: TextStyle(fontWeight: FontWeight.w700))),
+                      Expanded(child: Text(codexText(context, 'تم فتح المهمة المحددة من التقويم.'), style: TextStyle(fontWeight: FontWeight.w700))),
                     ]),
                   ),
                 ],
@@ -205,9 +206,9 @@ class TasksPage extends ConsumerWidget {
                 TextField(
                   onChanged: (value) => setLocalState(() { searchQuery = value; visibleCount = 50; }),
                   textDirection: Directionality.of(context),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     prefixIcon: Icon(Icons.search_rounded),
-                    hintText: 'ابحث عن مهمة أو عميل أو وصف...',
+                    hintText: codexText(context, 'ابحث عن مهمة أو عميل أو وصف...'),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -279,9 +280,9 @@ class TasksPage extends ConsumerWidget {
                   children: [
                     DropdownButton<String>(
                       value: projectFilter,
-                      hint: const Text('المشروع'),
+                      hint: Text(codexText(context, 'المشروع')),
                       items: [
-                        const DropdownMenuItem(value: 'all', child: Text('كل المشروعات')),
+                        DropdownMenuItem(value: 'all', child: Text(codexText(context, 'كل المشروعات'))),
                         ...projectOptions.entries.map((entry) => DropdownMenuItem(
                           value: entry.key,
                           child: Text(entry.value, overflow: TextOverflow.ellipsis),
@@ -294,9 +295,9 @@ class TasksPage extends ConsumerWidget {
                     ),
                     DropdownButton<String>(
                       value: clientFilter,
-                      hint: const Text('العميل'),
+                      hint: Text(codexText(context, 'العميل')),
                       items: [
-                        const DropdownMenuItem(value: 'all', child: Text('كل العملاء')),
+                        DropdownMenuItem(value: 'all', child: Text(codexText(context, 'كل العملاء'))),
                         ...clientOptions.entries.map((entry) => DropdownMenuItem(
                           value: entry.key,
                           child: Text(entry.value, overflow: TextOverflow.ellipsis),
@@ -315,7 +316,7 @@ class TasksPage extends ConsumerWidget {
                           visibleCount = 50;
                         }),
                         icon: const Icon(Icons.filter_alt_off_outlined),
-                        label: const Text('مسح ربط المشروع والعميل'),
+                        label: Text(codexText(context, 'مسح ربط المشروع والعميل')),
                       ),
                   ],
                 ),
@@ -326,14 +327,14 @@ class TasksPage extends ConsumerWidget {
                     child: Column(children: [
                       Icon(Icons.task_alt, size: 44, color: CodexColors.secondary),
                       SizedBox(height: 10),
-                      Text('لا توجد مهام حتى الآن', style: TextStyle(fontWeight: FontWeight.w700)),
-                      Text('أنشئ أول مهمة لتنظيم يومك', style: TextStyle(color: CodexColors.secondary)),
+                      Text(codexText(context, 'لا توجد مهام حتى الآن'), style: TextStyle(fontWeight: FontWeight.w700)),
+                      Text(codexText(context, 'أنشئ أول مهمة لتنظيم يومك'), style: TextStyle(color: CodexColors.secondary)),
                     ]),
                   ))
                 else if (visibleItems.isEmpty)
-                  const Card(child: Padding(
+                  Card(child: Padding(
                     padding: EdgeInsets.all(24),
-                    child: Center(child: Text('لا توجد مهام تطابق البحث أو التصفية.')),
+                    child: Center(child: Text(codexText(context, 'لا توجد مهام تطابق البحث أو التصفية.'))),
                   ))
                 else
                   ...visibleItems.take(visibleCount).map((task) => Card(
@@ -348,7 +349,7 @@ class TasksPage extends ConsumerWidget {
                                   await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
                                 } catch (error) {
                                   if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_safeTaskError(error, 'تعذر تحديث المهمة. تحقق من المتطلبات والصلاحيات وحاول مرة أخرى.'))));
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, _safeTaskError(error, 'تعذر تحديث المهمة. تحقق من المتطلبات والصلاحيات وحاول مرة أخرى.')))));
                                   }
                                 }
                               }
@@ -375,11 +376,11 @@ class TasksPage extends ConsumerWidget {
                                   final confirmed = await showDialog<bool>(
                                     context: context,
                                     builder: (dialogContext) => AlertDialog(
-                                      title: const Text('حذف المهمة؟'),
-                                      content: const Text('لن يمكن استعادة المهمة بعد حذفها.'),
+                                      title: Text(codexText(context, 'حذف المهمة؟')),
+                                      content: Text(codexText(context, 'لن يمكن استعادة المهمة بعد حذفها.')),
                                       actions: [
-                                        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
-                                        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف')),
+                                        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'إلغاء'))),
+                                        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(codexText(context, 'حذف'))),
                                       ],
                                     ),
                                   );
@@ -388,7 +389,7 @@ class TasksPage extends ConsumerWidget {
                                       await ref.read(tasksActionsProvider).delete(task.id);
                                       if (context.mounted) {
                                         ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(content: Text('تم حذف المهمة.')),
+                                          SnackBar(content: Text(codexText(context, 'تم حذف المهمة.'))),
                                         );
                                       }
                                     } catch (error) {
@@ -415,9 +416,9 @@ class TasksPage extends ConsumerWidget {
                                 }
                               },
                               itemBuilder: (_) => [
-                                const PopupMenuItem(value: 'edit', child: Text('تعديل التفاصيل')),
-                                const PopupMenuItem(value: 'status', child: Text('تغيير الحالة')),
-                                if (canManageTeamTasks) const PopupMenuItem(value: 'delete', child: Text('حذف')),
+                                PopupMenuItem(value: 'edit', child: Text(codexText(context, 'تعديل التفاصيل'))),
+                                PopupMenuItem(value: 'status', child: Text(codexText(context, 'تغيير الحالة'))),
+                                if (canManageTeamTasks) PopupMenuItem(value: 'delete', child: Text(codexText(context, 'حذف'))),
                               ],
                             )
                           : null,
@@ -430,7 +431,7 @@ class TasksPage extends ConsumerWidget {
                       child: OutlinedButton.icon(
                         onPressed: () => setLocalState(() => visibleCount += 50),
                         icon: const Icon(Icons.expand_more_rounded),
-                        label: Text('عرض 50 مهمة إضافية (${visibleItems.length - visibleCount} متبقية)'),
+                        label: Text(codexText(context, 'عرض 50 مهمة إضافية (${visibleItems.length - visibleCount} متبقية)')),
                       ),
                     ),
                   ),
@@ -500,7 +501,7 @@ class TasksPage extends ConsumerWidget {
           child: SizedBox(
             height: MediaQuery.sizeOf(context).height * .58,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('تفاصيل المهمة: ${task.title}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900), maxLines: 2, overflow: TextOverflow.ellipsis),
+              Text('${codexText(context, 'تفاصيل المهمة')}: ${task.title}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900), maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 8),
               Card(
                 child: Padding(
@@ -510,13 +511,13 @@ class TasksPage extends ConsumerWidget {
                     const SizedBox(height: 8),
                     Wrap(spacing: 6, runSpacing: 6, children: [
                       Chip(label: Text(task.statusLabel)),
-                      Chip(label: Text('الأولوية: ${task.priorityLabel}')),
-                      if (task.startAt != null) Chip(label: Text('البداية: ${_date(task.startAt!)}')),
-                      Chip(label: Text(task.dueAt == null ? 'بدون موعد تسليم' : 'التسليم: ${_date(task.dueAt!)}')), 
-                      if (task.clientName.isNotEmpty) Chip(label: Text('العميل: ${task.clientName}')),
-                      if (task.projectName.isNotEmpty) Chip(label: Text('المشروع: ${task.projectName}')),
-                      if (task.estimatedMinutes != null) Chip(label: Text('تقديري: ${task.estimatedMinutes} دقيقة')),
-                      if (task.actualMinutes != null) Chip(label: Text('فعلي: ${task.actualMinutes} دقيقة')),
+                      Chip(label: Text('${codexText(context, 'الأولوية')}: ${codexText(context, task.priorityLabel)}')),
+                      if (task.startAt != null) Chip(label: Text('${codexText(context, 'البداية')}: ${_date(task.startAt!)}')),
+                      Chip(label: Text(task.dueAt == null ? codexText(context, 'بدون موعد تسليم') : '${codexText(context, 'التسليم')}: ${_date(task.dueAt!)}')), 
+                      if (task.clientName.isNotEmpty) Chip(label: Text('${codexText(context, 'العميل')}: ${task.clientName}')),
+                      if (task.projectName.isNotEmpty) Chip(label: Text('${codexText(context, 'المشروع')}: ${task.projectName}')),
+                      if (task.estimatedMinutes != null) Chip(label: Text('${codexText(context, 'تقديري')}: ${task.estimatedMinutes} ${codexText(context, 'دقيقة')}')),
+                      if (task.actualMinutes != null) Chip(label: Text('${codexText(context, 'فعلي')}: ${task.actualMinutes} ${codexText(context, 'دقيقة')}')),
                     ]),
                   ]),
                 ),
@@ -531,7 +532,7 @@ class TasksPage extends ConsumerWidget {
                     );
                   }
                   if (snapshot.hasError) {
-                    return const Text('تعذر تحميل روابط الاعتماد لهذه المهمة.');
+                    return Text(codexText(context, 'تعذر تحميل روابط الاعتماد لهذه المهمة.'));
                   }
                   final dependencies = snapshot.data ?? const <Map<String, dynamic>>[];
                   return Card(
@@ -540,10 +541,10 @@ class TasksPage extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text('المهام السابقة المرتبطة', style: TextStyle(fontWeight: FontWeight.w800)),
+                          Text(codexText(context, 'المهام السابقة المرتبطة'), style: TextStyle(fontWeight: FontWeight.w800)),
                           const SizedBox(height: 6),
                           if (dependencies.isEmpty)
-                            const Text('لا توجد مهام سابقة مرتبطة بهذه المهمة.')
+                            Text(codexText(context, 'لا توجد مهام سابقة مرتبطة بهذه المهمة.'))
                           else
                             for (final dependency in dependencies)
                               ListTile(
@@ -551,7 +552,7 @@ class TasksPage extends ConsumerWidget {
                                 contentPadding: EdgeInsets.zero,
                                 leading: const Icon(Icons.account_tree_outlined),
                                 title: Text(dependency['title'] as String),
-                                subtitle: Text('${dependency['type']} • فاصل ${dependency['lag']} دقيقة'),
+                                subtitle: Text('${codexText(context, dependency['type'].toString())} • ${codexText(context, 'فاصل')} ${dependency['lag']} ${codexText(context, 'دقيقة')}'),
                                 trailing: Text(
                                   dependency['status'] == 'done' ? 'مكتملة' :
                                   dependency['status'] == 'unknown' ? 'غير متاحة' : 'غير مكتملة',
@@ -571,10 +572,10 @@ class TasksPage extends ConsumerWidget {
                     if (context.mounted) setSheetState(() => dependenciesFuture = loadDependencies());
                   },
                   icon: const Icon(Icons.account_tree_outlined),
-                  label: const Text('إدارة المهام السابقة والاعتماد'),
+                  label: Text(codexText(context, 'إدارة المهام السابقة والاعتماد')),
                 ),
               const SizedBox(height: 10),
-              const Text('المرفقات', style: TextStyle(fontWeight: FontWeight.w800)),
+              Text(codexText(context, 'المرفقات'), style: TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               FilledButton.icon(
                 onPressed: canUpload ? () async {
@@ -610,57 +611,57 @@ class TasksPage extends ConsumerWidget {
                     if (!context.mounted) return;
                     setSheetState(() => filesFuture = loadFiles());
                   } catch (error) {
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر رفع الملف. تحقق من نوعه وحجمه والاتصال ثم حاول مرة أخرى.')));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر رفع الملف. تحقق من نوعه وحجمه والاتصال ثم حاول مرة أخرى.'))));
                   }
                 } : null,
                 icon: const Icon(Icons.upload_file_rounded),
-                label: const Text('رفع ملف Word أو PDF'),
+                label: Text(codexText(context, 'رفع ملف Word أو PDF')),
               ),
               const SizedBox(height: 12),
               Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(
                 future: filesFuture,
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+                  if (snapshot.connectionState == ConnectionState.waiting) return Center(child: CircularProgressIndicator());
                   if (snapshot.hasError) return Center(child: Text('تعذر تحميل المرفقات: ${snapshot.error}'));
                   final files = snapshot.data ?? [];
-                  if (files.isEmpty) return const Center(child: Text('لا توجد ملفات مرفقة بهذه المهمة.'));
+                  if (files.isEmpty) return Center(child: Text(codexText(context, 'لا توجد ملفات مرفقة بهذه المهمة.')));
                   return ListView(children: files.map((file) => ListTile(
                     leading: const Icon(Icons.description_outlined),
-                    title: Text(file['file_name'] as String? ?? 'ملف'),
+                    title: Text(file['file_name'] as String? ?? codexText(context, 'ملف')),
                     subtitle: Text('${((file['file_size_bytes'] as num?) ?? 0) ~/ 1024} KB'),
                     trailing: Wrap(
                       spacing: 2,
                       children: [
                         IconButton(
-                          tooltip: 'فتح الملف',
+                          tooltip: codexText(context, 'فتح الملف'),
                           icon: const Icon(Icons.open_in_new_rounded),
                           onPressed: () async {
                             try {
                               final url = await client.storage.from('codex-task-files').createSignedUrl(file['storage_path'] as String, 300);
                               await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
                             } catch (error) {
-                              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر فتح الملف. تحقق من صلاحية الوصول وحاول مرة أخرى.')));
+                              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر فتح الملف. تحقق من صلاحية الوصول وحاول مرة أخرى.'))));
                             }
                           },
                         ),
                         if (canDeleteAttachments)
                           IconButton(
-                            tooltip: 'حذف المرفق',
+                            tooltip: codexText(context, 'حذف المرفق'),
                             icon: const Icon(Icons.delete_outline_rounded),
                             onPressed: () async {
                               final confirmed = await showDialog<bool>(
                                 context: context,
                                 builder: (dialogContext) => AlertDialog(
-                                  title: const Text('حذف المرفق؟'),
-                                  content: const Text('سيتم حذف الملف نهائيًا من مساحة التخزين.'),
+                                  title: Text(codexText(context, 'حذف المرفق؟')),
+                                  content: Text(codexText(context, 'سيتم حذف الملف نهائيًا من مساحة التخزين.')),
                                   actions: [
                                     TextButton(
                                       onPressed: () => Navigator.pop(dialogContext, false),
-                                      child: const Text('إلغاء'),
+                                      child: Text(codexText(context, 'إلغاء')),
                                     ),
                                     FilledButton(
                                       onPressed: () => Navigator.pop(dialogContext, true),
-                                      child: const Text('حذف'),
+                                      child: Text(codexText(context, 'حذف')),
                                     ),
                                   ],
                                 ),
@@ -676,7 +677,7 @@ class TasksPage extends ConsumerWidget {
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: Text('تم فصل المرفق عن المهمة، لكن تعذر تنظيف الملف الخاص من التخزين: $storageError'),
+                                        content: Text(codexText(context, 'تم فصل المرفق عن المهمة، لكن تعذر تنظيف الملف الخاص من التخزين: $storageError')),
                                       ),
                                     );
                                   }
@@ -685,7 +686,7 @@ class TasksPage extends ConsumerWidget {
                               } catch (error) {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: const Text('تعذر حذف المرفق. تحقق من الصلاحيات وحاول مرة أخرى.')),
+                                    SnackBar(content: Text(codexText(context, 'تعذر حذف المرفق. تحقق من الصلاحيات وحاول مرة أخرى.'))),
                                   );
                                 }
                               }
@@ -736,7 +737,7 @@ class TasksPage extends ConsumerWidget {
         employees.add({'firebase_uid': existing.assignedToUid, 'full_name': 'المسؤول الحالي'});
       }
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر تحميل بيانات التعديل. حاول تحديث قائمة المهام.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحميل بيانات التعديل. حاول تحديث قائمة المهام.'))));
       return;
     }
     final updated = await showDialog<TaskItem>(
@@ -754,7 +755,7 @@ class TasksPage extends ConsumerWidget {
     try {
       await ref.read(tasksActionsProvider).save(updated);
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_safeTaskError(error, 'تعذر تحديث المهمة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, _safeTaskError(error, 'تعذر تحديث المهمة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')))));
     }
   }
 
@@ -786,7 +787,7 @@ class TasksPage extends ConsumerWidget {
             employee['firebase_uid'] == supabase.auth.currentUser?.id).toList();
       }
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر تحميل قائمة الموظفين. تحقق من صلاحية عرض الفريق وحاول مرة أخرى.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحميل قائمة الموظفين. تحقق من صلاحية عرض الفريق وحاول مرة أخرى.'))));
       return;
     }
     final task = await showDialog<TaskItem>(
@@ -804,7 +805,7 @@ class TasksPage extends ConsumerWidget {
       await ref.read(tasksActionsProvider).save(task);
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_safeTaskError(error, 'تعذر حفظ المهمة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, _safeTaskError(error, 'تعذر حفظ المهمة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')))));
       }
     }
   }
@@ -836,13 +837,13 @@ class TasksPage extends ConsumerWidget {
       });
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم تحديث اعتماد المهام.')),
+          SnackBar(content: Text(codexText(context, 'تم تحديث اعتماد المهام.'))),
         );
       }
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: const Text('تعذر تحديث اعتماد المهمة. تحقق من الصلاحيات والمهام المرتبطة وحاول مرة أخرى.')),
+          SnackBar(content: Text(codexText(context, 'تعذر تحديث اعتماد المهمة. تحقق من الصلاحيات والمهام المرتبطة وحاول مرة أخرى.'))),
         );
       }
     }
@@ -894,12 +895,12 @@ class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: const Text('اعتماد المهمة على مهام سابقة'),
+      title: Text(codexText(context, 'اعتماد المهمة على مهام سابقة')),
       content: SizedBox(
         width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 480.0).toDouble(),
         height: (MediaQuery.sizeOf(context).height * .55).clamp(180.0, 480.0).toDouble(),
         child: widget.tasks.isEmpty
-            ? const Center(child: Text('لا توجد مهام أخرى داخل هذا المشروع.'))
+            ? Center(child: Text(codexText(context, 'لا توجد مهام أخرى داخل هذا المشروع.')))
             : ListView(
                 children: widget.tasks.map((task) {
                   final id = task['id'] as String;
@@ -914,7 +915,7 @@ class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
                           CheckboxListTile(
                             contentPadding: EdgeInsets.zero,
                             value: selected,
-                            title: Text(task['title']?.toString() ?? 'مهمة'),
+                            title: Text(task['title']?.toString() ?? codexText(context, 'مهمة')),
                             onChanged: (checked) => setState(() {
                               if (checked == true) {
                                 _selected.add(id);
@@ -927,19 +928,19 @@ class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
                           if (selected) ...[
                             DropdownButtonFormField<String>(
                               value: _types[id] ?? 'finish_to_start',
-                              decoration: const InputDecoration(labelText: 'نوع الاعتماد'),
+                              decoration: InputDecoration(labelText: codexText(context, 'نوع الاعتماد')),
                               items: const [
-                                DropdownMenuItem(value: 'finish_to_start', child: Text('نهاية السابقة ← بداية المهمة')),
-                                DropdownMenuItem(value: 'start_to_start', child: Text('بداية السابقة ← بداية المهمة')),
-                                DropdownMenuItem(value: 'finish_to_finish', child: Text('نهاية السابقة ← نهاية المهمة')),
-                                DropdownMenuItem(value: 'start_to_finish', child: Text('بداية السابقة ← نهاية المهمة')),
+                                DropdownMenuItem(value: 'finish_to_start', child: Text(codexText(context, 'نهاية السابقة ← بداية المهمة'))),
+                                DropdownMenuItem(value: 'start_to_start', child: Text(codexText(context, 'بداية السابقة ← بداية المهمة'))),
+                                DropdownMenuItem(value: 'finish_to_finish', child: Text(codexText(context, 'نهاية السابقة ← نهاية المهمة'))),
+                                DropdownMenuItem(value: 'start_to_finish', child: Text(codexText(context, 'بداية السابقة ← نهاية المهمة'))),
                               ],
                               onChanged: (value) => setState(() => _types[id] = value ?? 'finish_to_start'),
                             ),
                             TextField(
                               controller: lagController,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(labelText: 'الفاصل الزمني بالدقائق'),
+                              decoration: InputDecoration(labelText: codexText(context, 'الفاصل الزمني بالدقائق')),
                             ),
                           ],
                         ],
@@ -950,7 +951,7 @@ class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
               ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(
           onPressed: () {
             final dependencies = <Map<String, dynamic>>[];
@@ -958,7 +959,7 @@ class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
               final lag = int.tryParse(_lagController(id).text.trim());
               if (lag == null || lag < 0 || lag > 525600) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('أدخل فاصلًا زمنيًا صحيحًا من 0 إلى 525600 دقيقة.')),
+                  SnackBar(content: Text(codexText(context, 'أدخل فاصلًا زمنيًا صحيحًا من 0 إلى 525600 دقيقة.'))),
                 );
                 return;
               }
@@ -970,7 +971,7 @@ class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
             }
             Navigator.pop(context, dependencies);
           },
-          child: const Text('حفظ الاعتمادات'),
+          child: Text(codexText(context, 'حفظ الاعتمادات')),
         ),
       ],
     ),
@@ -1042,25 +1043,25 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextFormField(
                 controller: _title,
-                decoration: const InputDecoration(labelText: 'عنوان المهمة'),
+                decoration: InputDecoration(labelText: codexText(context, 'عنوان المهمة')),
                 validator: (value) => value == null || value.trim().isEmpty ? 'اكتب عنوان المهمة' : null,
               ),
               const SizedBox(height: 10),
-              TextField(controller: _description, maxLines: 2, decoration: const InputDecoration(labelText: 'الوصف (اختياري)')),
+              TextField(controller: _description, maxLines: 2, decoration: InputDecoration(labelText: codexText(context, 'الوصف (اختياري)'))),
               const SizedBox(height: 10),
               DropdownButtonFormField<TaskPriority>(
                 value: _priority,
-                decoration: const InputDecoration(labelText: 'الأولوية'),
+                decoration: InputDecoration(labelText: codexText(context, 'الأولوية')),
                 items: TaskPriority.values.map((value) => DropdownMenuItem(value: value, child: Text(_priorityLabel(value)))).toList(),
                 onChanged: (value) { if (value != null) setState(() => _priority = value); },
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 value: _assignedToUid ?? widget.currentUid,
-                decoration: const InputDecoration(labelText: 'الموظف المسؤول عن المهمة *'),
+                decoration: InputDecoration(labelText: codexText(context, 'الموظف المسؤول عن المهمة *')),
                 items: widget.employees.map((employee) => DropdownMenuItem<String>(
                   value: employee['firebase_uid'] as String,
-                  child: Text((employee['full_name'] as String?) ?? (employee['username'] as String?) ?? 'موظف'),
+                  child: Text((employee['full_name'] as String?) ?? (employee['username'] as String?) ?? codexText(context, 'موظف')),
                 )).toList(),
                 onChanged: widget.canAssignTeam
                     ? (value) => setState(() => _assignedToUid = value)
@@ -1069,11 +1070,11 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 value: _clientId,
-                decoration: const InputDecoration(labelText: 'ربط بعميل (اختياري)'),
+                decoration: InputDecoration(labelText: codexText(context, 'ربط بعميل (اختياري)')),
                 items: [
-                  const DropdownMenuItem(value: '', child: Text('بدون عميل')),
+                  DropdownMenuItem(value: '', child: Text(codexText(context, 'بدون عميل'))),
                   if (_clientId.isNotEmpty && widget.clients.every((client) => client.id != _clientId))
-                    DropdownMenuItem(value: _clientId, child: Text(_clientName.isEmpty ? 'العميل الحالي' : _clientName)),
+                    DropdownMenuItem(value: _clientId, child: Text(_clientName.isEmpty ? codexText(context, 'العميل الحالي') : _clientName)),
                   ...widget.clients.map((client) => DropdownMenuItem(value: client.id, child: Text(client.name))),
                 ],
                 onChanged: (value) {
@@ -1088,12 +1089,12 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
               if (widget.projects.isNotEmpty)
                 DropdownButtonFormField<String?>(
                   value: _projectId,
-                  decoration: const InputDecoration(labelText: 'ربط بمشروع (اختياري)'),
+                  decoration: InputDecoration(labelText: codexText(context, 'ربط بمشروع (اختياري)')),
                   items: [
-                    const DropdownMenuItem<String?>(value: null, child: Text('بدون مشروع')),
+                    DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'بدون مشروع'))),
                     ...widget.projects.map((project) => DropdownMenuItem<String?>(
                       value: project['id'] as String,
-                      child: Text(project['name'] as String? ?? 'مشروع'),
+                      child: Text(project['name'] as String? ?? codexText(context, 'مشروع')),
                     )),
                   ],
                   onChanged: (value) {
@@ -1108,7 +1109,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
               if (widget.existing != null)
                 DropdownButtonFormField<TaskStatus>(
                   value: _status,
-                  decoration: const InputDecoration(labelText: 'حالة المهمة'),
+                  decoration: InputDecoration(labelText: codexText(context, 'حالة المهمة')),
                   items: TaskStatus.values.map((value) => DropdownMenuItem(value: value, child: Text(switch (value) {
                     TaskStatus.todo => 'لم تبدأ',
                     TaskStatus.inProgress => 'قيد التنفيذ',
@@ -1150,12 +1151,12 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                         if (picked != null) setState(() => _due = picked);
                       },
                       icon: const Icon(Icons.calendar_month),
-                      label: Text(_due == null ? 'موعد التسليم: بدون موعد' : 'موعد التسليم: ${_date(_due!)}'),
+                      label: Text(_due == null ? '${codexText(context, 'موعد التسليم')}: ${codexText(context, 'بدون موعد تسليم')}' : '${codexText(context, 'موعد التسليم')}: ${_date(_due!)}'),
                     ),
                   ),
                   if (_due != null)
                     IconButton(
-                      tooltip: 'إزالة موعد التسليم',
+                      tooltip: codexText(context, 'إزالة موعد التسليم'),
                       onPressed: () => setState(() => _due = null),
                       icon: const Icon(Icons.event_busy_outlined),
                     ),
@@ -1166,7 +1167,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
@@ -1188,7 +1189,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
               actualMinutes: widget.existing?.actualMinutes,
             ));
           },
-          child: const Text('حفظ'),
+          child: Text(codexText(context, 'حفظ')),
         ),
       ],
     ),
