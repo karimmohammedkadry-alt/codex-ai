@@ -103,9 +103,9 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
         'source': 'manual',
       });
       _refresh();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(socialText(context, 'تم حفظ القياس وتحديث لوحة الأداء.')))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(socialText(context, 'تم حفظ القياس وتحديث لوحة الأداء.'))));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(socialText(context, 'تعذر حفظ القياس. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(socialText(context, 'تعذر حفظ القياس. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -139,7 +139,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(socialText(context, 'تعذر ربط الحساب. تحقق من بيانات الربط والصلاحيات.')))),
+          SnackBar(content: Text(socialText(context, 'تعذر ربط الحساب. تحقق من بيانات الربط والصلاحيات.'))),
         );
       }
     }
@@ -171,7 +171,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(socialText(context, 'تعذرت مزامنة الحساب. تحقق من الاتصال وإعدادات الربط.')))),
+          SnackBar(content: Text(socialText(context, 'تعذرت مزامنة الحساب. تحقق من الاتصال وإعدادات الربط.'))),
         );
       }
     }
@@ -183,11 +183,11 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(socialText(context, 'إيقاف الحساب؟'))),
-        content: Text(socialText(context, 'سيختفي الحساب من القائمة النشطة، ولن تُحذف قياساته أو منشوراته السابقة.'))),
+        title: Text(socialText(context, 'إيقاف الحساب؟')),
+        content: Text(socialText(context, 'سيختفي الحساب من القائمة النشطة، ولن تُحذف قياساته أو منشوراته السابقة.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(socialText(context, 'إلغاء')))),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(socialText(context, 'إيقاف الحساب')))),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(socialText(context, 'إلغاء'))),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(socialText(context, 'إيقاف الحساب'))),
         ],
       ),
     );
@@ -198,7 +198,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
       await db.from('social_accounts').update({'is_active': false, 'updated_at': DateTime.now().toUtc().toIso8601String()}).eq('id', widget.accountId);
       if (mounted) context.pop();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(socialText(context, 'تعذر إيقاف الحساب. تحقق من الصلاحيات وحالة الربط.')))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(socialText(context, 'تعذر إيقاف الحساب. تحقق من الصلاحيات وحالة الربط.'))));
     }
   }
 
@@ -212,7 +212,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: Text(socialText(context, 'لوحة أداء الصفحة'))),
+          title: Text(socialText(context, 'لوحة أداء الصفحة')),
           actions: [IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh_rounded))],
         ),
         body: FutureBuilder<_AccountDashboardData>(
@@ -226,7 +226,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                 const SizedBox(height: 10),
                 Text('تعذر تحميل لوحة الصفحة: ${snapshot.error}', textAlign: TextAlign.center),
                 const SizedBox(height: 12),
-                FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: Text(socialText(context, 'إعادة المحاولة')))),
+                FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: Text(socialText(context, 'إعادة المحاولة'))),
               ]),
             ));
             final data = snapshot.data!;
@@ -254,12 +254,12 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                 ),
                 const SizedBox(height: 14),
                 Row(children: [
-                  Expanded(child: Text(socialText(context, 'الأداء المسجل')), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
-                  if (canManage) FilledButton.tonalIcon(onPressed: () => _addMetric(account), icon: const Icon(Icons.add_chart_rounded), label: Text(socialText(context, 'إضافة قياس')))),
+                  Expanded(child: Text(socialText(context, 'الأداء المسجل'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
+                  if (canManage) FilledButton.tonalIcon(onPressed: () => _addMetric(account), icon: const Icon(Icons.add_chart_rounded), label: Text(socialText(context, 'إضافة قياس'))),
                 ]),
                 const SizedBox(height: 10),
                 if (latest == null)
-                  const Card(child: Padding(padding: EdgeInsets.all(18), child: Text(socialText(context, 'لا توجد قياسات بعد. أضف أول قياس لبدء متابعة الأداء.')))))
+                  Card(child: Padding(padding: EdgeInsets.all(18), child: Text(socialText(context, 'لا توجد قياسات بعد. أضف أول قياس لبدء متابعة الأداء.'))))
                 else
                   LayoutBuilder(builder: (context, constraints) {
                     final columns = constraints.maxWidth >= 700 ? 4 : 2;
@@ -276,10 +276,10 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                     ]);
                   }),
                 const SizedBox(height: 18),
-                Text(socialText(context, 'إدارة المحتوى المرتبط')), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                Text(socialText(context, 'إدارة المحتوى المرتبط'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
                 if (posts.isEmpty)
-                  const Card(child: Padding(padding: EdgeInsets.all(16), child: Text(socialText(context, 'لا توجد منشورات مرتبطة بهذه الصفحة حتى الآن. يمكنك إضافتها من تبويب المحتوى.')))))
+                  Card(child: Padding(padding: EdgeInsets.all(16), child: Text(socialText(context, 'لا توجد منشورات مرتبطة بهذه الصفحة حتى الآن. يمكنك إضافتها من تبويب المحتوى.'))))
                 else
                   for (final post in posts.take(12))
                     Card(
@@ -291,10 +291,10 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                       ),
                     ),
                 const SizedBox(height: 18),
-                Text(socialText(context, 'سجل القياسات')), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                Text(socialText(context, 'سجل القياسات'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
                 if (data.metrics.isEmpty)
-                  Text(socialText(context, 'سيظهر سجل القياسات هنا بعد تسجيل البيانات.')))
+                  Text(socialText(context, 'سيظهر سجل القياسات هنا بعد تسجيل البيانات.'))
                 else
                   for (final metric in data.metrics)
                     Card(child: ListTile(
@@ -376,14 +376,14 @@ class _AccountMetricDialogState extends State<_AccountMetricDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: Text(socialText(context, 'تسجيل قياس أداء'))),
+      title: Text(socialText(context, 'تسجيل قياس أداء')),
       content: SizedBox(width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 440.0).toDouble(), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ListTile(contentPadding: EdgeInsets.zero, title: Text(socialText(context, 'تاريخ القياس'))), subtitle: Text('${_date.day}/${_date.month}/${_date.year}'), trailing: TextButton(
+        ListTile(contentPadding: EdgeInsets.zero, title: Text(socialText(context, 'تاريخ القياس')), subtitle: Text('${_date.day}/${_date.month}/${_date.year}'), trailing: TextButton(
           onPressed: () async {
             final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 1)));
             if (picked != null) setState(() => _date = picked);
           },
-          child: Text(socialText(context, 'تغيير'))),
+          child: Text(socialText(context, 'تغيير')),
         )),
         _field(_followers, 'عدد المتابعين'),
         _field(_reach, 'الوصول'),
@@ -394,11 +394,11 @@ class _AccountMetricDialogState extends State<_AccountMetricDialog> {
         _field(_leads, 'العملاء المحتملون'),
       ]))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(socialText(context, 'إلغاء')))),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(socialText(context, 'إلغاء'))),
         FilledButton(onPressed: () {
           final controllers = [_followers, _reach, _impressions, _visits, _engagements, _posts, _leads];
           if (controllers.any((c) => c.text.trim().isNotEmpty && (int.tryParse(c.text.trim()) == null || int.parse(c.text.trim()) < 0))) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(socialText(context, 'اكتب أرقامًا صحيحة غير سالبة.')))));
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(socialText(context, 'اكتب أرقامًا صحيحة غير سالبة.'))));
             return;
           }
           Navigator.pop(context, {
@@ -484,7 +484,7 @@ class _SocialAccountHero extends StatelessWidget {
                   _AccountHeroTag(label: latest == null ? 'لا توجد قياسات' : 'آخر قياس: ${latest?['metric_date']}', icon: Icons.insights_outlined),
                 ]),
                 const SizedBox(height: 11),
-                Text(socialText(context, 'اسم الحساب المستخرج من الرابط قد يكون مبدئيًا. التحقق من الاسم والبيانات المباشرة يحتاج ربطًا رسميًا من المنصة.')), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.5)),
+                Text(socialText(context, 'اسم الحساب المستخرج من الرابط قد يكون مبدئيًا. التحقق من الاسم والبيانات المباشرة يحتاج ربطًا رسميًا من المنصة.'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.5)),
                 if (canManage) ...[
                   const SizedBox(height: 14),
                   Wrap(spacing: 8, runSpacing: 8, children: [
@@ -494,7 +494,7 @@ class _SocialAccountHero extends StatelessWidget {
                           onPressed: onSync,
                           style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF173B86)),
                           icon: const Icon(Icons.sync_rounded),
-                          label: Text(socialText(context, 'مزامنة الآن'))),
+                          label: Text(socialText(context, 'مزامنة الآن')),
                         ),
                       OutlinedButton.icon(
                         onPressed: onConnect,
@@ -507,7 +507,7 @@ class _SocialAccountHero extends StatelessWidget {
                       onPressed: onDeactivate,
                       style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: .35))),
                       icon: const Icon(Icons.pause_circle_outline_rounded),
-                      label: Text(socialText(context, 'إيقاف الحساب'))),
+                      label: Text(socialText(context, 'إيقاف الحساب')),
                     ),
                   ]),
                 ],
