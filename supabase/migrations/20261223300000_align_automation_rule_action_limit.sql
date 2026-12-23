@@ -35,7 +35,8 @@ begin
     end if;
 
     v_action_type := v_action->>'type';
-    if v_action_type not in ('notify_owner', 'notify_user', 'create_task') then
+    if v_action_type is null
+       or v_action_type not in ('notify_owner', 'notify_user', 'create_task') then
       raise exception 'Unsupported automation action type: %',
         coalesce(v_action_type, '(missing)')
         using errcode = '22023';
@@ -55,7 +56,7 @@ begin
       end if;
 
       if v_action ? 'priority'
-         and v_action->>'priority' not in ('low', 'medium', 'high', 'urgent') then
+         and coalesce(v_action->>'priority', '') not in ('low', 'medium', 'high', 'urgent') then
         raise exception 'Unsupported create_task priority'
           using errcode = '22023';
       end if;
