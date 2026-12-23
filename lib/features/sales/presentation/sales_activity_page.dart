@@ -80,7 +80,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
       _refresh();
       if (mounted) _message('تم تسجيل النشاط في سجل الفرصة.');
     } catch (e) {
-      if (mounted) _message('تعذر تسجيل النشاط: $e');
+      if (mounted) _message('تعذر تسجيل النشاط. تحقق من البيانات والصلاحيات وحاول مرة أخرى.');
     }
   }
 
@@ -110,7 +110,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
       }
       _refresh();
     } catch (e) {
-      if (mounted) _message('تعذر إكمال المتابعة: $e');
+      if (mounted) _message('تعذر إكمال المتابعة. ربما تغيرت الحالة أو لا تملك الصلاحية.');
     }
   }
 
