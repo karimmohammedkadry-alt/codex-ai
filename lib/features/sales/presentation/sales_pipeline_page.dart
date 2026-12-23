@@ -169,7 +169,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       _refresh();
       if (mounted) _message('تمت إضافة الفرصة البيعية');
     } catch (e) {
-      if (mounted) _message('تعذر حفظ الفرصة: $e');
+      if (mounted) _message('تعذر حفظ الفرصة. راجع البيانات والصلاحيات وحاول مرة أخرى.');
     }
   }
 
@@ -187,7 +187,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       });
       _refresh();
     } catch (e) {
-      if (mounted) _message('تعذر تغيير مسؤول الفرصة: $e');
+      if (mounted) _message('تعذر تغيير مسؤول الفرصة. تحقق من الصلاحيات وحاول مرة أخرى.');
     }
   }
 
@@ -205,7 +205,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       });
       _refresh();
     } catch (e) {
-      if (mounted) _message('تعذر تحديث المرحلة: $e');
+      if (mounted) _message('تعذر تحديث مرحلة الفرصة. ربما تغيرت البيانات أو لا تملك الصلاحية.');
     }
   }
 
@@ -231,7 +231,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       _refresh();
       if (mounted) _message('تم إنشاء عرض السعر كمسودة داخل عملية حفظ واحدة');
     } catch (e) {
-      if (mounted) _message('تعذر إنشاء عرض السعر: $e');
+      if (mounted) _message('تعذر إنشاء عرض السعر. راجع البيانات والصلاحيات وحاول مرة أخرى.');
     }
   }
 
@@ -249,7 +249,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       _refresh();
       if (mounted) _message('تم إنشاء مسودة العقد أو استرجاع العقد المرتبط بعرض السعر.');
     } catch (e) {
-      if (mounted) _message('تعذر إنشاء العقد: $e');
+      if (mounted) _message('تعذر إنشاء العقد. تأكد من قبول عرض السعر وصحة البيانات والصلاحيات.');
     }
   }
 
@@ -277,7 +277,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       _refresh();
       if(mounted)_message('تم إنشاء مسودة الفاتورة وبنودها داخل عملية حفظ واحدة.');
     }catch(e){
-      if(mounted)_message('تعذر إنشاء الفاتورة: $e');
+      if(mounted)_message('تعذر إنشاء الفاتورة. راجع البيانات والصلاحيات وحاول مرة أخرى.');
     }
   }
 
@@ -305,7 +305,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       });
       _refresh();
     } catch (e) {
-      if (mounted) _message('تعذر تحديث العرض: $e');
+      if (mounted) _message('تعذر تحديث حالة عرض السعر. تحقق من الحالة الحالية والصلاحيات.');
     }
   }
 
