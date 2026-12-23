@@ -314,7 +314,8 @@ void main() {
       expect(reportsOnly.firstAllowedLocation(), '/reports');
 
       final noAccess = AccessPolicy(CodexRole.member, rolePermissions: {});
-      expect(noAccess.firstAllowedLocation(), isNull);
+      expect(noAccess.firstAllowedLocation(), '/profile',
+          reason: 'A signed-in user must retain access to their own profile even without module grants');
     });
 
     test('signed-in members can open their own profile without settings access', () {
