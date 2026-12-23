@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'social_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 
@@ -166,7 +167,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.canView) return const Center(child: Text('ليس لديك صلاحية عرض خطة المحتوى.'));
+    if (!widget.canView) return const Center(child: Text(socialText(context, 'ليس لديك صلاحية عرض خطة المحتوى.'))));
     return FutureBuilder<_ContentData>(
       future: _future,
       builder: (context, snapshot) {
@@ -182,7 +183,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
               FilledButton.icon(
                 onPressed: _refresh,
                 icon: const Icon(Icons.refresh),
-                label: const Text('إعادة المحاولة'),
+                label: Text(socialText(context, 'إعادة المحاولة'))),
               ),
             ]),
           ),
@@ -201,7 +202,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
               onRefresh: _refresh,
               onAdd: widget.canCreate ? () => _add(data) : null,
             ),
-            if (rows.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('لا توجد منشورات مخططة بعد.'))),
+            if (rows.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text(socialText(context, 'لا توجد منشورات مخططة بعد.'))))),
             for (final row in rows)
               Card(child: ListTile(
                 leading: CircleAvatar(child: Icon(row['status'] == 'published' ? Icons.check : Icons.edit_calendar_outlined)),
@@ -226,15 +227,15 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
                   },
                   itemBuilder: (_) => [
                     if (widget.canEdit) ...const [
-                      PopupMenuItem(value: 'edit', child: Text('تعديل المحتوى')),
-                      PopupMenuItem(value: 'idea', child: Text('فكرة')),
-                      PopupMenuItem(value: 'draft', child: Text('مسودة')),
-                      PopupMenuItem(value: 'approved', child: Text('معتمد')),
-                      PopupMenuItem(value: 'cancelled', child: Text('إلغاء')),
+                      PopupMenuItem(value: 'edit', child: Text(socialText(context, 'تعديل المحتوى')))),
+                      PopupMenuItem(value: 'idea', child: Text(socialText(context, 'فكرة')))),
+                      PopupMenuItem(value: 'draft', child: Text(socialText(context, 'مسودة')))),
+                      PopupMenuItem(value: 'approved', child: Text(socialText(context, 'معتمد')))),
+                      PopupMenuItem(value: 'cancelled', child: Text(socialText(context, 'إلغاء')))),
                     ],
-                    if (widget.canSchedule) const PopupMenuItem(value: 'scheduled', child: Text('جدولة داخل CODEX')),
-                    if (widget.canPublish) const PopupMenuItem(value: 'published', child: Text('تسجيل أنه نُشر')),
-                    if (widget.canDelete) const PopupMenuItem(value: 'delete', child: Text('حذف المحتوى')),
+                    if (widget.canSchedule) const PopupMenuItem(value: 'scheduled', child: Text(socialText(context, 'جدولة داخل CODEX')))),
+                    if (widget.canPublish) const PopupMenuItem(value: 'published', child: Text(socialText(context, 'تسجيل أنه نُشر')))),
+                    if (widget.canDelete) const PopupMenuItem(value: 'delete', child: Text(socialText(context, 'حذف المحتوى')))),
                   ],
                 ) : null,
               )),
@@ -301,7 +302,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
             DropdownMenuItem(value:'tiktok',child:Text('TikTok')),
             DropdownMenuItem(value:'linkedin',child:Text('LinkedIn')),
             DropdownMenuItem(value:'youtube',child:Text('YouTube')),
-            DropdownMenuItem(value:'other',child:Text('أخرى')),
+            DropdownMenuItem(value:'other',child:Text(socialText(context, 'أخرى')))),
           ], onChanged: widget.initialData == null ? (v)=>setState((){_platform=v??_platform;_accountId=null;_campaignId=null;}) : null,
         ),
         const SizedBox(height: 8),
@@ -321,7 +322,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
         DropdownButtonFormField<String?>(
           value:_accountId, decoration:const InputDecoration(labelText:'الحساب المرتبط (اختياري)'),
           items:[
-            const DropdownMenuItem<String?>(value:null,child:Text('بدون حساب محدد')),
+            const DropdownMenuItem<String?>(value:null,child:Text(socialText(context, 'بدون حساب محدد')))),
             ...matchingAccounts.map((a)=>DropdownMenuItem<String?>(value:a['id'] as String,child:Text('${a['display_name']}'))),
           ], onChanged: widget.initialData == null ? (v)=>setState(()=>_accountId=v) : null,
         ),
@@ -329,7 +330,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
         DropdownButtonFormField<String?>(
           value:_campaignId, decoration:const InputDecoration(labelText:'الحملة (اختياري)'),
           items:[
-            const DropdownMenuItem<String?>(value:null,child:Text('بدون حملة')),
+            const DropdownMenuItem<String?>(value:null,child:Text(socialText(context, 'بدون حملة')))),
             ...matchingCampaigns.map((a)=>DropdownMenuItem<String?>(value:a['id'] as String,child:Text('${a['name']}'))),
           ], onChanged:(v)=>setState(()=>_campaignId=v),
         ),
@@ -338,7 +339,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
         const SizedBox(height: 8),
       ]))),
       actions:[
-        TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+        TextButton(onPressed:()=>Navigator.pop(context),child:Text(socialText(context, 'إلغاء')))),
         FilledButton(onPressed:(){
           if(_title.text.trim().length<2)return;
           Navigator.pop(context,{
@@ -408,9 +409,9 @@ class _ContentPlanHero extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              const Text('خطة المحتوى والنشر', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+              Text(socialText(context, 'خطة المحتوى والنشر')), style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
               const SizedBox(height: 6),
-              const Text('نظّم الأفكار والمسودات ومواعيد النشر داخل CODEX. الجدولة الحالية تنظيمية ولا ترسل المنشورات تلقائيًا إلى المنصات.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+              Text(socialText(context, 'نظّم الأفكار والمسودات ومواعيد النشر داخل CODEX. الجدولة الحالية تنظيمية ولا ترسل المنشورات تلقائيًا إلى المنصات.')), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
               const SizedBox(height: 16),
               Wrap(
                 spacing: 8,
@@ -429,7 +430,7 @@ class _ContentPlanHero extends StatelessWidget {
                     onPressed: onAdd,
                     style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF173B86)),
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('إضافة محتوى'),
+                    label: Text(socialText(context, 'إضافة محتوى'))),
                   ),
                 ),
               ],
