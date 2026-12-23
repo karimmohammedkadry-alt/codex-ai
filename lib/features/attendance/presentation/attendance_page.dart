@@ -193,7 +193,7 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
     );
   } catch (error) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تعذر تصدير بيانات الموظفين. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.')),
+      SnackBar(content: Text(codexText(context, 'تعذر تصدير بيانات الموظفين. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.'))),
     );
   }
 }
@@ -283,7 +283,7 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تجهيز ملخصات الحضور. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.')),
+          SnackBar(content: Text(codexText(context, 'تعذر تجهيز ملخصات الحضور. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.'))),
         );
       }
     }
@@ -647,7 +647,7 @@ class AttendancePage extends ConsumerWidget {
                   ]),
                   const Padding(
                     padding: EdgeInsets.only(top: 5),
-                    child: Text('* الأرقام محسوبة من آخر 60 سجلًا، مع إضافة سجل حضورك اليوم إذا لم يكن ضمنها؛ وليست إجماليًا يوميًا شاملًا.', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                    child: Text('* ${codexText(context, 'الأرقام محسوبة من آخر 60 سجلًا، مع إضافة سجل حضورك اليوم إذا لم يكن ضمنها؛ وليست إجماليًا يوميًا شاملًا.')}', style: TextStyle(fontSize: 10, color: Colors.grey)),
                   ),
                   if (canSeeAll || canManage) ...[
                     const SizedBox(height: 12),
@@ -738,7 +738,7 @@ class AttendancePage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 18),
                   Row(children: [
-                    Expanded(child: Text(canSeeAll ? 'سجل الفريق' : 'سجلك', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
+                    Expanded(child: Text(canSeeAll ? codexText(context, 'سجل الفريق') : codexText(context, 'سجلك'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
                     Text('${items.length} ${codexText(context, 'سجل')}', style: Theme.of(context).textTheme.bodySmall),
                   ]),
                   const SizedBox(height: 8),
