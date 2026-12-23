@@ -211,7 +211,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'تحديث الحسابات',
+                        tooltip: socialText(context, 'تحديث الحسابات'),
                         onPressed: _refresh,
                         color: Colors.white,
                         icon: const Icon(Icons.refresh_rounded),
@@ -278,7 +278,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                     ),
                     isThreeLine: false,
                     trailing: PopupMenuButton<String>(
-                      tooltip: 'إجراءات الصفحة',
+                      tooltip: socialText(context, 'إجراءات الصفحة'),
                       onSelected: (action) {
                         if (action == 'metrics') _showMetrics(account);
                         if (action == 'open') _open(account['profile_url'] as String);
