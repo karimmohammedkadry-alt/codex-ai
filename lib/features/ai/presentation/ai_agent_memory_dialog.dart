@@ -28,6 +28,19 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
     _snapshot = _load();
   }
 
+  Future<List<Map<String, dynamic>>> _loadEmployeeDirectory(SupabaseClient db) async {
+    try {
+      final directory = await db.rpc('get_codex_employee_directory');
+      return (directory as List)
+          .where((row) => row['is_active'] == true)
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList();
+    } catch (_) {
+      // AI memory remains usable when the caller cannot view the team directory.
+      return [];
+    }
+  }
+
   Future<_MemorySnapshot> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
@@ -38,10 +51,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
           .eq('agent_id', widget.agentId)
           .order('updated_at', ascending: false)
           .limit(200),
-      db.from('app_users')
-          .select('firebase_uid,full_name,department,role,is_active')
-          .eq('is_active', true)
-          .order('full_name'),
+      _loadEmployeeDirectory(db),
       db.from('codex_ai_agent_runs')
           .select('id,status,input_summary,created_at,requested_by_uid')
           .eq('agent_id', widget.agentId)
@@ -51,8 +61,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
 
     final memories = (results[0] as List)
         .map((row) => Map<String, dynamic>.from(row)).toList();
-    final users = (results[1] as List)
-        .map((row) => Map<String, dynamic>.from(row)).toList();
+    final users = (results[1] as List<Map<String, dynamic>>);
     final runs = (results[2] as List)
         .map((row) => Map<String, dynamic>.from(row)).toList();
 
