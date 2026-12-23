@@ -410,7 +410,7 @@ class TasksPage extends ConsumerWidget {
                                     await ref.read(tasksActionsProvider).save(_copyTask(task, status: next));
                                   } catch (error) {
                                     if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_safeTaskError(error, 'تعذر تحديث المهمة. تحقق من المتطلبات والصلاحيات وحاول مرة أخرى.'))));
+                                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, _safeTaskError(error, 'تعذر تحديث المهمة. تحقق من المتطلبات والصلاحيات وحاول مرة أخرى.')))));
                                     }
                                   }
                                 }
@@ -507,7 +507,7 @@ class TasksPage extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text(task.description.trim().isEmpty ? 'لا يوجد وصف مضاف للمهمة.' : task.description),
+                    Text(task.description.trim().isEmpty ? codexText(context, 'لا يوجد وصف مضاف للمهمة.') : task.description),
                     const SizedBox(height: 8),
                     Wrap(spacing: 6, runSpacing: 6, children: [
                       Chip(label: Text(task.statusLabel)),
@@ -622,7 +622,7 @@ class TasksPage extends ConsumerWidget {
                 future: filesFuture,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) return Center(child: CircularProgressIndicator());
-                  if (snapshot.hasError) return Center(child: Text('تعذر تحميل المرفقات: ${snapshot.error}'));
+                  if (snapshot.hasError) return Center(child: Text('${codexText(context, 'تعذر تحميل المرفقات')}: ${snapshot.error}'));
                   final files = snapshot.data ?? [];
                   if (files.isEmpty) return Center(child: Text(codexText(context, 'لا توجد ملفات مرفقة بهذه المهمة.')));
                   return ListView(children: files.map((file) => ListTile(
@@ -1034,7 +1034,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: Text(widget.existing == null ? 'إنشاء مهمة' : 'تعديل المهمة'),
+      title: Text(widget.existing == null ? codexText(context, 'إنشاء مهمة') : codexText(context, 'تعديل المهمة')),
       content: SizedBox(
         width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 420.0).toDouble(),
         child: SingleChildScrollView(
@@ -1134,7 +1134,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                   });
                 },
                 icon: const Icon(Icons.play_arrow_rounded),
-                label: Text('تاريخ البداية: ${_date(_start)}'),
+                label: Text('${codexText(context, 'تاريخ البداية')}: ${_date(_start)}'),
               ),
               const SizedBox(height: 8),
               Row(
