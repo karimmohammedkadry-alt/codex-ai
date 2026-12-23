@@ -13,21 +13,40 @@ class SupabaseTasksRepository implements TasksRepository {
 
   @override
   Future<List<TaskItem>> getTasks() async {
-    final rows = await _client.from('tasks').select(
-      'id,title,description,status,priority,assigned_to_uid,created_by_uid,project_id,client_id,start_at,due_at,estimated_minutes,actual_minutes',
-    ).order('due_at', ascending: true);
+    const pageSize = 500;
+    final rows = <dynamic>[];
+    var offset = 0;
+    while (true) {
+      final page = await _client.from('tasks').select(
+        'id,title,description,status,priority,assigned_to_uid,created_by_uid,project_id,client_id,start_at,due_at,estimated_minutes,actual_minutes',
+      ).order('due_at', ascending: true).range(offset, offset + pageSize - 1);
+      rows.addAll(page);
+      if (page.length < pageSize) break;
+      offset += pageSize;
+    }
+
+    // Keep relationship lookups bounded as well; large IN filters can exceed
+    // request limits even when the primary task query is paginated.
+    const relationBatchSize = 200;
     final clientIds = rows.map((r) => r['client_id']).whereType<String>().toSet().toList();
     final names = <String, String>{};
-    if (clientIds.isNotEmpty) {
-      final clients = await _client.from('clients').select('id,full_name').inFilter('id', clientIds);
-      for (final row in clients) { names[row['id'] as String] = row['full_name'] as String? ?? ''; }
+    for (var i = 0; i < clientIds.length; i += relationBatchSize) {
+      final batch = clientIds.skip(i).take(relationBatchSize).toList();
+      final clients = await _client.from('clients').select('id,full_name').inFilter('id', batch);
+      for (final row in clients) {
+        names[row['id'] as String] = row['full_name'] as String? ?? '';
+      }
     }
+
     final projectIds = rows.map((r) => r['project_id']).whereType<String>().toSet().toList();
     final projectNames = <String, String>{};
-    if (projectIds.isNotEmpty) {
+    for (var i = 0; i < projectIds.length; i += relationBatchSize) {
+      final batch = projectIds.skip(i).take(relationBatchSize).toList();
       try {
-        final projects = await _client.from('projects').select('id,name').inFilter('id', projectIds);
-        for (final row in projects) { projectNames[row['id'] as String] = row['name'] as String? ?? ''; }
+        final projects = await _client.from('projects').select('id,name').inFilter('id', batch);
+        for (final row in projects) {
+          projectNames[row['id'] as String] = row['name'] as String? ?? '';
+        }
       } catch (_) {
         // Task visibility does not imply project-directory visibility.
       }
