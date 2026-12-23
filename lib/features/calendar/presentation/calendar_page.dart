@@ -266,7 +266,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final canSeeAnything = policy != null && (
       policy.allows(CodexPermission.viewTasks) ||
       policy.allows(CodexPermission.viewProjects) ||
-      policy.allows(CodexPermission.manageProjects) ||
       policy.allows(CodexPermission.viewSocial)
     );
     if (!canSeeAnything) {
