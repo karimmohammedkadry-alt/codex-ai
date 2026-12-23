@@ -19,7 +19,7 @@ class SupabaseTasksRepository implements TasksRepository {
     while (true) {
       final page = await _client.from('tasks').select(
         'id,title,description,status,priority,assigned_to_uid,created_by_uid,project_id,client_id,start_at,due_at,estimated_minutes,actual_minutes',
-      ).order('due_at', ascending: true)
+      ).order('due_at', ascending: true, nullsFirst: false)
           .order('id', ascending: true)
           .range(offset, offset + pageSize - 1);
       rows.addAll(page);
@@ -65,7 +65,7 @@ class SupabaseTasksRepository implements TasksRepository {
       status: _taskStatus(row['status'] as String?),
       priority: _taskPriority(row['priority'] as String?),
       startAt: DateTime.tryParse(row['start_at'] as String? ?? ''),
-      dueAt: DateTime.tryParse(row['due_at'] as String? ?? '') ?? DateTime.now(),
+      dueAt: DateTime.tryParse(row['due_at'] as String? ?? ''),
       clientId: row['client_id'] as String? ?? '',
       clientName: names[row['client_id']] ?? '',
       assignedToUid: row['assigned_to_uid'] as String?,
@@ -93,7 +93,7 @@ class SupabaseTasksRepository implements TasksRepository {
       'project_id': task.projectId,
       'client_id': task.clientId.isEmpty ? null : task.clientId,
       'start_at': task.startAt?.toUtc().toIso8601String(),
-      'due_at': task.dueAt.toUtc().toIso8601String(),
+      'due_at': task.dueAt?.toUtc().toIso8601String(),
       'completed_at': task.status == TaskStatus.done ? DateTime.now().toUtc().toIso8601String() : null,
       'estimated_minutes': task.estimatedMinutes,
       'actual_minutes': task.actualMinutes,
