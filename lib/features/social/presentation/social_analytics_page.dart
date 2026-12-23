@@ -123,7 +123,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
       initialDate: _selectedDate,
       firstDate: DateUtils.dateOnly(DateTime.now()).subtract(const Duration(days: 90)),
       lastDate: DateUtils.dateOnly(DateTime.now()),
-      helpText: 'اختر يوم التحليل',
+      helpText: socialText(context, 'اختر يوم التحليل'),
     );
     if (picked != null && mounted) {
       setState(() => _selectedDate = DateUtils.dateOnly(picked));
@@ -249,7 +249,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                   DropdownButtonFormField<String>(
                     value: effectiveAccountId,
                     decoration: const InputDecoration(
-                      labelText: 'الحساب / المنصة',
+                      labelText: socialText(context, 'الحساب / المنصة'),
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.account_circle_outlined),
                     ),
@@ -691,7 +691,7 @@ class _AnalyticsHero extends StatelessWidget {
                 const Icon(Icons.insights_rounded, color: Color(0xFFBFD4FF), size: 19),
                 const SizedBox(width: 8),
                 const Expanded(child: Text('CODEX SOCIAL INTELLIGENCE', style: TextStyle(color: Color(0xFFEAF1FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0))),
-                IconButton(onPressed: onRefresh, tooltip: 'تحديث البيانات', icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
+                IconButton(onPressed: onRefresh, tooltip: socialText(context, 'تحديث البيانات'), icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
               ]),
               const SizedBox(height: 10),
               Text(socialText(context, 'تحليلات السوشيال'), style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
