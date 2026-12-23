@@ -388,8 +388,8 @@ class AppShell extends ConsumerWidget {
                       searchWorkspaceRecords(value);
                     },
                     textDirection: Localizations.localeOf(dialogContext).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.search_rounded),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search_rounded),
                       hintText: _localizedMenuText('ابحث عن صفحة أو قسم...', Localizations.localeOf(dialogContext).languageCode),
                     ),
                   ),
@@ -512,7 +512,7 @@ class AppShell extends ConsumerWidget {
     final accessPolicyState = ref.watch(accessPolicyProvider);
     final policy = accessPolicyState.valueOrNull;
     final pageChild = accessPolicyState.isLoading
-        ? const CodexLoadingSkeleton(
+        ? CodexLoadingSkeleton(
             title: 'CODEX WORKSPACE',
             subtitle: _localizedMenuText('جارٍ تحميل صلاحيات الحساب وتجهيز مساحة العمل…', Localizations.localeOf(context).languageCode),
           )
@@ -605,7 +605,7 @@ class AppShell extends ConsumerWidget {
             destinations: [
               for (final d in phoneDestinations)
                 NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: _localizedMenuText(d.label, Localizations.localeOf(context).languageCode)),
-              const NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: _localizedMenuText('المزيد', Localizations.localeOf(context).languageCode)),
+              NavigationDestination(icon: const Icon(Icons.grid_view_rounded), label: _localizedMenuText('المزيد', Localizations.localeOf(context).languageCode)),
             ],
           ),
         );
@@ -889,16 +889,16 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: theme.colorScheme.primary.withOpacity(.12)),
                     ),
-                    child: const Row(children: [
-                      Icon(Icons.shield_outlined, color: Color(0xFF2563EB)),
-                      SizedBox(width: 9),
+                    child: Row(children: [
+                      const Icon(Icons.shield_outlined, color: Color(0xFF2563EB)),
+                      const SizedBox(width: 9),
                       Expanded(child: Text(_localizedMenuText('مساحة عمل CODEX الآمنة', Localizations.localeOf(context).languageCode), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800))),
                     ]),
                   ),
                 )
               else
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 12),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: Tooltip(message: _localizedMenuText('مساحة عمل CODEX الآمنة', Localizations.localeOf(context).languageCode), child: Icon(Icons.shield_outlined, color: Color(0xFF2563EB))),
                 ),
             ],
