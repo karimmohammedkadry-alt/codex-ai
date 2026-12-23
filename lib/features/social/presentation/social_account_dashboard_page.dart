@@ -376,7 +376,7 @@ class _AccountMetricDialogState extends State<_AccountMetricDialog> {
     textDirection: Directionality.of(context),
     child: AlertDialog(
       title: const Text('تسجيل قياس أداء'),
-      content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 440.0).toDouble(), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(contentPadding: EdgeInsets.zero, title: const Text('تاريخ القياس'), subtitle: Text('${_date.day}/${_date.month}/${_date.year}'), trailing: TextButton(
           onPressed: () async {
             final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 1)));
