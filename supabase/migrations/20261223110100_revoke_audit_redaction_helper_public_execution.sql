@@ -1,1 +1,0 @@
-revoke all on function private.redact_codex_audit_json(jsonb) from public, anon, authenticated, service_role;
