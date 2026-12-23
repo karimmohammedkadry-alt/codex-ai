@@ -213,4 +213,5 @@ const Map<String, String> _socialEnglish = {
   "تم حفظ مؤشرات اليوم.": "Today's metrics were saved.",
   "تعذر حفظ المؤشرات. تحقق من القيم والصلاحيات وحاول مرة أخرى.": "Could not save the metrics. Check the values and permissions, then try again.",
   "تعذر تحديث حالة الحملة. تحقق من الحالة الحالية والصلاحيات.": "Could not update the campaign status. Check the current status and permissions.",
+  "اسم المستخدم غير معروف": "Unknown username",
 };
