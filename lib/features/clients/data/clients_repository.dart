@@ -63,7 +63,6 @@ class SupabaseClientsRepository implements ClientsRepository {
       'address': client.address.trim().isEmpty ? null : client.address.trim(),
       'status': client.status.databaseValue,
       'notes': client.notes.trim().isEmpty ? null : client.notes.trim(),
-      'assigned_to_user_id': client.assignedToUserId,
       'source': client.source,
       'custom_fields': client.customFields,
       'last_contacted_at': client.lastContactedAt,
