@@ -473,6 +473,8 @@ async function planRun(
       status: "failed",
       error_message: String(error).slice(0, 1000),
       finished_at: new Date().toISOString(),
+      heartbeat_at: new Date().toISOString(),
+      worker_lease_expires_at: null,
     }).eq("id", runId).in("status", ["queued", "awaiting_approval"]);
     throw error;
   }
@@ -633,6 +635,25 @@ async function executeTool(
   throw new Error(`Unsupported tool key: ${key}`);
 }
 
+const RUN_WORKER_LEASE_MS = 10 * 60 * 1000;
+
+async function heartbeatRun(adminClient: SupabaseClient, runId: string): Promise<void> {
+  const now = new Date();
+  const { data, error } = await adminClient
+    .from("codex_ai_agent_runs")
+    .update({
+      heartbeat_at: now.toISOString(),
+      worker_lease_expires_at: new Date(now.getTime() + RUN_WORKER_LEASE_MS).toISOString(),
+    })
+    .eq("id", runId)
+    .eq("status", "running")
+    .select("id")
+    .maybeSingle();
+  if (error || !data) {
+    throw new Error("Agent run lease was lost; execution stopped safely.");
+  }
+}
+
 async function executeRun(
   userClient: SupabaseClient,
   adminClient: SupabaseClient,
@@ -666,9 +687,17 @@ async function executeRun(
   }
   const enabledToolIds = new Set(enabledTools.map((tool) => tool.id));
 
+  const claimTime = new Date();
   const { data: claimed, error: claimError } = await adminClient
     .from("codex_ai_agent_runs")
-    .update({ status: "running", started_at: new Date().toISOString(), error_message: null })
+    .update({
+      status: "running",
+      started_at: claimTime.toISOString(),
+      heartbeat_at: claimTime.toISOString(),
+      worker_lease_expires_at: new Date(claimTime.getTime() + RUN_WORKER_LEASE_MS).toISOString(),
+      execution_attempt: Number(run.execution_attempt ?? 0) + 1,
+      error_message: null,
+    })
     .eq("id", runId).eq("status", "queued").select("id").maybeSingle();
   if (claimError || !claimed) throw new Error("Agent run was already claimed or is no longer queued.");
 
@@ -686,6 +715,7 @@ async function executeRun(
       if (currentError || !current) throw new Error("Unable to confirm Agent run state before tool execution.");
       if (current.status === "cancelled") break;
       if (current.status !== "running") throw new Error("Agent run state changed before tool execution.");
+      await heartbeatRun(adminClient, runId);
       if (call.status === "succeeded") {
         results.push({ tool_key: call.tool_key, status: "succeeded", output: call.output_summary });
         continue;
@@ -746,6 +776,7 @@ async function executeRun(
           }
           throw new Error(taskError?.message ?? "Atomic task creation failed.");
         }
+        await heartbeatRun(adminClient, runId);
         results.push({ tool_key: call.tool_key, status: "succeeded", output });
         continue;
       }
@@ -766,6 +797,7 @@ async function executeRun(
 
       try {
         const output = await executeTool(userClient, call.tool_key, validation.value);
+        await heartbeatRun(adminClient, runId);
         const summary = JSON.stringify(output).slice(0, 3000);
         const { data: finishedCall, error: finishError } = await adminClient
           .from("codex_ai_agent_tool_calls")
@@ -797,6 +829,8 @@ async function executeRun(
       .update({
         status: "succeeded",
         finished_at: new Date().toISOString(),
+        heartbeat_at: new Date().toISOString(),
+        worker_lease_expires_at: null,
         tool_trace: {
           ...planTrace,
           execution_results: results.map((result) => ({
@@ -835,7 +869,13 @@ async function cancelRun(
   }
   const { data, error: updateError } = await adminClient
     .from("codex_ai_agent_runs")
-    .update({ status: "cancelled", cancelled_at: new Date().toISOString(), finished_at: new Date().toISOString() })
+    .update({
+      status: "cancelled",
+      cancelled_at: new Date().toISOString(),
+      finished_at: new Date().toISOString(),
+      heartbeat_at: new Date().toISOString(),
+      worker_lease_expires_at: null,
+    })
     .eq("id", runId).in("status", ["queued", "awaiting_approval", "running"])
     .select("id").maybeSingle();
   if (updateError || !data) throw new Error("Agent run could not be cancelled.");
