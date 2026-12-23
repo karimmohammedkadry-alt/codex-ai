@@ -172,7 +172,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.error_outline_rounded, size: 40),
                 const SizedBox(height: 8),
-                Text('تعذر تحميل التحليلات: ${snapshot.error}', textAlign: TextAlign.center),
+                Text('${socialText(context, 'تعذر تحميل التحليلات')}: ${snapshot.error}', textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: _refresh,
@@ -267,7 +267,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                   OutlinedButton.icon(
                     onPressed: _pickDate,
                     icon: const Icon(Icons.calendar_month_outlined),
-                    label: Text('تاريخ التحليل: $_dateKey'),
+                    label: Text('${socialText(context, 'تاريخ التحليل')}: $_dateKey'),
                   ),
                   const SizedBox(height: 8),
                   Text(socialText(context, 'اختر الحساب واليوم لعرض الأرقام المسجلة والمنشورات التي نُشرت في هذا التاريخ.'),
@@ -704,7 +704,7 @@ class _AnalyticsHero extends StatelessWidget {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.account_tree_outlined, color: Color(0xFFBFD4FF), size: 16),
                   const SizedBox(width: 7),
-                  Text('الحسابات المحددة: $accountCount', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                  Text('${socialText(context, 'الحسابات المحددة')}: $accountCount', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
                 ]),
               ),
             ],
