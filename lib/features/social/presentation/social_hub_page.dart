@@ -58,7 +58,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
       AppLogger.error('Social account creation failed', error, stackTrace);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر حفظ الحساب: $error')),
+          SnackBar(content: Text('تعذر حفظ الحساب. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')),
         );
       }
     }
