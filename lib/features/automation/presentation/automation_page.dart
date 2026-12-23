@@ -61,7 +61,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
       await db.from('automation_rules').insert({...values,'created_by_uid':uid});
       _refresh();
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ قاعدة الأتمتة.')));
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ القاعدة: $e')));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ قاعدة الأتمتة. راجع البيانات والصلاحيات وحاول مرة أخرى.')));}
   }
   Future<void> _toggle(Map<String,dynamic> rule,bool active) async{
     if (!_canManageAutomation()) {
@@ -70,7 +70,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     }
     final db=ref.read(supabaseClientProvider);if(db==null)return;
     try{await db.from('automation_rules').update({'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',rule['id']);_refresh();}
-    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث القاعدة: $e')));}
+    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث قاعدة الأتمتة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));}
   }
   @override
   Widget build(BuildContext context){
