@@ -175,7 +175,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const _FormGroupLabel(title: 'بيانات الحساب', subtitle: 'البيانات الأساسية لتسجيل الدخول والتعريف بالعضو.'),
+                          _FormGroupLabel(title: codexText(context, 'بيانات الحساب'), subtitle: codexText(context, 'البيانات الأساسية لتسجيل الدخول والتعريف بالعضو.')),
                           const SizedBox(height: 11),
                           TextFormField(
                             controller: fullName,
@@ -213,7 +213,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             validator: (v) => v == null || v.length < 10 ? 'استخدم 10 أحرف على الأقل' : null,
                           ),
                           const SizedBox(height: 20),
-                          _FormGroupLabel(title: 'الدور والتخصص', subtitle: 'الدور يحدد مستوى الوصول، والقسم يحدد طبيعة العمل.'),
+                          _FormGroupLabel(title: codexText(context, 'الدور والتخصص'), subtitle: codexText(context, 'الدور يحدد مستوى الوصول، والقسم يحدد طبيعة العمل.')),
                           const SizedBox(height: 11),
                           DropdownButtonFormField<String>(
                             value: role,
@@ -408,7 +408,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         context: context,
         builder: (editorContext) => StatefulBuilder(
           builder: (context, setEditor) => AlertDialog(
-            title: Text(existing == null ? 'قالب صلاحيات جديد' : 'تعديل القالب'),
+            title: Text(existing == null ? codexText(context, 'قالب صلاحيات جديد') : codexText(context, 'تعديل القالب')),
             content: SizedBox(
               width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .82 : 540,
               height: MediaQuery.sizeOf(context).height * .68,
