@@ -215,7 +215,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
               animation: _tabs,
               builder: (context, _) {
                 final index = _tabs.index;
-                final canAdd = [false, false, canManageQa, canCreateBug, canManageDeployments][index];
+                final canAdd = [canManagePhases, false, canManageQa, canCreateBug, canManageDeployments][index];
                 if (!canAdd) return const SizedBox.shrink();
                 return FloatingActionButton.extended(
                   onPressed: () => _addRecord(index, snapshot.data!),
@@ -537,10 +537,13 @@ class _TimelineDependencyPainter extends CustomPainter {
         ..lineTo(bendX, toY)
         ..lineTo(toX, toY);
       canvas.drawPath(path, linePaint);
+      // Point the arrowhead toward the dependent task's start edge,
+      // regardless of whether its bar is visually left or right of its source.
+      final arrowDirection = toX >= fromX ? 1.0 : -1.0;
       final arrow = Path()
-        ..moveTo(toX + 6, toY - 4)
+        ..moveTo(toX - (6 * arrowDirection), toY - 4)
         ..lineTo(toX, toY)
-        ..lineTo(toX + 6, toY + 4);
+        ..lineTo(toX - (6 * arrowDirection), toY + 4);
       canvas.drawPath(arrow, arrowPaint);
     }
   }
