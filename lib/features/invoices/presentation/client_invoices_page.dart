@@ -57,8 +57,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  @override void initState(){super.initState();_future=_load();}
  Future<_InvoiceData> _load()async{
   final policy = await ref.read(accessPolicyProvider.future);
-  if (policy?.allows(CodexPermission.viewFinance) != true &&
-      policy?.allows(CodexPermission.manageFinance) != true) {
+  if (policy?.allows(CodexPermission.viewFinance) != true) {
    throw StateError('ليس لديك صلاحية عرض الفواتير');
   }
   final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('تعذر الاتصال بالخدمة');
