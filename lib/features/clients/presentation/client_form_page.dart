@@ -97,7 +97,7 @@ class ClientEditLoader extends ConsumerWidget {
         body: Center(child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('تعذر تحميل بيانات العميل: $error', textAlign: TextAlign.center),
+            const Text('تعذر تحميل بيانات العميل. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.', textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () => ref.invalidate(clientsProvider),
