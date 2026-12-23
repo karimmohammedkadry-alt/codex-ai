@@ -41,7 +41,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
     final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _CampaignDialog());
     if(values==null)return;
     try{await db.from('social_campaigns').insert({...values,'created_by_uid':uid});_refresh();_message('تم إنشاء الحملة.');}
-    catch(e){_message('تعذر إنشاء الحملة: $e');}
+    catch(e){_message('تعذر إنشاء الحملة. راجع البيانات والصلاحيات وحاول مرة أخرى.');}
   }
   Future<void> _addMetric(Map<String,dynamic> campaign) async {
     if(!widget.canView||!widget.canManage)return;
@@ -54,13 +54,13 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
         ...values,'campaign_id':campaign['id'],'recorded_by_uid':uid,
       },onConflict:'campaign_id,metric_date');
       _refresh();_message('تم حفظ مؤشرات اليوم.');
-    }catch(e){_message('تعذر حفظ المؤشرات: $e');}
+    }catch(e){_message('تعذر حفظ المؤشرات. تحقق من القيم والصلاحيات وحاول مرة أخرى.');}
   }
   Future<void> _changeStatus(Map<String,dynamic> row,String status) async {
     if(!widget.canView||!widget.canManage)return;
     final db=ref.read(supabaseClientProvider);if(db==null)return;
     try{await db.from('social_campaigns').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',row['id']);_refresh();}
-    catch(e){_message('تعذر تحديث حالة الحملة: $e');}
+    catch(e){_message('تعذر تحديث حالة الحملة. تحقق من الحالة الحالية والصلاحيات.');}
   }
   void _message(String v){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(v)));}
 
