@@ -116,7 +116,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
     return showDialog<String>(
       context: context,
       builder: (dialogContext) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(dialogContext),
         child: AlertDialog(
           title: const Text('اختر ورقة Excel'),
           content: SizedBox(
@@ -531,7 +531,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
 
   @override Widget build(BuildContext context){
     final policy=ref.watch(accessPolicyProvider);
-    return Directionality(textDirection:TextDirection.rtl,child:Scaffold(appBar:AppBar(title:const Text('تدريب استيراد Excel')),body:policy.when(
+    return Directionality(textDirection:Directionality.of(context),child:Scaffold(appBar:AppBar(title:const Text('تدريب استيراد Excel')),body:policy.when(
       loading:()=>const CodexLoadingSkeleton(),error:(e,_)=>Center(child:Text('تعذر التحقق من الصلاحيات: $e')),
       data:(p)=>(!p.allows(CodexPermission.manageSettings)&&!p.allows(CodexPermission.importClients))?const Center(child:Text('لا تملك صلاحية استخدام استيراد Excel.')):ListView(padding:const EdgeInsets.all(18),children:[
          const CodexPageHeader(
