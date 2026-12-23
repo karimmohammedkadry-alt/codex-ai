@@ -160,10 +160,9 @@ class SupabaseTasksRepository implements TasksRepository {
               (lag == 0 || (predecessorFinish != null && !now.isBefore(predecessorFinish.add(lagDuration))));
           break;
         case 'start_to_start':
-          final currentStart = task.startAt?.toUtc();
+          // Validate against the actual transition time, not the planned start_at date.
           satisfied = predecessorStart != null &&
-              currentStart != null &&
-              !currentStart.isBefore(predecessorStart.add(lagDuration));
+              !now.isBefore(predecessorStart.add(lagDuration));
           break;
         case 'finish_to_finish':
           if (task.status == TaskStatus.done) {
