@@ -88,7 +88,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر حفظ المقال: $error')),
+          SnackBar(content: Text('تعذر حفظ المقال. راجع البيانات والصلاحيات وحاول مرة أخرى.')),
         );
       }
     }
@@ -112,7 +112,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تغيير حالة المقال: $error')),
+          SnackBar(content: Text('تعذر تغيير حالة المقال. تحقق من الحالة الحالية والصلاحيات.')),
         );
       }
     }
@@ -156,7 +156,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
         ),
       );
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحميل سجل الإصدارات: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحميل سجل الإصدارات. حاول تحديث الصفحة.')));
     }
   }
 
