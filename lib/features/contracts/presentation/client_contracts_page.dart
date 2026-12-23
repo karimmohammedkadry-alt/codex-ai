@@ -258,7 +258,19 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                   future: future,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-                    if (snapshot.hasError) return const Text('تعذر تحميل المستندات الآن. حاول مرة أخرى.');
+                    if (snapshot.hasError) return Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('تعذر تحميل المستندات. راجع اتصال الإنترنت وحاول مرة أخرى.'),
+                          TextButton.icon(
+                            onPressed: () => setDialogState(() => future = load()),
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('إعادة المحاولة'),
+                          ),
+                        ],
+                      ),
+                    );
                     final docs = snapshot.data ?? [];
                     if (docs.isEmpty) return const Center(child: Text('لا توجد مستندات مرفقة بهذا العقد.'));
                     return ListView.separated(
