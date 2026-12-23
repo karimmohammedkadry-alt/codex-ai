@@ -1,3 +1,4 @@
+import '../../core/localization/codex_localization.dart';
 import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,10 +34,10 @@ class HomePage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('CODEX SYSTEM', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1)),
         actions: [
-          IconButton(onPressed: () => context.push('/notifications'), tooltip: 'الإشعارات', icon: const Icon(Icons.notifications_none_rounded)),
-          IconButton(tooltip: 'تسجيل الخروج', icon: const Icon(Icons.logout_rounded), onPressed: () async {
+          IconButton(onPressed: () => context.push('/notifications'), tooltip: codexText(context, 'الإشعارات'), icon: const Icon(Icons.notifications_none_rounded)),
+          IconButton(tooltip: codexText(context, 'تسجيل الخروج'), icon: const Icon(Icons.logout_rounded), onPressed: () async {
             try { await ref.read(sessionRepositoryProvider).signOut(); if (context.mounted) context.go('/login'); }
-            catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تسجيل الخروج، حاول مرة أخرى'))); }
+            catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(codexText(context, 'تعذر تسجيل الخروج، حاول مرة أخرى')))); }
           }),
           const SizedBox(width: 8),
         ],
@@ -144,8 +145,8 @@ class HomePage extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
             Row(children: [
-              Expanded(child: Text('نظرة عامة', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
-              Text('مساحة العمل', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Expanded(child: Text(codexText(context, 'نظرة عامة'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
+              Text(codexText(context, 'مساحة العمل'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             ]),
             const SizedBox(height: 12),
             LayoutBuilder(builder: (context, c) {
@@ -153,15 +154,15 @@ class HomePage extends ConsumerWidget {
               final width = (c.maxWidth - (cols - 1) * 12) / cols;
               return Wrap(spacing: 12, runSpacing: 12, children: [
                 if (clients != null)
-                  SizedBox(width: width, child: _MetricCard(title: 'العملاء', icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clients.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'إجمالي العملاء المسجلين')),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'العملاء'), icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clients.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'إجمالي العملاء المسجلين'))),
                 if (tasks != null) ...[
-                  SizedBox(width: width, child: _MetricCard(title: 'كل المهام', icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'كل المهام المسندة لفريقك')),
-                  SizedBox(width: width, child: _MetricCard(title: 'مهام مفتوحة', icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج متابعة')),
-                  SizedBox(width: width, child: _MetricCard(title: 'مهام متأخرة', icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.dueAt.isBefore(DateTime.now()) && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج تدخل')),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'كل المهام'), icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'كل المهام المسندة لفريقك'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام مفتوحة'), icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج متابعة'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام متأخرة'), icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.dueAt.isBefore(DateTime.now()) && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج تدخل'))),
                 ],
                 if (activities != null) ...[
-                  SizedBox(width: width, child: _MetricCard(title: 'أنشطة CRM', icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'تفاعلات الفريق مع العملاء')),
-                  SizedBox(width: width, child: _MetricCard(title: 'متابعات معلقة', icon: Icons.event_repeat_outlined, color: const Color(0xFF0891B2), value: activities.when(data: (v) => '${v.where((a) => a.isFollowUp && a.status == CrmFollowUpStatus.pending).length}', loading: () => '…', error: (_,__) => '—'), foot: 'فرص لا تفقدها')),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'أنشطة CRM'), icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تفاعلات الفريق مع العملاء'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'متابعات معلقة'), icon: Icons.event_repeat_outlined, color: const Color(0xFF0891B2), value: activities.when(data: (v) => '${v.where((a) => a.isFollowUp && a.status == CrmFollowUpStatus.pending).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'فرص لا تفقدها'))),
                 ],
               ]);
             }),
@@ -175,17 +176,17 @@ class HomePage extends ConsumerWidget {
             ],
             if (tasks != null) ...[
               const SizedBox(height: 22),
-              Text('المهام التي تحتاج انتباهك', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+              Text(codexText(context, 'المهام التي تحتاج انتباهك'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 10),
               Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [const Expanded(child: Text('أقرب المهام المفتوحة', style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/tasks'), child: const Text('عرض الكل'))]),
+                Row(children: [const Expanded(child: Text(codexText(context, 'أقرب المهام المفتوحة'), style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/tasks'), child: Text(codexText(context, 'عرض الكل')))]),
                 tasks.when(
                   loading: () => const LinearProgressIndicator(),
-                  error: (_,__) => const Text('تعذر تحميل المهام.'),
+                  error: (_,__) => Text(codexText(context, 'تعذر تحميل المهام.')),
                   data: (items) {
                     final open = items.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).toList()
                       ..sort((a,b) => a.dueAt.compareTo(b.dueAt));
-                    if (open.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('لا توجد مهام مفتوحة حاليًا.'));
+                    if (open.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(codexText(context, 'لا توجد مهام مفتوحة حاليًا.')));
                     return Column(children: open.take(4).map((task) => ListTile(
                       dense: true, contentPadding: EdgeInsets.zero,
                       leading: Icon(task.dueAt.isBefore(DateTime.now()) ? Icons.warning_amber_rounded : Icons.task_alt_rounded,
@@ -202,13 +203,13 @@ class HomePage extends ConsumerWidget {
             if (activities != null) ...[
               const SizedBox(height: 10),
               Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [const Expanded(child: Text('آخر نشاطات CRM', style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/crm'), child: const Text('عرض الكل'))]),
+                Row(children: [const Expanded(child: Text(codexText(context, 'آخر نشاطات CRM'), style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/crm'), child: Text(codexText(context, 'عرض الكل')))]),
                 activities.when(
                   loading: () => const LinearProgressIndicator(),
-                  error: (_,__) => const Text('تعذر تحميل نشاطات CRM.'),
+                  error: (_,__) => Text(codexText(context, 'تعذر تحميل نشاطات CRM.')),
                   data: (items) {
                     final recent = items.toList()..sort((a,b) => b.createdAt.compareTo(a.createdAt));
-                    if (recent.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('لا توجد نشاطات مسجلة بعد.'));
+                    if (recent.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(codexText(context, 'لا توجد نشاطات مسجلة بعد.')));
                     return Column(children: recent.take(4).map((activity) => ListTile(
                       dense: true, contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.history_rounded),
@@ -222,7 +223,7 @@ class HomePage extends ConsumerWidget {
               ]))),
             ],
             const SizedBox(height: 26),
-            Text('الوصول السريع', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+            Text(codexText(context, 'الوصول السريع'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
             const SizedBox(height: 12),
             LayoutBuilder(builder: (context, c) {
               final cols = c.maxWidth >= 900 ? 3 : c.maxWidth >= 560 ? 2 : 1;
@@ -230,17 +231,17 @@ class HomePage extends ConsumerWidget {
               final policy = access.valueOrNull;
               return Wrap(spacing: 12, runSpacing: 12, children: [
                 if (policy?.allowsLocation('/clients') ?? false)
-                  SizedBox(width: width, child: _ActionTile(icon: Icons.people_alt_outlined, title: 'إدارة العملاء', subtitle: 'ملفات العملاء وبيانات التواصل', onTap: () => context.go('/clients'))),
+                  SizedBox(width: width, child: _ActionTile(icon: Icons.people_alt_outlined, title: codexText(context, 'إدارة العملاء'), subtitle: codexText(context, 'ملفات العملاء وبيانات التواصل'), onTap: () => context.go('/clients'))),
                 if (policy?.allowsLocation('/crm') ?? false)
-                  SizedBox(width: width, child: _ActionTile(icon: Icons.hub_outlined, title: 'CRM والمتابعات', subtitle: 'سجل التواصل ومواعيد المتابعة', onTap: () => context.go('/crm'))),
+                  SizedBox(width: width, child: _ActionTile(icon: Icons.hub_outlined, title: codexText(context, 'CRM والمتابعات'), subtitle: codexText(context, 'سجل التواصل ومواعيد المتابعة'), onTap: () => context.go('/crm'))),
                 if (policy?.allowsLocation('/tasks') ?? false)
-                  SizedBox(width: width, child: _ActionTile(icon: Icons.task_alt_outlined, title: 'إدارة المهام', subtitle: 'تنظيم ومتابعة تنفيذ العمل', onTap: () => context.go('/tasks'))),
+                  SizedBox(width: width, child: _ActionTile(icon: Icons.task_alt_outlined, title: codexText(context, 'إدارة المهام'), subtitle: codexText(context, 'تنظيم ومتابعة تنفيذ العمل'), onTap: () => context.go('/tasks'))),
                 if (policy?.allowsLocation('/chat') ?? false)
-                  SizedBox(width: width, child: _ActionTile(icon: Icons.forum_outlined, title: 'مركز المحادثات', subtitle: 'تواصل الفريق من مكان واحد', onTap: () => context.go('/chat'))),
+                  SizedBox(width: width, child: _ActionTile(icon: Icons.forum_outlined, title: codexText(context, 'مركز المحادثات'), subtitle: codexText(context, 'تواصل الفريق من مكان واحد'), onTap: () => context.go('/chat'))),
                 if (policy?.allowsLocation('/erp') ?? false)
-                  SizedBox(width: width, child: _ActionTile(icon: Icons.account_tree_outlined, title: 'المالية والتشغيل', subtitle: 'العمليات والمالية التشغيلية', onTap: () => context.go('/erp'))),
+                  SizedBox(width: width, child: _ActionTile(icon: Icons.account_tree_outlined, title: codexText(context, 'المالية والتشغيل'), subtitle: codexText(context, 'العمليات والمالية التشغيلية'), onTap: () => context.go('/erp'))),
                 if (policy?.allowsLocation('/reports') ?? false)
-                  SizedBox(width: width, child: _ActionTile(icon: Icons.analytics_outlined, title: 'التقارير والتحليلات', subtitle: 'مراجعة مؤشرات الأداء', onTap: () => context.go('/reports'))),
+                  SizedBox(width: width, child: _ActionTile(icon: Icons.analytics_outlined, title: codexText(context, 'التقارير والتحليلات'), subtitle: codexText(context, 'مراجعة مؤشرات الأداء'), onTap: () => context.go('/reports'))),
               ]);
             }),
             const SizedBox(height: 26),
