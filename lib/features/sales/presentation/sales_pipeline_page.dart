@@ -91,11 +91,18 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     final canViewEmployeeDirectory =
         policy?.allows(CodexPermission.viewChat) == true ||
         policy?.allows(CodexPermission.assignClients) == true;
-    final employees = canViewEmployeeDirectory
-        ? await db
+    // Employee names are optional enrichment for assignment controls.
+    // A chat-directory RLS/network failure must not block the sales pipeline.
+    List<dynamic> employees = [];
+    if (canViewEmployeeDirectory) {
+      try {
+        employees = await db
             .from('chat_contacts')
-            .select('firebase_uid,full_name,username,role,job_title,department')
-        : <dynamic>[];
+            .select('firebase_uid,full_name,username,role,job_title,department');
+      } catch (_) {
+        // Keep opportunities and quotations available without employee labels.
+      }
+    }
 
     return _SalesSnapshot(
       opportunities,
