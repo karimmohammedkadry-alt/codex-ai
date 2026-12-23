@@ -177,7 +177,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تصدير التقارير المالية: $error')),
+          SnackBar(content: Text('تعذر تصدير التقارير المالية. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.')),
         );
       }
     }
@@ -199,7 +199,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل الدفعة.')));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الدفعة: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الدفعة. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -226,7 +226,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث المصروف.')));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المصروف: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المصروف. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -249,7 +249,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر تحديث الدفعة: $error')),
+        SnackBar(content: Text('تعذر تحديث الدفعة. ربما تغيرت حالتها بالفعل أو لا تملك الصلاحية.')),
       );
     }
   }
@@ -267,7 +267,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل المصروف.')));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل المصروف: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل المصروف. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -424,7 +424,7 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ بيانات تكلفة المشروع.')));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ بيانات المشروع: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ بيانات المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -529,7 +529,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
       clients = rows.map((row) => Map<String, dynamic>.from(row)).toList();
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر تحميل قائمة العملاء: $error')),
+        SnackBar(content: Text('تعذر تحميل قائمة العملاء. تحقق من صلاحية عرض العملاء وحاول مرة أخرى.')),
       );
       return;
     }
@@ -546,7 +546,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إضافة الاشتراك.')));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة الاشتراك: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة الاشتراك. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -574,7 +574,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث الاشتراك.')));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الاشتراك: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الاشتراك. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -608,7 +608,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
       }).eq('id', row['id']);
       if (mounted) setState(() => _future = _load());
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تغيير حالة الاشتراك: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تغيير حالة الاشتراك. تحقق من الصلاحيات والحالة الحالية.')));
     }
   }
 
