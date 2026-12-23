@@ -15,30 +15,41 @@
     body { font-family: Arial, Tahoma, sans-serif; }
     #codex-boot {
       position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center;
-      padding: 24px; color: #F7FAFF; background:
-        radial-gradient(ellipse at 78% 18%, rgba(8,123,255,.24), transparent 42%),
-        radial-gradient(ellipse at 14% 85%, rgba(29,78,216,.18), transparent 38%), #07172D;
+      padding: 24px; color: #101828; background: #FFFFFF;
       transition: opacity .35s ease, visibility .35s ease;
     }
     #codex-boot.done { opacity: 0; visibility: hidden; pointer-events: none; }
-    .boot-card { width: min(100%, 360px); text-align: center; }
+    .boot-card { width: min(100%, 380px); text-align: center; }
     .boot-mark {
-      display: grid; place-items: center; width: 66px; height: 66px; margin: 0 auto 20px;
-      border-radius: 20px; color: white; font-size: 28px; font-weight: 900;
-      background: linear-gradient(135deg,#168BFF,#1646C7);
-      box-shadow: 0 14px 38px rgba(8,123,255,.28);
+      display: grid; place-items: center; width: 62px; height: 62px; margin: 0 auto 18px;
+      border: 1px solid #E4E7EC; border-radius: 18px; color: #101828;
+      background: #FFFFFF; font-size: 27px; font-weight: 900;
+      box-shadow: 0 8px 24px rgba(16,24,40,.06);
     }
-    .boot-title { margin: 0; font-size: 21px; letter-spacing: 2px; font-weight: 900; }
-    .boot-copy { margin: 10px 0 24px; color: #B8C7D9; font-size: 13px; line-height: 1.8; }
-    .boot-track { width: 100%; height: 3px; overflow: hidden; border-radius: 20px; background: #1D3553; }
+    .boot-title { margin: 0; color: #101828; font-size: 20px; letter-spacing: 2px; font-weight: 900; }
+    .boot-copy { margin: 9px 0 22px; color: #667085; font-size: 13px; line-height: 1.8; }
+    .boot-skeleton { display: grid; gap: 10px; width: min(100%, 300px); margin: 0 auto 18px; }
+    .skeleton-line { height: 9px; overflow: hidden; border-radius: 20px; background: #F2F4F7; position: relative; }
+    .skeleton-line::after {
+      content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+      background: linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);
+      animation: skeleton-shimmer 1.35s ease-in-out infinite;
+    }
+    .skeleton-line:nth-child(1) { width: 100%; }
+    .skeleton-line:nth-child(2) { width: 78%; margin-inline: auto; }
+    .skeleton-line:nth-child(3) { width: 56%; margin-inline: auto; }
+    .boot-track { width: min(100%, 300px); height: 2px; margin: 0 auto; overflow: hidden; border-radius: 20px; background: #EAECF0; }
     .boot-track::after {
-      content: ""; display: block; width: 38%; height: 100%; border-radius: inherit;
-      background: linear-gradient(90deg,#168BFF,#78C5FF); animation: boot-progress 1.25s ease-in-out infinite;
+      content: ""; display: block; width: 34%; height: 100%; border-radius: inherit;
+      background: #101828; animation: boot-progress 1.4s ease-in-out infinite;
     }
-    #boot-retry { display:none; margin: 18px auto 0; border: 1px solid #42658C; border-radius: 10px;
-      padding: 10px 16px; color: white; background: #102B4B; font-weight: 700; cursor: pointer; }
-    @keyframes boot-progress { 0% { transform: translateX(260%); } 100% { transform: translateX(-280%); } }
-    @media (prefers-reduced-motion: reduce) { .boot-track::after { animation-duration: 3s; } }
+    #boot-retry { display:none; margin: 18px auto 0; border: 1px solid #D0D5DD; border-radius: 10px;
+      padding: 10px 16px; color: #FFFFFF; background: #101828; font-weight: 700; cursor: pointer; }
+    @keyframes boot-progress { 0% { transform: translateX(300%); } 100% { transform: translateX(-300%); } }
+    @keyframes skeleton-shimmer { 100% { transform: translateX(100%); } }
+    @media (prefers-reduced-motion: reduce) {
+      .boot-track::after, .skeleton-line::after { animation-duration: 3s; }
+    }
   </style>
 </head>
 <body>
@@ -47,7 +58,12 @@
       <div class="boot-mark">C</div>
       <h1 class="boot-title">CODEX SYSTEM</h1>
       <p class="boot-copy" id="boot-copy">بنجهّز مساحة العمل الخاصة بك…<br>لحظات ونبدأ.</p>
-      <p id="boot-error" role="alert" style="display:none;margin:14px 0 0;color:#FFD6A5;font-size:12px;line-height:1.8">التطبيق اتأخر في بدء التشغيل. تحقق من الاتصال ثم أعد المحاولة.</p>
+      <div class="boot-skeleton" aria-hidden="true">
+        <div class="skeleton-line"></div>
+        <div class="skeleton-line"></div>
+        <div class="skeleton-line"></div>
+      </div>
+      <p id="boot-error" role="alert" style="display:none;margin:14px 0 0;color:#B54708;font-size:12px;line-height:1.8">التطبيق اتأخر في بدء التشغيل. تحقق من الاتصال ثم أعد المحاولة.</p>
       <div class="boot-track"></div>
       <button id="boot-retry" type="button" onclick="window.location.reload()">إعادة تحميل الصفحة</button>
     </div>
