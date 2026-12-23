@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'social_localization.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -59,7 +59,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
       AppLogger.error('Social account creation failed', error, stackTrace);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(socialText(context, 'تعذر حفظ الحساب. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))),
+          SnackBar(content: Text(codexText(context, 'تعذر حفظ الحساب. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))),
         );
       }
     }
@@ -84,11 +84,11 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('${socialText(context, 'مؤشرات')} ${account['display_name']}'),
+        title: Text('${codexText(context, 'مؤشرات')} ${account['display_name']}'),
         content: SizedBox(
           width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 520.0).toDouble(),
           child: rows.isEmpty
-              ? Text(socialText(context, 'لا توجد مؤشرات مسجلة لهذا الحساب حتى الآن.'))
+              ? Text(codexText(context, 'لا توجد مؤشرات مسجلة لهذا الحساب حتى الآن.'))
               : SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -96,7 +96,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                       for (final row in rows)
                         ListTile(
                           dense: true,
-                          title: Text('${socialText(context, 'التاريخ')}: ${row['metric_date']}'),
+                          title: Text('${codexText(context, 'التاريخ')}: ${row['metric_date']}'),
                           subtitle: Text(
                             'متابعون: ${row['followers']}  •  وصول: ${row['reach']}\n'
                             'ظهور: ${row['impressions']}  •  زيارات: ${row['profile_visits']}\n'
@@ -110,7 +110,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(socialText(context, 'إغلاق')),
+            child: Text(codexText(context, 'إغلاق')),
           ),
         ],
       ),
@@ -133,7 +133,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
         length: 4,
         child: Scaffold(
           appBar: AppBar(
-            title: Text(socialText(context, 'مركز السوشيال')),
+            title: Text(codexText(context, 'مركز السوشيال')),
             bottom: TabBar(
               isScrollable: true,
               indicatorSize: TabBarIndicatorSize.label,
@@ -141,10 +141,10 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
               labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
               unselectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               tabs: [
-                Tab(icon: Icon(Icons.account_circle_outlined), text: socialText(context, 'الحسابات')),
-                Tab(icon: Icon(Icons.calendar_month_outlined), text: socialText(context, 'المحتوى')),
-                Tab(icon: Icon(Icons.campaign_outlined), text: socialText(context, 'الحملات')),
-                Tab(icon: Icon(Icons.insights_outlined), text: socialText(context, 'التحليلات')),
+                Tab(icon: Icon(Icons.account_circle_outlined), text: codexText(context, 'الحسابات')),
+                Tab(icon: Icon(Icons.calendar_month_outlined), text: codexText(context, 'المحتوى')),
+                Tab(icon: Icon(Icons.campaign_outlined), text: codexText(context, 'الحملات')),
+                Tab(icon: Icon(Icons.insights_outlined), text: codexText(context, 'التحليلات')),
               ],
             ),
           ),
@@ -162,12 +162,12 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
   }
 
   Widget _accountsBody(bool canView, bool canManage) {
-    if (!canView) return Center(child: Text(socialText(context, 'ليس لديك صلاحية عرض حسابات السوشيال.')));
+    if (!canView) return Center(child: Text(codexText(context, 'ليس لديك صلاحية عرض حسابات السوشيال.')));
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
-        if (snapshot.hasError) return Center(child: Text('${socialText(context, 'تعذر تحميل الحسابات')}: ${snapshot.error}'));
+        if (snapshot.hasError) return Center(child: Text('${codexText(context, 'تعذر تحميل الحسابات')}: ${snapshot.error}'));
         final accounts = snapshot.data ?? [];
         return ListView(
           padding: const EdgeInsets.all(16),
@@ -201,7 +201,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(socialText(context, 'حسابات CODEX النشطة'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
+                            Text(codexText(context, 'حسابات CODEX النشطة'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
                             const SizedBox(height: 3),
                             Text(
                               '${accounts.length} حساب',
@@ -211,7 +211,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                         ),
                       ),
                       IconButton(
-                        tooltip: socialText(context, 'تحديث الحسابات'),
+                        tooltip: codexText(context, 'تحديث الحسابات'),
                         onPressed: _refresh,
                         color: Colors.white,
                         icon: const Icon(Icons.refresh_rounded),
@@ -219,7 +219,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text(socialText(context, 'تابع حساباتك ومحتواك وحملاتك ومؤشرات الأداء من مساحة واحدة.'),
+                  Text(codexText(context, 'تابع حساباتك ومحتواك وحملاتك ومؤشرات الأداء من مساحة واحدة.'),
                     style: TextStyle(color: Color(0xFFE2EAFA), fontSize: 12, height: 1.6),
                   ),
                   const SizedBox(height: 14),
@@ -232,7 +232,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                         FilledButton.icon(
                           onPressed: _add,
                           icon: const Icon(Icons.add, size: 18),
-                          label: Text(socialText(context, 'إضافة حساب')),
+                          label: Text(codexText(context, 'إضافة حساب')),
                           style: FilledButton.styleFrom(
                             backgroundColor: Colors.white,
                             foregroundColor: const Color(0xFF1D4ED8),
@@ -244,7 +244,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                           color: Colors.white.withOpacity(.12),
                           borderRadius: BorderRadius.circular(30),
                         ),
-                        child: Text(socialText(context, 'الحسابات • المحتوى • الحملات • التحليلات'),
+                        child: Text(codexText(context, 'الحسابات • المحتوى • الحملات • التحليلات'),
                           style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -255,7 +255,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
             ),
             if (accounts.isEmpty) Padding(
               padding: EdgeInsets.all(24),
-              child: Center(child: Text(socialText(context, 'لا توجد حسابات مضافة. أضف رابط الصفحة لبدء المتابعة.'))),
+              child: Center(child: Text(codexText(context, 'لا توجد حسابات مضافة. أضف رابط الصفحة لبدء المتابعة.'))),
             ),
             for (final account in accounts)
               Card(
@@ -265,27 +265,27 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     leading: CircleAvatar(child: Icon(_platformIcon(account['platform'] as String?))),
-                    title: Text(account['display_name'] as String? ?? socialText(context, 'حساب سوشيال'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    title: Text(account['display_name'] as String? ?? codexText(context, 'حساب سوشيال'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(
                       '${account['platform']} • ${account['handle'] ?? 'اسم المستخدم غير متاح'}\n'
                       'الحالة: ${switch (account['connection_status']) {
-                        'oauth_connected' => socialText(context, 'متصل رسميًا'),
-                        'needs_attention' => socialText(context, 'يحتاج مراجعة'),
-                        'disconnected' => socialText(context, 'غير متصل'),
-                        'authorization_required' => socialText(context, 'بانتظار التفويض'),
-                        _ => socialText(context, 'رابط فقط'),
+                        'oauth_connected' => codexText(context, 'متصل رسميًا'),
+                        'needs_attention' => codexText(context, 'يحتاج مراجعة'),
+                        'disconnected' => codexText(context, 'غير متصل'),
+                        'authorization_required' => codexText(context, 'بانتظار التفويض'),
+                        _ => codexText(context, 'رابط فقط'),
                       }}',
                     ),
                     isThreeLine: false,
                     trailing: PopupMenuButton<String>(
-                      tooltip: socialText(context, 'إجراءات الصفحة'),
+                      tooltip: codexText(context, 'إجراءات الصفحة'),
                       onSelected: (action) {
                         if (action == 'metrics') _showMetrics(account);
                         if (action == 'open') _open(account['profile_url'] as String);
                       },
                       itemBuilder: (_) => [
-                        PopupMenuItem(value: 'metrics', child: Text(socialText(context, 'عرض القياسات'))),
-                        PopupMenuItem(value: 'open', child: Text(socialText(context, 'فتح الصفحة الأصلية'))),
+                        PopupMenuItem(value: 'metrics', child: Text(codexText(context, 'عرض القياسات'))),
+                        PopupMenuItem(value: 'open', child: Text(codexText(context, 'فتح الصفحة الأصلية'))),
                       ],
                     ),
                   ),
@@ -382,7 +382,7 @@ class _SocialAccountDialogState extends State<_SocialAccountDialog> {
     return Directionality(
       textDirection: Directionality.of(context),
       child: AlertDialog(
-        title: Text(socialText(context, 'إضافة صفحة سوشيال')),
+        title: Text(codexText(context, 'إضافة صفحة سوشيال')),
         content: SizedBox(
           width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 440,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -391,7 +391,7 @@ class _SocialAccountDialogState extends State<_SocialAccountDialog> {
               keyboardType: TextInputType.url,
               onChanged: (_) => setState(() => _error = null),
               decoration: InputDecoration(
-                labelText: socialText(context, 'رابط الصفحة'),
+                labelText: codexText(context, 'رابط الصفحة'),
                 hintText: 'https://instagram.com/yourpage',
                 prefixIcon: const Icon(Icons.link_rounded),
                 border: const OutlineInputBorder(),
@@ -405,18 +405,18 @@ class _SocialAccountDialogState extends State<_SocialAccountDialog> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${socialText(context, 'المنصة المكتشفة')}: ${_platformLabel(parsed.platform)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text('${codexText(context, 'المنصة المكتشفة')}: ${_platformLabel(parsed.platform)}', style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
-                  Text('${socialText(context, 'الاسم المبدئي')}: ${parsed.displayName}', style: Theme.of(context).textTheme.bodySmall),
+                  Text('${codexText(context, 'الاسم المبدئي')}: ${parsed.displayName}', style: Theme.of(context).textTheme.bodySmall),
                 ]),
               ),
             const SizedBox(height: 10),
-            Text(socialText(context, 'سيُحفظ الرابط والبيانات المستخرجة منه فقط. لا يتم تسجيل الدخول إلى حسابك أو جلب أرقام المتابعين تلقائيًا دون ربط رسمي OAuth.'),
+            Text(codexText(context, 'سيُحفظ الرابط والبيانات المستخرجة منه فقط. لا يتم تسجيل الدخول إلى حسابك أو جلب أرقام المتابعين تلقائيًا دون ربط رسمي OAuth.'),
               style: TextStyle(color: Colors.grey, fontSize: 11, height: 1.5)),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(socialText(context, 'إلغاء'))),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
           FilledButton(
             onPressed: () {
               final value = _parse(_url.text);
@@ -432,7 +432,7 @@ class _SocialAccountDialogState extends State<_SocialAccountDialog> {
                 'connection_status': 'link_only',
               });
             },
-            child: Text(socialText(context, 'إضافة الصفحة')),
+            child: Text(codexText(context, 'إضافة الصفحة')),
           ),
         ],
       ),
@@ -477,14 +477,14 @@ class _SocialMetricDialogState extends State<_SocialMetricDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: Text(socialText(context, 'إضافة مؤشرات الحساب')),
+      title: Text(codexText(context, 'إضافة مؤشرات الحساب')),
       content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ListTile(contentPadding: EdgeInsets.zero, title: Text(socialText(context, 'تاريخ القياس')), subtitle: Text('${_date.day}/${_date.month}/${_date.year}'), trailing: TextButton(
+        ListTile(contentPadding: EdgeInsets.zero, title: Text(codexText(context, 'تاريخ القياس')), subtitle: Text('${_date.day}/${_date.month}/${_date.year}'), trailing: TextButton(
           onPressed: () async {
             final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 1)));
             if (picked != null) setState(() => _date = picked);
           },
-          child: Text(socialText(context, 'تغيير')),
+          child: Text(codexText(context, 'تغيير')),
         )),
         _field(_followers, 'عدد المتابعين'),
         _field(_reach, 'الوصول'),
@@ -495,11 +495,11 @@ class _SocialMetricDialogState extends State<_SocialMetricDialog> {
         _field(_leads, 'العملاء المحتملون'),
       ]))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(socialText(context, 'إلغاء'))),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(onPressed: () {
           final values = [_followers,_reach,_impressions,_visits,_engagements,_posts,_leads];
           if (values.any((v) => v.text.trim().isNotEmpty && (int.tryParse(v.text.trim()) == null || int.parse(v.text.trim()) < 0))) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(socialText(context, 'اكتب أرقامًا صحيحة غير سالبة.'))));
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'اكتب أرقامًا صحيحة غير سالبة.'))));
             return;
           }
           Navigator.pop(context, {
@@ -509,7 +509,7 @@ class _SocialMetricDialogState extends State<_SocialMetricDialog> {
             'engagements': _number(_engagements), 'posts_published': _number(_posts),
             'leads_generated': _number(_leads),
           });
-        }, child: Text(socialText(context, 'حفظ المؤشرات'))),
+        }, child: Text(codexText(context, 'حفظ المؤشرات'))),
       ],
     ),
   );
