@@ -431,7 +431,7 @@ class TasksPage extends ConsumerWidget {
                       child: OutlinedButton.icon(
                         onPressed: () => setLocalState(() => visibleCount += 50),
                         icon: const Icon(Icons.expand_more_rounded),
-                        label: Text(codexText(context, 'عرض 50 مهمة إضافية (${visibleItems.length - visibleCount} متبقية)')),
+                        label: Text('${codexText(context, 'عرض 50 مهمة إضافية')} (${visibleItems.length - visibleCount} ${codexText(context, 'متبقية')})'),
                       ),
                     ),
                   ),
@@ -677,7 +677,7 @@ class TasksPage extends ConsumerWidget {
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: Text(codexText(context, 'تم فصل المرفق عن المهمة، لكن تعذر تنظيف الملف الخاص من التخزين: $storageError')),
+                                        content: Text('${codexText(context, 'تم فصل المرفق عن المهمة، لكن تعذر تنظيف الملف الخاص من التخزين')}: $storageError'),
                                       ),
                                     );
                                   }
