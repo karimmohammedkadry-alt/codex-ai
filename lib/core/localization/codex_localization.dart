@@ -4,7 +4,14 @@ import 'package:flutter/widgets.dart';
 /// locale as the source of truth and leaves platform/user-provided values intact.
 String codexText(BuildContext context, String arabic) {
   if (Localizations.localeOf(context).languageCode != 'en') return arabic;
-  return _codexEnglish[arabic] ?? arabic;
+  final exact = _codexEnglish[arabic];
+  if (exact != null) return exact;
+  for (final entry in _codexPrefixes.entries) {
+    if (arabic.startsWith(entry.key)) {
+      return '${entry.value}${arabic.substring(entry.key.length)}';
+    }
+  }
+  return arabic;
 }
 
 const Map<String, String> _codexEnglish = {
@@ -778,3 +785,44 @@ const Map<String, String> _codexEnglish = {
   "اليوم ده هادي… مفيش مواعيد مسجلة.": "It's quiet today… no events are scheduled.",
   "بداية": "Start",
 };
+const Map<String, String> _codexPrefixes = {
+  "بداية: ": "Start: ",
+  "الحالة: ": "Status: ",
+  "الموعد: ": "Date: ",
+  "الميزانية: ": "Budget: ",
+  "الإنفاق: ": "Spend: ",
+  "الجمهور: ": "Audience: ",
+  "النتيجة: ": "Outcome: ",
+  "المسؤول: ": "Owner: ",
+  "المصدر: ": "Source: ",
+  "التاريخ: ": "Date: ",
+  "متابعون: ": "Followers: ",
+  "وصول: ": "Reach: ",
+  "تفاعل: ": "Engagements: ",
+  "ظهور: ": "Impressions: ",
+  "المشروعات: ": "Projects: ",
+  "تقديري: ": "Estimated: ",
+  "فعلي: ": "Actual: ",
+  "تاريخ البداية: ": "Start date: ",
+  "التسليم: ": "Due: ",
+  "معدل التفاعل: ": "Engagement rate: ",
+  "غير مقروء: ": "Unread: ",
+  "تاريخ التحليل: ": "Analytics date: ",
+  "العملاء المرتبطون بالسجل: ": "Clients linked to this record: ",
+  "الحسابات المحددة: ": "Selected accounts: ",
+  "مؤشرات: ": "Metrics: ",
+  "المنصة المكتشفة: ": "Detected platform: ",
+  "الاسم المبدئي: ": "Suggested name: ",
+  "تعذر تحميل الحسابات: ": "Could not load accounts: ",
+  "تعذر تحميل خطة المحتوى: ": "Could not load content plan: ",
+  "تعذر تحميل الحملات: ": "Could not load campaigns: ",
+  "تعذر تحميل التحليلات: ": "Could not load analytics: ",
+  "تعذر تحميل لوحة الصفحة: ": "Could not load account dashboard: ",
+  "تعذر تحميل المرفقات: ": "Could not load attachments: ",
+  "تعذر تحميل بيانات المبيعات: ": "Could not load sales data: ",
+  "تعذر تحميل تقارير المالك: ": "Could not load owner reports: ",
+  "تعذر تحميل الرسائل الأقدم: ": "Could not load older messages: ",
+  "خطة المحتوى • ": "Content plan • ",
+  "تم تجهيز ملف Excel بعدد ": "Prepared an Excel file with ",
+};
+
