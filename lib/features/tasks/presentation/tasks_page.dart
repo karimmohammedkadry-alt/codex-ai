@@ -124,7 +124,7 @@ class TasksPage extends ConsumerWidget {
           ),
           data: (items) {
             final open = items.where((t) => _isOpen(t)).length;
-            final overdue = items.where((t) => _isOpen(t) && t.dueAt.isBefore(DateTime.now())).length;
+            final overdue = items.where((t) => _isOpen(t) && t.dueAt != null && t.dueAt!.isBefore(DateTime.now())).length;
             var searchQuery = '';
             var filter = 'all';
             var assignmentFilter = 'all';
@@ -155,7 +155,7 @@ class TasksPage extends ConsumerWidget {
                         task.clientName.toLowerCase().contains(normalized);
                 final matchesFilter = switch (filter) {
                   'open' => _isOpen(task),
-                  'overdue' => _isOpen(task) && task.dueAt.isBefore(DateTime.now()),
+                  'overdue' => _isOpen(task) && task.dueAt != null && task.dueAt!.isBefore(DateTime.now()),
                   'done' => task.status == TaskStatus.done,
                   _ => true,
                 };
@@ -512,7 +512,7 @@ class TasksPage extends ConsumerWidget {
                       Chip(label: Text(task.statusLabel)),
                       Chip(label: Text('الأولوية: ${task.priorityLabel}')),
                       if (task.startAt != null) Chip(label: Text('البداية: ${_date(task.startAt!)}')),
-                      Chip(label: Text('التسليم: ${_date(task.dueAt)}')),
+                      Chip(label: Text(task.dueAt == null ? 'بدون موعد تسليم' : 'التسليم: ${_date(task.dueAt!)}')), 
                       if (task.clientName.isNotEmpty) Chip(label: Text('العميل: ${task.clientName}')),
                       if (task.projectName.isNotEmpty) Chip(label: Text('المشروع: ${task.projectName}')),
                       if (task.estimatedMinutes != null) Chip(label: Text('تقديري: ${task.estimatedMinutes} دقيقة')),
@@ -995,7 +995,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
   final _description = TextEditingController();
   TaskPriority _priority = TaskPriority.medium;
   DateTime _start = DateTime.now();
-  DateTime _due = DateTime.now().add(const Duration(days: 1));
+  DateTime? _due;
   String _clientId = '';
   String _clientName = '';
   String? _projectId;
@@ -1011,7 +1011,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
       _title.text = task.title;
       _description.text = task.description;
       _priority = task.priority;
-      _start = task.startAt ?? task.dueAt;
+      _start = task.startAt ?? task.dueAt ?? DateTime.now();
       _due = task.dueAt;
       _clientId = task.clientId;
       _clientName = task.clientName;
@@ -1129,7 +1129,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                   );
                   if (picked != null) setState(() {
                     _start = picked;
-                    if (_due.isBefore(_start)) _due = _start.add(const Duration(days: 1));
+                    if (_due != null && _due!.isBefore(_start)) _due = _start.add(const Duration(days: 1));
                   });
                 },
                 icon: const Icon(Icons.play_arrow_rounded),
