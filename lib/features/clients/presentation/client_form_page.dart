@@ -96,7 +96,15 @@ class ClientEditLoader extends ConsumerWidget {
         appBar: AppBar(title: const Text('تعديل العميل')),
         body: Center(child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text('تعذر تحميل بيانات العميل: $error', textAlign: TextAlign.center),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('تعذر تحميل بيانات العميل: $error', textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => ref.invalidate(clientsProvider),
+              icon: const Icon(Icons.refresh),
+              label: const Text('إعادة المحاولة'),
+            ),
+          ]),
         )),
       ),
       data: (items) {
@@ -155,7 +163,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
     } finally { if (mounted) setState(() => _saving = false); }
   }
   @override
-  Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+  Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: Scaffold(
     appBar: AppBar(title: Text(widget.client == null ? 'إضافة عميل' : 'تعديل العميل')),
     body: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
       _ClientFormHero(isEditing: widget.client != null, clientName: widget.client?.name),
