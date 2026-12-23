@@ -70,6 +70,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   }
 
   Future<void> _createProject() async {
+    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageProjects) != true) return;
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
