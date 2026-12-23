@@ -413,51 +413,66 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         policy?.allows(CodexPermission.viewChat) == true ||
         policy?.allows(CodexPermission.assignClients) == true;
 
-    // These reads are independent. Run them together so opening a project
-    // waits for one network round-trip window instead of four sequential ones.
+    Future<List<Map<String, dynamic>>> loadPagedRows(
+      Future<List<dynamic>> Function(int from, int to) fetch,
+    ) async {
+      const pageSize = 500;
+      final rows = <Map<String, dynamic>>[];
+      for (var offset = 0;; offset += pageSize) {
+        final page = await fetch(offset, offset + pageSize - 1);
+        rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+      }
+      return rows;
+    }
+
+    // Independent project datasets load together; large datasets are paginated.
     final results = await Future.wait<List<Map<String, dynamic>>>([
       canViewTasks
-          ? db.from('tasks')
+          ? loadPagedRows((from, to) async => await db.from('tasks')
               .select('id,title,description,status,priority,assigned_to_uid,start_at,due_at,created_by_uid')
               .eq('project_id', widget.project['id'])
-              .order('due_at')
-              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+              .order('due_at').order('id')
+              .range(from, to))
           : Future.value(<Map<String, dynamic>>[]),
       canViewTeam || uid != null
-          ? (canViewTeam
+          ? loadPagedRows((from, to) async => await (canViewTeam
               ? db.from('project_members').select('employee_uid')
                   .eq('project_id', widget.project['id'])
               : db.from('project_members').select('employee_uid')
                   .eq('project_id', widget.project['id']).eq('employee_uid', uid!))
-              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+              .order('employee_uid').range(from, to))
           : Future.value(<Map<String, dynamic>>[]),
       canViewDirectory
-          ? db.from('chat_contacts')
+          ? loadPagedRows((from, to) async => await db.from('chat_contacts')
               .select('firebase_uid,full_name,username,role,job_title,department')
-              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+              .order('firebase_uid').range(from, to))
           : Future.value(<Map<String, dynamic>>[]),
       canViewPhases
-          ? db.from('project_phases')
+          ? loadPagedRows((from, to) async => await db.from('project_phases')
               .select('id,name,status,start_date,due_date,sort_order,owner_uid')
               .eq('project_id', widget.project['id'])
-              .order('sort_order')
-              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+              .order('sort_order').order('id')
+              .range(from, to))
           : Future.value(<Map<String, dynamic>>[]),
       canViewTeam
-          ? db.from('project_member_contributions')
+          ? loadPagedRows((from, to) async => await db.from('project_member_contributions')
               .select('employee_uid,contribution_percent')
               .eq('project_id', widget.project['id'])
-              .then((rows) => rows.map((row) => Map<String, dynamic>.from(row)).toList())
+              .order('employee_uid').range(from, to))
           : Future.value(<Map<String, dynamic>>[]),
     ]);
 
     final taskIds = results[0].map((task) => task['id']).whereType<String>().toList();
-    final dependencies = taskIds.isEmpty
-        ? <Map<String, dynamic>>[]
-        : (await db.from('task_dependencies')
-            .select('id,task_id,depends_on_task_id')
-            .inFilter('task_id', taskIds))
-            .map((row) => Map<String, dynamic>.from(row)).toList();
+    final dependencies = <Map<String, dynamic>>[];
+    const dependencyBatchSize = 200;
+    for (var offset = 0; offset < taskIds.length; offset += dependencyBatchSize) {
+      final ids = taskIds.skip(offset).take(dependencyBatchSize).toList();
+      dependencies.addAll((await db.from('task_dependencies')
+          .select('id,task_id,depends_on_task_id')
+          .inFilter('task_id', ids))
+          .map((row) => Map<String, dynamic>.from(row)));
+    }
     return _WorkspaceData(results[0], results[1], results[2], results[3], results[4], dependencies);
   }
 
