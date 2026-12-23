@@ -68,7 +68,9 @@ class SupabaseClientsRepository implements ClientsRepository {
       'last_contacted_at': client.lastContactedAt,
       'next_follow_up_at': client.nextFollowUpAt,
     };
-    if (client.createdByUserId == null) {
+    // created_by_user_id is nullable for legacy/imported rows; use the
+    // database-generated created_at marker to distinguish a new form record.
+    if (client.createdAt == null) {
       await _client.from('clients').insert({
         'id': client.id,
         ...values,
