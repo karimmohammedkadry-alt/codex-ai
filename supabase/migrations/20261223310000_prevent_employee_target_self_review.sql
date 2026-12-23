@@ -1,44 +1,47 @@
--- Enforce separation of duties for employee progress approvals at the database boundary.
-create or replace function public.guard_employee_target_update()
-returns trigger
-language plpgsql
-set search_path = ''
-as $function$
-declare
-  v_actor_uid text := public.current_firebase_uid();
-begin
-  if new.target_id is distinct from old.target_id
-     or new.employee_uid is distinct from old.employee_uid
-     or new.submitted_by_uid is distinct from old.submitted_by_uid
-     or new.progress_value is distinct from old.progress_value
-     or new.created_at is distinct from old.created_at then
-    raise exception 'Submitted progress identity and quantity cannot be changed'
-      using errcode = '42501';
-  end if;
+-- Enforce separation of duties and immutable submitted evidence at the database boundary.
+-- The existing employee_target_updates_guard_review trigger already calls this function.
+CREATE OR REPLACE FUNCTION public.guard_employee_target_update()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_actor_uid text := private.current_firebase_uid();
+BEGIN
+  IF NEW.target_id IS DISTINCT FROM OLD.target_id
+     OR NEW.employee_uid IS DISTINCT FROM OLD.employee_uid
+     OR NEW.submitted_by_uid IS DISTINCT FROM OLD.submitted_by_uid
+     OR NEW.progress_value IS DISTINCT FROM OLD.progress_value
+     OR NEW.note IS DISTINCT FROM OLD.note
+     OR NEW.evidence_url IS DISTINCT FROM OLD.evidence_url
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'Submitted progress identity, quantity, and evidence cannot be changed'
+      USING ERRCODE = '42501';
+  END IF;
 
-  if old.status <> 'pending' then
-    raise exception 'Reviewed progress entries are immutable'
-      using errcode = '55000';
-  end if;
+  IF OLD.status <> 'pending' THEN
+    RAISE EXCEPTION 'Reviewed progress entries are immutable'
+      USING ERRCODE = '55000';
+  END IF;
 
-  if new.status not in ('approved', 'rejected') then
-    raise exception 'A pending entry can only be approved or rejected'
-      using errcode = '22023';
-  end if;
+  IF NEW.status NOT IN ('approved', 'rejected') THEN
+    RAISE EXCEPTION 'A pending entry can only be approved or rejected'
+      USING ERRCODE = '22023';
+  END IF;
 
-  if v_actor_uid is null
-     or not public.is_active_codex_user()
-     or new.reviewed_by_uid is distinct from v_actor_uid
-     or new.reviewed_at is null then
-    raise exception 'A valid active reviewer identity and timestamp are required'
-      using errcode = '42501';
-  end if;
+  IF v_actor_uid IS NULL
+     OR NOT private.is_active_codex_account()
+     OR NEW.reviewed_by_uid IS DISTINCT FROM v_actor_uid
+     OR NEW.reviewed_at IS NULL THEN
+    RAISE EXCEPTION 'A valid active reviewer identity and timestamp are required'
+      USING ERRCODE = '42501';
+  END IF;
 
-  if new.submitted_by_uid is not distinct from v_actor_uid then
-    raise exception 'The submitter cannot review their own progress update'
-      using errcode = '42501';
-  end if;
+  IF NEW.submitted_by_uid IS NOT DISTINCT FROM v_actor_uid THEN
+    RAISE EXCEPTION 'The submitter cannot review their own progress update'
+      USING ERRCODE = '42501';
+  END IF;
 
-  return new;
-end;
+  RETURN NEW;
+END;
 $function$;
