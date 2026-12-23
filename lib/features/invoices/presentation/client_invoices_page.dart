@@ -133,15 +133,11 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    } catch (_) {
     // Receipt attachments are optional; do not block invoice/payment visibility.
    }
-   try {
-    final reversals = await db.from('client_payment_reversals')
-        .select('id,payment_id,invoice_id,amount,currency,reason,reference,status,requested_by_uid,reviewed_by_uid,reviewed_at,created_at')
-        .inFilter('payment_id', ids)
-        .order('created_at', ascending: false);
-    reversalRows.addAll(reversals);
-   } catch (_) {
-    // Reversal workflow history is optional enrichment for the invoice view.
-   }
+   final reversals = await db.from('client_payment_reversals')
+       .select('id,payment_id,invoice_id,amount,currency,reason,reference,status,requested_by_uid,reviewed_by_uid,reviewed_at,created_at')
+       .inFilter('payment_id', ids)
+       .order('created_at', ascending: false);
+   reversalRows.addAll(reversals);
   }
   final itemsByInvoice=<String,List<Map<String,dynamic>>>{};
   for(final row in itemRows){
