@@ -66,6 +66,7 @@ class _StartupGate extends StatefulWidget {
 class _StartupGateState extends State<_StartupGate> {
   bool _ready = false;
   bool _starting = false;
+  String? _startupError;
 
   @override
   void initState() {
@@ -75,33 +76,42 @@ class _StartupGateState extends State<_StartupGate> {
 
   Future<void> _initialize() async {
     if (_starting || _ready) return;
-    setState(() => _starting = true);
+    setState(() {
+      _starting = true;
+      _startupError = null;
+    });
 
     try {
-      if (AppConfig.hasSupabaseConfig) {
-        try {
-          Supabase.instance.client;
-        } catch (_) {
-          await Supabase.initialize(
-            url: AppConfig.supabaseUrl,
-            publishableKey: AppConfig.supabasePublishableKey,
-          ).timeout(const Duration(seconds: 12));
-        }
-        final client = Supabase.instance.client;
-        AppLogger.info(
-          'Supabase client initialized; savedSession=${client.auth.currentSession != null}',
-        );
-      } else {
-        AppLogger.error('Supabase URL or publishable key is missing.');
+      if (!AppConfig.hasSupabaseConfig) {
+        throw StateError('Supabase URL or publishable key is missing.');
       }
+      try {
+        Supabase.instance.client;
+      } catch (_) {
+        await Supabase.initialize(
+          url: AppConfig.supabaseUrl,
+          publishableKey: AppConfig.supabasePublishableKey,
+        ).timeout(const Duration(seconds: 12));
+      }
+      final client = Supabase.instance.client;
+      AppLogger.info(
+        'Supabase client initialized; savedSession=${client.auth.currentSession != null}',
+      );
     } catch (error, stackTrace) {
       AppLogger.error('Supabase client initialization failed', error, stackTrace);
+      if (!mounted) return;
+      setState(() {
+        _startupError = 'تعذر تهيئة الاتصال بالخدمة. تحقق من الاتصال والإعدادات ثم حاول مرة أخرى.';
+        _starting = false;
+      });
+      return;
     }
 
     if (!mounted) return;
     setState(() {
       _ready = true;
       _starting = false;
+      _startupError = null;
     });
   }
 
@@ -123,7 +133,58 @@ class _StartupGateState extends State<_StartupGate> {
         ),
         useMaterial3: true,
       ),
-      home: const _CodexLoadingScreen(),
+      home: _startupError == null
+          ? const _CodexLoadingScreen()
+          : _CodexStartupErrorScreen(
+              message: _startupError!,
+              onRetry: _starting ? null : _initialize,
+            ),
+    );
+  }
+}
+
+class _CodexStartupErrorScreen extends StatelessWidget {
+  const _CodexStartupErrorScreen({
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.cloud_off_outlined, size: 48, color: Color(0xFF2563EB)),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'تعذر بدء CODEX',
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(message, textAlign: TextAlign.center),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('إعادة المحاولة'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
