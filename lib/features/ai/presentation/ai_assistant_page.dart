@@ -229,7 +229,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     _refresh();
    }
   }catch(e){
-   if(mounted)setState(()=>_lastAnswer='تعذر تشغيل المساعد: $e');
+   if(mounted)setState(()=>_lastAnswer='تعذر تشغيل المساعد. تحقق من الاتصال والإعدادات ثم حاول مرة أخرى.');
   }finally{
    if(mounted)setState(()=>_asking=false);
   }
@@ -241,7 +241,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    _refresh();
    if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تنفيذ الإجراء المعتمد.')));
   }catch(e){
-   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الإجراء: $e')));
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الإجراء. تحقق من الموافقة والصلاحيات ثم حاول مرة أخرى.')));
   }
  }
  Future<void> _review(Map<String,dynamic> item,String status)async{
@@ -258,7 +258,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     content:Text(status=='approved'?'تم اعتماد الإجراء المقترح.':'تم رفض الإجراء المقترح.'),
    ));
   }catch(e){
-   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث القرار: $e')));
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث القرار. تحقق من حالة الطلب والصلاحيات.')));
   }
  }
  @override Widget build(BuildContext context){
