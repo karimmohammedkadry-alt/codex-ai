@@ -56,6 +56,11 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  static const _statuses={'draft':'مسودة','sent':'مرسلة','partially_paid':'مدفوعة جزئيًا','paid':'مدفوعة','overdue':'متأخرة','cancelled':'ملغاة'};
  @override void initState(){super.initState();_future=_load();}
  Future<_InvoiceData> _load()async{
+  final policy = await ref.read(accessPolicyProvider.future);
+  if (policy?.allows(CodexPermission.viewFinance) != true &&
+      policy?.allows(CodexPermission.manageFinance) != true) {
+   throw StateError('ليس لديك صلاحية عرض الفواتير');
+  }
   final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('تعذر الاتصال بالخدمة');
   Future<List<Map<String, dynamic>>> loadPagedRows({
    required String table,
@@ -152,6 +157,9 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   return 'عميل غير معروف';
  }
  Future<void> _create(_InvoiceData d)async{
+  final policy = ref.read(accessPolicyProvider).valueOrNull;
+  if (policy?.allows(CodexPermission.manageFinance) != true ||
+      policy?.allows(CodexPermission.viewFinance) != true) return;
   final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;if(db==null||uid==null)return;
   if(d.clients.isEmpty){_message('أضف عميلًا أولًا قبل إنشاء فاتورة.');return;}
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_InvoiceDialog(clients:d.clients));
@@ -382,7 +390,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  void _message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
  @override Widget build(BuildContext context){
   final policy=ref.watch(accessPolicyProvider).valueOrNull;
-  final canManage=policy?.allows(CodexPermission.manageFinance)??false;
+  final canManage=policy?.allows(CodexPermission.manageFinance)==true &&
+      policy?.allows(CodexPermission.viewFinance)==true;
   return Directionality(textDirection:Directionality.of(context),child:Scaffold(
    appBar:AppBar(title:const Text('فواتير العملاء'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:()async{final d=await _future;if(mounted)_create(d);},icon:const Icon(Icons.add),label:const Text('فاتورة جديدة')):null,
