@@ -921,7 +921,9 @@ Deno.serve(async (req: Request) => {
       return json({ tools: available }, 200, origin);
     }
     if (action === "plan") {
-      const planned = await planRun(userClient, adminClient, user.id, body);\n      const responseBody = await planned.clone().json().catch(() => ({}));\n      return json(isObject(responseBody) ? responseBody : {}, planned.status, origin);
+      const planned = await planRun(userClient, adminClient, user.id, body);
+      const responseBody = await planned.clone().json().catch(() => ({}));
+      return json(isObject(responseBody) ? responseBody : {}, planned.status, origin);
     }
     if (action === "execute" || action === "cancel") {
       const runId = boundedText(body.run_id, 80);
