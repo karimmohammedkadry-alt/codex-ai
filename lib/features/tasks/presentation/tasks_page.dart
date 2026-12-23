@@ -329,9 +329,7 @@ class TasksPage extends ConsumerWidget {
                       leading: Checkbox(
                         value: task.status == TaskStatus.done,
                         onChanged: canManageTasks &&
-                                (canManageTeamTasks ||
-                                    task.assignedToUid == currentUid ||
-                                    task.createdByUid == currentUid)
+                                (canManageTeamTasks || task.assignedToUid == currentUid)
                             ? (checked) async {
                                 try {
                                   await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
@@ -354,7 +352,7 @@ class TasksPage extends ConsumerWidget {
                       ),
                       isThreeLine: true,
                       trailing: (canManageTasks &&
-                              (canManageTeamTasks || task.assignedToUid == currentUid || task.createdByUid == currentUid))
+                              (canManageTeamTasks || task.assignedToUid == currentUid))
                           ? PopupMenuButton<String>(
                               onSelected: (value) async {
                                 if (value == 'edit') {
@@ -438,8 +436,7 @@ class TasksPage extends ConsumerWidget {
     final currentUid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     final canUpload = policy?.allows(CodexPermission.manageTasks) == true &&
         (policy?.allows(CodexPermission.manageTeamTasks) == true ||
-            task.assignedToUid == currentUid ||
-            task.createdByUid == currentUid);
+            task.assignedToUid == currentUid);
     final canDeleteAttachments =
         policy?.allows(CodexPermission.manageTasks) == true &&
         policy?.allows(CodexPermission.manageTeamTasks) == true;
@@ -687,7 +684,7 @@ class TasksPage extends ConsumerWidget {
     final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     final canEdit = policy?.allows(CodexPermission.manageTasks) == true &&
         (policy?.allows(CodexPermission.manageTeamTasks) == true ||
-         existing.assignedToUid == uid || existing.createdByUid == uid);
+         existing.assignedToUid == uid);
     if (!canEdit) return;
     final supabase = ref.read(supabaseClientProvider);
     if (supabase == null) return;
