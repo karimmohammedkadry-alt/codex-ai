@@ -69,7 +69,9 @@ class AppShell extends ConsumerWidget {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
+      builder: (sheetContext) {
+        final isArabic = Localizations.localeOf(sheetContext).languageCode == 'ar';
+        return SafeArea(
         child: Directionality(
           textDirection: Localizations.localeOf(sheetContext).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
           child: ConstrainedBox(
@@ -80,19 +82,19 @@ class AppShell extends ConsumerWidget {
               children: [
                 const Padding(
                   padding: EdgeInsets.fromLTRB(20, 8, 20, 12),
-                  child: Text('مساحة العمل', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                  child: Text(isArabic ? 'مساحة العمل' : 'Workspace', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                 ),
                 ListTile(
                   leading: const Icon(Icons.search_rounded),
-                  title: const Text('بحث في صفحات النظام'),
-                  subtitle: const Text('ابحث عن أي قسم متاح لحسابك'),
+                  title: Text(isArabic ? 'بحث في صفحات النظام' : 'Search workspace'),
+                  subtitle: Text(isArabic ? 'ابحث عن أي قسم متاح لحسابك' : 'Find a section available to your account'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _openWorkspaceSearch(context, ref);
                   },
                 ),
                 _MoreGroup(
-                  title: 'مركز الأعمال',
+                  title: isArabic ? 'مركز الأعمال' : 'Business',
                   icon: Icons.handshake_outlined,
                   expanded: ['/clients','/crm','/sales','/contracts','/invoices'].any(current.startsWith),
                   children: [
@@ -104,7 +106,7 @@ class AppShell extends ConsumerWidget {
                   ],
                 ),
                 _MoreGroup(
-                  title: 'مركز التشغيل',
+                  title: isArabic ? 'مركز التشغيل' : 'Operations',
                   icon: Icons.work_outline_rounded,
                   expanded: ['/tasks','/calendar','/projects','/knowledge','/automation'].any(current.startsWith),
                   children: [
@@ -116,7 +118,7 @@ class AppShell extends ConsumerWidget {
                   ],
                 ),
                 _MoreGroup(
-                  title: 'مركز الفريق',
+                  title: isArabic ? 'مركز الفريق' : 'Team',
                   icon: Icons.groups_2_outlined,
                   expanded: ['/chat','/attendance','/targets','/users'].any(current.startsWith),
                   children: [
@@ -128,7 +130,7 @@ class AppShell extends ConsumerWidget {
                   ],
                 ),
                 _MoreGroup(
-                  title: 'مركز التحكم',
+                  title: isArabic ? 'مركز التحكم' : 'Control',
                   icon: Icons.settings_suggest_outlined,
                   expanded: ['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/settings','/profile'].any(current.startsWith),
                   children: [
@@ -152,14 +154,15 @@ class AppShell extends ConsumerWidget {
                     if (value) _CodexUiEffects.tap();
                   },
                   secondary: const Icon(Icons.volume_up_outlined),
-                  title: const Text('أصوات الواجهة'),
-                  subtitle: const Text('مؤثر نقر خفيف — مغلق افتراضيًا'),
+                  title: Text(isArabic ? 'أصوات الواجهة' : 'Interface sounds'),
+                  subtitle: Text(isArabic ? 'مؤثر نقر خفيف — مغلق افتراضيًا' : 'Subtle click sound — off by default'),
                 )),
               ],
             ),
           ),
         ),
-      ),
+      );
+      },
     );
   }
 
@@ -492,7 +495,7 @@ class AppShell extends ConsumerWidget {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('إغلاق'),
+                child: Text(isArabic ? 'إغلاق' : 'Close'),
               ),
             ],
           );
@@ -651,13 +654,13 @@ class _WorkspaceTopBar extends StatelessWidget {
             children: [
               Text('CODEX WORKSPACE', style: theme.textTheme.bodySmall?.copyWith(fontSize: 9, letterSpacing: 1.35, fontWeight: FontWeight.w900, color: theme.colorScheme.primary)),
               const SizedBox(height: 3),
-              Text('منصة إدارة الأعمال', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+              Text(_localizedMenuText('منصة إدارة الأعمال', Localizations.localeOf(context).languageCode), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
             ],
           )),
           OutlinedButton.icon(
             onPressed: onSearch,
             icon: const Icon(Icons.search_rounded, size: 18),
-            label: const Text('بحث في الصفحات'),
+            label: Text(_localizedMenuText('بحث في الصفحات', Localizations.localeOf(context).languageCode)),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(190, 44),
               foregroundColor: theme.colorScheme.onSurface,
@@ -962,7 +965,7 @@ class _SidebarGroup extends ConsumerWidget {
         child: ExpansionTile(
           initiallyExpanded: hasActiveChild,
           leading: Icon(icon, size: 19),
-          title: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+          title: Text(_localizedMenuText(title, Localizations.localeOf(context).languageCode), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
           tilePadding: const EdgeInsets.symmetric(horizontal: 8),
           childrenPadding: const EdgeInsets.only(right: 12),
           children: visibleChildren,
@@ -996,12 +999,56 @@ class _SidebarUtility extends ConsumerWidget {
         selectedColor: CodexColors.sidebarAccent,
         selectedTileColor: CodexColors.sidebarSelected,
         leading: Icon(icon, size: 18),
-        title: Text(label, style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
+        title: Text(_localizedMenuText(label, Localizations.localeOf(context).languageCode), style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
         onTap: onTap,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
   }
+}
+
+String _localizedMenuText(String label, String languageCode) {
+  if (languageCode == 'ar') return label;
+  return switch (label) {
+    'الرئيسية' => 'Home',
+    'الأعمال' => 'Business',
+    'التشغيل' => 'Operations',
+    'السوشيال' => 'Social',
+    'الفريق' => 'Team',
+    'التحكم' => 'Control',
+    'مركز الأعمال' => 'Business center',
+    'مركز التشغيل' => 'Operations center',
+    'مركز الفريق' => 'Team center',
+    'مركز التحكم' => 'Control center',
+    'العملاء' => 'Clients',
+    'CRM والمتابعات' => 'CRM & follow-ups',
+    'المبيعات وعروض الأسعار' || 'المبيعات والعروض' => 'Sales & quotations',
+    'العقود' => 'Contracts',
+    'فواتير العملاء' || 'الفواتير' => 'Client invoices',
+    'المهام' => 'Tasks',
+    'التقويم الموحد' => 'Unified calendar',
+    'المشروعات' => 'Projects',
+    'قاعدة المعرفة' => 'Knowledge base',
+    'الأتمتة' => 'Automation',
+    'مركز المحادثات' => 'Chat center',
+    'الأهداف والأداء' => 'Goals & performance',
+    'الحضور والانصراف' => 'Attendance',
+    'الشيفتات وجداول الدوام' => 'Shifts & schedules',
+    'إدارة المستخدمين' || 'المستخدمون' => 'User management',
+    'المالية والتشغيل' => 'Finance & operations',
+    'التقارير والتحليلات' => 'Reports & analytics',
+    'الإشعارات' => 'Notifications',
+    'مساعد CODEX' => 'CODEX assistant',
+    'تكاملات API' => 'API integrations',
+    'مراقبة البنية التحتية' => 'Infrastructure monitoring',
+    'سجل المراجعة' => 'Audit log',
+    'الملف الشخصي' => 'Profile',
+    'الإعدادات' => 'Settings',
+    'بحث في صفحات النظام' || 'بحث في الصفحات' => 'Search pages',
+    'أصوات الواجهة' => 'Interface sounds',
+    'منصة إدارة الأعمال' => 'Business management platform',
+    _ => label,
+  };
 }
 
 String _menuRoute(String label) => switch (label) {
@@ -1051,7 +1098,7 @@ class _MoreGroup extends ConsumerWidget {
     return ExpansionTile(
       initiallyExpanded: expanded,
       leading: Icon(icon),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+      title: Text(_localizedMenuText(title, Localizations.localeOf(context).languageCode), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
       children: visibleChildren,
     );
   }
@@ -1075,7 +1122,7 @@ class _MoreItem extends ConsumerWidget {
     dense: true,
     selected: selected,
     leading: Icon(icon, size: 20),
-    title: Text(title, style: const TextStyle(fontSize: 13)),
+    title: Text(_localizedMenuText(title, Localizations.localeOf(context).languageCode), style: const TextStyle(fontSize: 13)),
     trailing: const Icon(Icons.chevron_left),
     onTap: onTap,
     );
