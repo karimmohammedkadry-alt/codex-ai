@@ -192,7 +192,7 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
     );
   } catch (error) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تعذر تصدير بيانات الموظفين: $error')),
+      SnackBar(content: Text('تعذر تصدير بيانات الموظفين. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.')),
     );
   }
 }
@@ -282,7 +282,7 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تجهيز ملخصات الحضور: $error')),
+          SnackBar(content: Text('تعذر تجهيز ملخصات الحضور. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.')),
         );
       }
     }
@@ -343,7 +343,7 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر مراجعة ملخص الحضور: $error')),
+          SnackBar(content: Text('تعذر مراجعة ملخص الحضور. تحقق من حالة الطلب والصلاحيات.')),
         );
       }
     }
@@ -606,7 +606,7 @@ class AttendancePage extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('تعذر تحميل سجل الحضور: $error', textAlign: TextAlign.center),
+                const Text('تعذر تحميل سجل الحضور. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.', textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: () {
@@ -658,7 +658,7 @@ class AttendancePage extends ConsumerWidget {
                       error: (error, _) => Card(child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Row(children: [
-                          Expanded(child: Text('تعذر تحميل ملخص الشهر: $error')),
+                          const Expanded(child: Text('تعذر تحميل ملخص الشهر. حاول تحديث الصفحة.')),
                           IconButton(
                             tooltip: 'إعادة المحاولة',
                             onPressed: () => ref.invalidate(attendanceMonthlyRecordsProvider),
@@ -799,7 +799,7 @@ class AttendancePage extends ConsumerWidget {
       );
     } catch (error) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر تصحيح سجل الحضور: $error')),
+        SnackBar(content: Text('تعذر تصحيح سجل الحضور. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')),
       );
     }
   }
@@ -818,7 +818,7 @@ class AttendancePage extends ConsumerWidget {
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل حضورك بنجاح.')));
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الحضور: $error')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الحضور. تحقق من اتصالك وحالة الدوام ثم حاول مرة أخرى.')));
     }
   }
 
@@ -829,7 +829,7 @@ class AttendancePage extends ConsumerWidget {
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل الانصراف بنجاح.')));
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الانصراف: $error')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الانصراف. تحقق من حالة الدوام والاتصال ثم حاول مرة أخرى.')));
     }
   }
 }
