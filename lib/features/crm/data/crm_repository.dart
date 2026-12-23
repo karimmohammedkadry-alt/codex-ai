@@ -113,13 +113,21 @@ class SupabaseCrmRepository implements CrmRepository {
         'performed_by_uid': uid,
       });
     } else {
-      await _client.from('client_activities').update(values).eq('id', activity.id);
+      final updated = await _client.from('client_activities').update(values)
+          .eq('id', activity.id).select('id').maybeSingle();
+      if (updated == null) {
+        throw StateError('لم يتم تحديث النشاط؛ ربما لم يعد موجودًا أو لا تملك الصلاحية.');
+      }
     }
   }
 
   @override
   Future<void> deleteActivity(String id) async {
-    await _client.from('client_activities').delete().eq('id', id);
+    final deleted = await _client.from('client_activities').delete()
+        .eq('id', id).select('id').maybeSingle();
+    if (deleted == null) {
+      throw StateError('لم يتم حذف النشاط؛ ربما لم يعد موجودًا أو لا تملك الصلاحية.');
+    }
   }
 }
 
