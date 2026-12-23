@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'social_localization.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
@@ -133,7 +133,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
       initialDate: _selectedDate,
       firstDate: DateUtils.dateOnly(DateTime.now()).subtract(const Duration(days: 90)),
       lastDate: DateUtils.dateOnly(DateTime.now()),
-      helpText: socialText(context, 'اختر يوم التحليل'),
+      helpText: codexText(context, 'اختر يوم التحليل'),
     );
     if (picked != null && mounted) {
       setState(() => _selectedDate = DateUtils.dateOnly(picked));
@@ -167,7 +167,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
   @override
   Widget build(BuildContext context) {
     if (!widget.canView) {
-      return Center(child: Text(socialText(context, 'ليس لديك صلاحية عرض تحليلات السوشيال.')));
+      return Center(child: Text(codexText(context, 'ليس لديك صلاحية عرض تحليلات السوشيال.')));
     }
     return FutureBuilder<_SocialAnalyticsData>(
       future: _future,
@@ -182,12 +182,12 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.error_outline_rounded, size: 40),
                 const SizedBox(height: 8),
-                Text('${socialText(context, 'تعذر تحميل التحليلات')}: ${snapshot.error}', textAlign: TextAlign.center),
+                Text('${codexText(context, 'تعذر تحميل التحليلات')}: ${snapshot.error}', textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: _refresh,
                   icon: const Icon(Icons.refresh),
-                  label: Text(socialText(context, 'إعادة المحاولة')),
+                  label: Text(codexText(context, 'إعادة المحاولة')),
                 ),
               ]),
             ),
@@ -259,12 +259,12 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                   DropdownButtonFormField<String>(
                     value: effectiveAccountId,
                     decoration: InputDecoration(
-                      labelText: socialText(context, 'الحساب / المنصة'),
+                      labelText: codexText(context, 'الحساب / المنصة'),
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.account_circle_outlined),
                     ),
                     items: [
-                      DropdownMenuItem(value: '__all__', child: Text(socialText(context, 'كل الحسابات'))),
+                      DropdownMenuItem(value: '__all__', child: Text(codexText(context, 'كل الحسابات'))),
                       for (final account in accounts)
                         DropdownMenuItem(
                           value: account['id'] as String,
@@ -277,10 +277,10 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                   OutlinedButton.icon(
                     onPressed: _pickDate,
                     icon: const Icon(Icons.calendar_month_outlined),
-                    label: Text('${socialText(context, 'تاريخ التحليل')}: $_dateKey'),
+                    label: Text('${codexText(context, 'تاريخ التحليل')}: $_dateKey'),
                   ),
                   const SizedBox(height: 8),
-                  Text(socialText(context, 'اختر الحساب واليوم لعرض الأرقام المسجلة والمنشورات التي نُشرت في هذا التاريخ.'),
+                  Text(codexText(context, 'اختر الحساب واليوم لعرض الأرقام المسجلة والمنشورات التي نُشرت في هذا التاريخ.'),
                     style: TextStyle(fontSize: 12, color: Colors.grey, height: 1.5),
                   ),
                 ]),
@@ -291,7 +291,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               Card(
                 child: Padding(
                   padding: EdgeInsets.all(20),
-                  child: Text(socialText(context, 'أضف حساب Facebook أو Instagram أو TikTok أولًا لبدء التحليل.')),
+                  child: Text(codexText(context, 'أضف حساب Facebook أو Instagram أو TikTok أولًا لبدء التحليل.')),
                 ),
               )
             else ...[
@@ -319,7 +319,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                       reachChange >= 0 ? Icons.trending_up : Icons.trending_down,
                       color: reachChange >= 0 ? Colors.green : Colors.orange,
                     ),
-                    title: Text(socialText(context, 'تغير الوصول مقارنة باليوم السابق')),
+                    title: Text(codexText(context, 'تغير الوصول مقارنة باليوم السابق')),
                     subtitle: Text('${reachChange >= 0 ? '+' : ''}${_format(reachChange)}'),
                   ),
                 ),
@@ -327,7 +327,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(socialText(context, 'حالة الربط والمزامنة'),
+                    Text(codexText(context, 'حالة الربط والمزامنة'),
                         style: TextStyle(fontWeight: FontWeight.w900)),
                     const SizedBox(height: 8),
                     for (final account in selectedAccounts)
@@ -338,7 +338,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                               ? Icons.link_rounded
                               : Icons.link_off_rounded,
                         ),
-                        title: Text(account['display_name'] as String? ?? socialText(context, 'حساب')),
+                        title: Text(account['display_name'] as String? ?? codexText(context, 'حساب')),
                         subtitle: Text(
                           '${_platform(account['platform'] as String?)} • '
                           '${account['last_synced_at'] ?? 'لم تتم مزامنة رسمية بعد'}'
@@ -353,7 +353,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                 Card(
                   child: Padding(
                     padding: EdgeInsets.all(16),
-                    child: Text(socialText(context, 'لا توجد منشورات مسجلة كمنشورة في هذا اليوم. تأكد من تاريخ النشر المسجل للحساب.')),
+                    child: Text(codexText(context, 'لا توجد منشورات مسجلة كمنشورة في هذا اليوم. تأكد من تاريخ النشر المسجل للحساب.')),
                   ),
                 ),
               for (final post in postsForDay)
@@ -376,7 +376,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                           : campaignRoas.entries.map((e) => '${e.key} ${e.value.toStringAsFixed(2)}x').join(' • '),
                     ),
                     const SizedBox(height: 6),
-                    Text(socialText(context, 'يتم عرض بيانات الحملات المسجلة فقط. لا يتم تشغيل الإعلانات أو جمع ميزانياتها تلقائيًا.'),
+                    Text(codexText(context, 'يتم عرض بيانات الحملات المسجلة فقط. لا يتم تشغيل الإعلانات أو جمع ميزانياتها تلقائيًا.'),
                       style: TextStyle(fontSize: 11, color: Colors.grey),
                     ),
                   ]),
@@ -411,7 +411,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(socialText(context, 'الوصول خلال آخر 7 أيام حتى التاريخ المحدد'),
+          Text(codexText(context, 'الوصول خلال آخر 7 أيام حتى التاريخ المحدد'),
               style: TextStyle(fontWeight: FontWeight.w900)),
           const SizedBox(height: 14),
           SizedBox(
@@ -451,7 +451,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               ],
             ),
           ),
-          Text(socialText(context, 'الفراغ يعني أن المنصة لم توفر لقطة وصول لهذا اليوم؛ لا يتم تحويل البيانات المفقودة إلى صفر.'),
+          Text(codexText(context, 'الفراغ يعني أن المنصة لم توفر لقطة وصول لهذا اليوم؛ لا يتم تحويل البيانات المفقودة إلى صفر.'),
             style: TextStyle(fontSize: 10, color: Colors.grey),
           ),
         ]),
@@ -520,10 +520,10 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(post['title'] as String? ?? socialText(context, 'منشور بدون عنوان'),
+          Text(post['title'] as String? ?? codexText(context, 'منشور بدون عنوان'),
               style: const TextStyle(fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
-          Text('${_platform(post['platform'] as String?)} • ${post['content_type'] ?? socialText(context, 'محتوى')}',
+          Text('${_platform(post['platform'] as String?)} • ${post['content_type'] ?? codexText(context, 'محتوى')}',
               style: const TextStyle(fontSize: 12, color: Colors.grey)),
           if ((post['caption'] as String? ?? '').isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -538,12 +538,12 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
             _smallMetric('Shares', shares),
             _smallMetric('Saves', saves),
             _smallMetric('Interactions', interactions),
-            Chip(label: Text('${socialText(context, 'معدل التفاعل')}: ${engagementRate == null ? socialText(context, 'غير متاح') : '${engagementRate.toStringAsFixed(2)}%'}')),
+            Chip(label: Text('${codexText(context, 'معدل التفاعل')}: ${engagementRate == null ? codexText(context, 'غير متاح') : '${engagementRate.toStringAsFixed(2)}%'}')),
           ]),
           if (metric == null)
             Padding(
               padding: EdgeInsets.only(top: 8),
-              child: Text(socialText(context, 'لا توجد لقطة أداء لهذا المنشور في اليوم المحدد.'),
+              child: Text(codexText(context, 'لا توجد لقطة أداء لهذا المنشور في اليوم المحدد.'),
                   style: TextStyle(fontSize: 11, color: Colors.grey)),
             )
           else
@@ -605,7 +605,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
           Row(children: [
             Icon(Icons.fact_check_outlined),
             SizedBox(width: 8),
-            Expanded(child: Text(socialText(context, 'قراءة المؤشرات المتاحة'), style: TextStyle(fontWeight: FontWeight.w900))),
+            Expanded(child: Text(codexText(context, 'قراءة المؤشرات المتاحة'), style: TextStyle(fontWeight: FontWeight.w900))),
           ]),
           const SizedBox(height: 8),
           for (final issue in issues)
@@ -613,19 +613,19 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               dense: true,
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.info_outline_rounded, color: Colors.orange),
-              title: Text(socialText(context, issue)),
+              title: Text(codexText(context, issue)),
             ),
           const Divider(),
-          Text(socialText(context, 'اقتراحات قابلة للتجربة'), style: TextStyle(fontWeight: FontWeight.w800)),
+          Text(codexText(context, 'اقتراحات قابلة للتجربة'), style: TextStyle(fontWeight: FontWeight.w800)),
           for (final suggestion in suggestions)
             ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.lightbulb_outline_rounded),
-              title: Text(socialText(context, suggestion)),
+              title: Text(codexText(context, suggestion)),
             ),
           const SizedBox(height: 4),
-          Text(socialText(context, 'التشخيص استرشادي ومبني فقط على البيانات المتاحة. انخفاض الوصول وحده لا يثبت وجود حظر خفي أو Shadowban.'),
+          Text(codexText(context, 'التشخيص استرشادي ومبني فقط على البيانات المتاحة. انخفاض الوصول وحده لا يثبت وجود حظر خفي أو Shadowban.'),
             style: TextStyle(fontSize: 11, color: Colors.grey, height: 1.5),
           ),
         ]),
@@ -701,12 +701,12 @@ class _AnalyticsHero extends StatelessWidget {
                 const Icon(Icons.insights_rounded, color: Color(0xFFBFD4FF), size: 19),
                 const SizedBox(width: 8),
                 const Expanded(child: Text('CODEX SOCIAL INTELLIGENCE', style: TextStyle(color: Color(0xFFEAF1FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0))),
-                IconButton(onPressed: onRefresh, tooltip: socialText(context, 'تحديث البيانات'), icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
+                IconButton(onPressed: onRefresh, tooltip: codexText(context, 'تحديث البيانات'), icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
               ]),
               const SizedBox(height: 10),
-              Text(socialText(context, 'تحليلات السوشيال'), style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
+              Text(codexText(context, 'تحليلات السوشيال'), style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
               const SizedBox(height: 6),
-              Text(socialText(context, 'قراءة موحّدة للأداء المسجل، ومقارنة الحسابات، ومتابعة مؤشرات النمو.'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+              Text(codexText(context, 'قراءة موحّدة للأداء المسجل، ومقارنة الحسابات، ومتابعة مؤشرات النمو.'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
               const SizedBox(height: 15),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
@@ -714,7 +714,7 @@ class _AnalyticsHero extends StatelessWidget {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.account_tree_outlined, color: Color(0xFFBFD4FF), size: 16),
                   const SizedBox(width: 7),
-                  Text('${socialText(context, 'الحسابات المحددة')}: $accountCount', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                  Text('${codexText(context, 'الحسابات المحددة')}: $accountCount', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
                 ]),
               ),
             ],
