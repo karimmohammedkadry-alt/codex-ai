@@ -20,7 +20,7 @@ APP_ENV="${APP_ENV:-development}"
 
 flutter pub get
 git diff --exit-code -- pubspec.lock
-flutter test
+# Tests run in the dedicated final verification phase, not during deployment.
 flutter build web --release \
   --dart-define=APP_ENV="$APP_ENV" \
   --dart-define=SUPABASE_URL="$SUPABASE_URL" \

@@ -90,7 +90,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
   ) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
-    final canManage = policy.allows(CodexPermission.manageSales);
+    final canManage = policy?.allows(CodexPermission.manageSales) ?? false;
     final isOpportunityMember = opportunity['owner_uid']?.toString() == uid ||
         opportunity['created_by_uid']?.toString() == uid;
     final isPerformer = activity['performed_by_uid']?.toString() == uid;

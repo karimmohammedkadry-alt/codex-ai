@@ -191,6 +191,7 @@ class AccessPolicy {
       case CodexPermission.announceTeam:
       case CodexPermission.viewAllAttendance:
       case CodexPermission.manageAttendance:
+      case CodexPermission.reviewAttendance:
       case CodexPermission.viewContracts:
       case CodexPermission.manageContracts:
       case CodexPermission.manageKnowledge:
