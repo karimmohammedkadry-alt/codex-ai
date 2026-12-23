@@ -60,7 +60,7 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
    if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('انتهى الفحص. راجع آخر نتيجة.')));
   }catch(error, stackTrace){
    AppLogger.error('Infrastructure monitor check failed', error, stackTrace);
-   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الفحص: $error')));
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الفحص. تحقق من إعدادات المراقبة والاتصال.')));
   }
  }
  Future<void> _add()async{
@@ -68,12 +68,12 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
   final v=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _MonitorDialog());
   if(v==null||!mounted)return;
   try{await db.from('infrastructure_monitors').insert({...v,'created_by_uid':uid});_refresh();}
-  catch(error, stackTrace){AppLogger.error('Infrastructure monitor creation failed', error, stackTrace);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ نقطة المراقبة: $error')));}
+  catch(error, stackTrace){AppLogger.error('Infrastructure monitor creation failed', error, stackTrace);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ نقطة المراقبة. راجع البيانات والصلاحيات وحاول مرة أخرى.')));}
  }
  Future<void> _toggle(Map<String,dynamic> m,bool active)async{
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   try{await db.from('infrastructure_monitors').update({'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',m['id']);_refresh();}
-  catch(error, stackTrace){AppLogger.error('Infrastructure monitor update failed', error, stackTrace);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث نقطة المراقبة: $error')));}
+  catch(error, stackTrace){AppLogger.error('Infrastructure monitor update failed', error, stackTrace);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث نقطة المراقبة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));}
  }
  @override Widget build(BuildContext context){
   final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageInfrastructure)??false;
