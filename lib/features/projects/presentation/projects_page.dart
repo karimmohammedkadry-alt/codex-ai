@@ -410,6 +410,9 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     final canViewPhases = policy?.allows(CodexPermission.viewPhases) == true ||
         policy?.allows(CodexPermission.managePhases) == true;
     final canViewTeam = policy?.allows(CodexPermission.viewTeam) == true;
+    final canViewProjectContributions = canViewTeam &&
+        (policy?.allows(CodexPermission.viewProjects) == true ||
+            policy?.allows(CodexPermission.manageProjects) == true);
     final canViewDirectory = canViewTeam ||
         policy?.allows(CodexPermission.viewChat) == true ||
         policy?.allows(CodexPermission.assignClients) == true;
@@ -456,7 +459,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
               .order('sort_order').order('id')
               .range(from, to))
           : Future.value(<Map<String, dynamic>>[]),
-      canViewTeam
+      canViewProjectContributions
           ? loadPagedRows((from, to) async => await db.from('project_member_contributions')
               .select('employee_uid,contribution_percent')
               .eq('project_id', widget.project['id'])
