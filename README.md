@@ -20,14 +20,14 @@ A screen being present does not by itself prove that its external provider or pr
 
 ## Online-only operating rule
 
-- The app startup gate requires valid Supabase configuration and a successful live Supabase Auth health response before the application shell is released. When the service is unreachable, users remain on a retry connection screen; no offline/public workspace fallback is provided.
+- Startup initializes the Supabase client when valid public configuration is present. Client initialization alone does not prove network reachability; login and cloud-data operations require a live connection and surface failures/retry states. No offline workspace or local business-data mode is provided.
 - Business data remains cloud-backed through Supabase. Device secure storage is used only for the optional App Lock verifier and attempt throttling, never as an offline business-data store.
 - App Lock supports PIN, pattern, and password. Biometric/face/Windows Hello unlock has been removed.
 
 ## Production database history and current inventory
 
 - Historical Phase 63 cleanup consolidated 11 duplicate permissive SELECT policy pairs and revoked direct API execution of the trigger-only `notify_task_assignee()` function while retaining its task trigger. At that point, 70/70 public tables had RLS enabled and no table/action/role group had multiple permissive policies.
-- A later production inventory recorded 75/75 public tables with RLS enabled, 211 policy rows, and three multiple-permissive-policy findings in attendance shift tables. Treat this as the latest recorded inventory, not a live guarantee; refresh it before release decisions.
+- Live Production inventory checked on 2026-12-23: **88/88 public tables have RLS enabled**. The current catalog query found no duplicate permissive-policy groups. Treat this as a point-in-time inventory, not a release test.
 - The 2026-12-19 inventory also identified 17 authenticated-executable SECURITY DEFINER functions for continued review. Their presence alone does not establish an exploitable vulnerability.
 - Migration source for the historical Phase 63 cleanup: `supabase/migrations/20261213210000_merge_duplicate_select_policies_phase63.sql`.
 
@@ -88,7 +88,7 @@ flutter test
 - The latest recorded production inventory has **75 public tables; all 75 have RLS enabled**. CODEX is online-only: the application requires a live Supabase Auth health response before opening the product UI; no offline workspace or local business-data mode is supported.
 - SQL migrations are stored in `supabase/migrations/`.
 - Before applying migrations, compare local and remote history with `supabase migration list`. Never run `supabase db push` while versions are out of sync.
-- The current development branch and Production migration ledger are aligned at 154 entries. Production and the development branch are aligned at 154 migration entries. The latest migrations include atomic quotation/invoice creation, payment receipts and reversals, task dependencies, and AI Agent approval foundations. The Phase 1 review document records database verification and remaining runtime gaps. The four historical timestamp mismatches were reconciled after verifying their deployed database objects. See [the Phase 1 comprehensive source review](docs/PHASE1_COMPREHENSIVE_SOURCE_REVIEW.md).
+- Current source and Production migration ledgers each contain **210 entries**, but they are **not reconciled**: 12 logical migrations have different version IDs, the local-only `prevent_payment_reversal_self_review` file has no matching ledger entry, and Production has `fix_nullable_owner_role_checks` without a matching local SQL file. Do not run `supabase db push`, migration repair, or apply more migrations until every mismatch is reconciled against live database effects and approved.
 - The Phase 62 audit branch reconciles the local filename for `harden_client_excel_import_idempotency` with the version already recorded remotely. No production schema or business data was changed by that filename correction.
 
 ## Production integration status
@@ -117,8 +117,8 @@ The AI assistant requires the `GEMINI_API_KEY` Edge Function secret. Never place
 
 ## Security notes and open configuration
 
-- Supabase Auth leaked-password protection was reported disabled during the audit. Enable it in the Supabase Dashboard's Auth password-security settings.
-- Several `SECURITY DEFINER` functions are intentionally used for guarded permission/RPC operations. Their execute grants and internal checks must be reviewed together; do not change them merely to silence a linter warning.
+- Supabase Auth leaked-password protection is reported disabled. This is an existing setting finding and is intentionally excluded from this remediation scope per project-owner instruction.
+- Several `SECURITY DEFINER` functions are intentionally used for guarded permission/RPC operations. The 2026-12-23 metadata review found 82 such functions across `public` and `private`, zero executable by `anon`, zero without a fixed `search_path`, and 39 executable by `authenticated` across both schemas. Supabase's public-schema linter reports 32 authenticated-executable warnings; review grants and internal guards together rather than revoking them blindly.
 - Unused-index advisories are candidates for measurement and review, not automatic deletion targets.
 - Social provider credentials must be stored as Supabase Edge Function secrets/Vault values, never committed.
 
