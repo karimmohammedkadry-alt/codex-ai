@@ -35,11 +35,7 @@ class CodexApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: CodexTheme.light,
       darkTheme: CodexTheme.dark,
-      themeMode: themePreference == 'dark'
-          ? ThemeMode.dark
-          : themePreference == 'system'
-              ? ThemeMode.system
-              : ThemeMode.light,
+      themeMode: themePreference == 'dark' ? ThemeMode.dark : ThemeMode.light,
       routerConfig: ref.watch(appRouterProvider),
       builder: (context, child) {
         final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
