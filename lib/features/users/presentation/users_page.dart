@@ -361,7 +361,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                 ),
                 const SizedBox(height: 10),
                 for (final permission in CodexPermission.values)
-                  _PermissionTile(
+                  if (!permissionKey(permission).startsWith('tickets.'))
+                    _PermissionTile(
                     permission: permission,
                     current: overrides[permissionKey(permission)],
                     locked: permission == CodexPermission.manageUsers,
@@ -448,7 +449,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                       child: ListView(
                         children: [
                           for (final permission in CodexPermission.values)
-                            if (permission != CodexPermission.manageUsers)
+                            if (permission != CodexPermission.manageUsers &&
+                                !permissionKey(permission).startsWith('tickets.'))
                               CheckboxListTile(
                                 dense: true,
                                 tristate: true,
@@ -1076,7 +1078,6 @@ String _permissionLabel(CodexPermission permission) {
     'subscriptions': 'الاشتراكات',
     'attendance': 'الحضور',
     'contracts': 'العقود',
-    'signatures': 'التوقيعات',
     'knowledge': 'قاعدة المعرفة',
     'automation': 'الأتمتة',
     'ai': 'الذكاء الاصطناعي',
@@ -1087,7 +1088,6 @@ String _permissionLabel(CodexPermission permission) {
     'deployments': 'النشر',
     'sales': 'المبيعات',
     'infrastructure': 'البنية التحتية',
-    'tickets': 'التذاكر',
     'whatsapp': 'واتساب',
   };
   const actions = {
