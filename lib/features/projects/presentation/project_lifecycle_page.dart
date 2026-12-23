@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:math' as math;
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
@@ -245,64 +246,307 @@ class _ProjectTaskTimeline extends StatelessWidget {
   final List<Map<String, dynamic>> tasks;
   final List<Map<String, dynamic>> dependencies;
 
+  static const double _rowHeight = 78;
+
   @override
   Widget build(BuildContext context) {
     if (tasks.isEmpty) {
       return const Center(child: Text('لا توجد مهام مرتبطة بهذا المشروع حتى الآن.'));
     }
-    final titles = <String, String>{
-      for (final task in tasks) task['id'] as String: task['title']?.toString() ?? 'مهمة',
-    };
-    final parsed = tasks.map((task) {
-      final start = DateTime.tryParse(task['start_at']?.toString() ?? '') ??
-          DateTime.tryParse(task['created_at']?.toString() ?? '') ?? DateTime.now();
-      final end = DateTime.tryParse(task['due_at']?.toString() ?? '') ?? start;
-      return (start, end);
-    }).toList();
-    final minDate = parsed.map((x) => x.$1).reduce((a,b) => a.isBefore(b) ? a : b);
-    final maxDateRaw = parsed.map((x) => x.$2).reduce((a,b) => a.isAfter(b) ? a : b);
-    final maxDate = maxDateRaw.isAfter(minDate) ? maxDateRaw : minDate.add(const Duration(days:1));
-    final span = maxDate.difference(minDate).inSeconds.toDouble().clamp(1.0,double.infinity).toDouble();
 
+    final titles = <String, String>{
+      for (final task in tasks)
+        task['id'] as String: task['title']?.toString() ?? 'مهمة',
+    };
+    // Do not invent dates from created_at or DateTime.now: missing schedule
+    // data must remain visible as missing, not look like a real project plan.
+    final schedules = tasks.map((task) {
+      final start = DateTime.tryParse(task['start_at']?.toString() ?? '');
+      final due = DateTime.tryParse(task['due_at']?.toString() ?? '');
+      final first = start ?? due;
+      final last = due ?? start;
+      if (first != null && last != null && last.isBefore(first)) {
+        return (first, first);
+      }
+      return (first, last);
+    }).toList();
+    final dated = schedules.where((range) => range.$1 != null && range.$2 != null).toList();
+
+    if (dated.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text(
+            'لا توجد تواريخ بداية أو تسليم محددة للمهام. أضف التواريخ من صفحة المهام لعرض الجدول الزمني.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 14),
+          for (final task in tasks)
+            ListTile(
+              title: Text(task['title']?.toString() ?? 'مهمة'),
+              subtitle: Text('الحالة: ${task['status'] ?? 'todo'} • بدون تواريخ'),
+            ),
+        ],
+      );
+    }
+
+    final minDate = dated.map((range) => range.$1!).reduce(
+      (a, b) => a.isBefore(b) ? a : b,
+    );
+    final maxDateRaw = dated.map((range) => range.$2!).reduce(
+      (a, b) => a.isAfter(b) ? a : b,
+    );
+    final maxDate = maxDateRaw.isAfter(minDate)
+        ? maxDateRaw
+        : minDate.add(const Duration(days: 1));
+    final spanSeconds = maxDate.difference(minDate).inSeconds.toDouble();
+    final chartWidth = math.max(
+      760.0,
+      MediaQuery.sizeOf(context).width - 40,
+    ).toDouble();
+
+    final rowIndexes = <String, int>{
+      for (var i = 0; i < tasks.length; i++) tasks[i]['id'] as String: i,
+    };
+    final barLefts = <double>[];
+    final barWidths = <double>[];
+    for (final range in schedules) {
+      final start = range.$1;
+      final end = range.$2;
+      if (start == null || end == null) {
+        barLefts.add(0);
+        barWidths.add(0);
+        continue;
+      }
+      final startRatio = start.difference(minDate).inSeconds / spanSeconds;
+      final endRatio = end.difference(minDate).inSeconds / spanSeconds;
+      final width = ((endRatio - startRatio) * chartWidth)
+          .clamp(0.0, chartWidth)
+          .toDouble();
+      final visibleWidth = width < 1 ? 6.0 : width.clamp(6.0, chartWidth).toDouble();
+      final left = (startRatio * chartWidth)
+          .clamp(0.0, math.max(0.0, chartWidth - visibleWidth))
+          .toDouble();
+      barLefts.add(left);
+      barWidths.add(visibleWidth);
+    }
+
+    final edges = <(int, int)>[];
+    for (final dependency in dependencies) {
+      final from = rowIndexes[dependency['depends_on_task_id']?.toString()];
+      final to = rowIndexes[dependency['task_id']?.toString()];
+      if (from != null && to != null &&
+          schedules[from].$1 != null && schedules[to].$1 != null) {
+        edges.add((from, to));
+      }
+    }
+
+    final chartHeight = tasks.length * _rowHeight;
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(4,4,4,10),
-          child: Text('الجدول الزمني واعتماد المهام',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
-        ),
-        for (var i=0;i<tasks.length;i++)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                Row(children:[
-                  Expanded(child:Text(titles[tasks[i]['id']]??'مهمة',style:const TextStyle(fontWeight:FontWeight.w800))),
-                  Chip(label:Text(tasks[i]['status']?.toString()??'todo')),
-                ]),
-                Text('البداية: ${_timelineDate(parsed[i].$1)} • النهاية: ${_timelineDate(parsed[i].$2)}',style:Theme.of(context).textTheme.bodySmall),
-                const SizedBox(height:8),
-                LayoutBuilder(builder:(context,box){
-                  final left=(parsed[i].$1.difference(minDate).inSeconds/span).clamp(0.0,1.0).toDouble();
-                  final width=(parsed[i].$2.difference(parsed[i].$1).inSeconds/span).clamp(0.025,1.0).toDouble();
-                  final safeWidth=(width*box.maxWidth).clamp(8.0,box.maxWidth).toDouble();
-                  return SizedBox(height:18,child:Stack(children:[
-                    Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(20)))),
-                    Positioned(left:(left*box.maxWidth).clamp(0.0,(box.maxWidth-safeWidth).clamp(0.0,box.maxWidth).toDouble()).toDouble(),width:safeWidth,top:2,bottom:2,child:DecoratedBox(decoration:BoxDecoration(color:Theme.of(context).colorScheme.primary,borderRadius:BorderRadius.circular(20)))),
-                  ]));
-                }),
-                finalDependenciesForTask(dependencies,tasks[i]['id'] as String,titles).isEmpty
-                    ? const SizedBox.shrink()
-                    : Padding(
-                        padding:const EdgeInsets.only(top:8),
-                        child:Text('يعتمد على: ${finalDependenciesForTask(dependencies,tasks[i]['id'] as String,titles).join('، ')}',style:Theme.of(context).textTheme.bodySmall),
-                      ),
-              ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+          child: Text(
+            'الجدول الزمني واعتماد المهام',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w900,
             ),
           ),
+        ),
+        Text(
+          '${_timelineDate(minDate)}  —  ${_timelineDate(maxDate)}',
+          style: Theme.of(context).textTheme.bodySmall,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: chartWidth,
+            height: chartHeight,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _TimelineDependencyPainter(
+                      barLefts: barLefts,
+                      barWidths: barWidths,
+                      edges: edges,
+                      rowHeight: _rowHeight,
+                      gridColor: Theme.of(context).colorScheme.outlineVariant,
+                      lineColor: Theme.of(context).colorScheme.tertiary,
+                    ),
+                  ),
+                ),
+                for (var i = 0; i < tasks.length; i++)
+                  Positioned(
+                    left: 0,
+                    top: i * _rowHeight,
+                    width: chartWidth,
+                    height: _rowHeight,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      child: Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    titles[tasks[i]['id']] ?? 'مهمة',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w800),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  tasks[i]['status']?.toString() ?? 'todo',
+                                  style: Theme.of(context).textTheme.labelSmall,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              schedules[i].$1 == null
+                                  ? 'لم يتم تحديد موعد'
+                                  : '${_timelineDate(schedules[i].$1!)} — ${_timelineDate(schedules[i].$2!)}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (finalDependenciesForTask(
+                              dependencies,
+                              tasks[i]['id'] as String,
+                              titles,
+                            ).isNotEmpty)
+                              Text(
+                                'يعتمد على: ${finalDependenciesForTask(dependencies, tasks[i]['id'] as String, titles).join('، ')}',
+                                style: Theme.of(context).textTheme.labelSmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              )
+                            else
+                              const SizedBox(height: 12),
+                            const SizedBox(height: 3),
+                            Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: SizedBox(
+                                height: 10,
+                                child: Stack(
+                                  children: [
+                                    Positioned.fill(
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                          borderRadius: BorderRadius.circular(20),
+                                        ),
+                                      ),
+                                    ),
+                                    if (barWidths[i] > 0)
+                                      Positioned(
+                                        left: barLefts[i],
+                                        width: barWidths[i],
+                                        top: 1,
+                                        bottom: 1,
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            color: Theme.of(context).colorScheme.primary,
+                                            borderRadius: BorderRadius.circular(20),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'الخطوط توضح علاقات الاعتماد بين المهام؛ والمهام بدون تواريخ تظهر بدون شريط زمني.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ],
     );
   }
+}
+
+class _TimelineDependencyPainter extends CustomPainter {
+  const _TimelineDependencyPainter({
+    required this.barLefts,
+    required this.barWidths,
+    required this.edges,
+    required this.rowHeight,
+    required this.gridColor,
+    required this.lineColor,
+  });
+
+  final List<double> barLefts;
+  final List<double> barWidths;
+  final List<(int, int)> edges;
+  final double rowHeight;
+  final Color gridColor;
+  final Color lineColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = gridColor.withOpacity(.45)
+      ..strokeWidth = 1;
+    for (var column = 0; column <= 4; column++) {
+      final x = size.width * column / 4;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+
+    final linePaint = Paint()
+      ..color = lineColor
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke;
+    final arrowPaint = Paint()
+      ..color = lineColor
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke;
+
+    for (final edge in edges) {
+      final from = edge.$1;
+      final to = edge.$2;
+      if (from < 0 || to < 0 ||
+          from >= barLefts.length || to >= barLefts.length ||
+          barWidths[from] <= 0 || barWidths[to] <= 0) {
+        continue;
+      }
+      final fromX = barLefts[from] + barWidths[from];
+      final toX = barLefts[to];
+      final fromY = from * rowHeight + 64;
+      final toY = to * rowHeight + 64;
+      final bendX = (fromX + toX) / 2;
+      final path = Path()
+        ..moveTo(fromX, fromY)
+        ..lineTo(bendX, fromY)
+        ..lineTo(bendX, toY)
+        ..lineTo(toX, toY);
+      canvas.drawPath(path, linePaint);
+      final arrow = Path()
+        ..moveTo(toX + 6, toY - 4)
+        ..lineTo(toX, toY)
+        ..lineTo(toX + 6, toY + 4);
+      canvas.drawPath(arrow, arrowPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TimelineDependencyPainter oldDelegate) => true;
 }
 
 List<String> finalDependenciesForTask(List<Map<String,dynamic>> dependencies,String taskId,Map<String,String> titles) {
