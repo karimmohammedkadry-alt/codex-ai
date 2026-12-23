@@ -154,7 +154,7 @@ class _CampaignDialogState extends State<_CampaignDialog>{
  @override Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
   title:Text(socialText(context, 'إنشاء حملة')),
   content:SizedBox(width:(MediaQuery.sizeOf(context).width-64).clamp(0.0,460.0).toDouble(),child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-   TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم الحملة *')),
+   TextField(controller:_name,decoration:InputDecoration(labelText: socialText(context, 'اسم الحملة *'))),
    const SizedBox(height:8),
    DropdownButtonFormField<String>(value:_platform,decoration:InputDecoration(labelText: socialText(context, 'المنصة')),items:[
     DropdownMenuItem(value:'facebook',child:Text('Facebook')),DropdownMenuItem(value:'instagram',child:Text('Instagram')),
@@ -280,7 +280,7 @@ class _CampaignsHero extends StatelessWidget {
                   const Icon(Icons.ads_click_rounded, color: Color(0xFFBFD4FF), size: 19),
                   const SizedBox(width: 8),
                   const Expanded(child: Text('CODEX CAMPAIGN INTELLIGENCE', style: TextStyle(color: Color(0xFFEAF1FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0))),
-                  IconButton(onPressed: onRefresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
+                  IconButton(onPressed: onRefresh, tooltip: socialText(context, 'تحديث'), icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
                 ],
               ),
               const SizedBox(height: 10),
