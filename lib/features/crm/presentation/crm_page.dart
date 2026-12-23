@@ -272,7 +272,7 @@ class CrmPage extends ConsumerWidget {
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref, CrmActivity item) async {
-    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text(codexText(context, 'حذف النشاط؟')), content: Text(codexText(context, 'سيتم حذف «${item.title}» من سجل العميل.')), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text(codexText(context, 'إلغاء'))), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(codexText(context, 'حذف')))]));
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text(codexText(context, 'حذف النشاط؟')), content: Text('${codexText(context, 'سيتم حذف')} «${item.title}» ${codexText(context, 'من سجل العميل')}.'), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text(codexText(context, 'إلغاء'))), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(codexText(context, 'حذف')))]));
     if (ok == true) {
       try {
         await ref.read(crmActionsProvider).delete(item.id);
@@ -300,7 +300,7 @@ class _ActivityCard extends StatelessWidget {
     final overdue = item.isFollowUp && item.status == CrmFollowUpStatus.pending && item.followUpAt != null && item.followUpAt!.isBefore(DateTime.now());
     final icon = switch(item.type) { CrmActivityType.call => Icons.call_outlined, CrmActivityType.whatsapp => Icons.chat_outlined, CrmActivityType.email => Icons.email_outlined, CrmActivityType.meeting => Icons.groups_outlined, CrmActivityType.note => Icons.sticky_note_2_outlined, CrmActivityType.followUp => Icons.event_repeat_outlined };
     return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(icon, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)), Text('${item.clientName} • ${item.typeLabel}${item.isSalesActivity ? ' • سجل المبيعات' : ''}', style: Theme.of(context).textTheme.bodySmall)])), if (canDelete) PopupMenuButton<String>(onSelected: (v) { if(v == 'delete') onDelete(); }, itemBuilder: (_) => const [PopupMenuItem(value: 'delete', child: Text(codexText(context, 'حذف النشاط')))])]),
+      Row(children: [CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(icon, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)), Text('${item.clientName} • ${codexText(context, item.typeLabel)}${item.isSalesActivity ? ' • ${codexText(context, 'سجل المبيعات')}' : ''}', style: Theme.of(context).textTheme.bodySmall)])), if (canDelete) PopupMenuButton<String>(onSelected: (v) { if(v == 'delete') onDelete(); }, itemBuilder: (_) => [PopupMenuItem(value: 'delete', child: Text(codexText(context, 'حذف النشاط')))])]),
       if (item.clientPhone.trim().isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 10),
