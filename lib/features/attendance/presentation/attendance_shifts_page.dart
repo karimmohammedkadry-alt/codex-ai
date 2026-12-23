@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
@@ -83,16 +84,16 @@ class AttendanceShiftsPage extends ConsumerWidget {
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('الشيفتات وجداول الدوام', style: TextStyle(fontWeight: FontWeight.w900)),
+          title: Text(codexText(context, 'الشيفتات وجداول الدوام'), style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
             if (canManage)
               IconButton(
-                tooltip: 'إنشاء شيفت',
+                tooltip: codexText(context, 'إنشاء شيفت'),
                 onPressed: () => _editShift(context, ref),
                 icon: const Icon(Icons.add_alarm_rounded),
               ),
             IconButton(
-              tooltip: 'تحديث',
+              tooltip: codexText(context, 'تحديث'),
               onPressed: () => _refresh(ref),
               icon: const Icon(Icons.refresh_rounded),
             ),
@@ -149,7 +150,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
             ? FloatingActionButton.extended(
                 onPressed: () => _createAssignment(context, ref, loadedOrNull(data)),
                 icon: const Icon(Icons.person_add_alt_1_rounded),
-                label: const Text('تعيين شيفت'),
+                label: Text(codexText(context, 'تعيين شيفت')),
               )
             : null,
       ),
@@ -165,15 +166,15 @@ class AttendanceShiftsPage extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(isPending ? 'تسجيل غياب معلّق' : 'اعتماد الغياب نهائيًا'),
+        title: Text(isPending ? codexText(context, 'تسجيل غياب معلّق') : codexText(context, 'اعتماد الغياب نهائيًا')),
         content: isPending
-            ? SizedBox(width: MediaQuery.sizeOf(context).width < 500 ? MediaQuery.sizeOf(context).width * .78 : 420, child: TextField(controller: notes, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'سبب أو ملاحظة (مطلوب)', border: OutlineInputBorder())))
-            : Text('سيتم اعتماد غياب الموظف بتاريخ ${day['work_date']}. لا يمكن اعتباره حضورًا تلقائيًا بعد الاعتماد؛ أي تصحيح يحتاج إجراءً إداريًا موثقًا.'),
+            ? SizedBox(width: MediaQuery.sizeOf(context).width < 500 ? MediaQuery.sizeOf(context).width * .78 : 420, child: TextField(controller: notes, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: codexText(context, 'سبب أو ملاحظة (مطلوب)'), border: OutlineInputBorder())))
+            : Text('${codexText(context, 'سيتم اعتماد غياب الموظف بتاريخ')} ${day['work_date']}. ${codexText(context, 'لا يمكن اعتباره حضورًا تلقائيًا بعد الاعتماد؛ أي تصحيح يحتاج إجراءً إداريًا موثقًا.')}'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'إلغاء'))),
           FilledButton(onPressed: () {
             if (isPending && notes.text.trim().isEmpty) {
-              ScaffoldMessenger.of(dialogContext).showSnackBar(const SnackBar(content: Text('اكتب سبب الغياب أولًا.')));
+              ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text(codexText(context, 'اكتب سبب الغياب أولًا.'))));
               return;
             }
             Navigator.pop(dialogContext, true);
@@ -190,9 +191,9 @@ class AttendanceShiftsPage extends ConsumerWidget {
           'updated_by_uid': client.auth.currentUser!.id,
         }).eq('id', day['id']);
         ref.invalidate(attendanceScheduleDaysProvider);
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث حالة الغياب وتسجيل الإجراء.')));
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تحديث حالة الغياب وتسجيل الإجراء.'))));
       } catch (error) {
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة الغياب. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث حالة الغياب. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
       }
     }
     notes.dispose();
@@ -211,7 +212,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(shift == null ? 'إنشاء شيفت جديد' : 'تعديل الشيفت'),
+          title: Text(shift == null ? codexText(context, 'إنشاء شيفت جديد') : codexText(context, 'تعديل الشيفت')),
           content: SizedBox(
             width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width * .78 : 480,
             child: SingleChildScrollView(
@@ -220,28 +221,28 @@ class AttendanceShiftsPage extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    TextFormField(controller: name, decoration: const InputDecoration(labelText: 'اسم الشيفت'), validator: (v) => v == null || v.trim().length < 2 ? 'اكتب اسمًا من حرفين على الأقل' : null),
-                    TextFormField(controller: description, decoration: const InputDecoration(labelText: 'الوصف (اختياري)')),
+                    TextFormField(controller: name, decoration: InputDecoration(labelText: codexText(context, 'اسم الشيفت')), validator: (v) => v == null || v.trim().length < 2 ? 'اكتب اسمًا من حرفين على الأقل' : null),
+                    TextFormField(controller: description, decoration: InputDecoration(labelText: codexText(context, 'الوصف (اختياري)'))),
                     const SizedBox(height: 12),
                     Row(children: [
                       Expanded(child: OutlinedButton.icon(
                         onPressed: () async { final v = await showTimePicker(context: context, initialTime: start); if (v != null) setDialogState(() => start = v); },
-                        icon: const Icon(Icons.login_rounded), label: Text('بداية: ${start.format(context)}'),
+                        icon: const Icon(Icons.login_rounded), label: Text('${codexText(context, 'بداية')}: ${start.format(context)}'),
                       )),
                       const SizedBox(width: 8),
                       Expanded(child: OutlinedButton.icon(
                         onPressed: () async { final v = await showTimePicker(context: context, initialTime: end); if (v != null) setDialogState(() => end = v); },
-                        icon: const Icon(Icons.logout_rounded), label: Text('نهاية: ${end.format(context)}'),
+                        icon: const Icon(Icons.logout_rounded), label: Text('${codexText(context, 'نهاية')}: ${end.format(context)}'),
                       )),
                     ]),
                     TextFormField(
                       controller: grace,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'فترة السماح بالدقائق (0–240)'),
+                      decoration: InputDecoration(labelText: codexText(context, 'فترة السماح بالدقائق (0–240)')),
                       validator: (v) { final n = int.tryParse(v ?? ''); return n == null || n < 0 || n > 240 ? 'أدخل رقمًا من 0 إلى 240' : null; },
                     ),
                     const SizedBox(height: 12),
-                    const Align(alignment: Alignment.centerRight, child: Text('أيام العمل')),
+                    const Align(alignment: Alignment.centerRight, child: Text(codexText(context, 'أيام العمل'))),
                     Wrap(
                       spacing: 6,
                       children: const [
@@ -256,22 +257,22 @@ class AttendanceShiftsPage extends ConsumerWidget {
                       )).toList(),
                     ),
                     const SizedBox(height: 8),
-                    const Text('المنطقة الزمنية ثابتة على Africa/Cairo. الشيفتات التي تعبر منتصف الليل غير مدعومة.', style: TextStyle(fontSize: 12)),
+                    Text(codexText(context, 'المنطقة الزمنية ثابتة على Africa/Cairo. الشيفتات التي تعبر منتصف الليل غير مدعومة.'), style: TextStyle(fontSize: 12)),
                   ],
                 ),
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'إلغاء'))),
             FilledButton(onPressed: () {
               if (formKey.currentState?.validate() != true) return;
               if (days.isEmpty || _minutes(end) <= _minutes(start)) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اختَر يوم عمل واحدًا على الأقل واجعل النهاية بعد البداية.')));
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'اختَر يوم عمل واحدًا على الأقل واجعل النهاية بعد البداية.'))));
                 return;
               }
               Navigator.pop(dialogContext, true);
-            }, child: const Text('حفظ')),
+            }, child: Text(codexText(context, 'حفظ'))),
           ],
         ),
       ),
@@ -297,9 +298,9 @@ class AttendanceShiftsPage extends ConsumerWidget {
           await client.from('attendance_shifts').update(payload).eq('id', shift['id']);
         }
         ref.invalidate(attendanceShiftDataProvider);
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الشيفت.')));
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم حفظ الشيفت.'))));
       } catch (error) {
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الشيفت. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر حفظ الشيفت. راجع البيانات والصلاحيات وحاول مرة أخرى.'))));
       }
     }
     name.dispose(); description.dispose(); grace.dispose();
@@ -312,7 +313,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
           .eq('id', shift['id']);
       ref.invalidate(attendanceShiftDataProvider);
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة الشيفت. تحقق من الحالة الحالية والصلاحيات.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث حالة الشيفت. تحقق من الحالة الحالية والصلاحيات.'))));
     }
   }
 
@@ -320,7 +321,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
     if (data == null) return;
     final activeShifts = data.shifts.where((s) => s['is_active'] == true).toList();
     if (activeShifts.isEmpty || data.employees.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أضف شيفتًا نشطًا وتأكد من وجود موظفين نشطين أولًا.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'أضف شيفتًا نشطًا وتأكد من وجود موظفين نشطين أولًا.'))));
       return;
     }
     String employeeUid = data.employees.first['firebase_uid'].toString();
@@ -331,7 +332,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('تعيين شيفت لموظف'),
+          title: Text(codexText(context, 'تعيين شيفت لموظف')),
           content: SizedBox(
             width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460,
             child: Column(
@@ -339,38 +340,38 @@ class AttendanceShiftsPage extends ConsumerWidget {
               children: [
                 DropdownButtonFormField<String>(
                   value: employeeUid,
-                  decoration: const InputDecoration(labelText: 'الموظف'),
-                  items: data.employees.map((e) => DropdownMenuItem(value: e['firebase_uid'].toString(), child: Text(e['full_name']?.toString() ?? 'موظف'))).toList(),
+                  decoration: InputDecoration(labelText: codexText(context, 'الموظف')),
+                  items: data.employees.map((e) => DropdownMenuItem(value: e['firebase_uid'].toString(), child: Text(e['full_name']?.toString() ?? codexText(context, 'موظف')))).toList(),
                   onChanged: (v) => setDialogState(() => employeeUid = v ?? employeeUid),
                 ),
                 DropdownButtonFormField<String>(
                   value: shiftId,
-                  decoration: const InputDecoration(labelText: 'الشيفت'),
+                  decoration: InputDecoration(labelText: codexText(context, 'الشيفت')),
                   items: activeShifts.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text(s['name'].toString()))).toList(),
                   onChanged: (v) => setDialogState(() => shiftId = v ?? shiftId),
                 ),
                 const SizedBox(height: 10),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('بداية التعيين'),
+                  title: Text(codexText(context, 'بداية التعيين')),
                   subtitle: Text(_dateLabel(from)),
                   trailing: const Icon(Icons.calendar_today_outlined),
                   onTap: () async { final v = await showDatePicker(context: context, initialDate: from, firstDate: DateTime(2020), lastDate: DateTime(2100)); if (v != null) setDialogState(() { from = v; if (until.isBefore(from) || until.difference(from).inDays > 90) until = from.add(const Duration(days: 30)); }); },
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('توليد الجدول حتى'),
+                  title: Text(codexText(context, 'توليد الجدول حتى')),
                   subtitle: Text(_dateLabel(until)),
                   trailing: const Icon(Icons.calendar_month_outlined),
                   onTap: () async { final v = await showDatePicker(context: context, initialDate: until, firstDate: from, lastDate: from.add(const Duration(days: 90))); if (v != null) setDialogState(() => until = v); },
                 ),
-                const Text('سيتم حفظ التعيين وإنشاء لقطات يومية للأيام المحددة فقط. يمكن توليد فترة أخرى لاحقًا.', style: TextStyle(fontSize: 12)),
+                Text(codexText(context, 'سيتم حفظ التعيين وإنشاء لقطات يومية للأيام المحددة فقط. يمكن توليد فترة أخرى لاحقًا.'), style: TextStyle(fontSize: 12)),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('تعيين وتوليد الجدول')),
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'إلغاء'))),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(codexText(context, 'تعيين وتوليد الجدول'))),
           ],
         ),
       ),
@@ -386,10 +387,10 @@ class AttendanceShiftsPage extends ConsumerWidget {
       });
       ref.invalidate(attendanceShiftDataProvider);
       ref.invalidate(attendanceScheduleDaysProvider);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تعيين الشيفت وتوليد جدول الدوام للفترة المحددة.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تعيين الشيفت وتوليد جدول الدوام للفترة المحددة.'))));
     } catch (error) {
       ref.invalidate(attendanceShiftDataProvider);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إكمال التعيين أو توليد الجدول. راجع التعيينات قبل إعادة المحاولة.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر إكمال التعيين أو توليد الجدول. راجع التعيينات قبل إعادة المحاولة.'))));
     }
   }
 
@@ -402,7 +403,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
       initialDate: initial,
       firstDate: effectiveFrom,
       lastDate: DateTime(2100),
-      helpText: 'آخر يوم عمل على هذا الشيفت',
+      helpText: codexText(context, 'آخر يوم عمل على هذا الشيفت'),
     );
     if (endDate == null) return;
     try {
@@ -414,11 +415,11 @@ class AttendanceShiftsPage extends ConsumerWidget {
       ref.invalidate(attendanceScheduleDaysProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('تم إنهاء التعيين. تمت إزالة ${removed ?? 0} أيام مستقبلية غير معتمدة من الجدول.'),
+          content: Text('${codexText(context, 'تم إنهاء التعيين. تمت إزالة')} ${removed ?? 0} ${codexText(context, 'أيام مستقبلية غير معتمدة من الجدول.')}'),
         ));
       }
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنهاء التعيين. تحقق من وجود جدول مرتبط والصلاحيات.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر إنهاء التعيين. تحقق من وجود جدول مرتبط والصلاحيات.'))));
     }
   }
 
@@ -430,7 +431,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
     final horizon = from.add(const Duration(days: 90));
     final to = effectiveTo != null && effectiveTo.isBefore(horizon) ? effectiveTo : from.add(const Duration(days: 30));
     if (to.isBefore(from)) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتهت فترة التعيين؛ لا توجد أيام مستقبلية لتوليدها.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'انتهت فترة التعيين؛ لا توجد أيام مستقبلية لتوليدها.'))));
       return;
     }
     try {
@@ -440,9 +441,9 @@ class AttendanceShiftsPage extends ConsumerWidget {
         'p_to': _dateKey(to),
       });
       ref.invalidate(attendanceScheduleDaysProvider);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث لقطات جدول الدوام.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تحديث لقطات جدول الدوام.'))));
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر توليد الجدول. تحقق من بيانات التعيين والصلاحيات.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر توليد الجدول. تحقق من بيانات التعيين والصلاحيات.'))));
     }
   }
 }
@@ -471,14 +472,14 @@ class _ScheduleTab extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _ShiftSectionHero(icon: Icons.calendar_month_rounded, eyebrow: 'ATTENDANCE SCHEDULE', title: 'جدول الدوام اليومي', subtitle: 'لقطات الدوام المحفوظة حسب توقيت القاهرة.'),
+          _ShiftSectionHero(icon: Icons.calendar_month_rounded, eyebrow: 'ATTENDANCE SCHEDULE', title: codexText(context, 'جدول الدوام اليومي'), subtitle: codexText(context, 'لقطات الدوام المحفوظة حسب توقيت القاهرة.')),
           const SizedBox(height: 12),
           for (final day in visible)
             Card(
               child: ListTile(
                 leading: const Icon(Icons.event_available_outlined),
-                title: Text('${employeeNames[day['employee_uid']] ?? 'موظف'} · ${shiftNames[day['shift_id']] ?? 'شيفت'}'),
-                subtitle: Text('${day['work_date']}  •  ${_clock(day['scheduled_start_at'])}–${_clock(day['scheduled_end_at'])}  •  سماح ${day['grace_minutes']} د  •  تأخير ${day['late_minutes'] ?? 0} د  •  عمل ${_duration(day['worked_minutes'])}'),
+                title: Text('${employeeNames[day['employee_uid']] ?? codexText(context, 'موظف')} · ${shiftNames[day['shift_id']] ?? codexText(context, 'شيفت')}'),
+                subtitle: Text('${day['work_date']}  •  ${_clock(day['scheduled_start_at'])}–${_clock(day['scheduled_end_at'])}  •  ${codexText(context, 'سماح')} ${day['grace_minutes']}m  •  ${codexText(context, 'تأخير')} ${day['late_minutes'] ?? 0}m  •  ${codexText(context, 'عمل')} ${_duration(day['worked_minutes'])}'),
                 trailing: Wrap(
                   spacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -489,7 +490,7 @@ class _ScheduleTab extends StatelessWidget {
                         DateTime.tryParse(day['work_date'].toString())?.isBefore(DateTime(businessDate.year, businessDate.month, businessDate.day)) == true &&
                         (day['status'] == 'scheduled' || day['status'] == 'absence_pending'))
                       IconButton(
-                        tooltip: day['status'] == 'absence_pending' ? 'اعتماد الغياب' : 'تسجيل غياب معلّق',
+                        tooltip: day['status'] == 'absence_pending' ? codexText(context, 'اعتماد الغياب') : codexText(context, 'تسجيل غياب معلّق'),
                         onPressed: () => onAbsenceAction(day, day['status'] == 'absence_pending' ? 'absent_finalized' : 'absence_pending'),
                         icon: Icon(day['status'] == 'absence_pending' ? Icons.verified_outlined : Icons.pending_actions_outlined),
                       ),
@@ -516,23 +517,23 @@ class _ShiftsTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _ShiftSectionHero(icon: Icons.schedule_rounded, eyebrow: 'SHIFT MANAGEMENT', title: 'تعريف الشيفتات', subtitle: 'إعداد ساعات العمل وأيام الدوام وفترة السماح.'),
+        _ShiftSectionHero(icon: Icons.schedule_rounded, eyebrow: 'SHIFT MANAGEMENT', title: codexText(context, 'تعريف الشيفتات'), subtitle: codexText(context, 'إعداد ساعات العمل وأيام الدوام وفترة السماح.')),
         const SizedBox(height: 12),
         for (final shift in shifts)
           Card(
             child: ListTile(
               isThreeLine: true,
               leading: const Icon(Icons.access_time_filled_rounded),
-              title: Text(shift['name']?.toString() ?? 'شيفت'),
-              subtitle: Text('${_clock(shift['start_time'])}–${_clock(shift['end_time'])}  •  سماح ${shift['grace_minutes']} دقيقة\nأيام العمل: ${_workingDays(shift['working_days'])}\n${shift['description'] ?? ''}'),
+              title: Text(shift['name']?.toString() ?? codexText(context, 'شيفت')),
+              subtitle: Text('${_clock(shift['start_time'])}–${_clock(shift['end_time'])}  •  ${codexText(context, 'سماح')} ${shift['grace_minutes']} ${codexText(context, 'دقيقة')}\n${codexText(context, 'أيام العمل')}: ${codexText(context, _workingDays(shift['working_days']))}\n${shift['description'] ?? ''}'),
               trailing: canManage ? PopupMenuButton<String>(
                 onSelected: (value) {
                   if (value == 'edit') onEdit(shift);
                   if (value == 'toggle') onToggle(shift, shift['is_active'] != true);
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'edit', child: Text('تعديل')),
-                  PopupMenuItem(value: 'toggle', child: Text(shift['is_active'] == true ? 'إيقاف الشيفت' : 'تفعيل الشيفت')),
+                  PopupMenuItem(value: 'edit', child: Text(codexText(context, 'تعديل'))),
+                  PopupMenuItem(value: 'toggle', child: Text(shift['is_active'] == true ? codexText(context, 'إيقاف الشيفت') : codexText(context, 'تفعيل الشيفت'))),
                 ],
               ) : _StatusPill(status: shift['is_active'] == true ? 'active' : 'inactive'),
             ),
@@ -556,26 +557,26 @@ class _AssignmentsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final employeeNames = {for (final e in employees) e['firebase_uid'].toString(): e['full_name']?.toString() ?? 'موظف'};
     final shiftNames = {for (final s in shifts) s['id'].toString(): s['name']?.toString() ?? 'شيفت'};
-    if (assignments.isEmpty) return _Empty(message: 'لا توجد تعيينات شيفتات.', action: canManage ? TextButton.icon(onPressed: onCreate, icon: const Icon(Icons.add), label: const Text('تعيين شيفت')) : null);
+    if (assignments.isEmpty) return _Empty(message: 'لا توجد تعيينات شيفتات.', action: canManage ? TextButton.icon(onPressed: onCreate, icon: const Icon(Icons.add), label: Text(codexText(context, 'تعيين شيفت'))) : null);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _ShiftSectionHero(icon: Icons.assignment_ind_outlined, eyebrow: 'TEAM ASSIGNMENTS', title: 'تعيينات الموظفين', subtitle: 'كل موظف له تعيين فعال واحد فقط في أي فترة زمنية.'),
+        _ShiftSectionHero(icon: Icons.assignment_ind_outlined, eyebrow: 'TEAM ASSIGNMENTS', title: codexText(context, 'تعيينات الموظفين'), subtitle: codexText(context, 'كل موظف له تعيين فعال واحد فقط في أي فترة زمنية.')),
         const SizedBox(height: 12),
         for (final assignment in assignments)
           Card(
             child: ListTile(
-              title: Text(employeeNames[assignment['employee_uid']] ?? 'موظف'),
-              subtitle: Text('${shiftNames[assignment['shift_id']] ?? 'شيفت'}  •  من ${assignment['effective_from']}  •  حتى ${assignment['effective_to'] ?? 'مفتوح'}'),
+              title: Text(employeeNames[assignment['employee_uid']] ?? codexText(context, 'موظف')),
+              subtitle: Text('${shiftNames[assignment['shift_id']] ?? codexText(context, 'شيفت')}  •  ${codexText(context, 'من')} ${assignment['effective_from']}  •  ${codexText(context, 'حتى')} ${assignment['effective_to'] ?? codexText(context, 'مفتوح')}'),
               trailing: canManage ? PopupMenuButton<String>(
                 onSelected: (value) {
                   if (value == 'generate') onGenerate(assignment);
                   if (value == 'end') onEnd(assignment);
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'generate', child: Text('توليد أيام الجدول')),
+                  PopupMenuItem(value: 'generate', child: Text(codexText(context, 'توليد أيام الجدول'))),
                   if (assignment['effective_to'] == null)
-                    const PopupMenuItem(value: 'end', child: Text('إنهاء التعيين')),
+                    PopupMenuItem(value: 'end', child: Text(codexText(context, 'إنهاء التعيين'))),
                 ],
               ) : const Icon(Icons.chevron_left_rounded),
             ),
@@ -603,7 +604,7 @@ class _LoadError extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
   @override
-  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(message, textAlign: TextAlign.center), const SizedBox(height: 12), FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة'))])));
+  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(codexText(context, message), textAlign: TextAlign.center), const SizedBox(height: 12), FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(codexText(context, 'إعادة المحاولة')))])));
 }
 
 class _Empty extends StatelessWidget {
