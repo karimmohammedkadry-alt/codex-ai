@@ -155,7 +155,6 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
             final pending = data.activities.where((e) => e['follow_up_status'] == 'pending').length;
             final isOpportunityMember = data.opportunity['owner_uid']?.toString() == uid ||
                 data.opportunity['created_by_uid']?.toString() == uid;
-            final canAddActivity = canView && (canManageSales || isOpportunityMember);
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
