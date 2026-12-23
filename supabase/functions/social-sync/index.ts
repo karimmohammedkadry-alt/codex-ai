@@ -1,10 +1,10 @@
+import { withCodexCors } from "../_shared/cors.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { logSystemError } from "../_shared/system_logger.ts";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+const cors = {  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -45,8 +45,7 @@ async function requestJson(url: URL, init: RequestInit = {}): Promise<Record<str
   return body;
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+Deno.serve((req: Request) => withCodexCors(req, async () => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -529,4 +528,4 @@ Deno.serve(async (req: Request) => {
     }
     return json({ error: "SOCIAL_SYNC_FAILED", message }, 502);
   }
-});
+}));
