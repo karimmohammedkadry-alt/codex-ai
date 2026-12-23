@@ -161,7 +161,18 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       ),
       body: clientsAsync.when(
         loading: () => const CodexLoadingSkeleton(),
-        error: (error, stack) => Center(child: Text('تعذر تحميل العملاء: $error')),
+        error: (error, stack) => Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('تعذر تحميل العملاء: $error', textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => ref.invalidate(clientsProvider),
+              icon: const Icon(Icons.refresh),
+              label: const Text('إعادة المحاولة'),
+            ),
+          ]),
+        )),
         data: (clients) {
           final query = _search.text.trim().toLowerCase();
           String field(Client client, String key) =>
