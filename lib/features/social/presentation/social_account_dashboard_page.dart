@@ -224,7 +224,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.error_outline_rounded, size: 42),
                 const SizedBox(height: 10),
-                Text('تعذر تحميل لوحة الصفحة: ${snapshot.error}', textAlign: TextAlign.center),
+                Text('${socialText(context, 'تعذر تحميل لوحة الصفحة')}: ${snapshot.error}', textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: Text(socialText(context, 'إعادة المحاولة'))),
               ]),
@@ -285,7 +285,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                     Card(
                       child: ListTile(
                         leading: CircleAvatar(child: Icon(post['status'] == 'published' ? Icons.check_rounded : Icons.edit_calendar_outlined)),
-                        title: Text(post['title'] as String? ?? 'محتوى بدون عنوان', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        title: Text(post['title'] as String? ?? socialText(context, 'محتوى بدون عنوان'), style: const TextStyle(fontWeight: FontWeight.w800)),
                         subtitle: Text('${post['content_type'] ?? 'محتوى'} • ${socialText(context, _status(post['status'] as String?))}\n${post['scheduled_at'] ?? post['published_at'] ?? 'بدون موعد مسجل'}'),
                         isThreeLine: true,
                       ),
@@ -299,8 +299,8 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                   for (final metric in data.metrics)
                     Card(child: ListTile(
                       leading: const Icon(Icons.insights_outlined),
-                      title: Text('${metric['metric_date']}  •  ${_number(_value(metric, 'followers'))} متابع'),
-                      subtitle: Text('وصول ${_number(_value(metric, 'reach'))}  •  تفاعل ${_number(_value(metric, 'engagements'))}  •  ${metric['source'] == 'manual' ? 'إدخال يدوي' : 'مصدر متصل'}'),
+                      title: Text('${metric['metric_date']}  •  ${_number(_value(metric, 'followers'))} ${socialText(context, 'متابع')}'),
+                      subtitle: Text('${socialText(context, 'الوصول')}: ${_number(_value(metric, 'reach'))}  •  ${socialText(context, 'التفاعلات')}: ${_number(_value(metric, 'engagements'))}  •  ${metric['source'] == 'manual' ? socialText(context, 'إدخال يدوي') : socialText(context, 'مصدر متصل')}'),
                     )),
               ],
             );
@@ -469,7 +469,7 @@ class _SocialAccountHero extends StatelessWidget {
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('CODEX SOCIAL ACCOUNT', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
                     const SizedBox(height: 5),
-                    Text(account['display_name'] as String? ?? 'حساب سوشيال', style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                    Text(account['display_name'] as String? ?? socialText(context, 'حساب سوشيال'), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
                     Text('${_platform(platform)} • ${account['handle'] ?? 'اسم المستخدم غير معروف'}', style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
                   ])),
                   IconButton(
@@ -500,7 +500,7 @@ class _SocialAccountHero extends StatelessWidget {
                         onPressed: onConnect,
                         style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: .55))),
                         icon: const Icon(Icons.link_rounded),
-                        label: Text(connected ? 'إعادة الربط' : 'ربط رسمي بالحساب'),
+                        label: Text(connected ? socialText(context, 'إعادة الربط') : socialText(context, 'ربط رسمي بالحساب')),
                       ),
                     ],
                     OutlinedButton.icon(
