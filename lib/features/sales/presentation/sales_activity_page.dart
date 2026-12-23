@@ -52,6 +52,16 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
   void _refresh() => setState(() => _future = _load());
 
   Future<void> _add(Map<String, dynamic> opportunity) async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final canManage = policy.allows(CodexPermission.manageSales);
+    final isOpportunityMember = opportunity['owner_uid']?.toString() == uid ||
+        opportunity['created_by_uid']?.toString() == uid;
+    if (!policy.allows(CodexPermission.viewSales) ||
+        (!canManage && !isOpportunityMember)) {
+      _message('تسجيل نشاط يتطلب صلاحية إدارة المبيعات أو أن تكون مسؤولًا عن الفرصة.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -74,7 +84,21 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
     }
   }
 
-  Future<void> _complete(Map<String, dynamic> activity) async {
+  Future<void> _complete(
+    Map<String, dynamic> activity,
+    Map<String, dynamic> opportunity,
+  ) async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final canManage = policy.allows(CodexPermission.manageSales);
+    final isOpportunityMember = opportunity['owner_uid']?.toString() == uid ||
+        opportunity['created_by_uid']?.toString() == uid;
+    final isPerformer = activity['performed_by_uid']?.toString() == uid;
+    if (!policy.allows(CodexPermission.viewSales) ||
+        (!canManage && (!isPerformer || !isOpportunityMember))) {
+      _message('إكمال المتابعة متاح لمنفّذ النشاط أو مدير المبيعات ضمن صلاحيات الفرصة.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
@@ -97,7 +121,10 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
 
   @override
   Widget build(BuildContext context) {
-    final canView = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.viewSales) ?? false;
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canView = policy?.allows(CodexPermission.viewSales) ?? false;
+    final canManageSales = policy?.allows(CodexPermission.manageSales) ?? false;
+    final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(
       textDirection: Directionality.of(context),
       child: Scaffold(
@@ -126,6 +153,9 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
             }
             final data = snap.data!;
             final pending = data.activities.where((e) => e['follow_up_status'] == 'pending').length;
+            final isOpportunityMember = data.opportunity['owner_uid']?.toString() == uid ||
+                data.opportunity['created_by_uid']?.toString() == uid;
+            final canAddActivity = canView && (canManageSales || isOpportunityMember);
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -186,11 +216,14 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
                         if (activity['follow_up_at'] != null)
                           Text('موعد المتابعة: ${activity['follow_up_at']}',
                               style: Theme.of(context).textTheme.bodySmall),
-                        if (activity['follow_up_status'] == 'pending')
+                        if (activity['follow_up_status'] == 'pending' &&
+                            canView &&
+                            (canManageSales ||
+                                (activity['performed_by_uid']?.toString() == uid && isOpportunityMember)))
                           Align(
                             alignment: AlignmentDirectional.centerEnd,
                             child: TextButton.icon(
-                              onPressed: () => _complete(activity),
+                              onPressed: () => _complete(activity, data.opportunity),
                               icon: const Icon(Icons.check_circle_outline),
                               label: const Text('إكمال المتابعة'),
                             ),
@@ -203,13 +236,23 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
           },
         ),
         floatingActionButton: canView
-            ? FloatingActionButton.extended(
+            ? FutureBuilder<_SalesActivityData>(
+                future: _future,
+                builder: (context, snapshot) {
+                  final opportunity = snapshot.data?.opportunity;
+                  final canAdd = opportunity != null &&
+                      (canManageSales || opportunity['owner_uid']?.toString() == uid ||
+                          opportunity['created_by_uid']?.toString() == uid);
+                  if (!canAdd) return const SizedBox.shrink();
+                  return FloatingActionButton.extended(
                 onPressed: () async {
                   final data = await _future;
                   if (mounted) _add(data.opportunity);
                 },
                 icon: const Icon(Icons.add),
                 label: const Text('تسجيل نشاط'),
+              );
+                },
               )
             : null,
       ),
