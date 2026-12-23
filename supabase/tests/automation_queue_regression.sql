@@ -45,7 +45,7 @@ begin
     raise exception 'source trigger must enqueue immutable snapshots only';
   end if;
 
-  if position('jsonb_array_length(new.actions) > 5' in lower(
+  if position('v_action_count > 5' in lower(
     pg_get_functiondef('public.validate_codex_automation_rule()'::regprocedure)
   )) = 0 then
     raise exception 'automation rule validator must enforce the five-action UI/runtime limit';
