@@ -178,7 +178,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.cloud_off_outlined, size: 40),
               const SizedBox(height: 10),
-              Text('تعذر تحميل خطة المحتوى: ${snapshot.error}', textAlign: TextAlign.center),
+              Text('${socialText(context, 'تعذر تحميل خطة المحتوى')}: ${snapshot.error}', textAlign: TextAlign.center),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: _refresh,
@@ -208,7 +208,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
                 leading: CircleAvatar(child: Icon(row['status'] == 'published' ? Icons.check : Icons.edit_calendar_outlined)),
                 title: Text(row['title'] as String? ?? 'محتوى بدون عنوان', style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(
-                  '${_platform(row['platform'] as String?)} • ${_type(row['content_type'] as String?)} • ${_status(row['status'] as String?)}\n'
+                  '${socialText(context, _platform(row['platform'] as String?))} • ${socialText(context, _type(row['content_type'] as String?))} • ${socialText(context, _status(row['status'] as String?))}\n'
                   'الموعد: ${row['scheduled_at'] ?? 'غير محدد'}\n'
                   '${row['post_url'] ?? ''}',
                 ),
@@ -292,10 +292,10 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
     child: AlertDialog(
       title: Text(widget.initialData == null ? 'إضافة محتوى إلى الخطة' : 'تعديل المحتوى'),
       content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان المحتوى *')),
+        TextField(controller: _title, decoration: InputDecoration(labelText: socialText(context, 'عنوان المحتوى *'))),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: _platform, decoration: const InputDecoration(labelText: 'المنصة'),
+          value: _platform, decoration: InputDecoration(labelText: socialText(context, 'المنصة')),
           items: [
             DropdownMenuItem(value:'facebook',child:Text('Facebook')),
             DropdownMenuItem(value:'instagram',child:Text('Instagram')),
@@ -307,7 +307,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value:_type, decoration:const InputDecoration(labelText:'نوع المحتوى'),
+          value:_type, decoration:InputDecoration(labelText: socialText(context, 'نوع المحتوى')),
           items:[
             DropdownMenuItem(value:'reel',child:Text('Reel')),
             DropdownMenuItem(value:'post',child:Text('Post')),
@@ -320,22 +320,22 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String?>(
-          value:_accountId, decoration:const InputDecoration(labelText:'الحساب المرتبط (اختياري)'),
+          value:_accountId, decoration:InputDecoration(labelText: socialText(context, 'الحساب المرتبط (اختياري)')),
           items:[
-            const DropdownMenuItem<String?>(value:null,child:Text(socialText(context, 'بدون حساب محدد'))),
+            DropdownMenuItem<String?>(value:null,child:Text(socialText(context, 'بدون حساب محدد'))),
             ...matchingAccounts.map((a)=>DropdownMenuItem<String?>(value:a['id'] as String,child:Text('${a['display_name']}'))),
           ], onChanged: widget.initialData == null ? (v)=>setState(()=>_accountId=v) : null,
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String?>(
-          value:_campaignId, decoration:const InputDecoration(labelText:'الحملة (اختياري)'),
+          value:_campaignId, decoration:InputDecoration(labelText: socialText(context, 'الحملة (اختياري)')),
           items:[
-            const DropdownMenuItem<String?>(value:null,child:Text(socialText(context, 'بدون حملة'))),
+            DropdownMenuItem<String?>(value:null,child:Text(socialText(context, 'بدون حملة'))),
             ...matchingCampaigns.map((a)=>DropdownMenuItem<String?>(value:a['id'] as String,child:Text('${a['name']}'))),
           ], onChanged:(v)=>setState(()=>_campaignId=v),
         ),
         const SizedBox(height: 8),
-        TextField(controller:_caption,minLines:2,maxLines:5,decoration:const InputDecoration(labelText:'الكابشن / النص')),
+        TextField(controller:_caption,minLines:2,maxLines:5,decoration:InputDecoration(labelText: socialText(context, 'الكابشن / النص'))),
         const SizedBox(height: 8),
       ]))),
       actions:[
