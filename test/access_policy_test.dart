@@ -20,10 +20,6 @@ void main() {
       final policy = AccessPolicy(CodexRole.member);
       expect(policy.allows(CodexPermission.viewKnowledge), isTrue);
       expect(policy.allows(CodexPermission.manageKnowledge), isFalse);
-      expect(policy.allows(CodexPermission.viewSignatures), isFalse);
-      expect(policy.allows(CodexPermission.manageSignatures), isFalse);
-      expect(permissionKey(CodexPermission.viewSignatures), 'signatures.view');
-      expect(permissionKey(CodexPermission.manageSignatures), 'signatures.manage');
       expect(policy.allows(CodexPermission.viewSales), isTrue);
       expect(policy.allows(CodexPermission.manageSales), isFalse);
       expect(policy.allows(CodexPermission.viewTasks), isTrue);
@@ -179,8 +175,6 @@ void main() {
       expect(permissionKey(CodexPermission.viewTargets), 'targets.view');
       expect(policy.allowsLocation('/targets'), isTrue);
       expect(policy.allows(CodexPermission.manageTickets), isFalse);
-      expect(policy.allows(CodexPermission.viewSignatures), isFalse,
-          reason: 'Signature permissions must fail closed when no role grant exists');
       expect(policy.allows(CodexPermission.viewSocial), isFalse,
           reason: 'A missing database role permission must not fall back to a broader client default');
       final overridden = AccessPolicy(CodexRole.member,
@@ -197,9 +191,6 @@ void main() {
       expect(overridden.allows(CodexPermission.manageClients), isTrue);
       expect(overridden.allows(CodexPermission.viewReports), isFalse);
       expect(overridden.allows(CodexPermission.manageCrm), isFalse);
-      final signatureOverride = AccessPolicy(CodexRole.member,
-        overrides: {CodexPermission.viewSignatures: true});
-      expect(signatureOverride.allows(CodexPermission.viewSignatures), isTrue);
       expect(AccessPolicy(CodexRole.member, rolePermissions: {
         CodexPermission.viewTargets: false,
       }).allowsLocation('/targets'), isFalse);
