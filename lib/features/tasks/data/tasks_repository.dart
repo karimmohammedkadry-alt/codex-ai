@@ -19,7 +19,9 @@ class SupabaseTasksRepository implements TasksRepository {
     while (true) {
       final page = await _client.from('tasks').select(
         'id,title,description,status,priority,assigned_to_uid,created_by_uid,project_id,client_id,start_at,due_at,estimated_minutes,actual_minutes',
-      ).order('due_at', ascending: true).range(offset, offset + pageSize - 1);
+      ).order('due_at', ascending: true)
+          .order('id', ascending: true)
+          .range(offset, offset + pageSize - 1);
       rows.addAll(page);
       if (page.length < pageSize) break;
       offset += pageSize;
