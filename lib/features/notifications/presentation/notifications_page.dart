@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
@@ -33,7 +34,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     } catch (error, stackTrace) {
       AppLogger.error('Loading older notifications failed', error, stackTrace);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر تحميل الإشعارات الأقدم. حاول مرة أخرى.')),
+        SnackBar(content: Text(codexText(context, 'تعذر تحميل الإشعارات الأقدم. حاول مرة أخرى.'))),
       );
     } finally {
       if (mounted) setState(() => _loadingOlder = false);
@@ -48,7 +49,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('مركز الإشعارات'),
+          title: Text(codexText(context, 'مركز الإشعارات')),
           actions: [
             TextButton(
               onPressed: !enabled ? null : () async {
@@ -60,11 +61,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                 } catch (error, stackTrace) {
                   AppLogger.error('Mark all notifications as read failed', error, stackTrace);
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تعذر تحديث الإشعارات الآن. حاول مرة أخرى.')),
+                    SnackBar(content: Text(codexText(context, 'تعذر تحديث الإشعارات الآن. حاول مرة أخرى.'))),
                   );
                 }
               },
-              child: const Text('قراءة الكل'),
+              child: Text(codexText(context, 'قراءة الكل')),
             ),
             const SizedBox(width: 8),
           ],
@@ -75,17 +76,17 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             const _NotificationsHero(),
             const SizedBox(height: 12),
             if (!enabled)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 48),
-                child: Center(child: Text('الإشعارات داخل التطبيق متوقفة من الإعدادات.')),
+                child: Center(child: Text(codexText(context, 'الإشعارات داخل التطبيق متوقفة من الإعدادات.'))),
               )
             else
               notifications.when(
                 loading: () => const CodexLoadingSkeleton(),
                 error: (_, __) => Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Text('تعذر تحميل الإشعارات الآن.'),
-                    TextButton(onPressed: () => ref.invalidate(notificationsProvider), child: const Text('إعادة المحاولة')),
+                    Text(codexText(context, 'تعذر تحميل الإشعارات الآن.')),
+                    TextButton(onPressed: () => ref.invalidate(notificationsProvider), child: Text(codexText(context, 'إعادة المحاولة'))),
                   ]),
                 ),
                 data: (items) {
@@ -104,7 +105,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                           icon: _loadingOlder
                               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                               : const Icon(Icons.expand_more_rounded),
-                          label: Text(_loadingOlder ? 'جارٍ تحميل الأقدم...' : 'تحميل إشعارات أقدم'),
+                          label: Text(_loadingOlder ? codexText(context, 'جارٍ تحميل الأقدم...') : codexText(context, 'تحميل إشعارات أقدم')),
                         ),
                       ],
                     ],
@@ -144,7 +145,7 @@ class _NotificationTile extends StatelessWidget {
         trailing: item.isRead
             ? const Icon(Icons.done_all, color: Colors.green)
             : IconButton(
-                tooltip: 'تمييز كمقروء',
+                tooltip: codexText(context, 'تمييز كمقروء'),
                 icon: const Icon(Icons.done),
                 onPressed: () async {
                   try {
@@ -153,7 +154,7 @@ class _NotificationTile extends StatelessWidget {
                   } catch (error, stackTrace) {
                     AppLogger.error('Mark notification as read failed', error, stackTrace);
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('تعذر حفظ حالة القراءة.')),
+                      SnackBar(content: Text(codexText(context, 'تعذر حفظ حالة القراءة.'))),
                     );
                   }
                 },
@@ -174,9 +175,9 @@ class _EmptyNotifications extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(hasAny ? Icons.mark_email_read_outlined : Icons.notifications_none, size: 54, color: Theme.of(context).colorScheme.primary),
         const SizedBox(height: 12),
-        Text(hasAny ? 'كل الإشعارات مقروءة' : 'لا توجد تنبيهات حالياً', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+        Text(hasAny ? codexText(context, 'كل الإشعارات مقروءة') : codexText(context, 'لا توجد تنبيهات حالياً'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
         const SizedBox(height: 6),
-        const Text('ستظهر هنا تنبيهات المهام المتأخرة ومواعيد التسليم القريبة.'),
+        Text(codexText(context, 'ستظهر هنا تنبيهات المهام المتأخرة ومواعيد التسليم القريبة.')),
       ]),
     ),
   );
@@ -228,9 +229,9 @@ class _NotificationsHero extends StatelessWidget {
                   children: [
                     Text('CODEX NOTIFICATION CENTER', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
                     SizedBox(height: 7),
-                    Text('مركز الإشعارات', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+                    Text(codexText(context, 'مركز الإشعارات'), style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
                     SizedBox(height: 5),
-                    Text('تنبيهات المهام والمتابعات ومواعيد التسليم في مكان واحد.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+                    Text(codexText(context, 'تنبيهات المهام والمتابعات ومواعيد التسليم في مكان واحد.'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
                   ],
                 ),
               ),
