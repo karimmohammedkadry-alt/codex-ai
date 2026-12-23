@@ -317,6 +317,17 @@ void main() {
       expect(noAccess.firstAllowedLocation(), isNull);
     });
 
+    test('attendance reviewers can open the attendance workspace', () {
+      final reviewerOnly = AccessPolicy(CodexRole.member, rolePermissions: {
+        CodexPermission.viewAttendance: false,
+        CodexPermission.viewAllAttendance: false,
+        CodexPermission.manageAttendance: false,
+        CodexPermission.reviewAttendance: true,
+      });
+      expect(reviewerOnly.allows(CodexPermission.reviewAttendance), isTrue);
+      expect(reviewerOnly.allowsLocation('/attendance'), isTrue);
+    });
+
     test('task managers can open the task workspace without broad view permission', () {
       final managerOnly = AccessPolicy(CodexRole.member, rolePermissions: {
         CodexPermission.viewTasks: false,
