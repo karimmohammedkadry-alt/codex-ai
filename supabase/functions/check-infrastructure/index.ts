@@ -1,12 +1,12 @@
+import { withCodexCors } from "../_shared/cors.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { logSystemError } from "../_shared/system_logger.ts";
 import { isPublicIpAddress, pinnedHttpsRequest } from "../_shared/pinned_https.ts";
 import { resolveValidatedRedirect } from "../_shared/https_redirect.ts";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
+const cors = {  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
 };
 
 async function validatePublicHttps(raw: string): Promise<{ url: URL; host: string; addresses: string[] }> {
@@ -99,8 +99,7 @@ async function checkTarget(raw: string, expectedStatus: number | null, monitorTy
   return { status: up ? "up" : "down", response_ms: elapsed, status_code: statusCode, details };
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+Deno.serve((req: Request) => withCodexCors(req, async () => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405, headers: { ...cors, "Content-Type": "application/json" },
@@ -238,4 +237,4 @@ Deno.serve(async (req) => {
       status: 500, headers: { ...cors, "Content-Type": "application/json" },
     });
   }
-});
+}, ["x-cron-secret"]));
