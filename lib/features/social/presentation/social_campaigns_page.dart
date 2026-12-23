@@ -13,8 +13,9 @@ class SocialCampaignsPage extends ConsumerStatefulWidget {
 class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
   late Future<_CampaignData> _future;
   @override
-  void initState(){super.initState();_future=_load();}
+  void initState(){super.initState();_future=widget.canView?_load():Future.value(const _CampaignData([],[]));}
   Future<_CampaignData> _load() async {
+    if (!widget.canView) return const _CampaignData([], []);
     final db=ref.read(supabaseClientProvider);
     if(db==null)throw StateError('Supabase غير متصل');
     final values=await Future.wait([
@@ -26,7 +27,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
       (values[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
     );
   }
-  void _refresh()=>setState(()=>_future=_load());
+  void _refresh(){if(!widget.canView)return;setState(()=>_future=_load());}
   String _status(String? v)=>switch(v){'draft'=>'مسودة','planned'=>'مخططة','active'=>'نشطة','paused'=>'متوقفة','completed'=>'مكتملة','cancelled'=>'ملغاة',_=>'غير محدد'};
   String _platform(String? v)=>switch(v){'facebook'=>'Facebook','instagram'=>'Instagram','tiktok'=>'TikTok','linkedin'=>'LinkedIn','youtube'=>'YouTube',_=>'أخرى'};
   String _objective(String? v)=>switch(v){'awareness'=>'وعي بالعلامة','engagement'=>'تفاعل','traffic'=>'زيارات','leads'=>'عملاء محتملون','sales'=>'مبيعات',_=>'غير محدد'};
@@ -34,6 +35,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
   List<Map<String,dynamic>> _metricsFor(_CampaignData d,String id)=>d.metrics.where((m)=>m['campaign_id']==id).toList();
   double _sum(List<Map<String,dynamic>> rows,String key)=>rows.fold<double>(0,(s,r)=>s+((r[key] as num?)?.toDouble()??0));
   Future<void> _addCampaign() async {
+    if(!widget.canView||!widget.canManage)return;
     final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;
     if(db==null||uid==null)return;
     final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _CampaignDialog());
@@ -42,6 +44,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
     catch(e){_message('تعذر إنشاء الحملة: $e');}
   }
   Future<void> _addMetric(Map<String,dynamic> campaign) async {
+    if(!widget.canView||!widget.canManage)return;
     final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;
     if(db==null||uid==null)return;
     final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _CampaignMetricDialog());
@@ -54,6 +57,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
     }catch(e){_message('تعذر حفظ المؤشرات: $e');}
   }
   Future<void> _changeStatus(Map<String,dynamic> row,String status) async {
+    if(!widget.canView||!widget.canManage)return;
     final db=ref.read(supabaseClientProvider);if(db==null)return;
     try{await db.from('social_campaigns').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',row['id']);_refresh();}
     catch(e){_message('تعذر تحديث حالة الحملة: $e');}
@@ -67,7 +71,14 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
       future:_future,
       builder:(context,snapshot){
         if(snapshot.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
-        if(snapshot.hasError)return Center(child:Text('تعذر تحميل الحملات: ${snapshot.error}'));
+        if(snapshot.hasError)return Center(child:Padding(
+          padding:const EdgeInsets.all(24),
+          child:Column(mainAxisSize:MainAxisSize.min,children:[
+            Text('تعذر تحميل الحملات: ${snapshot.error}',textAlign:TextAlign.center),
+            const SizedBox(height:12),
+            FilledButton.icon(onPressed:_refresh,icon:const Icon(Icons.refresh),label:const Text('إعادة المحاولة')),
+          ]),
+        ));
         final data=snapshot.data!;final campaigns=data.campaigns;
         return ListView(padding:const EdgeInsets.all(16),children:[
           _CampaignsHero(
