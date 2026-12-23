@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
@@ -128,7 +129,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('سجل متابعة فرصة البيع'),
+          title: Text(codexText(context, 'سجل متابعة فرصة البيع')),
           actions: [IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh))],
         ),
         body: FutureBuilder<_SalesActivityData>(
@@ -143,9 +144,9 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
                   padding: const EdgeInsets.all(24),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.timeline_outlined, size: 42),
-                    const Text('تعذر تحميل سجل المتابعة'),
-                    const Text('تعذر تحميل الأنشطة الآن. حاول مرة أخرى.', textAlign: TextAlign.center),
-                    TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                    Text(codexText(context, 'تعذر تحميل سجل المتابعة')),
+                    Text(codexText(context, 'تعذر تحميل الأنشطة الآن. حاول مرة أخرى.'), textAlign: TextAlign.center),
+                    TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
                   ]),
                 ),
               );
@@ -168,23 +169,23 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(data.opportunity['title'] as String? ?? 'فرصة بيع',
+                      Text(data.opportunity['title'] as String? ?? codexText(context, 'فرصة بيع'),
                           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 6),
-                      Text('المرحلة: ${data.opportunity['stage']}'),
+                      Text('${codexText(context, 'المرحلة')}: ${codexText(context, data.opportunity['stage']?.toString() ?? '')}'),
                       const SizedBox(height: 8),
                       Wrap(spacing: 8, children: [
-                        Chip(label: Text('إجمالي الأنشطة: ${data.activities.length}')),
-                        Chip(label: Text('متابعات معلقة: $pending')),
+                        Chip(label: Text('${codexText(context, 'إجمالي الأنشطة')}: ${data.activities.length}')),
+                        Chip(label: Text('${codexText(context, 'متابعات معلقة')}: $pending')),
                       ]),
                     ]),
                   ),
                 ),
                 const SizedBox(height: 12),
                 if (data.activities.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(28),
-                    child: Center(child: Text('لا يوجد سجل متابعة لهذه الفرصة حتى الآن.')),
+                    child: Center(child: Text(codexText(context, 'لا يوجد سجل متابعة لهذه الفرصة حتى الآن.'))),
                   ),
                 for (final activity in data.activities)
                   Card(
@@ -194,9 +195,9 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
                         Row(children: [
                           const Icon(Icons.history),
                           const SizedBox(width: 8),
-                          Expanded(child: Text(activity['title'] as String? ?? 'نشاط',
+                          Expanded(child: Text(activity['title'] as String? ?? codexText(context, 'نشاط'),
                               style: const TextStyle(fontWeight: FontWeight.w900))),
-                          Chip(label: Text(_types[activity['activity_type']] ?? 'نشاط')),
+                          Chip(label: Text(codexText(context, _types[activity['activity_type']] ?? 'نشاط'))),
                         ]),
                         if ((activity['description'] as String? ?? '').trim().isNotEmpty)
                           Padding(
@@ -206,13 +207,13 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
                         if ((activity['outcome'] as String? ?? '').trim().isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 6),
-                            child: Text('النتيجة: ${activity['outcome']}'),
+                            child: Text('${codexText(context, 'النتيجة')}: ${activity['outcome']}'),
                           ),
                         const SizedBox(height: 8),
-                        Text('التاريخ: ${activity['occurred_at']}',
+                        Text('${codexText(context, 'التاريخ')}: ${activity['occurred_at']}',
                             style: Theme.of(context).textTheme.bodySmall),
                         if (activity['follow_up_at'] != null)
-                          Text('موعد المتابعة: ${activity['follow_up_at']}',
+                          Text('${codexText(context, 'موعد المتابعة')}: ${activity['follow_up_at']}',
                               style: Theme.of(context).textTheme.bodySmall),
                         if (activity['follow_up_status'] == 'pending' &&
                             canView &&
@@ -223,7 +224,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
                             child: TextButton.icon(
                               onPressed: () => _complete(activity, data.opportunity),
                               icon: const Icon(Icons.check_circle_outline),
-                              label: const Text('إكمال المتابعة'),
+                              label: Text(codexText(context, 'إكمال المتابعة')),
                             ),
                           ),
                       ]),
@@ -248,7 +249,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
                   if (mounted) _add(data.opportunity);
                 },
                 icon: const Icon(Icons.add),
-                label: const Text('تسجيل نشاط'),
+                label: Text(codexText(context, 'تسجيل نشاط')),
               );
                 },
               )
@@ -322,8 +323,7 @@ class _SalesActivityHero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-          const Text(
-            'سجل متابعة فرصة البيع',
+          Text(codexText(context, 'سجل متابعة فرصة البيع'),
             style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 7),
@@ -411,37 +411,37 @@ class _SalesActivityDialogState extends State<_SalesActivityDialog> {
   Widget build(BuildContext context) => Directionality(
         textDirection: Directionality.of(context),
         child: AlertDialog(
-          title: const Text('تسجيل نشاط مبيعات'),
+          title: Text(codexText(context, 'تسجيل نشاط مبيعات')),
           content: SizedBox(
             width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 DropdownButtonFormField<String>(
                   value: _type,
-                  decoration: const InputDecoration(labelText: 'نوع النشاط'),
+                  decoration: InputDecoration(labelText: codexText(context, 'نوع النشاط')),
                   items: _SalesActivityPageState._types.entries
                       .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
                       .toList(),
                   onChanged: (v) => setState(() => _type = v ?? _type),
                 ),
                 const SizedBox(height: 10),
-                TextField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان النشاط *')),
+                TextField(controller: _title, decoration: InputDecoration(labelText: codexText(context, 'عنوان النشاط *'))),
                 const SizedBox(height: 10),
                 TextField(controller: _description, maxLines: 3,
-                    decoration: const InputDecoration(labelText: 'التفاصيل')),
+                    decoration: InputDecoration(labelText: codexText(context, 'التفاصيل'))),
                 const SizedBox(height: 10),
                 TextField(controller: _outcome, maxLines: 2,
-                    decoration: const InputDecoration(labelText: 'النتيجة')),
+                    decoration: InputDecoration(labelText: codexText(context, 'النتيجة'))),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: _needsFollowUp,
                   onChanged: (v) => setState(() => _needsFollowUp = v),
-                  title: const Text('تحديد متابعة لاحقة'),
+                  title: Text(codexText(context, 'تحديد متابعة لاحقة')),
                 ),
                 if (_needsFollowUp)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('موعد المتابعة'),
+                    title: Text(codexText(context, 'موعد المتابعة')),
                     subtitle: Text(_followUp.toLocal().toString().substring(0, 16)),
                     trailing: const Icon(Icons.calendar_month_outlined),
                     onTap: () async {
@@ -460,7 +460,7 @@ class _SalesActivityDialogState extends State<_SalesActivityDialog> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
             FilledButton(
               onPressed: () {
                 final title = _title.text.trim();
@@ -475,7 +475,7 @@ class _SalesActivityDialogState extends State<_SalesActivityDialog> {
                   'occurred_at': DateTime.now().toUtc().toIso8601String(),
                 });
               },
-              child: const Text('حفظ النشاط'),
+              child: Text(codexText(context, 'حفظ النشاط')),
             ),
           ],
         ),
