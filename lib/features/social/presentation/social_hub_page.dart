@@ -84,7 +84,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('مؤشرات ${account['display_name']}'),
+        title: Text('${socialText(context, 'مؤشرات')} ${account['display_name']}'),
         content: SizedBox(
           width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 520.0).toDouble(),
           child: rows.isEmpty
@@ -96,7 +96,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
                       for (final row in rows)
                         ListTile(
                           dense: true,
-                          title: Text('التاريخ: ${row['metric_date']}'),
+                          title: Text('${socialText(context, 'التاريخ')}: ${row['metric_date']}'),
                           subtitle: Text(
                             'متابعون: ${row['followers']}  •  وصول: ${row['reach']}\n'
                             'ظهور: ${row['impressions']}  •  زيارات: ${row['profile_visits']}\n'
@@ -134,17 +134,17 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
         child: Scaffold(
           appBar: AppBar(
             title: Text(socialText(context, 'مركز السوشيال')),
-            bottom: const TabBar(
+            bottom: TabBar(
               isScrollable: true,
               indicatorSize: TabBarIndicatorSize.label,
               dividerColor: Colors.transparent,
               labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
               unselectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               tabs: [
-                Tab(icon: Icon(Icons.account_circle_outlined), text: 'الحسابات'),
-                Tab(icon: Icon(Icons.calendar_month_outlined), text: 'المحتوى'),
-                Tab(icon: Icon(Icons.campaign_outlined), text: 'الحملات'),
-                Tab(icon: Icon(Icons.insights_outlined), text: 'التحليلات'),
+                Tab(icon: Icon(Icons.account_circle_outlined), text: socialText(context, 'الحسابات')),
+                Tab(icon: Icon(Icons.calendar_month_outlined), text: socialText(context, 'المحتوى')),
+                Tab(icon: Icon(Icons.campaign_outlined), text: socialText(context, 'الحملات')),
+                Tab(icon: Icon(Icons.insights_outlined), text: socialText(context, 'التحليلات')),
               ],
             ),
           ),
@@ -167,7 +167,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
-        if (snapshot.hasError) return Center(child: Text('تعذر تحميل الحسابات: ${snapshot.error}'));
+        if (snapshot.hasError) return Center(child: Text('${socialText(context, 'تعذر تحميل الحسابات')}: ${snapshot.error}'));
         final accounts = snapshot.data ?? [];
         return ListView(
           padding: const EdgeInsets.all(16),
@@ -391,7 +391,7 @@ class _SocialAccountDialogState extends State<_SocialAccountDialog> {
               keyboardType: TextInputType.url,
               onChanged: (_) => setState(() => _error = null),
               decoration: InputDecoration(
-                labelText: 'رابط الصفحة',
+                labelText: socialText(context, 'رابط الصفحة'),
                 hintText: 'https://instagram.com/yourpage',
                 prefixIcon: const Icon(Icons.link_rounded),
                 border: const OutlineInputBorder(),
@@ -405,9 +405,9 @@ class _SocialAccountDialogState extends State<_SocialAccountDialog> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('المنصة المكتشفة: ${_platformLabel(parsed.platform)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text('${socialText(context, 'المنصة المكتشفة')}: ${_platformLabel(parsed.platform)}', style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
-                  Text('الاسم المبدئي: ${parsed.displayName}', style: Theme.of(context).textTheme.bodySmall),
+                  Text('${socialText(context, 'الاسم المبدئي')}: ${parsed.displayName}', style: Theme.of(context).textTheme.bodySmall),
                 ]),
               ),
             const SizedBox(height: 10),
