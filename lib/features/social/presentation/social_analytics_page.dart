@@ -248,7 +248,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   DropdownButtonFormField<String>(
                     value: effectiveAccountId,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: socialText(context, 'الحساب / المنصة'),
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.account_circle_outlined),
