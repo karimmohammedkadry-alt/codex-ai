@@ -270,7 +270,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       policy.allows(CodexPermission.viewSocial)
     );
     if (!canSeeAnything) {
-      return const Scaffold(body: Center(child: Text(codexText(context, 'ليس لديك صلاحية لعرض التقويم.'))));
+      return Scaffold(body: Center(child: Text(codexText(context, 'ليس لديك صلاحية لعرض التقويم.'))));
     }
     return Scaffold(
       appBar: AppBar(
