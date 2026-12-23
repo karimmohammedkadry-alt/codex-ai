@@ -26,6 +26,16 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
         : Future.value(const _ContentData([], [], []));
   }
 
+  @override
+  void didUpdateWidget(covariant SocialContentPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.canView && widget.canView) {
+      _future = _load();
+    } else if (oldWidget.canView && !widget.canView) {
+      _future = Future.value(const _ContentData([], [], []));
+    }
+  }
+
   Future<_ContentData> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
