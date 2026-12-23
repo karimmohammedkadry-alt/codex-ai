@@ -668,9 +668,20 @@ class TasksPage extends ConsumerWidget {
                               if (confirmed != true) return;
                               try {
                                 final storagePath = file['storage_path'] as String;
-                                await client.storage.from('codex-task-files').remove([storagePath]);
                                 await client.from('task_attachments').delete().eq('id', file['id'] as String);
                                 if (context.mounted) setSheetState(() => filesFuture = loadFiles());
+                                try {
+                                  await client.storage.from('codex-task-files').remove([storagePath]);
+                                } catch (storageError) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('تم فصل المرفق عن المهمة، لكن تعذر تنظيف الملف الخاص من التخزين: $storageError'),
+                                      ),
+                                    );
+                                  }
+                                  return;
+                                }
                               } catch (error) {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
