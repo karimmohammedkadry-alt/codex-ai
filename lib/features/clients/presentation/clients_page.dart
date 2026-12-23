@@ -457,13 +457,13 @@ class _ClientCard extends StatelessWidget {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(codexText(context, 'تعذر فتح تطبيق $label على هذا الجهاز.'))),
+          SnackBar(content: Text('${codexText(context, 'تعذر فتح تطبيق')} $label ${codexText(context, 'على هذا الجهاز')}.')),
         );
       }
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(codexText(context, 'تعذر فتح $label. تأكد من وجود التطبيق أو إعداد البريد.'))),
+          SnackBar(content: Text('${codexText(context, 'تعذر فتح')} $label. ${codexText(context, 'تأكد من وجود التطبيق أو إعداد البريد')}.')),
         );
       }
     }
