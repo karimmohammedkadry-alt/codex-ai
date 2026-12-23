@@ -80,8 +80,8 @@ class AppShell extends ConsumerWidget {
               shrinkWrap: true,
               padding: const EdgeInsets.only(bottom: 12),
               children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(20, 8, 20, 12),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: Text(isArabic ? 'مساحة العمل' : 'Workspace', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                 ),
                 ListTile(
