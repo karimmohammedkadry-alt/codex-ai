@@ -289,9 +289,9 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
   }
 
   Future<void> _review(Map<String, dynamic> row, String decision) async {
-    final policy = await ref.read(accessPolicyProvider.future);
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
     final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
-    if (!widget.canReview ||
+    if (!widget.canReview || policy == null ||
         (!policy.allows(CodexPermission.reviewAttendance) &&
             !policy.allows(CodexPermission.manageAttendance)) ||
         row['submitted_by_uid']?.toString() == uid) {
