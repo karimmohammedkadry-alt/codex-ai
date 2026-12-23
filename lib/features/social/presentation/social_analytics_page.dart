@@ -28,6 +28,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
       '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
   Future<_SocialAnalyticsData> _load() async {
+    if (!widget.canView) return const _SocialAnalyticsData([], [], [], [], [], [], []);
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('تعذر الاتصال بالخدمة');
     final localToday = DateUtils.dateOnly(DateTime.now());
