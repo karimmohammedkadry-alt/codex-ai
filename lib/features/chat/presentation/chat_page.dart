@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:file_picker/file_picker.dart';
@@ -242,7 +243,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       if(!mounted)return;
       setState(()=>_loadingOlderMessages=false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content:Text('تعذر تحميل الرسائل الأقدم: ${_chatError(error)}')),
+        SnackBar(content:Text('${codexText(context, 'تعذر تحميل الرسائل الأقدم')}: ${codexText(context, _chatError(error))}')),
       );
     }
   }
@@ -308,14 +309,14 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       final size = file.lengthSync() ?? await file.length();
       if (size == null || size <= 0 || size > 20 * 1024 * 1024) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('الملف فارغ أو أكبر من الحد المسموح (20 ميجابايت).')),
+          SnackBar(content: Text(codexText(context, 'الملف فارغ أو أكبر من الحد المسموح (20 ميجابايت).'))),
         );
         return;
       }
       if (mounted) setState(() { _selectedAttachment = file; _selectedAttachmentSize = size; });
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر اختيار الملف. تحقق من أذونات الوصول وحاول مرة أخرى.')),
+        SnackBar(content: Text(codexText(context, 'تعذر اختيار الملف. تحقق من أذونات الوصول وحاول مرة أخرى.'))),
       );
     }
   }
@@ -329,12 +330,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر فتح الملف على هذا الجهاز.')),
+          SnackBar(content: Text(codexText(context, 'تعذر فتح الملف على هذا الجهاز.'))),
         );
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر فتح المرفق. تحقق من صلاحية الوصول ونوع الملف.')),
+        SnackBar(content: Text(codexText(context, 'تعذر فتح المرفق. تحقق من صلاحية الوصول ونوع الملف.'))),
       );
     }
   }
@@ -454,17 +455,17 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('مركز المحادثات', style: TextStyle(fontWeight: FontWeight.w900)),
-            Text('رسائل الفريق المباشرة', style: TextStyle(fontSize: 11)),
+          title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(codexText(context, 'مركز المحادثات'), style: TextStyle(fontWeight: FontWeight.w900)),
+            Text(codexText(context, 'رسائل الفريق المباشرة'), style: TextStyle(fontSize: 11)),
           ]),
           actions: [
             if (_totalUnread > 0)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 4),
-                child: Text('غير مقروء: $_totalUnread', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                child: Text('${codexText(context, 'غير مقروء')}: $_totalUnread', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
               ),
-            IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded), tooltip: 'تحديث'),
+            IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded), tooltip: codexText(context, 'تحديث')),
             const SizedBox(width: 8),
           ],
         ),
@@ -478,7 +479,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       const SizedBox(height: 12),
                       Text(_error!, textAlign: TextAlign.center),
                       const SizedBox(height: 12),
-                      FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
+                      FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: Text(codexText(context, 'إعادة المحاولة'))),
                     ]),
                   ))
                 : Padding(
@@ -490,8 +491,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                         SwitchListTile(
                           value: _teamMode,
                           onChanged: (v) async { setState(() { _teamMode = v; _selectedAttachment = null; _selectedAttachmentSize = null; _messages.clear(); _attachmentsByMessage.clear(); _hasOlderMessages=false; }); await _load(showLoading:false); },
-                          title: const Text('إعلان للفريق كله', style: TextStyle(fontWeight: FontWeight.w800)),
-                          subtitle: const Text('متاح لأصحاب صلاحية الإعلان'),
+                          title: Text(codexText(context, 'إعلان للفريق كله'), style: TextStyle(fontWeight: FontWeight.w800)),
+                          subtitle: Text(codexText(context, 'متاح لأصحاب صلاحية الإعلان')),
                           secondary: const Icon(Icons.campaign_outlined),
                         ),
                       if (!_teamMode)
@@ -501,7 +502,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                             TextField(
                               controller: _contactSearch,
                               decoration: InputDecoration(
-                                hintText: 'ابحث عن عضو الفريق',
+                                hintText: codexText(context, 'ابحث عن عضو الفريق'),
                                 prefixIcon: const Icon(Icons.search),
                                 isDense: true,
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
@@ -519,7 +520,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                 initialValue: _recipient,
                                 isExpanded: true,
                                 decoration: InputDecoration(
-                                  labelText: 'المحادثة مع',
+                                  labelText: codexText(context, 'المحادثة مع'),
                                   prefixIcon: const Icon(Icons.person_outline_rounded),
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                                 ),
@@ -532,7 +533,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Text((c['full_name'] as String?) ?? (c['username'] as String?) ?? 'عضو الفريق'),
+                                          Text((c['full_name'] as String?) ?? (c['username'] as String?) ?? codexText(context, 'عضو الفريق')),
                                           if ((c['job_title'] as String? ?? '').isNotEmpty)
                                             Text(c['job_title'] as String, style: const TextStyle(fontSize: 10, color: Colors.grey)),
                                         ],
@@ -616,7 +617,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                 controller: _messageSearch,
                                 onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(
-                                  hintText: 'ابحث داخل رسائل المحادثة الحالية',
+                                  hintText: codexText(context, 'ابحث داخل رسائل المحادثة الحالية'),
                                   prefixIcon: const Icon(Icons.search_rounded),
                                   suffixIcon: _messageSearch.text.isEmpty ? null : IconButton(
                                     onPressed: () {
@@ -637,10 +638,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                 icon:_loadingOlderMessages
                                   ?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2))
                                   :const Icon(Icons.history),
-                                label:Text(_loadingOlderMessages?'جاري تحميل الرسائل':'تحميل رسائل أقدم'),
+                                label:Text(_loadingOlderMessages ? codexText(context, 'جاري تحميل الرسائل') : codexText(context, 'تحميل رسائل أقدم')),
                               )),
                             ),
-                            if(_unreadCountsMayBeTruncated)const Padding(padding:EdgeInsets.symmetric(horizontal:12,vertical:4),child:Text('قد يكون عدّاد الرسائل غير المقروءة جزئيًا؛ تم بلوغ حد قراءة 5,000 رسالة.',style:TextStyle(fontSize:11,color:Colors.orange))),
+                            if(_unreadCountsMayBeTruncated)Padding(padding:EdgeInsets.symmetric(horizontal:12,vertical:4),child:Text(codexText(context, 'قد يكون عدّاد الرسائل غير المقروءة جزئيًا؛ تم بلوغ حد قراءة 5,000 رسالة.'),style:TextStyle(fontSize:11,color:Colors.orange))),
                             Expanded(
                               child: messages.isEmpty
                                   ? Center(child: Text(
@@ -670,7 +671,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                             ),
                                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                               if (_teamMode)
-                                                Text(mine ? 'أنت' : _senderName(m['sender_uid'] as String?), style: TextStyle(fontSize: 10, color: mine ? Colors.white70 : theme.colorScheme.primary)),
+                                                Text(mine ? codexText(context, 'أنت') : _senderName(m['sender_uid'] as String?), style: TextStyle(fontSize: 10, color: mine ? Colors.white70 : theme.colorScheme.primary)),
                                               Text(m['body'] as String? ?? '', style: TextStyle(color: mine ? Colors.white : theme.colorScheme.onSurface, height: 1.5)),
                                               for (final attachment in (_attachmentsByMessage[m['id']] ?? []))
                                                 Padding(
@@ -696,7 +697,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                                 Text(time, style: TextStyle(fontSize: 9, color: mine ? Colors.white70 : theme.colorScheme.onSurfaceVariant)),
                                                 if (mine && !_teamMode) ...[
                                                   const SizedBox(width: 6),
-                                                  Text(m['read_at'] == null ? 'تم الإرسال' : 'تمت القراءة',
+                                                  Text(m['read_at'] == null ? codexText(context, 'تم الإرسال') : codexText(context, 'تمت القراءة'),
                                                     style: TextStyle(fontSize: 9, color: mine ? Colors.white70 : theme.colorScheme.onSurfaceVariant)),
                                                 ],
                                               ]),
@@ -727,13 +728,13 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                         if (_selectedAttachmentSize != null) Text('${(_selectedAttachmentSize! / 1024 / 1024).toStringAsFixed(1)} MB'),
                                         TextButton(
                                           onPressed: _sending ? null : () => setState(() { _selectedAttachment = null; _selectedAttachmentSize = null; }),
-                                          child: const Text('إزالة'),
+                                          child: Text(codexText(context, 'إزالة')),
                                         ),
                                       ]),
                                     ),
                                   Row(children: [
                                     IconButton(
-                                      tooltip: 'إرفاق ملف',
+                                      tooltip: codexText(context, 'إرفاق ملف'),
                                       onPressed: _sending ? null : _pickAttachment,
                                       icon: const Icon(Icons.attach_file_rounded),
                                     ),
@@ -742,7 +743,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                   minLines: 1,
                                   maxLines: 4,
                                   decoration: InputDecoration(
-                                    hintText: _teamMode ? 'اكتب إعلان الفريق...' : 'اكتب رسالتك...',
+                                    hintText: _teamMode ? codexText(context, 'اكتب إعلان الفريق...') : codexText(context, 'اكتب رسالتك...'),
                                     filled: true,
                                     fillColor: theme.colorScheme.surfaceContainerHighest.withOpacity(.45),
                                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide.none),
@@ -795,9 +796,9 @@ class _ChatHero extends StatelessWidget {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('CODEX TEAM COMMUNICATION', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.25, fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
-        const Text('مركز المحادثات', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+        Text(codexText(context, 'مركز المحادثات'), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
-        Text('${contactCount} عضو متاح · ${unreadCount} رسالة غير مقروءة', style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, fontWeight: FontWeight.w600)),
+        Text('${contactCount} ${codexText(context, 'عضو متاح')} · ${unreadCount} ${codexText(context, 'رسالة غير مقروءة')}', style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, fontWeight: FontWeight.w600)),
       ])),
       const Icon(Icons.hub_rounded, color: Color(0xFFBBD0FF), size: 25),
     ]),
