@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,14 +73,14 @@ class ReportsPage extends ConsumerWidget {
     return Directionality(
       textDirection: Directionality.of(context),
       child: Scaffold(
-        appBar: AppBar(title: const Text('تقارير الأداء'), actions: [
-          IconButton(tooltip: 'تحديث', onPressed: () => ref.invalidate(operationsSnapshotProvider), icon: const Icon(Icons.refresh)),
+        appBar: AppBar(title: Text(codexText(context, 'تقارير الأداء')), actions: [
+          IconButton(tooltip: codexText(context, 'تحديث'), onPressed: () => ref.invalidate(operationsSnapshotProvider), icon: const Icon(Icons.refresh)),
         ]),
         body: snapshot.when(
           loading: () => const CodexLoadingSkeleton(),
           error: (_, __) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('تعذر تحميل مؤشرات الأداء'),
-            TextButton(onPressed: () => ref.invalidate(operationsSnapshotProvider), child: const Text('إعادة المحاولة')),
+            Text(codexText(context, 'تعذر تحميل مؤشرات الأداء')),
+            TextButton(onPressed: () => ref.invalidate(operationsSnapshotProvider), child: Text(codexText(context, 'إعادة المحاولة'))),
           ])),
           data: (data) {
             final now = DateTime.now();
@@ -91,7 +92,7 @@ class ReportsPage extends ConsumerWidget {
             return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 32), children: [
               const _ReportsHero(),
               const SizedBox(height: 10),
-              const Text('تُعرض المؤشرات التي تسمح بها صلاحيات حسابك فقط.', style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
+              Text(codexText(context, 'تُعرض المؤشرات التي تسمح بها صلاحيات حسابك فقط.'), style: TextStyle(color: CodexColors.secondary, fontSize: 11)),
               const SizedBox(height: 14),
               LayoutBuilder(builder: (context, box) {
                 final columns = box.maxWidth >= 900 ? 3 : box.maxWidth >= 520 ? 2 : 1;
@@ -109,7 +110,7 @@ class ReportsPage extends ConsumerWidget {
                     _Metric(label: 'أنشطة CRM', value: '${data.activities}', icon: Icons.forum_outlined),
                 ];
                 if (metrics.isEmpty) {
-                  return const Text('لا توجد صلاحيات إضافية لعرض مؤشرات العملاء أو المهام أو CRM.');
+                  return Text(codexText(context, 'لا توجد صلاحيات إضافية لعرض مؤشرات العملاء أو المهام أو CRM.'));
                 }
                 return Wrap(spacing: 10, runSpacing: 10, children: [
                   for (final metric in metrics) SizedBox(width: itemWidth, child: metric),
@@ -118,7 +119,7 @@ class ReportsPage extends ConsumerWidget {
               const SizedBox(height: 16),
               if (data.canViewTasks) ...[
                 Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('معدل إنجاز المهام (باستثناء الملغاة)', style: TextStyle(fontWeight: FontWeight.w800)),
+                  Text(codexText(context, 'معدل إنجاز المهام (باستثناء الملغاة)'), style: TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 12),
                   LinearProgressIndicator(value: completion, minHeight: 9, borderRadius: BorderRadius.circular(9)),
                   const SizedBox(height: 8),
@@ -194,12 +195,12 @@ class _ReportsHero extends StatelessWidget {
                       ],
                     ),
                     SizedBox(height: 10),
-                    Text('مركز التقارير والتحليلات', style: TextStyle(
+                    Text(codexText(context, 'مركز التقارير والتحليلات'), style: TextStyle(
                       color: Colors.white, fontSize: 21, height: 1.2,
                       fontWeight: FontWeight.w900,
                     )),
                     SizedBox(height: 7),
-                    Text('رؤية أوضح لأداء الأعمال والتشغيل واتخاذ القرار.',
+                    Text(codexText(context, 'رؤية أوضح لأداء الأعمال والتشغيل واتخاذ القرار.'),
                       style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
                   ],
                 ),
@@ -302,7 +303,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تنزيل التقرير. تحقق من الاتصال والصلاحيات وحاول مرة أخرى.')),
+          SnackBar(content: Text(codexText(context, 'تعذر تنزيل التقرير. تحقق من الاتصال والصلاحيات وحاول مرة أخرى.'))),
         );
       }
     }
@@ -322,13 +323,13 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
       if (mounted) {
         _refresh();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم إنشاء ملف PDF بنجاح.')),
+          SnackBar(content: Text(codexText(context, 'تم إنشاء ملف PDF بنجاح.'))),
         );
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر إنشاء التقرير. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')),
+          SnackBar(content: Text(codexText(context, 'تعذر إنشاء التقرير. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))),
         );
       }
     }
@@ -352,7 +353,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                 ),
                 IconButton(
                   onPressed: _refresh,
-                  tooltip: 'تحديث التقارير',
+                  tooltip: codexText(context, 'تحديث التقارير'),
                   icon: const Icon(Icons.refresh),
                 ),
               ],
@@ -421,7 +422,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                               ),
                                   if (report['pdf_status'] != 'generated')
                                     IconButton(
-                                      tooltip: 'إنشاء ملفات PDF',
+                                      tooltip: codexText(context, 'إنشاء ملفات PDF'),
                                       onPressed: () => _generate(report),
                                       icon: const Icon(Icons.picture_as_pdf_rounded),
                                     ),
@@ -440,7 +441,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                                   : 'تقرير الموظف: ${fileItem['employee_name']}'),
                               subtitle: Text(fileItem['pdf_status'] == 'generated' ? 'PDF جاهز' : 'غير جاهز'),
                               trailing: IconButton(
-                                tooltip: 'تنزيل PDF',
+                                tooltip: codexText(context, 'تنزيل PDF'),
                                 onPressed: fileItem['pdf_status'] == 'generated'
                                     ? () => _downloadPath(fileItem['storage_path'] as String)
                                     : null,
@@ -494,7 +495,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
       final employees = contacts.map((e) => Map<String,dynamic>.from(e as Map)).where((e) => e['role'] == 'member').toList();
       if (!mounted) return;
       if (employees.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا يوجد حساب Member نشط. أضف حساب الموظف أولًا من إدارة المستخدمين.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'لا يوجد حساب Member نشط. أضف حساب الموظف أولًا من إدارة المستخدمين.'))));
         return;
       }
       final data = await showDialog<Map<String,dynamic>>(context: context, builder: (_) => _TargetDialog(employees: employees));
@@ -505,7 +506,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
       });
       setState(() => _future = _load());
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الهدف. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر حفظ الهدف. راجع البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -517,7 +518,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
       final employees = contacts.map((e) => Map<String,dynamic>.from(e as Map)).where((e) => e['role'] == 'member').toList();
       if (!mounted) return;
       if (employees.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا يوجد حساب Member نشط. أضف حساب الموظف أولًا من إدارة المستخدمين.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'لا يوجد حساب Member نشط. أضف حساب الموظف أولًا من إدارة المستخدمين.'))));
         return;
       }
       final data = await showDialog<Map<String,dynamic>>(
@@ -538,7 +539,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
         );
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنشاء مجموعة الأهداف. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر إنشاء مجموعة الأهداف. راجع البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -548,14 +549,14 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
     final controller = TextEditingController(text: (target['actual_value'] ?? 0).toString());
     try {
       final value = await showDialog<double>(context: context, builder: (dialogContext) => AlertDialog(
-        title: Text('تحديث إنجاز ${target['metric_label']}'),
-        content: TextField(controller: controller, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'القيمة المحققة')),
+        title: Text('${codexText(context, 'تحديث إنجاز')} ${target['metric_label']}'),
+        content: TextField(controller: controller, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: codexText(context, 'القيمة المحققة'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إلغاء'))),
           FilledButton(onPressed: () {
             final parsed = double.tryParse(controller.text.trim());
             if (parsed != null && parsed >= 0) Navigator.pop(dialogContext, parsed);
-          }, child: const Text('حفظ')),
+          }, child: Text(codexText(context, 'حفظ'))),
         ],
       ));
       if (value == null) return;
@@ -572,19 +573,19 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
     final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageTargets) ?? false;
     return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        const Expanded(child: Text('الأهداف الأسبوعية والشهرية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-        if (canManage) IconButton(onPressed: _addTemplate, icon: const Icon(Icons.playlist_add_check_circle_outlined), tooltip: 'إنشاء أهداف حسب الدور'),
-        if (canManage) IconButton(onPressed: _addTarget, icon: const Icon(Icons.add_circle_outline), tooltip: 'إضافة هدف منفرد'),
-        IconButton(onPressed: () => setState(() => _future = _load()), icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+        Expanded(child: Text(codexText(context, 'الأهداف الأسبوعية والشهرية'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+        if (canManage) IconButton(onPressed: _addTemplate, icon: const Icon(Icons.playlist_add_check_circle_outlined), tooltip: codexText(context, 'إنشاء أهداف حسب الدور')),
+        if (canManage) IconButton(onPressed: _addTarget, icon: const Icon(Icons.add_circle_outline), tooltip: codexText(context, 'إضافة هدف منفرد')),
+        IconButton(onPressed: () => setState(() => _future = _load()), icon: const Icon(Icons.refresh), tooltip: codexText(context, 'تحديث')),
       ]),
       const SizedBox(height: 8),
       FutureBuilder<List<Map<String,dynamic>>>(
         future: _future,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) return const Padding(padding: EdgeInsets.all(18), child: Center(child: CircularProgressIndicator()));
-          if (snapshot.hasError) return Text('تعذر تحميل الأهداف الآن. حاول مرة أخرى.');
+          if (snapshot.connectionState == ConnectionState.waiting) return Padding(padding: EdgeInsets.all(18), child: Center(child: CircularProgressIndicator()));
+          if (snapshot.hasError) return Text(codexText(context, 'تعذر تحميل الأهداف الآن. حاول مرة أخرى.'));
           final rows = snapshot.data ?? [];
-          if (rows.isEmpty) return const Text('لم يتم تحديد أهداف للفريق بعد.');
+          if (rows.isEmpty) return Text(codexText(context, 'لم يتم تحديد أهداف للفريق بعد.'));
           return Column(children: rows.map((row) {
             final target = (row['target_value'] as num?)?.toDouble() ?? 0;
             final actual = (row['actual_value'] as num?)?.toDouble() ?? 0;
@@ -594,7 +595,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
               Row(children: [
                 Expanded(child: Text('${row['metric_label']} • ${row['employee_name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
                 Text(period, style: Theme.of(context).textTheme.bodySmall),
-                if (canManage) IconButton(onPressed: () => _updateActual(row), icon: const Icon(Icons.edit_outlined, size: 18), tooltip: 'تحديث الإنجاز'),
+                if (canManage) IconButton(onPressed: () => _updateActual(row), icon: const Icon(Icons.edit_outlined, size: 18), tooltip: codexText(context, 'تحديث الإنجاز')),
               ]),
               const SizedBox(height: 6),
               LinearProgressIndicator(value: ratio, minHeight: 7, borderRadius: BorderRadius.circular(8)),
@@ -631,11 +632,11 @@ class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: const Text('إنشاء مجموعة أهداف أسبوعية'),
+      title: Text(codexText(context, 'إنشاء مجموعة أهداف أسبوعية')),
       content: SizedBox(width: MediaQuery.sizeOf(context).width < 520 ? MediaQuery.sizeOf(context).width * .78 : 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
         DropdownButtonFormField<String>(
           initialValue: _employee,
-          decoration: const InputDecoration(labelText: 'الموظف'),
+          decoration: InputDecoration(labelText: codexText(context, 'الموظف')),
           items: widget.employees.map((e) => DropdownMenuItem(
             value: e['firebase_uid'] as String,
             child: Text(_employeeName(e)),
@@ -645,7 +646,7 @@ class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           initialValue: _template,
-          decoration: const InputDecoration(labelText: 'قالب الدور'),
+          decoration: InputDecoration(labelText: codexText(context, 'قالب الدور')),
           items: const [
             DropdownMenuItem(value: 'marketing', child: Text('Marketing')),
             DropdownMenuItem(value: 'sales', child: Text('Sales')),
@@ -654,12 +655,12 @@ class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
           onChanged: (v) => setState(() => _template = v ?? 'marketing'),
         ),
         const SizedBox(height: 12),
-        Text('الفترة: السبت ${_start.day}/${_start.month} إلى الخميس ${_start.add(const Duration(days: 5)).day}/${_start.add(const Duration(days: 5)).month}'),
+        Text('${codexText(context, 'الفترة')}: ${_start.day}/${_start.month} – ${_start.add(const Duration(days: 5)).day}/${_start.add(const Duration(days: 5)).month}'),
         const SizedBox(height: 4),
-        const Text('سيتم تجاهل المؤشرات الموجودة بالفعل لهذا الموظف ولن يتم تصفير إنجازاتها.', style: TextStyle(fontSize: 11)),
+        Text(codexText(context, 'سيتم تجاهل المؤشرات الموجودة بالفعل لهذا الموظف ولن يتم تصفير إنجازاتها.'), style: TextStyle(fontSize: 11)),
       ])),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(
           onPressed: _employee == null ? null : () => Navigator.pop(context, {
             'employee_uid': _employee,
@@ -667,7 +668,7 @@ class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
             'period_start': _start.toIso8601String().substring(0,10),
             'period_end': _start.add(const Duration(days:5)).toIso8601String().substring(0,10),
           }),
-          child: const Text('إنشاء الأهداف'),
+          child: Text(codexText(context, 'إنشاء الأهداف')),
         ),
       ],
     ),
@@ -689,21 +690,21 @@ class _TargetDialogState extends State<_TargetDialog> {
   void dispose() { _label.dispose(); _value.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
-    title: const Text('تحديد هدف للموظف'),
+    title: Text(codexText(context, 'تحديد هدف للموظف')),
     content: SizedBox(width: MediaQuery.sizeOf(context).width < 500 ? MediaQuery.sizeOf(context).width * .78 : 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      TextField(controller: _label, decoration: const InputDecoration(labelText: 'اسم المؤشر (مثل عدد العملاء الجدد)')),
+      TextField(controller: _label, decoration: InputDecoration(labelText: codexText(context, 'اسم المؤشر (مثل عدد العملاء الجدد)'))),
       const SizedBox(height: 10),
-      TextField(controller: _value, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'القيمة المستهدفة')),
+      TextField(controller: _value, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: codexText(context, 'القيمة المستهدفة'))),
       const SizedBox(height: 10),
-      DropdownButtonFormField<String>(initialValue: _period, decoration: const InputDecoration(labelText: 'الفترة'), items: const [
-        DropdownMenuItem(value: 'weekly', child: Text('أسبوعي')),
-        DropdownMenuItem(value: 'monthly', child: Text('شهري')),
+      DropdownButtonFormField<String>(initialValue: _period, decoration: InputDecoration(labelText: codexText(context, 'الفترة')), items: [
+        DropdownMenuItem(value: 'weekly', child: Text(codexText(context, 'أسبوعي'))),
+        DropdownMenuItem(value: 'monthly', child: Text(codexText(context, 'شهري'))),
       ], onChanged: (v) => setState(() => _period = v ?? 'weekly')),
       const SizedBox(height: 10),
-      DropdownButtonFormField<String>(initialValue: _employee, decoration: const InputDecoration(labelText: 'الموظف'), items: widget.employees.map((e) => DropdownMenuItem(value: e['firebase_uid'] as String, child: Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف'))).toList(), onChanged: (v) => setState(() => _employee = v)),
+      DropdownButtonFormField<String>(initialValue: _employee, decoration: InputDecoration(labelText: codexText(context, 'الموظف')), items: widget.employees.map((e) => DropdownMenuItem(value: e['firebase_uid'] as String, child: Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف'))).toList(), onChanged: (v) => setState(() => _employee = v)),
     ]))),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
       FilledButton(onPressed: () {
         final value = double.tryParse(_value.text.trim());
         if (_label.text.trim().isEmpty || value == null || value <= 0 || _employee == null) return;
@@ -716,7 +717,7 @@ class _TargetDialogState extends State<_TargetDialog> {
           'period_start': start.toIso8601String().substring(0,10), 'period_end': end.toIso8601String().substring(0,10),
           'target_value': value, 'unit': 'count',
         });
-      }, child: const Text('حفظ الهدف')),
+      }, child: Text(codexText(context, 'حفظ الهدف'))),
     ],
   ));
 }
