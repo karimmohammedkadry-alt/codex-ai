@@ -25,6 +25,16 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
     _future = widget.canView ? _load() : Future.value(const _SocialAnalyticsData([], [], [], [], [], [], []));
   }
 
+  @override
+  void didUpdateWidget(covariant SocialAnalyticsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.canView && widget.canView) {
+      _future = _load();
+    } else if (oldWidget.canView && !widget.canView) {
+      _future = Future.value(const _SocialAnalyticsData([], [], [], [], [], [], []));
+    }
+  }
+
   String _key(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
