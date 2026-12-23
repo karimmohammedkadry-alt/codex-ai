@@ -139,7 +139,7 @@ class _CampaignDialogState extends State<_CampaignDialog>{
  DateTime? _start,_end;
  @override void dispose(){_name.dispose();_budget.dispose();_audience.dispose();_notes.dispose();super.dispose();}
  Future<DateTime?> _pick(DateTime? value) async=>showDatePicker(context:context,initialDate:value??DateTime.now(),firstDate:DateTime(2020),lastDate:DateTime.now().add(const Duration(days:730)));
- @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+ @override Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
   title:const Text('إنشاء حملة'),
   content:SizedBox(width:460,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
    TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم الحملة *')),
@@ -197,7 +197,7 @@ class _CampaignMetricDialogState extends State<_CampaignMetricDialog>{
  int _int(TextEditingController c)=>int.tryParse(c.text.trim())??0;
  double _double(TextEditingController c)=>double.tryParse(c.text.trim())??0;
  Widget _field(TextEditingController c,String label,{bool decimal=false})=>Padding(padding:const EdgeInsets.only(top:7),child:TextField(controller:c,keyboardType:TextInputType.numberWithOptions(decimal:decimal),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
- @override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+ @override Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
   title:const Text('إضافة نتائج الحملة لليوم'),
   content:SizedBox(width:440,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
    ListTile(contentPadding:EdgeInsets.zero,title:const Text('التاريخ'),subtitle:Text(_date.toIso8601String().substring(0,10)),trailing:TextButton(onPressed:()async{final d=await showDatePicker(context:context,initialDate:_date,firstDate:DateTime(2020),lastDate:DateTime.now().add(const Duration(days:1)));if(d!=null)setState(()=>_date=d);},child:const Text('تغيير'))),
