@@ -42,29 +42,54 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('تعذر الاتصال بالخدمة');
 
-    final opportunities = await db
-        .from('sales_opportunities')
-        .select()
-        .order('updated_at', ascending: false)
-        .limit(300);
-    final quotations = await db
-        .from('sales_quotations')
-        .select()
-        .order('created_at', ascending: false)
-        .limit(300);
-    final clients = await db
-        .from('clients')
-        .select('id,full_name,company_name')
-        .order('full_name')
-        .limit(1000);
-    final employees = await db.from('chat_contacts')
+    Future<List<Map<String, dynamic>>> loadPagedRows({
+      required String table,
+      required String columns,
+      required String orderBy,
+      required bool ascending,
+    }) async {
+      const pageSize = 500;
+      final rows = <Map<String, dynamic>>[];
+      for (var offset = 0;; offset += pageSize) {
+        final page = await db
+            .from(table)
+            .select(columns)
+            .order(orderBy, ascending: ascending)
+            .order('id', ascending: true)
+            .range(offset, offset + pageSize - 1);
+        rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+      }
+      return rows;
+    }
+
+    final opportunities = await loadPagedRows(
+      table: 'sales_opportunities',
+      columns: '*',
+      orderBy: 'updated_at',
+      ascending: false,
+    );
+    final quotations = await loadPagedRows(
+      table: 'sales_quotations',
+      columns: '*',
+      orderBy: 'created_at',
+      ascending: false,
+    );
+    final clients = await loadPagedRows(
+      table: 'clients',
+      columns: 'id,full_name,company_name',
+      orderBy: 'full_name',
+      ascending: true,
+    );
+    final employees = await db
+        .from('chat_contacts')
         .select('firebase_uid,full_name,username,role,job_title,department');
 
     return _SalesSnapshot(
-      opportunities.map((e) => Map<String,dynamic>.from(e)).toList(),
-      quotations.map((e) => Map<String,dynamic>.from(e)).toList(),
-      clients.map((e) => Map<String,dynamic>.from(e)).toList(),
-      employees.map((e) => Map<String,dynamic>.from(e as Map)).toList(),
+      opportunities,
+      quotations,
+      clients,
+      employees.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
     );
   }
 
