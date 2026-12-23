@@ -107,7 +107,7 @@ class ClientDetailsPage extends ConsumerWidget {
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
     try {
-      await db.from('clients').update({
+      final updated = await db.from('clients').update({
         'custom_fields': {
           ...client.customFields,
           'phone_status': 'تم التحقق يدويًا',
@@ -115,7 +115,10 @@ class ClientDetailsPage extends ConsumerWidget {
           'phone_verified_by_uid': uid,
         },
         'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', client.id);
+      }).eq('id', client.id).select('id').maybeSingle();
+      if (updated == null) {
+        throw StateError('لم يتم تسجيل التحقق؛ ربما لم يعد العميل متاحًا أو لا تملك الصلاحية.');
+      }
       ref.invalidate(clientsProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
