@@ -46,7 +46,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
 
-    final results = await Future.wait([
+    final results = await Future.wait<dynamic>(<Future<dynamic>>[
       db.from('codex_ai_agent_memory')
           .select('id,owner_uid,memory_key,memory_value,memory_type,source_run_id,expires_at,updated_at')
           .eq('agent_id', widget.agentId)
