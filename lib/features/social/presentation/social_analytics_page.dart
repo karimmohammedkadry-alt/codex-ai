@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'social_localization.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
@@ -156,7 +157,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
   @override
   Widget build(BuildContext context) {
     if (!widget.canView) {
-      return const Center(child: Text('ليس لديك صلاحية عرض تحليلات السوشيال.'));
+      return const Center(child: Text(socialText(context, 'ليس لديك صلاحية عرض تحليلات السوشيال.'))));
     }
     return FutureBuilder<_SocialAnalyticsData>(
       future: _future,
@@ -176,7 +177,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                 FilledButton.icon(
                   onPressed: _refresh,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('إعادة المحاولة'),
+                  label: Text(socialText(context, 'إعادة المحاولة'))),
                 ),
               ]),
             ),
@@ -253,7 +254,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                       prefixIcon: Icon(Icons.account_circle_outlined),
                     ),
                     items: [
-                      const DropdownMenuItem(value: '__all__', child: Text('كل الحسابات')),
+                      const DropdownMenuItem(value: '__all__', child: Text(socialText(context, 'كل الحسابات')))),
                       for (final account in accounts)
                         DropdownMenuItem(
                           value: account['id'] as String,
@@ -269,8 +270,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                     label: Text('تاريخ التحليل: $_dateKey'),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'اختر الحساب واليوم لعرض الأرقام المسجلة والمنشورات التي نُشرت في هذا التاريخ.',
+                  Text(socialText(context, 'اختر الحساب واليوم لعرض الأرقام المسجلة والمنشورات التي نُشرت في هذا التاريخ.')),
                     style: TextStyle(fontSize: 12, color: Colors.grey, height: 1.5),
                   ),
                 ]),
@@ -281,7 +281,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(20),
-                  child: Text('أضف حساب Facebook أو Instagram أو TikTok أولًا لبدء التحليل.'),
+                  child: Text(socialText(context, 'أضف حساب Facebook أو Instagram أو TikTok أولًا لبدء التحليل.'))),
                 ),
               )
             else ...[
@@ -309,7 +309,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                       reachChange >= 0 ? Icons.trending_up : Icons.trending_down,
                       color: reachChange >= 0 ? Colors.green : Colors.orange,
                     ),
-                    title: const Text('تغير الوصول مقارنة باليوم السابق'),
+                    title: Text(socialText(context, 'تغير الوصول مقارنة باليوم السابق'))),
                     subtitle: Text('${reachChange >= 0 ? '+' : ''}${_format(reachChange)}'),
                   ),
                 ),
@@ -317,7 +317,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('حالة الربط والمزامنة',
+                    Text(socialText(context, 'حالة الربط والمزامنة')),
                         style: TextStyle(fontWeight: FontWeight.w900)),
                     const SizedBox(height: 8),
                     for (final account in selectedAccounts)
@@ -343,7 +343,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                 const Card(
                   child: Padding(
                     padding: EdgeInsets.all(16),
-                    child: Text('لا توجد منشورات مسجلة كمنشورة في هذا اليوم. تأكد من تاريخ النشر المسجل للحساب.'),
+                    child: Text(socialText(context, 'لا توجد منشورات مسجلة كمنشورة في هذا اليوم. تأكد من تاريخ النشر المسجل للحساب.'))),
                   ),
                 ),
               for (final post in postsForDay)
@@ -366,8 +366,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                           : campaignRoas.entries.map((e) => '${e.key} ${e.value.toStringAsFixed(2)}x').join(' • '),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'يتم عرض بيانات الحملات المسجلة فقط. لا يتم تشغيل الإعلانات أو جمع ميزانياتها تلقائيًا.',
+                    Text(socialText(context, 'يتم عرض بيانات الحملات المسجلة فقط. لا يتم تشغيل الإعلانات أو جمع ميزانياتها تلقائيًا.')),
                       style: TextStyle(fontSize: 11, color: Colors.grey),
                     ),
                   ]),
@@ -402,7 +401,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('الوصول خلال آخر 7 أيام حتى التاريخ المحدد',
+          Text(socialText(context, 'الوصول خلال آخر 7 أيام حتى التاريخ المحدد')),
               style: TextStyle(fontWeight: FontWeight.w900)),
           const SizedBox(height: 14),
           SizedBox(
@@ -442,8 +441,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               ],
             ),
           ),
-          const Text(
-            'الفراغ يعني أن المنصة لم توفر لقطة وصول لهذا اليوم؛ لا يتم تحويل البيانات المفقودة إلى صفر.',
+          Text(socialText(context, 'الفراغ يعني أن المنصة لم توفر لقطة وصول لهذا اليوم؛ لا يتم تحويل البيانات المفقودة إلى صفر.')),
             style: TextStyle(fontSize: 10, color: Colors.grey),
           ),
         ]),
@@ -535,7 +533,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
           if (metric == null)
             const Padding(
               padding: EdgeInsets.only(top: 8),
-              child: Text('لا توجد لقطة أداء لهذا المنشور في اليوم المحدد.',
+              child: Text(socialText(context, 'لا توجد لقطة أداء لهذا المنشور في اليوم المحدد.')),
                   style: TextStyle(fontSize: 11, color: Colors.grey)),
             )
           else
@@ -597,7 +595,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
           Row(children: const [
             Icon(Icons.fact_check_outlined),
             SizedBox(width: 8),
-            Expanded(child: Text('قراءة المؤشرات المتاحة', style: TextStyle(fontWeight: FontWeight.w900))),
+            Expanded(child: Text(socialText(context, 'قراءة المؤشرات المتاحة')), style: TextStyle(fontWeight: FontWeight.w900))),
           ]),
           const SizedBox(height: 8),
           for (final issue in issues)
@@ -608,7 +606,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               title: Text(issue),
             ),
           const Divider(),
-          const Text('اقتراحات قابلة للتجربة', style: TextStyle(fontWeight: FontWeight.w800)),
+          Text(socialText(context, 'اقتراحات قابلة للتجربة')), style: TextStyle(fontWeight: FontWeight.w800)),
           for (final suggestion in suggestions)
             ListTile(
               dense: true,
@@ -617,8 +615,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               title: Text(suggestion),
             ),
           const SizedBox(height: 4),
-          const Text(
-            'التشخيص استرشادي ومبني فقط على البيانات المتاحة. انخفاض الوصول وحده لا يثبت وجود حظر خفي أو Shadowban.',
+          Text(socialText(context, 'التشخيص استرشادي ومبني فقط على البيانات المتاحة. انخفاض الوصول وحده لا يثبت وجود حظر خفي أو Shadowban.')),
             style: TextStyle(fontSize: 11, color: Colors.grey, height: 1.5),
           ),
         ]),
@@ -697,9 +694,9 @@ class _AnalyticsHero extends StatelessWidget {
                 IconButton(onPressed: onRefresh, tooltip: 'تحديث البيانات', icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
               ]),
               const SizedBox(height: 10),
-              const Text('تحليلات السوشيال', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
+              Text(socialText(context, 'تحليلات السوشيال')), style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
               const SizedBox(height: 6),
-              const Text('قراءة موحّدة للأداء المسجل، ومقارنة الحسابات، ومتابعة مؤشرات النمو.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+              Text(socialText(context, 'قراءة موحّدة للأداء المسجل، ومقارنة الحسابات، ومتابعة مؤشرات النمو.')), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
               const SizedBox(height: 15),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
