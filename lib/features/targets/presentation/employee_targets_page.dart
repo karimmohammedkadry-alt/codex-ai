@@ -72,6 +72,18 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
     }
     setState(() { _loading = true; _error = null; });
     try {
+      final policy = await ref.read(accessPolicyProvider.future);
+      if (!policy.allows(CodexPermission.viewTargets)) {
+        if (!mounted) return;
+        setState(() {
+          _targets = [];
+          _updates = [];
+          _employees = [];
+          _loading = false;
+          _error = 'ليس لديك صلاحية عرض الأهداف.';
+        });
+        return;
+      }
       final targets = await db.from('employee_targets')
           .select('id,employee_uid,metric_key,metric_label,department_key,period_type,period_start,period_end,target_value,actual_value,unit,notes,created_at')
           .eq('period_start', _dateKey(_weekStart))
