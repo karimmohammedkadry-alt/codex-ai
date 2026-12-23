@@ -31,7 +31,7 @@ class SettingsPage extends ConsumerWidget {
           Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person_outline)),
             title: Text(locale == 'ar' ? 'الحساب' : 'Account'),
-            subtitle: Text('اسم المستخدم: $username'),
+            subtitle: Text(locale == 'ar' ? 'اسم المستخدم: $username' : 'Username: $username'),
             trailing: const Icon(Icons.verified_user_outlined),
           )),
           const SizedBox(height: 12),
@@ -85,7 +85,7 @@ class SettingsPage extends ConsumerWidget {
                 } catch (error, stackTrace) {
                   AppLogger.error('Language preference save failed', error, stackTrace);
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تعذر حفظ اللغة. حاول مرة أخرى.')),
+                    SnackBar(content: Text(locale == 'ar' ? 'تعذر حفظ اللغة. حاول مرة أخرى.' : 'Could not save the language. Please try again.')), 
                   );
                 }
               }),
@@ -115,7 +115,7 @@ class SettingsPage extends ConsumerWidget {
                 } catch (error, stackTrace) {
                   AppLogger.error('Appearance preference save failed', error, stackTrace);
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تعذر حفظ المظهر. حاول مرة أخرى.')),
+                    SnackBar(content: Text(locale == 'ar' ? 'تعذر حفظ المظهر. حاول مرة أخرى.' : 'Could not save the appearance. Please try again.')), 
                   );
                 }
               }),
@@ -136,7 +136,7 @@ class SettingsPage extends ConsumerWidget {
                 } catch (error, stackTrace) {
                   AppLogger.error('Notification preference save failed', error, stackTrace);
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تعذر حفظ إعداد الإشعارات. حاول مرة أخرى.')),
+                    SnackBar(content: Text(locale == 'ar' ? 'تعذر حفظ إعداد الإشعارات. حاول مرة أخرى.' : 'Could not save notification settings. Please try again.')), 
                   );
                 }
               },
@@ -151,7 +151,6 @@ class SettingsPage extends ConsumerWidget {
             const Divider(height: 1),
             ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: Text(locale == 'ar' ? 'حالة الاتصال' : 'Connection status'), subtitle: Text(user == null ? (locale == 'ar' ? 'لا توجد جلسة مستخدم نشطة' : 'No active user session') : (locale == 'ar' ? 'تم تسجيل الدخول' : 'Signed in'))),
           ])),
-          const SizedBox(height: 16),
           const SizedBox(height: 16),
           OutlinedButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(locale == 'ar' ? 'رجوع' : 'Back')),
           const SizedBox(height: 8),
