@@ -495,7 +495,7 @@ class AppShell extends ConsumerWidget {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(isArabic ? 'إغلاق' : 'Close'),
+                child: Text(Localizations.localeOf(dialogContext).languageCode == 'ar' ? 'إغلاق' : 'Close'),
               ),
             ],
           );
@@ -1035,7 +1035,7 @@ String _localizedMenuText(String label, String languageCode) {
     'الحضور والانصراف' => 'Attendance',
     'الشيفتات وجداول الدوام' => 'Shifts & schedules',
     'إدارة المستخدمين' || 'المستخدمون' => 'User management',
-    'المالية والتشغيل' => 'Finance & operations',
+    'المالية والتشغيل' || 'إدارة CODEX / ERP' => 'Finance & operations',
     'التقارير والتحليلات' => 'Reports & analytics',
     'الإشعارات' => 'Notifications',
     'مساعد CODEX' => 'CODEX assistant',
