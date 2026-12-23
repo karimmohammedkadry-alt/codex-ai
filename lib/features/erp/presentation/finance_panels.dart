@@ -693,7 +693,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
   void dispose() { _amount.dispose(); _milestone.dispose(); _due.dispose(); _notes.dispose(); super.dispose(); }
 
   @override
-  Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
+  Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
     title: const Text('تسجيل دفعة عميل'),
     content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'المبلغ')),
@@ -798,7 +798,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
   @override
   void dispose() { _title.dispose(); _amount.dispose(); _date.dispose(); _notes.dispose(); super.dispose(); }
   @override
-  Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
+  Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
     title: Text(widget.initial == null ? 'تسجيل مصروف تشغيلي' : 'تعديل مصروف تشغيلي'),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _title, decoration: const InputDecoration(labelText: 'وصف المصروف')),
@@ -878,7 +878,7 @@ class _ProjectFinancialDialogState extends State<_ProjectFinancialDialog> {
   @override
   void dispose() { _contract.dispose(); _estimated.dispose(); _actual.dispose(); _terms.dispose(); _notes.dispose(); super.dispose(); }
   @override
-  Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
+  Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
     title: Text('تكلفة وربحية ${widget.project['name']}'),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _contract, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'قيمة العقد')),
@@ -955,7 +955,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
   @override
   void dispose() { _service.dispose(); _amount.dispose(); _nextDate.dispose(); _endDate.dispose(); _notes.dispose(); super.dispose(); }
   @override
-  Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
+  Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
     title: Text(widget.initial == null ? 'إضافة اشتراك خدمة' : 'تعديل اشتراك خدمة'),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       DropdownButtonFormField<String?>(value: _clientId, decoration: const InputDecoration(labelText: 'العميل'), items: [
