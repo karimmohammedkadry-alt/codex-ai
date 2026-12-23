@@ -9,7 +9,7 @@ final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref)
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
   final employeeQuery = client.rpc('get_codex_employee_directory');
-  final results = await Future.wait([
+  final results = await Future.wait<dynamic>(<Future<dynamic>>[
     client.from('attendance_shifts')
         .select('id,name,description,start_time,end_time,working_days,grace_minutes,is_active')
         .order('name'),
@@ -61,7 +61,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
     ref.invalidate(attendanceCairoBusinessDateProvider);
     ref.invalidate(attendanceShiftDataProvider);
     ref.invalidate(attendanceScheduleDaysProvider);
-    await Future.wait([
+    await Future.wait<dynamic>(<Future<dynamic>>[
       ref.read(attendanceShiftDataProvider.future),
       ref.read(attendanceScheduleDaysProvider.future),
     ]);
