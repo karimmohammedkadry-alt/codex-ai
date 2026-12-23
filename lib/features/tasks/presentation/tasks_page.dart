@@ -322,8 +322,8 @@ class TasksPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 14),
                 if (items.isEmpty)
-                  const Card(child: Padding(
-                    padding: EdgeInsets.all(28),
+                  Card(child: Padding(
+                    padding: const EdgeInsets.all(28),
                     child: Column(children: [
                       Icon(Icons.task_alt, size: 44, color: CodexColors.secondary),
                       SizedBox(height: 10),
@@ -929,7 +929,7 @@ class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
                             DropdownButtonFormField<String>(
                               value: _types[id] ?? 'finish_to_start',
                               decoration: InputDecoration(labelText: codexText(context, 'نوع الاعتماد')),
-                              items: const [
+                              items: [
                                 DropdownMenuItem(value: 'finish_to_start', child: Text(codexText(context, 'نهاية السابقة ← بداية المهمة'))),
                                 DropdownMenuItem(value: 'start_to_start', child: Text(codexText(context, 'بداية السابقة ← بداية المهمة'))),
                                 DropdownMenuItem(value: 'finish_to_finish', child: Text(codexText(context, 'نهاية السابقة ← نهاية المهمة'))),
