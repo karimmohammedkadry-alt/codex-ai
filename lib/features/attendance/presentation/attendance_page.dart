@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 ﻿
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -188,7 +189,7 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
       text: 'تقارير الموظفين والحضور — $totalRows سجل',
     ));
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تم تجهيز ملف الموظفين بعدد $totalRows سجل.')),
+      SnackBar(content: Text('${codexText(context, 'تم تجهيز ملف الموظفين بعدد')} $totalRows ${codexText(context, 'سجل')}.')),
     );
   } catch (error) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -276,7 +277,7 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
       _refresh();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تم تجهيز $submitted ملخص حضور للمراجعة.')),
+          SnackBar(content: Text('${codexText(context, 'تم تجهيز')} $submitted ${codexText(context, 'ملخص حضور للمراجعة')}.')),
         );
       }
     } catch (error) {
@@ -307,25 +308,25 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
         builder: (dialogContext) {
           final controller = TextEditingController();
           return AlertDialog(
-            title: const Text('سبب رفض ملخص الحضور'),
+            title: Text(codexText(context, 'سبب رفض ملخص الحضور')),
             content: TextField(
               controller: controller,
               autofocus: true,
               minLines: 2,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'سبب الرفض',
+              decoration: InputDecoration(
+                labelText: codexText(context, 'سبب الرفض'),
                 border: OutlineInputBorder(),
               ),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('إلغاء'),
+                child: Text(codexText(context, 'إلغاء')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
-                child: const Text('تأكيد الرفض'),
+                child: Text(codexText(context, 'تأكيد الرفض')),
               ),
             ],
           );
@@ -343,7 +344,7 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر مراجعة ملخص الحضور. تحقق من حالة الطلب والصلاحيات.')),
+          SnackBar(content: Text(codexText(context, 'تعذر مراجعة ملخص الحضور. تحقق من حالة الطلب والصلاحيات.'))),
         );
       }
     }
@@ -369,12 +370,12 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('مراجعة الحضور الشهري', style: TextStyle(fontWeight: FontWeight.w900)),
+                  Text(codexText(context, 'مراجعة الحضور الشهري'), style: TextStyle(fontWeight: FontWeight.w900)),
                   const SizedBox(height: 6),
-                  const Text('ميزة اعتماد الملخصات غير متاحة حاليًا.'),
+                  Text(codexText(context, 'ميزة اعتماد الملخصات غير متاحة حاليًا.')),
                   Align(
                     alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                    child: TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
                   ),
                 ],
               ),
@@ -391,28 +392,28 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
               children: [
                 Row(
                   children: [
-                    const Expanded(
-                      child: Text('مراجعة الحضور الشهري', style: TextStyle(fontWeight: FontWeight.w900)),
+                    Expanded(
+                      child: Text(codexText(context, 'مراجعة الحضور الشهري'), style: TextStyle(fontWeight: FontWeight.w900)),
                     ),
                     IconButton(
-                      tooltip: 'تحديث',
+                      tooltip: codexText(context, 'تحديث'),
                       onPressed: _refresh,
                       icon: const Icon(Icons.refresh),
                     ),
                   ],
                 ),
-                Text('ملخصات معلّقة للمراجعة: $pending'),
+                Text('${codexText(context, 'ملخصات معلّقة للمراجعة')}: $pending'),
                 const SizedBox(height: 8),
                 if (widget.canSubmit)
                   OutlinedButton.icon(
                     onPressed: _submitCurrentMonth,
                     icon: const Icon(Icons.fact_check_outlined),
-                    label: const Text('تجهيز ملخصات الشهر السابق'),
+                    label: Text(codexText(context, 'تجهيز ملخصات الشهر السابق')),
                   ),
                 if (data.rows.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('لا توجد ملخصات حضور مرسلة للمراجعة.'),
+                    child: Text(codexText(context, 'لا توجد ملخصات حضور مرسلة للمراجعة.')),
                   ),
                 for (final row in data.rows)
                   ListTile(
@@ -424,7 +425,7 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
                               ? Icons.report_gmailerrorred_outlined
                               : Icons.pending_actions_outlined,
                     ),
-                    title: Text(data.names[row['employee_uid']] ?? 'موظف'),
+                    title: Text(data.names[row['employee_uid']] ?? codexText(context, 'موظف')),
                     subtitle: Text(
                       '${row['period_start']} • حضور: ${row['present_days']} • تأخير: ${row['late_days']} • غياب: ${row['absent_days']} • معذور: ${row['excused_days']} • ساعات: ${((row['worked_minutes'] as num?)?.toInt() ?? 0) ~/ 60}',
                     ),
@@ -435,12 +436,12 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
                             spacing: 0,
                             children: [
                               IconButton(
-                                tooltip: 'اعتماد',
+                                tooltip: codexText(context, 'اعتماد'),
                                 onPressed: () => _review(row, 'approved'),
                                 icon: const Icon(Icons.check_circle_outline, color: Colors.green),
                               ),
                               IconButton(
-                                tooltip: 'رفض',
+                                tooltip: codexText(context, 'رفض'),
                                 onPressed: () => _review(row, 'rejected'),
                                 icon: const Icon(Icons.cancel_outlined, color: Colors.red),
                               ),
@@ -522,12 +523,12 @@ class _AttendanceHero extends StatelessWidget {
                       )),
                     ]),
                     const SizedBox(height: 10),
-                    const Text('الحضور والانصراف', style: TextStyle(
+                    Text(codexText(context, 'الحضور والانصراف'), style: TextStyle(
                       color: Colors.white, fontSize: 22,
                       fontWeight: FontWeight.w900, height: 1.2,
                     )),
                     const SizedBox(height: 7),
-                    Text('متابعة الدوام وسجل الفريق • $dateLabel',
+                    Text('${codexText(context, 'متابعة الدوام وسجل الفريق')} • $dateLabel',
                       style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
                   ],
                 ),
@@ -591,13 +592,13 @@ class AttendancePage extends ConsumerWidget {
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('الحضور والانصراف', style: TextStyle(fontWeight: FontWeight.w900)),
+          title: Text(codexText(context, 'الحضور والانصراف'), style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
             if (canManage)
-              IconButton(tooltip: 'إدارة الشيفتات وجداول الدوام', onPressed: () => context.push('/attendance/shifts'), icon: const Icon(Icons.calendar_month_outlined)),
+              IconButton(tooltip: codexText(context, 'إدارة الشيفتات وجداول الدوام'), onPressed: () => context.push('/attendance/shifts'), icon: const Icon(Icons.calendar_month_outlined)),
             if (canSeeAll || canSeeTeam || canSeeReports)
-              IconButton(tooltip: 'تصدير Excel للموظفين', onPressed: () => _exportEmployeeExcel(context, ref), icon: const Icon(Icons.file_download_outlined)),
-            IconButton(tooltip: 'تحديث', onPressed: () { ref.invalidate(attendanceCairoBusinessDateProvider); ref.invalidate(attendanceRecordsProvider); ref.invalidate(attendanceMonthlyRecordsProvider); }, icon: const Icon(Icons.refresh)),
+              IconButton(tooltip: codexText(context, 'تصدير Excel للموظفين'), onPressed: () => _exportEmployeeExcel(context, ref), icon: const Icon(Icons.file_download_outlined)),
+            IconButton(tooltip: codexText(context, 'تحديث'), onPressed: () { ref.invalidate(attendanceCairoBusinessDateProvider); ref.invalidate(attendanceRecordsProvider); ref.invalidate(attendanceMonthlyRecordsProvider); }, icon: const Icon(Icons.refresh)),
           ],
         ),
         body: records.when(
@@ -606,7 +607,7 @@ class AttendancePage extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('تعذر تحميل سجل الحضور. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.', textAlign: TextAlign.center),
+                Text(codexText(context, 'تعذر تحميل سجل الحضور. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.'), textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: () {
@@ -615,7 +616,7 @@ class AttendancePage extends ConsumerWidget {
                     ref.invalidate(attendanceMonthlyRecordsProvider);
                   },
                   icon: const Icon(Icons.refresh),
-                  label: const Text('إعادة المحاولة'),
+                  label: Text(codexText(context, 'إعادة المحاولة')),
                 ),
               ]),
             ),
@@ -658,9 +659,9 @@ class AttendancePage extends ConsumerWidget {
                       error: (error, _) => Card(child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Row(children: [
-                          const Expanded(child: Text('تعذر تحميل ملخص الشهر. حاول تحديث الصفحة.')),
+                          Expanded(child: Text(codexText(context, 'تعذر تحميل ملخص الشهر. حاول تحديث الصفحة.'))),
                           IconButton(
-                            tooltip: 'إعادة المحاولة',
+                            tooltip: codexText(context, 'إعادة المحاولة'),
                             onPressed: () => ref.invalidate(attendanceMonthlyRecordsProvider),
                             icon: const Icon(Icons.refresh),
                           ),
@@ -685,9 +686,9 @@ class AttendancePage extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text('ملخص الشهر الحالي', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                                Text(codexText(context, 'ملخص الشهر الحالي'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
                                 const SizedBox(height: 4),
-                                const Text('السجلات الظاهرة حسب صلاحيات حسابك. الغياب غير المسجل لا يُحسب، والمدة لا تخصم الاستراحات.', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                                Text(codexText(context, 'السجلات الظاهرة حسب صلاحيات حسابك. الغياب غير المسجل لا يُحسب، والمدة لا تخصم الاستراحات.'), style: TextStyle(fontSize: 11, color: Colors.grey)),
                                 const SizedBox(height: 12),
                                 Wrap(
                                   spacing: 8,
@@ -711,7 +712,7 @@ class AttendancePage extends ConsumerWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        const Text('تسجيل حضورك', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                        Text(codexText(context, 'تسجيل حضورك'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                         const SizedBox(height: 6),
                         Text(
                           ownToday == null ? 'لم يتم تسجيل حضورك اليوم بعد.' : ownToday['check_out_at'] == null ? 'تم تسجيل حضورك الساعة ${_time(ownToday['check_in_at'])}.' : 'تم تسجيل حضورك وانصرافك لهذا اليوم.',
@@ -722,27 +723,27 @@ class AttendancePage extends ConsumerWidget {
                           FilledButton.icon(
                             onPressed: uid == null ? null : () => _checkIn(context, ref, uid, todayKey),
                             icon: const Icon(Icons.login_rounded),
-                            label: const Text('تسجيل الحضور'),
+                            label: Text(codexText(context, 'تسجيل الحضور')),
                           )
                         else if (ownToday['check_out_at'] == null)
                           FilledButton.icon(
                             onPressed: uid == null ? null : () => _checkOut(context, ref, ownToday['id'] as String),
                             icon: const Icon(Icons.logout_rounded),
-                            label: const Text('تسجيل الانصراف'),
+                            label: Text(codexText(context, 'تسجيل الانصراف')),
                           )
                         else
-                          const Chip(avatar: Icon(Icons.check_circle, color: Colors.green), label: Text('تم تسجيل اليوم')),
+                          const Chip(avatar: Icon(Icons.check_circle, color: Colors.green), label: Text(codexText(context, 'تم تسجيل اليوم'))),
                       ]),
                     ),
                   ),
                   const SizedBox(height: 18),
                   Row(children: [
                     Expanded(child: Text(canSeeAll ? 'سجل الفريق' : 'سجلك', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
-                    Text('${items.length} سجل', style: Theme.of(context).textTheme.bodySmall),
+                    Text('${items.length} ${codexText(context, 'سجل')}', style: Theme.of(context).textTheme.bodySmall),
                   ]),
                   const SizedBox(height: 8),
                   if (items.isEmpty)
-                    const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('لا توجد سجلات حضور حتى الآن.')))
+                    Padding(padding: EdgeInsets.all(32), child: Center(child: Text(codexText(context, 'لا توجد سجلات حضور حتى الآن.'))))
                   else
                     ...items.map((row) {
                       final name = users.valueOrNull?[row['employee_uid']] ?? (row['employee_uid'] == uid ? 'أنت' : 'موظف');
@@ -760,7 +761,7 @@ class AttendancePage extends ConsumerWidget {
                           ),
                           trailing: canManage
                               ? IconButton(
-                                  tooltip: 'تصحيح سجل الحضور',
+                                  tooltip: codexText(context, 'تصحيح سجل الحضور'),
                                   onPressed: () => _editRecord(context, ref, row),
                                   icon: const Icon(Icons.edit_outlined),
                                 )
@@ -769,7 +770,7 @@ class AttendancePage extends ConsumerWidget {
                       );
                     }),
                   if (!canManage && !canSeeAll)
-                    const Padding(padding: EdgeInsets.only(top: 8), child: Text('يمكنك تسجيل حضورك وانصرافك، ولا يمكنك الاطلاع على سجلات باقي الفريق.', style: TextStyle(fontSize: 11, color: Colors.grey))),
+                    Padding(padding: EdgeInsets.only(top: 8), child: Text(codexText(context, 'يمكنك تسجيل حضورك وانصرافك، ولا يمكنك الاطلاع على سجلات باقي الفريق.'), style: TextStyle(fontSize: 11, color: Colors.grey))),
                 ],
               ),
             );
@@ -795,11 +796,11 @@ class AttendancePage extends ConsumerWidget {
           .eq('id', row['id']);
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم تصحيح سجل الحضور.')),
+        SnackBar(content: Text(codexText(context, 'تم تصحيح سجل الحضور.'))),
       );
     } catch (error) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر تصحيح سجل الحضور. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')),
+        SnackBar(content: Text(codexText(context, 'تعذر تصحيح سجل الحضور. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))),
       );
     }
   }
@@ -816,9 +817,9 @@ class AttendancePage extends ConsumerWidget {
         'created_by_uid': uid,
       });
       ref.invalidate(attendanceRecordsProvider);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل حضورك بنجاح.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تسجيل حضورك بنجاح.'))));
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الحضور. تحقق من اتصالك وحالة الدوام ثم حاول مرة أخرى.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تسجيل الحضور. تحقق من اتصالك وحالة الدوام ثم حاول مرة أخرى.'))));
     }
   }
 
@@ -827,9 +828,9 @@ class AttendancePage extends ConsumerWidget {
       final client = ref.read(supabaseClientProvider)!;
       await client.from('employee_attendance').update({'check_out_at': DateTime.now().toUtc().toIso8601String()}).eq('id', id);
       ref.invalidate(attendanceRecordsProvider);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل الانصراف بنجاح.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تسجيل الانصراف بنجاح.'))));
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الانصراف. تحقق من حالة الدوام والاتصال ثم حاول مرة أخرى.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تسجيل الانصراف. تحقق من حالة الدوام والاتصال ثم حاول مرة أخرى.'))));
     }
   }
 }
@@ -903,21 +904,21 @@ class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: const Text('تصحيح سجل الحضور'),
+      title: Text(codexText(context, 'تصحيح سجل الحضور')),
       content: SizedBox(
         width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460,
         child: SingleChildScrollView(
           child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('الموظف: ${widget.record['employee_uid']}'),
+            Text('${codexText(context, 'الموظف')}: ${widget.record['employee_uid']}'),
             const SizedBox(height: 8),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('وقت الحضور'),
+              title: Text(codexText(context, 'وقت الحضور')),
               subtitle: Text(_dateTimeLabel(_checkIn)),
               trailing: IconButton(
-                tooltip: 'تعديل وقت الحضور',
+                tooltip: codexText(context, 'تعديل وقت الحضور'),
                 icon: const Icon(Icons.edit_calendar_outlined),
                 onPressed: () async {
                   final value = await _pickDateTime(_checkIn);
@@ -927,13 +928,13 @@ class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('وقت الانصراف'),
-              subtitle: Text(_checkOut == null ? 'لم يتم تسجيل الانصراف' : _dateTimeLabel(_checkOut!)),
+              title: Text(codexText(context, 'وقت الانصراف')),
+              subtitle: Text(_checkOut == null ? codexText(context, 'لم يتم تسجيل الانصراف') : _dateTimeLabel(_checkOut!)),
               trailing: Wrap(
                 spacing: 0,
                 children: [
                   IconButton(
-                    tooltip: 'تعديل وقت الانصراف',
+                    tooltip: codexText(context, 'تعديل وقت الانصراف'),
                     icon: const Icon(Icons.edit_calendar_outlined),
                     onPressed: () async {
                       final value = await _pickDateTime(_checkOut ?? _checkIn);
@@ -942,7 +943,7 @@ class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog
                   ),
                   if (_checkOut != null)
                     IconButton(
-                      tooltip: 'مسح وقت الانصراف',
+                      tooltip: codexText(context, 'مسح وقت الانصراف'),
                       icon: const Icon(Icons.close_rounded),
                       onPressed: () => setState(() => _checkOut = null),
                     ),
@@ -952,12 +953,12 @@ class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: _status,
-              decoration: const InputDecoration(labelText: 'الحالة'),
+              decoration: InputDecoration(labelText: codexText(context, 'الحالة')),
               items: const [
-                DropdownMenuItem(value: 'present', child: Text('حاضر')),
-                DropdownMenuItem(value: 'late', child: Text('متأخر')),
-                DropdownMenuItem(value: 'absent', child: Text('غائب')),
-                DropdownMenuItem(value: 'excused', child: Text('إذن')),
+                DropdownMenuItem(value: 'present', child: Text(codexText(context, 'حاضر'))),
+                DropdownMenuItem(value: 'late', child: Text(codexText(context, 'متأخر'))),
+                DropdownMenuItem(value: 'absent', child: Text(codexText(context, 'غائب'))),
+                DropdownMenuItem(value: 'excused', child: Text(codexText(context, 'إذن'))),
               ],
               onChanged: (value) => setState(() => _status = value ?? _status),
             ),
@@ -966,8 +967,8 @@ class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog
               controller: _notes,
               minLines: 2,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'سبب التصحيح / ملاحظات',
+              decoration: InputDecoration(
+                labelText: codexText(context, 'سبب التصحيح / ملاحظات'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -981,12 +982,12 @@ class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(
           onPressed: () {
             if (_checkOut != null && _checkOut!.isBefore(_checkIn)) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('وقت الانصراف يجب أن يكون بعد وقت الحضور.')),
+                SnackBar(content: Text(codexText(context, 'وقت الانصراف يجب أن يكون بعد وقت الحضور.'))),
               );
               return;
             }
@@ -998,7 +999,7 @@ class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog
               'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
             });
           },
-          child: const Text('حفظ التصحيح'),
+          child: Text(codexText(context, 'حفظ التصحيح')),
         ),
       ],
     ),
