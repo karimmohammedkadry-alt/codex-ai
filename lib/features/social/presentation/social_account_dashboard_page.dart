@@ -265,14 +265,14 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                     final columns = constraints.maxWidth >= 700 ? 4 : 2;
                     final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
                     return Wrap(spacing: 10, runSpacing: 10, children: [
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'المتابعون', value: _number(_value(latest, 'followers')), icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'الوصول', value: _number(reach), icon: Icons.visibility_outlined, color: const Color(0xFF0D9488))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'التفاعلات', value: _number(engagement), icon: Icons.favorite_border_rounded, color: const Color(0xFFDB2777))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'معدل التفاعل', value: '${engagementRate.toStringAsFixed(2)}%', icon: Icons.trending_up_rounded, color: const Color(0xFF7C3AED))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'مرات الظهور', value: _number(_value(latest, 'impressions')), icon: Icons.bar_chart_rounded, color: const Color(0xFFD97706))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'زيارات الصفحة', value: _number(_value(latest, 'profile_visits')), icon: Icons.person_search_outlined, color: const Color(0xFF0891B2))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'عملاء محتملون', value: _number(_value(latest, 'leads_generated')), icon: Icons.group_add_outlined, color: const Color(0xFF4F46E5))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'تغير المتابعين', value: '${followerChange >= 0 ? '+' : ''}${_number(followerChange.abs())}', icon: Icons.show_chart_rounded, color: followerChange >= 0 ? Colors.green : Colors.red)),
+                      SizedBox(width: width, child: _AnimatedMetric(title: socialText(context, 'المتابعون'), value: _number(_value(latest, 'followers')), icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: socialText(context, 'الوصول'), value: _number(reach), icon: Icons.visibility_outlined, color: const Color(0xFF0D9488))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: socialText(context, 'التفاعلات'), value: _number(engagement), icon: Icons.favorite_border_rounded, color: const Color(0xFFDB2777))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: socialText(context, 'معدل التفاعل'), value: '${engagementRate.toStringAsFixed(2)}%', icon: Icons.trending_up_rounded, color: const Color(0xFF7C3AED))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: socialText(context, 'مرات الظهور'), value: _number(_value(latest, 'impressions')), icon: Icons.bar_chart_rounded, color: const Color(0xFFD97706))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: socialText(context, 'زيارات الصفحة'), value: _number(_value(latest, 'profile_visits')), icon: Icons.person_search_outlined, color: const Color(0xFF0891B2))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: socialText(context, 'عملاء محتملون'), value: _number(_value(latest, 'leads_generated')), icon: Icons.group_add_outlined, color: const Color(0xFF4F46E5))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: socialText(context, 'تغير المتابعين'), value: '${followerChange >= 0 ? '+' : ''}${_number(followerChange.abs())}', icon: Icons.show_chart_rounded, color: followerChange >= 0 ? Colors.green : Colors.red)),
                     ]);
                   }),
                 const SizedBox(height: 18),
@@ -286,7 +286,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
                       child: ListTile(
                         leading: CircleAvatar(child: Icon(post['status'] == 'published' ? Icons.check_rounded : Icons.edit_calendar_outlined)),
                         title: Text(post['title'] as String? ?? 'محتوى بدون عنوان', style: const TextStyle(fontWeight: FontWeight.w800)),
-                        subtitle: Text('${post['content_type'] ?? 'محتوى'} • ${_status(post['status'] as String?)}\n${post['scheduled_at'] ?? post['published_at'] ?? 'بدون موعد مسجل'}'),
+                        subtitle: Text('${post['content_type'] ?? 'محتوى'} • ${socialText(context, _status(post['status'] as String?))}\n${post['scheduled_at'] ?? post['published_at'] ?? 'بدون موعد مسجل'}'),
                         isThreeLine: true,
                       ),
                     ),
@@ -408,7 +408,7 @@ class _AccountMetricDialogState extends State<_AccountMetricDialog> {
             'engagements': _value(_engagements), 'posts_published': _value(_posts),
             'leads_generated': _value(_leads),
           });
-        }, child: const Text('حفظ القياس')),
+        }, child: Text(socialText(context, 'حفظ القياس'))),
       ],
     ),
   );
@@ -480,7 +480,7 @@ class _SocialAccountHero extends StatelessWidget {
                 ]),
                 const SizedBox(height: 14),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  _AccountHeroTag(label: _connectionLabel(account['connection_status'] as String?), icon: connected ? Icons.link_rounded : Icons.link_off_rounded),
+                  _AccountHeroTag(label: socialText(context, _connectionLabel(account['connection_status'] as String?)), icon: connected ? Icons.link_rounded : Icons.link_off_rounded),
                   _AccountHeroTag(label: latest == null ? 'لا توجد قياسات' : 'آخر قياس: ${latest?['metric_date']}', icon: Icons.insights_outlined),
                 ]),
                 const SizedBox(height: 11),
