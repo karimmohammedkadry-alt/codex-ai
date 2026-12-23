@@ -229,7 +229,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                           DropdownButtonFormField<String>(
                             value: department,
                             decoration: InputDecoration(labelText: codexText(context, 'القسم الوظيفي'), prefixIcon: Icon(Icons.apartment_rounded)),
-                            items: const [
+                            items: [
                               DropdownMenuItem(value: 'sales', child: Text(codexText(context, 'Sales — المبيعات'))),
                               DropdownMenuItem(value: 'marketing', child: Text(codexText(context, 'Marketing — التسويق'))),
                               DropdownMenuItem(value: 'social', child: Text(codexText(context, 'Media — الميديا'))),
@@ -432,7 +432,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                     DropdownButtonFormField<String>(
                       value: department,
                       decoration: InputDecoration(labelText: codexText(context, 'نطاق القالب')),
-                      items: const [
+                      items: [
                         DropdownMenuItem(value: 'all', child: Text(codexText(context, 'عام — كل الأقسام'))),
                         DropdownMenuItem(value: 'sales', child: Text('Sales')),
                         DropdownMenuItem(value: 'marketing', child: Text('Marketing')),
@@ -932,7 +932,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                       child: DropdownButton<String>(
                                         isExpanded: true,
                                         value: _departmentFilter,
-                                        items: const [
+                                        items: [
                                           DropdownMenuItem(value: 'all', child: Text(codexText(context, 'كل الأقسام'))),
                                           DropdownMenuItem(value: 'sales', child: Text(codexText(context, 'Sales — المبيعات'))),
                                           DropdownMenuItem(value: 'marketing', child: Text(codexText(context, 'Marketing — التسويق'))),
@@ -1182,7 +1182,7 @@ class _PermissionTile extends StatelessWidget {
             : DropdownButton<bool?>(
                 value: current,
                 borderRadius: BorderRadius.circular(12),
-                items: const [
+                items: [
                   DropdownMenuItem(value: null, child: Text(codexText(context, 'افتراضي'))),
                   DropdownMenuItem(value: true, child: Text(codexText(context, 'سماح'))),
                   DropdownMenuItem(value: false, child: Text(codexText(context, 'منع'))),
@@ -1810,7 +1810,7 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                                 child: DropdownButton<String>(
                                   value: const ['admin', 'member'].contains(user.role) ? user.role : 'member',
                                   borderRadius: BorderRadius.circular(12),
-                                  items: const [
+                                  items: [
                                     DropdownMenuItem(value: 'admin', child: Text('Admin')),
                                     DropdownMenuItem(value: 'member', child: Text('Employee')),
                                   ],
@@ -1826,7 +1826,7 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                                     value: const ['sales', 'marketing', 'social'].contains(user.department) ? user.department : null,
                                     hint: Text(codexText(context, 'القسم')),
                                     borderRadius: BorderRadius.circular(12),
-                                    items: const [
+                                    items: [
                                       DropdownMenuItem(value: 'sales', child: Text('Sales')),
                                       DropdownMenuItem(value: 'marketing', child: Text('Marketing')),
                                       DropdownMenuItem(value: 'social', child: Text('Media')),
