@@ -641,4 +641,7 @@ const Map<String, String> _codexEnglish = {
   "اسم المؤشر (مثل عدد العملاء الجدد)": "Metric name (e.g. number of new clients)",
   "القيمة المستهدفة": "Target value",
   "حفظ الهدف": "Save target",
+  "تعذر تحميل تقارير المالك الآن. حاول مرة أخرى.": "Could not load owner reports. Please try again.",
+  "لم يُنشأ تقرير أسبوعي بعد. موعد الإنشاء التلقائي كل يوم جمعة صباحًا بعد اكتمال أسبوع العمل.": "No weekly report has been generated yet. Automatic generation is scheduled for Friday morning after the work week ends.",
+  "تعذر تحديث الإنجاز. تحقق من حالة الهدف والصلاحيات.": "Could not update progress. Check the target status and permissions.",
 };
