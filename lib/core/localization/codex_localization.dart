@@ -4,10 +4,10 @@ import 'package:flutter/widgets.dart';
 /// locale as the source of truth and leaves platform/user-provided values intact.
 String codexText(BuildContext context, String arabic) {
   if (Localizations.localeOf(context).languageCode != 'en') return arabic;
-  return _socialEnglish[arabic] ?? arabic;
+  return _codexEnglish[arabic] ?? arabic;
 }
 
-const Map<String, String> _socialEnglish = {
+const Map<String, String> _codexEnglish = {
   "إغلاق": "Close",
   "مركز السوشيال": "Social Hub",
   "ليس لديك صلاحية عرض حسابات السوشيال.": "You don't have permission to view social accounts.",
