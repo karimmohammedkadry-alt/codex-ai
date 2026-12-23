@@ -196,7 +196,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
       orElse: () => false,
     );
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('لوحة أداء الصفحة'),
@@ -361,7 +361,7 @@ class _AccountMetricDialogState extends State<_AccountMetricDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
       title: const Text('تسجيل قياس أداء'),
       content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
