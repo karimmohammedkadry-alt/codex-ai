@@ -223,7 +223,15 @@ class AppShell extends ConsumerWidget {
             });
             try {
               final db = ref.read(supabaseClientProvider);
-              if (db == null) return;
+              if (db == null) {
+                if (dialogOpen && query.trim() == value.trim()) {
+                  setDialogState(() {
+                    recordMatches = [];
+                    recordSearchFailed = true;
+                  });
+                }
+                return;
+              }
               final pattern = '%$term%';
               final queries = <Future<List<dynamic>>>[];
               if (canSearchClients) {
