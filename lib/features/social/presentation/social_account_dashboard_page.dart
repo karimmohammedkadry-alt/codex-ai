@@ -470,7 +470,7 @@ class _SocialAccountHero extends StatelessWidget {
                     const Text('CODEX SOCIAL ACCOUNT', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
                     const SizedBox(height: 5),
                     Text(account['display_name'] as String? ?? socialText(context, 'حساب سوشيال'), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                    Text('${_platform(platform)} • ${account['handle'] ?? 'اسم المستخدم غير معروف'}', style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
+                    Text('${_platform(platform)} • ${account['handle'] ?? socialText(context, 'اسم المستخدم غير معروف')}', style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
                   ])),
                   IconButton(
                     tooltip: socialText(context, 'فتح الصفحة الأصلية'),
