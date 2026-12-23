@@ -639,14 +639,14 @@ class AttendancePage extends ConsumerWidget {
                   ],
                   const SizedBox(height: 12),
                   Row(children: [
-                    Expanded(child: _AttendanceMetric(value: '$presentToday', label: 'حضور اليوم*')),
+                    Expanded(child: _AttendanceMetric(value: '$presentToday', label: codexText(context, 'حضور اليوم*'))),
                     const SizedBox(width: 8),
-                    Expanded(child: _AttendanceMetric(value: '$completedToday', label: 'انصراف اليوم*')),
+                    Expanded(child: _AttendanceMetric(value: '$completedToday', label: codexText(context, 'انصراف اليوم*'))),
                     const SizedBox(width: 8),
-                    Expanded(child: _AttendanceMetric(value: '${items.length}', label: 'السجلات المعروضة')),
+                    Expanded(child: _AttendanceMetric(value: '${items.length}', label: codexText(context, 'السجلات المعروضة'))),
                   ]),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 5),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 5),
                     child: Text('* ${codexText(context, 'الأرقام محسوبة من آخر 60 سجلًا، مع إضافة سجل حضورك اليوم إذا لم يكن ضمنها؛ وليست إجماليًا يوميًا شاملًا.')}', style: TextStyle(fontSize: 10, color: Colors.grey)),
                   ),
                   if (canSeeAll || canManage) ...[
