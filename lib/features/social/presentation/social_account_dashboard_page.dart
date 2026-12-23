@@ -44,6 +44,10 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
   }
 
   Future<_AccountDashboardData> _load() async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (!policy.allows(CodexPermission.viewSocial)) {
+      throw StateError('ليس لديك صلاحية عرض بيانات الحساب الاجتماعي.');
+    }
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
     final values = await Future.wait([
