@@ -121,7 +121,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() { _loading = false; _error = 'تعذر تحميل الأهداف: $e'; });
+      setState(() { _loading = false; _error = 'تعذر تحميل الأهداف. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'; });
     }
   }
 
@@ -158,7 +158,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
       _message('تم إنشاء الهدف الأسبوعي.');
       await _load();
     } catch (e) {
-      _message('تعذر إنشاء الهدف: $e');
+      _message('تعذر إنشاء الهدف. راجع البيانات والصلاحيات وحاول مرة أخرى.');
     }
   }
 
@@ -191,7 +191,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
       _message('تم إرسال الإنجاز للمراجعة.');
       await _load();
     } catch (e) {
-      _message('تعذر إرسال الإنجاز: $e');
+      _message('تعذر إرسال الإنجاز. تحقق من البيانات والصلاحيات وحاول مرة أخرى.');
     }
   }
 
@@ -219,7 +219,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
       _message(approve ? 'تم اعتماد الإنجاز وتحديث النسبة.' : 'تم رفض الإدخال.');
       await _load();
     } catch (e) {
-      _message('تعذرت مراجعة الإنجاز: $e');
+      _message('تعذرت مراجعة الإنجاز. تحقق من حالة الطلب والصلاحيات.');
     }
   }
 
