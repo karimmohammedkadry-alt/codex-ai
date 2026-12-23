@@ -459,4 +459,5 @@ const Map<String, String> _socialEnglish = {
   "لا توجد أنشطة حتى الآن": "No activities yet",
   "أضف مكالمة أو ملاحظة أو موعد متابعة للبدء.": "Add a call, note, or follow-up date to get started.",
   "حذف النشاط": "Delete activity",
+  "من": "of",
 };
