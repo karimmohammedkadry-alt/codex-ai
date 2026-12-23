@@ -386,7 +386,7 @@ class _ProjectTaskTimeline extends StatelessWidget {
                     width: chartWidth,
                     height: _rowHeight,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Directionality(
                         textDirection: TextDirection.rtl,
                         child: Column(
