@@ -732,7 +732,7 @@ class AttendancePage extends ConsumerWidget {
                             label: Text(codexText(context, 'تسجيل الانصراف')),
                           )
                         else
-                          const Chip(avatar: Icon(Icons.check_circle, color: Colors.green), label: Text(codexText(context, 'تم تسجيل اليوم'))),
+                          Chip(avatar: const Icon(Icons.check_circle, color: Colors.green), label: Text(codexText(context, 'تم تسجيل اليوم'))),
                       ]),
                     ),
                   ),
@@ -954,7 +954,7 @@ class _AttendanceCorrectionDialogState extends State<_AttendanceCorrectionDialog
             DropdownButtonFormField<String>(
               initialValue: _status,
               decoration: InputDecoration(labelText: codexText(context, 'الحالة')),
-              items: const [
+              items: [
                 DropdownMenuItem(value: 'present', child: Text(codexText(context, 'حاضر'))),
                 DropdownMenuItem(value: 'late', child: Text(codexText(context, 'متأخر'))),
                 DropdownMenuItem(value: 'absent', child: Text(codexText(context, 'غائب'))),
