@@ -504,7 +504,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
           Text('${visibleRows.length} ${codexText(context, 'من')} ${rows.length} ${codexText(context, 'فرصة')}', style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 8),
           if (visibleRows.isEmpty)
-            const Card(child: Padding(
+            Card(child: Padding(
               padding: EdgeInsets.all(22),
               child: Center(child: Text(codexText(context, 'لا توجد فرص مطابقة للبحث والفلاتر.'))),
             )),
