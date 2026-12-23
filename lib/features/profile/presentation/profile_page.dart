@@ -44,8 +44,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       await client.rpc('update_own_profile_name', params: {'p_full_name': value});
       ref.invalidate(currentProfileProvider);
       _message('تم تحديث الاسم الظاهر.');
-    } catch (error) {
-      _message('تعذر تحديث الاسم: $error');
+    } catch (_) {
+      // Keep database/RPC details out of user-facing notifications.
+      _message('تعذر تحديث الاسم. حاول مرة أخرى، وإذا استمرت المشكلة تواصل مع مسؤول النظام.');
     } finally {
       if (mounted) setState(() => _savingName = false);
     }
