@@ -71,7 +71,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
       _refresh();
       if (mounted) _message('تمت إضافة المحتوى إلى الخطة.');
     } catch (e) {
-      _message('تعذر حفظ المحتوى: $e');
+      _message('تعذر حفظ المحتوى. راجع البيانات والصلاحيات وحاول مرة أخرى.');
     }
   }
 
@@ -99,7 +99,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
       _refresh();
       _message('تم تحديث بيانات المحتوى.');
     } catch (e) {
-      _message('تعذر تعديل المحتوى: $e');
+      _message('تعذر تعديل المحتوى. راجع البيانات والصلاحيات وحاول مرة أخرى.');
     }
   }
 
@@ -123,7 +123,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
       _refresh();
       if (status == 'published') _message('تم تسجيل حالة المنشور كمنشور داخل CODEX. لم يتم إرسال منشور إلى المنصة من هذه العملية.');
     } catch (e) {
-      _message('تعذر تحديث حالة المحتوى: $e');
+      _message('تعذر تحديث حالة المحتوى. تحقق من الحالة الحالية والصلاحيات.');
     }
   }
 
@@ -156,7 +156,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
       _refresh();
       _message('تم حذف المحتوى.');
     } catch (e) {
-      _message('تعذر حذف المحتوى: $e');
+      _message('تعذر حذف المحتوى. تحقق من الصلاحيات وحاول مرة أخرى.');
     }
   }
 
