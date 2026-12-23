@@ -198,7 +198,10 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
 }
 
 class AttendanceApprovalsPanel extends ConsumerStatefulWidget {
-  const AttendanceApprovalsPanel({super.key});
+  const AttendanceApprovalsPanel({required this.canSubmit, required this.canReview, super.key});
+
+  final bool canSubmit;
+  final bool canReview;
 
   @override
   ConsumerState<AttendanceApprovalsPanel> createState() => _AttendanceApprovalsPanelState();
@@ -217,7 +220,7 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('تعذر الاتصال بالخدمة.');
     final rows = await db.from('attendance_period_approvals')
-        .select('id,employee_uid,period_start,period_end,present_days,late_days,absent_days,excused_days,worked_minutes,status,submitted_at,reviewed_at,review_comment')
+        .select('id,employee_uid,period_start,period_end,present_days,late_days,absent_days,excused_days,worked_minutes,status,submitted_by_uid,submitted_at,reviewed_at,review_comment')
         .order('submitted_at', ascending: false)
         .limit(60);
     final approvals = rows.map((row) => Map<String, dynamic>.from(row)).toList();
@@ -239,7 +242,16 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
 
   void _refresh() => setState(() => _future = _load());
 
+  void _message(String value) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
   Future<void> _submitCurrentMonth() async {
+    if (!widget.canSubmit ||
+        ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAttendance) != true) {
+      _message('تجهيز ملخصات الحضور يتطلب صلاحية إدارة الحضور.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
@@ -277,6 +289,15 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
   }
 
   Future<void> _review(Map<String, dynamic> row, String decision) async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    if (!widget.canReview ||
+        (!policy.allows(CodexPermission.reviewAttendance) &&
+            !policy.allows(CodexPermission.manageAttendance)) ||
+        row['submitted_by_uid']?.toString() == uid) {
+      _message('لا تملك صلاحية مراجعة هذا الملخص أو لا يمكنك مراجعة طلب أرسلته بنفسك.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     String? comment;
@@ -382,11 +403,12 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
                 ),
                 Text('ملخصات معلّقة للمراجعة: $pending'),
                 const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: _submitCurrentMonth,
-                  icon: const Icon(Icons.fact_check_outlined),
-                  label: const Text('تجهيز ملخصات الشهر السابق'),
-                ),
+                if (widget.canSubmit)
+                  OutlinedButton.icon(
+                    onPressed: _submitCurrentMonth,
+                    icon: const Icon(Icons.fact_check_outlined),
+                    label: const Text('تجهيز ملخصات الشهر السابق'),
+                  ),
                 if (data.rows.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
@@ -406,7 +428,9 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
                     subtitle: Text(
                       '${row['period_start']} • حضور: ${row['present_days']} • تأخير: ${row['late_days']} • غياب: ${row['absent_days']} • معذور: ${row['excused_days']} • ساعات: ${((row['worked_minutes'] as num?)?.toInt() ?? 0) ~/ 60}',
                     ),
-                    trailing: row['status'] == 'pending'
+                    trailing: row['status'] == 'pending' &&
+                            widget.canReview &&
+                            row['submitted_by_uid']?.toString() != ref.read(supabaseClientProvider)?.auth.currentUser?.id
                         ? Wrap(
                             spacing: 0,
                             children: [
@@ -558,6 +582,7 @@ class AttendancePage extends ConsumerWidget {
     final todayMatches = records.valueOrNull?.where((r) => r['employee_uid'] == uid && r['work_date'] == todayKey).toList() ?? <Map<String, dynamic>>[];
     final ownToday = todayMatches.isEmpty ? null : todayMatches.first;
     final canManage = policy?.allows(CodexPermission.manageAttendance) ?? false;
+    final canReviewAttendance = policy?.allows(CodexPermission.reviewAttendance) ?? false;
     final canSeeAll = policy?.allows(CodexPermission.viewAllAttendance) ?? false;
     final canSeeTeam = policy?.allows(CodexPermission.viewTeam) ?? false;
     final canSeeReports = policy?.allows(CodexPermission.viewReports) ?? false;
@@ -604,9 +629,12 @@ class AttendancePage extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
                   _AttendanceHero(dateLabel: _date(today)),
-                  if (canManage) ...[
+                  if (canManage || canReviewAttendance) ...[
                     const SizedBox(height: 12),
-                    const AttendanceApprovalsPanel(),
+                    AttendanceApprovalsPanel(
+                      canSubmit: canManage,
+                      canReview: canManage || canReviewAttendance,
+                    ),
                   ],
                   const SizedBox(height: 12),
                   Row(children: [
