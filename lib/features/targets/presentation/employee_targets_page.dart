@@ -101,12 +101,16 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
       List<Map<String, dynamic>> employees = [];
       if (policy.allows(CodexPermission.manageTargets) &&
           policy.allows(CodexPermission.viewTeam)) {
-        final rows = await db.from('app_users')
-            .select('firebase_uid,full_name,job_title,department')
-            .eq('is_active', true)
-            .eq('role', 'member')
-            .order('full_name');
-        employees = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+        final directory = await db.rpc('get_codex_employee_directory');
+        final rows = (directory as List)
+            .where((row) => row['is_active'] == true && row['role'] == 'member')
+            .toList();
+        employees = rows.map((row) => {
+          'firebase_uid': row['firebase_uid'],
+          'full_name': row['full_name'],
+          'job_title': row['job_title'],
+          'department': row['department'],
+        }).toList();
       }
       if (!mounted) return;
       setState(() {
