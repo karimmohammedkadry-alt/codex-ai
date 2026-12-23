@@ -58,7 +58,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
       await action();
       await _refresh();
     } catch (e) {
-      setState(() => _error = 'تعذر تنفيذ العملية: $e');
+      setState(() => _error = 'تعذر تنفيذ العملية. تحقق من البيانات والصلاحيات ثم حاول مرة أخرى.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -384,7 +384,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         ),
       );
     } catch (e) {
-      if (mounted) setState(() => _error = 'تعذر تحميل الصلاحيات: $e');
+      if (mounted) setState(() => _error = 'تعذر تحميل الصلاحيات. حاول تحديث الصفحة.');
     }
   }
 
@@ -680,7 +680,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         ),
       );
     } catch (e) {
-      if (mounted) setState(() => _error = 'تعذر تحميل قوالب الصلاحيات: $e');
+      if (mounted) setState(() => _error = 'تعذر تحميل قوالب الصلاحيات. تحقق من الاتصال والصلاحيات.');
     }
   }
 
