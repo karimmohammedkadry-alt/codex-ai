@@ -172,7 +172,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
   }
 
   void _message(String value) {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(socialText(context, value))));
   }
 
   @override
