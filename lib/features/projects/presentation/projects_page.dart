@@ -403,7 +403,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   Future<_WorkspaceData> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('تعذر الاتصال بالخدمة');
-    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final policy = await ref.read(accessPolicyProvider.future);
     final uid = db.auth.currentUser?.id;
     final canViewTasks = policy?.allows(CodexPermission.viewTasks) == true ||
         policy?.allows(CodexPermission.manageTasks) == true;
