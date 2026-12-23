@@ -317,6 +317,15 @@ void main() {
       expect(noAccess.firstAllowedLocation(), isNull);
     });
 
+    test('signed-in members can open their own profile without settings access', () {
+      final member = AccessPolicy(CodexRole.member, rolePermissions: {
+        CodexPermission.viewSettings: false,
+      });
+      expect(member.allowsLocation('/profile'), isTrue);
+      expect(member.allowsLocation('/settings'), isFalse);
+      expect(member.firstAllowedLocation(), '/profile');
+    });
+
     test('attendance reviewers can open the attendance workspace', () {
       final reviewerOnly = AccessPolicy(CodexRole.member, rolePermissions: {
         CodexPermission.viewAttendance: false,
