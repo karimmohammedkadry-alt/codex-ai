@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import '../../../core/widgets/codex_loading_skeleton.dart';
@@ -199,8 +200,8 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('دورة حياة المشروع'),
-          actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh), tooltip: 'تحديث')],
+          title: Text(codexText(context, 'دورة حياة المشروع')),
+          actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh), tooltip: codexText(context, 'تحديث'))],
           bottom: TabBar(
             controller: _tabs,
             isScrollable: true,
@@ -218,8 +219,8 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
             if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Text('تعذر تحميل دورة حياة المشروع'),
-              TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+              Text(codexText(context, 'تعذر تحميل دورة حياة المشروع')),
+              TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
             ]));
             final data = snapshot.data!;
             return Column(
@@ -230,11 +231,11 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
                 ),
                 Expanded(
                   child: TabBarView(controller: _tabs, children: [
-                    _RecordList(rows: data.phases, empty: 'لم تتم إضافة مراحل بعد', title: (r) => _phaseLabels[r['phase_key']] ?? r['name']?.toString() ?? 'مرحلة', subtitle: (r) => r['description']?.toString() ?? '—', statusLabels: _phaseStatuses, canChange: canManagePhases, onStatus: (r,s) => _changeStatus(0,r,s)),
+                    _RecordList(rows: data.phases, empty: 'لم تتم إضافة مراحل بعد', title: (r) => codexText(context, _phaseLabels[r['phase_key']] ?? r['name']?.toString() ?? 'مرحلة'), subtitle: (r) => r['description']?.toString() ?? '—', statusLabels: _phaseStatuses, canChange: canManagePhases, onStatus: (r,s) => _changeStatus(0,r,s)),
                     _ProjectTaskTimeline(tasks: data.tasks, dependencies: data.dependencies),
-                    _RecordList(rows: data.qa, empty: 'لا توجد حالات اختبار بعد', title: (r) => r['title']?.toString() ?? 'اختبار', subtitle: (r) => 'المتوقع: ${r['expected_result'] ?? 'غير محدد'}', statusLabels: _qaStatuses, canChange: canManageQa, onStatus: (r,s) => _changeStatus(2,r,s)),
-                    _RecordList(rows: data.bugs, empty: 'لا توجد عيوب مسجلة', title: (r) => r['title']?.toString() ?? 'عيب', subtitle: (r) => 'الأولوية: ${r['severity'] ?? 'medium'} • ${r['description'] ?? ''}', statusLabels: _bugStatuses, canChange: canManageBugs, onStatus: (r,s) => _changeStatus(3,r,s)),
-                    _RecordList(rows: data.deployments, empty: 'لا توجد عمليات نشر مسجلة', title: (r) => '${r['environment'] == 'production' ? 'Production' : 'Staging'} • ${r['version_label'] ?? 'بدون إصدار'}', subtitle: (r) => r['deployment_url']?.toString() ?? r['notes']?.toString() ?? '—', statusLabels: _deployStatuses, canChange: canManageDeployments, onStatus: (r,s) => _changeStatus(4,r,s)),
+                    _RecordList(rows: data.qa, empty: 'لا توجد حالات اختبار بعد', title: (r) => r['title']?.toString() ?? 'اختبار', subtitle: (r) => '${codexText(context, 'المتوقع')}: ${r['expected_result'] ?? codexText(context, 'غير محدد')}', statusLabels: _qaStatuses, canChange: canManageQa, onStatus: (r,s) => _changeStatus(2,r,s)),
+                    _RecordList(rows: data.bugs, empty: 'لا توجد عيوب مسجلة', title: (r) => r['title']?.toString() ?? 'عيب', subtitle: (r) => '${codexText(context, 'الأولوية')}: ${codexText(context, r['severity']?.toString() ?? 'medium')} • ${r['description'] ?? ''}', statusLabels: _bugStatuses, canChange: canManageBugs, onStatus: (r,s) => _changeStatus(3,r,s)),
+                    _RecordList(rows: data.deployments, empty: 'لا توجد عمليات نشر مسجلة', title: (r) => '${r['environment'] == 'production' ? 'Production' : 'Staging'} • ${r['version_label'] ?? codexText(context, 'بدون إصدار')}', subtitle: (r) => r['deployment_url']?.toString() ?? r['notes']?.toString() ?? '—', statusLabels: _deployStatuses, canChange: canManageDeployments, onStatus: (r,s) => _changeStatus(4,r,s)),
                   ]),
                 ),
               ],
@@ -254,7 +255,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
                 return FloatingActionButton.extended(
                   onPressed: () => _addRecord(index, snapshot.data!),
                   icon: const Icon(Icons.add),
-                  label: Text(['مرحلة جديدة','','اختبار جديد','تسجيل عيب','تسجيل نشر'][index]),
+                  label: Text(codexText(context, ['مرحلة جديدة','','اختبار جديد','تسجيل عيب','تسجيل نشر'][index])),
                 );
               },
             );
@@ -285,7 +286,7 @@ class _ProjectTaskTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (tasks.isEmpty) {
-      return const Center(child: Text('لا توجد مهام مرتبطة بهذا المشروع حتى الآن.'));
+      return Center(child: Text(codexText(context, 'لا توجد مهام مرتبطة بهذا المشروع حتى الآن.')));
     }
 
     final titles = <String, String>{
@@ -317,8 +318,8 @@ class _ProjectTaskTimeline extends StatelessWidget {
           const SizedBox(height: 14),
           for (final task in tasks)
             ListTile(
-              title: Text(task['title']?.toString() ?? 'مهمة'),
-              subtitle: Text('الحالة: ${task['status'] ?? 'todo'} • بدون تواريخ'),
+              title: Text(task['title']?.toString() ?? codexText(context, 'مهمة')),
+              subtitle: Text('${codexText(context, 'الحالة')}: ${codexText(context, task['status']?.toString() ?? 'todo')} • ${codexText(context, 'بدون تواريخ')}'),
             ),
         ],
       );
@@ -622,12 +623,12 @@ class _RecordList extends StatelessWidget {
         final row = rows[index];
         final status = row['status']?.toString() ?? '';
         return Card(child: ListTile(
-          title: Text(title(row), style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text(subtitle(row), maxLines: 2, overflow: TextOverflow.ellipsis),
+          title: Text(codexText(context, title(row)), style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(codexText(context, subtitle(row)), maxLines: 2, overflow: TextOverflow.ellipsis),
           trailing: canChange ? PopupMenuButton<String>(
-            tooltip: 'تغيير الحالة',
+            tooltip: codexText(context, 'تغيير الحالة'),
             onSelected: (value) => onStatus(row, value),
-            itemBuilder: (_) => statusLabels.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))).toList(),
+            itemBuilder: (_) => statusLabels.entries.map((e) => PopupMenuItem(value: e.key, child: Text(codexText(context, e.value)))).toList(),
             child: Chip(label: Text(statusLabels[status] ?? status)),
           ) : Chip(label: Text(statusLabels[status] ?? status)),
         ));
@@ -667,27 +668,27 @@ class _LifecycleFormState extends State<_LifecycleForm> {
     return Directionality(
       textDirection: Directionality.of(context),
       child: AlertDialog(
-        title: Text(['إضافة مرحلة','الجدول الزمني','إضافة حالة اختبار','تسجيل عيب','تسجيل عملية نشر'][widget.tab]),
+        title: Text(codexText(context, ['إضافة مرحلة','الجدول الزمني','إضافة حالة اختبار','تسجيل عيب','تسجيل عملية نشر'][widget.tab])),
         content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (widget.tab != 0 && widget.tab != 1 && phaseOptions.isNotEmpty)
-            DropdownButtonFormField<String>(value: _phaseId, decoration: const InputDecoration(labelText: 'المرحلة المرتبطة (اختياري)'), items: phaseOptions.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(), onChanged: (v) => setState(() => _phaseId = v)),
+            DropdownButtonFormField<String>(value: _phaseId, decoration: InputDecoration(labelText: codexText(context, 'المرحلة المرتبطة (اختياري)')), items: phaseOptions.map((e) => DropdownMenuItem(value: e.key, child: Text(codexText(context, e.value)))).toList(), onChanged: (v) => setState(() => _phaseId = v)),
           if (widget.tab == 0) ...[
-            DropdownButtonFormField<String>(value: _phase, decoration: const InputDecoration(labelText: 'المرحلة'), items: phases.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(), onChanged: (v) => setState(() => _phase = v ?? 'planning')),
-            TextField(controller: _title, decoration: const InputDecoration(labelText: 'اسم مخصص (اختياري)')),
-            TextField(controller: _description, decoration: const InputDecoration(labelText: 'الوصف'), minLines: 2, maxLines: 3),
+            DropdownButtonFormField<String>(value: _phase, decoration: InputDecoration(labelText: codexText(context, 'المرحلة')), items: phases.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(), onChanged: (v) => setState(() => _phase = v ?? 'planning')),
+            TextField(controller: _title, decoration: InputDecoration(labelText: codexText(context, 'اسم مخصص (اختياري)'))),
+            TextField(controller: _description, decoration: InputDecoration(labelText: codexText(context, 'الوصف')), minLines: 2, maxLines: 3),
           ] else ...[
-            TextField(controller: _title, decoration: InputDecoration(labelText: widget.tab == 2 ? 'اسم الاختبار' : widget.tab == 3 ? 'عنوان العيب' : 'رقم الإصدار'),),
-            TextField(controller: _description, decoration: const InputDecoration(labelText: 'الوصف / خطوات التنفيذ / ملاحظات'), minLines: 2, maxLines: 3),
-            if (widget.tab == 2) TextField(controller: _expected, decoration: const InputDecoration(labelText: 'النتيجة المتوقعة'), minLines: 2, maxLines: 3),
-            if (widget.tab == 3) DropdownButtonFormField<String>(value: _severity, decoration: const InputDecoration(labelText: 'الخطورة'), items: const [DropdownMenuItem(value:'low',child:Text('منخفضة')),DropdownMenuItem(value:'medium',child:Text('متوسطة')),DropdownMenuItem(value:'high',child:Text('مرتفعة')),DropdownMenuItem(value:'critical',child:Text('حرجة'))], onChanged:(v)=>setState(()=>_severity=v??'medium')),
+            TextField(controller: _title, decoration: InputDecoration(labelText: codexText(context, widget.tab == 2 ? 'اسم الاختبار' : widget.tab == 3 ? 'عنوان العيب' : 'رقم الإصدار')),),
+            TextField(controller: _description, decoration: InputDecoration(labelText: codexText(context, 'الوصف / خطوات التنفيذ / ملاحظات')), minLines: 2, maxLines: 3),
+            if (widget.tab == 2) TextField(controller: _expected, decoration: InputDecoration(labelText: codexText(context, 'النتيجة المتوقعة')), minLines: 2, maxLines: 3),
+            if (widget.tab == 3) DropdownButtonFormField<String>(value: _severity, decoration: InputDecoration(labelText: codexText(context, 'الخطورة')), items: [DropdownMenuItem(value:'low',child:Text(codexText(context, 'منخفضة'))),DropdownMenuItem(value:'medium',child:Text(codexText(context, 'متوسطة'))),DropdownMenuItem(value:'high',child:Text(codexText(context, 'مرتفعة'))),DropdownMenuItem(value:'critical',child:Text(codexText(context, 'حرجة')))], onChanged:(v)=>setState(()=>_severity=v??'medium')),
             if (widget.tab == 4) ...[
-              DropdownButtonFormField<String>(value: _environment, decoration: const InputDecoration(labelText: 'البيئة'), items: const [DropdownMenuItem(value:'staging',child:Text('Staging')),DropdownMenuItem(value:'production',child:Text('Production'))], onChanged:(v)=>setState(()=>_environment=v??'staging')),
-              TextField(controller: _url, decoration: const InputDecoration(labelText: 'رابط النشر (اختياري)')),
+              DropdownButtonFormField<String>(value: _environment, decoration: InputDecoration(labelText: codexText(context, 'البيئة')), items: [DropdownMenuItem(value:'staging',child:Text('Staging')),DropdownMenuItem(value:'production',child:Text('Production'))], onChanged:(v)=>setState(()=>_environment=v??'staging')),
+              TextField(controller: _url, decoration: InputDecoration(labelText: codexText(context, 'رابط النشر (اختياري)'))),
             ],
           ],
         ]))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
           FilledButton(onPressed: () {
             if (widget.tab != 0 && _title.text.trim().isEmpty) return;
             Map<String,dynamic> result;
@@ -705,7 +706,7 @@ class _LifecycleFormState extends State<_LifecycleForm> {
                 result = {'environment':_environment,'phase_id':_phaseId,'version_label':_title.text.trim(),'deployment_url':_url.text.trim().isEmpty ? null : _url.text.trim(),'notes':_description.text.trim(),'status':'planned'};
             }
             Navigator.pop(context,result);
-          }, child: const Text('حفظ')),
+          }, child: Text(codexText(context, 'حفظ'))),
         ],
       ),
     );
@@ -733,9 +734,9 @@ class _ProjectLifecycleHero extends StatelessWidget {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('PROJECT DELIVERY CONTROL', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.25, fontWeight: FontWeight.w900)),
         SizedBox(height: 4),
-        Text('دورة حياة المشروع', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+        Text(codexText(context, 'دورة حياة المشروع'), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
         SizedBox(height: 3),
-        Text('تابع المراحل واختبارات الجودة والعيوب وعمليات النشر.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.35)),
+        Text(codexText(context, 'تابع المراحل واختبارات الجودة والعيوب وعمليات النشر.'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.35)),
       ])),
     ]),
   );
