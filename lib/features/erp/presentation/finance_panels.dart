@@ -67,7 +67,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     if (client == null) throw StateError('تعذر الاتصال بالخدمة');
     final coreResults = await Future.wait([
       client.from('client_payments')
-          .select('id,client_id,project_id,amount,currency,payment_type,milestone_name,status,due_date,paid_at,payment_method,created_at')
+          .select('id,client_id,project_id,invoice_id,amount,currency,payment_type,milestone_name,status,due_date,paid_at,payment_method,created_at')
           .order('created_at', ascending: false).limit(50),
       client.from('operational_expenses')
           .select('id,title,category,amount,currency,expense_date,payment_method,created_at')
