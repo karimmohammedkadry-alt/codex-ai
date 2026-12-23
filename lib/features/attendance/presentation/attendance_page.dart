@@ -577,7 +577,24 @@ class AttendancePage extends ConsumerWidget {
         ),
         body: records.when(
           loading: () => const CodexLoadingSkeleton(),
-          error: (error, _) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('تعذر تحميل سجل الحضور: $error', textAlign: TextAlign.center))),
+          error: (error, _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('تعذر تحميل سجل الحضور: $error', textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () {
+                    ref.invalidate(attendanceCairoBusinessDateProvider);
+                    ref.invalidate(attendanceRecordsProvider);
+                    ref.invalidate(attendanceMonthlyRecordsProvider);
+                  },
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('إعادة المحاولة'),
+                ),
+              ]),
+            ),
+          ),
           data: (items) {
             final presentToday = items.where((r) => r['work_date'] == todayKey && r['status'] != 'absent').length;
             final completedToday = items.where((r) => r['work_date'] == todayKey && r['check_out_at'] != null).length;
@@ -612,7 +629,14 @@ class AttendancePage extends ConsumerWidget {
                       )),
                       error: (error, _) => Card(child: Padding(
                         padding: const EdgeInsets.all(12),
-                        child: Text('تعذر تحميل ملخص الشهر: $error'),
+                        child: Row(children: [
+                          Expanded(child: Text('تعذر تحميل ملخص الشهر: $error')),
+                          IconButton(
+                            tooltip: 'إعادة المحاولة',
+                            onPressed: () => ref.invalidate(attendanceMonthlyRecordsProvider),
+                            icon: const Icon(Icons.refresh),
+                          ),
+                        ]),
                       )),
                       data: (monthRows) {
                         final lateCount = monthRows.where((row) => row['status'] == 'late').length;
