@@ -125,7 +125,7 @@ class ClientDetailsPage extends ConsumerWidget {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تسجيل التحقق: $error')),
+          const SnackBar(content: Text('تعذر تسجيل التحقق. تحقق من صلاحية تحديث العميل وحاول مرة أخرى.')),
         );
       }
     }
@@ -208,7 +208,7 @@ class ClientDetailsPage extends ConsumerWidget {
       error: (error, _) => Center(child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('تعذر تحميل بيانات العميل: $error', textAlign: TextAlign.center),
+          const Text('تعذر تحميل بيانات العميل. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.', textAlign: TextAlign.center),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: () => ref.invalidate(clientsProvider),
@@ -317,7 +317,7 @@ class ClientDetailsPage extends ConsumerWidget {
           activities.when(
             loading: () => const LinearProgressIndicator(),
             error: (error, _) => Row(children: [
-              Expanded(child: Text('تعذر تحميل سجل العميل: $error')),
+              const Expanded(child: Text('تعذر تحميل سجل العميل. حاول تحديث الصفحة.')),
               IconButton(
                 tooltip: 'إعادة المحاولة',
                 onPressed: () => ref.invalidate(clientActivitiesProvider(clientId)),
@@ -344,7 +344,7 @@ class ClientDetailsPage extends ConsumerWidget {
                   }).toList()),
           ),
           const SizedBox(height: 8),
-          if (policy.valueOrNull?.allows(CodexPermission.deleteClients) == true) OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.red), onPressed: () async { final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('حذف العميل؟'), content: const Text('لن تتمكن من استرجاع البيانات بعد الحذف.'), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف'))])); if (confirmed == true && context.mounted) { try { await ref.read(clientsActionsProvider).delete(client.id); if (context.mounted) context.go('/clients'); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر الحذف: $e'))); } } }, icon: const Icon(Icons.delete_outline), label: const Text('حذف العميل')),
+          if (policy.valueOrNull?.allows(CodexPermission.deleteClients) == true) OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.red), onPressed: () async { final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('حذف العميل؟'), content: const Text('لن تتمكن من استرجاع البيانات بعد الحذف.'), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف'))])); if (confirmed == true && context.mounted) { try { await ref.read(clientsActionsProvider).delete(client.id); if (context.mounted) context.go('/clients'); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر حذف العميل. تحقق من الصلاحيات وحاول مرة أخرى.'))); } } }, icon: const Icon(Icons.delete_outline), label: const Text('حذف العميل')),
         ]);
       },
     )));
