@@ -181,6 +181,12 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   }catch(e){_message('تعذر إنشاء الفاتورة: $e');}
  }
  Future<void> _recordPayment(Map<String,dynamic> invoice)async{
+  final policy=await ref.read(accessPolicyProvider.future);
+  if(policy?.allows(CodexPermission.manageFinance)!=true ||
+     policy?.allows(CodexPermission.viewFinance)!=true){
+   _message('لا تملك صلاحية تسجيل دفعات الفواتير.');
+   return;
+  }
   if(!['sent','partially_paid','overdue'].contains(invoice['status'])){
    _message('لا يمكن تسجيل دفعة قبل إرسال الفاتورة.');
    return;
@@ -234,6 +240,12 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  }
 
  Future<void> _requestReversal(Map<String,dynamic> payment,_InvoiceData data) async {
+  final policy=await ref.read(accessPolicyProvider.future);
+  if(policy?.allows(CodexPermission.manageFinance)!=true ||
+     policy?.allows(CodexPermission.viewFinance)!=true){
+   _message('لا تملك صلاحية طلب عكس القيد.');
+   return;
+  }
   final existing=data.reversalsByPayment[payment['id']]??const <Map<String,dynamic>>[];
   final reserved=existing.where((r)=>['pending','completed'].contains(r['status']))
       .fold<double>(0,(sum,r)=>sum+((r['amount'] as num?)?.toDouble()??0));
@@ -254,7 +266,18 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  }
 
  Future<void> _reviewReversal(Map<String,dynamic> reversal,String decision) async {
+  final policy=await ref.read(accessPolicyProvider.future);
+  if(policy?.allows(CodexPermission.manageFinance)!=true ||
+     policy?.allows(CodexPermission.viewFinance)!=true){
+   _message('لا تملك صلاحية مراجعة عكس القيد.');
+   return;
+  }
   final db=ref.read(supabaseClientProvider);if(db==null)return;
+  final uid=db.auth.currentUser?.id;
+  if(uid==null || reversal['requested_by_uid']==uid){
+   _message('مقدم الطلب لا يمكنه مراجعة طلب عكس القيد الخاص به.');
+   return;
+  }
   try{
    await db.rpc('review_codex_payment_reversal',params:{'p_reversal_id':reversal['id'],'p_decision':decision});
    _refresh();
@@ -263,6 +286,12 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  }
 
  Future<void> _setStatus(Map<String,dynamic> invoice,String status)async{
+  final policy=await ref.read(accessPolicyProvider.future);
+  if(policy?.allows(CodexPermission.manageFinance)!=true ||
+     policy?.allows(CodexPermission.viewFinance)!=true){
+   _message('لا تملك صلاحية تعديل حالة الفاتورة.');
+   return;
+  }
   final current=invoice['status'] as String? ?? 'draft';
   final paidAmount = (invoice['paid_amount'] as num?)?.toDouble() ?? 0;
   final allowed=(status=='sent' && current=='draft') ||
@@ -389,6 +418,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  void _message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
  @override Widget build(BuildContext context){
   final policy=ref.watch(accessPolicyProvider).valueOrNull;
+  final currentUid=ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
   final canManage=policy?.allows(CodexPermission.manageFinance)==true &&
       policy?.allows(CodexPermission.viewFinance)==true;
   return Directionality(textDirection:Directionality.of(context),child:Scaffold(
@@ -548,7 +578,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
              dense:true,
              title:Text('عكس قيد ${reversal['amount']} ${reversal['currency']??invoice['currency']} • $statusLabel'),
              subtitle:Text(reversal['reason']?.toString()??'—'),
-             trailing:canManage&&status=='pending'?Wrap(children:[
+             trailing:canManage&&status=='pending'&&reversal['requested_by_uid']!=currentUid?Wrap(children:[
               IconButton(onPressed:()=>_reviewReversal(reversal,'approved'),icon:const Icon(Icons.check_circle_outline),tooltip:'اعتماد'),
               IconButton(onPressed:()=>_reviewReversal(reversal,'rejected'),icon:const Icon(Icons.cancel_outlined),tooltip:'رفض'),
              ]):null,
