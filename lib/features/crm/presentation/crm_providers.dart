@@ -12,9 +12,7 @@ final crmRepositoryProvider = Provider<CrmRepository>((ref) {
 });
 final crmActivitiesProvider = FutureProvider<List<CrmActivity>>((ref) async {
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
-  final canViewCrm = policy != null &&
-      (policy.allows(CodexPermission.viewCrm) ||
-          policy.allows(CodexPermission.manageCrm));
+  final canViewCrm = policy?.allows(CodexPermission.viewCrm) == true;
   if (!canViewCrm) return const <CrmActivity>[];
 
   try {
