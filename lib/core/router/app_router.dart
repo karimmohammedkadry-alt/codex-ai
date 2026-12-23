@@ -56,7 +56,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (sessionRepository == null) return goingToLogin ? null : '/login';
       if (!signedIn && !goingToLogin) return '/login';
       if (signedIn && goingToLogin) return '/home';
-      if (signedIn && accessControl != null && location != '/access-denied') {
+      if (signedIn && accessControl != null &&
+          location != '/access-denied' && location != '/access-unavailable') {
         try {
           final policy = await accessControl.currentPolicy().timeout(const Duration(seconds: 8));
           if (!policy.allowsLocation(state.matchedLocation)) {
@@ -65,13 +66,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           }
         } catch (error, stackTrace) {
           AppLogger.error('Route access policy check failed', error, stackTrace);
-          if (state.matchedLocation != '/access-denied') return '/access-denied';
+          if (state.matchedLocation != '/access-denied' &&
+              state.matchedLocation != '/access-unavailable') {
+            return '/access-unavailable?returnTo=${Uri.encodeComponent(state.uri.toString())}';
+          }
         }
       }
       return null;
     },
     routes: [
       GoRoute(path: '/login', name: 'login', builder: (context, state) => const LoginPage()),
+      GoRoute(
+        path: '/access-unavailable',
+        name: 'access-unavailable',
+        builder: (context, state) => _AccessUnavailablePage(
+          returnTo: state.uri.queryParameters['returnTo'] ?? '/home',
+        ),
+      ),
       GoRoute(
         path: '/access-denied',
         name: 'access-denied',
@@ -158,3 +169,41 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+class _AccessUnavailablePage extends StatelessWidget {
+  const _AccessUnavailablePage({required this.returnTo});
+
+  final String returnTo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('تعذر التحقق من الصلاحيات')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.cloud_off_outlined, size: 46),
+                const SizedBox(height: 16),
+                const Text(
+                  'مش قادرين نتحقق من صلاحيات حسابك بسبب مشكلة اتصال مؤقتة. ده مش معناه إن وصولك مرفوض.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 18),
+                FilledButton.icon(
+                  onPressed: () => context.go(returnTo),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('إعادة المحاولة'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
