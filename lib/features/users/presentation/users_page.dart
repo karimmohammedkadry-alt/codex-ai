@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -66,7 +67,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
 
   Future<void> _createUser() async {
     if (!await _canManageUsers()) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('إدارة المستخدمين متاحة لمالك النظام فقط.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'إدارة المستخدمين متاحة لمالك النظام فقط.'))));
       return;
     }
     final username = TextEditingController();
@@ -148,20 +149,20 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                         child: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white, size: 23),
                       ),
                       const SizedBox(width: 13),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('إضافة عضو جديد', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                            Text(codexText(context, 'إضافة عضو جديد'), style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
                             SizedBox(height: 4),
-                            Text('إنشاء حساب وتحديد دوره داخل CODEX', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
+                            Text(codexText(context, 'إنشاء حساب وتحديد دوره داخل CODEX'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
                           ],
                         ),
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(dialogContext, false),
                         icon: const Icon(Icons.close_rounded, color: Colors.white),
-                        tooltip: 'إغلاق',
+                        tooltip: codexText(context, 'إغلاق'),
                       ),
                     ],
                   ),
@@ -181,7 +182,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             focusNode: fullNameFocus,
                             textInputAction: TextInputAction.next,
                             onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 0),
-                            decoration: const InputDecoration(labelText: 'الاسم الكامل', prefixIcon: Icon(Icons.badge_outlined)),
+                            decoration: InputDecoration(labelText: codexText(context, 'الاسم الكامل'), prefixIcon: Icon(Icons.badge_outlined)),
                             validator: (v) => v == null || v.trim().length < 2 ? 'اكتب الاسم الكامل' : null,
                           ),
                           const SizedBox(height: 10),
@@ -190,7 +191,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             focusNode: usernameFocus,
                             textInputAction: TextInputAction.next,
                             onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 1),
-                            decoration: const InputDecoration(labelText: 'اسم المستخدم', prefixIcon: Icon(Icons.alternate_email_rounded)),
+                            decoration: InputDecoration(labelText: codexText(context, 'اسم المستخدم'), prefixIcon: Icon(Icons.alternate_email_rounded)),
                             validator: (v) => v == null || !RegExp(r'^[a-zA-Z0-9._-]{3,40}$').hasMatch(v.trim()) ? '3 إلى 40 حرفًا إنجليزيًا أو رقمًا' : null,
                           ),
                           const SizedBox(height: 10),
@@ -201,37 +202,37 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             textInputAction: TextInputAction.next,
                             onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 2),
                             decoration: InputDecoration(
-                              labelText: 'كلمة المرور (10 أحرف على الأقل)',
+                              labelText: codexText(context, 'كلمة المرور (10 أحرف على الأقل)'),
                               prefixIcon: const Icon(Icons.lock_outline_rounded),
                               suffixIcon: IconButton(
                                 onPressed: () => setDialogState(() => passwordVisible = !passwordVisible),
                                 icon: Icon(passwordVisible ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-                                tooltip: passwordVisible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور',
+                                tooltip: passwordVisible ? codexText(context, 'إخفاء كلمة المرور') : codexText(context, 'إظهار كلمة المرور'),
                               ),
                             ),
                             validator: (v) => v == null || v.length < 10 ? 'استخدم 10 أحرف على الأقل' : null,
                           ),
                           const SizedBox(height: 20),
-                          const _FormGroupLabel(title: 'الدور والتخصص', subtitle: 'الدور يحدد مستوى الوصول، والقسم يحدد طبيعة العمل.'),
+                          _FormGroupLabel(title: 'الدور والتخصص', subtitle: 'الدور يحدد مستوى الوصول، والقسم يحدد طبيعة العمل.'),
                           const SizedBox(height: 11),
                           DropdownButtonFormField<String>(
                             value: role,
-                            decoration: const InputDecoration(labelText: 'الدور داخل النظام', prefixIcon: Icon(Icons.admin_panel_settings_outlined)),
+                            decoration: InputDecoration(labelText: codexText(context, 'الدور داخل النظام'), prefixIcon: Icon(Icons.admin_panel_settings_outlined)),
                             items: const [
-                              DropdownMenuItem(value: 'owner', enabled: false, child: Text('Owner — المالك (إجراء خاص)')),
-                              DropdownMenuItem(value: 'admin', child: Text('Admin — مدير')),
-                              DropdownMenuItem(value: 'member', child: Text('Employee — موظف')),
+                              DropdownMenuItem(value: 'owner', enabled: false, child: Text(codexText(context, 'Owner — المالك (إجراء خاص)'))),
+                              DropdownMenuItem(value: 'admin', child: Text(codexText(context, 'Admin — مدير'))),
+                              DropdownMenuItem(value: 'member', child: Text(codexText(context, 'Employee — موظف'))),
                             ],
                             onChanged: (v) => setDialogState(() => role = v ?? 'member'),
                           ),
                           const SizedBox(height: 10),
                           DropdownButtonFormField<String>(
                             value: department,
-                            decoration: const InputDecoration(labelText: 'القسم الوظيفي', prefixIcon: Icon(Icons.apartment_rounded)),
+                            decoration: InputDecoration(labelText: codexText(context, 'القسم الوظيفي'), prefixIcon: Icon(Icons.apartment_rounded)),
                             items: const [
-                              DropdownMenuItem(value: 'sales', child: Text('Sales — المبيعات')),
-                              DropdownMenuItem(value: 'marketing', child: Text('Marketing — التسويق')),
-                              DropdownMenuItem(value: 'social', child: Text('Media — الميديا')),
+                              DropdownMenuItem(value: 'sales', child: Text(codexText(context, 'Sales — المبيعات'))),
+                              DropdownMenuItem(value: 'marketing', child: Text(codexText(context, 'Marketing — التسويق'))),
+                              DropdownMenuItem(value: 'social', child: Text(codexText(context, 'Media — الميديا'))),
                             ],
                             onChanged: role == 'admin' ? null : (value) => setDialogState(() => department = value ?? 'sales'),
                           ),
@@ -241,7 +242,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             focusNode: jobTitleFocus,
                             textInputAction: TextInputAction.done,
                             onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 3),
-                            decoration: const InputDecoration(labelText: 'المسمى الوظيفي (اختياري)', prefixIcon: Icon(Icons.work_outline_rounded)),
+                            decoration: InputDecoration(labelText: codexText(context, 'المسمى الوظيفي (اختياري)'), prefixIcon: Icon(Icons.work_outline_rounded)),
                           ),
                           const SizedBox(height: 14),
                           Container(
@@ -277,7 +278,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.pop(dialogContext, false),
-                          child: const Text('إلغاء'),
+                          child: Text(codexText(context, 'إلغاء')),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -286,7 +287,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                         child: FilledButton.icon(
                           onPressed: () => Navigator.pop(dialogContext, formKey.currentState?.validate() == true),
                           icon: const Icon(Icons.check_rounded, size: 18),
-                          label: const Text('إنشاء الحساب'),
+                          label: Text(codexText(context, 'إنشاء الحساب')),
                         ),
                       ),
                     ],
@@ -318,7 +319,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
 
   Future<void> _managePermissions(ManagedUser user) async {
     if (!await _canManageUsers()) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا تملك صلاحية إدارة صلاحيات المستخدمين.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'لا تملك صلاحية إدارة صلاحيات المستخدمين.'))));
       return;
     }
     final repository = ref.read(userManagementRepositoryProvider)!;
@@ -340,7 +341,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
               child: const Icon(Icons.shield_outlined, color: Color(0xFF2563EB)),
             ),
             const SizedBox(width: 10),
-            Expanded(child: Text('صلاحيات ${user.fullName}', maxLines: 1, overflow: TextOverflow.ellipsis)),
+            Expanded(child: Text('${codexText(context, 'صلاحيات')} ${user.fullName}', maxLines: 1, overflow: TextOverflow.ellipsis)),
           ],
         ),
           content: SizedBox(
@@ -381,7 +382,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
               ],
             ),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إغلاق')))],
         ),
       );
     } catch (e) {
@@ -391,7 +392,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
 
   Future<void> _managePermissionTemplates({ManagedUser? target}) async {
     if (!await _canManageUsers()) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا تملك صلاحية إدارة قوالب الصلاحيات.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'لا تملك صلاحية إدارة قوالب الصلاحيات.'))));
       return;
     }
     final repository = ref.read(userManagementRepositoryProvider);
@@ -418,7 +419,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                     TextFormField(
                       controller: name,
                       maxLength: 80,
-                      decoration: const InputDecoration(labelText: 'اسم القالب'),
+                      decoration: InputDecoration(labelText: codexText(context, 'اسم القالب')),
                       validator: (value) => value == null || value.trim().length < 2
                           ? 'الاسم مطلوب (حرفان على الأقل)'
                           : null,
@@ -426,13 +427,13 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                     TextFormField(
                       controller: description,
                       maxLines: 2,
-                      decoration: const InputDecoration(labelText: 'الوصف'),
+                      decoration: InputDecoration(labelText: codexText(context, 'الوصف')),
                     ),
                     DropdownButtonFormField<String>(
                       value: department,
-                      decoration: const InputDecoration(labelText: 'نطاق القالب'),
+                      decoration: InputDecoration(labelText: codexText(context, 'نطاق القالب')),
                       items: const [
-                        DropdownMenuItem(value: 'all', child: Text('عام — كل الأقسام')),
+                        DropdownMenuItem(value: 'all', child: Text(codexText(context, 'عام — كل الأقسام'))),
                         DropdownMenuItem(value: 'sales', child: Text('Sales')),
                         DropdownMenuItem(value: 'marketing', child: Text('Marketing')),
                         DropdownMenuItem(value: 'social', child: Text('Media')),
@@ -442,7 +443,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                     const SizedBox(height: 8),
                     const Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: Text('لكل صلاحية: موروثة / سماح / منع',
+                      child: Text(codexText(context, 'لكل صلاحية: موروثة / سماح / منع'),
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                     ),
                     Expanded(
@@ -480,7 +481,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(editorContext), child: const Text('إلغاء')),
+              TextButton(onPressed: () => Navigator.pop(editorContext), child: Text(codexText(context, 'إلغاء'))),
               FilledButton(
                 onPressed: () {
                   if (formKey.currentState?.validate() != true) return;
@@ -491,7 +492,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                     'permissions': Map<String, bool>.from(permissions),
                   });
                 },
-                child: const Text('حفظ'),
+                child: Text(codexText(context, 'حفظ')),
               ),
             ],
           ),
@@ -561,7 +562,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                     ),
                   Expanded(
                     child: templates.isEmpty
-                        ? const Center(child: Text('لا توجد قوالب محفوظة.'))
+                        ? Center(child: Text(codexText(context, 'لا توجد قوالب محفوظة.')))
                         : ListView.separated(
                             itemCount: templates.length,
                             separatorBuilder: (_, __) => const SizedBox(height: 7),
@@ -583,19 +584,19 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                         Expanded(child: Text(item.name,
                                             style: const TextStyle(fontWeight: FontWeight.w800))),
                                         if (!item.isActive)
-                                          const Padding(
+                                          Padding(
                                             padding: EdgeInsetsDirectional.only(end: 7),
                                             child: Chip(
-                                              label: Text('مؤرشف', style: TextStyle(fontSize: 9)),
+                                              label: Text(codexText(context, 'مؤرشف'), style: TextStyle(fontSize: 9)),
                                               visualDensity: VisualDensity.compact,
                                               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                             ),
                                           ),
-                                        Text(item.permissions.length.toString() + ' صلاحية',
+                                        Text(item.permissions.length.toString() + ' ${codexText(context, 'صلاحية')}',
                                             style: Theme.of(context).textTheme.bodySmall),
                                       ],
                                     ),
-                                    Text('النطاق: ' + (item.departmentKey ?? 'عام'),
+                                    Text('${codexText(context, 'النطاق')}: ' + (item.departmentKey == null ? codexText(context, 'عام') : codexText(context, item.departmentKey!)),
                                         style: Theme.of(context).textTheme.bodySmall),
                                     if (item.description?.isNotEmpty == true)
                                       Text(item.description!,
@@ -609,11 +610,11 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                               Navigator.pop(dialogContext);
                                               await _run(() => repository.applyPermissionTemplate(target.uid, item.id));
                                             },
-                                            child: const Text('تطبيق على المستخدم'),
+                                            child: Text(codexText(context, 'تطبيق على المستخدم')),
                                           ),
                                         if (item.isActive)
                                           IconButton(
-                                            tooltip: 'تعديل',
+                                            tooltip: codexText(context, 'تعديل'),
                                             onPressed: () async {
                                               await editTemplate(item, refresh);
                                               templates = await repository.listPermissionTemplates(includeArchived: true);
@@ -623,16 +624,16 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                           ),
                                         if (item.isActive)
                                           IconButton(
-                                            tooltip: 'أرشفة',
+                                            tooltip: codexText(context, 'أرشفة'),
                                             onPressed: () async {
                                               final confirmed = await showDialog<bool>(
                                                 context: context,
                                                 builder: (confirmContext) => AlertDialog(
-                                                  title: const Text('أرشفة القالب'),
-                                                  content: Text('إيقاف القالب: ' + item.name + '؟'),
+                                                  title: Text(codexText(context, 'أرشفة القالب')),
+                                                  content: Text('${codexText(context, 'إيقاف القالب')}: ' + item.name + '?'),
                                                   actions: [
-                                                    TextButton(onPressed: () => Navigator.pop(confirmContext, false), child: const Text('إلغاء')),
-                                                    FilledButton(onPressed: () => Navigator.pop(confirmContext, true), child: const Text('أرشفة')),
+                                                    TextButton(onPressed: () => Navigator.pop(confirmContext, false), child: Text(codexText(context, 'إلغاء'))),
+                                                    FilledButton(onPressed: () => Navigator.pop(confirmContext, true), child: Text(codexText(context, 'أرشفة'))),
                                                   ],
                                                 ),
                                               );
@@ -647,7 +648,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                       ],
                                     ),
                                     if (target != null && item.isActive && !matches)
-                                      const Text('القالب مخصص لقسم مختلف.',
+                                      Text(codexText(context, 'القالب مخصص لقسم مختلف.'),
                                           textAlign: TextAlign.end,
                                           style: TextStyle(fontSize: 10, color: Colors.orange)),
                                   ],
@@ -660,14 +661,14 @@ class _UsersPageState extends ConsumerState<UsersPage> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق')),
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إغلاق'))),
               if (target != null)
                 TextButton(
                   onPressed: () async {
                     Navigator.pop(dialogContext);
                     await _run(() => repository.clearPermissionTemplate(target.uid));
                   },
-                  child: const Text('إزالة القالب')),
+                  child: Text(codexText(context, 'إزالة القالب'))),
               FilledButton.icon(
                 onPressed: () async {
                   await editTemplate(null, refresh);
@@ -675,7 +676,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                   refresh(() {});
                 },
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('قالب جديد'),
+                label: Text(codexText(context, 'قالب جديد')),
               ),
             ],
           ),
@@ -694,24 +695,24 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('إدارة المستخدمين'),
+      title: Text(codexText(context, 'إدارة المستخدمين')),
       actions: [
         IconButton(
           onPressed: _busy ? null : () { _uiFeedback(); _refresh(); },
           icon: const Icon(Icons.refresh_rounded),
-          tooltip: 'تحديث',
+          tooltip: codexText(context, 'تحديث'),
         ),
         IconButton(
           onPressed: _busy ? null : () { _uiFeedback(); _managePermissionTemplates(); },
           icon: const Icon(Icons.admin_panel_settings_outlined),
-          tooltip: 'قوالب الصلاحيات',
+          tooltip: codexText(context, 'قوالب الصلاحيات'),
         ),
         Padding(
           padding: const EdgeInsetsDirectional.only(end: 10),
           child: FilledButton.icon(
             onPressed: _busy ? null : () { _uiFeedback(); _createUser(); },
             icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-            label: const Text('إضافة مستخدم'),
+            label: Text(codexText(context, 'إضافة مستخدم')),
           ),
         ),
       ],
@@ -859,7 +860,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                               TextField(
                                 onChanged: (value) => setLocalState(() => _searchQuery = value),
                                 decoration: InputDecoration(
-                                  hintText: 'ابحث بالاسم أو البريد أو اسم المستخدم أو الوظيفة...',
+                                  hintText: codexText(context, 'ابحث بالاسم أو البريد أو اسم المستخدم أو الوظيفة...'),
                                   prefixIcon: const Icon(Icons.search_rounded),
                                   suffixIcon: _searchQuery.isEmpty ? null : IconButton(
                                     onPressed: () {
@@ -867,7 +868,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                       setLocalState(() => _searchQuery = '');
                                     },
                                     icon: const Icon(Icons.close_rounded),
-                                    tooltip: 'مسح البحث',
+                                    tooltip: codexText(context, 'مسح البحث'),
                                   ),
                                 ),
                               ),
@@ -924,7 +925,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                 children: [
                                   Icon(Icons.apartment_rounded, size: 17, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                   const SizedBox(width: 7),
-                                  Text('القسم:', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800)),
+                                  Text('${codexText(context, 'القسم')}: ', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800)),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: DropdownButtonHideUnderline(
@@ -932,11 +933,11 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                         isExpanded: true,
                                         value: _departmentFilter,
                                         items: const [
-                                          DropdownMenuItem(value: 'all', child: Text('كل الأقسام')),
-                                          DropdownMenuItem(value: 'sales', child: Text('Sales — المبيعات')),
-                                          DropdownMenuItem(value: 'marketing', child: Text('Marketing — التسويق')),
-                                          DropdownMenuItem(value: 'social', child: Text('Media — الميديا')),
-                                          DropdownMenuItem(value: 'management', child: Text('Management — الإدارة')),
+                                          DropdownMenuItem(value: 'all', child: Text(codexText(context, 'كل الأقسام'))),
+                                          DropdownMenuItem(value: 'sales', child: Text(codexText(context, 'Sales — المبيعات'))),
+                                          DropdownMenuItem(value: 'marketing', child: Text(codexText(context, 'Marketing — التسويق'))),
+                                          DropdownMenuItem(value: 'social', child: Text(codexText(context, 'Media — الميديا'))),
+                                          DropdownMenuItem(value: 'management', child: Text(codexText(context, 'Management — الإدارة'))),
                                         ],
                                         onChanged: (value) {
                                           if (value == null) return;
@@ -956,7 +957,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                         _departmentFilter = 'all';
                                       });
                                     },
-                                    child: const Text('إعادة ضبط'),
+                                    child: Text(codexText(context, 'إعادة ضبط')),
                                   ),
                                 ],
                               ),
@@ -1050,7 +1051,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   );
 
   Future<void> _confirm(String title, String message, Future<void> Function() action) async {
-    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: Text(title), content: Text(message), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('تأكيد'))]));
+    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: Text(codexText(context, title)), content: Text(codexText(context, message)), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(codexText(context, 'إلغاء'))), FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(codexText(context, 'تأكيد')))]));
     if (confirmed == true) await action();
   }
 }
@@ -1182,9 +1183,9 @@ class _PermissionTile extends StatelessWidget {
                 value: current,
                 borderRadius: BorderRadius.circular(12),
                 items: const [
-                  DropdownMenuItem(value: null, child: Text('افتراضي')),
-                  DropdownMenuItem(value: true, child: Text('سماح')),
-                  DropdownMenuItem(value: false, child: Text('منع')),
+                  DropdownMenuItem(value: null, child: Text(codexText(context, 'افتراضي'))),
+                  DropdownMenuItem(value: true, child: Text(codexText(context, 'سماح'))),
+                  DropdownMenuItem(value: false, child: Text(codexText(context, 'منع'))),
                 ],
                 onChanged: onChanged,
               ),
@@ -1198,7 +1199,7 @@ class _ErrorPanel extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
   @override
-  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.cloud_off_outlined, size: 40), const SizedBox(height: 12), Text(message, textAlign: TextAlign.center), const SizedBox(height: 12), OutlinedButton(onPressed: onRetry, child: const Text('إعادة المحاولة'))])));
+  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.cloud_off_outlined, size: 40), const SizedBox(height: 12), Text(message, textAlign: TextAlign.center), const SizedBox(height: 12), OutlinedButton(onPressed: onRetry, child: Text(codexText(context, 'إعادة المحاولة')))])));
 }
 
 
@@ -1297,8 +1298,7 @@ class _TeamManagementHeroState extends State<_TeamManagementHero>
                     ],
                   ),
                   const SizedBox(height: 17),
-                  const Text(
-                    'إدارة المستخدمين',
+                  Text(codexText(context, 'إدارة المستخدمين'),
                     style: TextStyle(color: Colors.white, fontSize: 26, height: 1.2, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 8),
@@ -1746,7 +1746,7 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                                   color: user.isActive ? const Color(0xFF15966A) : const Color(0xFFD97706),
                                 )),
                                 const SizedBox(width: 5),
-                                Text(user.isActive ? 'نشط' : 'موقوف',
+                                Text(user.isActive ? codexText(context, 'نشط') : codexText(context, 'موقوف'),
                                   style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900,
                                     color: user.isActive ? const Color(0xFF12805B) : const Color(0xFFB45309))),
                               ],
@@ -1782,19 +1782,19 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text('إدارة الحساب', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w900)),
+                            child: Text(codexText(context, 'إدارة الحساب'), style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w900)),
                           ),
                           if (user.role != 'owner')
                             TextButton.icon(
                               onPressed: widget.busy ? null : widget.onTemplates,
                               icon: const Icon(Icons.admin_panel_settings_outlined, size: 15),
-                              label: const Text('القالب'),
+                              label: Text(codexText(context, 'القالب')),
                               style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
                             ),
                             TextButton.icon(
                               onPressed: widget.busy ? null : widget.onPermissions,
                               icon: const Icon(Icons.tune_rounded, size: 15),
-                              label: const Text('الصلاحيات'),
+                              label: Text(codexText(context, 'الصلاحيات')),
                               style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
                             ),
                         ],
@@ -1824,7 +1824,7 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<String>(
                                     value: const ['sales', 'marketing', 'social'].contains(user.department) ? user.department : null,
-                                    hint: const Text('القسم'),
+                                    hint: Text(codexText(context, 'القسم')),
                                     borderRadius: BorderRadius.circular(12),
                                     items: const [
                                       DropdownMenuItem(value: 'sales', child: Text('Sales')),
@@ -1838,7 +1838,7 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                             OutlinedButton.icon(
                               onPressed: widget.busy ? null : () => widget.onActiveChanged(!user.isActive),
                               icon: Icon(user.isActive ? Icons.pause_circle_outline_rounded : Icons.play_circle_outline_rounded, size: 16),
-                              label: Text(user.isActive ? 'إيقاف' : 'تفعيل'),
+                              label: Text(user.isActive ? codexText(context, 'إيقاف') : codexText(context, 'تفعيل')),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size(0, 38),
                                 padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -1854,11 +1854,11 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                             color: const Color(0xFF7656D6).withOpacity(.07),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
                               Icon(Icons.lock_rounded, size: 15, color: Color(0xFF7656D6)),
                               SizedBox(width: 7),
-                              Expanded(child: Text('حساب المالك محمي ولا يمكن تعديل دوره من هنا.', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700))),
+                              Expanded(child: Text(codexText(context, 'حساب المالك محمي ولا يمكن تعديل دوره من هنا.'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700))),
                             ],
                           ),
                         ),
@@ -1919,9 +1919,9 @@ class _TeamEmptyState extends StatelessWidget {
           child: const Icon(Icons.person_search_rounded, color: Color(0xFF2563EB), size: 30),
         ),
         const SizedBox(height: 12),
-        const Text('لا توجد نتائج مطابقة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+        Text(codexText(context, 'لا توجد نتائج مطابقة'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
         const SizedBox(height: 5),
-        Text('جرّب تغيير كلمات البحث أو خيارات التصفية.', style: Theme.of(context).textTheme.bodySmall),
+        Text(codexText(context, 'جرّب تغيير كلمات البحث أو خيارات التصفية.'), style: Theme.of(context).textTheme.bodySmall),
       ],
     ),
   );
