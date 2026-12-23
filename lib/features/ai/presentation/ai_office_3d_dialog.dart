@@ -32,13 +32,12 @@ class _AiOffice3dDialogState extends ConsumerState<AiOffice3dDialog> {
     final unavailable = <String>{};
 
     try {
-      final rows = await db.from('app_users')
-          .select('firebase_uid,full_name,department,role,is_active')
-          .eq('is_active', true)
-          .order('full_name')
-          .limit(100);
+      final rows = await db.rpc('get_codex_employee_directory');
       employees = (rows as List)
-          .map((row) => Map<String, dynamic>.from(row)).toList();
+          .where((row) => row['is_active'] == true)
+          .map((row) => Map<String, dynamic>.from(row))
+          .take(100)
+          .toList();
     } catch (_) {
       unavailable.add('الفريق');
     }
