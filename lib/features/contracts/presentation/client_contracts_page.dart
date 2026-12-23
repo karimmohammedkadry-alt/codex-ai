@@ -394,17 +394,31 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       );
       return;
     }
+    String? selectedStatus;
     final next = await showDialog<String>(
       context: context,
-      builder: (ctx) => Directionality(
-        textDirection: Directionality.of(context),
-        child: AlertDialog(
-          title: const Text('تغيير حالة العقد'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: allowedNext.map((status) =>
-            RadioListTile<String>(value: status, groupValue: null,
-              title: Text(statuses[status] ?? status),
-              onChanged: (value) => Navigator.pop(ctx, value))).toList()),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء'))],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => Directionality(
+          textDirection: Directionality.of(context),
+          child: AlertDialog(
+            title: const Text('تغيير حالة العقد'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: allowedNext.map((status) => RadioListTile<String>(
+                value: status,
+                groupValue: selectedStatus,
+                title: Text(statuses[status] ?? status),
+                onChanged: (value) => setDialogState(() => selectedStatus = value),
+              )).toList(),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              FilledButton(
+                onPressed: selectedStatus == null ? null : () => Navigator.pop(ctx, selectedStatus),
+                child: const Text('تأكيد التغيير'),
+              ),
+            ],
+          ),
         ),
       ),
     );
