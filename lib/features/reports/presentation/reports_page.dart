@@ -373,13 +373,13 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                   );
                 }
                 if (snapshot.hasError) {
-                  return Text('تعذر تحميل تقارير المالك الآن. حاول مرة أخرى.');
+                  return Text(codexText(context, 'تعذر تحميل تقارير المالك الآن. حاول مرة أخرى.'));
                 }
                 final reports = snapshot.data ?? [];
                 if (reports.isEmpty) {
                   return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('لم يُنشأ تقرير أسبوعي بعد. موعد الإنشاء التلقائي كل يوم جمعة صباحًا بعد اكتمال أسبوع العمل.'),
+                    child: Text(codexText(context, 'لم يُنشأ تقرير أسبوعي بعد. موعد الإنشاء التلقائي كل يوم جمعة صباحًا بعد اكتمال أسبوع العمل.')),
                   );
                 }
                 return Column(
@@ -439,7 +439,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                               title: Text(fileItem['file_type'] == 'aggregate'
                                   ? 'التقرير التجميعي للفريق'
                                   : 'تقرير الموظف: ${fileItem['employee_name']}'),
-                              subtitle: Text(fileItem['pdf_status'] == 'generated' ? 'PDF جاهز' : 'غير جاهز'),
+                              subtitle: Text(fileItem['pdf_status'] == 'generated' ? codexText(context, 'PDF جاهز') : codexText(context, 'غير جاهز')),
                               trailing: IconButton(
                                 tooltip: codexText(context, 'تنزيل PDF'),
                                 onPressed: fileItem['pdf_status'] == 'generated'
@@ -535,7 +535,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
       if (mounted) {
         setState(() => _future = _load());
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(count == 0 ? 'الأهداف موجودة بالفعل لهذا الموظف وهذا الأسبوع.' : 'تم إنشاء $count هدفًا أسبوعيًا.')),
+          SnackBar(content: Text(count == 0 ? codexText(context, 'الأهداف موجودة بالفعل لهذا الموظف وهذا الأسبوع.') : '${codexText(context, 'تم إنشاء')} $count ${codexText(context, 'هدفًا أسبوعيًا')}')),
         );
       }
     } catch (error) {
@@ -563,7 +563,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
       await client.from('employee_targets').update({'actual_value': value, 'updated_at': DateTime.now().toUtc().toIso8601String()}).eq('id', target['id']);
       if (mounted) setState(() => _future = _load());
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الإنجاز. تحقق من حالة الهدف والصلاحيات.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث الإنجاز. تحقق من حالة الهدف والصلاحيات.'))));
     } finally {
       controller.dispose();
     }
