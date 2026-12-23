@@ -89,7 +89,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
       if(!mounted)return;
       setState(()=>_loadingMore=false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content:Text('تعذر تحميل السجلات الأقدم: $error')),
+        SnackBar(content:Text('تعذر تحميل السجلات الأقدم. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.')),
       );
     }
   }
