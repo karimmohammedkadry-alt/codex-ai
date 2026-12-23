@@ -396,7 +396,25 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:()async{final d=await _future;if(mounted)_create(d);},icon:const Icon(Icons.add),label:const Text('فاتورة جديدة')):null,
    body:FutureBuilder<_InvoiceData>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return const Center(child:Text('تعذر تحميل الفواتير الآن. حاول مرة أخرى.'));
+    if(snap.hasError)return Center(
+     child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+       mainAxisSize: MainAxisSize.min,
+       children: [
+        const Icon(Icons.cloud_off_outlined, size: 36),
+        const SizedBox(height: 12),
+        const Text('تعذر تحميل الفواتير. راجع اتصال الإنترنت وحاول مرة أخرى.', textAlign: TextAlign.center),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+         onPressed: _refresh,
+         icon: const Icon(Icons.refresh),
+         label: const Text('إعادة المحاولة'),
+        ),
+       ],
+      ),
+     ),
+    );
     final d=snap.data!;
     // Drafts are not issued receivables; cancelled invoices are excluded
     // from collection KPIs and remain visible in the invoice register.
