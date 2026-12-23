@@ -21,7 +21,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
   @override
   void initState() {
     super.initState();
-    _future = _load();
+    _future = widget.canView ? _load() : Future.value(const _SocialAnalyticsData([], [], [], [], [], [], []));
   }
 
   String _key(DateTime date) =>
