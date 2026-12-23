@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -82,7 +83,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final department = profile?['department']?.toString() ?? '';
     if (!_nameInitialized && fullName != '—') { _displayName.text = fullName; _nameInitialized = true; }
     return Directionality(textDirection: Directionality.of(context), child: Scaffold(
-      appBar: AppBar(title: const Text('الملف الشخصي')),
+      appBar: AppBar(title: Text(codexText(context, 'الملف الشخصي'))),
       body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920), child: ListView(padding: const EdgeInsets.fromLTRB(18, 18, 18, 36), children: [
         _ProfileHero(name: fullName, username: username, role: role, jobTitle: jobTitle, department: department),
         const SizedBox(height: 14),
@@ -97,24 +98,24 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             Text([jobTitle, department].where((v) => v.isNotEmpty).join(' • ')),
           ],
           const SizedBox(height: 6),
-          const Text('بيانات الحساب تُقرأ من قاعدة بيانات CODEX.'),
+          Text(codexText(context, 'بيانات الحساب تُقرأ من قاعدة بيانات CODEX.')),
         ]))),
         const SizedBox(height: 24),
-        Text('الاسم الظاهر', style: Theme.of(context).textTheme.titleMedium),
+        Text(codexText(context, 'الاسم الظاهر'), style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
-        TextField(controller: _displayName, maxLength: 100, decoration: const InputDecoration(labelText: 'اسم العرض', border: OutlineInputBorder(), prefixIcon: Icon(Icons.badge_outlined))),
+        TextField(controller: _displayName, maxLength: 100, decoration: InputDecoration(labelText: codexText(context, 'اسم العرض'), border: OutlineInputBorder(), prefixIcon: Icon(Icons.badge_outlined))),
         const SizedBox(height: 8),
         FilledButton.icon(
           onPressed: _savingName ? null : _saveDisplayName,
           icon: const Icon(Icons.save_outlined),
-          label: Text(_savingName ? 'جارٍ الحفظ...' : 'حفظ الاسم'),
+          label: Text(_savingName ? codexText(context, 'جارٍ الحفظ...') : codexText(context, 'حفظ الاسم')),
         ),
-        const SizedBox(height: 24), Text('تغيير كلمة المرور', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 24), Text(codexText(context, 'تغيير كلمة المرور'), style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
-        TextField(controller: _newPassword, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة المرور الجديدة (10 أحرف على الأقل)', border: OutlineInputBorder(), prefixIcon: Icon(Icons.lock_reset))),
-        const SizedBox(height: 10), FilledButton(onPressed: _changing ? null : _changePassword, child: Text(_changing ? 'جارٍ التغيير...' : 'تحديث كلمة المرور')),
-        const SizedBox(height: 24), const Card(child: ListTile(leading: Icon(Icons.shield_outlined), title: Text('حساب مُدار مركزيًا'), subtitle: Text('لا يوجد تسجيل ذاتي. المدير الرئيسي هو المسؤول عن إنشاء الحسابات وإيقافها وتحديد صلاحياتها.'))),
-        const SizedBox(height: 8), TextButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: const Text('رجوع')),
+        TextField(controller: _newPassword, obscureText: true, decoration: InputDecoration(labelText: codexText(context, 'كلمة المرور الجديدة (10 أحرف على الأقل)'), border: OutlineInputBorder(), prefixIcon: Icon(Icons.lock_reset))),
+        const SizedBox(height: 10), FilledButton(onPressed: _changing ? null : _changePassword, child: Text(_changing ? codexText(context, 'جارٍ التغيير...') : codexText(context, 'تحديث كلمة المرور'))),
+        SizedBox(height: 24), Card(child: ListTile(leading: Icon(Icons.shield_outlined), title: Text(codexText(context, 'حساب مُدار مركزيًا')), subtitle: Text(codexText(context, 'لا يوجد تسجيل ذاتي. المدير الرئيسي هو المسؤول عن إنشاء الحسابات وإيقافها وتحديد صلاحياتها.')))),
+        const SizedBox(height: 8), TextButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(codexText(context, 'رجوع'))),
       ]))),
     ));
   }
