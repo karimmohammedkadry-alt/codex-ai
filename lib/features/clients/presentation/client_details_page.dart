@@ -17,61 +17,77 @@ final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>
 
   final timeline = <Map<String, dynamic>>[];
   if (policy.allows(CodexPermission.viewCrm)) {
-    final rows = await db.from('client_activities')
-        .select('id,activity_type,title,description,outcome,occurred_at,follow_up_status,follow_up_at')
-        .eq('client_id', clientId)
-        .order('occurred_at', ascending: false)
-        .limit(50);
-    for (final row in rows) {
-      timeline.add({...Map<String, dynamic>.from(row), 'origin': 'crm'});
+    try {
+      final rows = await db.from('client_activities')
+          .select('id,activity_type,title,description,outcome,occurred_at,follow_up_status,follow_up_at')
+          .eq('client_id', clientId)
+          .order('occurred_at', ascending: false)
+          .limit(50);
+      for (final row in rows) {
+        timeline.add({...Map<String, dynamic>.from(row), 'origin': 'crm'});
+      }
+    } catch (_) {
+      // CRM history is supplementary; keep other permitted client history visible.
     }
   }
   if (policy.allows(CodexPermission.viewSales)) {
-    final activityRows = await db.from('sales_activities')
-        .select('id,opportunity_id,activity_type,title,description,outcome,occurred_at,follow_up_at,follow_up_status')
-        .eq('client_id', clientId)
-        .order('occurred_at', ascending: false)
-        .limit(50);
-    for (final row in activityRows) {
-      timeline.add({...Map<String, dynamic>.from(row), 'origin': 'sales'});
+    try {
+      final activityRows = await db.from('sales_activities')
+          .select('id,opportunity_id,activity_type,title,description,outcome,occurred_at,follow_up_at,follow_up_status')
+          .eq('client_id', clientId)
+          .order('occurred_at', ascending: false)
+          .limit(50);
+      for (final row in activityRows) {
+        timeline.add({...Map<String, dynamic>.from(row), 'origin': 'sales'});
+      }
+    } catch (_) {
+      // Sales activities are optional and must not hide other timeline entries.
     }
-    final opportunities = await db.from('sales_opportunities')
-        .select('id,title,stage,amount,currency,expected_close_date,updated_at')
-        .eq('client_id', clientId)
-        .order('updated_at', ascending: false)
-        .limit(30);
-    for (final row in opportunities) {
-      final item = Map<String, dynamic>.from(row);
-      timeline.add({
-        'id': 'opportunity-${item['id']}',
-        'origin': 'opportunity',
-        'activity_type': 'opportunity',
-        'title': 'فرصة بيع: ${item['title']}',
-        'description': 'المرحلة: ${item['stage']} • القيمة: ${item['amount']} ${item['currency']}',
-        'outcome': item['expected_close_date'] == null ? null : 'الإغلاق المتوقع: ${item['expected_close_date']}',
-        'occurred_at': item['updated_at'],
-      });
+    try {
+      final opportunities = await db.from('sales_opportunities')
+          .select('id,title,stage,amount,currency,expected_close_date,updated_at')
+          .eq('client_id', clientId)
+          .order('updated_at', ascending: false)
+          .limit(30);
+      for (final row in opportunities) {
+        final item = Map<String, dynamic>.from(row);
+        timeline.add({
+          'id': 'opportunity-${item['id']}',
+          'origin': 'opportunity',
+          'activity_type': 'opportunity',
+          'title': 'فرصة بيع: ${item['title']}',
+          'description': 'المرحلة: ${item['stage']} • القيمة: ${item['amount']} ${item['currency']}',
+          'outcome': item['expected_close_date'] == null ? null : 'الإغلاق المتوقع: ${item['expected_close_date']}',
+          'occurred_at': item['updated_at'],
+        });
+      }
+    } catch (_) {
+      // Opportunities are optional enrichment for the client timeline.
     }
   }
   if (policy.allows(CodexPermission.viewTasks) ||
       policy.allows(CodexPermission.manageTasks)) {
-    final tasks = await db.from('tasks')
-        .select('id,title,description,status,priority,due_at,created_at')
-        .eq('client_id', clientId)
-        .order('created_at', ascending: false)
-        .limit(50);
-    for (final row in tasks) {
-      final item = Map<String, dynamic>.from(row);
-      timeline.add({
-        'id': 'task-${item['id']}',
-        'origin': 'task',
-        'activity_type': 'task',
-        'title': 'مهمة: ${item['title']}',
-        'description': item['description'],
-        'outcome': 'الحالة: ${item['status']} • الأولوية: ${item['priority']}',
-        'occurred_at': item['created_at'],
-        'follow_up_at': item['due_at'],
-      });
+    try {
+      final tasks = await db.from('tasks')
+          .select('id,title,description,status,priority,due_at,created_at')
+          .eq('client_id', clientId)
+          .order('created_at', ascending: false)
+          .limit(50);
+      for (final row in tasks) {
+        final item = Map<String, dynamic>.from(row);
+        timeline.add({
+          'id': 'task-${item['id']}',
+          'origin': 'task',
+          'activity_type': 'task',
+          'title': 'مهمة: ${item['title']}',
+          'description': item['description'],
+          'outcome': 'الحالة: ${item['status']} • الأولوية: ${item['priority']}',
+          'occurred_at': item['created_at'],
+          'follow_up_at': item['due_at'],
+        });
+      }
+    } catch (_) {
+      // Task history is optional and must not block CRM or sales history.
     }
   }
   timeline.sort((a, b) {
