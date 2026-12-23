@@ -206,7 +206,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
             for (final row in rows)
               Card(child: ListTile(
                 leading: CircleAvatar(child: Icon(row['status'] == 'published' ? Icons.check : Icons.edit_calendar_outlined)),
-                title: Text(row['title'] as String? ?? 'محتوى بدون عنوان', style: const TextStyle(fontWeight: FontWeight.w800)),
+                title: Text(row['title'] as String? ?? socialText(context, 'محتوى بدون عنوان'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(
                   '${socialText(context, _platform(row['platform'] as String?))} • ${socialText(context, _type(row['content_type'] as String?))} • ${socialText(context, _status(row['status'] as String?))}\n'
                   'الموعد: ${row['scheduled_at'] ?? 'غير محدد'}\n'
@@ -290,7 +290,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
     return Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: Text(widget.initialData == null ? 'إضافة محتوى إلى الخطة' : 'تعديل المحتوى'),
+      title: Text(widget.initialData == null ? socialText(context, 'إضافة محتوى إلى الخطة') : socialText(context, 'تعديل المحتوى')),
       content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: _title, decoration: InputDecoration(labelText: socialText(context, 'عنوان المحتوى *'))),
         const SizedBox(height: 8),
@@ -347,7 +347,7 @@ class _SocialPostDialogState extends State<_SocialPostDialog> {
             'title':_title.text.trim(),'caption':_caption.text.trim().isEmpty?null:_caption.text.trim(),
             'content_type':_type,
           });
-        },child:Text(widget.initialData == null ? 'حفظ الخطة' : 'حفظ التعديلات')),
+        },child:Text(widget.initialData == null ? socialText(context, 'حفظ الخطة') : socialText(context, 'حفظ التعديلات'))),
       ],
     ),
   );
