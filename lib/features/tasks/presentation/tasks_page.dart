@@ -112,7 +112,7 @@ class TasksPage extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('تعذر تحميل المهام: $error', textAlign: TextAlign.center),
+                const Text('تعذر تحميل المهام. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.', textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: () => ref.invalidate(tasksProvider),
@@ -348,7 +348,7 @@ class TasksPage extends ConsumerWidget {
                                   await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
                                 } catch (error) {
                                   if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString().replaceFirst('Bad state: ', ''))));
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_safeTaskError(error, 'تعذر تحديث المهمة. تحقق من المتطلبات والصلاحيات وحاول مرة أخرى.'))));
                                   }
                                 }
                               }
@@ -396,7 +396,7 @@ class TasksPage extends ConsumerWidget {
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           SnackBar(
                                             content: Text(
-                                              'تعذر حذف المهمة: ${error.toString().replaceFirst('Bad state: ', '')}',
+                                              'تعذر حذف المهمة. تحقق من الصلاحيات وحاول مرة أخرى.',
                                             ),
                                           ),
                                         );
@@ -409,7 +409,7 @@ class TasksPage extends ConsumerWidget {
                                     await ref.read(tasksActionsProvider).save(_copyTask(task, status: next));
                                   } catch (error) {
                                     if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString().replaceFirst('Bad state: ', ''))));
+                                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_safeTaskError(error, 'تعذر تحديث المهمة. تحقق من المتطلبات والصلاحيات وحاول مرة أخرى.'))));
                                     }
                                   }
                                 }
@@ -610,7 +610,7 @@ class TasksPage extends ConsumerWidget {
                     if (!context.mounted) return;
                     setSheetState(() => filesFuture = loadFiles());
                   } catch (error) {
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر رفع الملف: $error')));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر رفع الملف. تحقق من نوعه وحجمه والاتصال ثم حاول مرة أخرى.')));
                   }
                 } : null,
                 icon: const Icon(Icons.upload_file_rounded),
@@ -639,7 +639,7 @@ class TasksPage extends ConsumerWidget {
                               final url = await client.storage.from('codex-task-files').createSignedUrl(file['storage_path'] as String, 300);
                               await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
                             } catch (error) {
-                              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر فتح الملف: $error')));
+                              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر فتح الملف. تحقق من صلاحية الوصول وحاول مرة أخرى.')));
                             }
                           },
                         ),
@@ -685,7 +685,7 @@ class TasksPage extends ConsumerWidget {
                               } catch (error) {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('تعذر حذف المرفق: $error')),
+                                    SnackBar(content: const Text('تعذر حذف المرفق. تحقق من الصلاحيات وحاول مرة أخرى.')),
                                   );
                                 }
                               }
@@ -736,7 +736,7 @@ class TasksPage extends ConsumerWidget {
         employees.add({'firebase_uid': existing.assignedToUid, 'full_name': 'المسؤول الحالي'});
       }
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحميل بيانات التعديل: $error')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر تحميل بيانات التعديل. حاول تحديث قائمة المهام.')));
       return;
     }
     final updated = await showDialog<TaskItem>(
@@ -754,7 +754,7 @@ class TasksPage extends ConsumerWidget {
     try {
       await ref.read(tasksActionsProvider).save(updated);
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المهمة: $error')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_safeTaskError(error, 'تعذر تحديث المهمة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -786,7 +786,7 @@ class TasksPage extends ConsumerWidget {
             employee['firebase_uid'] == supabase.auth.currentUser?.id).toList();
       }
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحميل قائمة الموظفين: $error')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('تعذر تحميل قائمة الموظفين. تحقق من صلاحية عرض الفريق وحاول مرة أخرى.')));
       return;
     }
     final task = await showDialog<TaskItem>(
@@ -804,7 +804,7 @@ class TasksPage extends ConsumerWidget {
       await ref.read(tasksActionsProvider).save(task);
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ المهمة: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_safeTaskError(error, 'تعذر حفظ المهمة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
       }
     }
   }
@@ -842,7 +842,7 @@ class TasksPage extends ConsumerWidget {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تحديث الاعتماد: $error')),
+          SnackBar(content: const Text('تعذر تحديث اعتماد المهمة. تحقق من الصلاحيات والمهام المرتبطة وحاول مرة أخرى.')),
         );
       }
     }
@@ -1227,4 +1227,13 @@ class _SummaryCard extends StatelessWidget {
       ]),
     ),
   );
+}
+
+
+String _safeTaskError(Object error, String fallback) {
+  if (error is StateError) {
+    final message = error.message.toString().trim();
+    if (message.isNotEmpty) return message;
+  }
+  return fallback;
 }
