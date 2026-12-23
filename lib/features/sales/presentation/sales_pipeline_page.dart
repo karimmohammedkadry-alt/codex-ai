@@ -506,7 +506,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
           if (visibleRows.isEmpty)
             const Card(child: Padding(
               padding: EdgeInsets.all(22),
-              child: Center(child: Text('لا توجد فرص مطابقة للبحث والفلاتر.')),
+              child: Center(child: Text(codexText(context, 'لا توجد فرص مطابقة للبحث والفلاتر.'))),
             )),
           for (final row in visibleRows)
             Card(
@@ -515,7 +515,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Expanded(child: Text(row['title'] as String? ?? 'فرصة بيع', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900))),
+                    Expanded(child: Text(row['title'] as String? ?? codexText(context, 'فرصة بيع'), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900))),
                     Chip(label: Text(codexText(context, _stages[row['stage']] ?? 'غير محدد'))),
                   ]),
                   Text(_clientName(data, row['client_id'] as String?)),
@@ -675,7 +675,7 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
           decoration: InputDecoration(labelText: codexText(context, 'مسؤول الفرصة')),
           items: widget.employees.map((e)=>DropdownMenuItem(
             value:e['firebase_uid'] as String,
-            child:Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف'),
+            child:Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? codexText(context, 'موظف')),
           )).toList(),
           onChanged:(v)=>setState(()=>_ownerUid=v),
         ),
