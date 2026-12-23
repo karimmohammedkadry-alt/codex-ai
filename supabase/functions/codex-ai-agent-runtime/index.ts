@@ -7,12 +7,25 @@ import {
   type CodexToolDefinition,
 } from "../_shared/codex-ai-tool-registry.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Cache-Control": "no-store",
-};
+const allowedOrigins = new Set([
+  "https://codex-system-three.vercel.app",
+  "https://codex-system-git-codex-phase1-core-redesign-a-8301ec-codex-7d26.vercel.app",
+  "https://codex-system-codex-7d26.vercel.app",
+  "https://codex-system-git-main-codex-7d26.vercel.app",
+]);
+
+function corsHeaders(origin: string | null): Headers {
+  const headers = new Headers({
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+    "Cache-Control": "no-store",
+  });
+  if (origin && allowedOrigins.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+  }
+  return headers;
+}
 
 type JsonObject = Record<string, unknown>;
 const TOOL_QUERY_TIMEOUT_MS = 15000;
@@ -36,11 +49,10 @@ function requiresHumanApproval(
     ["high", "critical"].includes(risk);
 }
 
-function json(body: JsonObject, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+function json(body: JsonObject, status = 200, origin: string | null = null): Response {
+  const headers = corsHeaders(origin);
+  headers.set("Content-Type", "application/json");
+  return new Response(JSON.stringify(body), { status, headers });
 }
 
 function isObject(value: unknown): value is JsonObject {
@@ -831,26 +843,32 @@ async function cancelRun(
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  const origin = req.headers.get("Origin");
+  if (origin && !allowedOrigins.has(origin)) {
+    return json({ error: "Origin not allowed." }, 403);
+  }
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders(origin) });
+  }
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
 
   try {
     const { userClient, adminClient, user } = await authenticate(req);
     const contentLength = Number(req.headers.get("content-length") ?? 0);
     if (Number.isFinite(contentLength) && contentLength > 32768) {
-      return json({ error: "Request body exceeds the 32 KB limit." }, 413);
+      return json({ error: "Request body exceeds the 32 KB limit." }, 413, origin);
     }
     const rawBody = await req.text();
     if (new TextEncoder().encode(rawBody).byteLength > 32768) {
-      return json({ error: "Request body exceeds the 32 KB limit." }, 413);
+      return json({ error: "Request body exceeds the 32 KB limit." }, 413, origin);
     }
     let parsedBody: unknown;
     try {
       parsedBody = JSON.parse(rawBody);
     } catch {
-      return json({ error: "Request body must be valid JSON." }, 400);
+      return json({ error: "Request body must be valid JSON." }, 400, origin);
     }
-    if (!isObject(parsedBody)) return json({ error: "Invalid request body." }, 400);
+    if (!isObject(parsedBody)) return json({ error: "Invalid request body." }, 400, origin);
     const body = parsedBody;
     const action = boundedText(body.action, 20);
 
@@ -860,27 +878,27 @@ Deno.serve(async (req: Request) => {
       for (const definition of listCodexToolDefinitions()) {
         if (await permission(userClient, definition.permissionKey)) available.push(definition);
       }
-      return json({ tools: available });
+      return json({ tools: available }, 200, origin);
     }
     if (action === "plan") {
-      return await planRun(userClient, adminClient, user.id, body);
+      const planned = await planRun(userClient, adminClient, user.id, body);\n      const responseBody = await planned.clone().json().catch(() => ({}));\n      return json(isObject(responseBody) ? responseBody : {}, planned.status, origin);
     }
     if (action === "execute" || action === "cancel") {
       const runId = boundedText(body.run_id, 80);
-      if (!runId) return json({ error: "run_id is required." }, 400);
+      if (!runId) return json({ error: "run_id is required." }, 400, origin);
       if (action === "cancel") {
-        return json(await cancelRun(userClient, adminClient, user.id, runId));
+        return json(await cancelRun(userClient, adminClient, user.id, runId), 200, origin);
       }
       const result = await executeRun(userClient, adminClient, user.id, runId);
-      return json({ run_id: runId, ...result });
+      return json({ run_id: runId, ...result }, 200, origin);
     }
-    return json({ error: "Unsupported action. Use plan, execute, or cancel." }, 400);
+    return json({ error: "Unsupported action. Use plan, execute, or cancel." }, 400, origin);
   } catch (error) {
     logSystemError("codex-ai-agent-runtime", "request_failed", error);
     const message = String(error).slice(0, 1000);
     const status = /Authentication required|Invalid session/i.test(message) ? 401
       : /permission|authorized|approval/i.test(message) ? 403
       : /not found/i.test(message) ? 404 : 400;
-    return json({ error: message }, status);
+    return json({ error: message }, status, origin);
   }
 });
