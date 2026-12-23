@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,7 +39,7 @@ class ErpPage extends ConsumerWidget {
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('المالية والتشغيل', style: TextStyle(fontWeight: FontWeight.w900)),
+          title: Text(codexText(context, 'المالية والتشغيل'), style: TextStyle(fontWeight: FontWeight.w900)),
           actions: const [],
         ),
         body: LayoutBuilder(builder: (context, constraints) {
@@ -49,7 +50,7 @@ class ErpPage extends ConsumerWidget {
           return ListView(
             padding: EdgeInsets.fromLTRB(padding, 18, padding, 32),
             children: [
-              _ControlCenterHero(icon: Icons.account_balance_wallet_rounded, eyebrow: 'BUSINESS CONTROL CENTER', title: 'المالية والتشغيل', subtitle: 'متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.'),
+              _ControlCenterHero(icon: Icons.account_balance_wallet_rounded, eyebrow: 'BUSINESS CONTROL CENTER', title: codexText(context, 'المالية والتشغيل'), subtitle: codexText(context, 'متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.')),
               const SizedBox(height: 16),
               LayoutBuilder(builder: (context, summaryConstraints) {
                 final compact = summaryConstraints.maxWidth < 420;
@@ -68,11 +69,11 @@ class ErpPage extends ConsumerWidget {
               }),
               const SizedBox(height: 24),
               Row(children: [
-                Expanded(child: Text('وحدات النظام', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
-                Text('المشروعات: ' + (projectCount?.toString() ?? '…'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                Expanded(child: Text(codexText(context, 'وحدات النظام'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
+                Text('${codexText(context, 'المشروعات')}: ' + (projectCount?.toString() ?? '…'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ]),
               const SizedBox(height: 5),
-              Text('تُعرض بيانات كل وحدة وفق صلاحيات الحساب. حالة الاتصال المعروضة تخص تحميل المشروعات، ويمكن إعادة المحاولة عند حدوث خطأ.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text(codexText(context, 'تُعرض بيانات كل وحدة وفق صلاحيات الحساب. حالة الاتصال المعروضة تخص تحميل المشروعات، ويمكن إعادة المحاولة عند حدوث خطأ.'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 14),
               GridView.builder(
                 shrinkWrap: true,
@@ -117,7 +118,7 @@ class ErpPage extends ConsumerWidget {
                 child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.info_outline_rounded, color: Color(0xFF2563EB), size: 20),
                   SizedBox(width: 10),
-                  Expanded(child: Text('تم تصميم مساحة العمل لطبيعة CODEX كشركة برمجيات: مشروعات، تحصيل، تكاليف، مصروفات، واشتراكات. لا تتضمن إدارة مخازن أو موردين أو مشتريات تقليدية.', style: TextStyle(fontSize: 12, height: 1.6))),
+                  Expanded(child: Text(codexText(context, 'تم تصميم مساحة العمل لطبيعة CODEX كشركة برمجيات: مشروعات، تحصيل، تكاليف، مصروفات، واشتراكات. لا تتضمن إدارة مخازن أو موردين أو مشتريات تقليدية.'), style: TextStyle(fontSize: 12, height: 1.6))),
                 ]),
               ),
             ],
@@ -212,7 +213,7 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
         if (snapshot.hasError) {
           return Card(child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Text('تعذر تحميل ملخص الفواتير الآن. حاول مرة أخرى.'),
+            child: Text(codexText(context, 'تعذر تحميل ملخص الفواتير الآن. حاول مرة أخرى.')),
           ));
         }
         final rows = snapshot.data ?? [];
@@ -236,16 +237,16 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              const Expanded(child: Text('الفواتير والتحصيل', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+              Expanded(child: Text(codexText(context, 'الفواتير والتحصيل'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
               IconButton(
-                tooltip: 'تحديث',
+                tooltip: codexText(context, 'تحديث'),
                 onPressed: () => setState(() => _future = _load()),
                 icon: const Icon(Icons.refresh),
               ),
               TextButton.icon(
                 onPressed: () => context.push('/invoices'),
                 icon: const Icon(Icons.open_in_new, size: 17),
-                label: const Text('فتح الفواتير'),
+                label: Text(codexText(context, 'فتح الفواتير')),
               ),
             ]),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -254,11 +255,11 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
               _ErpSummary(value: overdue.toString(), label: 'متأخرة الاستحقاق', icon: Icons.warning_amber_rounded),
             ]),
             const SizedBox(height: 10),
-            Text('الرصيد المستحق ضمن السجلات المحملة: ${_totals(rows)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text('${codexText(context, 'الرصيد المستحق ضمن السجلات المحملة')}: ${_totals(rows)}', style: const TextStyle(fontWeight: FontWeight.w800)),
             if (rows.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: Text('لا توجد فواتير مسجلة بعد.'),
+                child: Text(codexText(context, 'لا توجد فواتير مسجلة بعد.')),
               ),
           ]),
         ));
