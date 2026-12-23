@@ -178,7 +178,7 @@ class AttendanceShiftsPage extends ConsumerWidget {
               return;
             }
             Navigator.pop(dialogContext, true);
-          }, child: Text(isPending ? 'حفظ كغياب معلّق' : 'اعتماد الغياب')),
+          }, child: Text(isPending ? codexText(context, 'حفظ كغياب معلّق') : codexText(context, 'اعتماد الغياب'))),
         ],
       ),
     );
