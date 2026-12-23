@@ -43,8 +43,21 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     'awaiting_approval'=>'بانتظار الموافقة',
     _=>'حالة غير معروفة',
   };
+  bool _canManageAutomation() =>
+      ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAutomation) ?? false;
+
+  void _requireAutomationManager() {
+    if (!_canManageAutomation()) {
+      throw StateError('إدارة قواعد الأتمتة تتطلب صلاحية إدارة الأتمتة.');
+    }
+  }
+
   void _refresh()=>setState(()=>_future=_load());
   Future<void> _create() async{
+    if (!_canManageAutomation()) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا تملك صلاحية إنشاء قواعد الأتمتة.')));
+      return;
+    }
     final db=ref.read(supabaseClientProvider);
     final uid=db?.auth.currentUser?.id;
     if(db==null||uid==null)return;
@@ -57,6 +70,10 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ القاعدة: $e')));}
   }
   Future<void> _toggle(Map<String,dynamic> rule,bool active) async{
+    if (!_canManageAutomation()) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا تملك صلاحية تعديل قواعد الأتمتة.')));
+      return;
+    }
     final db=ref.read(supabaseClientProvider);if(db==null)return;
     try{await db.from('automation_rules').update({'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',rule['id']);_refresh();}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث القاعدة: $e')));}
