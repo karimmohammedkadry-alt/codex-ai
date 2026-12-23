@@ -239,7 +239,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                     initialValue: _status,
                     isExpanded: true,
                     decoration: InputDecoration(labelText: codexText(context, 'حالة العميل')),
-                    items: const [
+                    items: [
                       DropdownMenuItem<ClientStatus?>(value: null, child: Text(codexText(context, 'كل الحالات'))),
                       DropdownMenuItem(value: ClientStatus.newLead, child: Text(codexText(context, 'جديد'))),
                       DropdownMenuItem(value: ClientStatus.contacted, child: Text(codexText(context, 'تم التواصل'))),
@@ -328,7 +328,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                     initialValue: _assignment,
                     isExpanded: true,
                     decoration: InputDecoration(labelText: codexText(context, 'حالة التعيين')),
-                    items: const [
+                    items: [
                       DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'كل المسؤوليات'))),
                       DropdownMenuItem<String?>(value: 'assigned', child: Text(codexText(context, 'مُسند لموظف'))),
                       DropdownMenuItem<String?>(value: 'unassigned', child: Text(codexText(context, 'غير مُسند'))),
@@ -342,7 +342,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                     initialValue: _phoneFilter,
                     isExpanded: true,
                     decoration: InputDecoration(labelText: codexText(context, 'توفر رقم الهاتف')),
-                    items: const [
+                    items: [
                       DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'كل أرقام الهاتف'))),
                       DropdownMenuItem<String?>(value: 'with_phone', child: Text(codexText(context, 'رقم صالح'))),
                       DropdownMenuItem<String?>(value: 'without_phone', child: Text(codexText(context, 'بدون رقم صالح'))),
