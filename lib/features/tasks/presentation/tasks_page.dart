@@ -108,7 +108,20 @@ class TasksPage extends ConsumerWidget {
             : null,
         body: tasks.when(
           loading: () => const CodexLoadingSkeleton(),
-          error: (error, _) => Center(child: Text('تعذر تحميل المهام: $error')),
+          error: (error, _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('تعذر تحميل المهام: $error', textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () => ref.invalidate(tasksProvider),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('إعادة المحاولة'),
+                ),
+              ]),
+            ),
+          ),
           data: (items) {
             final open = items.where((t) => _isOpen(t)).length;
             final overdue = items.where((t) => _isOpen(t) && t.dueAt.isBefore(DateTime.now())).length;
