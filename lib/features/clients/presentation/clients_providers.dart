@@ -11,6 +11,12 @@ final clientsRepositoryProvider = Provider<ClientsRepository>((ref) {
   return SupabaseClientsRepository(client);
 });
 final clientsProvider = FutureProvider<List<Client>>((ref) async {
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  final canViewClients = policy != null &&
+      (policy.allows(CodexPermission.viewClients) ||
+          policy.allows(CodexPermission.manageClients));
+  if (!canViewClients) return const <Client>[];
+
   try {
     return await ref.watch(clientsRepositoryProvider).getClients();
   } catch (error, stackTrace) {
