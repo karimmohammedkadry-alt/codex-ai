@@ -30,8 +30,7 @@ final userPreferencesProvider = FutureProvider<UserPreferences>((ref) async {
         .maybeSingle();
     if (row == null) return const UserPreferences();
     final locale = row['locale'] == 'en' ? 'en' : 'ar';
-    final theme = ['light', 'dark', 'system'].contains(row['theme_mode'])
-        ? row['theme_mode'] as String : 'light';
+    final theme = row['theme_mode'] == 'dark' ? 'dark' : 'light';
     return UserPreferences(
       locale: locale,
       themeMode: theme,
