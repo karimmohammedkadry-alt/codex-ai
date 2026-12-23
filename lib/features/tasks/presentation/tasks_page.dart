@@ -360,7 +360,7 @@ class TasksPage extends ConsumerWidget {
                         decoration: task.status == TaskStatus.done ? TextDecoration.lineThrough : null,
                       )),
                       subtitle: Text(
-                        '${task.statusLabel} • أولوية ${task.priorityLabel}\n${_date(task.dueAt)}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
+                        '${task.statusLabel} • أولوية ${task.priorityLabel}\n${task.dueAt == null ? 'بدون موعد تسليم' : _date(task.dueAt!)}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
                         maxLines: 2,
                       ),
                       isThreeLine: true,
@@ -1136,18 +1136,30 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                 label: Text('تاريخ البداية: ${_date(_start)}'),
               ),
               const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    firstDate: _start,
-                    lastDate: DateTime.now().add(const Duration(days: 3650)),
-                    initialDate: _due.isBefore(_start) ? _start : _due,
-                  );
-                  if (picked != null) setState(() => _due = picked);
-                },
-                icon: const Icon(Icons.calendar_month),
-                label: Text('موعد التسليم: ${_date(_due)}'),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          firstDate: _start,
+                          lastDate: DateTime.now().add(const Duration(days: 3650)),
+                          initialDate: _due == null || _due!.isBefore(_start) ? _start : _due!,
+                        );
+                        if (picked != null) setState(() => _due = picked);
+                      },
+                      icon: const Icon(Icons.calendar_month),
+                      label: Text(_due == null ? 'موعد التسليم: بدون موعد' : 'موعد التسليم: ${_date(_due!)}'),
+                    ),
+                  ),
+                  if (_due != null)
+                    IconButton(
+                      tooltip: 'إزالة موعد التسليم',
+                      onPressed: () => setState(() => _due = null),
+                      icon: const Icon(Icons.event_busy_outlined),
+                    ),
+                ],
               ),
             ]),
           ),
