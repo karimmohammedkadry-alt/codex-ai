@@ -25,7 +25,7 @@ class TaskItem {
   final String description;
   final TaskStatus status;
   final TaskPriority priority;
-  final DateTime dueAt;
+  final DateTime? dueAt;
   final String clientId;
   final String clientName;
   final String? assignedToUid;
