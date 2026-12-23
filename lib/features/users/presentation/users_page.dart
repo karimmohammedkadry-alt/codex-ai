@@ -218,7 +218,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                           DropdownButtonFormField<String>(
                             value: role,
                             decoration: InputDecoration(labelText: codexText(context, 'الدور داخل النظام'), prefixIcon: Icon(Icons.admin_panel_settings_outlined)),
-                            items: const [
+                            items: [
                               DropdownMenuItem(value: 'owner', enabled: false, child: Text(codexText(context, 'Owner — المالك (إجراء خاص)'))),
                               DropdownMenuItem(value: 'admin', child: Text(codexText(context, 'Admin — مدير'))),
                               DropdownMenuItem(value: 'member', child: Text(codexText(context, 'Employee — موظف'))),
@@ -441,7 +441,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                       onChanged: (value) => setEditor(() => department = value ?? 'all'),
                     ),
                     const SizedBox(height: 8),
-                    const Align(
+                    Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(codexText(context, 'لكل صلاحية: موروثة / سماح / منع'),
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
