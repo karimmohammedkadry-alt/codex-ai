@@ -101,7 +101,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء العقد كمسودة')));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنشاء العقد: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنشاء العقد. تحقق من بيانات العقد والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -230,7 +230,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       } catch (error) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('تعذر رفع مستند العقد: $error')),
+            SnackBar(content: Text('تعذر رفع مستند العقد. تحقق من نوع الملف وحجمه والصلاحيات.')),
           );
         }
       }
@@ -315,7 +315,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                                   } catch (error) {
                                     if (mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text('تعذر فتح المستند: $error')),
+                                        SnackBar(content: Text('تعذر فتح المستند. تحقق من صلاحية الوصول وحاول مرة أخرى.')),
                                       );
                                     }
                                   }
@@ -375,7 +375,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء المشروع وربطه بالعقد.')));
       context.go('/projects');
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحويل العقد إلى مشروع: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحويل العقد إلى مشروع. تأكد من تفعيل العقد وعدم ربطه بمشروع آخر.')));
     }
   }
 
@@ -429,7 +429,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       }).eq('id', contract['id']);
       _refresh();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث العقد: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث العقد. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
