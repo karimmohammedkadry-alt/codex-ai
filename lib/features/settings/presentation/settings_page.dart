@@ -16,7 +16,7 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = ref.watch(preferredLocaleProvider);
     final savedTheme = ref.watch(preferredThemeProvider);
-    final theme = savedTheme == 'dark' ? 'dark' : 'light';
+    final theme = ['light', 'dark', 'system'].contains(savedTheme) ? savedTheme : 'light';
     final notifications = ref.watch(notificationsEnabledProvider);
     final access = ref.watch(accessPolicyProvider);
     final user = ref.watch(sessionUserProvider).valueOrNull;
@@ -94,10 +94,15 @@ class SettingsPage extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.palette_outlined, color: CodexColors.primary),
               title: Text(locale == 'ar' ? 'المظهر' : 'Appearance'),
-              subtitle: Text(theme == 'dark' ? (locale == 'ar' ? 'داكن' : 'Dark') : (locale == 'ar' ? 'فاتح' : 'Light')),
+              subtitle: Text(switch (theme) {
+                'dark' => locale == 'ar' ? 'داكن' : 'Dark',
+                'system' => locale == 'ar' ? 'حسب إعداد الجهاز' : 'System default',
+                _ => locale == 'ar' ? 'فاتح' : 'Light',
+              }),
               trailing: DropdownButton<String>(value: theme, underline: const SizedBox(), items: [
                 DropdownMenuItem(value: 'light', child: Text(locale == 'ar' ? 'فاتح' : 'Light')),
                 DropdownMenuItem(value: 'dark', child: Text(locale == 'ar' ? 'داكن' : 'Dark')),
+                DropdownMenuItem(value: 'system', child: Text(locale == 'ar' ? 'حسب إعداد الجهاز' : 'System')),
               ], onChanged: (value) async {
                 if (value == null) return;
                 ref.read(preferredThemeProvider.notifier).state = value;
