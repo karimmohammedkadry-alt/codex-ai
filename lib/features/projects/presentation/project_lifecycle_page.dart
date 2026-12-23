@@ -49,24 +49,58 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('قاعدة البيانات غير متصلة');
     final policy = await ref.read(accessPolicyProvider.future);
-    Future<List<dynamic>> rows(CodexPermission viewPermission, CodexPermission managePermission, Future<List<dynamic>> Function() query) async {
-      if (policy?.allows(viewPermission) != true && policy?.allows(managePermission) != true) return <dynamic>[];
+    Future<List<dynamic>> loadPagedRows({
+      required String table,
+      required String columns,
+      required String orderBy,
+      bool ascending = true,
+    }) async {
+      const pageSize = 500;
+      final result = <dynamic>[];
+      for (var offset = 0;; offset += pageSize) {
+        final page = await db.from(table).select(columns)
+            .eq('project_id', widget.projectId)
+            .order(orderBy, ascending: ascending)
+            .order('id', ascending: true)
+            .range(offset, offset + pageSize - 1);
+        result.addAll(page);
+        if (page.length < pageSize) break;
+      }
+      return result;
+    }
+
+    Future<List<dynamic>> rows(
+      CodexPermission viewPermission,
+      CodexPermission managePermission,
+      Future<List<dynamic>> Function() query,
+    ) async {
+      if (policy?.allows(viewPermission) != true &&
+          policy?.allows(managePermission) != true) return <dynamic>[];
       return query();
     }
+
     final phases = await rows(CodexPermission.viewPhases, CodexPermission.managePhases,
-        () => db.from('project_phases').select().eq('project_id', widget.projectId).order('sort_order'));
+        () => loadPagedRows(table: 'project_phases', columns: '*', orderBy: 'sort_order'));
     final qa = await rows(CodexPermission.viewQa, CodexPermission.manageQa,
-        () => db.from('project_qa_cases').select().eq('project_id', widget.projectId).order('created_at', ascending: false));
+        () => loadPagedRows(table: 'project_qa_cases', columns: '*', orderBy: 'created_at', ascending: false));
     final bugs = await rows(CodexPermission.viewBugs, CodexPermission.manageBugs,
-        () => db.from('project_bugs').select().eq('project_id', widget.projectId).order('created_at', ascending: false));
+        () => loadPagedRows(table: 'project_bugs', columns: '*', orderBy: 'created_at', ascending: false));
     final deployments = await rows(CodexPermission.viewDeployments, CodexPermission.manageDeployments,
-        () => db.from('project_deployments').select().eq('project_id', widget.projectId).order('created_at', ascending: false));
+        () => loadPagedRows(table: 'project_deployments', columns: '*', orderBy: 'created_at', ascending: false));
     final tasks = await rows(CodexPermission.viewTasks, CodexPermission.manageTasks,
-        () => db.from('tasks').select('id,title,status,priority,start_at,due_at,created_at').eq('project_id', widget.projectId).order('start_at'));
+        () => loadPagedRows(table: 'tasks', columns: 'id,title,status,priority,start_at,due_at,created_at', orderBy: 'start_at'));
     final taskIds = tasks.map((row) => row['id']).whereType<String>().toList();
-    final dependencies = taskIds.isEmpty || (policy?.allows(CodexPermission.viewTasks) != true && policy?.allows(CodexPermission.manageTasks) != true)
-        ? <dynamic>[]
-        : await db.from('task_dependencies').select('task_id,depends_on_task_id,dependency_type,lag_minutes').inFilter('task_id', taskIds);
+    final dependencies = <dynamic>[];
+    const dependencyBatchSize = 200;
+    if (policy?.allows(CodexPermission.viewTasks) == true ||
+        policy?.allows(CodexPermission.manageTasks) == true) {
+      for (var offset = 0; offset < taskIds.length; offset += dependencyBatchSize) {
+        final ids = taskIds.skip(offset).take(dependencyBatchSize).toList();
+        dependencies.addAll(await db.from('task_dependencies')
+            .select('task_id,depends_on_task_id,dependency_type,lag_minutes')
+            .inFilter('task_id', ids));
+      }
+    }
     return _LifecycleData(
       phases.map((e) => Map<String, dynamic>.from(e)).toList(),
       qa.map((e) => Map<String, dynamic>.from(e)).toList(),
