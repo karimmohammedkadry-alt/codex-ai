@@ -130,7 +130,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(codexText(context, 'سجل متابعة فرصة البيع')),
-          actions: [IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh))],
+          actions: [IconButton(onPressed: _refresh, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh))],
         ),
         body: FutureBuilder<_SalesActivityData>(
           future: _future,
