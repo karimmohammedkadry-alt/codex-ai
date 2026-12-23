@@ -204,7 +204,18 @@ class CrmPage extends ConsumerWidget {
       }
       return;
     }
-    final clients = await ref.read(clientsProvider.future);
+    List<Client> clients;
+    try {
+      clients = await ref.read(clientsProvider.future);
+    } catch (error) {
+      ref.invalidate(clientsProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('تعذر تحميل قائمة العملاء: ${error.toString().replaceFirst('Bad state: ', '')}. حاول فتح الإضافة مرة أخرى.'),
+        ));
+      }
+      return;
+    }
     if (!context.mounted) return;
     if (clients.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أضف عميلًا أولًا حتى تتمكن من ربط النشاط به.'))); return; }
     final formKey = GlobalKey<FormState>();
