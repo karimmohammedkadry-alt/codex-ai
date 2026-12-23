@@ -770,12 +770,12 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                     ),
                     if (!_collapsed) ...[
                       const SizedBox(width: 11),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('CODEX', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-                            Text(_localizedMenuText('نظام إدارة الأعمال', Localizations.localeOf(context).languageCode), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF718096))),
+                            const Text('CODEX', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                            Text(_localizedMenuText('نظام إدارة الأعمال', Localizations.localeOf(context).languageCode), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF718096))),
                           ],
                         ),
                       ),
