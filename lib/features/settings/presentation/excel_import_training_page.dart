@@ -60,7 +60,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         importHistory=history.map((e)=>Map<String,dynamic>.from(e)).toList();
       });
     }
-    catch(e){notify('تعذر تحميل القوالب: $e',error:true);} finally{if(mounted)setState(()=>loading=false);}
+    catch(e){notify('تعذر تحميل قوالب الاستيراد. تحقق من الاتصال والصلاحيات.',error:true);} finally{if(mounted)setState(()=>loading=false);}
   }
   Future<void> chooseSample() async {
     try{
@@ -86,7 +86,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       setState(() { headers = h; sampleName = f.name; });
       for(final k in fields.keys){mapping[k]=h.cast<String?>().firstWhere((v)=>v!=null&&guess(v)==k,orElse:()=>null);}
       setState((){});notify('تمت قراءة الأعمدة. راجع المطابقة قبل الحفظ.');
-    }catch(e){notify('تعذر قراءة الملف: $e',error:true);}
+    }catch(e){notify('تعذر قراءة ملف Excel. تأكد من سلامة الملف ووجود عناوين أعمدة صحيحة.',error:true);}
   }
   Future<void> saveTemplate() async {
     if(headers.isEmpty)return notify('ارفع ملفًا نموذجيًا أولًا.',error:true);
@@ -96,7 +96,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       final map=<String,String>{};mapping.forEach((k,v){if(v!=null&&v.isNotEmpty)map[k]=v;});
       await db.from('excel_import_templates').upsert({'name':name.text.trim(),'entity_type':'clients','column_mapping':map,'source_headers':headers,'created_by_uid':uid,'updated_at':DateTime.now().toUtc().toIso8601String()},onConflict:'created_by_uid,name');
       await loadTemplates();notify('تم حفظ القالب. سيستخدمه CODEX لمطابقة أعمدة ملفات العملاء القادمة.');
-    }catch(e){notify('فشل حفظ القالب: $e',error:true);}finally{if(mounted)setState(()=>busy=false);}
+    }catch(e){notify('تعذر حفظ قالب الاستيراد. تحقق من البيانات والصلاحيات.',error:true);}finally{if(mounted)setState(()=>busy=false);}
   }
   String statusValue(String raw){switch(norm(raw)){
     case 'contacted':case 'تمالتواصل':return 'contacted';case 'interested':case 'مهتم':return 'interested';
@@ -202,7 +202,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           ? 'تم تجهيز تقرير الأخطاء: ' + rows.length.toString() + ' صف.'
           : 'تم تجهيز التقرير، لكن تعذر تسجيل عملية التصدير في سجل التدقيق.');
     } catch (error) {
-      notify('تعذر تنزيل تقرير الأخطاء: $error', error: true);
+      notify('تعذر تنزيل تقرير الأخطاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', error: true);
     }
   }
 
@@ -523,7 +523,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         error: summary['status'] == 'failed',
       );
     } catch (error) {
-      notify('فشل الاستيراد: ' + error.toString(), error: true);
+      notify('تعذر إتمام الاستيراد. راجع ملف البيانات والصلاحيات ثم حاول مرة أخرى.', error: true);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -532,7 +532,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
   @override Widget build(BuildContext context){
     final policy=ref.watch(accessPolicyProvider);
     return Directionality(textDirection:Directionality.of(context),child:Scaffold(appBar:AppBar(title:const Text('تدريب استيراد Excel')),body:policy.when(
-      loading:()=>const CodexLoadingSkeleton(),error:(e,_)=>Center(child:Text('تعذر التحقق من الصلاحيات: $e')),
+      loading:()=>const CodexLoadingSkeleton(),error:(e,_)=>const Center(child:Text('تعذر التحقق من الصلاحيات. حاول تحديث الصفحة.')),
       data:(p)=>(!p.allows(CodexPermission.manageSettings)&&!p.allows(CodexPermission.importClients))?const Center(child:Text('لا تملك صلاحية استخدام استيراد Excel.')):ListView(padding:const EdgeInsets.all(18),children:[
          const CodexPageHeader(
            icon: Icons.table_view_outlined,
