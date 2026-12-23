@@ -34,9 +34,14 @@ class SupabaseTasksRepository implements TasksRepository {
     final names = <String, String>{};
     for (var i = 0; i < clientIds.length; i += relationBatchSize) {
       final batch = clientIds.skip(i).take(relationBatchSize).toList();
-      final clients = await _client.from('clients').select('id,full_name').inFilter('id', batch);
-      for (final row in clients) {
-        names[row['id'] as String] = row['full_name'] as String? ?? '';
+      try {
+        final clients = await _client.from('clients').select('id,full_name').inFilter('id', batch);
+        for (final row in clients) {
+          names[row['id'] as String] = row['full_name'] as String? ?? '';
+        }
+      } catch (_) {
+        // Task access does not grant access to the client directory.
+        // Keep the task list available and leave the optional client label blank.
       }
     }
 
