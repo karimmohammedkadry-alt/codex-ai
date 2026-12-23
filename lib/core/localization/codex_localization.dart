@@ -595,4 +595,10 @@ const Map<String, String> _codexEnglish = {
   "تم إنشاء": "Created",
   "تاريخ": "Date",
   "لا توجد فرص مطابقة للبحث والفلاتر.": "No opportunities match your search and filters.",
+  "عرض 50 مهمة إضافية": "Show 50 more tasks",
+  "متبقية": "remaining",
+  "تم فصل المرفق عن المهمة، لكن تعذر تنظيف الملف الخاص من التخزين": "The attachment was detached from the task, but its private storage file could not be cleaned up",
+  "تعذر فتح تطبيق": "Could not open the app",
+  "سيتم حذف": "Delete",
+  "من سجل العميل": "from the client activity log",
 };
