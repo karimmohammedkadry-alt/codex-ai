@@ -1,4 +1,4 @@
-import '../../core/localization/codex_localization.dart';
+import '../../../core/localization/codex_localization.dart';
 import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,7 +37,7 @@ class HomePage extends ConsumerWidget {
           IconButton(onPressed: () => context.push('/notifications'), tooltip: codexText(context, 'الإشعارات'), icon: const Icon(Icons.notifications_none_rounded)),
           IconButton(tooltip: codexText(context, 'تسجيل الخروج'), icon: const Icon(Icons.logout_rounded), onPressed: () async {
             try { await ref.read(sessionRepositoryProvider).signOut(); if (context.mounted) context.go('/login'); }
-            catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(codexText(context, 'تعذر تسجيل الخروج، حاول مرة أخرى')))); }
+            catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تسجيل الخروج، حاول مرة أخرى')))); }
           }),
           const SizedBox(width: 8),
         ],
@@ -179,14 +179,14 @@ class HomePage extends ConsumerWidget {
               Text(codexText(context, 'المهام التي تحتاج انتباهك'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 10),
               Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [const Expanded(child: Text(codexText(context, 'أقرب المهام المفتوحة'), style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/tasks'), child: Text(codexText(context, 'عرض الكل')))]),
+                Row(children: [Expanded(child: Text(codexText(context, 'أقرب المهام المفتوحة'), style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/tasks'), child: Text(codexText(context, 'عرض الكل')))]),
                 tasks.when(
                   loading: () => const LinearProgressIndicator(),
                   error: (_,__) => Text(codexText(context, 'تعذر تحميل المهام.')),
                   data: (items) {
                     final open = items.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).toList()
                       ..sort((a,b) => a.dueAt.compareTo(b.dueAt));
-                    if (open.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(codexText(context, 'لا توجد مهام مفتوحة حاليًا.')));
+                    if (open.isEmpty) return Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(codexText(context, 'لا توجد مهام مفتوحة حاليًا.')));
                     return Column(children: open.take(4).map((task) => ListTile(
                       dense: true, contentPadding: EdgeInsets.zero,
                       leading: Icon(task.dueAt.isBefore(DateTime.now()) ? Icons.warning_amber_rounded : Icons.task_alt_rounded,
@@ -203,13 +203,13 @@ class HomePage extends ConsumerWidget {
             if (activities != null) ...[
               const SizedBox(height: 10),
               Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [const Expanded(child: Text(codexText(context, 'آخر نشاطات CRM'), style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/crm'), child: Text(codexText(context, 'عرض الكل')))]),
+                Row(children: [Expanded(child: Text(codexText(context, 'آخر نشاطات CRM'), style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/crm'), child: Text(codexText(context, 'عرض الكل')))]),
                 activities.when(
                   loading: () => const LinearProgressIndicator(),
                   error: (_,__) => Text(codexText(context, 'تعذر تحميل نشاطات CRM.')),
                   data: (items) {
                     final recent = items.toList()..sort((a,b) => b.createdAt.compareTo(a.createdAt));
-                    if (recent.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(codexText(context, 'لا توجد نشاطات مسجلة بعد.')));
+                    if (recent.isEmpty) return Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(codexText(context, 'لا توجد نشاطات مسجلة بعد.')));
                     return Column(children: recent.take(4).map((activity) => ListTile(
                       dense: true, contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.history_rounded),
