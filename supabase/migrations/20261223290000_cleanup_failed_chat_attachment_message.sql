@@ -10,11 +10,11 @@ security definer
 set search_path = ''
 as $function$
 declare
-  v_uid text := public.current_firebase_uid();
+  v_uid text := private.current_firebase_uid();
   v_message public.internal_messages%rowtype;
   v_deleted integer;
 begin
-  if v_uid is null or not public.is_active_codex_user() then
+  if v_uid is null or not private.is_active_codex_account() then
     raise exception 'Active CODEX account required'
       using errcode = '42501';
   end if;
