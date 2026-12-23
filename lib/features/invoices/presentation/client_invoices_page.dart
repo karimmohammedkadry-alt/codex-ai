@@ -193,7 +193,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     'p_items':items,
    });
    _refresh();_message('تم إنشاء الفاتورة وبنودها كمسودة في عملية واحدة.');
-  }catch(e){_message('تعذر إنشاء الفاتورة: $e');}
+  }catch(_){_message('تعذر إنشاء الفاتورة. راجع البيانات والصلاحيات وحاول مرة أخرى.');}
  }
  Future<void> _recordPayment(Map<String,dynamic> invoice)async{
   final policy=await ref.read(accessPolicyProvider.future);
@@ -215,7 +215,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     'p_reference':values['reference'],'p_notes':values['notes'],
    });
    _refresh();_message('تم تسجيل الدفعة وتحديث رصيد الفاتورة.');
-  }catch(e){_message('تعذر تسجيل الدفعة: $e');}
+  }catch(_){_message('تعذر تسجيل الدفعة. راجع المبلغ وحالة الفاتورة ثم حاول مرة أخرى.');}
  }
  Future<void> _uploadReceipt(Map<String,dynamic> payment) async {
   final db=ref.read(supabaseClientProvider);
@@ -247,7 +247,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     rethrow;
    }
    _refresh();_message('تم حفظ الإيصال وربطه بالدفعة.');
-  }catch(e){_message('تعذر رفع الإيصال: $e');}
+  }catch(_){_message('تعذر رفع الإيصال. تأكد من نوع الملف وحجمه والصلاحيات ثم حاول مرة أخرى.');}
  }
 
  Future<void> _openReceipt(Map<String,dynamic> receipt) async {
@@ -255,7 +255,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   try{
    final url=await db.storage.from('codex-payment-receipts').createSignedUrl(receipt['storage_path'] as String,300);
    await launchUrl(Uri.parse(url),mode:LaunchMode.externalApplication);
-  }catch(e){_message('تعذر فتح الإيصال: $e');}
+  }catch(_){_message('تعذر فتح الإيصال. تحقق من صلاحية الوصول وحاول مرة أخرى.');}
  }
 
  Future<void> _requestReversal(Map<String,dynamic> payment,_InvoiceData data) async {
@@ -281,7 +281,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    });
    _refresh();
    _message('تم تسجيل طلب عكس القيد الداخلي للمراجعة. لن يتغير رصيد الفاتورة قبل اعتماده، ولن يتم تنفيذ أي تحويل مالي خارجي.');
-  }catch(e){_message('تعذر تسجيل طلب عكس القيد: $e');}
+  }catch(_){_message('تعذر تسجيل طلب عكس القيد. تحقق من البيانات والصلاحيات وحاول مرة أخرى.');}
  }
 
  Future<void> _reviewReversal(Map<String,dynamic> reversal,String decision) async {
@@ -301,7 +301,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    await db.rpc('review_codex_payment_reversal',params:{'p_reversal_id':reversal['id'],'p_decision':decision});
    _refresh();
    _message(decision=='approved'?'تم اعتماد عكس القيد الداخلي وتحديث رصيد الفاتورة. لم يتم تنفيذ رد مالي خارجي.':'تم رفض طلب عكس القيد الداخلي.');
-  }catch(e){_message('تعذر مراجعة عكس القيد: $e');}
+  }catch(_){_message('تعذر مراجعة طلب عكس القيد. ربما تمت مراجعته بالفعل أو لا تملك الصلاحية.');}
  }
 
  Future<void> _setStatus(Map<String,dynamic> invoice,String status)async{
@@ -318,7 +318,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   if(!allowed){_message('تغيير الحالة غير مسموح من الحالة الحالية.');return;}
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   try{final updated=await db.from('client_invoices').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',invoice['id']).select('id').maybeSingle();if(updated==null){_message('لم يتم تحديث الفاتورة؛ قد لا تملك الصلاحية أو أن السجل لم يعد موجودًا.');return;}_refresh();}
-  catch(e){_message('تعذر تحديث حالة الفاتورة: $e');}
+  catch(_){_message('تعذر تحديث حالة الفاتورة. تحقق من الصلاحيات وحالة الفاتورة الحالية.');}
  }
 
  Future<void> _shareInvoicePdf(Map<String,dynamic> invoice,_InvoiceData data) async {
