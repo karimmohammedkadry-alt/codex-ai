@@ -34,7 +34,15 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     _users = _load();
   }
 
+  Future<bool> _canManageUsers() async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    return policy?.allows(CodexPermission.manageUsers) == true;
+  }
+
   Future<List<ManagedUser>> _load() async {
+    if (!await _canManageUsers()) {
+      throw StateError('إدارة المستخدمين متاحة لمالك النظام فقط.');
+    }
     final repository = ref.read(userManagementRepositoryProvider);
     if (repository == null) throw StateError('تعذر تحميل بيانات الموظفين. حاول مرة أخرى.');
     return repository.listUsers();
@@ -57,6 +65,10 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   }
 
   Future<void> _createUser() async {
+    if (!await _canManageUsers()) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('إدارة المستخدمين متاحة لمالك النظام فقط.')));
+      return;
+    }
     final username = TextEditingController();
     final fullName = TextEditingController();
     final password = TextEditingController();
@@ -305,6 +317,10 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   };
 
   Future<void> _managePermissions(ManagedUser user) async {
+    if (!await _canManageUsers()) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا تملك صلاحية إدارة صلاحيات المستخدمين.')));
+      return;
+    }
     final repository = ref.read(userManagementRepositoryProvider)!;
     try {
       final overrides = await repository.getOverrides(user.uid);
@@ -373,6 +389,10 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   }
 
   Future<void> _managePermissionTemplates({ManagedUser? target}) async {
+    if (!await _canManageUsers()) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا تملك صلاحية إدارة قوالب الصلاحيات.')));
+      return;
+    }
     final repository = ref.read(userManagementRepositoryProvider);
     if (repository == null) return;
 
