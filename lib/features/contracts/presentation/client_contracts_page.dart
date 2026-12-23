@@ -60,8 +60,8 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       orderBy: 'created_at',
       ascending: false,
     );
-    final canViewClients = policy?.allows(CodexPermission.viewClients) == true ||
-        policy?.allows(CodexPermission.manageClients) == true;
+    // Client SELECT is governed by viewClients; manageClients alone does not grant reads.
+    final canViewClients = policy?.allows(CodexPermission.viewClients) == true;
     final clients = canViewClients
         ? await loadPagedRows(
             table: 'clients',
@@ -423,7 +423,8 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
   Widget build(BuildContext context) {
     final access = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = access?.allows(CodexPermission.manageContracts) ?? false;
-    final canCreate = canManage && (access?.allows(CodexPermission.viewClients) == true || access?.allows(CodexPermission.manageClients) == true);
+    // The contract form needs a readable client directory, not merely client-management rights.
+    final canCreate = canManage && (access?.allows(CodexPermission.viewClients) ?? false);
     final canViewDocuments = access?.allows(CodexPermission.viewContracts) ?? false;
     return Directionality(
       textDirection: Directionality.of(context),
