@@ -419,7 +419,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    ));
    await Printing.sharePdf(bytes: await doc.save(), filename: 'CODEX-${invoice['invoice_number']}.pdf');
   } catch(error) {
-   _message('تعذر إنشاء أو مشاركة ملف PDF: $error');
+   _message('تعذر إنشاء أو مشاركة ملف PDF. حاول مرة أخرى وتأكد من توفر مساحة كافية على الجهاز.');
   }
  }
 
