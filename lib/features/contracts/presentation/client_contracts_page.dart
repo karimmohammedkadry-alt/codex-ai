@@ -445,7 +445,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.description_outlined, size: 42),
                 const Text('تعذر تحميل العقود'),
-                const Text('تعذر فتح المستند. تحقق من اتصالك وحاول مرة أخرى.', textAlign: TextAlign.center),
+                const Text('تحقق من اتصالك بالإنترنت وحاول تحميل العقود مرة أخرى.', textAlign: TextAlign.center),
                 TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
               ]),
             ));
