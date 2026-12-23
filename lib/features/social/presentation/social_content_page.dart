@@ -160,7 +160,22 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return Center(child: Text('تعذر تحميل خطة المحتوى: ${snapshot.error}'));
+        if (snapshot.hasError) return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.cloud_off_outlined, size: 40),
+              const SizedBox(height: 10),
+              Text('تعذر تحميل خطة المحتوى: ${snapshot.error}', textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _refresh,
+                icon: const Icon(Icons.refresh),
+                label: const Text('إعادة المحاولة'),
+              ),
+            ]),
+          ),
+        );
         final data = snapshot.data!;
         final rows = data.posts;
         final planned = rows.where((e) => ['idea','draft','approved','scheduled'].contains(e['status'])).length;
