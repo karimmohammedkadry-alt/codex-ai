@@ -80,15 +80,22 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       orderBy: 'created_at',
       ascending: false,
     );
-    final clients = await loadPagedRows(
-      table: 'clients',
-      columns: 'id,full_name,company_name',
-      orderBy: 'full_name',
-      ascending: true,
-    );
-    final employees = await db
-        .from('chat_contacts')
-        .select('firebase_uid,full_name,username,role,job_title,department');
+    final clients = policy?.allows(CodexPermission.viewClients) == true
+        ? await loadPagedRows(
+            table: 'clients',
+            columns: 'id,full_name,company_name',
+            orderBy: 'full_name',
+            ascending: true,
+          )
+        : <Map<String, dynamic>>[];
+    final canViewEmployeeDirectory =
+        policy?.allows(CodexPermission.viewChat) == true ||
+        policy?.allows(CodexPermission.assignClients) == true;
+    final employees = canViewEmployeeDirectory
+        ? await db
+            .from('chat_contacts')
+            .select('firebase_uid,full_name,username,role,job_title,department')
+        : <dynamic>[];
 
     return _SalesSnapshot(
       opportunities,
