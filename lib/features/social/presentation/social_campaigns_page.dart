@@ -75,7 +75,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
         if(snapshot.hasError)return Center(child:Padding(
           padding:const EdgeInsets.all(24),
           child:Column(mainAxisSize:MainAxisSize.min,children:[
-            Text('تعذر تحميل الحملات: ${snapshot.error}',textAlign:TextAlign.center),
+            Text('${socialText(context, 'تعذر تحميل الحملات')}: ${snapshot.error}',textAlign:TextAlign.center),
             const SizedBox(height:12),
             FilledButton.icon(onPressed:_refresh,icon:const Icon(Icons.refresh),label:Text(socialText(context, 'إعادة المحاولة'))),
           ]),
@@ -100,7 +100,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
               return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Row(children:[
                   Expanded(child:Text(campaign['name'] as String,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16))),
-                  Chip(label:Text(_status(campaign['status'] as String?))),
+                  Chip(label:Text(socialText(context, _status(campaign['status'] as String?)))),
                   if(widget.canManage)PopupMenuButton<String>(
                     onSelected:(v)=>_changeStatus(campaign,v),
                     itemBuilder:(_)=>[
@@ -114,19 +114,19 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
                   ),
                 ]),
                 const SizedBox(height:4),
-                Text('${_platform(campaign['platform'] as String?)} • ${_objective(campaign['objective'] as String?)} • ${campaign['start_date']??'—'} → ${campaign['end_date']??'—'}'),
+                Text('${socialText(context, _platform(campaign['platform'] as String?))} • ${socialText(context, _objective(campaign['objective'] as String?))} • ${campaign['start_date']??'—'} → ${campaign['end_date']??'—'}'),
                 const SizedBox(height:8),
                 Wrap(spacing:8,runSpacing:6,children:[
-                  Chip(label:Text('الميزانية: $currency ${campaign['budget']}')),
-                  Chip(label:Text('الإنفاق: $currency ${spend.toStringAsFixed(2)}')),
+                  Chip(label:Text('${socialText(context, 'الميزانية')}: $currency ${campaign['budget']}')),
+                  Chip(label:Text('${socialText(context, 'الإنفاق')}: $currency ${spend.toStringAsFixed(2)}')),
                   Chip(label:Text('Leads: ${leads.toStringAsFixed(0)}')),
                   Chip(label:Text('Clicks: ${clicks.toStringAsFixed(0)}')),
                   if(roas!=null)Chip(label:Text('ROAS: ${roas.toStringAsFixed(2)}x')),
                   if(cpl!=null)Chip(label:Text('CPL: $currency ${cpl.toStringAsFixed(2)}')),
                 ]),
-                if((campaign['target_audience'] as String? ?? '').isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text('الجمهور: ${campaign['target_audience']}')),
+                if((campaign['target_audience'] as String? ?? '').isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text('${socialText(context, 'الجمهور')}: ${campaign['target_audience']}')),
                 if((campaign['notes'] as String? ?? '').isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(campaign['notes'] as String)),
-                if(widget.canManage)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:()=>_addMetric(campaign),icon:const Icon(Icons.add_chart),label:const Text('إضافة نتائج يومية'))),
+                if(widget.canManage)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:()=>_addMetric(campaign),icon:const Icon(Icons.add_chart),label:Text(socialText(context, 'إضافة نتائج يومية')))),
               ])));
             }),
         ]);
@@ -152,24 +152,24 @@ class _CampaignDialogState extends State<_CampaignDialog>{
  @override void dispose(){_name.dispose();_budget.dispose();_audience.dispose();_notes.dispose();super.dispose();}
  Future<DateTime?> _pick(DateTime? value) async=>showDatePicker(context:context,initialDate:value??DateTime.now(),firstDate:DateTime(2020),lastDate:DateTime.now().add(const Duration(days:730)));
  @override Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
-  title:const Text('إنشاء حملة'),
+  title:Text(socialText(context, 'إنشاء حملة')),
   content:SizedBox(width:(MediaQuery.sizeOf(context).width-64).clamp(0.0,460.0).toDouble(),child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
    TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم الحملة *')),
    const SizedBox(height:8),
-   DropdownButtonFormField<String>(value:_platform,decoration:const InputDecoration(labelText:'المنصة'),items:[
+   DropdownButtonFormField<String>(value:_platform,decoration:InputDecoration(labelText: socialText(context, 'المنصة')),items:[
     DropdownMenuItem(value:'facebook',child:Text('Facebook')),DropdownMenuItem(value:'instagram',child:Text('Instagram')),
     DropdownMenuItem(value:'tiktok',child:Text('TikTok')),DropdownMenuItem(value:'linkedin',child:Text('LinkedIn')),
     DropdownMenuItem(value:'youtube',child:Text('YouTube')),DropdownMenuItem(value:'other',child:Text(socialText(context, 'أخرى'))),
    ],onChanged:(v)=>setState(()=>_platform=v??_platform)),
    const SizedBox(height:8),
-   DropdownButtonFormField<String>(value:_objective,decoration:const InputDecoration(labelText:'الهدف'),items:[
+   DropdownButtonFormField<String>(value:_objective,decoration:InputDecoration(labelText: socialText(context, 'الهدف')),items:[
     DropdownMenuItem(value:'awareness',child:Text(socialText(context, 'وعي بالعلامة'))),DropdownMenuItem(value:'engagement',child:Text(socialText(context, 'تفاعل'))),
     DropdownMenuItem(value:'traffic',child:Text(socialText(context, 'زيارات'))),DropdownMenuItem(value:'leads',child:Text(socialText(context, 'عملاء محتملون'))),
     DropdownMenuItem(value:'sales',child:Text(socialText(context, 'مبيعات'))),
    ],onChanged:(v)=>setState(()=>_objective=v??_objective)),
    const SizedBox(height:8),
    Row(children:[
-    Expanded(child:TextField(controller:_budget,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الميزانية'))),
+    Expanded(child:TextField(controller:_budget,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText: socialText(context, 'الميزانية')))),
     const SizedBox(width:8),
     SizedBox(width:100,child:DropdownButtonFormField<String>(value:_currency,items:[
       DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR')),
@@ -177,9 +177,9 @@ class _CampaignDialogState extends State<_CampaignDialog>{
    ]),
    ListTile(contentPadding:EdgeInsets.zero,title:Text(socialText(context, 'تاريخ البداية')),subtitle:Text(_start?.toString().substring(0,10)??'غير محدد'),trailing:TextButton(onPressed:()async{final d=await _pick(_start);if(d!=null)setState(()=>_start=d);},child:Text(socialText(context, 'تحديد')))),
    ListTile(contentPadding:EdgeInsets.zero,title:Text(socialText(context, 'تاريخ النهاية')),subtitle:Text(_end?.toString().substring(0,10)??'غير محدد'),trailing:TextButton(onPressed:()async{final d=await _pick(_end);if(d!=null)setState(()=>_end=d);},child:Text(socialText(context, 'تحديد')))),
-   TextField(controller:_audience,decoration:const InputDecoration(labelText:'الجمهور المستهدف')),
+   TextField(controller:_audience,decoration:InputDecoration(labelText: socialText(context, 'الجمهور المستهدف'))),
    const SizedBox(height:8),
-   TextField(controller:_notes,maxLines:2,decoration:const InputDecoration(labelText:'ملاحظات')),
+   TextField(controller:_notes,maxLines:2,decoration:InputDecoration(labelText: socialText(context, 'ملاحظات'))),
   ]))),
   actions:[
    TextButton(onPressed:()=>Navigator.pop(context),child:Text(socialText(context, 'إلغاء'))),
