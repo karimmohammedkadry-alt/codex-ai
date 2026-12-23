@@ -76,13 +76,21 @@ class SupabaseClientsRepository implements ClientsRepository {
         'created_by_user_id': uid,
       });
     } else {
-      await _client.from('clients').update(values).eq('id', client.id);
+      final updated = await _client.from('clients').update(values)
+          .eq('id', client.id).select('id').maybeSingle();
+      if (updated == null) {
+        throw StateError('لم يتم تحديث العميل؛ ربما لم يعد موجودًا أو لا تملك الصلاحية.');
+      }
     }
   }
 
   @override
   Future<void> deleteClient(String id) async {
-    await _client.from('clients').delete().eq('id', id);
+    final deleted = await _client.from('clients').delete()
+        .eq('id', id).select('id').maybeSingle();
+    if (deleted == null) {
+      throw StateError('لم يتم حذف العميل؛ ربما لم يعد موجودًا أو لا تملك الصلاحية.');
+    }
   }
 }
 
