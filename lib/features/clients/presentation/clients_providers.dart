@@ -12,9 +12,7 @@ final clientsRepositoryProvider = Provider<ClientsRepository>((ref) {
 });
 final clientsProvider = FutureProvider<List<Client>>((ref) async {
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
-  final canViewClients = policy != null &&
-      (policy.allows(CodexPermission.viewClients) ||
-          policy.allows(CodexPermission.manageClients));
+  final canViewClients = policy?.allows(CodexPermission.viewClients) == true;
   if (!canViewClients) return const <Client>[];
 
   try {
@@ -30,7 +28,7 @@ final clientAssigneeNamesProvider = FutureProvider<Map<String, String>>((ref) as
   final db = ref.watch(supabaseClientProvider);
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
   if (db == null || policy == null ||
-      (!policy.allows(CodexPermission.viewTeam) &&
+      (!policy.allows(CodexPermission.viewChat) &&
        !policy.allows(CodexPermission.assignClients))) {
     return const {};
   }
