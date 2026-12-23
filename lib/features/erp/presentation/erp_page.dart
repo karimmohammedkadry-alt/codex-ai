@@ -115,7 +115,7 @@ class ErpPage extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(color: theme.colorScheme.surface.withOpacity(.95), borderRadius: BorderRadius.circular(16), border: Border.all(color: theme.dividerColor.withOpacity(.6))),
-                child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.info_outline_rounded, color: Color(0xFF2563EB), size: 20),
                   SizedBox(width: 10),
                   Expanded(child: Text(codexText(context, 'تم تصميم مساحة العمل لطبيعة CODEX كشركة برمجيات: مشروعات، تحصيل، تكاليف، مصروفات، واشتراكات. لا تتضمن إدارة مخازن أو موردين أو مشتريات تقليدية.'), style: TextStyle(fontSize: 12, height: 1.6))),
