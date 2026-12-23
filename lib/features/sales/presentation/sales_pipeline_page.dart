@@ -80,14 +80,21 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       orderBy: 'created_at',
       ascending: false,
     );
-    final clients = policy?.allows(CodexPermission.viewClients) == true
-        ? await loadPagedRows(
-            table: 'clients',
-            columns: 'id,full_name,company_name',
-            orderBy: 'full_name',
-            ascending: true,
-          )
-        : <Map<String, dynamic>>[];
+    // Client names and selectors enrich the pipeline but are not its core data.
+    // A client-directory query failure must not hide opportunities or quotations.
+    List<Map<String, dynamic>> clients = [];
+    if (policy?.allows(CodexPermission.viewClients) == true) {
+      try {
+        clients = await loadPagedRows(
+          table: 'clients',
+          columns: 'id,full_name,company_name',
+          orderBy: 'full_name',
+          ascending: true,
+        );
+      } catch (_) {
+        // Keep the sales workspace available without client-name enrichment.
+      }
+    }
     final canViewEmployeeDirectory =
         policy?.allows(CodexPermission.viewChat) == true ||
         policy?.allows(CodexPermission.assignClients) == true;
