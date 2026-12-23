@@ -53,6 +53,9 @@ class ClientInvoicesPage extends ConsumerStatefulWidget{
 }
 class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  late Future<_InvoiceData> _future;
+ // Keep uncertain payment keys if the retry prompt is dismissed and reopened.
+ final Map<String, String> _pendingPaymentKeys = {};
+ final Map<String, String> _pendingPaymentFingerprints = {};
  static const _statuses={'draft':'مسودة','sent':'مرسلة','partially_paid':'مدفوعة جزئيًا','paid':'مدفوعة','overdue':'متأخرة','cancelled':'ملغاة'};
  @override void initState(){super.initState();_future=_load();}
  Future<_InvoiceData> _load()async{
@@ -209,10 +212,18 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_PaymentDialog(balance:((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)));
   if(values==null||!mounted)return;
   final db=ref.read(supabaseClientProvider);if(db==null)return;
-  // Reuse one request key for every retry of this exact payment submission.
-  // The database returns the original payment instead of recording it twice
-  // if the first request committed but its response was lost.
-  final idempotencyKey = generateUuidV4();
+  // Reuse a key for the same invoice/payment payload until success is confirmed.
+  // If the retry prompt is dismissed, reopening the same payment reuses this key.
+  final invoiceId = invoice['id'].toString();
+  final fingerprint = [
+   invoiceId, values['amount'], values['payment_method'],
+   values['reference'], values['notes'],
+  ].map((value) => value?.toString().trim() ?? '').join('|');
+  if (_pendingPaymentFingerprints[invoiceId] != fingerprint) {
+   _pendingPaymentFingerprints[invoiceId] = fingerprint;
+   _pendingPaymentKeys[invoiceId] = generateUuidV4();
+  }
+  final idempotencyKey = _pendingPaymentKeys[invoiceId]!;
   while (mounted) {
    try {
     await db.rpc('record_client_invoice_payment',params:{
@@ -220,6 +231,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      'p_reference':values['reference'],'p_notes':values['notes'],
      'p_idempotency_key':idempotencyKey,
     });
+    _pendingPaymentKeys.remove(invoiceId);
+    _pendingPaymentFingerprints.remove(invoiceId);
     _refresh();_message('تم تسجيل الدفعة وتحديث رصيد الفاتورة.');
     return;
    }catch(_){
