@@ -206,8 +206,12 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final db=ref.read(supabaseClientProvider);
   final uid=db?.auth.currentUser?.id;
   if(db==null||uid==null)return;
-  final policy=ref.read(accessPolicyProvider).valueOrNull;
-  if(policy?.allows(CodexPermission.manageFinance)!=true)return;
+  final policy=await ref.read(accessPolicyProvider.future);
+  if(policy?.allows(CodexPermission.manageFinance)!=true ||
+     policy?.allows(CodexPermission.viewFinance)!=true){
+   _message('لا تملك صلاحية إرفاق إيصالات الدفعات.');
+   return;
+  }
   try{
    final file=await FilePicker.pickFile(type:FileType.custom,allowedExtensions:['pdf','png','jpg','jpeg']);
    if(file==null)return;
