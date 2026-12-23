@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -177,11 +178,11 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
               Text(_dateLabel(event.date), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               if (event.subtitle.isNotEmpty) ...[
                 const SizedBox(height: 6),
-                Text(event.subtitle),
+                Text(codexText(context, event.subtitle)),
               ],
               if (event.status.isNotEmpty) ...[
                 const SizedBox(height: 6),
-                Text('الحالة: ${statusLabels[event.status] ?? event.status}'),
+                Text('${codexText(context, 'الحالة')}: ${codexText(context, statusLabels[event.status] ?? event.status)}'),
               ],
               const SizedBox(height: 18),
               SizedBox(
@@ -269,12 +270,12 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       policy.allows(CodexPermission.viewSocial)
     );
     if (!canSeeAnything) {
-      return const Scaffold(body: Center(child: Text('ليس لديك صلاحية لعرض التقويم.')));
+      return const Scaffold(body: Center(child: Text(codexText(context, 'ليس لديك صلاحية لعرض التقويم.'))));
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('التقويم الموحد'),
-        actions: [IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh_rounded))],
+        title: Text(codexText(context, 'التقويم الموحد')),
+        actions: [IconButton(onPressed: _refresh, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh_rounded))],
       ),
       body: FutureBuilder<List<_CalendarEvent>>(
         future: _future,
@@ -286,10 +287,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.calendar_month_outlined, size: 42),
                 const SizedBox(height: 12),
-                const Text('تعذر تحميل أحداث التقويم'),
+                Text(codexText(context, 'تعذر تحميل أحداث التقويم')),
                 const SizedBox(height: 6),
                 Text('${snapshot.error}', textAlign: TextAlign.center),
-                TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
               ]),
             ));
           }
@@ -316,12 +317,12 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 child: Row(children: [
                   const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 34),
                   const SizedBox(width: 14),
-                  const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('CODEX CALENDAR', style: TextStyle(color: Color(0xFFBBD7FF), fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w900)),
                     SizedBox(height: 5),
-                    Text('كل مواعيد شغلك في مكان واحد', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+                    Text(codexText(context, 'كل مواعيد شغلك في مكان واحد'), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
                     SizedBox(height: 4),
-                    Text('المهام والمشروعات وجدول المحتوى', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
+                    Text(codexText(context, 'المهام والمشروعات وجدول المحتوى'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
                   ])),
                 ]),
               ),
@@ -355,7 +356,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       TextButton(onPressed: () => setState(() {
                         _month = DateTime(DateTime.now().year, DateTime.now().month);
                         _selected = DateUtils.dateOnly(DateTime.now());
-                      }), child: const Text('اليوم')),
+                      }), child: Text(codexText(context, 'اليوم'))),
                     ]),
                     const SizedBox(height: 8),
                     const Row(children: [
@@ -401,17 +402,17 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
               const SizedBox(height: 18),
               Row(children: [
                 Expanded(child: Text(_dateLabel(_selected), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
-                Text('${dayEvents.length} حدث', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
+                Text('${dayEvents.length} ${codexText(context, 'حدث')}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
               ]),
               const SizedBox(height: 10),
               if (dayEvents.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(.45), borderRadius: BorderRadius.circular(16)),
-                  child: const Column(children: [
+                  child: Column(children: [
                     Icon(Icons.event_available_outlined, size: 34),
                     SizedBox(height: 8),
-                    Text('اليوم ده هادي… مفيش مواعيد مسجلة.', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text(codexText(context, 'اليوم ده هادي… مفيش مواعيد مسجلة.'), style: TextStyle(fontWeight: FontWeight.w700)),
                   ]),
                 )
               else
