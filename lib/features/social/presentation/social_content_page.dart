@@ -403,7 +403,7 @@ class _ContentPlanHero extends StatelessWidget {
                   const Expanded(child: Text('CODEX CONTENT STUDIO', style: TextStyle(color: Color(0xFFEAF1FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.1))),
                   IconButton(
                     onPressed: onRefresh,
-                    tooltip: 'تحديث',
+                    tooltip: socialText(context, 'تحديث'),
                     icon: const Icon(Icons.refresh_rounded, color: Colors.white),
                   ),
                 ],
