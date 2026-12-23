@@ -159,7 +159,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
       await ref.read(clientsActionsProvider).save(client);
       if (mounted) context.pop();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ العميل: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر حفظ بيانات العميل. حاول مرة أخرى، وإذا استمرت المشكلة تواصل مع مسؤول النظام.')));
     } finally { if (mounted) setState(() => _saving = false); }
   }
   @override
