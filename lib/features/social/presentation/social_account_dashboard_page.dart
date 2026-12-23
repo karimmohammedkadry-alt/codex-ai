@@ -104,7 +104,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ القياس وتحديث لوحة الأداء.')));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ القياس: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ القياس. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -138,7 +138,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر ربط الحساب: $error')),
+          SnackBar(content: Text('تعذر ربط الحساب. تحقق من بيانات الربط والصلاحيات.')),
         );
       }
     }
@@ -170,7 +170,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذرت مزامنة الحساب: $error')),
+          SnackBar(content: Text('تعذرت مزامنة الحساب. تحقق من الاتصال وإعدادات الربط.')),
         );
       }
     }
@@ -197,7 +197,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
       await db.from('social_accounts').update({'is_active': false, 'updated_at': DateTime.now().toUtc().toIso8601String()}).eq('id', widget.accountId);
       if (mounted) context.pop();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إيقاف الحساب: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إيقاف الحساب. تحقق من الصلاحيات وحالة الربط.')));
     }
   }
 
