@@ -58,6 +58,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
   };
 
   Future<void> _add(_ContentData data) async {
+    if (!widget.canView || !widget.canCreate) return;
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -75,6 +76,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
   }
 
   Future<void> _edit(Map<String,dynamic> row, _ContentData data) async {
+    if (!widget.canView || !widget.canEdit) return;
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     final values = await showDialog<Map<String,dynamic>>(
@@ -102,6 +104,13 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
   }
 
   Future<void> _changeStatus(Map<String,dynamic> row, String status, {DateTime? scheduledAt}) async {
+    final canChangeStatus = switch (status) {
+      'scheduled' => widget.canSchedule,
+      'published' => widget.canPublish,
+      'idea' || 'draft' || 'approved' || 'cancelled' => widget.canEdit,
+      _ => false,
+    };
+    if (!widget.canView || !canChangeStatus) return;
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
@@ -119,6 +128,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
   }
 
   Future<void> _schedule(Map<String,dynamic> row) async {
+    if (!widget.canView || !widget.canSchedule) return;
     final now = DateTime.now();
     final date = await showDatePicker(
       context: context,
@@ -138,6 +148,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
   }
 
   Future<void> _delete(Map<String,dynamic> row) async {
+    if (!widget.canView || !widget.canDelete) return;
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
