@@ -21,12 +21,19 @@ class SupabaseCrmRepository implements CrmRepository {
         : await crmQuery.eq('client_id', clientId).order('occurred_at', ascending: false);
 
     // Sales activities share the same client timeline but remain managed by the Sales module.
-    final salesQuery = _client.from('sales_activities').select(
-      'id,client_id,activity_type,title,description,outcome,follow_up_status,occurred_at,follow_up_at,performed_by_uid',
-    );
-    final salesRows = clientId == null
-        ? await salesQuery.order('occurred_at', ascending: false)
-        : await salesQuery.eq('client_id', clientId).order('occurred_at', ascending: false);
+    // Sales history is supplementary: a CRM-only user may not have access
+    // to the Sales module's table. Do not let that hide the CRM timeline.
+    List<dynamic> salesRows = [];
+    try {
+      final salesQuery = _client.from('sales_activities').select(
+        'id,client_id,activity_type,title,description,outcome,follow_up_status,occurred_at,follow_up_at,performed_by_uid',
+      );
+      salesRows = clientId == null
+          ? await salesQuery.order('occurred_at', ascending: false)
+          : await salesQuery.eq('client_id', clientId).order('occurred_at', ascending: false);
+    } catch (_) {
+      // CRM client_activities remain usable when Sales permissions are absent.
+    }
 
     final clientIds = <String>{
       ...crmRows.map((r) => r['client_id'] as String),
@@ -35,11 +42,15 @@ class SupabaseCrmRepository implements CrmRepository {
     final names = <String, String>{};
     final phones = <String, String>{};
     if (clientIds.isNotEmpty) {
-      final clients = await _client.from('clients').select('id,full_name,phone').inFilter('id', clientIds);
-      for (final row in clients) {
-        final id = row['id'] as String;
-        names[id] = row['full_name'] as String? ?? '';
-        phones[id] = row['phone'] as String? ?? '';
+      try {
+        final clients = await _client.from('clients').select('id,full_name,phone').inFilter('id', clientIds);
+        for (final row in clients) {
+          final id = row['id'] as String;
+          names[id] = row['full_name'] as String? ?? '';
+          phones[id] = row['phone'] as String? ?? '';
+        }
+      } catch (_) {
+        // Timeline records can still be displayed without client directory fields.
       }
     }
 
