@@ -59,6 +59,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           return 'حدثت مشكلة أثناء تنفيذ العملية. حاول مرة أخرى.';
       }
     }
+    if (error is StateError) return error.message.toString();
     if (error is AuthException) return 'انتهت جلسة الدخول أو تعذر التحقق منها. سجّل الدخول مرة أخرى.';
     return 'تعذر إكمال العملية الآن. حاول مرة أخرى.';
   }
@@ -357,26 +358,30 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           rethrow;
         }
       }
+      final fileBytes = file == null ? null : await file.readAsBytes();
+      if (file != null &&
+          (fileBytes == null || fileBytes.isEmpty || fileBytes.length > 20 * 1024 * 1024)) {
+        throw StateError('حجم الملف غير صالح أو يتجاوز 20 ميجابايت.');
+      }
+      final messageBody = typedBody.isEmpty && file != null
+          ? '📎 ${file.name}'
+          : typedBody;
       final message = await client.from('internal_messages').insert({
         'sender_uid': _uid,
         'recipient_uid': _teamMode ? null : _recipient,
         'team_wide': _teamMode,
-        'body': typedBody.isEmpty ? '📎 ${file!.name}' : typedBody,
+        'body': messageBody,
       }).select('id').single();
-      if (file != null) {
+      if (file != null && fileBytes != null) {
         final safeName = file.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
         final storagePath = '$_uid/${message['id']}/$safeName';
         final mime = _mimeFor(file);
-        final fileBytes = await file.readAsBytes();
-        if (fileBytes.isEmpty || fileBytes.length > 20 * 1024 * 1024) {
-          throw StateError('حجم الملف غير صالح أو يتجاوز 20 ميجابايت.');
-        }
-        await client.storage.from('codex-chat-files').uploadBinary(
-          storagePath,
-          fileBytes,
-          fileOptions: FileOptions(contentType: mime, upsert: false),
-        );
         try {
+          await client.storage.from('codex-chat-files').uploadBinary(
+            storagePath,
+            fileBytes,
+            fileOptions: FileOptions(contentType: mime, upsert: false),
+          );
           await client.from('chat_message_attachments').insert({
             'message_id': message['id'],
             'sender_uid': _uid,
@@ -385,9 +390,34 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             'content_type': mime,
             'file_size': fileBytes.length,
           });
-        } catch (_) {
-          await client.storage.from('codex-chat-files').remove([storagePath]);
-          rethrow;
+        } catch (attachmentError) {
+          var storageCleaned = true;
+          try {
+            await client.storage.from('codex-chat-files').remove([storagePath]);
+          } catch (_) {
+            storageCleaned = false;
+          }
+          var messageCleaned = false;
+          try {
+            await client.rpc('cleanup_failed_codex_chat_attachment_message', params: {
+              'p_message_id': message['id'],
+              'p_expected_body': messageBody,
+            });
+            messageCleaned = true;
+          } catch (_) {
+            messageCleaned = false;
+          }
+          if (!messageCleaned) {
+            throw StateError(
+              'فشل رفع المرفق، وتعذر حذف رسالة الإرسال المؤقتة. الرسالة قد تكون ظاهرة بدون ملف؛ حدّث المحادثة وتواصل مع مسؤول النظام. السبب: $attachmentError',
+            );
+          }
+          if (!storageCleaned) {
+            throw StateError(
+              'لم يتم إرسال الرسالة، وتم حذف سجلها، لكن تعذر تنظيف ملف التخزين المؤقت. الملف غير مرتبط برسالة ولا يظهر للمستخدمين.',
+            );
+          }
+          throw StateError('لم يتم إرسال الرسالة لأن رفع المرفق فشل. الملف والرسالة المؤقتة تم تنظيفهما؛ جرّب الإرسال مرة أخرى.');
         }
       }
       _composer.clear();
