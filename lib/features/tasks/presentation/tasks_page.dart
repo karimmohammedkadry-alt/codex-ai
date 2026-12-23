@@ -896,8 +896,8 @@ class _TaskDependenciesDialogState extends State<_TaskDependenciesDialog> {
     child: AlertDialog(
       title: const Text('اعتماد المهمة على مهام سابقة'),
       content: SizedBox(
-        width: 480,
-        height: 480,
+        width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 480.0).toDouble(),
+        height: (MediaQuery.sizeOf(context).height * .55).clamp(180.0, 480.0).toDouble(),
         child: widget.tasks.isEmpty
             ? const Center(child: Text('لا توجد مهام أخرى داخل هذا المشروع.'))
             : ListView(
@@ -1035,7 +1035,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
     child: AlertDialog(
       title: Text(widget.existing == null ? 'إنشاء مهمة' : 'تعديل المهمة'),
       content: SizedBox(
-        width: 420,
+        width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 420.0).toDouble(),
         child: SingleChildScrollView(
           child: Form(
             key: _formKey,
