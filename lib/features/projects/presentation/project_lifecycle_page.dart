@@ -143,7 +143,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
       _refresh();
       if (mounted) _notice('تمت الإضافة بنجاح');
     } catch (error) {
-      if (mounted) _notice('تعذر الحفظ: $error');
+      if (mounted) _notice('تعذر حفظ بيانات مرحلة المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.');
     }
   }
 
@@ -180,7 +180,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
       await ref.read(supabaseClientProvider)!.from(table).update(patch).eq('id', row['id']);
       _refresh();
     } catch (error) {
-      if (mounted) _notice('تعذر تحديث الحالة: $error');
+      if (mounted) _notice('تعذر تحديث حالة مرحلة المشروع. تحقق من الحالة الحالية والصلاحيات.');
     }
   }
 
