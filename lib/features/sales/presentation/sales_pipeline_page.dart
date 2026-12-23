@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -325,8 +326,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('المبيعات وعروض الأسعار'),
-          actions: [IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh))],
+          title: Text(codexText(context, 'المبيعات وعروض الأسعار')),
+          actions: [IconButton(onPressed: _refresh, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh))],
           bottom: TabBar(controller: _tabs, tabs: const [
             Tab(icon: Icon(Icons.filter_alt_outlined), text: 'فرص البيع'),
             Tab(icon: Icon(Icons.request_quote_outlined), text: 'عروض الأسعار'),
@@ -340,9 +341,9 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.point_of_sale_outlined, size: 42),
-                const Text('تعذر تحميل بيانات المبيعات'),
-                const Text('تعذر تحميل بيانات المبيعات. تحقق من اتصالك وحاول مرة أخرى.', textAlign: TextAlign.center),
-                TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                Text(codexText(context, 'تعذر تحميل بيانات المبيعات')),
+                Text(codexText(context, 'تعذر تحميل بيانات المبيعات. تحقق من اتصالك وحاول مرة أخرى.'), textAlign: TextAlign.center),
+                TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
               ]),
             ));
             final data = snap.data!;
@@ -380,7 +381,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
             }
           },
           icon: const Icon(Icons.add),
-          label: Text(_tabs.index == 0 ? 'فرصة بيع جديدة' : 'عرض سعر جديد'),
+          label: Text(codexText(context, _tabs.index == 0 ? 'فرصة بيع جديدة' : 'عرض سعر جديد')),
         ) : null,
       ),
     );
@@ -388,7 +389,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
 
   Widget _opportunities(_SalesSnapshot data, bool canManage) {
     final rows = data.opportunities;
-    if (rows.isEmpty) return const Center(child: Text('لا توجد فرص بيع. ابدأ بإضافة أول فرصة.'));
+    if (rows.isEmpty) return Center(child: Text(codexText(context, 'لا توجد فرص بيع. ابدأ بإضافة أول فرصة.')));
     var stageFilter = 'all';
     var ownerFilter = 'all';
     var sourceFilter = 'all';
@@ -422,9 +423,9 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
             controller: _opportunitySearch,
             onChanged: (_) => setLocalState(() {}),
             textDirection: Directionality.of(context),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               prefixIcon: Icon(Icons.search_rounded),
-              hintText: 'ابحث باسم الفرصة أو العميل أو المسؤول أو المصدر',
+              hintText: codexText(context, 'ابحث باسم الفرصة أو العميل أو المسؤول أو المصدر'),
             ),
           ),
           const SizedBox(height: 10),
@@ -433,7 +434,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
             runSpacing: 8,
             children: [
               ChoiceChip(
-                label: const Text('كل المراحل'),
+                label: Text(codexText(context, 'كل المراحل')),
                 selected: stageFilter == 'all',
                 onSelected: (_) => setLocalState(() => stageFilter = 'all'),
               ),
@@ -455,9 +456,9 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                 child: DropdownButtonFormField<String>(
                   value: ownerFilter,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'مسؤول الفرصة'),
+                  decoration: InputDecoration(labelText: codexText(context, 'مسؤول الفرصة')),
                   items: [
-                    const DropdownMenuItem(value: 'all', child: Text('كل المسؤولين')),
+                    DropdownMenuItem(value: 'all', child: Text(codexText(context, 'كل المسؤولين'))),
                     ...data.employees.map((employee) => DropdownMenuItem(
                       value: employee['firebase_uid']?.toString() ?? '',
                       child: Text(
@@ -476,9 +477,9 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                   child: DropdownButtonFormField<String>(
                     value: sourceFilter,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'مصدر الفرصة'),
+                    decoration: InputDecoration(labelText: codexText(context, 'مصدر الفرصة')),
                     items: [
-                      const DropdownMenuItem(value: 'all', child: Text('كل المصادر')),
+                      DropdownMenuItem(value: 'all', child: Text(codexText(context, 'كل المصادر'))),
                       ...sources.map((source) => DropdownMenuItem(
                         value: source,
                         child: Text(source, overflow: TextOverflow.ellipsis),
@@ -495,12 +496,12 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                   sourceFilter = 'all';
                 }),
                 icon: const Icon(Icons.filter_alt_off_outlined),
-                label: const Text('مسح الفلاتر'),
+                label: Text(codexText(context, 'مسح الفلاتر')),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          Text('${visibleRows.length} من ${rows.length} فرصة', style: Theme.of(context).textTheme.bodySmall),
+          Text('${visibleRows.length} ${codexText(context, 'من')} ${rows.length} ${codexText(context, 'فرصة')}', style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 8),
           if (visibleRows.isEmpty)
             const Card(child: Padding(
@@ -515,13 +516,13 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Text(row['title'] as String? ?? 'فرصة بيع', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900))),
-                    Chip(label: Text(_stages[row['stage']] ?? 'غير محدد')),
+                    Chip(label: Text(codexText(context, _stages[row['stage']] ?? 'غير محدد'))),
                   ]),
                   Text(_clientName(data, row['client_id'] as String?)),
-                  Text('المسؤول: ${_employeeName(data, row['owner_uid'] as String?)}',
+                  Text('${codexText(context, 'المسؤول')}: ${_employeeName(data, row['owner_uid'] as String?)}',
                     style: Theme.of(context).textTheme.bodySmall),
                   if ((row['source']?.toString() ?? '').isNotEmpty)
-                    Text('المصدر: ${row['source']}', style: Theme.of(context).textTheme.bodySmall),
+                    Text('${codexText(context, 'المصدر')}: ${row['source']}', style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     _InfoPill('القيمة', '${_money((row['amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
@@ -535,7 +536,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                         builder: (_) => SalesActivityPage(opportunityId: row['id'] as String),
                       )),
                       icon: const Icon(Icons.history),
-                      label: const Text('سجل المتابعة'),
+                      label: Text(codexText(context, 'سجل المتابعة')),
                     ),
                   ),
                   if (canManage) Wrap(
@@ -553,11 +554,11 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                         value: data.employees.any((e) => e['firebase_uid'] == row['owner_uid'])
                             ? row['owner_uid'] as String
                             : null,
-                        hint: const Text('تعيين المسؤول'),
+                        hint: Text(codexText(context, 'تعيين المسؤول')),
                         underline: const SizedBox.shrink(),
                         items: data.employees.map((e) => DropdownMenuItem(
                           value: e['firebase_uid'] as String,
-                          child: Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف'),
+                          child: Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? codexText(context, 'موظف')),
                         )).toList(),
                         onChanged: (v) { if (v != null) _changeOwner(row, v); },
                       ),
@@ -572,7 +573,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Widget _quotations(_SalesSnapshot data, bool canManage, bool canCreateInvoice, bool canManageContracts) {
-    if (data.quotations.isEmpty) return const Center(child: Text('لا توجد عروض أسعار حتى الآن.'));
+    if (data.quotations.isEmpty) return Center(child: Text(codexText(context, 'لا توجد عروض أسعار حتى الآن.')));
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
       children: [
@@ -581,7 +582,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
             margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
               leading: const CircleAvatar(child: Icon(Icons.request_quote_outlined)),
-              title: Text(row['quote_number'] as String? ?? 'عرض سعر', style: const TextStyle(fontWeight: FontWeight.w800)),
+              title: Text(row['quote_number'] as String? ?? codexText(context, 'عرض سعر'), style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text('${_clientName(data,row['client_id'] as String?)} • ${_quoteStatuses[row['status']] ?? row['status']}'),
               trailing: (canManage || canCreateInvoice || canManageContracts) ? PopupMenuButton<String>(
                 onSelected: (v) {
@@ -596,8 +597,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                 },
                 itemBuilder: (_) => [
                   if (canManage) ..._quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))),
-                  if(row['status']=='accepted' && canManageContracts) const PopupMenuItem(value:'create_contract',child:Text('إنشاء مسودة عقد')),
-                  if(row['status']=='accepted' && canCreateInvoice) const PopupMenuItem(value:'create_invoice',child:Text('إنشاء مسودة فاتورة')),
+                  if(row['status']=='accepted' && canManageContracts) PopupMenuItem(value:'create_contract',child:Text(codexText(context, 'إنشاء مسودة عقد'))),
+                  if(row['status']=='accepted' && canCreateInvoice) PopupMenuItem(value:'create_invoice',child:Text(codexText(context, 'إنشاء مسودة فاتورة'))),
                 ],
               ) : Text('${_money((row['total_amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
             ),
@@ -652,26 +653,26 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: const Text('إضافة فرصة بيع'),
+      title: Text(codexText(context, 'إضافة فرصة بيع')),
       content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: _title, decoration: const InputDecoration(labelText: 'اسم الفرصة *')),
+        TextField(controller: _title, decoration: InputDecoration(labelText: codexText(context, 'اسم الفرصة *'))),
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(initialValue: _client, decoration: const InputDecoration(labelText: 'العميل'), items: widget.clients.map((c) => DropdownMenuItem(value: c['id'] as String, child: Text((c['company_name'] as String?)?.trim().isNotEmpty == true ? c['company_name'] as String : c['full_name'] as String? ?? 'عميل'))).toList(), onChanged: (v) => setState(() => _client = v ?? _client)),
+        DropdownButtonFormField<String>(initialValue: _client, decoration: InputDecoration(labelText: codexText(context, 'العميل')), items: widget.clients.map((c) => DropdownMenuItem(value: c['id'] as String, child: Text((c['company_name'] as String?)?.trim().isNotEmpty == true ? c['company_name'] as String : c['full_name'] as String? ?? codexText(context, 'عميل')))).toList(), onChanged: (v) => setState(() => _client = v ?? _client)),
         const SizedBox(height: 10),
-        TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'القيمة المتوقعة')),
+        TextField(controller: _amount, keyboardType: TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: codexText(context, 'القيمة المتوقعة'))),
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(initialValue: _currency, decoration: const InputDecoration(labelText: 'العملة'), items: const [DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR'))], onChanged: (v)=>setState(()=>_currency=v??'EGP')),
+        DropdownButtonFormField<String>(initialValue: _currency, decoration: InputDecoration(labelText: codexText(context, 'العملة')), items: [DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR'))], onChanged: (v)=>setState(()=>_currency=v??'EGP')),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           initialValue: _stage,
-          decoration: const InputDecoration(labelText: 'المرحلة'),
+          decoration: InputDecoration(labelText: codexText(context, 'المرحلة')),
           items: _SalesPipelinePageState._stages.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),
           onChanged:(v)=>setState(()=>_stage=v??'lead'),
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           initialValue: _ownerUid,
-          decoration: const InputDecoration(labelText: 'مسؤول الفرصة'),
+          decoration: InputDecoration(labelText: codexText(context, 'مسؤول الفرصة')),
           items: widget.employees.map((e)=>DropdownMenuItem(
             value:e['firebase_uid'] as String,
             child:Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? 'موظف'),
@@ -695,12 +696,12 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
               : 'الإغلاق المتوقع: ${_closeDate!.day}/${_closeDate!.month}/${_closeDate!.year}'),
         ),
         if (_closeDate != null)
-          TextButton(onPressed: () => setState(() => _closeDate = null), child: const Text('مسح التاريخ')),
+          TextButton(onPressed: () => setState(() => _closeDate = null), child: Text(codexText(context, 'مسح التاريخ'))),
         const SizedBox(height: 10),
-        TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
+        TextField(controller: _notes, maxLines: 2, decoration: InputDecoration(labelText: codexText(context, 'ملاحظات'))),
       ]))),
       actions: [
-        TextButton(onPressed: ()=>Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: ()=>Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(onPressed: (){
           final amount=double.tryParse(_amount.text.trim());
           if(_title.text.trim().length<2 || amount==null || amount<0) return;
@@ -711,7 +712,7 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
             'owner_uid':_ownerUid,
             'expected_close_date':_closeDate?.toIso8601String().substring(0,10),
           });
-        }, child: const Text('حفظ')),
+        }, child: Text(codexText(context, 'حفظ'))),
       ],
     ),
   );
@@ -742,24 +743,24 @@ class _QuotationDialogState extends State<_QuotationDialog>{
   Widget build(BuildContext context)=>Directionality(
     textDirection:Directionality.of(context),
     child:AlertDialog(
-      title:const Text('إنشاء عرض سعر'),
+      title:Text(codexText(context, 'إنشاء عرض سعر')),
       content:SizedBox(width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width * .78 : 480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        TextField(controller:_number,decoration:const InputDecoration(labelText:'رقم العرض')),
+        TextField(controller:_number,decoration:InputDecoration(labelText: codexText(context, 'رقم العرض'))),
         const SizedBox(height:8),
-        DropdownButtonFormField<String>(initialValue:_client,decoration:const InputDecoration(labelText:'العميل'),items:widget.clients.map((c)=>DropdownMenuItem(value:c['id'] as String,child:Text((c['company_name'] as String?)?.trim().isNotEmpty==true?c['company_name'] as String:c['full_name'] as String? ?? 'عميل'))).toList(),onChanged:(v)=>setState(()=>_client=v??_client)),
+        DropdownButtonFormField<String>(initialValue:_client,decoration:InputDecoration(labelText: codexText(context, 'العميل')),items:widget.clients.map((c)=>DropdownMenuItem(value:c['id'] as String,child:Text((c['company_name'] as String?)?.trim().isNotEmpty==true?c['company_name'] as String:c['full_name'] as String? ?? codexText(context, 'عميل')))).toList(),onChanged:(v)=>setState(()=>_client=v??_client)),
         const SizedBox(height:8),
-        DropdownButtonFormField<String>(initialValue:_opportunity,decoration:const InputDecoration(labelText:'فرصة البيع (اختياري)'),items:[const DropdownMenuItem<String>(value:null,child:Text('بدون ربط')), ...widget.opportunities.where((o)=>o['client_id']==_client).map((o)=>DropdownMenuItem(value:o['id'] as String,child:Text(o['title'] as String? ?? 'فرصة')))],onChanged:(v)=>setState(()=>_opportunity=v)),
+        DropdownButtonFormField<String>(initialValue:_opportunity,decoration:InputDecoration(labelText: codexText(context, 'فرصة البيع (اختياري)')),items:[DropdownMenuItem<String>(value:null,child:Text(codexText(context, 'بدون ربط'))), ...widget.opportunities.where((o)=>o['client_id']==_client).map((o)=>DropdownMenuItem(value:o['id'] as String,child:Text(o['title'] as String? ?? codexText(context, 'فرصة'))))],onChanged:(v)=>setState(()=>_opportunity=v)),
         const SizedBox(height:8),
-        TextField(controller:_description,decoration:const InputDecoration(labelText:'وصف الخدمة أو المنتج')),
+        TextField(controller:_description,decoration:InputDecoration(labelText: codexText(context, 'وصف الخدمة أو المنتج'))),
         const SizedBox(height:8),
-        Row(children:[Expanded(child:TextField(controller:_quantity,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الكمية'))),const SizedBox(width:8),Expanded(child:TextField(controller:_price,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'سعر الوحدة')))]),
+        Row(children:[Expanded(child:TextField(controller:_quantity,keyboardType:TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText: codexText(context, 'الكمية')))),SizedBox(width:8),Expanded(child:TextField(controller:_price,keyboardType:TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText: codexText(context, 'سعر الوحدة'))))]),
         const SizedBox(height:8),
-        Row(children:[Expanded(child:TextField(controller:_discount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الخصم'))),const SizedBox(width:8),Expanded(child:TextField(controller:_tax,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الضريبة')))]),
+        Row(children:[Expanded(child:TextField(controller:_discount,keyboardType:TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText: codexText(context, 'الخصم')))),SizedBox(width:8),Expanded(child:TextField(controller:_tax,keyboardType:TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText: codexText(context, 'الضريبة'))))]),
         const SizedBox(height:8),
-        DropdownButtonFormField<String>(initialValue:_currency,decoration:const InputDecoration(labelText:'العملة'),items:const [DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR'))],onChanged:(v)=>setState(()=>_currency=v??'EGP')),
+        DropdownButtonFormField<String>(initialValue:_currency,decoration:InputDecoration(labelText: codexText(context, 'العملة')),items:[DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR'))],onChanged:(v)=>setState(()=>_currency=v??'EGP')),
       ]))),
       actions:[
-        TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+        TextButton(onPressed:()=>Navigator.pop(context),child:Text(codexText(context, 'إلغاء'))),
         FilledButton(onPressed:(){
           final q=double.tryParse(_quantity.text.trim());
           final p=double.tryParse(_price.text.trim());
@@ -774,7 +775,7 @@ class _QuotationDialogState extends State<_QuotationDialog>{
             'tax_amount':t,'total_amount':total,
             'item':{'description':_description.text.trim(),'quantity':q,'unit_price':p},
           });
-        },child:const Text('حفظ كمسودة')),
+        },child:Text(codexText(context, 'حفظ كمسودة'))),
       ],
     ),
   );
