@@ -17,7 +17,8 @@ class CrmPage extends ConsumerWidget {
     final policy = ref.watch(accessPolicyProvider);
     final canManageCrm = policy.valueOrNull?.allows(CodexPermission.manageCrm) == true;
     final canCreateActivity = canManageCrm &&
-        (policy.valueOrNull?.allows(CodexPermission.viewClients) == true);
+        policy.valueOrNull?.allows(CodexPermission.viewCrm) == true &&
+        policy.valueOrNull?.allows(CodexPermission.viewClients) == true;
     final clients = ref.watch(clientsProvider);
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(textDirection: Directionality.of(context), child: Scaffold(
@@ -30,7 +31,18 @@ class CrmPage extends ConsumerWidget {
           : null,
       body: activities.when(
         loading: () => const CodexLoadingSkeleton(),
-        error: (e, _) => Center(child: Text('تعذر تحميل سجل العملاء: $e')),
+        error: (e, _) => Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('تعذر تحميل سجل العملاء: $e', textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => ref.invalidate(crmActivitiesProvider),
+              icon: const Icon(Icons.refresh),
+              label: const Text('إعادة المحاولة'),
+            ),
+          ]),
+        )),
         data: (items) {
           final pending = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending).length;
           final overdue = items.where((e) => e.isFollowUp && e.status == CrmFollowUpStatus.pending && e.followUpAt != null && e.followUpAt!.isBefore(DateTime.now())).length;
@@ -144,13 +156,21 @@ class CrmPage extends ConsumerWidget {
                     ...visibleItems.map((item) => _ActivityCard(
                       item: item,
                       onComplete: () async {
-                        await ref.read(crmActionsProvider).save(CrmActivity(
-                          id: item.id, clientId: item.clientId, clientName: item.clientName,
-                          title: item.title, description: item.description, type: item.type,
-                          createdAt: item.createdAt, followUpAt: item.followUpAt,
-                          priority: item.priority, status: CrmFollowUpStatus.completed,
-                          performedByUid: item.performedByUid, outcome: item.outcome,
-                        ));
+                        try {
+                          await ref.read(crmActionsProvider).save(CrmActivity(
+                            id: item.id, clientId: item.clientId, clientName: item.clientName,
+                            title: item.title, description: item.description, type: item.type,
+                            createdAt: item.createdAt, followUpAt: item.followUpAt,
+                            priority: item.priority, status: CrmFollowUpStatus.completed,
+                            performedByUid: item.performedByUid, outcome: item.outcome,
+                          ));
+                        } catch (error) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text('تعذر تحديث المتابعة: ${error.toString().replaceFirst('Bad state: ', '')}'),
+                            ));
+                          }
+                        }
                       },
                       onDelete: () => _confirmDelete(context, ref, item),
                       canDelete: !item.isSalesActivity && policy.valueOrNull?.allows(CodexPermission.deleteCrmActivities) == true,
@@ -173,12 +193,13 @@ class CrmPage extends ConsumerWidget {
 
   Future<void> _showCreateDialog(BuildContext context, WidgetRef ref) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
-    final canCreate = policy?.allows(CodexPermission.manageCrm) == true &&
+    final canCreate = policy?.allows(CodexPermission.viewCrm) == true &&
+        policy?.allows(CodexPermission.manageCrm) == true &&
         policy?.allows(CodexPermission.viewClients) == true;
     if (!canCreate) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('لا تملك صلاحية إدارة CRM وعرض العملاء لإضافة نشاط.')),
+          const SnackBar(content: Text('لا تملك صلاحيات عرض CRM وإدارته وعرض العملاء لإضافة نشاط.')),
         );
       }
       return;
@@ -212,14 +233,44 @@ class CrmPage extends ConsumerWidget {
           const SizedBox(height: 8), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event), title: const Text('موعد المتابعة'), subtitle: Text(_date(due)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now().add(const Duration(days: 3650))); if (picked != null) setState(() => due = picked); }, child: const Text('تغيير'))),
         ],
       ])))),
-      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')), FilledButton(onPressed: () async { if (!formKey.currentState!.validate()) return; final now = DateTime.now(); await ref.read(crmActionsProvider).save(CrmActivity(id: generateUuidV4(), clientId: client.id, clientName: client.name, title: title.text.trim(), description: description.text.trim(), type: type, createdAt: now, followUpAt: (type == CrmActivityType.followUp || scheduleFollowUp) ? due : null, priority: priority, outcome: outcome.text.trim().isEmpty ? null : outcome.text.trim())); if (dialogContext.mounted) Navigator.pop(dialogContext); }, child: const Text('حفظ النشاط'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')), FilledButton(onPressed: () async {
+         if (!formKey.currentState!.validate()) return;
+         final now = DateTime.now();
+         try {
+           await ref.read(crmActionsProvider).save(CrmActivity(
+             id: generateUuidV4(), clientId: client.id, clientName: client.name,
+             title: title.text.trim(), description: description.text.trim(), type: type,
+             createdAt: now,
+             followUpAt: (type == CrmActivityType.followUp || scheduleFollowUp) ? due : null,
+             priority: priority,
+             outcome: outcome.text.trim().isEmpty ? null : outcome.text.trim(),
+           ));
+           if (dialogContext.mounted) Navigator.pop(dialogContext);
+         } catch (error) {
+           if (dialogContext.mounted) {
+             ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(
+               content: Text('تعذر حفظ النشاط: ${error.toString().replaceFirst('Bad state: ', '')}'),
+             ));
+           }
+         }
+       }, child: const Text('حفظ النشاط'))],
     )));
     title.dispose(); description.dispose(); outcome.dispose();
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref, CrmActivity item) async {
     final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: const Text('حذف النشاط؟'), content: Text('سيتم حذف «${item.title}» من سجل العميل.'), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حذف'))]));
-    if (ok == true) await ref.read(crmActionsProvider).delete(item.id);
+    if (ok == true) {
+      try {
+        await ref.read(crmActionsProvider).delete(item.id);
+      } catch (error) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('تعذر حذف النشاط: ${error.toString().replaceFirst('Bad state: ', '')}'),
+          ));
+        }
+      }
+    }
   }
   static String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
 }
