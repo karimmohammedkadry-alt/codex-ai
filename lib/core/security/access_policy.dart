@@ -8,7 +8,7 @@ enum CodexPermission {
   viewProjects, manageProjects, viewTeam, manageUsers, viewReports,
   viewAllReports, viewSettings, manageSettings, viewNotifications, viewAuditLogs,
   announceTeam, viewChat, viewErp, manageTargets, viewSocial, manageSocial, createSocialContent, editSocialContent, scheduleSocialContent, publishSocialContent, deleteSocialContent, viewFinance, manageFinance, viewSubscriptions, manageSubscriptions,
-  viewAttendance, viewAllAttendance, manageAttendance,
+  viewAttendance, viewAllAttendance, manageAttendance, reviewAttendance,
   viewContracts, manageContracts, viewKnowledge, manageKnowledge,
   viewAutomation, manageAutomation, viewAi, manageAi, viewIntegrations, manageIntegrations,
   viewPhases, managePhases, viewQa, manageQa, viewBugs, createBugs, manageBugs, viewDeployments, manageDeployments, viewSales, manageSales, viewInfrastructure, manageInfrastructure,
@@ -61,6 +61,7 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.viewAttendance: return 'attendance.view';
     case CodexPermission.viewAllAttendance: return 'attendance.view_all';
     case CodexPermission.manageAttendance: return 'attendance.manage';
+    case CodexPermission.reviewAttendance: return 'attendance.review';
     case CodexPermission.viewContracts: return 'contracts.view';
     case CodexPermission.manageContracts: return 'contracts.manage';
     case CodexPermission.viewKnowledge: return 'knowledge.view';
