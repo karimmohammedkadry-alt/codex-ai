@@ -377,8 +377,8 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                 }
                 final reports = snapshot.data ?? [];
                 if (reports.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(codexText(context, 'لم يُنشأ تقرير أسبوعي بعد. موعد الإنشاء التلقائي كل يوم جمعة صباحًا بعد اكتمال أسبوع العمل.')),
                   );
                 }
