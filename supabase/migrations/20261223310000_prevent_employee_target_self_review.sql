@@ -12,7 +12,6 @@ BEGIN
      OR NEW.employee_uid IS DISTINCT FROM OLD.employee_uid
      OR NEW.submitted_by_uid IS DISTINCT FROM OLD.submitted_by_uid
      OR NEW.progress_value IS DISTINCT FROM OLD.progress_value
-     OR NEW.note IS DISTINCT FROM OLD.note
      OR NEW.evidence_url IS DISTINCT FROM OLD.evidence_url
      OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
     RAISE EXCEPTION 'Submitted progress identity, quantity, and evidence cannot be changed'
