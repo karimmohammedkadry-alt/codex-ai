@@ -330,7 +330,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                      if (canManage && payment['status'] == 'pending')
+                      if (canManage && payment['status'] == 'pending' && payment['invoice_id'] == null)
                         PopupMenuButton<String>(
                           tooltip: 'إدارة الدفعة',
                           onSelected: (value) => _setPaymentStatus(payment, value),
