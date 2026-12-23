@@ -184,8 +184,8 @@ class TasksPage extends ConsumerWidget {
                       color: Theme.of(context).colorScheme.primaryContainer.withOpacity(.45),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Row(children: [
-                      Icon(Icons.event_available_rounded),
+                    child: Row(children: [
+                      const Icon(Icons.event_available_rounded),
                       SizedBox(width: 9),
                       Expanded(child: Text(codexText(context, 'تم فتح المهمة المحددة من التقويم.'), style: TextStyle(fontWeight: FontWeight.w700))),
                     ]),
