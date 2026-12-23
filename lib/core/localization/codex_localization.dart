@@ -405,4 +405,9 @@ const Map<String, String> _socialEnglish = {
   "نتيجة": "results",
   "تم تجهيز ملف Excel بعدد": "Prepared an Excel file with",
   "عميلًا": "clients.",
+  "تعذر تصدير العملاء. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.": "Could not export clients. Check permissions and your connection, then try again.",
+  "تأكد من وجود التطبيق أو إعداد البريد": "Make sure the app is installed or email is configured",
+  "على هذا الجهاز": "on this device",
+  "تعيين مسؤول عن": "Assign an owner to",
+  "تعذر فتح": "Could not open",
 };
