@@ -946,4 +946,5 @@ const Map<String, String> _codexPrefixes = {
   "السبت": "Saturday",
   "الأحد": "Sunday",
   "أدخل رقمًا من 0 إلى 240": "Enter a number from 0 to 240",
+  "بداية المهمة": "Task start",
 };
