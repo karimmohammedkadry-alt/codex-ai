@@ -104,7 +104,6 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
     try {
       final updated = await db.from('sales_activities').update({
         'follow_up_status': 'completed',
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', activity['id']).select('id').maybeSingle();
       if (updated == null) {
         throw StateError('لم يتم تحديث المتابعة؛ قد لا تملك الصلاحية أو أن السجل لم يعد موجودًا.');
