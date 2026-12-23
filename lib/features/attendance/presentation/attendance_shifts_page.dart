@@ -98,12 +98,12 @@ class AttendanceShiftsPage extends ConsumerWidget {
               icon: const Icon(Icons.refresh_rounded),
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             isScrollable: true,
             tabs: [
-              Tab(text: 'جدول الدوام', icon: Icon(Icons.calendar_month_outlined)),
-              Tab(text: 'الشيفتات', icon: Icon(Icons.schedule_rounded)),
-              Tab(text: 'التعيينات', icon: Icon(Icons.assignment_ind_outlined)),
+              Tab(text: codexText(context, 'جدول الدوام'), icon: const Icon(Icons.calendar_month_outlined)),
+              Tab(text: codexText(context, 'الشيفتات'), icon: const Icon(Icons.schedule_rounded)),
+              Tab(text: codexText(context, 'التعيينات'), icon: const Icon(Icons.assignment_ind_outlined)),
             ],
           ),
         ),
@@ -239,17 +239,17 @@ class AttendanceShiftsPage extends ConsumerWidget {
                       controller: grace,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(labelText: codexText(context, 'فترة السماح بالدقائق (0–240)')),
-                      validator: (v) { final n = int.tryParse(v ?? ''); return n == null || n < 0 || n > 240 ? 'أدخل رقمًا من 0 إلى 240' : null; },
+                      validator: (v) { final n = int.tryParse(v ?? ''); return n == null || n < 0 || n > 240 ? codexText(context, 'أدخل رقمًا من 0 إلى 240') : null; },
                     ),
                     const SizedBox(height: 12),
-                    const Align(alignment: Alignment.centerRight, child: Text(codexText(context, 'أيام العمل'))),
+                    Align(alignment: Alignment.centerRight, child: Text(codexText(context, 'أيام العمل'))),
                     Wrap(
                       spacing: 6,
                       children: const [
                         (1, 'الاثنين'), (2, 'الثلاثاء'), (3, 'الأربعاء'), (4, 'الخميس'),
                         (5, 'الجمعة'), (6, 'السبت'), (7, 'الأحد'),
                       ].map((entry) => FilterChip(
-                        label: Text(entry.$2),
+                        label: Text(codexText(context, entry.$2)),
                         selected: days.contains(entry.$1),
                         onSelected: (selected) => setDialogState(() {
                           if (selected) { days.add(entry.$1); } else { days.remove(entry.$1); }
