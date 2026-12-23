@@ -15,6 +15,16 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
   late Future<_CampaignData> _future;
   @override
   void initState(){super.initState();_future=widget.canView?_load():Future.value(const _CampaignData([],[]));}
+  @override
+  void didUpdateWidget(covariant SocialCampaignsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.canView && widget.canView) {
+      _future = _load();
+    } else if (oldWidget.canView && !widget.canView) {
+      _future = Future.value(const _CampaignData([], []));
+    }
+  }
+
   Future<_CampaignData> _load() async {
     if (!widget.canView) return const _CampaignData([], []);
     final db=ref.read(supabaseClientProvider);
