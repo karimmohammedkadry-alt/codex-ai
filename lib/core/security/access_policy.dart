@@ -264,7 +264,8 @@ class AccessPolicy {
     if (location.startsWith('/attendance')) {
       return allows(CodexPermission.viewAttendance) ||
           allows(CodexPermission.viewAllAttendance) ||
-          allows(CodexPermission.manageAttendance);
+          allows(CodexPermission.manageAttendance) ||
+          allows(CodexPermission.reviewAttendance);
     }
     if (location.startsWith('/contracts')) return allows(CodexPermission.viewContracts) || allows(CodexPermission.manageContracts);
     if (location.startsWith('/knowledge')) return allows(CodexPermission.viewKnowledge);
