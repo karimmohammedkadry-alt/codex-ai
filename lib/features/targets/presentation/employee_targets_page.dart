@@ -123,7 +123,8 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
 
   Future<void> _createTarget() async {
     final policy = await ref.read(accessPolicyProvider.future);
-    if (!policy.allows(CodexPermission.manageTargets) ||
+    if (!policy.allows(CodexPermission.viewTargets) ||
+        !policy.allows(CodexPermission.manageTargets) ||
         !policy.allows(CodexPermission.viewTeam)) {
       _message('إنشاء أهداف الفريق يتطلب صلاحية إدارة الأهداف وعرض الفريق.');
       return;
@@ -192,7 +193,8 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
 
   Future<void> _review(Map<String, dynamic> update, bool approve) async {
     final policy = await ref.read(accessPolicyProvider.future);
-    if (!policy.allows(CodexPermission.manageTargets)) {
+    if (!policy.allows(CodexPermission.viewTargets) ||
+        !policy.allows(CodexPermission.manageTargets)) {
       _message('لا تملك صلاحية مراجعة إنجازات الموظفين.');
       return;
     }
@@ -220,7 +222,8 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   @override
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
-    final canManage = policy?.allows(CodexPermission.manageTargets) ?? false;
+    final canManage = (policy?.allows(CodexPermission.viewTargets) ?? false) &&
+        (policy?.allows(CodexPermission.manageTargets) ?? false);
     final canCreateTarget = canManage &&
         (policy?.allows(CodexPermission.viewTeam) ?? false);
     final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
