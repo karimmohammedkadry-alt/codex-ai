@@ -595,4 +595,5 @@ const Map<String, String> _socialEnglish = {
   "حفظ كمسودة": "Save as draft",
   "تم إنشاء": "Created",
   "تاريخ": "Date",
+  "لا توجد فرص مطابقة للبحث والفلاتر.": "No opportunities match your search and filters.",
 };
