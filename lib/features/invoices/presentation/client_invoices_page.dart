@@ -57,41 +57,69 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  @override void initState(){super.initState();_future=_load();}
  Future<_InvoiceData> _load()async{
   final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('تعذر الاتصال بالخدمة');
-  final r=await Future.wait([
-   db.from('client_invoices').select().order('created_at',ascending:false).limit(300),
-   db.from('clients').select('id,full_name,company_name,email').order('full_name').limit(1000),
+  Future<List<Map<String, dynamic>>> loadPagedRows({
+   required String table,
+   required String columns,
+   required String orderBy,
+   required bool ascending,
+  }) async {
+   const pageSize = 500;
+   final rows = <Map<String, dynamic>>[];
+   for (var offset = 0;; offset += pageSize) {
+    final page = await db.from(table).select(columns)
+        .order(orderBy, ascending: ascending)
+        .order('id', ascending: true)
+        .range(offset, offset + pageSize - 1);
+    rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+    if (page.length < pageSize) break;
+   }
+   return rows;
+  }
+
+  final baseRows = await Future.wait([
+   loadPagedRows(table: 'client_invoices', columns: '*', orderBy: 'created_at', ascending: false),
+   loadPagedRows(table: 'clients', columns: 'id,full_name,company_name,email', orderBy: 'full_name', ascending: true),
   ]);
-  final invoices=(r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
-  final clients=(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
-  final invoiceIds=invoices.map((e)=>e['id'] as String).toList();
-  final detailRows = invoiceIds.isEmpty
-      ? [<dynamic>[], <dynamic>[]]
-      : await Future.wait([
-          db.from('client_invoice_items')
-              .select('invoice_id,description,quantity,unit_price,line_total')
-              .inFilter('invoice_id',invoiceIds),
-          db.from('client_payments')
-              .select('id,invoice_id,amount,currency,payment_method,reference,notes,paid_at,created_by_uid,status')
-              .inFilter('invoice_id',invoiceIds)
-              .order('paid_at',ascending:false),
-        ]);
-  final itemRows = detailRows[0];
-  final paymentRows = detailRows[1];
+  final invoices = baseRows[0];
+  final clients = baseRows[1];
+  final invoiceIds = invoices.map((row) => row['id'] as String).toList();
+
+  const relationBatchSize = 200;
+  final itemRows = <dynamic>[];
+  final paymentRows = <dynamic>[];
+  for (var offset = 0; offset < invoiceIds.length; offset += relationBatchSize) {
+   final ids = invoiceIds.skip(offset).take(relationBatchSize).toList();
+   final batch = await Future.wait([
+    db.from('client_invoice_items')
+        .select('invoice_id,description,quantity,unit_price,line_total')
+        .inFilter('invoice_id', ids),
+    db.from('client_payments')
+        .select('id,invoice_id,amount,currency,payment_method,reference,notes,paid_at,created_by_uid,status')
+        .inFilter('invoice_id', ids)
+        .order('paid_at', ascending: false),
+   ]);
+   itemRows.addAll(batch[0]);
+   paymentRows.addAll(batch[1]);
+  }
+
   final paymentIds = paymentRows.map((row) => row['id'] as String).toList();
-  final evidenceRows = paymentIds.isEmpty
-      ? [<dynamic>[], <dynamic>[]]
-      : await Future.wait([
-          db.from('client_payment_receipts')
-              .select('id,payment_id,file_name,storage_path,mime_type,file_size_bytes,created_at')
-              .inFilter('payment_id',paymentIds)
-              .order('created_at',ascending:false),
-          db.from('client_payment_reversals')
-              .select('id,payment_id,invoice_id,amount,currency,reason,reference,status,requested_by_uid,reviewed_by_uid,reviewed_at,created_at')
-              .inFilter('payment_id',paymentIds)
-              .order('created_at',ascending:false),
-        ]);
-  final receiptRows = evidenceRows[0];
-  final reversalRows = evidenceRows[1];
+  final receiptRows = <dynamic>[];
+  final reversalRows = <dynamic>[];
+  for (var offset = 0; offset < paymentIds.length; offset += relationBatchSize) {
+   final ids = paymentIds.skip(offset).take(relationBatchSize).toList();
+   final batch = await Future.wait([
+    db.from('client_payment_receipts')
+        .select('id,payment_id,file_name,storage_path,mime_type,file_size_bytes,created_at')
+        .inFilter('payment_id', ids)
+        .order('created_at', ascending: false),
+    db.from('client_payment_reversals')
+        .select('id,payment_id,invoice_id,amount,currency,reason,reference,status,requested_by_uid,reviewed_by_uid,reviewed_at,created_at')
+        .inFilter('payment_id', ids)
+        .order('created_at', ascending: false),
+   ]);
+   receiptRows.addAll(batch[0]);
+   reversalRows.addAll(batch[1]);
+  }
   final itemsByInvoice=<String,List<Map<String,dynamic>>>{};
   for(final row in itemRows){
    final item=Map<String,dynamic>.from(row);
