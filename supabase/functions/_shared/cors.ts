@@ -39,12 +39,11 @@ export async function withCodexCors(
 ): Promise<Response> {
   const origin = req.headers.get("Origin");
   if (!isAllowedCodexOrigin(origin)) {
+    const headers = codexCorsHeaders(null, extraHeaders);
+    headers.set("Content-Type", "application/json");
     return new Response(JSON.stringify({ error: "Origin not allowed." }), {
       status: 403,
-      headers: {
-        ...Object.fromEntries(codexCorsHeaders(null, extraHeaders).entries()),
-        "Content-Type": "application/json",
-      },
+      headers,
     });
   }
   if (req.method === "OPTIONS") {
