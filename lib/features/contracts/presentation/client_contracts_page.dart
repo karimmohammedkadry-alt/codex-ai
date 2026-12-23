@@ -110,21 +110,34 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     Future<List<Map<String, dynamic>>> load() async {
+      Future<List<dynamic>> loadPagedDocuments(String columns) async {
+        const pageSize = 500;
+        final rows = <dynamic>[];
+        for (var offset = 0;; offset += pageSize) {
+          final page = await db.from('contract_documents')
+              .select(columns)
+              .eq('contract_id', contract['id'])
+              .order('created_at', ascending: false)
+              .order('id', ascending: true)
+              .range(offset, offset + pageSize - 1);
+          rows.addAll(page);
+          if (page.length < pageSize) break;
+        }
+        return rows;
+      }
+
       List<dynamic> rows;
       var versioningAvailable = true;
       try {
-        rows = await db.from('contract_documents')
-            .select('id,file_name,storage_path,mime_type,file_size_bytes,uploaded_by_uid,created_at,version_group_id,version_number,previous_version_id,is_current')
-            .eq('contract_id', contract['id'])
-            .order('created_at', ascending: false);
+        rows = await loadPagedDocuments(
+          'id,file_name,storage_path,mime_type,file_size_bytes,uploaded_by_uid,created_at,version_group_id,version_number,previous_version_id,is_current',
+        );
       } catch (_) {
-        // Keep existing document access working in Preview until the schema
-        // migration is explicitly activated on the connected database.
+        // Keep legacy document access working when version columns are absent.
         versioningAvailable = false;
-        rows = await db.from('contract_documents')
-            .select('id,file_name,storage_path,mime_type,file_size_bytes,uploaded_by_uid,created_at')
-            .eq('contract_id', contract['id'])
-            .order('created_at', ascending: false);
+        rows = await loadPagedDocuments(
+          'id,file_name,storage_path,mime_type,file_size_bytes,uploaded_by_uid,created_at',
+        );
       }
       final documents = rows.map((row) {
         final document = Map<String, dynamic>.from(row);
@@ -143,17 +156,21 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
             .toList();
         if (uploaderIds.isNotEmpty) {
           try {
-            final people = await db
-                .from('chat_contacts')
-                .select('firebase_uid,full_name,username')
-                .inFilter('firebase_uid', uploaderIds);
-            final names = <String, String>{
-              for (final person in people)
-                person['firebase_uid'] as String:
+            final names = <String, String>{};
+            const batchSize = 200;
+            for (var offset = 0; offset < uploaderIds.length; offset += batchSize) {
+              final ids = uploaderIds.skip(offset).take(batchSize).toList();
+              final people = await db
+                  .from('chat_contacts')
+                  .select('firebase_uid,full_name,username')
+                  .inFilter('firebase_uid', ids);
+              for (final person in people) {
+                names[person['firebase_uid'] as String] =
                     (person['full_name'] as String?)?.trim().isNotEmpty == true
                         ? (person['full_name'] as String).trim()
-                        : (person['username'] as String? ?? 'موظف'),
-            };
+                        : (person['username'] as String? ?? 'موظف');
+              }
+            }
             for (final document in documents) {
               document['uploaded_by_name'] = names[document['uploaded_by_uid']];
             }
