@@ -375,7 +375,7 @@ class AppShell extends ConsumerWidget {
           }
 
           return AlertDialog(
-            title: const Text('بحث في صفحات النظام'),
+            title: Text(_localizedMenuText('بحث في صفحات النظام', Localizations.localeOf(dialogContext).languageCode)),
             content: SizedBox(
               width: (MediaQuery.sizeOf(dialogContext).width - 64).clamp(0.0, 480.0),
               child: Column(
@@ -390,7 +390,7 @@ class AppShell extends ConsumerWidget {
                     textDirection: Localizations.localeOf(dialogContext).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                     decoration: const InputDecoration(
                       prefixIcon: Icon(Icons.search_rounded),
-                      hintText: 'ابحث عن صفحة أو قسم...',
+                      hintText: _localizedMenuText('ابحث عن صفحة أو قسم...', Localizations.localeOf(dialogContext).languageCode),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -398,8 +398,8 @@ class AppShell extends ConsumerWidget {
                     height: (MediaQuery.sizeOf(dialogContext).height * .42).clamp(160.0, 320.0),
                     child: matches.isEmpty && recordMatches.isEmpty && !searchingRecords
                         ? Center(child: Text(recordSearchFailed
-                            ? 'تعذر البحث في السجلات الآن. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'
-                            : 'لا توجد نتائج مطابقة.'))
+                            ? _localizedMenuText('تعذر البحث في السجلات الآن. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', Localizations.localeOf(dialogContext).languageCode)
+                            : _localizedMenuText('لا توجد نتائج مطابقة.', Localizations.localeOf(dialogContext).languageCode)))
                         : ListView.builder(
                             itemCount: recordMatches.length +
                                 matches.length + (searchingRecords ? 1 : 0),
@@ -410,13 +410,13 @@ class AppShell extends ConsumerWidget {
                                 final title = switch (kind) {
                                   'client' => (record['full_name'] as String?)?.trim().isNotEmpty == true
                                       ? (record['full_name'] as String).trim()
-                                      : 'عميل بدون اسم',
-                                  'task' => record['title']?.toString() ?? 'مهمة بدون عنوان',
-                                  'sale' => record['title']?.toString() ?? 'فرصة بيع',
-                                  'quotation' => record['quote_number']?.toString() ?? 'عرض سعر',
-                                  'contract' => record['title']?.toString() ?? 'عقد بدون عنوان',
-                                  'invoice' => record['invoice_number']?.toString() ?? 'فاتورة',
-                                  _ => record['name']?.toString() ?? 'مشروع بدون اسم',
+                                      : _localizedMenuText('عميل بدون اسم', Localizations.localeOf(dialogContext).languageCode),
+                                  'task' => record['title']?.toString() ?? _localizedMenuText('مهمة بدون عنوان', Localizations.localeOf(dialogContext).languageCode),
+                                  'sale' => record['title']?.toString() ?? _localizedMenuText('فرصة بيع', Localizations.localeOf(dialogContext).languageCode),
+                                  'quotation' => record['quote_number']?.toString() ?? _localizedMenuText('عرض سعر', Localizations.localeOf(dialogContext).languageCode),
+                                  'contract' => record['title']?.toString() ?? _localizedMenuText('عقد بدون عنوان', Localizations.localeOf(dialogContext).languageCode),
+                                  'invoice' => record['invoice_number']?.toString() ?? _localizedMenuText('فاتورة', Localizations.localeOf(dialogContext).languageCode),
+                                  _ => record['name']?.toString() ?? _localizedMenuText('مشروع بدون اسم', Localizations.localeOf(dialogContext).languageCode),
                                 };
                                 final subtitle = switch (kind) {
                                   'client' => [
@@ -426,7 +426,7 @@ class AppShell extends ConsumerWidget {
                                         (record['phone'] as String).trim(),
                                     ].join(' • '),
                                   'task' => (record['description']?.toString() ?? '').trim(),
-                                  'sale' => 'فرصة في مسار المبيعات',
+                                  'sale' => _localizedMenuText('فرصة في مسار المبيعات', Localizations.localeOf(dialogContext).languageCode),
                                   'quotation' => (record['status']?.toString() ?? '').trim(),
                                   'contract' => (record['contract_number']?.toString() ?? '').trim(),
                                   'invoice' => (record['status']?.toString() ?? '').trim(),
@@ -449,7 +449,7 @@ class AppShell extends ConsumerWidget {
                                   leading: Icon(icon),
                                   title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
                                   subtitle: subtitle.isEmpty ? null : Text(
-                                    subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    _localizedMenuText(subtitle, Localizations.localeOf(dialogContext).languageCode), maxLines: 1, overflow: TextOverflow.ellipsis,
                                   ),
                                   trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                                   onTap: () {
@@ -478,7 +478,7 @@ class AppShell extends ConsumerWidget {
                                   (searchingRecords ? 1 : 0)];
                               return ListTile(
                                 leading: Icon(item.icon),
-                                title: Text(item.label),
+                                title: Text(_localizedMenuText(item.label, Localizations.localeOf(dialogContext).languageCode)),
                                 trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                                 onTap: () {
                                   Navigator.of(dialogContext).pop();
@@ -514,12 +514,12 @@ class AppShell extends ConsumerWidget {
     final pageChild = accessPolicyState.isLoading
         ? const CodexLoadingSkeleton(
             title: 'CODEX WORKSPACE',
-            subtitle: 'جارٍ تحميل صلاحيات الحساب وتجهيز مساحة العمل…',
+            subtitle: _localizedMenuText('جارٍ تحميل صلاحيات الحساب وتجهيز مساحة العمل…', Localizations.localeOf(context).languageCode),
           )
         : accessPolicyState.hasError
             ? CodexLoadingSkeleton(
-                title: 'تعذر تحميل مساحة العمل',
-                subtitle: 'الاتصال بالخادم ضعيف أو غير متاح. أعد المحاولة عند استقرار الإنترنت.',
+                title: _localizedMenuText('تعذر تحميل مساحة العمل', Localizations.localeOf(context).languageCode),
+                subtitle: _localizedMenuText('الاتصال بالخادم ضعيف أو غير متاح. أعد المحاولة عند استقرار الإنترنت.', Localizations.localeOf(context).languageCode),
                 onRetry: () => ref.invalidate(accessPolicyProvider),
               )
             : child;
@@ -604,8 +604,8 @@ class AppShell extends ConsumerWidget {
             },
             destinations: [
               for (final d in phoneDestinations)
-                NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label),
-              const NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'المزيد'),
+                NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: _localizedMenuText(d.label, Localizations.localeOf(context).languageCode)),
+              const NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: _localizedMenuText('المزيد', Localizations.localeOf(context).languageCode)),
             ],
           ),
         );
@@ -775,14 +775,14 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('CODEX', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-                            Text('نظام إدارة الأعمال', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF718096))),
+                            Text(_localizedMenuText('نظام إدارة الأعمال', Localizations.localeOf(context).languageCode), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF718096))),
                           ],
                         ),
                       ),
                     ],
                     if (!_collapsed)
                       IconButton(
-                        tooltip: 'طي القائمة الجانبية',
+                        tooltip: _localizedMenuText('طي القائمة الجانبية', Localizations.localeOf(context).languageCode),
                         onPressed: () => setState(() => _collapsed = true),
                         icon: const Icon(Icons.keyboard_double_arrow_right_rounded),
                       )
@@ -795,7 +795,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: IconButton(
-                    tooltip: 'توسيع القائمة الجانبية',
+                    tooltip: _localizedMenuText('توسيع القائمة الجانبية', Localizations.localeOf(context).languageCode),
                     onPressed: () => setState(() => _collapsed = false),
                     icon: const Icon(Icons.keyboard_double_arrow_left_rounded, color: CodexColors.sidebarAccent),
                   ),
@@ -811,7 +811,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                             Padding(
                               padding: const EdgeInsets.only(bottom: 7),
                               child: Tooltip(
-                                message: item.label,
+                                message: _localizedMenuText(item.label, Localizations.localeOf(context).languageCode),
                                 preferBelow: false,
                                 child: IconButton(
                                   onPressed: () => widget.onSelect(item.location),
@@ -892,14 +892,14 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                     child: const Row(children: [
                       Icon(Icons.shield_outlined, color: Color(0xFF2563EB)),
                       SizedBox(width: 9),
-                      Expanded(child: Text('مساحة عمل CODEX الآمنة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800))),
+                      Expanded(child: Text(_localizedMenuText('مساحة عمل CODEX الآمنة', Localizations.localeOf(context).languageCode), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800))),
                     ]),
                   ),
                 )
               else
                 const Padding(
                   padding: EdgeInsets.only(bottom: 12),
-                  child: Tooltip(message: 'مساحة عمل CODEX الآمنة', child: Icon(Icons.shield_outlined, color: Color(0xFF2563EB))),
+                  child: Tooltip(message: _localizedMenuText('مساحة عمل CODEX الآمنة', Localizations.localeOf(context).languageCode), child: Icon(Icons.shield_outlined, color: Color(0xFF2563EB))),
                 ),
             ],
           ),
@@ -926,7 +926,7 @@ class _SidebarItem extends StatelessWidget {
         child: Padding(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12), child: Row(children: [
           Icon(selected ? destination.selectedIcon : destination.icon, size: 20, color: selected ? primary : Theme.of(context).colorScheme.onSurfaceVariant),
           const SizedBox(width: 12),
-          Expanded(child: Text(destination.label, style: TextStyle(fontSize: 13, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: selected ? primary : null))),
+          Expanded(child: Text(_localizedMenuText(destination.label, Localizations.localeOf(context).languageCode), style: TextStyle(fontSize: 13, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: selected ? primary : null))),
           if (selected) Container(width: 6, height: 6, decoration: BoxDecoration(color: primary, shape: BoxShape.circle)),
         ])),
       )),
@@ -1010,6 +1010,31 @@ class _SidebarUtility extends ConsumerWidget {
 String _localizedMenuText(String label, String languageCode) {
   if (languageCode == 'ar') return label;
   return switch (label) {
+    'مساحة العمل' => 'Workspace',
+    'ابحث عن أي قسم متاح لحسابك' => 'Find a section available to your account',
+    'ابحث عن صفحة أو قسم...' => 'Search for a page or section...',
+    'تعذر البحث في السجلات الآن. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.' => 'Records could not be searched. Check your connection and permissions, then try again.',
+    'لا توجد نتائج مطابقة.' => 'No matching results.',
+    'عميل بدون اسم' => 'Unnamed client',
+    'مهمة بدون عنوان' => 'Untitled task',
+    'فرصة بيع' => 'Sales opportunity',
+    'عرض سعر' => 'Quotation',
+    'عقد بدون عنوان' => 'Untitled contract',
+    'فاتورة' => 'Invoice',
+    'مشروع بدون اسم' => 'Unnamed project',
+    'فرصة في مسار المبيعات' => 'Opportunity in the sales pipeline',
+    'جارٍ تحميل صلاحيات الحساب وتجهيز مساحة العمل…' => 'Loading account permissions and preparing your workspace…',
+    'تعذر تحميل مساحة العمل' => 'Could not load workspace',
+    'الاتصال بالخادم ضعيف أو غير متاح. أعد المحاولة عند استقرار الإنترنت.' => 'The server connection is unavailable or unstable. Try again when your connection is restored.',
+    'المزيد' => 'More',
+    'نظام إدارة الأعمال' => 'Business management system',
+    'طي القائمة الجانبية' => 'Collapse sidebar',
+    'توسيع القائمة الجانبية' => 'Expand sidebar',
+    'مساحة عمل CODEX الآمنة' => 'Secure CODEX workspace',
+    'الموظفون والصلاحيات' => 'Employees & permissions',
+    'التكاملات' => 'Integrations',
+    'مركز السوشيال' => 'Social hub',
+    'إدارة CODEX / ERP' => 'CODEX / ERP management',
     'الرئيسية' => 'Home',
     'الأعمال' => 'Business',
     'التشغيل' => 'Operations',
