@@ -272,6 +272,16 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       if (mounted) _message('لا تملك صلاحية تحديث عرض السعر.');
       return;
     }
+    if (status == 'accepted') {
+      final validUntil = DateTime.tryParse(quote['valid_until']?.toString() ?? '');
+      final today = DateTime.now();
+      if (validUntil != null &&
+          DateTime(validUntil.year, validUntil.month, validUntil.day)
+              .isBefore(DateTime(today.year, today.month, today.day))) {
+        if (mounted) _message('انتهت صلاحية عرض السعر. حدّث تاريخ الصلاحية قبل قبوله.');
+        return;
+      }
+    }
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
