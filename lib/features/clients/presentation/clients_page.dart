@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
@@ -78,7 +79,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       ));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تم تجهيز ملف Excel بعدد ${clients.length} عميلًا.')),
+          SnackBar(content: Text('${codexText(context, 'تم تجهيز ملف Excel بعدد')} ${clients.length} ${codexText(context, 'عميلًا')}')),
         );
       }
     } catch (error) {
@@ -107,12 +108,12 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       final choice = await showDialog<String>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
-          title: Text('تعيين مسؤول عن ' + client.name),
+          title: Text('${codexText(context, 'تعيين مسؤول عن')} ${client.name}'),
           content: DropdownButtonFormField<String>(
             initialValue: selected,
-            decoration: const InputDecoration(labelText: 'الموظف المسؤول'),
+            decoration: InputDecoration(labelText: codexText(context, 'الموظف المسؤول')),
             items: [
-              const DropdownMenuItem(value: unassigned, child: Text('بدون تعيين')),
+              DropdownMenuItem(value: unassigned, child: Text(codexText(context, 'بدون تعيين'))),
               ...employees.map((employee) => DropdownMenuItem(
                 value: employee['firebase_uid'] as String,
                 child: Text((employee['full_name'] as String?) ?? (employee['username'] as String?) ?? 'موظف'),
@@ -121,8 +122,8 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             onChanged: (value) => setDialogState(() => selected = value ?? unassigned),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, selected), child: const Text('حفظ التعيين')),
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إلغاء'))),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, selected), child: Text(codexText(context, 'حفظ التعيين'))),
           ],
         )),
       );
@@ -132,9 +133,9 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         'p_assignee_uid': choice == unassigned ? null : choice,
       });
       ref.invalidate(clientsProvider);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث مسؤول العميل.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تحديث مسؤول العميل.'))));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تعيين العميل. تحقق من الصلاحيات والموظف المحدد وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تعيين العميل. تحقق من الصلاحيات والموظف المحدد وحاول مرة أخرى.'))));
     }
   }
 
@@ -146,12 +147,12 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(textDirection: Directionality.of(context), child: Scaffold(
       appBar: AppBar(
-        title: const Text('العملاء', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(codexText(context, 'العملاء'), style: TextStyle(fontWeight: FontWeight.w800)),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home')),
         actions: [
           if (policy.maybeWhen(data: (p) => p.allows(CodexPermission.exportAllClients), orElse: () => false))
             IconButton(
-              tooltip: 'تصدير العملاء Excel',
+              tooltip: codexText(context, 'تصدير العملاء Excel'),
               onPressed: clientsAsync.valueOrNull == null
                   ? null
                   : () => _exportClients(clientsAsync.valueOrNull!),
@@ -164,12 +165,12 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         error: (error, stack) => Center(child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('تعذر تحميل العملاء. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.', textAlign: TextAlign.center),
+            Text(codexText(context, 'تعذر تحميل العملاء. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.'), textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () => ref.invalidate(clientsProvider),
               icon: const Icon(Icons.refresh),
-              label: const Text('إعادة المحاولة'),
+              label: Text(codexText(context, 'إعادة المحاولة')),
             ),
           ]),
         )),
@@ -226,7 +227,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
               ]);
             }),
             const SizedBox(height: 16),
-            TextField(controller: _search, onChanged: (_) => setState(() {}), textDirection: Directionality.of(context), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث بالاسم أو الشركة أو الهاتف', suffixIcon: Icon(Icons.tune))),
+            TextField(controller: _search, onChanged: (_) => setState(() {}), textDirection: Directionality.of(context), decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: codexText(context, 'ابحث بالاسم أو الشركة أو الهاتف'), suffixIcon: Icon(Icons.tune))),
             const SizedBox(height: 10),
             Wrap(
               spacing: 10,
@@ -237,16 +238,16 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                   child: DropdownButtonFormField<ClientStatus?>(
                     initialValue: _status,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'حالة العميل'),
+                    decoration: InputDecoration(labelText: codexText(context, 'حالة العميل')),
                     items: const [
-                      DropdownMenuItem<ClientStatus?>(value: null, child: Text('كل الحالات')),
-                      DropdownMenuItem(value: ClientStatus.newLead, child: Text('جديد')),
-                      DropdownMenuItem(value: ClientStatus.contacted, child: Text('تم التواصل')),
-                      DropdownMenuItem(value: ClientStatus.interested, child: Text('مهتم')),
-                      DropdownMenuItem(value: ClientStatus.notInterested, child: Text('غير مهتم')),
-                      DropdownMenuItem(value: ClientStatus.qualified, child: Text('مؤهل')),
-                      DropdownMenuItem(value: ClientStatus.converted, child: Text('تم التحويل')),
-                      DropdownMenuItem(value: ClientStatus.inactive, child: Text('غير نشط')),
+                      DropdownMenuItem<ClientStatus?>(value: null, child: Text(codexText(context, 'كل الحالات'))),
+                      DropdownMenuItem(value: ClientStatus.newLead, child: Text(codexText(context, 'جديد'))),
+                      DropdownMenuItem(value: ClientStatus.contacted, child: Text(codexText(context, 'تم التواصل'))),
+                      DropdownMenuItem(value: ClientStatus.interested, child: Text(codexText(context, 'مهتم'))),
+                      DropdownMenuItem(value: ClientStatus.notInterested, child: Text(codexText(context, 'غير مهتم'))),
+                      DropdownMenuItem(value: ClientStatus.qualified, child: Text(codexText(context, 'مؤهل'))),
+                      DropdownMenuItem(value: ClientStatus.converted, child: Text(codexText(context, 'تم التحويل'))),
+                      DropdownMenuItem(value: ClientStatus.inactive, child: Text(codexText(context, 'غير نشط'))),
                     ],
                     onChanged: (value) => setState(() => _status = value),
                   ),
@@ -257,9 +258,9 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                     child: DropdownButtonFormField<String?>(
                       initialValue: _sector,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'القطاع'),
+                      decoration: InputDecoration(labelText: codexText(context, 'القطاع')),
                       items: [
-                        const DropdownMenuItem<String?>(value: null, child: Text('كل القطاعات')),
+                        DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'كل القطاعات'))),
                         ...sectors.map((v) => DropdownMenuItem<String?>(value: v, child: Text(v, overflow: TextOverflow.ellipsis))),
                       ],
                       onChanged: (value) => setState(() => _sector = value),
@@ -271,9 +272,9 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                     child: DropdownButtonFormField<String?>(
                       initialValue: _city,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'المحافظة / المدينة'),
+                      decoration: InputDecoration(labelText: codexText(context, 'المحافظة / المدينة')),
                       items: [
-                        const DropdownMenuItem<String?>(value: null, child: Text('كل المدن')),
+                        DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'كل المدن'))),
                         ...cities.map((v) => DropdownMenuItem<String?>(value: v, child: Text(v, overflow: TextOverflow.ellipsis))),
                       ],
                       onChanged: (value) => setState(() => _city = value),
@@ -285,9 +286,9 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                     child: DropdownButtonFormField<String?>(
                       initialValue: _priority,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'أولوية الفرصة'),
+                      decoration: InputDecoration(labelText: codexText(context, 'أولوية الفرصة')),
                       items: [
-                        const DropdownMenuItem<String?>(value: null, child: Text('كل الأولويات')),
+                        DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'كل الأولويات'))),
                         ...priorities.map((v) => DropdownMenuItem<String?>(value: v, child: Text(v, overflow: TextOverflow.ellipsis))),
                       ],
                       onChanged: (value) => setState(() => _priority = value),
@@ -299,9 +300,9 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                     child: DropdownButtonFormField<String?>(
                       initialValue: _source,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'مصدر العميل'),
+                      decoration: InputDecoration(labelText: codexText(context, 'مصدر العميل')),
                       items: [
-                        const DropdownMenuItem<String?>(value: null, child: Text('كل المصادر')),
+                        DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'كل المصادر'))),
                         ...sources.map((v) => DropdownMenuItem<String?>(value: v, child: Text(v, overflow: TextOverflow.ellipsis))),
                       ],
                       onChanged: (value) => setState(() => _source = value),
@@ -313,9 +314,9 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                     child: DropdownButtonFormField<String?>(
                       initialValue: _channel,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'قناة الوصول'),
+                      decoration: InputDecoration(labelText: codexText(context, 'قناة الوصول')),
                       items: [
-                        const DropdownMenuItem<String?>(value: null, child: Text('كل القنوات')),
+                        DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'كل القنوات'))),
                         ...channels.map((v) => DropdownMenuItem<String?>(value: v, child: Text(v, overflow: TextOverflow.ellipsis))),
                       ],
                       onChanged: (value) => setState(() => _channel = value),
@@ -326,11 +327,11 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                   child: DropdownButtonFormField<String?>(
                     initialValue: _assignment,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'حالة التعيين'),
+                    decoration: InputDecoration(labelText: codexText(context, 'حالة التعيين')),
                     items: const [
-                      DropdownMenuItem<String?>(value: null, child: Text('كل المسؤوليات')),
-                      DropdownMenuItem<String?>(value: 'assigned', child: Text('مُسند لموظف')),
-                      DropdownMenuItem<String?>(value: 'unassigned', child: Text('غير مُسند')),
+                      DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'كل المسؤوليات'))),
+                      DropdownMenuItem<String?>(value: 'assigned', child: Text(codexText(context, 'مُسند لموظف'))),
+                      DropdownMenuItem<String?>(value: 'unassigned', child: Text(codexText(context, 'غير مُسند'))),
                     ],
                     onChanged: (value) => setState(() => _assignment = value),
                   ),
@@ -340,11 +341,11 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                   child: DropdownButtonFormField<String?>(
                     initialValue: _phoneFilter,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'توفر رقم الهاتف'),
+                    decoration: InputDecoration(labelText: codexText(context, 'توفر رقم الهاتف')),
                     items: const [
-                      DropdownMenuItem<String?>(value: null, child: Text('كل أرقام الهاتف')),
-                      DropdownMenuItem<String?>(value: 'with_phone', child: Text('رقم صالح')),
-                      DropdownMenuItem<String?>(value: 'without_phone', child: Text('بدون رقم صالح')),
+                      DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'كل أرقام الهاتف'))),
+                      DropdownMenuItem<String?>(value: 'with_phone', child: Text(codexText(context, 'رقم صالح'))),
+                      DropdownMenuItem<String?>(value: 'without_phone', child: Text(codexText(context, 'بدون رقم صالح'))),
                     ],
                     onChanged: (value) => setState(() => _phoneFilter = value),
                   ),
@@ -355,9 +356,9 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                     child: DropdownButtonFormField<String?>(
                       initialValue: _assignedEmployee,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'الموظف المسؤول'),
+                      decoration: InputDecoration(labelText: codexText(context, 'الموظف المسؤول')),
                       items: [
-                        const DropdownMenuItem<String?>(value: null, child: Text('كل الموظفين')),
+                        DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'كل الموظفين'))),
                         ...assigneeNames.entries.map((entry) => DropdownMenuItem<String?>(
                           value: entry.key,
                           child: Text(entry.value, overflow: TextOverflow.ellipsis),
@@ -383,14 +384,14 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                       });
                     },
                     icon: const Icon(Icons.filter_alt_off_outlined),
-                    label: const Text('مسح الفلاتر'),
+                    label: Text(codexText(context, 'مسح الفلاتر')),
                   ),
               ],
             ),
             const SizedBox(height: 14),
-            Row(children: [Text('قائمة العملاء', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)), const Spacer(), Text('${filtered.length} نتيجة', style: Theme.of(context).textTheme.bodySmall)]),
+            Row(children: [Text(codexText(context, 'قائمة العملاء'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)), const Spacer(), Text('${filtered.length} ${codexText(context, 'نتيجة')}', style: Theme.of(context).textTheme.bodySmall)]),
             const SizedBox(height: 8),
-            if (filtered.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(children: [const Icon(Icons.search_off, size: 36, color: CodexColors.secondary), const SizedBox(height: 8), const Text('لا توجد نتائج مطابقة'), TextButton(onPressed: () {
+            if (filtered.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(children: [const Icon(Icons.search_off, size: 36, color: CodexColors.secondary), const SizedBox(height: 8), Text(codexText(context, 'لا توجد نتائج مطابقة')), TextButton(onPressed: () {
               _search.clear();
               setState(() {
                 _status = null;
@@ -403,7 +404,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 _assignedEmployee = null;
                 _phoneFilter = null;
               });
-            }, child: const Text('مسح البحث والفلاتر'))])))
+            }, child: Text(codexText(context, 'مسح البحث والفلاتر')))])))
             else ...filtered.map((client) => _ClientCard(
               client: client,
               assignedToLabel: client.assignedToUserId == null
@@ -419,7 +420,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           ]);
         },
       ),
-      floatingActionButton: policy.maybeWhen(data: (p) => p.allows(CodexPermission.manageClients) ? FloatingActionButton.extended(onPressed: () => context.push('/clients/new'), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عميل')) : null, orElse: () => null),
+      floatingActionButton: policy.maybeWhen(data: (p) => p.allows(CodexPermission.manageClients) ? FloatingActionButton.extended(onPressed: () => context.push('/clients/new'), icon: const Icon(Icons.person_add_alt_1), label: Text(codexText(context, 'إضافة عميل'))) : null, orElse: () => null),
     ));
   }
 }
@@ -456,13 +457,13 @@ class _ClientCard extends StatelessWidget {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر فتح تطبيق $label على هذا الجهاز.')),
+          SnackBar(content: Text(codexText(context, 'تعذر فتح تطبيق $label على هذا الجهاز.'))),
         );
       }
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر فتح $label. تأكد من وجود التطبيق أو إعداد البريد.')),
+          SnackBar(content: Text(codexText(context, 'تعذر فتح $label. تأكد من وجود التطبيق أو إعداد البريد.'))),
         );
       }
     }
@@ -507,7 +508,7 @@ class _ClientCard extends StatelessWidget {
                       Text(client.statusLabel, style: const TextStyle(fontSize: 10, color: CodexColors.secondary)),
                       SizedBox(height: 30, child: IconButton(
                         padding: EdgeInsets.zero,
-                        tooltip: 'تعيين المسؤول',
+                        tooltip: codexText(context, 'تعيين المسؤول'),
                         onPressed: onAssign,
                         icon: const Icon(Icons.assignment_ind_outlined, size: 19),
                       )),
@@ -527,13 +528,13 @@ class _ClientCard extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'نسخ رقم الهاتف',
+                      tooltip: codexText(context, 'نسخ رقم الهاتف'),
                       visualDensity: VisualDensity.compact,
                       onPressed: () async {
                         await Clipboard.setData(ClipboardData(text: _phone));
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('تم نسخ رقم الهاتف.')),
+                            SnackBar(content: Text(codexText(context, 'تم نسخ رقم الهاتف.'))),
                           );
                         }
                       },
@@ -570,7 +571,7 @@ class _ClientCard extends StatelessWidget {
                         'الاتصال',
                       ),
                       icon: const Icon(Icons.call_outlined, size: 17),
-                      label: const Text('اتصال'),
+                      label: Text(codexText(context, 'اتصال')),
                     ),
                   if (hasEmail)
                     OutlinedButton.icon(
@@ -581,7 +582,7 @@ class _ClientCard extends StatelessWidget {
                         'البريد الإلكتروني',
                       ),
                       icon: const Icon(Icons.email_outlined, size: 17),
-                      label: const Text('إيميل'),
+                      label: Text(codexText(context, 'إيميل')),
                     ),
                 ],
               ),
