@@ -260,7 +260,10 @@ class AccessPolicy {
     if (location.startsWith('/invoices')) return allows(CodexPermission.viewFinance);
     if (location.startsWith('/settings/system-logs')) return role == CodexRole.owner;
     if (location.startsWith('/settings/excel-training')) return allows(CodexPermission.manageSettings) || allows(CodexPermission.importClients);
-    if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
+    // A signed-in user can always open their own profile; this does not grant
+    // access to shared settings or other users' account records.
+    if (location == '/profile' || location.startsWith('/profile/')) return true;
+    if (location.startsWith('/settings')) return allows(CodexPermission.viewSettings);
     if (location.startsWith('/attendance')) {
       return allows(CodexPermission.viewAttendance) ||
           allows(CodexPermission.viewAllAttendance) ||
@@ -286,7 +289,7 @@ class AccessPolicy {
       '/reports', '/targets', '/notifications', '/chat', '/social', '/erp',
       '/invoices', '/attendance', '/contracts', '/knowledge', '/automation',
       '/ai', '/integrations', '/sales', '/infrastructure', '/team',
-      '/users', '/audit', '/settings',
+      '/users', '/audit', '/settings', '/profile',
     ];
     for (final candidate in candidates) {
       if (candidate != excluding && allowsLocation(candidate)) return candidate;
