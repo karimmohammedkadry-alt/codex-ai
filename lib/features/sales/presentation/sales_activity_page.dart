@@ -52,12 +52,12 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
   void _refresh() => setState(() => _future = _load());
 
   Future<void> _add(Map<String, dynamic> opportunity) async {
-    final policy = await ref.read(accessPolicyProvider.future);
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
     final currentUid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     final canManage = policy.allows(CodexPermission.manageSales);
     final isOpportunityMember = opportunity['owner_uid']?.toString() == currentUid ||
         opportunity['created_by_uid']?.toString() == currentUid;
-    if (!policy.allows(CodexPermission.viewSales) ||
+    if (policy == null || !policy.allows(CodexPermission.viewSales) ||
         (!canManage && !isOpportunityMember)) {
       _message('تسجيل نشاط يتطلب صلاحية إدارة المبيعات أو أن تكون مسؤولًا عن الفرصة.');
       return;
@@ -88,13 +88,13 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
     Map<String, dynamic> activity,
     Map<String, dynamic> opportunity,
   ) async {
-    final policy = await ref.read(accessPolicyProvider.future);
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
     final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     final canManage = policy.allows(CodexPermission.manageSales);
     final isOpportunityMember = opportunity['owner_uid']?.toString() == uid ||
         opportunity['created_by_uid']?.toString() == uid;
     final isPerformer = activity['performed_by_uid']?.toString() == uid;
-    if (!policy.allows(CodexPermission.viewSales) ||
+    if (policy == null || !policy.allows(CodexPermission.viewSales) ||
         (!canManage && (!isPerformer || !isOpportunityMember))) {
       _message('إكمال المتابعة متاح لمنفّذ النشاط أو مدير المبيعات ضمن صلاحيات الفرصة.');
       return;
