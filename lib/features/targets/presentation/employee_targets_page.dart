@@ -196,6 +196,11 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   }
 
   Future<void> _review(Map<String, dynamic> update, bool approve) async {
+    final currentUid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    if (currentUid == null || update['submitted_by_uid']?.toString() == currentUid) {
+      _message('لا يمكنك مراجعة إنجاز قمت بإرساله بنفسك.');
+      return;
+    }
     final policy = await ref.read(accessPolicyProvider.future);
     if (!policy.allows(CodexPermission.viewTargets) ||
         !policy.allows(CodexPermission.manageTargets)) {
@@ -284,6 +289,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
                             ...pending.map((entry) => _ReviewCard(
                               entry: entry,
                               employeeName: _employeeName(entry['employee_uid'] as String?),
+                              canReview: entry['submitted_by_uid']?.toString() != uid,
                               onApprove: () => _review(entry, true),
                               onReject: () => _review(entry, false),
                             )),
@@ -535,9 +541,10 @@ class _TargetCard extends StatelessWidget {
 }
 
 class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({required this.entry, required this.employeeName, required this.onApprove, required this.onReject});
+  const _ReviewCard({required this.entry, required this.employeeName, required this.canReview, required this.onApprove, required this.onReject});
   final Map<String, dynamic> entry;
   final String employeeName;
+  final bool canReview;
   final VoidCallback onApprove;
   final VoidCallback onReject;
 
@@ -562,11 +569,14 @@ class _ReviewCard extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 8),
-        Row(children: [
-          Expanded(child: OutlinedButton.icon(onPressed: onReject, icon: const Icon(Icons.close), label: const Text('رفض'))),
-          const SizedBox(width: 8),
-          Expanded(child: FilledButton.icon(onPressed: onApprove, icon: const Icon(Icons.check), label: const Text('اعتماد'))),
-        ]),
+        if (canReview)
+          Row(children: [
+            Expanded(child: OutlinedButton.icon(onPressed: onReject, icon: const Icon(Icons.close), label: const Text('رفض'))),
+            const SizedBox(width: 8),
+            Expanded(child: FilledButton.icon(onPressed: onApprove, icon: const Icon(Icons.check), label: const Text('اعتماد'))),
+          ])
+        else
+          const Text('لا يمكنك مراجعة إنجاز قمت بإرساله بنفسك.', style: TextStyle(color: Colors.orange)),
       ]),
     ),
   );
