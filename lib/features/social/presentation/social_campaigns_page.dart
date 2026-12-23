@@ -152,7 +152,7 @@ class _CampaignDialogState extends State<_CampaignDialog>{
  Future<DateTime?> _pick(DateTime? value) async=>showDatePicker(context:context,initialDate:value??DateTime.now(),firstDate:DateTime(2020),lastDate:DateTime.now().add(const Duration(days:730)));
  @override Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
   title:const Text('إنشاء حملة'),
-  content:SizedBox(width:460,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+  content:SizedBox(width:(MediaQuery.sizeOf(context).width-64).clamp(0.0,460.0).toDouble(),child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
    TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم الحملة *')),
    const SizedBox(height:8),
    DropdownButtonFormField<String>(value:_platform,decoration:const InputDecoration(labelText:'المنصة'),items:const [
@@ -210,7 +210,7 @@ class _CampaignMetricDialogState extends State<_CampaignMetricDialog>{
  Widget _field(TextEditingController c,String label,{bool decimal=false})=>Padding(padding:const EdgeInsets.only(top:7),child:TextField(controller:c,keyboardType:TextInputType.numberWithOptions(decimal:decimal),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
  @override Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
   title:const Text('إضافة نتائج الحملة لليوم'),
-  content:SizedBox(width:440,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+  content:SizedBox(width:(MediaQuery.sizeOf(context).width-64).clamp(0.0,440.0).toDouble(),child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
    ListTile(contentPadding:EdgeInsets.zero,title:const Text('التاريخ'),subtitle:Text(_date.toIso8601String().substring(0,10)),trailing:TextButton(onPressed:()async{final d=await showDatePicker(context:context,initialDate:_date,firstDate:DateTime(2020),lastDate:DateTime.now().add(const Duration(days:1)));if(d!=null)setState(()=>_date=d);},child:const Text('تغيير'))),
    _field(_spend,'الإنفاق',decimal:true),_field(_impressions,'مرات الظهور'),_field(_reach,'الوصول'),
    _field(_clicks,'النقرات'),_field(_leads,'Leads'),_field(_conversions,'Conversions'),
