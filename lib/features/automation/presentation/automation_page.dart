@@ -46,12 +46,6 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
   bool _canManageAutomation() =>
       ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAutomation) ?? false;
 
-  void _requireAutomationManager() {
-    if (!_canManageAutomation()) {
-      throw StateError('إدارة قواعد الأتمتة تتطلب صلاحية إدارة الأتمتة.');
-    }
-  }
-
   void _refresh()=>setState(()=>_future=_load());
   Future<void> _create() async{
     if (!_canManageAutomation()) {
