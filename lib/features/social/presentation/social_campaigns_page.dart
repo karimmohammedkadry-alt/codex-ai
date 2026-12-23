@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'social_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 
@@ -66,7 +67,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
 
   @override
   Widget build(BuildContext context){
-    if(!widget.canView)return const Center(child:Text('ليس لديك صلاحية عرض الحملات.'));
+    if(!widget.canView)return const Center(child:Text(socialText(context, 'ليس لديك صلاحية عرض الحملات.'))));
     return FutureBuilder<_CampaignData>(
       future:_future,
       builder:(context,snapshot){
@@ -76,7 +77,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
           child:Column(mainAxisSize:MainAxisSize.min,children:[
             Text('تعذر تحميل الحملات: ${snapshot.error}',textAlign:TextAlign.center),
             const SizedBox(height:12),
-            FilledButton.icon(onPressed:_refresh,icon:const Icon(Icons.refresh),label:const Text('إعادة المحاولة')),
+            FilledButton.icon(onPressed:_refresh,icon:const Icon(Icons.refresh),label:Text(socialText(context, 'إعادة المحاولة')))),
           ]),
         ));
         final data=snapshot.data!;final campaigns=data.campaigns;
@@ -87,7 +88,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
             onRefresh: _refresh,
             onAdd: widget.canManage ? _addCampaign : null,
           ),
-          if(campaigns.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد حملات مسجلة.'))),
+          if(campaigns.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text(socialText(context, 'لا توجد حملات مسجلة.'))))),
           for(final campaign in campaigns)
             Builder(builder:(context){
               final metrics=_metricsFor(data,campaign['id'] as String);
@@ -103,12 +104,12 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
                   if(widget.canManage)PopupMenuButton<String>(
                     onSelected:(v)=>_changeStatus(campaign,v),
                     itemBuilder:(_)=>const [
-                      PopupMenuItem(value:'draft',child:Text('مسودة')),
-                      PopupMenuItem(value:'planned',child:Text('مخططة')),
-                      PopupMenuItem(value:'active',child:Text('نشطة')),
-                      PopupMenuItem(value:'paused',child:Text('إيقاف مؤقت')),
-                      PopupMenuItem(value:'completed',child:Text('مكتملة')),
-                      PopupMenuItem(value:'cancelled',child:Text('إلغاء')),
+                      PopupMenuItem(value:'draft',child:Text(socialText(context, 'مسودة')))),
+                      PopupMenuItem(value:'planned',child:Text(socialText(context, 'مخططة')))),
+                      PopupMenuItem(value:'active',child:Text(socialText(context, 'نشطة')))),
+                      PopupMenuItem(value:'paused',child:Text(socialText(context, 'إيقاف مؤقت')))),
+                      PopupMenuItem(value:'completed',child:Text(socialText(context, 'مكتملة')))),
+                      PopupMenuItem(value:'cancelled',child:Text(socialText(context, 'إلغاء')))),
                     ],
                   ),
                 ]),
@@ -158,13 +159,13 @@ class _CampaignDialogState extends State<_CampaignDialog>{
    DropdownButtonFormField<String>(value:_platform,decoration:const InputDecoration(labelText:'المنصة'),items:const [
     DropdownMenuItem(value:'facebook',child:Text('Facebook')),DropdownMenuItem(value:'instagram',child:Text('Instagram')),
     DropdownMenuItem(value:'tiktok',child:Text('TikTok')),DropdownMenuItem(value:'linkedin',child:Text('LinkedIn')),
-    DropdownMenuItem(value:'youtube',child:Text('YouTube')),DropdownMenuItem(value:'other',child:Text('أخرى')),
+    DropdownMenuItem(value:'youtube',child:Text('YouTube')),DropdownMenuItem(value:'other',child:Text(socialText(context, 'أخرى')))),
    ],onChanged:(v)=>setState(()=>_platform=v??_platform)),
    const SizedBox(height:8),
    DropdownButtonFormField<String>(value:_objective,decoration:const InputDecoration(labelText:'الهدف'),items:const [
-    DropdownMenuItem(value:'awareness',child:Text('وعي بالعلامة')),DropdownMenuItem(value:'engagement',child:Text('تفاعل')),
-    DropdownMenuItem(value:'traffic',child:Text('زيارات')),DropdownMenuItem(value:'leads',child:Text('عملاء محتملون')),
-    DropdownMenuItem(value:'sales',child:Text('مبيعات')),
+    DropdownMenuItem(value:'awareness',child:Text(socialText(context, 'وعي بالعلامة')))),DropdownMenuItem(value:'engagement',child:Text(socialText(context, 'تفاعل')))),
+    DropdownMenuItem(value:'traffic',child:Text(socialText(context, 'زيارات')))),DropdownMenuItem(value:'leads',child:Text(socialText(context, 'عملاء محتملون')))),
+    DropdownMenuItem(value:'sales',child:Text(socialText(context, 'مبيعات')))),
    ],onChanged:(v)=>setState(()=>_objective=v??_objective)),
    const SizedBox(height:8),
    Row(children:[
@@ -174,14 +175,14 @@ class _CampaignDialogState extends State<_CampaignDialog>{
       DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR')),
     ],onChanged:(v)=>setState(()=>_currency=v??_currency))),
    ]),
-   ListTile(contentPadding:EdgeInsets.zero,title:const Text('تاريخ البداية'),subtitle:Text(_start?.toString().substring(0,10)??'غير محدد'),trailing:TextButton(onPressed:()async{final d=await _pick(_start);if(d!=null)setState(()=>_start=d);},child:const Text('تحديد'))),
-   ListTile(contentPadding:EdgeInsets.zero,title:const Text('تاريخ النهاية'),subtitle:Text(_end?.toString().substring(0,10)??'غير محدد'),trailing:TextButton(onPressed:()async{final d=await _pick(_end);if(d!=null)setState(()=>_end=d);},child:const Text('تحديد'))),
+   ListTile(contentPadding:EdgeInsets.zero,title:Text(socialText(context, 'تاريخ البداية'))),subtitle:Text(_start?.toString().substring(0,10)??'غير محدد'),trailing:TextButton(onPressed:()async{final d=await _pick(_start);if(d!=null)setState(()=>_start=d);},child:Text(socialText(context, 'تحديد'))))),
+   ListTile(contentPadding:EdgeInsets.zero,title:Text(socialText(context, 'تاريخ النهاية'))),subtitle:Text(_end?.toString().substring(0,10)??'غير محدد'),trailing:TextButton(onPressed:()async{final d=await _pick(_end);if(d!=null)setState(()=>_end=d);},child:Text(socialText(context, 'تحديد'))))),
    TextField(controller:_audience,decoration:const InputDecoration(labelText:'الجمهور المستهدف')),
    const SizedBox(height:8),
    TextField(controller:_notes,maxLines:2,decoration:const InputDecoration(labelText:'ملاحظات')),
   ]))),
   actions:[
-   TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+   TextButton(onPressed:()=>Navigator.pop(context),child:Text(socialText(context, 'إلغاء')))),
    FilledButton(onPressed:(){
     final budget=double.tryParse(_budget.text.trim())??-1;
     if(_name.text.trim().length<2||budget<0||(_start!=null&&_end!=null&&_end!.isBefore(_start!)))return;
@@ -191,7 +192,7 @@ class _CampaignDialogState extends State<_CampaignDialog>{
      'status':'draft','target_audience':_audience.text.trim().isEmpty?null:_audience.text.trim(),
      'notes':_notes.text.trim().isEmpty?null:_notes.text.trim(),
     });
-   },child:const Text('حفظ الحملة')),
+   },child:Text(socialText(context, 'حفظ الحملة')))),
   ],
  ));
 }
@@ -209,15 +210,15 @@ class _CampaignMetricDialogState extends State<_CampaignMetricDialog>{
  double _double(TextEditingController c)=>double.tryParse(c.text.trim())??0;
  Widget _field(TextEditingController c,String label,{bool decimal=false})=>Padding(padding:const EdgeInsets.only(top:7),child:TextField(controller:c,keyboardType:TextInputType.numberWithOptions(decimal:decimal),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
  @override Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
-  title:const Text('إضافة نتائج الحملة لليوم'),
+  title:Text(socialText(context, 'إضافة نتائج الحملة لليوم'))),
   content:SizedBox(width:(MediaQuery.sizeOf(context).width-64).clamp(0.0,440.0).toDouble(),child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-   ListTile(contentPadding:EdgeInsets.zero,title:const Text('التاريخ'),subtitle:Text(_date.toIso8601String().substring(0,10)),trailing:TextButton(onPressed:()async{final d=await showDatePicker(context:context,initialDate:_date,firstDate:DateTime(2020),lastDate:DateTime.now().add(const Duration(days:1)));if(d!=null)setState(()=>_date=d);},child:const Text('تغيير'))),
+   ListTile(contentPadding:EdgeInsets.zero,title:Text(socialText(context, 'التاريخ'))),subtitle:Text(_date.toIso8601String().substring(0,10)),trailing:TextButton(onPressed:()async{final d=await showDatePicker(context:context,initialDate:_date,firstDate:DateTime(2020),lastDate:DateTime.now().add(const Duration(days:1)));if(d!=null)setState(()=>_date=d);},child:Text(socialText(context, 'تغيير'))))),
    _field(_spend,'الإنفاق',decimal:true),_field(_impressions,'مرات الظهور'),_field(_reach,'الوصول'),
    _field(_clicks,'النقرات'),_field(_leads,'Leads'),_field(_conversions,'Conversions'),
    _field(_revenue,'الإيراد المنسوب للحملة',decimal:true),_field(_notes,'ملاحظات'),
   ]))),
   actions:[
-   TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+   TextButton(onPressed:()=>Navigator.pop(context),child:Text(socialText(context, 'إلغاء')))),
    FilledButton(onPressed:(){
     final amounts=[_spend,_revenue];
     final counts=[_impressions,_reach,_clicks,_leads,_conversions];
@@ -229,7 +230,7 @@ class _CampaignMetricDialogState extends State<_CampaignMetricDialog>{
      'leads':_int(_leads),'conversions':_int(_conversions),'revenue':_double(_revenue),
      'notes':_notes.text.trim().isEmpty?null:_notes.text.trim(),
     });
-   },child:const Text('حفظ النتائج')),
+   },child:Text(socialText(context, 'حفظ النتائج')))),
   ],
  ));
 }
@@ -283,9 +284,9 @@ class _CampaignsHero extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              const Text('إدارة الحملات', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+              Text(socialText(context, 'إدارة الحملات')), style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
               const SizedBox(height: 6),
-              const Text('تابع أهداف الحملات والميزانيات والنتائج المسجلة في لوحة واحدة.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+              Text(socialText(context, 'تابع أهداف الحملات والميزانيات والنتائج المسجلة في لوحة واحدة.')), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
               const SizedBox(height: 16),
               Wrap(
                 spacing: 8,
@@ -296,7 +297,7 @@ class _CampaignsHero extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              const Text('الميزانيات والإنفاق تُسجّل يدويًا؛ لا يتم تشغيل الإعلانات أو الدفع من داخل CODEX.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.5)),
+              Text(socialText(context, 'الميزانيات والإنفاق تُسجّل يدويًا؛ لا يتم تشغيل الإعلانات أو الدفع من داخل CODEX.')), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.5)),
               if (onAdd != null) ...[
                 const SizedBox(height: 14),
                 Align(
@@ -305,7 +306,7 @@ class _CampaignsHero extends StatelessWidget {
                     onPressed: onAdd,
                     style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF173B86)),
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('حملة جديدة'),
+                    label: Text(socialText(context, 'حملة جديدة'))),
                   ),
                 ),
               ],
