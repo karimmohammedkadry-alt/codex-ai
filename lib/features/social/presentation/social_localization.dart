@@ -189,4 +189,11 @@ const Map<String, String> _socialEnglish = {
   "المنشورات": "Posts",
   "متابع": "follower",
   "محتوى بدون عنوان": "Untitled content",
+  "تحديث الحسابات": "Refresh accounts",
+  "إجراءات الصفحة": "Page actions",
+  "تحديث": "Refresh",
+  "تحديث البيانات": "Refresh data",
+  "اسم الحملة *": "Campaign name *",
+  "اختر يوم التحليل": "Select analytics date",
+  "الحساب / المنصة": "Account / platform",
 };
