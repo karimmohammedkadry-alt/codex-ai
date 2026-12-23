@@ -223,7 +223,7 @@ class _NotificationsHero extends StatelessWidget {
                 child: const Icon(Icons.notifications_active_outlined, color: Colors.white, size: 24),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
