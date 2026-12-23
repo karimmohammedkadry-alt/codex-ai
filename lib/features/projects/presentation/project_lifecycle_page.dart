@@ -205,12 +205,12 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
           bottom: TabBar(
             controller: _tabs,
             isScrollable: true,
-            tabs: const [
-              Tab(text: 'المراحل', icon: Icon(Icons.account_tree_outlined)),
-              Tab(text: 'الجدول الزمني', icon: Icon(Icons.timeline_rounded)),
-              Tab(text: 'اختبارات QA', icon: Icon(Icons.fact_check_outlined)),
-              Tab(text: 'العيوب', icon: Icon(Icons.bug_report_outlined)),
-              Tab(text: 'النشر', icon: Icon(Icons.rocket_launch_outlined)),
+            tabs: [
+              Tab(text: codexText(context, 'المراحل'), icon: const Icon(Icons.account_tree_outlined)),
+              Tab(text: codexText(context, 'الجدول الزمني'), icon: const Icon(Icons.timeline_rounded)),
+              Tab(text: codexText(context, 'اختبارات QA'), icon: const Icon(Icons.fact_check_outlined)),
+              Tab(text: codexText(context, 'العيوب'), icon: const Icon(Icons.bug_report_outlined)),
+              Tab(text: codexText(context, 'النشر'), icon: const Icon(Icons.rocket_launch_outlined)),
             ],
           ),
         ),
@@ -614,7 +614,7 @@ class _RecordList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (rows.isEmpty) return Center(child: Text(empty));
+    if (rows.isEmpty) return Center(child: Text(codexText(context, empty)));
     return ListView.separated(
       padding: const EdgeInsets.all(14),
       itemCount: rows.length,
@@ -629,8 +629,8 @@ class _RecordList extends StatelessWidget {
             tooltip: codexText(context, 'تغيير الحالة'),
             onSelected: (value) => onStatus(row, value),
             itemBuilder: (_) => statusLabels.entries.map((e) => PopupMenuItem(value: e.key, child: Text(codexText(context, e.value)))).toList(),
-            child: Chip(label: Text(statusLabels[status] ?? status)),
-          ) : Chip(label: Text(statusLabels[status] ?? status)),
+            child: Chip(label: Text(codexText(context, statusLabels[status] ?? status))),
+          ) : Chip(label: Text(codexText(context, statusLabels[status] ?? status))),
         ));
       },
     );
@@ -673,7 +673,7 @@ class _LifecycleFormState extends State<_LifecycleForm> {
           if (widget.tab != 0 && widget.tab != 1 && phaseOptions.isNotEmpty)
             DropdownButtonFormField<String>(value: _phaseId, decoration: InputDecoration(labelText: codexText(context, 'المرحلة المرتبطة (اختياري)')), items: phaseOptions.map((e) => DropdownMenuItem(value: e.key, child: Text(codexText(context, e.value)))).toList(), onChanged: (v) => setState(() => _phaseId = v)),
           if (widget.tab == 0) ...[
-            DropdownButtonFormField<String>(value: _phase, decoration: InputDecoration(labelText: codexText(context, 'المرحلة')), items: phases.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(), onChanged: (v) => setState(() => _phase = v ?? 'planning')),
+            DropdownButtonFormField<String>(value: _phase, decoration: InputDecoration(labelText: codexText(context, 'المرحلة')), items: phases.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(codexText(context, e.value)))).toList(), onChanged: (v) => setState(() => _phase = v ?? 'planning')),
             TextField(controller: _title, decoration: InputDecoration(labelText: codexText(context, 'اسم مخصص (اختياري)'))),
             TextField(controller: _description, decoration: InputDecoration(labelText: codexText(context, 'الوصف')), minLines: 2, maxLines: 3),
           ] else ...[
@@ -725,7 +725,7 @@ class _ProjectLifecycleHero extends StatelessWidget {
       gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
       boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.13), blurRadius: 20, offset: const Offset(0, 8))],
     ),
-    child: const Row(children: [
+    child: Row(children: [
       SizedBox(width: 46, height: 46, child: DecoratedBox(
         decoration: BoxDecoration(color: Color(0x33FFFFFF), borderRadius: BorderRadius.all(Radius.circular(14))),
         child: Icon(Icons.account_tree_rounded, color: Colors.white, size: 24),
