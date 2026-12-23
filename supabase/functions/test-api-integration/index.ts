@@ -1,11 +1,11 @@
+import { withCodexCors } from "../_shared/cors.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { isPublicIpAddress, pinnedHttpsRequest } from "../_shared/pinned_https.ts";
 import { resolveValidatedRedirect } from "../_shared/https_redirect.ts";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+const cors = {  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -90,8 +90,7 @@ async function requestHealth(
   return { connected, status_code: statusCode };
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+Deno.serve((req: Request) => withCodexCors(req, async () => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
@@ -224,4 +223,4 @@ Deno.serve(async (req: Request) => {
     }
     return json({ connected: false, status: "error", message: message.slice(0, 500), checked_at: checkedAt }, 200);
   }
-});
+}));
