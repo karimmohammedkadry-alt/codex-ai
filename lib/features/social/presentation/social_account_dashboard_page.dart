@@ -213,7 +213,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
       child: Scaffold(
         appBar: AppBar(
           title: Text(socialText(context, 'لوحة أداء الصفحة')),
-          actions: [IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh_rounded))],
+          actions: [IconButton(onPressed: _refresh, tooltip: socialText(context, 'تحديث'), icon: const Icon(Icons.refresh_rounded))],
         ),
         body: FutureBuilder<_AccountDashboardData>(
           future: _future,
