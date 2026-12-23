@@ -35,7 +35,7 @@ class CrmPage extends ConsumerWidget {
         error: (e, _) => Center(child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('تعذر تحميل سجل العملاء: $e', textAlign: TextAlign.center),
+            const Text('تعذر تحميل سجل العملاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () => ref.invalidate(crmActivitiesProvider),
@@ -168,7 +168,7 @@ class CrmPage extends ConsumerWidget {
                         } catch (error) {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                              content: Text('تعذر تحديث المتابعة: ${error.toString().replaceFirst('Bad state: ', '')}'),
+                              content: Text('تعذر تحديث المتابعة. تحقق من الحالة الحالية والصلاحيات وحاول مرة أخرى.'),
                             ));
                           }
                         }
@@ -212,7 +212,7 @@ class CrmPage extends ConsumerWidget {
       ref.invalidate(clientsProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('تعذر تحميل قائمة العملاء: ${error.toString().replaceFirst('Bad state: ', '')}. حاول فتح الإضافة مرة أخرى.'),
+          content: Text('تعذر تحميل قائمة العملاء. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.'),
         ));
       }
       return;
@@ -261,7 +261,7 @@ class CrmPage extends ConsumerWidget {
          } catch (error) {
            if (dialogContext.mounted) {
              ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(
-               content: Text('تعذر حفظ النشاط: ${error.toString().replaceFirst('Bad state: ', '')}'),
+               content: Text('تعذر حفظ النشاط. راجع البيانات والصلاحيات وحاول مرة أخرى.'),
              ));
            }
          }
@@ -278,7 +278,7 @@ class CrmPage extends ConsumerWidget {
       } catch (error) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('تعذر حذف النشاط: ${error.toString().replaceFirst('Bad state: ', '')}'),
+            content: Text('تعذر حذف النشاط. تحقق من الصلاحيات وحاول مرة أخرى.'),
           ));
         }
       }
