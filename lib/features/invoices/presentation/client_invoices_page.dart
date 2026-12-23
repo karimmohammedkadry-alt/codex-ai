@@ -124,18 +124,24 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final reversalRows = <dynamic>[];
   for (var offset = 0; offset < paymentIds.length; offset += relationBatchSize) {
    final ids = paymentIds.skip(offset).take(relationBatchSize).toList();
-   final batch = await Future.wait([
-    db.from('client_payment_receipts')
+   try {
+    final receipts = await db.from('client_payment_receipts')
         .select('id,payment_id,file_name,storage_path,mime_type,file_size_bytes,created_at')
         .inFilter('payment_id', ids)
-        .order('created_at', ascending: false),
-    db.from('client_payment_reversals')
+        .order('created_at', ascending: false);
+    receiptRows.addAll(receipts);
+   } catch (_) {
+    // Receipt attachments are optional; do not block invoice/payment visibility.
+   }
+   try {
+    final reversals = await db.from('client_payment_reversals')
         .select('id,payment_id,invoice_id,amount,currency,reason,reference,status,requested_by_uid,reviewed_by_uid,reviewed_at,created_at')
         .inFilter('payment_id', ids)
-        .order('created_at', ascending: false),
-   ]);
-   receiptRows.addAll(batch[0]);
-   reversalRows.addAll(batch[1]);
+        .order('created_at', ascending: false);
+    reversalRows.addAll(reversals);
+   } catch (_) {
+    // Reversal workflow history is optional enrichment for the invoice view.
+   }
   }
   final itemsByInvoice=<String,List<Map<String,dynamic>>>{};
   for(final row in itemRows){
