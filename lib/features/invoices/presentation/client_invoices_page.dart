@@ -209,13 +209,39 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_PaymentDialog(balance:((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)));
   if(values==null||!mounted)return;
   final db=ref.read(supabaseClientProvider);if(db==null)return;
-  try{
-   await db.rpc('record_client_invoice_payment',params:{
-    'p_invoice_id':invoice['id'],'p_amount':values['amount'],'p_payment_method':values['payment_method'],
-    'p_reference':values['reference'],'p_notes':values['notes'],
-   });
-   _refresh();_message('تم تسجيل الدفعة وتحديث رصيد الفاتورة.');
-  }catch(_){_message('تعذر تسجيل الدفعة. راجع المبلغ وحالة الفاتورة ثم حاول مرة أخرى.');}
+  // Reuse one request key for every retry of this exact payment submission.
+  // The database returns the original payment instead of recording it twice
+  // if the first request committed but its response was lost.
+  final idempotencyKey = generateUuidV4();
+  while (mounted) {
+   try {
+    await db.rpc('record_client_invoice_payment',params:{
+     'p_invoice_id':invoice['id'],'p_amount':values['amount'],'p_payment_method':values['payment_method'],
+     'p_reference':values['reference'],'p_notes':values['notes'],
+     'p_idempotency_key':idempotencyKey,
+    });
+    _refresh();_message('تم تسجيل الدفعة وتحديث رصيد الفاتورة.');
+    return;
+   }catch(_){
+    if (!mounted) return;
+    final retry = await showDialog<bool>(
+     context: context,
+     builder: (dialogContext) => AlertDialog(
+      title: const Text('تعذر تأكيد نتيجة الدفع'),
+      content: const Text('ممكن يكون الطلب اتنفذ لكن الاتصال فصل قبل وصول التأكيد. إعادة نفس الطلب آمنة ومش هتسجل دفعة مكررة.'),
+      actions: [
+       TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:const Text('إغلاق')),
+       FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:const Text('إعادة المحاولة')),
+      ],
+     ),
+    );
+    if (retry != true) {
+     _refresh();
+     _message('راجع سجل التحصيل قبل تسجيل دفعة جديدة.');
+     return;
+    }
+   }
+  }
  }
  Future<void> _uploadReceipt(Map<String,dynamic> payment) async {
   final db=ref.read(supabaseClientProvider);
