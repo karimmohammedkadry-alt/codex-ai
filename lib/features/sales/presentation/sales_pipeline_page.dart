@@ -39,6 +39,11 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<_SalesSnapshot> _load() async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (policy?.allows(CodexPermission.viewSales) != true &&
+        policy?.allows(CodexPermission.manageSales) != true) {
+      throw StateError('لا تملك صلاحية عرض بيانات المبيعات');
+    }
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('تعذر الاتصال بالخدمة');
 
@@ -93,6 +98,11 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     );
   }
 
+  Future<bool> _allows(CodexPermission permission) async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    return policy?.allows(permission) == true;
+  }
+
   void _refresh() => setState(() => _future = _load());
 
   String _clientName(_SalesSnapshot data, String? id) {
@@ -117,6 +127,10 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<void> _addOpportunity(_SalesSnapshot data) async {
+    if (!await _allows(CodexPermission.manageSales)) {
+      if (mounted) _message('لا تملك صلاحية إنشاء فرص البيع.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null || data.clients.isEmpty) return;
@@ -139,6 +153,10 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<void> _changeOwner(Map<String,dynamic> opportunity, String ownerUid) async {
+    if (!await _allows(CodexPermission.manageSales)) {
+      if (mounted) _message('لا تملك صلاحية تغيير مسؤول الفرصة.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     if (db == null || ownerUid.isEmpty) return;
     try {
@@ -153,6 +171,10 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<void> _changeStage(Map<String,dynamic> opportunity, String stage) async {
+    if (!await _allows(CodexPermission.manageSales)) {
+      if (mounted) _message('لا تملك صلاحية تحديث مرحلة الفرصة.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
@@ -167,6 +189,10 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<void> _addQuotation(_SalesSnapshot data) async {
+    if (!await _allows(CodexPermission.manageSales)) {
+      if (mounted) _message('لا تملك صلاحية إنشاء عروض الأسعار.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null || data.clients.isEmpty) return;
@@ -207,6 +233,12 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<void> _createInvoiceFromQuote(Map<String,dynamic> quote) async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (policy?.allows(CodexPermission.manageFinance) != true ||
+        policy?.allows(CodexPermission.viewFinance) != true) {
+      if (mounted) _message('تحتاج إلى صلاحية عرض وإدارة المالية لإنشاء الفاتورة.');
+      return;
+    }
     final db=ref.read(supabaseClientProvider);
     final uid=db?.auth.currentUser?.id;
     if(db==null||uid==null)return;
@@ -229,6 +261,10 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<void> _changeQuoteStatus(Map<String,dynamic> quote, String status) async {
+    if (!await _allows(CodexPermission.manageSales)) {
+      if (mounted) _message('لا تملك صلاحية تحديث عرض السعر.');
+      return;
+    }
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
