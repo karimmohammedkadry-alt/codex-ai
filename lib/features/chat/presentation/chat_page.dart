@@ -315,7 +315,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       if (mounted) setState(() { _selectedAttachment = file; _selectedAttachmentSize = size; });
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر اختيار الملف: $error')),
+        SnackBar(content: Text('تعذر اختيار الملف. تحقق من أذونات الوصول وحاول مرة أخرى.')),
       );
     }
   }
@@ -334,7 +334,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر فتح المرفق: $error')),
+        SnackBar(content: Text('تعذر فتح المرفق. تحقق من صلاحية الوصول ونوع الملف.')),
       );
     }
   }
