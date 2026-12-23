@@ -160,7 +160,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
         ));
       });
     } catch (error) {
-      _message('تعذر تحميل عمليات تشغيل إضافية: $error');
+      _message('تعذر تحميل عمليات تشغيل إضافية. حاول تحديث القائمة.');
     } finally {
       if (mounted) setState(() => _loadingMoreRuns = false);
     }
@@ -262,7 +262,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
         });
         _refresh();
       } catch (error) {
-        _message('تعذر إنشاء الوكيل: ' + error.toString());
+        _message('تعذر إنشاء الوكيل. راجع الإعدادات والصلاحيات وحاول مرة أخرى.);
       }
     }
     name.dispose();
@@ -279,7 +279,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       }).eq('id', agent['id']);
       _refresh();
     } catch (error) {
-      _message('تعذر تحديث الوكيل: ' + error.toString());
+      _message('تعذر تحديث الوكيل. تحقق من البيانات والصلاحيات وحاول مرة أخرى.);
     }
   }
 
@@ -338,7 +338,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                                 }
                               });
                             } catch (error) {
-                              _message('تعذر تحديث الأداة: ' + error.toString());
+                              _message('تعذر تحديث الأداة. تحقق من الإعدادات والصلاحيات وحاول مرة أخرى.);
                             }
                           },
                         ),
@@ -352,7 +352,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       );
       _refresh();
     } catch (error) {
-      _message('تعذر تحميل سجل الأدوات: ' + error.toString());
+      _message('تعذر تحميل سجل الأدوات. تحقق من الاتصال والصلاحيات.);
     }
   }
 
@@ -399,7 +399,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       _message('تم إنشاء التشغيل: ' + _statusLabel(data['status']?.toString() ?? 'queued'));
       _refresh();
     } catch (error) {
-      _message('تعذر تشغيل الوكيل: ' + error.toString());
+      _message('تعذر تشغيل الوكيل. راجع الخطة والصلاحيات وحاول مرة أخرى.);
     } finally {
       prompt.dispose();
     }
@@ -463,7 +463,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       _message(isApproval ? 'تم اعتماد التشغيل. التنفيذ لم يبدأ بعد.' : 'تم رفض التشغيل.');
       _refresh();
     } catch (error) {
-      _message('تعذرت مراجعة التشغيل: ' + error.toString());
+      _message('تعذرت مراجعة التشغيل. تحقق من حالة الطلب والصلاحيات.);
     }
   }
 
@@ -480,7 +480,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       _message('نتيجة التشغيل: ' + _statusLabel(data['status']?.toString() ?? 'succeeded'));
       _refresh();
     } catch (error) {
-      _message('تعذر تنفيذ التشغيل: ' + error.toString());
+      _message('تعذر تنفيذ التشغيل. تحقق من الموافقة وحالة التشغيل.);
     }
   }
 
@@ -496,7 +496,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       _message('تم إلغاء التشغيل.');
       _refresh();
     } catch (error) {
-      _message('تعذر إلغاء التشغيل: ' + error.toString());
+      _message('تعذر إلغاء التشغيل. تحقق من حالة التشغيل والصلاحيات.);
     }
   }
 
@@ -582,7 +582,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (snapshot.hasError) {
-                return Center(child: Text('تعذر تحميل مركز الوكلاء: ' + snapshot.error.toString()));
+                return Center(child: const Text('تعذر تحميل مركز الوكلاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'));
               }
               final data = snapshot.data!;
               final succeededCount = data.runs.where((run) => run['status'] == 'succeeded').length;
