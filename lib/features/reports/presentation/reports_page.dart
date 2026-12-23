@@ -302,7 +302,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تنزيل التقرير: $error')),
+          SnackBar(content: Text('تعذر تنزيل التقرير. تحقق من الاتصال والصلاحيات وحاول مرة أخرى.')),
         );
       }
     }
@@ -328,7 +328,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر إنشاء التقرير: $error')),
+          SnackBar(content: Text('تعذر إنشاء التقرير. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')),
         );
       }
     }
@@ -505,7 +505,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
       });
       setState(() => _future = _load());
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الهدف: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الهدف. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -538,7 +538,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
         );
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنشاء مجموعة الأهداف: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنشاء مجموعة الأهداف. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
     }
   }
 
@@ -562,7 +562,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
       await client.from('employee_targets').update({'actual_value': value, 'updated_at': DateTime.now().toUtc().toIso8601String()}).eq('id', target['id']);
       if (mounted) setState(() => _future = _load());
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الإنجاز: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الإنجاز. تحقق من حالة الهدف والصلاحيات.')));
     } finally {
       controller.dispose();
     }
