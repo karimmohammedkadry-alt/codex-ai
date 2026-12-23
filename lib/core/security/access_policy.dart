@@ -9,7 +9,7 @@ enum CodexPermission {
   viewAllReports, viewSettings, manageSettings, viewNotifications, viewAuditLogs,
   announceTeam, viewChat, viewErp, manageTargets, viewSocial, manageSocial, createSocialContent, editSocialContent, scheduleSocialContent, publishSocialContent, deleteSocialContent, viewFinance, manageFinance, viewSubscriptions, manageSubscriptions,
   viewAttendance, viewAllAttendance, manageAttendance,
-  viewContracts, manageContracts, viewSignatures, manageSignatures, viewKnowledge, manageKnowledge,
+  viewContracts, manageContracts, viewKnowledge, manageKnowledge,
   viewAutomation, manageAutomation, viewAi, manageAi, viewIntegrations, manageIntegrations,
   viewPhases, managePhases, viewQa, manageQa, viewBugs, createBugs, manageBugs, viewDeployments, manageDeployments, viewSales, manageSales, viewInfrastructure, manageInfrastructure,
   generateWeeklyReports, viewOwnerWeeklyReports, viewTickets, viewAllTickets, createTickets, manageTickets, manageWhatsapp,
@@ -63,8 +63,6 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.manageAttendance: return 'attendance.manage';
     case CodexPermission.viewContracts: return 'contracts.view';
     case CodexPermission.manageContracts: return 'contracts.manage';
-    case CodexPermission.viewSignatures: return 'signatures.view';
-    case CodexPermission.manageSignatures: return 'signatures.manage';
     case CodexPermission.viewKnowledge: return 'knowledge.view';
     case CodexPermission.manageKnowledge: return 'knowledge.manage';
     case CodexPermission.viewAutomation: return 'automation.view';
@@ -194,8 +192,6 @@ class AccessPolicy {
       case CodexPermission.manageAttendance:
       case CodexPermission.viewContracts:
       case CodexPermission.manageContracts:
-      case CodexPermission.viewSignatures:
-      case CodexPermission.manageSignatures:
       case CodexPermission.manageKnowledge:
       case CodexPermission.viewAutomation:
       case CodexPermission.managePhases:
