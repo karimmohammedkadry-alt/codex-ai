@@ -33,16 +33,44 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     }
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('تعذر الاتصال بالخدمة');
-    final contracts = await db.from('client_contracts').select().order('created_at', ascending: false).limit(200);
+    Future<List<Map<String, dynamic>>> loadPagedRows({
+      required String table,
+      required String columns,
+      required String orderBy,
+      required bool ascending,
+    }) async {
+      const pageSize = 500;
+      final rows = <Map<String, dynamic>>[];
+      for (var offset = 0;; offset += pageSize) {
+        final page = await db
+            .from(table)
+            .select(columns)
+            .order(orderBy, ascending: ascending)
+            .order('id', ascending: true)
+            .range(offset, offset + pageSize - 1);
+        rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+      }
+      return rows;
+    }
+
+    final contracts = await loadPagedRows(
+      table: 'client_contracts',
+      columns: '*',
+      orderBy: 'created_at',
+      ascending: false,
+    );
     final canViewClients = policy?.allows(CodexPermission.viewClients) == true ||
         policy?.allows(CodexPermission.manageClients) == true;
     final clients = canViewClients
-        ? await db.from('clients').select('id,full_name,company_name').order('full_name')
+        ? await loadPagedRows(
+            table: 'clients',
+            columns: 'id,full_name,company_name',
+            orderBy: 'full_name',
+            ascending: true,
+          )
         : <Map<String, dynamic>>[];
-    return _ContractsData(
-      contracts.map((e) => Map<String,dynamic>.from(e)).toList(),
-      clients.map((e) => Map<String,dynamic>.from(e)).toList(),
-    );
+    return _ContractsData(contracts, clients);
   }
 
   void _refresh() => setState(() => _future = _load());
