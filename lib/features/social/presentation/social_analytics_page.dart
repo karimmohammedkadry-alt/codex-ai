@@ -523,7 +523,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
           Text(post['title'] as String? ?? socialText(context, 'منشور بدون عنوان'),
               style: const TextStyle(fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
-          Text('${_platform(post['platform'] as String?)} • ${post['content_type'] ?? 'محتوى'}',
+          Text('${_platform(post['platform'] as String?)} • ${post['content_type'] ?? socialText(context, 'محتوى')}',
               style: const TextStyle(fontSize: 12, color: Colors.grey)),
           if ((post['caption'] as String? ?? '').isNotEmpty) ...[
             const SizedBox(height: 8),
