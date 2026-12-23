@@ -206,7 +206,18 @@ class _CodexLoadingScreenState extends State<_CodexLoadingScreen>
     _shimmer = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1450),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations) {
+      _shimmer.stop();
+      _shimmer.value = 0.5;
+    } else if (!_shimmer.isAnimating) {
+      _shimmer.repeat();
+    }
   }
 
   @override
