@@ -162,7 +162,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     final canManageDeployments = policy?.allows(CodexPermission.manageDeployments) ?? false;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('دورة حياة المشروع'),
@@ -388,7 +388,7 @@ class _ProjectTaskTimeline extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Directionality(
-                        textDirection: TextDirection.rtl,
+                        textDirection: Directionality.of(context),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -631,7 +631,7 @@ class _LifecycleFormState extends State<_LifecycleForm> {
     const phases = {'planning':'التخطيط','analysis':'التحليل','design':'التصميم','development':'التطوير','qa':'اختبار الجودة','bug_fixing':'إصلاح العيوب','deployment':'النشر','delivery':'التسليم'};
     final phaseOptions = widget.phases.map((p) => MapEntry(p['id'].toString(), p['name']?.toString() ?? 'مرحلة')).toList();
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: AlertDialog(
         title: Text(['إضافة مرحلة','الجدول الزمني','إضافة حالة اختبار','تسجيل عيب','تسجيل عملية نشر'][widget.tab]),
         content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
