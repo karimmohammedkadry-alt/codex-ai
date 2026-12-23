@@ -343,7 +343,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
       _message('تم حفظ الذاكرة.');
       _refresh();
     } catch (error) {
-      _message('تعذر حفظ الذاكرة: $error');
+      _message('تعذر حفظ الذاكرة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.');
     } finally {
       key.dispose();
       value.dispose();
@@ -381,7 +381,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
       _message('تم حذف ${(deleted as List).length} سجل ذاكرة منتهي.');
       _refresh();
     } catch (error) {
-      _message('تعذر تنظيف الذاكرة المنتهية: $error');
+      _message('تعذر تنظيف الذاكرة المنتهية. حاول مرة أخرى.');
     }
   }
 
@@ -418,7 +418,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
       _message('تم حذف الذاكرة.');
       _refresh();
     } catch (error) {
-      _message('تعذر حذف الذاكرة: $error');
+      _message('تعذر حذف الذاكرة. تحقق من الصلاحيات وحاول مرة أخرى.');
     }
   }
 
