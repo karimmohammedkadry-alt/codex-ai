@@ -932,4 +932,7 @@ const Map<String, String> _codexPrefixes = {
   "سبب": "Reason",
   "تعذر تصدير بيانات الموظفين. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.": "Could not export employee data. Check permissions and your connection, then try again.",
   "تعذر تجهيز ملخصات الحضور. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.": "Could not prepare attendance summaries. Check permissions and your connection, then try again.",
+  "حضور اليوم*": "Today's attendance*",
+  "انصراف اليوم*": "Today's clock-out*",
+  "السجلات المعروضة": "Displayed records",
 };
