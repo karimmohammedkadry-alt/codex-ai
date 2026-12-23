@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../clients/domain/client.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/utils/uuid.dart';
