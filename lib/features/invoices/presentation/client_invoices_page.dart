@@ -80,12 +80,25 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    return rows;
   }
 
-  final baseRows = await Future.wait([
-   loadPagedRows(table: 'client_invoices', columns: '*', orderBy: 'created_at', ascending: false),
-   loadPagedRows(table: 'clients', columns: 'id,full_name,company_name,email', orderBy: 'full_name', ascending: true),
-  ]);
-  final invoices = baseRows[0];
-  final clients = baseRows[1];
+  final invoices = await loadPagedRows(
+   table: 'client_invoices',
+   columns: '*',
+   orderBy: 'created_at',
+   ascending: false,
+  );
+  // Client names are display enrichment; invoice access is governed separately
+  // by finance permissions and must survive a denied/failed client-directory query.
+  List<Map<String, dynamic>> clients = [];
+  try {
+   clients = await loadPagedRows(
+    table: 'clients',
+    columns: 'id,full_name,company_name,email',
+    orderBy: 'full_name',
+    ascending: true,
+   );
+  } catch (_) {
+   // Keep invoices and their financial records available without client labels.
+  }
   final invoiceIds = invoices.map((row) => row['id'] as String).toList();
 
   const relationBatchSize = 200;
