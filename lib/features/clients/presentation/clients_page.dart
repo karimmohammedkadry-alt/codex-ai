@@ -84,7 +84,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تصدير العملاء: $error')),
+          SnackBar(content: Text('تعذر تصدير العملاء. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.')),
         );
       }
     }
@@ -134,7 +134,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       ref.invalidate(clientsProvider);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث مسؤول العميل.')));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تعيين العميل: ' + error.toString())));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تعيين العميل. تحقق من الصلاحيات والموظف المحدد وحاول مرة أخرى.')));
     }
   }
 
@@ -164,7 +164,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         error: (error, stack) => Center(child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('تعذر تحميل العملاء: $error', textAlign: TextAlign.center),
+            const Text('تعذر تحميل العملاء. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.', textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () => ref.invalidate(clientsProvider),
