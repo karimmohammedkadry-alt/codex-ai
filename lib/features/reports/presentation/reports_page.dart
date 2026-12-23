@@ -182,7 +182,7 @@ class _ReportsHero extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
+                  children: [
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
