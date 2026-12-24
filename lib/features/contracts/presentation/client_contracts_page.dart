@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/codex_localization.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:storage_client/storage_client.dart';
@@ -29,10 +30,10 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     final policy = await ref.read(accessPolicyProvider.future);
     if (policy?.allows(CodexPermission.viewContracts) != true &&
         policy?.allows(CodexPermission.manageContracts) != true) {
-      throw StateError('ليس لديك صلاحية عرض العقود');
+      throw StateError(codexText(context, 'ليس لديك صلاحية عرض العقود'));
     }
     final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('تعذر الاتصال بالخدمة');
+    if (db == null) throw StateError(codexText(context, 'تعذر الاتصال بالخدمة'));
     Future<List<Map<String, dynamic>>> loadPagedRows({
       required String table,
       required String columns,
@@ -99,9 +100,9 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     try {
       await db.from('client_contracts').insert({...values, 'created_by_uid': uid});
       _refresh();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء العقد كمسودة')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم إنشاء العقد كمسودة'))));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إنشاء العقد. تحقق من بيانات العقد والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر إنشاء العقد. تحقق من بيانات العقد والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -195,7 +196,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
         if (file == null) return;
         final bytes = await file.readAsBytes();
         if (bytes.length > 25 * 1024 * 1024) {
-          throw Exception('الحد الأقصى لحجم الملف 25 ميجابايت.');
+          throw Exception(codexText(context, 'الحد الأقصى لحجم الملف 25 ميجابايت.'));
         }
         final ext = (file.extension ?? '').toLowerCase();
         final mime = switch (ext) {
@@ -230,7 +231,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       } catch (error) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('تعذر رفع مستند العقد. تحقق من نوع الملف وحجمه والصلاحيات.')),
+            SnackBar(content: Text(codexText(context, 'تعذر رفع مستند العقد. تحقق من نوع الملف وحجمه والصلاحيات.'))),
           );
         }
       }
@@ -242,7 +243,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
         builder: (dialogContext, setDialogState) => Directionality(
           textDirection: Directionality.of(context),
           child: AlertDialog(
-            title: Text('مستندات العقد: ${contract['title']}'),
+            title: Text(codexText(context, 'مستندات العقد: ${contract['title']}')),
             content: SizedBox(
               width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .78 : 520,
               height: 420,
@@ -251,7 +252,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                   FilledButton.icon(
                     onPressed: () => uploadDocument(setDialogState: setDialogState),
                     icon: const Icon(Icons.upload_file),
-                    label: const Text('رفع مستند'),
+                    label: Text(codexText(context, 'رفع مستند')),
                   ),
                 const SizedBox(height: 10),
                 Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(
@@ -262,17 +263,17 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text('تعذر تحميل المستندات. راجع اتصال الإنترنت وحاول مرة أخرى.'),
+                          Text(codexText(context, 'تعذر تحميل المستندات. راجع اتصال الإنترنت وحاول مرة أخرى.')),
                           TextButton.icon(
                             onPressed: () => setDialogState(() => future = load()),
                             icon: const Icon(Icons.refresh),
-                            label: const Text('إعادة المحاولة'),
+                            label: Text(codexText(context, 'إعادة المحاولة')),
                           ),
                         ],
                       ),
                     );
                     final docs = snapshot.data ?? [];
-                    if (docs.isEmpty) return const Center(child: Text('لا توجد مستندات مرفقة بهذا العقد.'));
+                    if (docs.isEmpty) return Center(child: Text(codexText(context, 'لا توجد مستندات مرفقة بهذا العقد.')));
                     return ListView.separated(
                       itemCount: docs.length,
                       separatorBuilder: (_, __) => const Divider(height: 1),
@@ -281,22 +282,22 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.description_outlined),
-                          title: Text(doc['file_name']?.toString() ?? 'مستند'),
+                          title: Text(doc['file_name']?.toString() ?? codexText(context, 'مستند')),
                           subtitle: Text(
                             [
                               '${((doc['file_size_bytes'] as num?)?.toInt() ?? 0) ~/ 1024} KB',
-                              'الإصدار ${doc['version_number'] ?? 1}',
-                              doc['is_current'] == true ? 'الإصدار الحالي' : 'إصدار سابق',
+                              codexText(context, 'الإصدار ${doc['version_number'] ?? 1}'),
+                              codexText(context, doc['is_current'] == true ? 'الإصدار الحالي' : 'إصدار سابق'),
                               _documentTimestampLabel(doc['created_at']),
                               if ((doc['uploaded_by_name'] as String?)?.isNotEmpty == true)
-                                'بواسطة: ${doc['uploaded_by_name']}',
+                                codexText(context, 'بواسطة: ${doc['uploaded_by_name']}'),
                             ].join(' • '),
                           ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                tooltip: 'فتح المستند',
+                                tooltip: codexText(context, 'فتح المستند'),
                                 icon: const Icon(Icons.open_in_new),
                                 onPressed: () async {
                                   try {
@@ -310,12 +311,12 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                                       mode: LaunchMode.externalApplication,
                                     );
                                     if (!launched) {
-                                      throw StateError('تعذر فتح تطبيق عرض المستند.');
+                                      throw StateError(codexText(context, 'تعذر فتح تطبيق عرض المستند.'));
                                     }
                                   } catch (error) {
                                     if (mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text('تعذر فتح المستند. تحقق من صلاحية الوصول وحاول مرة أخرى.')),
+                                        SnackBar(content: Text(codexText(context, 'تعذر فتح المستند. تحقق من صلاحية الوصول وحاول مرة أخرى.'))),
                                       );
                                     }
                                   }
@@ -323,7 +324,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                               ),
                               if (canManage && doc['_versioning_enabled'] == true && doc['is_current'] == true)
                                 IconButton(
-                                  tooltip: 'رفع إصدار جديد',
+                                  tooltip: codexText(context, 'رفع إصدار جديد'),
                                   icon: const Icon(Icons.upload_file),
                                   onPressed: () => uploadDocument(
                                     setDialogState: setDialogState,
@@ -339,7 +340,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                 )),
               ]),
             ),
-            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إغلاق')))],
           ),
         ),
       ),
@@ -355,11 +356,11 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       builder: (ctx) => Directionality(
         textDirection: Directionality.of(context),
         child: AlertDialog(
-          title: const Text('تحويل العقد إلى مشروع؟'),
-          content: Text('سيتم إنشاء مشروع داخلي باسم «${contract['title']}» وربطه بالعقد، مع إنشاء مراحل المشروع الافتراضية.'),
+          title: Text(codexText(context, 'تحويل العقد إلى مشروع؟')),
+          content: Text(codexText(context, 'سيتم إنشاء مشروع داخلي باسم «${contract['title']}» وربطه بالعقد، مع إنشاء مراحل المشروع الافتراضية.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('إنشاء المشروع')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(codexText(context, 'إلغاء'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(codexText(context, 'إنشاء المشروع'))),
           ],
         ),
       ),
@@ -372,10 +373,10 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       );
       if (!mounted) return;
       _refresh();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء المشروع وربطه بالعقد.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم إنشاء المشروع وربطه بالعقد.'))));
       context.go('/projects');
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحويل العقد إلى مشروع. تأكد من تفعيل العقد وعدم ربطه بمشروع آخر.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحويل العقد إلى مشروع. تأكد من تفعيل العقد وعدم ربطه بمشروع آخر.'))));
     }
   }
 
@@ -390,7 +391,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     };
     if (allowedNext.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لا توجد انتقالات متاحة لحالة العقد الحالية.')),
+        SnackBar(content: Text(codexText(context, 'لا توجد انتقالات متاحة لحالة العقد الحالية.'))),
       );
       return;
     }
@@ -401,7 +402,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
         builder: (ctx, setDialogState) => Directionality(
           textDirection: Directionality.of(context),
           child: AlertDialog(
-            title: const Text('تغيير حالة العقد'),
+            title: Text(codexText(context, 'تغيير حالة العقد')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: allowedNext.map((status) => RadioListTile<String>(
@@ -415,7 +416,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
               TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
               FilledButton(
                 onPressed: selectedStatus == null ? null : () => Navigator.pop(ctx, selectedStatus),
-                child: const Text('تأكيد التغيير'),
+                child: Text(codexText(context, 'تأكيد التغيير')),
               ),
             ],
           ),
@@ -429,7 +430,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       }).eq('id', contract['id']);
       _refresh();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث العقد. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث العقد. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -443,12 +444,12 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     return Directionality(
       textDirection: Directionality.of(context),
       child: Scaffold(
-        appBar: AppBar(title: const Text('عقود العملاء'), actions: [
-          IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
+        appBar: AppBar(title: Text(codexText(context, 'عقود العملاء')), actions: [
+          IconButton(onPressed: _refresh, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh)),
         ]),
         floatingActionButton: canCreate ? FloatingActionButton.extended(
           onPressed: () async { final data = await _future; if (mounted) _create(data); },
-          icon: const Icon(Icons.add), label: const Text('عقد جديد'),
+          icon: const Icon(Icons.add), label: Text(codexText(context, 'عقد جديد')),
         ) : null,
         body: FutureBuilder<_ContractsData>(
           future: _future,
@@ -458,9 +459,9 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.description_outlined, size: 42),
-                const Text('تعذر تحميل العقود'),
-                const Text('تحقق من اتصالك بالإنترنت وحاول تحميل العقود مرة أخرى.', textAlign: TextAlign.center),
-                TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                Text(codexText(context, 'تعذر تحميل العقود')),
+                Text(codexText(context, 'تحقق من اتصالك بالإنترنت وحاول تحميل العقود مرة أخرى.'), textAlign: TextAlign.center),
+                TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
               ]),
             ));
             final data = snap.data!;
@@ -484,7 +485,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
               const SizedBox(height: 8),
               if (rows.isEmpty) const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
-                child: Center(child: Text('لا توجد عقود مسجلة حتى الآن')),
+                child: Center(child: Text(codexText(context, 'لا توجد عقود مسجلة حتى الآن'))),
               ),
               for (final c in rows) _card(c,data,canManage,canViewDocuments),
             ]);
@@ -507,37 +508,37 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text(c['title'] as String? ?? 'بدون عنوان',style: const TextStyle(fontWeight: FontWeight.w900,fontSize: 15))),
+          Expanded(child: Text(c['title'] as String? ?? codexText(context, 'بدون عنوان'),style: const TextStyle(fontWeight: FontWeight.w900,fontSize: 15))),
           Container(padding: const EdgeInsets.symmetric(horizontal: 9,vertical: 5),
             decoration: BoxDecoration(color: color.withValues(alpha:.10),borderRadius: BorderRadius.circular(20)),
             child: Text(statuses[status] ?? status,style: TextStyle(color: color,fontSize: 10,fontWeight: FontWeight.w800))),
         ]),
         const SizedBox(height: 8),
         Text(_clientName(data,c['client_id'] as String?)),
-        if ((c['contract_number'] as String?)?.isNotEmpty == true) Text('رقم العقد: ${c['contract_number']}'),
-        if (c['contract_value'] != null) Text('القيمة: ${c['contract_value']} ${c['currency'] ?? 'EGP'}',style: const TextStyle(fontWeight: FontWeight.w800)),
+        if ((c['contract_number'] as String?)?.isNotEmpty == true) Text(codexText(context, 'رقم العقد: ${c['contract_number']}')),
+        if (c['contract_value'] != null) Text(codexText(context, 'القيمة: ${c['contract_value']} ${c['currency'] ?? 'EGP'}'),style: const TextStyle(fontWeight: FontWeight.w800)),
         if ((c['description'] as String?)?.isNotEmpty == true) Text(c['description'] as String,maxLines: 2,overflow: TextOverflow.ellipsis),
         if (canManage || canViewDocuments)
           TextButton.icon(
             onPressed: () => _showDocuments(c, canManage: canManage),
             icon: const Icon(Icons.folder_open_outlined, size: 18),
-            label: const Text('المستندات'),
+            label: Text(codexText(context, 'المستندات')),
           ),
         if (canManage) Wrap(alignment: WrapAlignment.start, spacing: 8, children: [
           TextButton.icon(
-            onPressed: () => _setStatus(c), icon: const Icon(Icons.sync_alt,size:18), label: const Text('تغيير الحالة'),
+            onPressed: () => _setStatus(c), icon: const Icon(Icons.sync_alt,size:18), label: Text(codexText(context, 'تغيير الحالة')),
           ),
           if (status == 'active' && c['project_id'] == null)
             FilledButton.tonalIcon(
               onPressed: () => _createProjectFromContract(c),
               icon: const Icon(Icons.account_tree_outlined,size:18),
-              label: const Text('إنشاء مشروع'),
+              label: Text(codexText(context, 'إنشاء مشروع')),
             ),
           if (c['project_id'] != null)
             TextButton.icon(
               onPressed: () => context.go('/projects'),
               icon: const Icon(Icons.open_in_new,size:18),
-              label: const Text('عرض المشروع'),
+              label: Text(codexText(context, 'عرض المشروع')),
             ),
         ]),
       ]),
@@ -586,14 +587,14 @@ class _ContractDialogState extends State<_ContractDialog> {
 
   @override Widget build(BuildContext context) {
     return Directionality(textDirection:Directionality.of(context),child:AlertDialog(
-      title: const Text('إنشاء عقد عميل'),
+      title: Text(codexText(context, 'إنشاء عقد عميل')),
       content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460,child:SingleChildScrollView(child:Form(
         key:_form,child:Column(mainAxisSize:MainAxisSize.min,children:[
-          TextFormField(controller:_title,decoration:const InputDecoration(labelText:'عنوان العقد'),
+          TextFormField(controller:_title,decoration:InputDecoration(labelText:codexText(context, 'عنوان العقد')),
             validator:(v)=>v == null || v.trim().isEmpty ? 'اكتب عنوان العقد' : null),
           const SizedBox(height:10),
           DropdownButtonFormField<String>(initialValue:_clientId,isExpanded:true,
-            decoration:const InputDecoration(labelText:'العميل'),
+            decoration:InputDecoration(labelText:codexText(context, 'العميل')),
             items:widget.clients.map((c){
               final company=(c['company_name'] as String?)?.trim();
               final name=company?.isNotEmpty == true ? company! : c['full_name'] as String;
@@ -602,16 +603,16 @@ class _ContractDialogState extends State<_ContractDialog> {
             onChanged:(v)=>setState(() { _clientId=v; }),
             validator:(v)=>v == null ? 'اختر العميل' : null),
           const SizedBox(height:10),
-          TextFormField(controller:_number,decoration:const InputDecoration(labelText:'رقم العقد (اختياري)')),
+          TextFormField(controller:_number,decoration:InputDecoration(labelText:codexText(context, 'رقم العقد (اختياري)'))),
           const SizedBox(height:10),
-          TextFormField(controller:_description,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'وصف ونطاق الاتفاق',border:OutlineInputBorder())),
+          TextFormField(controller:_description,minLines:2,maxLines:4,decoration:InputDecoration(labelText:codexText(context, 'وصف ونطاق الاتفاق'),border:const OutlineInputBorder())),
           const SizedBox(height:10),
           TextFormField(controller:_value,keyboardType:const TextInputType.numberWithOptions(decimal:true),
-            decoration:const InputDecoration(labelText:'قيمة العقد (اختياري)'),
+            decoration:InputDecoration(labelText:codexText(context, 'قيمة العقد (اختياري)')),
             validator:(v){if(v == null || v.trim().isEmpty)return null;final n=num.tryParse(v.trim());return n == null || n < 0 ? 'أدخل قيمة صحيحة' : null;}),
           const SizedBox(height:10),
-          DropdownButtonFormField<String>(initialValue:_currency,decoration:const InputDecoration(labelText:'العملة'),
-            items:const [DropdownMenuItem(value:'EGP',child:Text('جنيه مصري EGP')),DropdownMenuItem(value:'USD',child:Text('دولار USD')),DropdownMenuItem(value:'SAR',child:Text('ريال سعودي SAR'))],
+          DropdownButtonFormField<String>(initialValue:_currency,decoration:InputDecoration(labelText:codexText(context, 'العملة')),
+            items:const [DropdownMenuItem(value:'EGP',child:Text(codexText(context, 'جنيه مصري EGP'))),DropdownMenuItem(value:'USD',child:Text(codexText(context, 'دولار USD'))),DropdownMenuItem(value:'SAR',child:Text(codexText(context, 'ريال سعودي SAR')))],
             onChanged:(v)=>setState(()=>_currency=v ?? 'EGP')),
         ]),
       ))),
@@ -626,7 +627,7 @@ class _ContractDialogState extends State<_ContractDialog> {
             'contract_value':_value.text.trim().isEmpty ? null : num.parse(_value.text.trim()),
             'currency':_currency,'status':'draft',
           });
-        },child:const Text('حفظ كمسودة')),
+        },child:Text(codexText(context, 'حفظ كمسودة'))),
       ],
     ));
   }
