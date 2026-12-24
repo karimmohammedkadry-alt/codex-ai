@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
@@ -30,7 +31,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
 
   Future<List<Map<String, dynamic>>> _load() async {
     final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('Supabase غير متصل');
+    if (db == null) throw StateError(codexText(context, 'Supabase غير متصل'));
 
     // Fetch in stable, bounded pages so the knowledge base is not silently
     // truncated at the previous 300-article limit. The ID tie-breaker keeps
@@ -82,13 +83,13 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
       _refresh();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(article == null ? 'تم حفظ المقال' : 'تم تحديث المقال')),
+          SnackBar(content: Text(codexText(context, article == null ? 'تم حفظ المقال' : 'تم تحديث المقال'))),
         );
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر حفظ المقال. راجع البيانات والصلاحيات وحاول مرة أخرى.')),
+          SnackBar(content: Text(codexText(context, 'تعذر حفظ المقال. راجع البيانات والصلاحيات وحاول مرة أخرى.'))),
         );
       }
     }
@@ -112,7 +113,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تغيير حالة المقال. تحقق من الحالة الحالية والصلاحيات.')),
+          SnackBar(content: Text(codexText(context, 'تعذر تغيير حالة المقال. تحقق من الحالة الحالية والصلاحيات.'))),
         );
       }
     }
@@ -133,15 +134,15 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
         builder: (dialogContext) => Directionality(
           textDirection: Directionality.of(context),
           child: AlertDialog(
-            title: Text('سجل إصدارات: ${article['title']}'),
+            title: Text(codexText(context, 'سجل إصدارات: ${article['title']}')),
             content: SizedBox(
               width: MediaQuery.sizeOf(context).width < 700 ? MediaQuery.sizeOf(context).width * .88 : 620,
               child: rows.isEmpty
-                ? const Text('لا توجد تعديلات سابقة محفوظة. الإصدار الحالي هو أول إصدار.')
+                ? Text(codexText(context, 'لا توجد تعديلات سابقة محفوظة. الإصدار الحالي هو أول إصدار.'))
                 : ListView(shrinkWrap: true, children: [
                     for (final row in rows)
                       ExpansionTile(
-                        title: Text('الإصدار ${row['version']} • ${row['changed_at']}'),
+                        title: Text(codexText(context, 'الإصدار ${row['version']} • ${row['changed_at']}')),
                         subtitle: Text('${row['title']} • ${row['category']}'),
                         children: [
                           if ((row['summary'] as String? ?? '').isNotEmpty)
@@ -151,12 +152,12 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                       ),
                   ]),
             ),
-            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إغلاق')))],
           ),
         ),
       );
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحميل سجل الإصدارات. حاول تحديث الصفحة.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحميل سجل الإصدارات. حاول تحديث الصفحة.'))));
     }
   }
 
@@ -166,20 +167,20 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
       builder: (dialogContext) => Directionality(
         textDirection: Directionality.of(context),
         child: AlertDialog(
-          title: Text(article['title'] as String? ?? 'مقال'),
+          title: Text(article['title'] as String? ?? codexText(context, 'مقال')),
           content: SizedBox(
             width: MediaQuery.sizeOf(context).width < 700 ? MediaQuery.sizeOf(context).width * .88 : 620,
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('النوع: ${_articleTypeLabel(article['article_type'] as String?)} • الإصدار: ${article['version'] ?? 1}'),
+                  Text(codexText(context, 'النوع: ${_articleTypeLabel(article['article_type'] as String?)} • الإصدار: ${article['version'] ?? 1}')),
                   if ((article['tags'] as List? ?? []).isNotEmpty)
-                    Padding(padding: const EdgeInsets.only(top: 6), child: Text('الوسوم: ${(article['tags'] as List).join(', ')}')),
+                    Padding(padding: const EdgeInsets.only(top: 6), child: Text(codexText(context, 'الوسوم: ${(article['tags'] as List).join(', ')}'))),
                   if (article['related_entity_type'] != null)
-                    Padding(padding: const EdgeInsets.only(top: 6), child: Text('مرتبط بـ: ${article['related_entity_type']} • ${article['related_entity_id']}')),
+                    Padding(padding: const EdgeInsets.only(top: 6), child: Text(codexText(context, 'مرتبط بـ: ${article['related_entity_type']} • ${article['related_entity_id']}'))),
                   if (article['review_due_at'] != null)
-                    Padding(padding: const EdgeInsets.only(top: 6), child: Text('مراجعة مطلوبة قبل: ${article['review_due_at']}')),
+                    Padding(padding: const EdgeInsets.only(top: 6), child: Text(codexText(context, 'مراجعة مطلوبة قبل: ${article['review_due_at']}'))),
                   if ((article['summary'] as String? ?? '').isNotEmpty)
                     Padding(padding: const EdgeInsets.only(top: 12), child: Text(article['summary'] as String, style: const TextStyle(fontWeight: FontWeight.w700))),
                   const SizedBox(height: 14),
@@ -193,7 +194,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
               TextButton.icon(
                 onPressed: () => _showHistory(article),
                 icon: const Icon(Icons.history),
-                label: const Text('سجل الإصدارات'),
+                label: Text(codexText(context, 'سجل الإصدارات')),
               ),
             if (canManage)
               TextButton.icon(
@@ -202,9 +203,9 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                   _edit(article);
                 },
                 icon: const Icon(Icons.edit_outlined),
-                label: const Text('تعديل'),
+                label: Text(codexText(context, 'تعديل')),
               ),
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق')),
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إغلاق'))),
           ],
         ),
       ),
@@ -221,14 +222,14 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
         appBar: AppBar(
           title: const Text('قاعدة المعرفة'),
           actions: [
-            IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
+            IconButton(onPressed: _refresh, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh)),
           ],
         ),
         floatingActionButton: canManage
             ? FloatingActionButton.extended(
                 onPressed: () => _edit(),
                 icon: const Icon(Icons.add),
-                label: const Text('مقال جديد'),
+                label: Text(codexText(context, 'مقال جديد')),
               )
             : null,
         body: FutureBuilder<List<Map<String, dynamic>>>(
@@ -242,9 +243,9 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                 padding: const EdgeInsets.all(24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.menu_book_outlined, size: 42),
-                  const Text('تعذر تحميل قاعدة المعرفة'),
+                  Text(codexText(context, 'تعذر تحميل قاعدة المعرفة')),
                   Text('${snapshot.error}', textAlign: TextAlign.center),
-                  TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                  TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
                 ]),
               ));
             }
@@ -265,12 +266,12 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               children: [
-                _ControlCenterHero(icon: Icons.menu_book_rounded, eyebrow: 'CODEX KNOWLEDGE', title: 'معرفة CODEX في مكان واحد', subtitle: 'إجراءات التشغيل، أدلة العمل، الحلول المتكررة، ومعايير الجودة.'),
+                _ControlCenterHero(icon: Icons.menu_book_rounded, eyebrow: 'CODEX KNOWLEDGE', title: codexText(context, 'معرفة CODEX في مكان واحد'), subtitle: codexText(context, 'إجراءات التشغيل، أدلة العمل، الحلول المتكررة، ومعايير الجودة.')),
                 const SizedBox(height: 14),
                 TextField(
                   controller: _search,
                   decoration: InputDecoration(
-                    hintText: 'ابحث في العناوين والمحتوى والتصنيفات',
+                    hintText: codexText(context, 'ابحث في العناوين والمحتوى والتصنيفات'),
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _search.text.isEmpty ? null : IconButton(
                       onPressed: () => _search.clear(),
@@ -283,17 +284,17 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(children: [
-                    _filterChip('all', 'الكل'),
-                    _filterChip('published', 'منشور'),
-                    if (canManage) _filterChip('draft', 'مسودات'),
-                    if (canManage) _filterChip('archived', 'مؤرشف'),
+                    _filterChip('all', codexText(context, 'الكل')),
+                    _filterChip('published', codexText(context, 'منشور')),
+                    if (canManage) _filterChip('draft', codexText(context, 'مسودات')),
+                    if (canManage) _filterChip('archived', codexText(context, 'مؤرشف')),
                   ]),
                 ),
                 const SizedBox(height: 12),
                 if (visible.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 36),
-                    child: Center(child: Text('لا توجد مقالات مطابقة. ابدأ بإضافة دليل العمل الأول.')),
+                    child: Center(child: Text(codexText(context, 'لا توجد مقالات مطابقة. ابدأ بإضافة دليل العمل الأول.'))),
                   )
                 else
                   for (final article in visible)
@@ -302,7 +303,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                       child: ListTile(
                         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         leading: CircleAvatar(child: Icon(_categoryIcon(article['category'] as String?))),
-                        title: Text(article['title'] as String? ?? 'بدون عنوان', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        title: Text(article['title'] as String? ?? codexText(context, 'بدون عنوان'), style: const TextStyle(fontWeight: FontWeight.w800)),
                         subtitle: Padding(
                           padding: const EdgeInsets.only(top: 5),
                           child: Text(
