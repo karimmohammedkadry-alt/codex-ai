@@ -266,7 +266,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                       children: [
-                        _TargetsHero(total: _targets.length, completed: completed, pending: canManage ? pending.length : null, period: codexText(context, 'من ${_dateLabel(_weekStart)} إلى ${_dateLabel(_weekEnd)}')),
+                        _TargetsHero(total: _targets.length, completed: completed, pending: canManage ? pending.length : null, period: Localizations.localeOf(context).languageCode == 'en' ? 'From ${_dateLabel(_weekStart)} to ${_dateLabel(_weekEnd)}' : 'من ${_dateLabel(_weekStart)} إلى ${_dateLabel(_weekEnd)}'),
                         const SizedBox(height: 12),
                         Row(children: [
                           Expanded(child: _Metric(value: '${_targets.length}', label: codexText(context, 'الأهداف'))),
@@ -281,7 +281,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
                         if (canManage) ...[
                           Row(children: [
                             Expanded(child: Text(codexText(context, 'إنجازات تحتاج مراجعة'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
-                            Text(codexText(context, '${pending.length} طلب'), style: Theme.of(context).textTheme.bodySmall),
+                            Text('${pending.length}${codexText(context, ' طلب')}', style: Theme.of(context).textTheme.bodySmall),
                           ]),
                           const SizedBox(height: 8),
                           if (pending.isEmpty)
@@ -634,9 +634,9 @@ class _TargetsHero extends StatelessWidget {
         ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 7, backgroundColor: Colors.white.withOpacity(.16), valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF93B4FF)))),
         const SizedBox(height: 8),
         Row(children: [
-          Text(codexText(context, '${(progress * 100).round()}% من الأهداف محقق'), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+          Text('${(progress * 100).round()}%${codexText(context, ' من الأهداف محقق')}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
           const Spacer(),
-          if (pending != null) Text(codexText(context, '${pending!} إنجاز للمراجعة'), style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, fontWeight: FontWeight.w700)),
+          if (pending != null) Text('${pending!}${codexText(context, ' إنجاز للمراجعة')}', style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, fontWeight: FontWeight.w700)),
         ]),
       ]),
     );
