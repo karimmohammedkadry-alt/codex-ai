@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
@@ -67,7 +68,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   Future<void> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) {
-      setState(() { _loading = false; _error = 'تعذر الاتصال بالخدمة.'; });
+      setState(() { _loading = false; _error = codexText(context, 'تعذر الاتصال بالخدمة.'); });
       return;
     }
     setState(() { _loading = true; _error = null; });
@@ -80,7 +81,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
           _updates = [];
           _employees = [];
           _loading = false;
-          _error = 'ليس لديك صلاحية عرض الأهداف.';
+          _error = codexText(context, 'ليس لديك صلاحية عرض الأهداف.');
         });
         return;
       }
@@ -121,7 +122,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() { _loading = false; _error = 'تعذر تحميل الأهداف. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'; });
+      setState(() { _loading = false; _error = codexText(context, 'تعذر تحميل الأهداف. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'); });
     }
   }
 
@@ -130,14 +131,14 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
     if (!policy.allows(CodexPermission.viewTargets) ||
         !policy.allows(CodexPermission.manageTargets) ||
         !policy.allows(CodexPermission.viewTeam)) {
-      _message('إنشاء أهداف الفريق يتطلب صلاحية إدارة الأهداف وعرض الفريق.');
+      _message(codexText(context, 'إنشاء أهداف الفريق يتطلب صلاحية إدارة الأهداف وعرض الفريق.'));
       return;
     }
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
     if (_employees.isEmpty) {
-      _message('لا يوجد موظفون نشطون بدور Member لإسناد أهداف إليهم.');
+      _message(codexText(context, 'لا يوجد موظفون نشطون بدور Member لإسناد أهداف إليهم.'));
       return;
     }
     final values = await showDialog<Map<String, dynamic>>(
@@ -155,10 +156,10 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
         'actual_value': 0,
         'unit': 'count',
       });
-      _message('تم إنشاء الهدف الأسبوعي.');
+      _message(codexText(context, 'تم إنشاء الهدف الأسبوعي.'));
       await _load();
     } catch (e) {
-      _message('تعذر إنشاء الهدف. راجع البيانات والصلاحيات وحاول مرة أخرى.');
+      _message(codexText(context, 'تعذر إنشاء الهدف. راجع البيانات والصلاحيات وحاول مرة أخرى.'));
     }
   }
 
@@ -167,7 +168,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
     final currentUid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     if (!policy.allows(CodexPermission.viewTargets) ||
         target['employee_uid']?.toString() != currentUid) {
-      _message('يمكنك إرسال إنجاز للأهداف المسندة إليك فقط.');
+      _message(codexText(context, 'يمكنك إرسال إنجاز للأهداف المسندة إليك فقط.'));
       return;
     }
     final db = ref.read(supabaseClientProvider);
@@ -175,7 +176,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
     if (db == null || uid == null) return;
     final values = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => _ProgressDialog(metricLabel: target['metric_label'] as String? ?? 'الهدف'),
+      builder: (_) => _ProgressDialog(metricLabel: target['metric_label'] as String? ?? codexText(context, 'الهدف')),
     );
     if (values == null || !mounted) return;
     try {
@@ -188,23 +189,23 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
         'evidence_url': values['evidence_url'],
         'status': 'pending',
       });
-      _message('تم إرسال الإنجاز للمراجعة.');
+      _message(codexText(context, 'تم إرسال الإنجاز للمراجعة.'));
       await _load();
     } catch (e) {
-      _message('تعذر إرسال الإنجاز. تحقق من البيانات والصلاحيات وحاول مرة أخرى.');
+      _message(codexText(context, 'تعذر إرسال الإنجاز. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'));
     }
   }
 
   Future<void> _review(Map<String, dynamic> update, bool approve) async {
     final currentUid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     if (currentUid == null || update['submitted_by_uid']?.toString() == currentUid) {
-      _message('لا يمكنك مراجعة إنجاز قمت بإرساله بنفسك.');
+      _message(codexText(context, 'لا يمكنك مراجعة إنجاز قمت بإرساله بنفسك.'));
       return;
     }
     final policy = await ref.read(accessPolicyProvider.future);
     if (!policy.allows(CodexPermission.viewTargets) ||
         !policy.allows(CodexPermission.manageTargets)) {
-      _message('لا تملك صلاحية مراجعة إنجازات الموظفين.');
+      _message(codexText(context, 'لا تملك صلاحية مراجعة إنجازات الموظفين.'));
       return;
     }
     final db = ref.read(supabaseClientProvider);
@@ -216,10 +217,10 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
         'reviewed_by_uid': uid,
         'reviewed_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', update['id']);
-      _message(approve ? 'تم اعتماد الإنجاز وتحديث النسبة.' : 'تم رفض الإدخال.');
+      _message(codexText(context, approve ? 'تم اعتماد الإنجاز وتحديث النسبة.' : 'تم رفض الإدخال.'));
       await _load();
     } catch (e) {
-      _message('تعذرت مراجعة الإنجاز. تحقق من حالة الطلب والصلاحيات.');
+      _message(codexText(context, 'تعذرت مراجعة الإنجاز. تحقق من حالة الطلب والصلاحيات.'));
     }
   }
 
@@ -243,14 +244,14 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('أهداف الموظفين والأداء'),
-          actions: [IconButton(onPressed: _load, tooltip: 'تحديث', icon: const Icon(Icons.refresh))],
+          title: Text(codexText(context, 'أهداف الموظفين والأداء')),
+          actions: [IconButton(onPressed: _load, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh))],
         ),
         floatingActionButton: canCreateTarget
             ? FloatingActionButton.extended(
                 onPressed: _createTarget,
                 icon: const Icon(Icons.add_task),
-                label: const Text('إضافة هدف أسبوعي'),
+                label: Text(codexText(context, 'إضافة هدف أسبوعي')),
               )
             : null,
         body: _loading
@@ -258,33 +259,33 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
             : _error != null
                 ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Text(_error!, textAlign: TextAlign.center),
-                    TextButton(onPressed: _load, child: const Text('إعادة المحاولة')),
+                    TextButton(onPressed: _load, child: Text(codexText(context, 'إعادة المحاولة'))),
                   ])))
                 : RefreshIndicator(
                     onRefresh: _load,
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                       children: [
-                        _TargetsHero(total: _targets.length, completed: completed, pending: canManage ? pending.length : null, period: 'من ${_dateLabel(_weekStart)} إلى ${_dateLabel(_weekEnd)}'),
+                        _TargetsHero(total: _targets.length, completed: completed, pending: canManage ? pending.length : null, period: codexText(context, 'من ${_dateLabel(_weekStart)} إلى ${_dateLabel(_weekEnd)}')),
                         const SizedBox(height: 12),
                         Row(children: [
-                          Expanded(child: _Metric(value: '${_targets.length}', label: 'الأهداف')),
+                          Expanded(child: _Metric(value: '${_targets.length}', label: codexText(context, 'الأهداف'))),
                           const SizedBox(width: 8),
-                          Expanded(child: _Metric(value: '$completed', label: 'أهداف محققة')),
+                          Expanded(child: _Metric(value: '$completed', label: codexText(context, 'أهداف محققة'))),
                           if (canManage) ...[
                             const SizedBox(width: 8),
-                            Expanded(child: _Metric(value: '${pending.length}', label: 'بانتظار المراجعة')),
+                            Expanded(child: _Metric(value: '${pending.length}', label: codexText(context, 'بانتظار المراجعة'))),
                           ],
                         ]),
                         const SizedBox(height: 18),
                         if (canManage) ...[
                           Row(children: [
-                            Expanded(child: Text('إنجازات تحتاج مراجعة', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
-                            Text('${pending.length} طلب', style: Theme.of(context).textTheme.bodySmall),
+                            Expanded(child: Text(codexText(context, 'إنجازات تحتاج مراجعة'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
+                            Text(codexText(context, '${pending.length} طلب'), style: Theme.of(context).textTheme.bodySmall),
                           ]),
                           const SizedBox(height: 8),
                           if (pending.isEmpty)
-                            const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد إنجازات معلقة للمراجعة.')))
+                            Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(codexText(context, 'لا توجد إنجازات معلقة للمراجعة.'))))
                           else
                             ...pending.map((entry) => _ReviewCard(
                               entry: entry,
@@ -295,7 +296,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
                             )),
                           const SizedBox(height: 18),
                         ],
-                        Text(canManage ? 'أهداف الفريق' : 'أهدافك لهذا الأسبوع',
+                        Text(codexText(context, canManage ? 'أهداف الفريق' : 'أهدافك لهذا الأسبوع'),
                             style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
                         const SizedBox(height: 8),
                         if (_targets.isEmpty)
@@ -303,8 +304,8 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
                             padding: const EdgeInsets.all(22),
                             child: Text(
                               canManage
-                                  ? 'لم يتم إنشاء أهداف لهذا الأسبوع بعد. أضف أهداف الموظفين من الزر بالأسفل.'
-                                  : 'لم يتم إسناد أهداف لك لهذا الأسبوع بعد. راجع مديرك.',
+                                  ? codexText(context, 'لم يتم إنشاء أهداف لهذا الأسبوع بعد. أضف أهداف الموظفين من الزر بالأسفل.')
+                                  : codexText(context, 'لم يتم إسناد أهداف لك لهذا الأسبوع بعد. راجع مديرك.'),
                               textAlign: TextAlign.center,
                             ),
                           ))
@@ -315,7 +316,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
                             return _TargetCard(
                               target: target,
                               employeeName: _employeeName(target['employee_uid'] as String?),
-                              departmentName: _departments[target['department_key']] ?? 'عام',
+                              departmentName: codexText(context, _departments[target['department_key']] ?? 'عام'),
                               updates: targetUpdates,
                               canManage: canManage,
                               canSubmit: target['employee_uid'] == uid && !myPending,
@@ -323,7 +324,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
                             );
                           }),
                         const SizedBox(height: 12),
-                        const Text('طريقة الحساب: لا تُضاف الإنجازات إلى النسبة إلا بعد اعتماد المدير لها.',
+                        Text(codexText(context, 'طريقة الحساب: لا تُضاف الإنجازات إلى النسبة إلا بعد اعتماد المدير لها.'),
                             style: TextStyle(fontSize: 12, color: Colors.grey)),
                       ],
                     ),
@@ -333,11 +334,11 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   }
 
   String _employeeName(String? uid) {
-    if (uid == null) return 'موظف';
+    if (uid == null) return codexText(context, 'موظف');
     for (final employee in _employees) {
-      if (employee['firebase_uid'] == uid) return employee['full_name'] as String? ?? 'موظف';
+      if (employee['firebase_uid'] == uid) return employee['full_name'] as String? ?? codexText(context, 'موظف');
     }
-    return 'أنت / موظف';
+    return codexText(context, 'أنت / موظف');
   }
 }
 
@@ -365,15 +366,15 @@ class _CreateTargetDialogState extends State<_CreateTargetDialog> {
     return Directionality(
       textDirection: Directionality.of(context),
       child: AlertDialog(
-        title: const Text('إنشاء هدف أسبوعي'),
+        title: Text(codexText(context, 'إنشاء هدف أسبوعي')),
         content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .88 : 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButtonFormField<String>(
             value: _employeeUid,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'الموظف'),
+            decoration: InputDecoration(labelText: codexText(context, 'الموظف')),
             items: widget.employees.map((e) => DropdownMenuItem(
               value: e['firebase_uid'] as String,
-              child: Text(e['full_name'] as String? ?? 'موظف'),
+              child: Text(e['full_name'] as String? ?? codexText(context, 'موظف')),
             )).toList(),
             onChanged: (v) => setState(() => _employeeUid = v),
           ),
@@ -381,7 +382,7 @@ class _CreateTargetDialogState extends State<_CreateTargetDialog> {
           DropdownButtonFormField<String>(
             value: _metricKey,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'المؤشر'),
+            decoration: InputDecoration(labelText: codexText(context, 'المؤشر')),
             items: widget.templates.entries.map((e) => DropdownMenuItem(
               value: e.key,
               child: Text(e.value['label'] as String),
@@ -396,12 +397,12 @@ class _CreateTargetDialogState extends State<_CreateTargetDialog> {
           ),
           const SizedBox(height: 12),
           TextField(controller: _value, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: 'المطلوب أسبوعيًا', helperText: 'القسم: ${_EmployeeTargetsPageState._departments[selected['department']]}')),
+              decoration: InputDecoration(labelText: codexText(context, 'المطلوب أسبوعيًا'), helperText: codexText(context, 'القسم: ${_EmployeeTargetsPageState._departments[selected['department']]}'))),
           const SizedBox(height: 12),
-          TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات (اختياري)')),
+          TextField(controller: _notes, maxLines: 2, decoration: InputDecoration(labelText: codexText(context, 'ملاحظات (اختياري)'))),
         ]))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
           FilledButton(onPressed: () {
             final number = double.tryParse(_value.text.trim());
             if (_employeeUid == null || number == null || number <= 0) return;
@@ -413,7 +414,7 @@ class _CreateTargetDialogState extends State<_CreateTargetDialog> {
               'target_value': number,
               'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
             });
-          }, child: const Text('حفظ الهدف')),
+          }, child: Text(codexText(context, 'حفظ الهدف'))),
         ],
       ),
     );
@@ -442,18 +443,18 @@ class _ProgressDialogState extends State<_ProgressDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: Text('تسجيل إنجاز: ${widget.metricLabel}'),
+      title: Text(codexText(context, 'تسجيل إنجاز: ${widget.metricLabel}')),
       content: SizedBox(width: MediaQuery.sizeOf(context).width < 500 ? MediaQuery.sizeOf(context).width * .88 : 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: _value, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'الكمية المنجزة')),
+            decoration: InputDecoration(labelText: codexText(context, 'الكمية المنجزة'))),
         const SizedBox(height: 10),
-        TextField(controller: _note, maxLines: 3, decoration: const InputDecoration(labelText: 'تفاصيل الإنجاز (اختياري)')),
+        TextField(controller: _note, maxLines: 3, decoration: InputDecoration(labelText: codexText(context, 'تفاصيل الإنجاز (اختياري)'))),
         const SizedBox(height: 10),
         TextField(
           controller: _evidenceUrl,
           keyboardType: TextInputType.url,
           decoration: const InputDecoration(
-            labelText: 'رابط إثبات الإنجاز (اختياري)',
+            labelText: codexText(context, 'رابط إثبات الإنجاز (اختياري)'),
             hintText: 'https://...',
           ),
         ),
@@ -469,7 +470,7 @@ class _ProgressDialogState extends State<_ProgressDialog> {
             if (uri == null || !uri.hasAuthority ||
                 (uri.scheme != 'https' && uri.scheme != 'http')) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('اكتب رابط إثبات صحيحًا يبدأ بـ http أو https.')),
+                SnackBar(content: Text(codexText(context, 'اكتب رابط إثبات صحيحًا يبدأ بـ http أو https.'))),
               );
               return;
             }
@@ -479,7 +480,7 @@ class _ProgressDialogState extends State<_ProgressDialog> {
             'note': _note.text.trim().isEmpty ? null : _note.text.trim(),
             'evidence_url': evidence.isEmpty ? null : evidence,
           });
-        }, child: const Text('إرسال للمراجعة')),
+        }, child: Text(codexText(context, 'إرسال للمراجعة'))),
       ],
     ),
   );
@@ -508,7 +509,7 @@ class _TargetCard extends StatelessWidget {
         padding: const EdgeInsets.all(15),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text(target['metric_label'] as String? ?? 'هدف أسبوعي',
+            Expanded(child: Text(target['metric_label'] as String? ?? codexText(context, 'هدف أسبوعي'),
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
             if (actual >= goal) const Icon(Icons.verified_rounded, color: Colors.green),
           ]),
@@ -527,10 +528,10 @@ class _TargetCard extends StatelessWidget {
             child: LinearProgressIndicator(value: ratio, minHeight: 9)),
           const SizedBox(height: 8),
           Row(children: [
-            Text('إنجازات معلقة: $pending', style: Theme.of(context).textTheme.bodySmall),
+            Text(codexText(context, 'إنجازات معلقة: $pending'), style: Theme.of(context).textTheme.bodySmall),
             const Spacer(),
             if (canSubmit)
-              TextButton.icon(onPressed: onSubmit, icon: const Icon(Icons.add_circle_outline), label: const Text('إرسال إنجاز')),
+              TextButton.icon(onPressed: onSubmit, icon: const Icon(Icons.add_circle_outline), label: Text(codexText(context, 'إرسال إنجاز'))),
           ]),
           if ((target['notes'] as String? ?? '').isNotEmpty)
             Text(target['notes'] as String, style: Theme.of(context).textTheme.bodySmall),
@@ -556,14 +557,14 @@ class _ReviewCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(employeeName, style: const TextStyle(fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
-        Text('كمية الإنجاز: ${entry['progress_value']}'),
+        Text(codexText(context, 'كمية الإنجاز: ${entry['progress_value']}')),
         if ((entry['note'] as String? ?? '').isNotEmpty)
           Padding(padding: const EdgeInsets.only(top: 4), child: Text(entry['note'] as String)),
         if ((entry['evidence_url'] as String? ?? '').isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: SelectableText(
-              'رابط الإثبات: ${entry['evidence_url']}',
+              codexText(context, 'رابط الإثبات: ${entry['evidence_url']}'),
               textDirection: TextDirection.ltr,
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -571,12 +572,12 @@ class _ReviewCard extends StatelessWidget {
         const SizedBox(height: 8),
         if (canReview)
           Row(children: [
-            Expanded(child: OutlinedButton.icon(onPressed: onReject, icon: const Icon(Icons.close), label: const Text('رفض'))),
+            Expanded(child: OutlinedButton.icon(onPressed: onReject, icon: const Icon(Icons.close), label: Text(codexText(context, 'رفض')))),
             const SizedBox(width: 8),
-            Expanded(child: FilledButton.icon(onPressed: onApprove, icon: const Icon(Icons.check), label: const Text('اعتماد'))),
+            Expanded(child: FilledButton.icon(onPressed: onApprove, icon: const Icon(Icons.check), label: Text(codexText(context, 'اعتماد')))),
           ])
         else
-          const Text('لا يمكنك مراجعة إنجاز قمت بإرساله بنفسك.', style: TextStyle(color: Colors.orange)),
+          Text(codexText(context, 'لا يمكنك مراجعة إنجاز قمت بإرساله بنفسك.'), style: const TextStyle(color: Colors.orange)),
       ]),
     ),
   );
@@ -623,7 +624,7 @@ class _TargetsHero extends StatelessWidget {
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('CODEX PERFORMANCE', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
             SizedBox(height: 4),
-            Text('متابعة الأداء الأسبوعي', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+            Text(codexText(context, 'متابعة الأداء الأسبوعي'), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
           ])),
           const Icon(Icons.insights_rounded, color: Color(0xFFBBD0FF), size: 25),
         ]),
@@ -633,9 +634,9 @@ class _TargetsHero extends StatelessWidget {
         ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 7, backgroundColor: Colors.white.withOpacity(.16), valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF93B4FF)))),
         const SizedBox(height: 8),
         Row(children: [
-          Text('${(progress * 100).round()}% من الأهداف محقق', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+          Text(codexText(context, '${(progress * 100).round()}% من الأهداف محقق'), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
           const Spacer(),
-          if (pending != null) Text('${pending!} إنجاز للمراجعة', style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, fontWeight: FontWeight.w700)),
+          if (pending != null) Text(codexText(context, '${pending!} إنجاز للمراجعة'), style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, fontWeight: FontWeight.w700)),
         ]),
       ]),
     );
