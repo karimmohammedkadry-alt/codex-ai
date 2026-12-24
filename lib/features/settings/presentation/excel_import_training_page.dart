@@ -22,7 +22,8 @@ class ExcelImportTrainingPage extends ConsumerStatefulWidget {
 }
 class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPage> {
   static const fields = <String,String>{'full_name':'اسم العميل','phone':'رقم الهاتف','company_name':'الشركة','email':'البريد الإلكتروني','address':'العنوان','status':'الحالة','notes':'ملاحظات'};
-  final name = TextEditingController(text:'قالب العملاء');
+  final name = TextEditingController();
+  bool _nameInitialized = false;
   final mapping = <String,String?>{};
   List<String> headers = [];
   List<Map<String,dynamic>> templates = [];
@@ -35,6 +36,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
     return client;
   }
   @override void initState(){super.initState(); for(final k in fields.keys){mapping[k]=null;} Future.microtask(loadTemplates);}
+  @override void didChangeDependencies(){super.didChangeDependencies();if(!_nameInitialized){name.text=codexText(context, 'قالب العملاء');_nameInitialized=true;}}
   @override void dispose(){name.dispose();super.dispose();}
   String normalizePhone(String raw) => normalizeExcelPhone(raw);
   String norm(String s)=>s.trim().toLowerCase().replaceAll(RegExp(r'[\s_\-]+'),'').replaceAll('أ','ا').replaceAll('إ','ا').replaceAll('آ','ا').replaceAll('ة','ه');
@@ -434,7 +436,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       final approved = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: AlertDialog(
             title: Text(codexText(context, 'معاينة الاستيراد قبل التنفيذ')),
             content: SizedBox(
@@ -517,10 +519,12 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       final errors = summary['error_rows'] ?? 0;
       final skipped = summary['skipped_rows'] ?? 0;
       notify(
-        'انتهى الاستيراد الذري من ورقة "' + sheetName + '". تمت إضافة ' +
-        imported.toString() + ' سجل، وتخطي ' + skipped.toString() +
-        '، ومكررات ' + duplicates.toString() + '، وأخطاء ' + errors.toString() +
-        '. يمكنك تنزيل تقرير الصفوف المكررة والأخطاء من سجل الاستيراد.',
+        codexText(context, 'انتهى الاستيراد الذري من ورقة "') + sheetName +
+        codexText(context, '". تمت إضافة ') + imported.toString() +
+        codexText(context, ' سجل، وتخطي ') + skipped.toString() +
+        codexText(context, '، ومكررات ') + duplicates.toString() +
+        codexText(context, '، وأخطاء ') + errors.toString() +
+        codexText(context, '. يمكنك تنزيل تقرير الصفوف المكررة والأخطاء من سجل الاستيراد.'),
         error: summary['status'] == 'failed',
       );
     } catch (error) {
