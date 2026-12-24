@@ -220,7 +220,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('قاعدة المعرفة'),
+          title: Text(codexText(context, 'قاعدة المعرفة')),
           actions: [
             IconButton(onPressed: _refresh, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh)),
           ],
@@ -292,8 +292,8 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                 ),
                 const SizedBox(height: 12),
                 if (visible.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 36),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 36),
                     child: Center(child: Text(codexText(context, 'لا توجد مقالات مطابقة. ابدأ بإضافة دليل العمل الأول.'))),
                   )
                 else
