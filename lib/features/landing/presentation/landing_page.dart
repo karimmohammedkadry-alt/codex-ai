@@ -81,11 +81,11 @@ class LandingPage extends StatelessWidget {
                           ])
                         : Row(children: [
                             Expanded(flex: 10, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              _eyebrow(),
+                              _eyebrow(context),
                               const SizedBox(height: 25),
-                              _headline(compact),
+                              _headline(context, compact),
                               const SizedBox(height: 19),
-                              _description(),
+                              _description(context),
                               const SizedBox(height: 32),
                               _actions(context),
                               const SizedBox(height: 30),
@@ -140,7 +140,7 @@ class LandingPage extends StatelessWidget {
                   child: Center(child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1100),
                     child: compact
-                      ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: _workflowItems())
+                      ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: _workflowItems(context))
                       : Row(children: _workflowItems(context).map((w) => Expanded(child: w)).toList()),
                   )),
                 ),
