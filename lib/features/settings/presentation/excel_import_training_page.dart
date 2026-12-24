@@ -202,8 +202,8 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         fileNameOverrides: const ['CODEX_Import_Errors.xlsx'],
       ));
       notify(auditWarning == null
-          ? 'تم تجهيز تقرير الأخطاء: ' + rows.length.toString() + ' صف.'
-          : 'تم تجهيز التقرير، لكن تعذر تسجيل عملية التصدير في سجل التدقيق.');
+          ? codexText(context, 'تم تجهيز تقرير الأخطاء: ') + rows.length.toString() + codexText(context, ' صف.')
+          : codexText(context, 'تم تجهيز التقرير، لكن تعذر تسجيل عملية التصدير في سجل التدقيق.'));
     } catch (error) {
       notify('تعذر تنزيل تقرير الأخطاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', error: true);
     }
