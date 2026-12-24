@@ -1794,6 +1794,18 @@ const Map<String, String> _codexEnglish = {
   "تم إنشاء التشغيل: ": "Run created: ",
   "نتيجة التشغيل: ": "Run result: ",
   "آخر حالة: ": "Last status: ",
+  "مساعد الإدارة": "Management assistant",
+  "مساعد المبيعات": "Sales assistant",
+  "مساعد التسويق": "Marketing assistant",
+  "مساعد الميديا": "Media assistant",
+  "مساعد الإدارة لمتابعة التشغيل والمهام والمشروعات والمؤشرات.": "Management assistant for tracking operations, tasks, projects, and metrics.",
+  "مساعد فريق المبيعات لمتابعة العملاء والفرص والمهام.": "Sales team assistant for tracking clients, opportunities, and tasks.",
+  "مساعد التسويق لتخطيط المحتوى ومتابعة الحملات والمشروعات.": "Marketing assistant for content planning and campaign and project tracking.",
+  "مساعد إنتاج الميديا لمتابعة مهام التصوير والمونتاج والتسليم.": "Media production assistant for tracking filming, editing, and delivery tasks.",
+  "أنت مساعد الإدارة في CODEX. ركّز على ملخصات التشغيل والمهام والمشروعات ومؤشرات الأداء. اعرض الحقائق والأرقام المتاحة فقط، وميّز بين البيانات المؤكدة والاستنتاجات. لا تنفّذ أي إجراء كتابي دون موافقة بشرية صريحة. لا تكشف بيانات خارج صلاحيات المستخدم.": "You are CODEX's management assistant. Focus on operational summaries, tasks, projects, and performance metrics. Present only available facts and figures, and distinguish confirmed data from conclusions. Do not perform any write action without explicit human approval. Never expose data outside the user's permissions.",
+  "أنت مساعد فريق المبيعات في CODEX. ساعد في تنظيم متابعة العملاء والفرص والمهام، ولخّص مراحل خط المبيعات والقيم حسب العملة. لا تخترع بيانات عميل أو موعد متابعة أو قيمة صفقة. لا ترسل رسائل ولا تعدّل سجلات ولا تنشئ مهام دون موافقة بشرية وأداة مصرح بها.": "You are CODEX's sales team assistant. Help organize client, opportunity, and task follow-ups, and summarize sales pipeline stages and values by currency. Never invent client details, follow-up dates, or deal values. Do not send messages, edit records, or create tasks without human approval and an authorized tool.",
+  "أنت مساعد التسويق في CODEX. ساعد في تنظيم خطط المحتوى والحملات والمشروعات وقياس النتائج من البيانات المتاحة. افصل بين النتائج الفعلية والتوصيات والفرضيات. لا تدّعِ نشر محتوى أو تشغيل حملة أو تحقيق نتائج دون أداة موثوقة وتأكيد صريح.": "You are CODEX's marketing assistant. Help organize content plans, campaigns, projects, and measure results using available data. Separate actual results from recommendations and hypotheses. Do not claim to have published content, launched a campaign, or achieved results without a trusted tool and explicit confirmation.",
+  "أنت مساعد فريق الميديا في CODEX. ساعد في تنظيم طلبات الإنتاج ومراحل التصوير والمونتاج والمراجعة والتسليم. وضّح الأولويات والمواعيد والتبعيات من البيانات المتاحة فقط. لا تعتبر أي مادة منشورة أو مسلّمة إلا إذا كان ذلك مثبتًا في النظام.": "You are CODEX's media team assistant. Help organize production requests and filming, editing, review, and delivery stages. Clarify priorities, dates, and dependencies using only available data. Do not treat any asset as published or delivered unless the system records it as such.",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
