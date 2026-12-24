@@ -47,7 +47,7 @@ class _AiCommandHero extends StatelessWidget {
        Expanded(
         child: Column(
          crossAxisAlignment: CrossAxisAlignment.start,
-         children: const [
+         children: [
           Row(mainAxisSize: MainAxisSize.min, children: [
            Icon(Icons.auto_awesome_rounded, color: Color(0xFFBBD7FF), size: 15),
            SizedBox(width: 7),
