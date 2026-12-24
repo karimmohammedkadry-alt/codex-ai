@@ -35,8 +35,8 @@ class LandingPage extends StatelessWidget {
                       child: const Icon(Icons.code_rounded, color: Colors.white, size: 25),
                     ),
                     const SizedBox(width: 11),
-                    const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('CODEX', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.4, color: _navy)),
+                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('CODEX', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.4, color: _navy)),
                       Text(codexText(context, 'نظام إدارة الأعمال'), style: const TextStyle(fontSize: 10, color: _muted, fontWeight: FontWeight.w600)),
                     ]),
                     const Spacer(),
@@ -89,9 +89,9 @@ class LandingPage extends StatelessWidget {
                               const SizedBox(height: 32),
                               _actions(context),
                               const SizedBox(height: 30),
-                              const Row(children: [
-                                Icon(Icons.verified_user_outlined, color: Color(0xFF8DC8FF), size: 17),
-                                SizedBox(width: 8),
+                              Row(children: [
+                                const Icon(Icons.verified_user_outlined, color: Color(0xFF8DC8FF), size: 17),
+                                const SizedBox(width: 8),
                                 Text(codexText(context, 'مساحة عمل منظمة • صلاحيات واضحة • بيانات مركزية'),
                                   style: TextStyle(color: Color(0xFFB9CBE0), fontSize: 12, fontWeight: FontWeight.w600)),
                               ]),
