@@ -459,7 +459,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: DataTable(
-                        columns: const [
+                        columns: [
                           DataColumn(label: Text(codexText(context, 'الاسم'))),
                           DataColumn(label: Text(codexText(context, 'الهاتف'))),
                           DataColumn(label: Text(codexText(context, 'الشركة'))),
@@ -489,7 +489,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('إلغاء'),
+                child: Text(codexText(context, 'إلغاء')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
@@ -547,7 +547,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           const SizedBox(height:14),TextField(controller:name,decoration:InputDecoration(labelText:codexText(context, 'اسم القالب'))),const SizedBox(height:10),
           OutlinedButton.icon(onPressed:busy?null:chooseSample,icon:const Icon(Icons.upload_file),label:Text(sampleName??codexText(context, 'رفع ملف Excel نموذجي (.xlsx)'))),
           if(headers.isNotEmpty)...[const SizedBox(height:12),Text(codexText(context, 'راجع مطابقة الأعمدة'),style:const TextStyle(fontWeight:FontWeight.w800)),
-            ...fields.entries.map((e)=>Padding(padding:const EdgeInsets.only(top:8),child:DropdownButtonFormField<String?>(initialValue:mapping[e.key],decoration:InputDecoration(labelText:codexText(context, e.value)),items:[const DropdownMenuItem<String?>(value:null,child:Text(codexText(context, 'غير محدد'))),...headers.map((h)=>DropdownMenuItem<String?>(value:h,child:Text(h.isEmpty?codexText(context, '(بدون عنوان)'):h)))],onChanged:busy?null:(v)=>setState(()=>mapping[e.key]=v)))),
+            ...fields.entries.map((e)=>Padding(padding:const EdgeInsets.only(top:8),child:DropdownButtonFormField<String?>(initialValue:mapping[e.key],decoration:InputDecoration(labelText:codexText(context, e.value)),items:[DropdownMenuItem<String?>(value:null,child:Text(codexText(context, 'غير محدد'))),...headers.map((h)=>DropdownMenuItem<String?>(value:h,child:Text(h.isEmpty?codexText(context, '(بدون عنوان)'):h)))],onChanged:busy?null:(v)=>setState(()=>mapping[e.key]=v)))),
             const SizedBox(height:12),FilledButton.icon(onPressed:busy?null:saveTemplate,icon:const Icon(Icons.save),label:Text(codexText(context, 'حفظ قالب التدريب')))]
         ]))),
         if(p.allows(CodexPermission.importClients)) ...[
