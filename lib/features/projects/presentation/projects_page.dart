@@ -3,6 +3,7 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
 
@@ -86,9 +87,9 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
         'created_by_uid': uid,
       });
       _refresh();
-      if (mounted) _message('تم إنشاء المشروع');
+      if (mounted) _message(codexText(context, 'تم إنشاء المشروع'));
     } catch (error) {
-      if (mounted) _message('تعذر إنشاء المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.');
+      if (mounted) _message(codexText(context, 'تعذر إنشاء المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'));
     }
   }
 
@@ -119,16 +120,16 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('إدارة المشروعات'),
+          title: Text(codexText(context, 'إدارة المشروعات')),
           actions: [
-            IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
+            IconButton(onPressed: _refresh, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh)),
           ],
         ),
         floatingActionButton: canManage
             ? FloatingActionButton.extended(
                 onPressed: _createProject,
                 icon: const Icon(Icons.add),
-                label: const Text('مشروع جديد'),
+                label: Text(codexText(context, 'مشروع جديد')),
               )
             : null,
         body: FutureBuilder<List<Map<String, dynamic>>>(
@@ -144,9 +145,9 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.account_tree_outlined, size: 44),
                     const SizedBox(height: 10),
-                    const Text('تعذر تحميل المشروعات'),
+                    Text(codexText(context, 'تعذر تحميل المشروعات')),
                     Text('${snapshot.error}', textAlign: TextAlign.center),
-                    TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                    TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
                   ]),
                 ),
               );
@@ -220,12 +221,12 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                       ),
                       const SizedBox(height: 20),
                       const Text(
-                        'مركز تنفيذ المشروعات',
+                        codexText(context, 'مركز تنفيذ المشروعات'),
                         style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 7),
                       const Text(
-                        'تابع حالة كل مشروع، المسؤولين، المهام ومواعيد التسليم من مساحة واحدة.',
+                        codexText(context, 'تابع حالة كل مشروع، المسؤولين، المهام ومواعيد التسليم من مساحة واحدة.'),
                         style: TextStyle(color: Color(0xFFE2EAFA), fontSize: 12, height: 1.6),
                       ),
                     ],
@@ -237,10 +238,10 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                   final gap = 8.0;
                   final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
                   return Wrap(spacing: gap, runSpacing: gap, children: [
-                    SizedBox(width: width, child: _ProjectMetric('كل المشروعات', projects.length)),
-                    SizedBox(width: width, child: _ProjectMetric('قيد التنفيذ', active)),
-                    SizedBox(width: width, child: _ProjectMetric('مكتملة', completed)),
-                    SizedBox(width: width, child: _ProjectMetric('متأخرة', overdue)),
+                    SizedBox(width: width, child: _ProjectMetric(codexText(context, 'كل المشروعات'), projects.length)),
+                    SizedBox(width: width, child: _ProjectMetric(codexText(context, 'قيد التنفيذ'), active)),
+                    SizedBox(width: width, child: _ProjectMetric(codexText(context, 'مكتملة'), completed)),
+                    SizedBox(width: width, child: _ProjectMetric(codexText(context, 'متأخرة'), overdue)),
                   ]);
                 }),
                 const SizedBox(height: 14),
@@ -249,12 +250,12 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                   onChanged: (_) => setState(() => _visibleCount = 50),
                   textDirection: Directionality.of(context),
                   decoration: InputDecoration(
-                    hintText: 'ابحث باسم المشروع أو وصفه...',
+                    hintText: codexText(context, 'ابحث باسم المشروع أو وصفه...'),
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _search.text.isEmpty ? null : IconButton(
                       onPressed: () => setState(_search.clear),
                       icon: const Icon(Icons.close_rounded),
-                      tooltip: 'مسح البحث',
+                      tooltip: codexText(context, 'مسح البحث'),
                     ),
                   ),
                 ),
@@ -262,15 +263,15 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(children: [
-                    _filterChip('all', 'الكل'),
+                    _filterChip('all', codexText(context, 'الكل')),
                     for (final entry in _statuses.entries) _filterChip(entry.key, entry.value),
                   ]),
                 ),
                 const SizedBox(height: 10),
                 if (visible.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 42),
-                    child: Center(child: Text('لا توجد مشروعات في هذا التصنيف')),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 42),
+                    child: Center(child: Text(codexText(context, 'لا توجد مشروعات في هذا التصنيف'))),
                   ),
                 for (final project in visible.take(_visibleCount))
                   _ProjectCard(
@@ -286,7 +287,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                       child: OutlinedButton.icon(
                         onPressed: () => setState(() => _visibleCount += 50),
                         icon: const Icon(Icons.expand_more_rounded),
-                        label: Text('عرض 50 مشروعًا إضافيًا (${visible.length - _visibleCount} متبقية)'),
+                        label: Text(codexText(context, 'عرض 50 مشروعًا إضافيًا (${visible.length - _visibleCount} متبقية)')),
                       ),
                     ),
                   ),
@@ -341,13 +342,13 @@ class _ProjectCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(child: Text(
-                project['name']?.toString() ?? 'مشروع بدون اسم',
+                project['name']?.toString() ?? codexText(context, 'مشروع بدون اسم'),
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
               )),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(color: color.withValues(alpha: .10), borderRadius: BorderRadius.circular(20)),
-                child: Text(statuses[status] ?? status, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800)),
+                child: Text(codexText(context, statuses[status] ?? status), style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800)),
               ),
             ]),
             if ((project['description']?.toString() ?? '').isNotEmpty) ...[
@@ -356,14 +357,14 @@ class _ProjectCard extends StatelessWidget {
             ],
             const SizedBox(height: 10),
             Wrap(spacing: 7, runSpacing: 7, children: [
-              _Tag('الأولوية: ${priorities[project['priority']] ?? 'متوسط'}'),
-              if (due != null) _Tag('التسليم: $due'),
+              _Tag(codexText(context, 'الأولوية: ${priorities[project['priority']] ?? 'متوسط'}')),
+              if (due != null) _Tag(codexText(context, 'التسليم: $due')),
             ]),
             const SizedBox(height: 7),
             const Align(
               alignment: AlignmentDirectional.centerStart,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('فتح مساحة المشروع', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                Text(codexText(context, 'فتح مساحة المشروع'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                 SizedBox(width: 4),
                 Icon(Icons.arrow_back_ios_new, size: 11),
               ]),
@@ -485,10 +486,10 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   String _employeeName(_WorkspaceData data, String? uid) {
     for (final employee in data.employees) {
       if (employee['firebase_uid'] == uid) {
-        return employee['full_name']?.toString() ?? employee['username']?.toString() ?? 'عضو فريق';
+        return employee['full_name']?.toString() ?? employee['username']?.toString() ?? codexText(context, 'عضو فريق');
       }
     }
-    return 'غير محدد';
+    return codexText(context, 'غير محدد');
   }
 
   Future<void> _changeProject() async {
@@ -504,9 +505,9 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           .eq('id', widget.project['id']);
       widget.project.addAll(values);
       _refresh();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث بيانات المشروع')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تحديث بيانات المشروع'))));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -552,9 +553,9 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         'created_by_uid': uid,
       });
       _refresh();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إضافة المهمة للمشروع')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تمت إضافة المهمة للمشروع'))));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة المهمة للمشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر إضافة المهمة للمشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -568,7 +569,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     final current = data.members.map((m) => m['employee_uid']).toSet();
     final available = data.employees.where((e) => !current.contains(e['firebase_uid'])).toList();
     if (available.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('كل أعضاء الفريق مضافون بالفعل')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'كل أعضاء الفريق مضافون بالفعل'))));
       return;
     }
     final selected = await showDialog<String>(
@@ -576,20 +577,20 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       builder: (ctx) => Directionality(
         textDirection: Directionality.of(context),
         child: AlertDialog(
-          title: const Text('إضافة عضو للمشروع'),
+          title: Text(codexText(context, 'إضافة عضو للمشروع')),
           content: SizedBox(
             width: 380,
             child: DropdownButtonFormField<String>(
               isExpanded: true,
               items: available.map((e) => DropdownMenuItem(
                 value: e['firebase_uid'] as String,
-                child: Text(e['full_name']?.toString() ?? e['username']?.toString() ?? 'عضو'),
+                child: Text(e['full_name']?.toString() ?? e['username']?.toString() ?? codexText(context, 'عضو')), 
               )).toList(),
               onChanged: (value) => Navigator.pop(ctx, value),
-              decoration: const InputDecoration(labelText: 'عضو الفريق'),
+              decoration: InputDecoration(labelText: codexText(context, 'عضو الفريق')),
             ),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(codexText(context, 'إلغاء')))],
         ),
       ),
     );
@@ -602,7 +603,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       });
       _refresh();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذرت إضافة العضو. تحقق من عضوية الفريق والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذرت إضافة العضو. تحقق من عضوية الفريق والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -625,9 +626,9 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       builder: (dialogContext) => Directionality(
         textDirection: Directionality.of(context),
         child: AlertDialog(
-          title: const Text('نِسب مساهمة الموظفين'),
+          title: Text(codexText(context, 'نِسب مساهمة الموظفين')),
           content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 440, child: ListView(shrinkWrap: true, children: [
-            const Text('النسبة اختيارية لكل موظف. اترك الحقل فارغًا إذا لم تحدد نسبة. مجموع النسب المحددة لا يمكن أن يتجاوز 100%.'),
+            Text(codexText(context, 'النسبة اختيارية لكل موظف. اترك الحقل فارغًا إذا لم تحدد نسبة. مجموع النسب المحددة لا يمكن أن يتجاوز 100%.')),
             const SizedBox(height: 12),
             for (final member in data.members)
               Padding(
@@ -638,14 +639,14 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   decoration: InputDecoration(
                     labelText: _employeeName(data, member['employee_uid']?.toString()),
                     suffixText: '%',
-                    hintText: 'اختياري',
+                    hintText: codexText(context, 'اختياري'),
                   ),
                 ),
               ),
           ])),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حفظ النسب')),
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'إلغاء'))),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(codexText(context, 'حفظ النسب'))),
           ],
         ),
       ),
@@ -657,7 +658,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           final raw = entry.value.text.trim();
           final value = raw.isEmpty ? null : double.tryParse(raw.replaceAll(',', '.'));
           if (raw.isNotEmpty && (value == null || value < 0 || value > 100)) {
-            throw const FormatException('النسبة يجب أن تكون رقمًا من 0 إلى 100.');
+            throw FormatException(codexText(context, 'النسبة يجب أن تكون رقمًا من 0 إلى 100.'));
           }
           shares.add({'employee_uid': entry.key, 'contribution_percent': value});
         }
@@ -666,11 +667,11 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           'p_contributions': shares,
         });
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ نسب المساهمة.')));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم حفظ نسب المساهمة.'))));
           _refresh();
         }
       } catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ نسب المساهمة. راجع النسب والصلاحيات وحاول مرة أخرى.')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر حفظ نسب المساهمة. راجع النسب والصلاحيات وحاول مرة أخرى.'))));
       }
     }
     for (final controller in controllers.values) { controller.dispose(); }
@@ -689,7 +690,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         !existing.contains(item['id']?.toString()) &&
         item['status'] != 'done').toList();
     if (options.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا توجد مهام أخرى متاحة للاعتماد عليها.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'لا توجد مهام أخرى متاحة للاعتماد عليها.'))));
       return;
     }
     final selected = await showDialog<String>(
@@ -697,20 +698,20 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       builder: (dialogContext) {
         String? value;
         return StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
-          title: const Text('إضافة اعتماد لمهمة'),
+          title: Text(codexText(context, 'إضافة اعتماد لمهمة')),
           content: DropdownButtonFormField<String>(
             isExpanded: true,
             value: value,
-            decoration: const InputDecoration(labelText: 'يجب إكمال المهمة أولًا'),
+            decoration: InputDecoration(labelText: codexText(context, 'يجب إكمال المهمة أولًا')),
             items: options.map((item) => DropdownMenuItem(
               value: item['id'].toString(),
-              child: Text(item['title']?.toString() ?? 'مهمة', overflow: TextOverflow.ellipsis),
+              child: Text(item['title']?.toString() ?? codexText(context, 'مهمة'), overflow: TextOverflow.ellipsis),
             )).toList(),
             onChanged: (next) => setDialogState(() => value = next),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
-            FilledButton(onPressed: value == null ? null : () => Navigator.pop(dialogContext, value), child: const Text('حفظ الاعتماد')),
+            FilledButton(onPressed: value == null ? null : () => Navigator.pop(dialogContext, value), child: Text(codexText(context, 'حفظ الاعتماد'))),
           ],
         ));
       },
@@ -722,9 +723,9 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         'depends_on_task_id': selected,
       });
       _refresh();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم ربط اعتماد المهمة.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم ربط اعتماد المهمة.'))));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة اعتماد المهمة. تحقق من المهام والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر إضافة اعتماد المهمة. تحقق من المهام والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -746,7 +747,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           .eq('id', task['id']);
       _refresh();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة المهمة. تحقق من المتطلبات والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث حالة المهمة. تحقق من المتطلبات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -774,7 +775,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                 return Center(child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Text('تعذر تحميل تفاصيل المشروع'),
+                    Text(codexText(context, 'تعذر تحميل تفاصيل المشروع')),
                     Text('${snapshot.error}', textAlign: TextAlign.center),
                     TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
                   ]),
@@ -788,28 +789,28 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
                   child: Row(children: [
-                    Expanded(child: Text(widget.project['name']?.toString() ?? 'المشروع', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
+                    Expanded(child: Text(widget.project['name']?.toString() ?? codexText(context, 'المشروع'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
                     IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
                     if (widget.canManage) IconButton(onPressed: _changeProject, icon: const Icon(Icons.edit_outlined)),
                   ]),
                 ),
                 Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(18, 0, 18, 24), children: [
-                  Text(widget.project['description']?.toString() ?? 'لا يوجد وصف للمشروع'),
+                  Text(widget.project['description']?.toString() ?? codexText(context, 'لا يوجد وصف للمشروع')),
                   const SizedBox(height: 10),
                   Align(alignment: AlignmentDirectional.centerStart, child: FilledButton.tonalIcon(
                     onPressed: () => context.push('/projects/${widget.project['id']}/lifecycle'),
                     icon: const Icon(Icons.alt_route_rounded),
-                    label: const Text('مراحل التنفيذ و QA والعيوب والنشر'),
+                    label: Text(codexText(context, 'مراحل التنفيذ و QA والعيوب والنشر')),
                   )),
                   const SizedBox(height: 12),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     _Tag(widget.statuses[projectStatus] ?? projectStatus),
-                    _Tag('الأولوية: ${widget.priorities[widget.project['priority']] ?? 'متوسط'}'),
-                    if (widget.project['due_date'] != null) _Tag('التسليم: ${widget.project['due_date']}'),
+                    _Tag(codexText(context, 'الأولوية: ${widget.priorities[widget.project['priority']] ?? 'متوسط'}')),
+                    if (widget.project['due_date'] != null) _Tag(codexText(context, 'التسليم: ${widget.project['due_date']}')),
                   ]),
                   const SizedBox(height: 18),
                   Row(children: [
-                    const Expanded(child: Text('تقدم المهام', style: TextStyle(fontWeight: FontWeight.w900))),
+                    Expanded(child: Text(codexText(context, 'تقدم المهام'), style: const TextStyle(fontWeight: FontWeight.w900))),
                     Text('${(progress * 100).round()}% • $done من ${items.length}'),
                   ]),
                   const SizedBox(height: 8),
@@ -828,14 +829,14 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   ],
                   const SizedBox(height: 20),
                   Row(children: [
-                    const Expanded(child: Text('فريق المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+                    Expanded(child: Text(codexText(context, 'فريق المشروع'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
                     if (widget.canManage && policy?.allows(CodexPermission.viewTeam) == true) ...[
-                      TextButton.icon(onPressed: () => _addMember(data), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عضو')),
-                      TextButton.icon(onPressed: () => _manageContributions(data), icon: const Icon(Icons.percent_rounded), label: const Text('نِسب المساهمة')),
+                      TextButton.icon(onPressed: () => _addMember(data), icon: const Icon(Icons.person_add_alt_1), label: Text(codexText(context, 'إضافة عضو'))),
+                      TextButton.icon(onPressed: () => _manageContributions(data), icon: const Icon(Icons.percent_rounded), label: Text(codexText(context, 'نِسب المساهمة'))),
                     ],
                   ]),
                   if (data.members.isEmpty)
-                    const Text('لم يتم تعيين أعضاء إضافيين للمشروع.'),
+                    Text(codexText(context, 'لم يتم تعيين أعضاء إضافيين للمشروع.')),
                   Wrap(spacing: 7, runSpacing: 7, children: [
                     for (final member in data.members)
                       Chip(
@@ -851,34 +852,34 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   ]),
                   const SizedBox(height: 18),
                   Row(children: [
-                    const Expanded(child: Text('مهام المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+                    Expanded(child: Text(codexText(context, 'مهام المشروع'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
                     if (canCreateProjectTask &&
                         (canManageTeamTasks ||
                             widget.project['owner_uid']?.toString() == currentUid ||
                             data.members.any((member) => member['employee_uid']?.toString() == currentUid)))
-                      FilledButton.tonalIcon(onPressed: () => _addTask(data), icon: const Icon(Icons.add, size: 17), label: const Text('مهمة')),
+                      FilledButton.tonalIcon(onPressed: () => _addTask(data), icon: const Icon(Icons.add, size: 17), label: Text(codexText(context, 'مهمة'))),
                   ]),
                   const SizedBox(height: 8),
                   if (items.isEmpty)
-                    const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Center(child: Text('لا توجد مهام مرتبطة بالمشروع'))),
+                    Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(codexText(context, 'لا توجد مهام مرتبطة بالمشروع')))),
                   for (final task in items)
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           ListTile(
-                            title: Text(task['title']?.toString() ?? 'مهمة'),
-                            subtitle: Text('${_employeeName(data, task['assigned_to_uid']?.toString())} • ${task['due_at']?.toString().substring(0, 10) ?? 'بدون موعد'}'),
+                            title: Text(task['title']?.toString() ?? codexText(context, 'مهمة')),
+                            subtitle: Text('${_employeeName(data, task['assigned_to_uid']?.toString())} • ${task['due_at']?.toString().substring(0, 10) ?? codexText(context, 'بدون موعد')}')),
                             trailing: (policy?.allows(CodexPermission.manageTasks) == true &&
                                     (canManageTeamTasks || task['assigned_to_uid']?.toString() == currentUid))
                                 ? PopupMenuButton<String>(
-                              tooltip: 'حالة المهمة',
+                              tooltip: codexText(context, 'حالة المهمة'),
                               onSelected: (value) => _changeTaskStatus(task, value),
                               itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'todo', child: Text('لم تبدأ')),
-                                PopupMenuItem(value: 'in_progress', child: Text('قيد التنفيذ')),
-                                PopupMenuItem(value: 'blocked', child: Text('متوقفة')),
-                                PopupMenuItem(value: 'done', child: Text('مكتملة')),
+                                PopupMenuItem(value: 'todo', child: Text(codexText(context, 'لم تبدأ'))),
+                                PopupMenuItem(value: 'in_progress', child: Text(codexText(context, 'قيد التنفيذ'))),
+                                PopupMenuItem(value: 'blocked', child: Text(codexText(context, 'متوقفة'))),
+                                PopupMenuItem(value: 'done', child: Text(codexText(context, 'مكتملة'))),
                               ],
                               child: Chip(label: Text(switch (task['status']) {
                                 'in_progress' => 'قيد التنفيذ',
@@ -902,7 +903,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                               child: Row(children: [
                                 const Icon(Icons.link, size: 15),
                                 const SizedBox(width: 5),
-                                Expanded(child: Text('تعتمد على: ${items.firstWhere((item) => item['id']?.toString() == dependency['depends_on_task_id']?.toString(), orElse: () => {'title': 'مهمة أخرى'})['title']}', style: const TextStyle(fontSize: 11))),
+                                Expanded(child: Text(codexText(context, 'تعتمد على: ${items.firstWhere((item) => item['id']?.toString() == dependency['depends_on_task_id']?.toString(), orElse: () => {'title': 'مهمة أخرى'})['title']}'), style: const TextStyle(fontSize: 11))),
                               ]),
                             ),
                           if (policy?.allows(CodexPermission.manageTasks) == true &&
@@ -912,7 +913,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                               child: TextButton.icon(
                                 onPressed: () => _addTaskDependency(task, data),
                                 icon: const Icon(Icons.add_link, size: 16),
-                                label: const Text('إضافة مهمة تعتمد عليها'),
+                                label: Text(codexText(context, 'إضافة مهمة تعتمد عليها')),
                               ),
                             ),
                         ]),
@@ -978,7 +979,7 @@ class _ProjectTimeline extends StatelessWidget {
       return const Card(
         child: Padding(
           padding: EdgeInsets.all(14),
-          child: Text('لم يتم تحديد تواريخ للجدول الزمني بعد.'),
+          child: Text(codexText(context, 'لم يتم تحديد تواريخ للجدول الزمني بعد.')),
         ),
       );
     }
@@ -1000,10 +1001,10 @@ class _ProjectTimeline extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('الجدول الزمني للمشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            Text(codexText(context, 'الجدول الزمني للمشروع'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
             const SizedBox(height: 4),
             const Text(
-              'المراحل والمهام تظهر كنطاقات زمنية، وروابط الاعتماد توضح المهام التي يجب إكمالها أولًا.',
+              codexText(context, 'المراحل والمهام تظهر كنطاقات زمنية، وروابط الاعتماد توضح المهام التي يجب إكمالها أولًا.'),
               style: TextStyle(fontSize: 11, color: Colors.grey),
             ),
             const SizedBox(height: 12),
@@ -1017,7 +1018,7 @@ class _ProjectTimeline extends StatelessWidget {
             const SizedBox(height: 10),
             if (project['start_date'] != null && project['due_date'] != null)
               _TimelineRangeRow(
-                title: 'المشروع',
+                title: codexText(context, 'المشروع'),
                 start: project['start_date'],
                 end: project['due_date'],
                 rangeStart: rangeStart,
@@ -1026,7 +1027,7 @@ class _ProjectTimeline extends StatelessWidget {
               ),
             for (final phase in phases)
               _TimelineRangeRow(
-                title: phase['name']?.toString() ?? 'مرحلة',
+                title: phase['name']?.toString() ?? codexText(context, 'مرحلة'),
                 start: phase['start_date'],
                 end: phase['due_date'],
                 rangeStart: rangeStart,
@@ -1040,14 +1041,14 @@ class _ProjectTimeline extends StatelessWidget {
             if (phases.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 6),
-                child: Text('لا توجد مراحل متاحة للعرض لهذا الحساب.'),
+                child: Text(codexText(context, 'لا توجد مراحل متاحة للعرض لهذا الحساب.')),
               ),
             if (tasks.any((task) => task['due_at'] != null || task['start_at'] != null)) ...[
               const Divider(height: 22),
-              const Text('جدول المهام', style: TextStyle(fontWeight: FontWeight.w800)),
+              Text(codexText(context, 'جدول المهام'), style: TextStyle(fontWeight: FontWeight.w800)),
               for (final task in tasks.where((task) => task['due_at'] != null || task['start_at'] != null))
                 _TimelineRangeRow(
-                  title: task['title']?.toString() ?? 'مهمة',
+                  title: task['title']?.toString() ?? codexText(context, 'مهمة'),
                   start: task['start_at'] ?? task['due_at'],
                   end: task['due_at'] ?? task['start_at'],
                   rangeStart: rangeStart,
@@ -1057,7 +1058,7 @@ class _ProjectTimeline extends StatelessWidget {
             ],
             if (dependencies.isNotEmpty) ...[
               const Divider(height: 22),
-              const Text('اعتماد المهام', style: TextStyle(fontWeight: FontWeight.w800)),
+              Text(codexText(context, 'اعتماد المهام'), style: TextStyle(fontWeight: FontWeight.w800)),
               for (final dependency in dependencies)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
@@ -1065,7 +1066,7 @@ class _ProjectTimeline extends StatelessWidget {
                     const Icon(Icons.account_tree_outlined, size: 15),
                     const SizedBox(width: 6),
                     Expanded(child: Text(
-                      '${tasks.firstWhere((task) => task['title'] != null && task['id']?.toString() == dependency['task_id']?.toString(), orElse: () => {'title': 'مهمة'})['title']} تعتمد على ${tasks.firstWhere((task) => task['id']?.toString() == dependency['depends_on_task_id']?.toString(), orElse: () => {'title': 'مهمة أخرى'})['title']}',
+                      codexText(context, '${tasks.firstWhere((task) => task['title'] != null && task['id']?.toString() == dependency['task_id']?.toString(), orElse: () => {'title': 'مهمة'})['title']} تعتمد على ${tasks.firstWhere((task) => task['id']?.toString() == dependency['depends_on_task_id']?.toString(), orElse: () => {'title': 'مهمة أخرى'})['title']}'),
                       style: const TextStyle(fontSize: 11),
                     )),
                   ]),
@@ -1104,7 +1105,7 @@ class _TimelineRangeRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(children: [
           Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
-          const Text('أضف تاريخ البداية والنهاية لعرض الجدول الزمني', style: TextStyle(fontSize: 10, color: Colors.grey)),
+          Text(codexText(context, 'أضف تاريخ البداية والنهاية لعرض الجدول الزمني'), style: TextStyle(fontSize: 10, color: Colors.grey)),
         ]),
       );
     }
@@ -1197,7 +1198,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: Text(widget.existing == null ? 'مشروع جديد' : 'تعديل المشروع'),
+      title: Text(codexText(context, widget.existing == null ? 'مشروع جديد' : 'تعديل المشروع')),
       content: SizedBox(
         width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 440,
         child: SingleChildScrollView(child: Form(
@@ -1205,38 +1206,38 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextFormField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'اسم المشروع'),
-              validator: (v) => v == null || v.trim().isEmpty ? 'اسم المشروع مطلوب' : null,
+              decoration: InputDecoration(labelText: codexText(context, 'اسم المشروع')),
+              validator: (v) => v == null || v.trim().isEmpty ? codexText(context, 'اسم المشروع مطلوب') : null,
             ),
             const SizedBox(height: 10),
             TextFormField(
               controller: _description,
               minLines: 2,
               maxLines: 4,
-              decoration: const InputDecoration(labelText: 'وصف ونطاق المشروع'),
+              decoration: InputDecoration(labelText: codexText(context, 'وصف ونطاق المشروع')),
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: _status,
-              decoration: const InputDecoration(labelText: 'حالة المشروع'),
+              decoration: InputDecoration(labelText: codexText(context, 'حالة المشروع')),
               items: const [
-                DropdownMenuItem(value: 'planned', child: Text('مخطط')),
-                DropdownMenuItem(value: 'active', child: Text('قيد التنفيذ')),
-                DropdownMenuItem(value: 'on_hold', child: Text('متوقف مؤقتًا')),
-                DropdownMenuItem(value: 'completed', child: Text('مكتمل')),
-                DropdownMenuItem(value: 'cancelled', child: Text('ملغي')),
+                DropdownMenuItem(value: 'planned', child: Text(codexText(context, 'مخطط'))),
+                DropdownMenuItem(value: 'active', child: Text(codexText(context, 'قيد التنفيذ'))),
+                DropdownMenuItem(value: 'on_hold', child: Text(codexText(context, 'متوقف مؤقتًا'))),
+                DropdownMenuItem(value: 'completed', child: Text(codexText(context, 'مكتمل'))),
+                DropdownMenuItem(value: 'cancelled', child: Text(codexText(context, 'ملغي'))),
               ],
               onChanged: (v) => setState(() => _status = v ?? 'planned'),
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: _priority,
-              decoration: const InputDecoration(labelText: 'الأولوية'),
+              decoration: InputDecoration(labelText: codexText(context, 'الأولوية')),
               items: const [
-                DropdownMenuItem(value: 'low', child: Text('منخفض')),
-                DropdownMenuItem(value: 'medium', child: Text('متوسط')),
-                DropdownMenuItem(value: 'high', child: Text('مرتفع')),
-                DropdownMenuItem(value: 'urgent', child: Text('عاجل')),
+                DropdownMenuItem(value: 'low', child: Text(codexText(context, 'منخفض'))),
+                DropdownMenuItem(value: 'medium', child: Text(codexText(context, 'متوسط'))),
+                DropdownMenuItem(value: 'high', child: Text(codexText(context, 'مرتفع'))),
+                DropdownMenuItem(value: 'urgent', child: Text(codexText(context, 'عاجل'))),
               ],
               onChanged: (v) => setState(() => _priority = v ?? 'medium'),
             ),
@@ -1244,7 +1245,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
             OutlinedButton.icon(
               onPressed: () async { final value = await _pick(_start); if (value != null) setState(() => _start = value); },
               icon: const Icon(Icons.calendar_today),
-              label: Text(_start == null ? 'تاريخ البداية' : 'البداية: ${_date(_start!)}'),
+              label: Text(codexText(context, _start == null ? 'تاريخ البداية' : 'البداية: ${_date(_start!)}')),
             ),
             OutlinedButton.icon(
               onPressed: () async {
@@ -1252,7 +1253,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
                 if (value != null) setState(() => _due = value);
               },
               icon: const Icon(Icons.event),
-              label: Text(_due == null ? 'موعد التسليم' : 'التسليم: ${_date(_due!)}'),
+              label: Text(codexText(context, _due == null ? 'موعد التسليم' : 'التسليم: ${_date(_due!)}')),
             ),
           ]),
         )),
@@ -1263,7 +1264,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
           onPressed: () {
             if (!_form.currentState!.validate()) return;
             if (_start != null && _due != null && _due!.isBefore(_start!)) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('موعد التسليم يجب أن يكون بعد البداية')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'موعد التسليم يجب أن يكون بعد البداية'))));
               return;
             }
             Navigator.pop(context, {
@@ -1275,7 +1276,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
               'due_date': _due == null ? null : _dateIso(_due!),
             });
           },
-          child: Text(widget.existing == null ? 'إنشاء' : 'حفظ التعديلات'),
+          child: Text(codexText(context, widget.existing == null ? 'إنشاء' : 'حفظ التعديلات')),
         ),
       ],
     ),
