@@ -3,6 +3,7 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/localization/codex_localization.dart';
 
 
 class AutomationPage extends ConsumerStatefulWidget {
@@ -27,7 +28,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
   void dispose(){_tabs.dispose();super.dispose();}
   Future<_AutomationData> _load() async{
     final db=ref.read(supabaseClientProvider);
-    if(db==null)throw StateError('Supabase غير متصل');
+    if(db==null)throw StateError(codexText(context, 'Supabase غير متصل'));
     final r=await Future.wait([
       db.from('automation_rules').select().order('created_at',ascending:false).limit(200),
       db.from('automation_runs').select().order('started_at',ascending:false).limit(100),
@@ -35,13 +36,13 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     return _AutomationData((r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
   }
   String _statusLabel(dynamic status)=>switch(status){
-    'queued'=>'في الانتظار',
-    'running'=>'قيد التنفيذ',
-    'succeeded'=>'نجح التنفيذ',
-    'failed'=>'فشل التنفيذ',
-    'skipped'=>'تم التخطي',
-    'awaiting_approval'=>'بانتظار الموافقة',
-    _=>'حالة غير معروفة',
+    'queued'=>codexText(context, 'في الانتظار'),
+    'running'=>codexText(context, 'قيد التنفيذ'),
+    'succeeded'=>codexText(context, 'نجح التنفيذ'),
+    'failed'=>codexText(context, 'فشل التنفيذ'),
+    'skipped'=>codexText(context, 'تم التخطي'),
+    'awaiting_approval'=>codexText(context, 'بانتظار الموافقة'),
+    _=>codexText(context, 'حالة غير معروفة'),
   };
   bool _canManageAutomation() =>
       ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAutomation) ?? false;
@@ -49,7 +50,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
   void _refresh()=>setState(()=>_future=_load());
   Future<void> _create() async{
     if (!_canManageAutomation()) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا تملك صلاحية إنشاء قواعد الأتمتة.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'لا تملك صلاحية إنشاء قواعد الأتمتة.'))));
       return;
     }
     final db=ref.read(supabaseClientProvider);
@@ -60,58 +61,58 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     try{
       await db.from('automation_rules').insert({...values,'created_by_uid':uid});
       _refresh();
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ قاعدة الأتمتة.')));
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ قاعدة الأتمتة. راجع البيانات والصلاحيات وحاول مرة أخرى.')));}
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'تم حفظ قاعدة الأتمتة.'))));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'تعذر حفظ قاعدة الأتمتة. راجع البيانات والصلاحيات وحاول مرة أخرى.'))));}
   }
   Future<void> _toggle(Map<String,dynamic> rule,bool active) async{
     if (!_canManageAutomation()) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا تملك صلاحية تعديل قواعد الأتمتة.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'لا تملك صلاحية تعديل قواعد الأتمتة.'))));
       return;
     }
     final db=ref.read(supabaseClientProvider);if(db==null)return;
     try{await db.from('automation_rules').update({'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',rule['id']);_refresh();}
-    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث قاعدة الأتمتة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));}
+    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'تعذر تحديث قاعدة الأتمتة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));}
   }
   @override
   Widget build(BuildContext context){
     final policy=ref.watch(accessPolicyProvider).valueOrNull;
     final canManage=policy?.allows(CodexPermission.manageAutomation)??false;
     return Directionality(textDirection:Directionality.of(context),child:Scaffold(
-      appBar:AppBar(title:const Text('الأتمتة وقواعد التشغيل'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')],bottom:TabBar(controller:_tabs,tabs:const[Tab(text:'القواعد',icon:Icon(Icons.rule_folder_outlined)),Tab(text:'سجل التنفيذ',icon:Icon(Icons.history))])),
-      floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:const Text('قاعدة جديدة')):null,
+      appBar:AppBar(title:Text(codexText(context, 'الأتمتة وقواعد التشغيل')),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:codexText(context, 'تحديث'))],bottom:TabBar(controller:_tabs,tabs:const[Tab(text:codexText(context, 'القواعد'),icon:Icon(Icons.rule_folder_outlined)),Tab(text:codexText(context, 'سجل التنفيذ'),icon:Icon(Icons.history))])),
+      floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:Text(codexText(context, 'قاعدة جديدة'))):null,
       body:FutureBuilder<_AutomationData>(future:_future,builder:(context,snap){
         if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-        if(snap.hasError)return Center(child:Text('تعذر تحميل الأتمتة: ${snap.error}'));
+        if(snap.hasError)return Center(child:Text(codexText(context, 'تعذر تحميل الأتمتة: ${snap.error}')));
         final data=snap.data!;
         return TabBarView(controller:_tabs,children:[
           ListView(padding:const EdgeInsets.all(16),children:[
-            _ControlCenterHero(icon: Icons.auto_mode_rounded, eyebrow: 'CODEX WORKFLOW ENGINE', title: 'قواعد الأتمتة', subtitle: 'إدارة الأحداث والإجراءات الآلية المسموح بها داخل CODEX.'),
+            _ControlCenterHero(icon: Icons.auto_mode_rounded, eyebrow: 'CODEX WORKFLOW ENGINE', title: codexText(context, 'قواعد الأتمتة'), subtitle: codexText(context, 'إدارة الأحداث والإجراءات الآلية المسموح بها داخل CODEX.')),
             const SizedBox(height:10),
             Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              const Text('محرك أتمتة داخلي',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+              Text(codexText(context, 'محرك أتمتة داخلي'),style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
               const SizedBox(height:6),
-              const Text('القواعد النشطة تعمل عند إضافة عميل أو مشروع أو مهمة، وإكمال مهمة، واستلام دفعة، أو تفعيل عقد. الإجراءات المسموحة حاليًا: إنشاء مهمة وإرسال إشعار للمالك أو مستخدم محدد.'),
+              Text(codexText(context, 'القواعد النشطة تعمل عند إضافة عميل أو مشروع أو مهمة، وإكمال مهمة، واستلام دفعة، أو تفعيل عقد. الإجراءات المسموحة حاليًا: إنشاء مهمة وإرسال إشعار للمالك أو مستخدم محدد.')),
               const SizedBox(height:8),
-              Text('قواعد: ${data.rules.length} • عمليات: ${data.runs.length}',style:Theme.of(context).textTheme.bodySmall),
+              Text(codexText(context, 'قواعد: ${data.rules.length} • عمليات: ${data.runs.length}'),style:Theme.of(context).textTheme.bodySmall),
             ]))),
             if(data.rules.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد قواعد أتمتة بعد.'))),
             for(final rule in data.rules)
               Card(child:SwitchListTile(
                 value:rule['is_active']==true,
                 onChanged:canManage?(v)=>_toggle(rule,v):null,
-                title:Text(rule['name'] as String? ?? 'قاعدة بدون اسم',style:const TextStyle(fontWeight:FontWeight.w800)),
-                subtitle:Text('${triggers[rule['trigger_event']]??rule['trigger_event']} • ${(rule['actions'] as List? ?? []).length} إجراء'),
+                title:Text(rule['name'] as String? ?? codexText(context, 'قاعدة بدون اسم'),style:const TextStyle(fontWeight:FontWeight.w800)),
+                subtitle:Text('${codexText(context, triggers[rule['trigger_event']]??rule['trigger_event'] as String? ?? 'حدث')} • ${(rule['actions'] as List? ?? []).length} ${codexText(context, 'إجراء')}'),
                 secondary:const Icon(Icons.bolt_outlined),
               )),
           ]),
           ListView(padding:const EdgeInsets.all(16),children:[
-            _ControlCenterHero(icon: Icons.route_rounded, eyebrow: 'AUTOMATION ACTIVITY', title: 'سجل تنفيذ الأتمتة', subtitle: 'تابع العمليات المنتظرة والجارية والناجحة، وراجع الإخفاقات.'),
+            _ControlCenterHero(icon: Icons.route_rounded, eyebrow: 'AUTOMATION ACTIVITY', title: codexText(context, 'سجل تنفيذ الأتمتة'), subtitle: codexText(context, 'تابع العمليات المنتظرة والجارية والناجحة، وراجع الإخفاقات.')),
             const SizedBox(height:10),
             if(data.runs.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد عمليات تنفيذ مسجلة بعد.'))),
             for(final run in data.runs)
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(run['status']){'succeeded'=>Icons.check_circle_outline,'failed'=>Icons.error_outline,'running'=>Icons.sync,'queued'=>Icons.schedule_outlined,'skipped'=>Icons.remove_circle_outline,'awaiting_approval'=>Icons.pending_outlined,_=>Icons.history})),
-                title:Text(_AutomationPageState.triggers[run['trigger_event']] ?? (run['trigger_event'] as String? ?? 'حدث')),
+                title:Text(codexText(context, _AutomationPageState.triggers[run['trigger_event']] ?? (run['trigger_event'] as String? ?? 'حدث'))),
                 subtitle:Text('${_statusLabel(run['status'])} • ${run['started_at']}\n${run['error_message']??''}'),
                 isThreeLine:true,
               )),
@@ -168,16 +169,16 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
 
   void _save(){
     if(_name.text.trim().length<2){
-      _message('اكتب اسمًا واضحًا للقاعدة (حرفان على الأقل).');
+      _message(codexText(context, 'اكتب اسمًا واضحًا للقاعدة (حرفان على الأقل).'));
       return;
     }
     if(_actions.isEmpty||_actions.length>5){
-      _message('أضف إجراءً واحدًا على الأقل، وبحد أقصى 5 إجراءات.');
+      _message(codexText(context, 'أضف إجراءً واحدًا على الأقل، وبحد أقصى 5 إجراءات.'));
       return;
     }
     for(final action in _actions){
       if(action.type=='create_task'&&action.title.text.trim().length<2){
-        _message('عنوان المهمة يجب أن يحتوي على حرفين على الأقل.');
+        _message(codexText(context, 'عنوان المهمة يجب أن يحتوي على حرفين على الأقل.'));
         return;
       }
     }
@@ -186,20 +187,20 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
       final key=condition.field.text.trim();
       final raw=condition.value.text.trim();
       if(key.isEmpty||raw.isEmpty){
-        _message('أكمل اسم الحقل والقيمة في كل شرط، أو احذف الشرط غير المكتمل.');
+        _message(codexText(context, 'أكمل اسم الحقل والقيمة في كل شرط، أو احذف الشرط غير المكتمل.'));
         return;
       }
       if(conditions.containsKey(key)){
-        _message('لا يمكن تكرار حقل الشرط نفسه.');
+        _message(codexText(context, 'لا يمكن تكرار حقل الشرط نفسه.'));
         return;
       }
       if(condition.valueType=='number'){
         final number=num.tryParse(raw);
-        if(number==null){_message('قيمة الشرط الرقمي غير صحيحة: $raw');return;}
+        if(number==null){_message(codexText(context, 'قيمة الشرط الرقمي غير صحيحة: $raw'));return;}
         conditions[key]=number;
       }else if(condition.valueType=='boolean'){
         if(raw!='true'&&raw!='false'){
-          _message('القيمة المنطقية يجب أن تكون true أو false.');
+          _message(codexText(context, 'القيمة المنطقية يجب أن تكون true أو false.'));
           return;
         }
         conditions[key]=raw=='true';
@@ -238,7 +239,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
   Widget build(BuildContext context)=>Directionality(
     textDirection:Directionality.of(context),
     child:AlertDialog(
-      title:const Text('إنشاء قاعدة أتمتة'),
+      title:Text(codexText(context, 'إنشاء قاعدة أتمتة')),
       content:SizedBox(
         width:MediaQuery.sizeOf(context).width<540
           ?MediaQuery.sizeOf(context).width*.88
@@ -248,14 +249,14 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
             mainAxisSize:MainAxisSize.min,
             crossAxisAlignment:CrossAxisAlignment.stretch,
             children:[
-              TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم القاعدة *')),
+              TextField(controller:_name,decoration:InputDecoration(labelText:codexText(context, 'اسم القاعدة *'))),
               const SizedBox(height:8),
-              TextField(controller:_description,maxLines:2,decoration:const InputDecoration(labelText:'الوصف')),
+              TextField(controller:_description,maxLines:2,decoration:InputDecoration(labelText:codexText(context, 'الوصف'))),
               const SizedBox(height:12),
               DropdownButtonFormField<String>(
                 initialValue:_trigger,
                 isExpanded:true,
-                decoration:const InputDecoration(labelText:'عند حدوث'),
+                decoration:InputDecoration(labelText:codexText(context, 'عند حدوث')),
                 items:_AutomationPageState.triggers.entries.map((entry)=>DropdownMenuItem(
                   value:entry.key,
                   child:Text(entry.value,overflow:TextOverflow.ellipsis),
@@ -264,10 +265,10 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
               ),
               const SizedBox(height:18),
               Row(children:[
-                const Expanded(child:Text('شروط التشغيل',style:TextStyle(fontWeight:FontWeight.w800))),
-                TextButton.icon(onPressed:_conditions.length<10?_addCondition:null,icon:const Icon(Icons.add),label:const Text('إضافة شرط')),
+                Expanded(child:Text(codexText(context, 'شروط التشغيل'),style:const TextStyle(fontWeight:FontWeight.w800))),
+                TextButton.icon(onPressed:_conditions.length<10?_addCondition:null,icon:const Icon(Icons.add),label:Text(codexText(context, 'إضافة شرط'))),
               ]),
-              const Text('كل الشروط يجب أن تتحقق. المقارنة تطابق القيمة تمامًا.',style:TextStyle(fontSize:12,color:Colors.grey)),
+              Text(codexText(context, 'كل الشروط يجب أن تتحقق. المقارنة تطابق القيمة تمامًا.'),style:TextStyle(fontSize:12,color:Colors.grey)),
               for(var i=0;i<_conditions.length;i++)
                 Card(
                   margin:const EdgeInsets.only(top:8),
@@ -277,18 +278,18 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
                       Row(children:[
                         Expanded(child:TextField(
                           controller:_conditions[i].field,
-                          decoration:const InputDecoration(labelText:'اسم الحقل في الحدث',hintText:'مثال: source أو status'),
+                          decoration:InputDecoration(labelText:codexText(context, 'اسم الحقل في الحدث'),hintText:'source or status'),
                         )),
-                        IconButton(onPressed:()=>_removeCondition(i),icon:const Icon(Icons.delete_outline),tooltip:'حذف الشرط'),
+                        IconButton(onPressed:()=>_removeCondition(i),icon:const Icon(Icons.delete_outline),tooltip:codexText(context, 'حذف الشرط')),
                       ]),
                       const SizedBox(height:6),
                       Row(children:[
                         Expanded(child:DropdownButtonFormField<String>(
                           initialValue:_conditions[i].valueType,
-                          decoration:const InputDecoration(labelText:'نوع القيمة'),
+                          decoration:InputDecoration(labelText:codexText(context, 'نوع القيمة')),
                           items:const[
-                            DropdownMenuItem(value:'string',child:Text('نص')),
-                            DropdownMenuItem(value:'number',child:Text('رقم')),
+                            DropdownMenuItem(value:'string',child:Text(codexText(context, 'نص'))),
+                            DropdownMenuItem(value:'number',child:Text(codexText(context, 'رقم'))),
                             DropdownMenuItem(value:'boolean',child:Text('true / false')),
                           ],
                           onChanged:(value)=>setState(()=>_conditions[i].valueType=value??'string'),
@@ -296,7 +297,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
                         const SizedBox(width:8),
                         Expanded(child:TextField(
                           controller:_conditions[i].value,
-                          decoration:const InputDecoration(labelText:'القيمة المطابقة'),
+                          decoration:InputDecoration(labelText:codexText(context, 'القيمة المطابقة')),
                         )),
                       ]),
                     ]),
@@ -304,10 +305,10 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
                 ),
               const Divider(height:26),
               Row(children:[
-                const Expanded(child:Text('الإجراءات',style:TextStyle(fontWeight:FontWeight.w800))),
-                TextButton.icon(onPressed:_actions.length<5?_addAction:null,icon:const Icon(Icons.add),label:const Text('إضافة إجراء')),
+                Expanded(child:Text(codexText(context, 'الإجراءات'),style:const TextStyle(fontWeight:FontWeight.w800))),
+                TextButton.icon(onPressed:_actions.length<5?_addAction:null,icon:const Icon(Icons.add),label:Text(codexText(context, 'إضافة إجراء'))),
               ]),
-              const Text('يمكن تنفيذ حتى 5 إجراءات بالترتيب. لا تُفعّل القاعدة إلا بعد مراجعتها.',style:TextStyle(fontSize:12,color:Colors.grey)),
+              Text(codexText(context, 'يمكن تنفيذ حتى 5 إجراءات بالترتيب. لا تُفعّل القاعدة إلا بعد مراجعتها.'),style:TextStyle(fontSize:12,color:Colors.grey)),
               for(var i=0;i<_actions.length;i++)
                 Card(
                   margin:const EdgeInsets.only(top:8),
@@ -317,41 +318,41 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
                       crossAxisAlignment:CrossAxisAlignment.stretch,
                       children:[
                         Row(children:[
-                          Expanded(child:Text('الإجراء ${i+1}',style:const TextStyle(fontWeight:FontWeight.w800))),
-                          if(_actions.length>1)IconButton(onPressed:()=>_removeAction(i),icon:const Icon(Icons.delete_outline),tooltip:'حذف الإجراء'),
+                          Expanded(child:Text('${codexText(context, 'الإجراء')} ${i+1}',style:const TextStyle(fontWeight:FontWeight.w800))),
+                          if(_actions.length>1)IconButton(onPressed:()=>_removeAction(i),icon:const Icon(Icons.delete_outline),tooltip:codexText(context, 'حذف الإجراء')),
                         ]),
                         DropdownButtonFormField<String>(
                           initialValue:_actions[i].type,
                           isExpanded:true,
-                          decoration:const InputDecoration(labelText:'نوع الإجراء'),
+                          decoration:InputDecoration(labelText:codexText(context, 'نوع الإجراء')),
                           items:const[
-                            DropdownMenuItem(value:'notify_owner',child:Text('إشعار المالك')),
-                            DropdownMenuItem(value:'notify_user',child:Text('إشعار المسؤول عن الحدث أو المكلّف')),
-                            DropdownMenuItem(value:'create_task',child:Text('إنشاء مهمة تلقائيًا')),
+                            DropdownMenuItem(value:'notify_owner',child:Text(codexText(context, 'إشعار المالك'))),
+                            DropdownMenuItem(value:'notify_user',child:Text(codexText(context, 'إشعار المسؤول عن الحدث أو المكلّف'))),
+                            DropdownMenuItem(value:'create_task',child:Text(codexText(context, 'إنشاء مهمة تلقائيًا'))),
                           ],
                           onChanged:(value)=>setState(()=>_actions[i].type=value??_actions[i].type),
                         ),
                         const SizedBox(height:8),
                         TextField(
                           controller:_actions[i].title,
-                          decoration:InputDecoration(labelText:_actions[i].type=='create_task'?'عنوان المهمة *':'عنوان الإشعار'),
+                          decoration:InputDecoration(labelText:codexText(context, _actions[i].type=='create_task'?'عنوان المهمة *':'عنوان الإشعار')),
                         ),
                         const SizedBox(height:8),
                         TextField(
                           controller:_actions[i].body,
                           maxLines:2,
-                          decoration:InputDecoration(labelText:_actions[i].type=='create_task'?'وصف المهمة':'نص الإشعار'),
+                          decoration:InputDecoration(labelText:codexText(context, _actions[i].type=='create_task'?'وصف المهمة':'نص الإشعار')),
                         ),
                         if(_actions[i].type=='create_task')...[
                           const SizedBox(height:8),
                           DropdownButtonFormField<String>(
                             initialValue:_actions[i].priority,
-                            decoration:const InputDecoration(labelText:'أولوية المهمة'),
+                            decoration:InputDecoration(labelText:codexText(context, 'أولوية المهمة')),
                             items:const[
-                              DropdownMenuItem(value:'low',child:Text('منخفضة')),
-                              DropdownMenuItem(value:'medium',child:Text('متوسطة')),
-                              DropdownMenuItem(value:'high',child:Text('عالية')),
-                              DropdownMenuItem(value:'urgent',child:Text('عاجلة')),
+                              DropdownMenuItem(value:'low',child:Text(codexText(context, 'منخفضة'))),
+                              DropdownMenuItem(value:'medium',child:Text(codexText(context, 'متوسطة'))),
+                              DropdownMenuItem(value:'high',child:Text(codexText(context, 'عالية'))),
+                              DropdownMenuItem(value:'urgent',child:Text(codexText(context, 'عاجلة'))),
                             ],
                             onChanged:(value)=>setState(()=>_actions[i].priority=value??'medium'),
                           ),
@@ -365,7 +366,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
         ),
       ),
       actions:[
-        TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+        TextButton(onPressed:()=>Navigator.pop(context),child:Text(codexText(context, 'إلغاء'))),
         FilledButton(onPressed:_save,child:const Text('حفظ كمتوقفة')),
       ],
     ),
