@@ -118,7 +118,7 @@ class ClientDetailsPage extends ConsumerWidget {
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', client.id).select('id').maybeSingle();
       if (updated == null) {
-        throw StateError('لم يتم تسجيل التحقق؛ ربما لم يعد العميل متاحًا أو لا تملك الصلاحية.');
+        throw StateError(codexText(context, 'لم يتم تسجيل التحقق؛ ربما لم يعد العميل متاحًا أو لا تملك الصلاحية.'));
       }
       ref.invalidate(clientsProvider);
       if (context.mounted) {
@@ -263,7 +263,7 @@ class ClientDetailsPage extends ConsumerWidget {
                     _DetailTile(icon: Icons.confirmation_number_outlined, label: codexText(context, 'معرّف السجل الأصلي'), value: client.customFields['lead_id']?.toString() ?? ''),
                     _DetailTile(icon: Icons.category_outlined, label: codexText(context, 'القطاع'), value: client.customFields['sector']?.toString() ?? ''),
                     _DetailTile(icon: Icons.location_city_outlined, label: codexText(context, 'المدينة'), value: client.customFields['city']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.verified_user_outlined, label: codexText(context, 'حالة الهاتف'), value: client.customFields['phone_status']?.toString() ?? codexText(context, 'يحتاج تحققًا يدويًا')),
+                    _DetailTile(icon: Icons.verified_user_outlined, label: codexText(context, 'حالة الهاتف'), value: codexText(context, client.customFields['phone_status']?.toString() ?? 'يحتاج تحققًا يدويًا')),
                     _DetailTile(icon: Icons.chat_outlined, label: codexText(context, 'حالة WhatsApp'), value: client.customFields['whatsapp_status']?.toString() ?? codexText(context, 'غير متحقق')),
                     _DetailTile(icon: Icons.language_outlined, label: codexText(context, 'الموقع الإلكتروني'), value: client.customFields['website']?.toString() ?? ''),
                     _DetailTile(icon: Icons.link_outlined, label: codexText(context, 'روابط السوشيال'), value: client.customFields['social_links']?.toString() ?? ''),
