@@ -1,6 +1,7 @@
 import 'dart:convert';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter/material.dart';
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/widgets/codex_page_header.dart';
@@ -29,7 +30,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
 
   Future<List<Map<String,dynamic>>> _fetchPage(int offset) async {
     final db=ref.read(supabaseClientProvider);
-    if(db==null) throw StateError('Supabase غير متصل');
+    if(db==null) throw StateError(codexText(context, 'Supabase غير متصل'));
     final columns='id,actor_uid,action,entity_type,entity_id,before_data,after_data,created_at';
     var query=db.from('audit_logs').select(columns);
     if(!_includeMonitorEvents)query=query.neq('entity_type','infrastructure_monitors');
@@ -89,7 +90,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
       if(!mounted)return;
       setState(()=>_loadingMore=false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content:Text('تعذر تحميل السجلات الأقدم. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.')),
+        SnackBar(content:Text(codexText(context, 'تعذر تحميل السجلات الأقدم. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'))),
       );
     }
   }
@@ -115,19 +116,19 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
     await showDialog<void>(context:context,builder:(ctx)=>Directionality(
       textDirection:Directionality.of(context),
       child:AlertDialog(
-        title:Text('تفاصيل التغيير • ${row['entity_type']}'),
+        title:Text(codexText(context, 'تفاصيل التغيير • ${row['entity_type']}')),
         content:SizedBox(width:MediaQuery.sizeOf(ctx).width < 680 ? MediaQuery.sizeOf(ctx).width * .9 : 620,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('الإجراء: ${row['action']}'),
-          Text('المعرف: ${row['entity_id']??'—'}'),
-          Text('المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}'),
+          Text(codexText(context, 'الإجراء: ${row['action']}')),
+          Text(codexText(context, 'المعرف: ${row['entity_id']??'—'}')),
+          Text(codexText(context, 'المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}')),
           const SizedBox(height:12),
-          const Text('قبل التعديل',style:TextStyle(fontWeight:FontWeight.w900)),
+          Text(codexText(context, 'قبل التعديل'),style:const TextStyle(fontWeight:FontWeight.w900)),
           SelectableText(before==null?'—':const JsonEncoder.withIndent('  ').convert(_redact(before))),
           const SizedBox(height:12),
-          const Text('بعد التعديل',style:TextStyle(fontWeight:FontWeight.w900)),
+          Text(codexText(context, 'بعد التعديل'),style:const TextStyle(fontWeight:FontWeight.w900)),
           SelectableText(after==null?'—':const JsonEncoder.withIndent('  ').convert(_redact(after))),
         ]))),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إغلاق'))],
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(codexText(context, 'إغلاق')))],
       ),
     ));
   }
@@ -135,28 +136,28 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
   Widget build(BuildContext context)=>Directionality(
     textDirection:Directionality.of(context),
     child:Scaffold(
-      appBar:AppBar(title:const Text('سجل المراجعة والتغييرات'),actions:[IconButton(onPressed:_refresh,tooltip:'تحديث',icon:const Icon(Icons.refresh))]),
+      appBar:AppBar(title:Text(codexText(context, 'سجل المراجعة والتغييرات')),actions:[IconButton(onPressed:_refresh,tooltip:codexText(context, 'تحديث'),icon:const Icon(Icons.refresh))]),
       body:FutureBuilder<List<Map<String,dynamic>>>(
         future:_future,
         builder:(context,snap){
           if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-          if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.shield_outlined,size:42),const Text('تعذر تحميل سجل المراجعة'),Text('${snap.error}',textAlign:TextAlign.center),TextButton(onPressed:_refresh,child:const Text('إعادة المحاولة'))])));
+          if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.shield_outlined,size:42),Text(codexText(context, 'تعذر تحميل سجل المراجعة')),Text('${snap.error}',textAlign:TextAlign.center),TextButton(onPressed:_refresh,child:Text(codexText(context, 'إعادة المحاولة')))])));
           final all=_rows;
           final rows=all;
           final entityTypes=<String>{'all',...all.map((e)=>e['entity_type'] as String? ?? 'unknown')}.toList()..sort();
           return ListView(padding:const EdgeInsets.all(16),children:[
             const CodexPageHeader(
               icon: Icons.shield_outlined,
-              title: 'سجل المراجعة والتغييرات',
-              subtitle: 'تتبع العمليات الحساسة والتعديلات المسجلة داخل النظام.',
+              title: codexText(context, 'سجل المراجعة والتغييرات'),
+              subtitle: codexText(context, 'تتبع العمليات الحساسة والتعديلات المسجلة داخل النظام.'),
             ),
             const SizedBox(height:10),
             Card(child:Padding(padding:const EdgeInsets.all(16),child:Row(children:[
               const Icon(Icons.security_outlined,size:30),
               const SizedBox(width:12),
               Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                const Text('سجل مركزي للعمليات الحساسة',style:TextStyle(fontWeight:FontWeight.w900)),
-                Text('المعروض ${all.length} عملية • فحوصات المراقبة الروتينية مخفية افتراضيًا',style:Theme.of(context).textTheme.bodySmall),
+                Text(codexText(context, 'سجل مركزي للعمليات الحساسة'),style:const TextStyle(fontWeight:FontWeight.w900)),
+                Text(codexText(context, 'المعروض ${all.length} عملية • فحوصات المراقبة الروتينية مخفية افتراضيًا'),style:Theme.of(context).textTheme.bodySmall),
               ])),
             ]))),
             const SizedBox(height:10),
@@ -166,15 +167,15 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
               textDirection:Directionality.of(context),
               decoration:const InputDecoration(
                 prefixIcon:Icon(Icons.search),
-                hintText:'بحث بالمنفذ أو نوع السجل أو الإجراء أو UUID',
+                hintText:codexText(context, 'بحث بالمنفذ أو نوع السجل أو الإجراء أو UUID'),
                 border:OutlineInputBorder(),
               ),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _includeMonitorEvents,
-              title: const Text('إظهار فحوصات البنية التحتية'),
-              subtitle: const Text('تشمل تحديثات المراقبة الآلية المتكررة.'),
+              title: Text(codexText(context, 'إظهار فحوصات البنية التحتية')),
+              subtitle: Text(codexText(context, 'تشمل تحديثات المراقبة الآلية المتكررة.')),
               onChanged: (value) {
                 setState(() => _includeMonitorEvents = value);
                 _refresh();
@@ -183,34 +184,34 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
             const SizedBox(height:8),
             DropdownButtonFormField<String>(
               value:_entityFilter,
-              decoration:const InputDecoration(labelText:'نوع السجل',border:OutlineInputBorder()),
+              decoration:InputDecoration(labelText:codexText(context, 'نوع السجل'),border:const OutlineInputBorder()),
               items:entityTypes.map((e)=>DropdownMenuItem(
                 value:e,
-                child:Text(e=='all'?'كل أنواع السجلات':e),
+                child:Text(codexText(context, e=='all'?'كل أنواع السجلات':e)),
               )).toList(),
               onChanged:(v){setState(()=>_entityFilter=v??'all');_refresh();},
             ),
             const SizedBox(height:8),
             Wrap(spacing:6,children:[
-              _chip('all','كل الإجراءات'),
-              _chip('insert','إضافة'),
-              _chip('update','تعديل'),
-              _chip('delete','حذف'),
+              _chip('all',codexText(context, 'كل الإجراءات')),
+              _chip('insert',codexText(context, 'إضافة')),
+              _chip('update',codexText(context, 'تعديل')),
+              _chip('delete',codexText(context, 'حذف')),
             ]),
             const SizedBox(height:6),
-            Text('السجلات المحمّلة: ${rows.length}',style:Theme.of(context).textTheme.bodySmall),
+            Text(codexText(context, 'السجلات المحمّلة: ${rows.length}'),style:Theme.of(context).textTheme.bodySmall),
             const SizedBox(height:10),
             if(rows.isEmpty) const Padding(padding:EdgeInsets.all(30),child:Center(child:Text('لا توجد عمليات مسجلة في هذا النطاق.'))),
             for(final row in rows)
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(row['action']){'insert'=>Icons.add,'update'=>Icons.edit_outlined,'delete'=>Icons.delete_outline,_=>Icons.history})),
                 title:Text('${row['entity_type']} • ${row['action']}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w800)),
-                subtitle:Text('المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}\n${row['created_at']}',maxLines:2,overflow:TextOverflow.ellipsis),
+                subtitle:Text(codexText(context, 'المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}\n${row['created_at']}'),maxLines:2,overflow:TextOverflow.ellipsis),
                 isThreeLine:true,
                 trailing:const Icon(Icons.chevron_left),
                 onTap:()=>_details(row),
               )),
-            if(_hasMore)Padding(padding:const EdgeInsets.symmetric(vertical:14),child:Center(child:OutlinedButton.icon(onPressed:_loadingMore?null:_loadMore,icon:_loadingMore?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.history),label:Text(_loadingMore?'جاري تحميل السجلات':'تحميل سجلات أقدم')))),
+            if(_hasMore)Padding(padding:const EdgeInsets.symmetric(vertical:14),child:Center(child:OutlinedButton.icon(onPressed:_loadingMore?null:_loadMore,icon:_loadingMore?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.history),label:Text(codexText(context, _loadingMore?'جاري تحميل السجلات':'تحميل سجلات أقدم'))))),
           ]);
         },
       ),
