@@ -326,7 +326,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.receipt_outlined),
                   title: Text(clientNames[payment['client_id']] ?? projectNames[payment['project_id']] ?? codexText(context, 'دفعة مشروع')),
-                  subtitle: Text('${codexText(context, _paymentType(payment['payment_type']))} • ${payment['status'] == 'paid' ? 'مدفوعة' : payment['status'] == 'void' ? 'ملغاة' : 'معلقة'}'),
+                  subtitle: Text('${codexText(context, _paymentType(payment['payment_type']))} • ${codexText(context, payment['status'] == 'paid' ? 'مدفوعة' : payment['status'] == 'void' ? 'ملغاة' : 'معلقة')}'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -960,7 +960,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
     title: Text(codexText(context, widget.initial == null ? 'إضافة اشتراك خدمة' : 'تعديل اشتراك خدمة')),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       DropdownButtonFormField<String?>(value: _clientId, decoration: InputDecoration(labelText: codexText(context, 'العميل')), items: [
-        for (final c in widget.clients) DropdownMenuItem<String?>(value: c['id'] as String, child: Text(c['full_name'] as String? ?? 'عميل')),
+        for (final c in widget.clients) DropdownMenuItem<String?>(value: c['id'] as String, child: Text(c['full_name'] as String? ?? codexText(context, 'عميل'))),
       ], onChanged: (v) => setState(() => _clientId = v)),
       const SizedBox(height: 10),
       TextField(controller: _service, decoration: InputDecoration(labelText: codexText(context, 'اسم الخدمة'))),
