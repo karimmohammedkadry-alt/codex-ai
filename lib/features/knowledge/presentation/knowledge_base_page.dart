@@ -310,10 +310,10 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                             [
                               if ((article['category'] as String? ?? '').isNotEmpty) article['category'] as String,
                               _articleTypeLabel(article['article_type'] as String?),
-                              'الإصدار ${article['version'] ?? 1}',
+                              codexText(context, 'الإصدار ${article['version'] ?? 1}'),
                               if ((article['tags'] as List? ?? []).isNotEmpty) (article['tags'] as List).join(', '),
                               _statusLabel(article['status'] as String?),
-                              if (article['visibility'] == 'owner_admin') 'للمالك والمدير فقط',
+                              if (article['visibility'] == 'owner_admin') codexText(context, 'للمالك والمدير فقط'),
                               if ((article['summary'] as String? ?? '').isNotEmpty) article['summary'] as String,
                             ].join(' • '),
                             maxLines: 2,
@@ -329,13 +329,13 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                                   if (value == 'archive') _setStatus(article, 'archived');
                                 },
                                 itemBuilder: (_) => [
-                                  const PopupMenuItem(value: 'edit', child: Text('تعديل')),
+                                  PopupMenuItem(value: 'edit', child: Text(codexText(context, 'تعديل'))),
                                   if (article['status'] != 'published')
-                                    const PopupMenuItem(value: 'publish', child: Text('نشر')),
+                                    PopupMenuItem(value: 'publish', child: Text(codexText(context, 'نشر'))),
                                   if (article['status'] != 'draft')
-                                    const PopupMenuItem(value: 'draft', child: Text('إرجاع لمسودة')),
+                                    PopupMenuItem(value: 'draft', child: Text(codexText(context, 'إرجاع لمسودة'))),
                                   if (article['status'] != 'archived')
-                                    const PopupMenuItem(value: 'archive', child: Text('أرشفة')),
+                                    PopupMenuItem(value: 'archive', child: Text(codexText(context, 'أرشفة'))),
                                 ],
                               )
                             : const Icon(Icons.chevron_left),
@@ -360,14 +360,14 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
   );
 
   String _articleTypeLabel(String? type) => switch (type) {
-    'sop' => 'إجراء تشغيل', 'guide' => 'دليل', 'troubleshooting' => 'حل مشكلة',
-    'policy' => 'سياسة', 'reference' => 'مرجع', _ => 'دليل',
+    'sop' => codexText(context, 'إجراء تشغيل'), 'guide' => codexText(context, 'دليل'), 'troubleshooting' => codexText(context, 'حل مشكلة'),
+    'policy' => codexText(context, 'سياسة'), 'reference' => codexText(context, 'مرجع'), _ => codexText(context, 'دليل'),
   };
 
   String _statusLabel(String? status) => switch (status) {
-    'published' => 'منشور',
-    'archived' => 'مؤرشف',
-    _ => 'مسودة',
+    'published' => codexText(context, 'منشور'),
+    'archived' => codexText(context, 'مؤرشف'),
+    _ => codexText(context, 'مسودة'),
   };
 
   IconData _categoryIcon(String? category) => switch (category) {
@@ -432,57 +432,57 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: Text(widget.article == null ? 'إضافة مقال للمعرفة الداخلية' : 'تعديل المقال'),
+      title: Text(codexText(context, widget.article == null ? 'إضافة مقال للمعرفة الداخلية' : 'تعديل المقال')),
       content: SizedBox(
         width: MediaQuery.sizeOf(context).width < 640 ? MediaQuery.sizeOf(context).width * .88 : 560,
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان المقال *')),
+            TextField(controller: _title, decoration: InputDecoration(labelText: codexText(context, 'عنوان المقال *'))),
             const SizedBox(height: 10),
-            TextField(controller: _summary, maxLines: 2, decoration: const InputDecoration(labelText: 'ملخص مختصر')),
+            TextField(controller: _summary, maxLines: 2, decoration: InputDecoration(labelText: codexText(context, 'ملخص مختصر'))),
             const SizedBox(height: 10),
-            TextField(controller: _category, decoration: const InputDecoration(labelText: 'التصنيف')),
+            TextField(controller: _category, decoration: InputDecoration(labelText: codexText(context, 'التصنيف'))),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: _articleType,
-              decoration: const InputDecoration(labelText: 'نوع المقال'),
-              items: const [
-                DropdownMenuItem(value: 'sop', child: Text('إجراء تشغيل')),
-                DropdownMenuItem(value: 'guide', child: Text('دليل')),
-                DropdownMenuItem(value: 'troubleshooting', child: Text('حل مشكلة')),
-                DropdownMenuItem(value: 'policy', child: Text('سياسة')),
-                DropdownMenuItem(value: 'reference', child: Text('مرجع')),
+              decoration: InputDecoration(labelText: codexText(context, 'نوع المقال')),
+              items: [
+                DropdownMenuItem(value: 'sop', child: Text(codexText(context, 'إجراء تشغيل'))),
+                DropdownMenuItem(value: 'guide', child: Text(codexText(context, 'دليل'))),
+                DropdownMenuItem(value: 'troubleshooting', child: Text(codexText(context, 'حل مشكلة'))),
+                DropdownMenuItem(value: 'policy', child: Text(codexText(context, 'سياسة'))),
+                DropdownMenuItem(value: 'reference', child: Text(codexText(context, 'مرجع'))),
               ],
               onChanged: (v) => setState(() => _articleType = v ?? _articleType),
             ),
             const SizedBox(height: 10),
-            TextField(controller: _tags, decoration: const InputDecoration(labelText: 'وسوم مفصولة بفاصلة')),
+            TextField(controller: _tags, decoration: InputDecoration(labelText: codexText(context, 'وسوم مفصولة بفاصلة'))),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: _relatedType,
-              decoration: const InputDecoration(labelText: 'نوع العنصر المرتبط'),
-              items: const [
-                DropdownMenuItem(value: 'none', child: Text('بدون ربط')),
-                DropdownMenuItem(value: 'project', child: Text('مشروع')),
-                DropdownMenuItem(value: 'task', child: Text('مهمة')),
-                DropdownMenuItem(value: 'client', child: Text('عميل')),
-                DropdownMenuItem(value: 'social_campaign', child: Text('حملة سوشيال')),
+              decoration: InputDecoration(labelText: codexText(context, 'نوع العنصر المرتبط')),
+              items: [
+                DropdownMenuItem(value: 'none', child: Text(codexText(context, 'بدون ربط'))),
+                DropdownMenuItem(value: 'project', child: Text(codexText(context, 'مشروع'))),
+                DropdownMenuItem(value: 'task', child: Text(codexText(context, 'مهمة'))),
+                DropdownMenuItem(value: 'client', child: Text(codexText(context, 'عميل'))),
+                DropdownMenuItem(value: 'social_campaign', child: Text(codexText(context, 'حملة سوشيال'))),
               ],
               onChanged: (v) => setState(() => _relatedType = v ?? 'none'),
             ),
             if (_relatedType != 'none') ...[
               const SizedBox(height: 8),
-              TextField(controller: _relatedId, decoration: const InputDecoration(labelText: 'معرف العنصر (UUID)')),
+              TextField(controller: _relatedId, decoration: InputDecoration(labelText: codexText(context, 'معرف العنصر (UUID)'))),
             ],
             const SizedBox(height: 8),
-            TextField(controller: _reviewDue, decoration: const InputDecoration(labelText: 'موعد المراجعة القادم (YYYY-MM-DD)')),
+            TextField(controller: _reviewDue, decoration: InputDecoration(labelText: codexText(context, 'موعد المراجعة القادم (YYYY-MM-DD)'))),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: _visibility,
-              decoration: const InputDecoration(labelText: 'مستوى الإتاحة'),
-              items: const [
-                DropdownMenuItem(value: 'team', child: Text('كل أعضاء الفريق بعد النشر')),
-                DropdownMenuItem(value: 'owner_admin', child: Text('المالك والمدير فقط')),
+              decoration: InputDecoration(labelText: codexText(context, 'مستوى الإتاحة')),
+              items: [
+                DropdownMenuItem(value: 'team', child: Text(codexText(context, 'كل أعضاء الفريق بعد النشر'))),
+                DropdownMenuItem(value: 'owner_admin', child: Text(codexText(context, 'المالك والمدير فقط'))),
               ],
               onChanged: (value) => setState(() => _visibility = value ?? 'team'),
             ),
@@ -491,8 +491,8 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
               controller: _content,
               minLines: 8,
               maxLines: 14,
-              decoration: const InputDecoration(
-                labelText: 'المحتوى *',
+              decoration: InputDecoration(
+                labelText: codexText(context, 'المحتوى *'),
                 alignLabelWithHint: true,
                 border: OutlineInputBorder(),
               ),
@@ -501,7 +501,7 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(
           onPressed: () {
             final title = _title.text.trim();
@@ -532,7 +532,7 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
               'review_due_at': reviewDate?.toIso8601String().substring(0, 10),
             });
           },
-          child: const Text('حفظ كمسودة'),
+          child: Text(codexText(context, 'حفظ كمسودة')),
         ),
       ],
     ),
