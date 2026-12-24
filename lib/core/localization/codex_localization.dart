@@ -1570,4 +1570,5 @@ const Map<String, String> _codexPrefixes = {
   "تعتمد على: ": "Depends on: ",
   "من": "of",
   "تم إنشاء المشروع": "Project created",
+  "رُفع ": "Uploaded ",
 };
