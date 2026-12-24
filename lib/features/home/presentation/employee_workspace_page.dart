@@ -19,7 +19,7 @@ class RoleBasedHomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final policy = ref.watch(accessPolicyProvider);
     return policy.when(
-      loading: () => const CodexLoadingSkeleton(
+      loading: () => CodexLoadingSkeleton(
         title: 'CODEX WORKSPACE',
         subtitle: codexText(context, 'جارٍ تحميل صلاحيات الحساب...'),
       ),
