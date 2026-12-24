@@ -1587,6 +1587,22 @@ const Map<String, String> _codexEnglish = {
   "الملف يحتوي على أكثر من 500 سجل صالح. قسّمه إلى ملفات أصغر.": "The file contains more than 500 valid records. Split it into smaller files.",
   "تم تجهيز تقرير الأخطاء: ": "Error report prepared: ",
   " صف.": " rows.",
+  "Leads تم البحث عنها": "Leads researched",
+  "Leads مؤهلة": "Qualified leads",
+  "مراجعة منافسين": "Competitor reviews",
+  "تحليل السوق": "Market analysis",
+  "فرص شراكة": "Partnership opportunities",
+  "أفكار تسويقية": "Marketing ideas",
+  "رسائل تواصل أولية": "Initial outreach messages",
+  "متابعات العملاء": "Client follow-ups",
+  "محادثات جادة": "Serious conversations",
+  "اجتماعات": "Meetings",
+  "عروض أسعار مرسلة": "Proposals sent",
+  "فيديوهات منشورة": "Published videos",
+  "أيام متابعة الرسائل والتعليقات": "Days monitoring messages and comments",
+  "صفحات منافسين تمت مراجعتها": "Competitor pages reviewed",
+  "أفكار محتوى": "Content ideas",
+  "لا توجد أهداف لهذا الأسبوع": "No targets for this week",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
@@ -1813,4 +1829,5 @@ const Map<String, String> _codexPrefixes = {
   "، وتخطي ": " • Skipped ",
   "، ومكررات ": " • Duplicates ",
   "، وأخطاء ": " • Errors ",
+
 };
