@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -61,9 +62,9 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  Future<_InvoiceData> _load()async{
   final policy = await ref.read(accessPolicyProvider.future);
   if (policy?.allows(CodexPermission.viewFinance) != true) {
-   throw StateError('ليس لديك صلاحية عرض الفواتير');
+   throw StateError(codexText(context, 'ليس لديك صلاحية عرض الفواتير'));
   }
-  final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('تعذر الاتصال بالخدمة');
+  final db=ref.read(supabaseClientProvider);if(db==null)throw StateError(codexText(context, 'تعذر الاتصال بالخدمة'));
   Future<List<Map<String, dynamic>>> loadPagedRows({
    required String table,
    required String columns,
@@ -240,11 +241,11 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     final retry = await showDialog<bool>(
      context: context,
      builder: (dialogContext) => AlertDialog(
-      title: const Text('تعذر تأكيد نتيجة الدفع'),
-      content: const Text('ممكن يكون الطلب اتنفذ لكن الاتصال فصل قبل وصول التأكيد. إعادة نفس الطلب آمنة ومش هتسجل دفعة مكررة.'),
+      title: Text(codexText(context, 'تعذر تأكيد نتيجة الدفع')),
+      content: Text(codexText(context, 'ممكن يكون الطلب اتنفذ لكن الاتصال فصل قبل وصول التأكيد. إعادة نفس الطلب آمنة ومش هتسجل دفعة مكررة.')),
       actions: [
-       TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:const Text('إغلاق')),
-       FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:const Text('إعادة المحاولة')),
+       TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(codexText(context, 'إغلاق'))),
+       FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(codexText(context, 'إعادة المحاولة'))),
       ],
      ),
     );
@@ -270,7 +271,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    final file=await FilePicker.pickFile(type:FileType.custom,allowedExtensions:['pdf','png','jpg','jpeg']);
    if(file==null)return;
    final bytes=await file.readAsBytes();
-   if(bytes.isEmpty||bytes.length>10*1024*1024)throw Exception('حجم الإيصال يجب أن يكون أقل من 10 ميجابايت.');
+   if(bytes.isEmpty||bytes.length>10*1024*1024)throw Exception(codexText(context, 'حجم الإيصال يجب أن يكون أقل من 10 ميجابايت.'));
    final ext=(file.extension??'').toLowerCase();
    final mime=ext=='pdf'?'application/pdf':(ext=='png'?'image/png':'image/jpeg');
    final safeName=file.name.split('/').last.split(String.fromCharCode(92)).last.replaceAll(RegExp(r'[^A-Za-z0-9._-]'),'_');
@@ -480,8 +481,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final canManage=policy?.allows(CodexPermission.manageFinance)==true &&
       policy?.allows(CodexPermission.viewFinance)==true;
   return Directionality(textDirection:Directionality.of(context),child:Scaffold(
-   appBar:AppBar(title:const Text('فواتير العملاء'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
-   floatingActionButton:canManage?FloatingActionButton.extended(onPressed:()async{final d=await _future;if(mounted)_create(d);},icon:const Icon(Icons.add),label:const Text('فاتورة جديدة')):null,
+   appBar:AppBar(title:Text(codexText(context, 'فواتير العملاء')),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:codexText(context, 'تحديث'))]),
+   floatingActionButton:canManage?FloatingActionButton.extended(onPressed:()async{final d=await _future;if(mounted)_create(d);},icon:const Icon(Icons.add),label:Text(codexText(context, 'فاتورة جديدة'))):null,
    body:FutureBuilder<_InvoiceData>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
     if(snap.hasError)return Center(
@@ -492,12 +493,12 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
        children: [
         const Icon(Icons.cloud_off_outlined, size: 36),
         const SizedBox(height: 12),
-        const Text('تعذر تحميل الفواتير. راجع اتصال الإنترنت وحاول مرة أخرى.', textAlign: TextAlign.center),
+        Text(codexText(context, 'تعذر تحميل الفواتير. راجع اتصال الإنترنت وحاول مرة أخرى.'), textAlign: TextAlign.center),
         const SizedBox(height: 12),
         OutlinedButton.icon(
          onPressed: _refresh,
          icon: const Icon(Icons.refresh),
-         label: const Text('إعادة المحاولة'),
+         label: Text(codexText(context, 'إعادة المحاولة')),
         ),
        ],
       ),
@@ -540,7 +541,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      }),
      const Padding(
       padding: EdgeInsets.only(top:6),
-      child: Text('مؤشرات التحصيل تخص الفواتير المرسلة فقط؛ المسودات والملغاة مستبعدة، وكل عملة معروضة منفصلة.', style: TextStyle(fontSize:11,color:Colors.grey)),
+      child: Text(codexText(context, 'مؤشرات التحصيل تخص الفواتير المرسلة فقط؛ المسودات والملغاة مستبعدة، وكل عملة معروضة منفصلة.'), style: TextStyle(fontSize:11,color:Colors.grey)),
      ),
      const SizedBox(height:12),
      TextField(
@@ -554,8 +555,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
        ChoiceChip(label:Text(option.$2),selected:statusFilter==option.$1,onSelected:(_)=>setLocalState(()=>statusFilter=option.$1)),
      ]),
      const SizedBox(height:10),
-     if(d.invoices.isEmpty)const Padding(padding:EdgeInsets.all(28),child:Center(child:Text('لا توجد فواتير مسجلة بعد.')))
-     else if(visibleInvoices.isEmpty)const Padding(padding:EdgeInsets.all(28),child:Center(child:Text('لا توجد فواتير تطابق البحث أو التصفية.'))),
+     if(d.invoices.isEmpty)Padding(padding:const EdgeInsets.all(28),child:Center(child:Text(codexText(context, 'لا توجد فواتير مسجلة بعد.'))))
+     else if(visibleInvoices.isEmpty)Padding(padding:const EdgeInsets.all(28),child:Center(child:Text(codexText(context, 'لا توجد فواتير تطابق البحث أو التصفية.')))),
      for(final invoice in visibleInvoices)
       Card(
        elevation: 0,
@@ -569,7 +570,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
        Row(children:[
-        Expanded(child:Text(invoice['invoice_number'] as String? ?? 'فاتورة',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:14))),
+        Expanded(child:Text(invoice['invoice_number'] as String? ?? codexText(context, 'فاتورة'),style:const TextStyle(fontWeight:FontWeight.w900,fontSize:14))),
         Chip(
          visualDensity: VisualDensity.compact,
          side: BorderSide.none,
@@ -579,8 +580,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
        ]),
        Text(_clientName(d,invoice['client_id'] as String?)),
        const SizedBox(height:6),
-       Text('الإجمالي: ${invoice['total_amount']} ${invoice['currency']} • المدفوع: ${invoice['paid_amount']} • المتبقي: ${(((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)).toStringAsFixed(2)}'),
-       Text('تاريخ الاستحقاق: ${invoice['due_date']??'غير محدد'}',style:Theme.of(context).textTheme.bodySmall),
+       Text(codexText(context, 'الإجمالي: ${invoice['total_amount']} ${invoice['currency']} • المدفوع: ${invoice['paid_amount']} • المتبقي: ${(((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)).toStringAsFixed(2)}')),
+       Text(codexText(context, 'تاريخ الاستحقاق: ${invoice['due_date']??'غير محدد'}'),style:Theme.of(context).textTheme.bodySmall),
        if (invoice['subscription_id'] != null)
         Text(
          'فاتورة اشتراك • الفترة: ${invoice['billing_period_start'] ?? '—'} إلى ${invoice['billing_period_end'] ?? '—'}',
@@ -588,19 +589,19 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
         ),
        ExpansionTile(
         tilePadding: EdgeInsets.zero,
-        title: Text('تفاصيل البنود (${d.itemsByInvoice[invoice['id']]?.length ?? 0})'),
+        title: Text(codexText(context, 'تفاصيل البنود (${d.itemsByInvoice[invoice['id']]?.length ?? 0})')),
         children: (d.itemsByInvoice[invoice['id']] ?? []).map((item)=>ListTile(
          dense:true,
          contentPadding:EdgeInsets.zero,
-         title:Text(item['description']?.toString() ?? 'بند'),
-         subtitle:Text('الكمية: ${item['quantity']} × سعر الوحدة: ${item['unit_price']}'),
+         title:Text(item['description']?.toString() ?? codexText(context, 'بند')),
+         subtitle:Text(codexText(context, 'الكمية: ${item['quantity']} × سعر الوحدة: ${item['unit_price']}')),
          trailing:Text((item['line_total'] ?? ((item['quantity'] as num)* (item['unit_price'] as num))).toString()),
         )).toList(),
        ),
        ExpansionTile(
         tilePadding: EdgeInsets.zero,
         leading: const Icon(Icons.receipt_long_outlined),
-        title: Text('سجل التحصيل (${d.paymentsByInvoice[invoice['id']]?.length ?? 0} دفعة)'),
+        title: Text(codexText(context, 'سجل التحصيل (${d.paymentsByInvoice[invoice['id']]?.length ?? 0} دفعة)')),
         children: (d.paymentsByInvoice[invoice['id']] ?? []).map((payment) {
          final paidAt = DateTime.tryParse(payment['paid_at']?.toString() ?? '')?.toLocal();
          final dateLabel = paidAt == null ? 'تاريخ غير متاح' : '${paidAt.day}/${paidAt.month}/${paidAt.year} • ${paidAt.hour.toString().padLeft(2, '0')}:${paidAt.minute.toString().padLeft(2, '0')}';
@@ -617,15 +618,15 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
            ].join(' • ')),
           ),
           Wrap(spacing:6,runSpacing:4,children:[
-           if(canManage)TextButton.icon(onPressed:()=>_uploadReceipt(payment),icon:const Icon(Icons.attach_file),label:Text('إرفاق إيصال (${receipts.length})')),
-           if(canManage && payment['status']=='paid')TextButton.icon(onPressed:()=>_requestReversal(payment,d),icon:const Icon(Icons.undo),label:const Text('طلب عكس قيد داخلي')),
+           if(canManage)TextButton.icon(onPressed:()=>_uploadReceipt(payment),icon:const Icon(Icons.attach_file),label:Text(codexText(context, 'إرفاق إيصال (${receipts.length})'))),
+           if(canManage && payment['status']=='paid')TextButton.icon(onPressed:()=>_requestReversal(payment,d),icon:const Icon(Icons.undo),label:Text(codexText(context, 'طلب عكس قيد داخلي'))),
           ]),
           ...receipts.map((receipt)=>ListTile(
            dense:true,contentPadding:const EdgeInsetsDirectional.only(start:28),
            leading:const Icon(Icons.picture_as_pdf_outlined),
-           title:Text(receipt['file_name']?.toString()??'إيصال'),
+           title:Text(receipt['file_name']?.toString()??codexText(context, 'إيصال')),
            subtitle:Text('${((receipt['file_size_bytes'] as num?)??0)~/1024} KB • ${receipt['mime_type']}'),
-           trailing:IconButton(onPressed:()=>_openReceipt(receipt),icon:const Icon(Icons.open_in_new),tooltip:'فتح الإيصال'),
+           trailing:IconButton(onPressed:()=>_openReceipt(receipt),icon:const Icon(Icons.open_in_new),tooltip:codexText(context, 'فتح الإيصال')),
           )),
           ...reversals.map((reversal){
            final status=reversal['status'] as String? ?? 'pending';
@@ -634,11 +635,11 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
             margin:const EdgeInsetsDirectional.only(start:24,bottom:6),
             child:ListTile(
              dense:true,
-             title:Text('عكس قيد ${reversal['amount']} ${reversal['currency']??invoice['currency']} • $statusLabel'),
+             title:Text(codexText(context, 'عكس قيد ${reversal['amount']} ${reversal['currency']??invoice['currency']} • $statusLabel')),
              subtitle:Text(reversal['reason']?.toString()??'—'),
              trailing:canManage&&status=='pending'&&reversal['requested_by_uid']!=currentUid?Wrap(children:[
-              IconButton(onPressed:()=>_reviewReversal(reversal,'approved'),icon:const Icon(Icons.check_circle_outline),tooltip:'اعتماد'),
-              IconButton(onPressed:()=>_reviewReversal(reversal,'rejected'),icon:const Icon(Icons.cancel_outlined),tooltip:'رفض'),
+              IconButton(onPressed:()=>_reviewReversal(reversal,'approved'),icon:const Icon(Icons.check_circle_outline),tooltip:codexText(context, 'اعتماد')),
+              IconButton(onPressed:()=>_reviewReversal(reversal,'rejected'),icon:const Icon(Icons.cancel_outlined),tooltip:codexText(context, 'رفض')),
              ]):null,
             ),
            );
@@ -651,20 +652,20 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
         TextButton.icon(
          onPressed:()=>_shareInvoicePdf(invoice,d),
          icon:const Icon(Icons.picture_as_pdf_outlined),
-         label:const Text('مشاركة PDF'),
+         label:Text(codexText(context, 'مشاركة PDF')),
         ),
         if(canManage && ['sent','partially_paid','overdue'].contains(invoice['status']))
-         TextButton.icon(onPressed:()=>_recordPayment(invoice),icon:const Icon(Icons.payments_outlined),label:const Text('تسجيل دفعة')),
+         TextButton.icon(onPressed:()=>_recordPayment(invoice),icon:const Icon(Icons.payments_outlined),label:Text(codexText(context, 'تسجيل دفعة'))),
         if(canManage && ['draft','sent','partially_paid','overdue'].contains(invoice['status']))
          PopupMenuButton<String>(
           onSelected:(v)=>_setStatus(invoice,v),
           itemBuilder:(_)=>[
-           if(invoice['status']=='draft') const PopupMenuItem(value:'sent',child:Text('إرسال الفاتورة')),
+           if(invoice['status']=='draft') PopupMenuItem(value:'sent',child:Text(codexText(context, 'إرسال الفاتورة'))),
            if(['draft','sent','overdue'].contains(invoice['status']) &&
               ((invoice['paid_amount'] as num?)?.toDouble() ?? 0) <= 0)
-            const PopupMenuItem(value:'cancelled',child:Text('إلغاء الفاتورة')),
+            PopupMenuItem(value:'cancelled',child:Text(codexText(context, 'إلغاء الفاتورة'))),
           ],
-          child:const Padding(padding:EdgeInsets.all(8),child:Text('تغيير الحالة')),
+          child:Padding(padding:const EdgeInsets.all(8),child:Text(codexText(context, 'تغيير الحالة'))),
          ),
        ]),
       ]))),
@@ -741,18 +742,18 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: const Text('إنشاء فاتورة'),
+      title: Text(codexText(context, 'إنشاء فاتورة')),
       content: SizedBox(
         width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .78 : 520,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: _number, decoration: const InputDecoration(labelText: 'رقم الفاتورة')),
+              TextField(controller: _number, decoration: InputDecoration(labelText: codexText(context, 'رقم الفاتورة'))),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 initialValue: _client,
-                decoration: const InputDecoration(labelText: 'العميل'),
+                decoration: InputDecoration(labelText: codexText(context, 'العميل')),
                 items: widget.clients.map((c) => DropdownMenuItem(
                   value: c['id'] as String,
                   child: Text((c['company_name'] as String?)?.trim().isNotEmpty == true
@@ -763,11 +764,11 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
               ),
               const SizedBox(height: 14),
               Row(children: [
-                const Expanded(child: Text('بنود الفاتورة', style: TextStyle(fontWeight: FontWeight.w900))),
+                Expanded(child: Text(codexText(context, 'بنود الفاتورة'), style: const TextStyle(fontWeight: FontWeight.w900))),
                 TextButton.icon(
                   onPressed: () => setState(() => _lines.add(_InvoiceLineDraft())),
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('إضافة بند'),
+                  label: Text(codexText(context, 'إضافة بند')),
                 ),
               ]),
               ..._lines.asMap().entries.map((entry) {
@@ -779,10 +780,10 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
                     padding: const EdgeInsets.all(10),
                     child: Column(children: [
                       Row(children: [
-                        Expanded(child: Text('البند ${index + 1}', style: const TextStyle(fontWeight: FontWeight.w800))),
+                        Expanded(child: Text('${codexText(context, 'البند')} ${index + 1}', style: const TextStyle(fontWeight: FontWeight.w800))),
                         if (_lines.length > 1)
                           IconButton(
-                            tooltip: 'حذف البند',
+                            tooltip: codexText(context, 'حذف البند'),
                             onPressed: () => setState(() {
                               _lines.removeAt(index).dispose();
                             }),
@@ -791,20 +792,20 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
                       ]),
                       TextField(
                         controller: line.description,
-                        decoration: const InputDecoration(labelText: 'وصف الخدمة أو المنتج'),
+                        decoration: InputDecoration(labelText: codexText(context, 'وصف الخدمة أو المنتج')),
                       ),
                       const SizedBox(height: 8),
                       Row(children: [
                         Expanded(child: TextField(
                           controller: line.quantity,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: const InputDecoration(labelText: 'الكمية'),
+                          decoration: InputDecoration(labelText: codexText(context, 'الكمية')),
                         )),
                         const SizedBox(width: 8),
                         Expanded(child: TextField(
                           controller: line.unitPrice,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: const InputDecoration(labelText: 'سعر الوحدة'),
+                          decoration: InputDecoration(labelText: codexText(context, 'سعر الوحدة')),
                         )),
                       ]),
                     ]),
@@ -816,19 +817,19 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
                 Expanded(child: TextField(
                   controller: _discount,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'الخصم الإجمالي'),
+                  decoration: InputDecoration(labelText: codexText(context, 'الخصم الإجمالي')),
                 )),
                 const SizedBox(width: 8),
                 Expanded(child: TextField(
                   controller: _tax,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'الضريبة الإجمالية'),
+                  decoration: InputDecoration(labelText: codexText(context, 'الضريبة الإجمالية')),
                 )),
               ]),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 initialValue: _currency,
-                decoration: const InputDecoration(labelText: 'العملة'),
+                decoration: InputDecoration(labelText: codexText(context, 'العملة')),
                 items: const [
                   DropdownMenuItem(value: 'EGP', child: Text('EGP')),
                   DropdownMenuItem(value: 'USD', child: Text('USD')),
@@ -839,7 +840,7 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
               const SizedBox(height: 8),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('تاريخ الاستحقاق'),
+                title: Text(codexText(context, 'تاريخ الاستحقاق')),
                 subtitle: Text('${_due.day}/${_due.month}/${_due.year}'),
                 trailing: TextButton(
                   onPressed: () async {
@@ -851,7 +852,7 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
                     );
                     if (date != null) setState(() => _due = date);
                   },
-                  child: const Text('تغيير'),
+                  child: Text(codexText(context, 'تغيير')),
                 ),
               ),
             ],
@@ -859,7 +860,7 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(
           onPressed: () {
             final discount = double.tryParse(_discount.text.trim());
@@ -900,7 +901,7 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
               'items': items,
             });
           },
-          child: const Text('حفظ كمسودة'),
+          child: Text(codexText(context, 'حفظ كمسودة')),
         ),
       ],
     ),
@@ -918,24 +919,24 @@ class _ReversalDialogState extends State<_ReversalDialog>{
  final _reference=TextEditingController();
  @override void dispose(){_amount.dispose();_reason.dispose();_reference.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
-  title:const Text('طلب عكس قيد دفعة داخلي'),
+  title:Text(codexText(context, 'طلب عكس قيد دفعة داخلي')),
   content:SizedBox(width: MediaQuery.sizeOf(context).width < 500 ? MediaQuery.sizeOf(context).width * .78 : 420,child:Column(mainAxisSize:MainAxisSize.min,children:[
-   Text('المتاح لعكسه: ${widget.remaining.toStringAsFixed(2)}'),
+   Text(codexText(context, 'المتاح لعكسه: ${widget.remaining.toStringAsFixed(2)}')),
    const SizedBox(height:8),
-   TextField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'مبلغ عكس القيد')),
+   TextField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:codexText(context, 'مبلغ عكس القيد'))),
    const SizedBox(height:8),
-   TextField(controller:_reason,minLines:2,maxLines:3,decoration:const InputDecoration(labelText:'سبب عكس القيد')),
+   TextField(controller:_reason,minLines:2,maxLines:3,decoration:InputDecoration(labelText:codexText(context, 'سبب عكس القيد'))),
    const SizedBox(height:8),
-   TextField(controller:_reference,decoration:const InputDecoration(labelText:'مرجع مستند داعم (اختياري)')),
+   TextField(controller:_reference,decoration:InputDecoration(labelText:codexText(context, 'مرجع مستند داعم (اختياري)'))),
   ])),
   actions:[
    TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
    FilledButton(onPressed:(){
     final amount=_parseMoneyAmount(_amount.text);
     final reason=_reason.text.trim();
-    if(amount==null||amount<=0||amount>widget.remaining||reason.length<3){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('أدخل مبلغًا صحيحًا بحد أقصى منزلتين عشريتين، واكتب سببًا واضحًا.')));return;}
+    if(amount==null||amount<=0||amount>widget.remaining||reason.length<3){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'أدخل مبلغًا صحيحًا بحد أقصى منزلتين عشريتين، واكتب سببًا واضحًا.'))));return;}
     Navigator.pop(context,{'amount':amount,'reason':reason,'reference':_reference.text.trim().isEmpty?null:_reference.text.trim()});
-   },child:const Text('إرسال للمراجعة')),
+   },child:Text(codexText(context, 'إرسال للمراجعة'))),
   ],
  ));
 }
@@ -945,17 +946,17 @@ class _PaymentDialogState extends State<_PaymentDialog>{
  final _amount=TextEditingController();final _reference=TextEditingController();final _notes=TextEditingController();String _method='cash';
  @override void dispose(){_amount.dispose();_reference.dispose();_notes.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>Directionality(textDirection:Directionality.of(context),child:AlertDialog(
-  title:const Text('تسجيل دفعة على الفاتورة'),
+  title:Text(codexText(context, 'تسجيل دفعة على الفاتورة')),
   content:SizedBox(width: MediaQuery.sizeOf(context).width < 500 ? MediaQuery.sizeOf(context).width * .78 : 420,child:Column(mainAxisSize:MainAxisSize.min,children:[
-   Text('الرصيد المتبقي: ${widget.balance.toStringAsFixed(2)}'),
-   const SizedBox(height:8),TextField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'قيمة الدفعة')),
-   const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:_method,decoration:const InputDecoration(labelText:'طريقة الدفع'),items:const[DropdownMenuItem(value:'cash',child:Text('نقدًا')),DropdownMenuItem(value:'bank_transfer',child:Text('تحويل بنكي')),DropdownMenuItem(value:'instapay',child:Text('إنستاباي')),DropdownMenuItem(value:'card',child:Text('بطاقة')),DropdownMenuItem(value:'other',child:Text('أخرى'))],onChanged:(v)=>setState(()=>_method=v??'cash')),
-   const SizedBox(height:8),TextField(controller:_reference,decoration:const InputDecoration(labelText:'رقم مرجعي (اختياري)')),
-   const SizedBox(height:8),TextField(controller:_notes,decoration:const InputDecoration(labelText:'ملاحظات')),
+   Text(codexText(context, 'الرصيد المتبقي: ${widget.balance.toStringAsFixed(2)}')),
+   const SizedBox(height:8),TextField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:codexText(context, 'قيمة الدفعة'))),
+   const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:_method,decoration:InputDecoration(labelText:codexText(context, 'طريقة الدفع')),items:const[DropdownMenuItem(value:'cash',child:Text('نقدًا')),DropdownMenuItem(value:'bank_transfer',child:Text('تحويل بنكي')),DropdownMenuItem(value:'instapay',child:Text('إنستاباي')),DropdownMenuItem(value:'card',child:Text('بطاقة')),DropdownMenuItem(value:'other',child:Text('أخرى'))],onChanged:(v)=>setState(()=>_method=v??'cash')),
+   const SizedBox(height:8),TextField(controller:_reference,decoration:InputDecoration(labelText:codexText(context, 'رقم مرجعي (اختياري)'))),
+   const SizedBox(height:8),TextField(controller:_notes,decoration:InputDecoration(labelText:codexText(context, 'ملاحظات'))),
   ])),
   actions:[
    TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
-   FilledButton(onPressed:(){final a=_parseMoneyAmount(_amount.text);if(a==null||a<=0||a>widget.balance){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('أدخل مبلغًا صحيحًا بحد أقصى منزلتين عشريتين ولا يتجاوز الرصيد المتبقي.')));return;}Navigator.pop(context,{'amount':a,'payment_method':_method,'reference':_reference.text.trim().isEmpty?null:_reference.text.trim(),'notes':_notes.text.trim().isEmpty?null:_notes.text.trim()});},child:const Text('تأكيد الدفعة')),
+   FilledButton(onPressed:(){final a=_parseMoneyAmount(_amount.text);if(a==null||a<=0||a>widget.balance){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'أدخل مبلغًا صحيحًا بحد أقصى منزلتين عشريتين ولا يتجاوز الرصيد المتبقي.'))));return;}Navigator.pop(context,{'amount':a,'payment_method':_method,'reference':_reference.text.trim().isEmpty?null:_reference.text.trim(),'notes':_notes.text.trim().isEmpty?null:_notes.text.trim()});},child:Text(codexText(context, 'تأكيد الدفعة'))),
   ],
  ));
 }
@@ -978,9 +979,9 @@ class _InvoicesHero extends StatelessWidget {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('CODEX BILLING', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
         SizedBox(height: 4),
-        Text('فواتير العملاء', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+        Text(codexText(context, 'فواتير العملاء'), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
         SizedBox(height: 4),
-        Text('إنشاء الفواتير ومتابعة التحصيل والأرصدة المستحقة لكل عميل.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.4)),
+        Text(codexText(context, 'إنشاء الفواتير ومتابعة التحصيل والأرصدة المستحقة لكل عميل.'), style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.4)),
       ])),
     ]),
   );
