@@ -509,7 +509,7 @@ class _TargetCard extends StatelessWidget {
         padding: const EdgeInsets.all(15),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text(target['metric_label'] as String? ?? codexText(context, 'هدف أسبوعي'),
+            Expanded(child: Text(codexText(context, target['metric_label'] as String? ?? 'هدف أسبوعي'),
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
             if (actual >= goal) const Icon(Icons.verified_rounded, color: Colors.green),
           ]),
