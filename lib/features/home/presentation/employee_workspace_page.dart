@@ -140,7 +140,7 @@ class EmployeeWorkspacePage extends ConsumerWidget {
             children: [
               _EmployeeWorkspaceHero(
                 title: departmentTitle,
-                subtitle: departmentSubtitle,
+                subtitle: codexText(context, departmentSubtitle),
                 department: department,
               ),
               const SizedBox(height: 22),
@@ -327,7 +327,7 @@ class _EmployeeWorkspaceHero extends StatelessWidget {
           children: [
             Text(label, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
-            Text(title, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+            Text(codexText(context, title), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
             Text(subtitle, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.4)),
           ],
