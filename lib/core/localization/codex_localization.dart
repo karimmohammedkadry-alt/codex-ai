@@ -994,6 +994,9 @@ const Map<String, String> _codexEnglish = {
   "تعذر تحميل سجل الإصدارات. حاول تحديث الصفحة.": "Could not load version history. Try refreshing the page.",
   "لا توجد تعديلات سابقة محفوظة. الإصدار الحالي هو أول إصدار.": "No previous revisions are saved. The current version is the first version.",
   "إدارة الخدمات المتصلة ومراجعة إعداداتها وحالة الاتصال بها.": "Manage connected services and review their settings and connection status.",
+  " طلب": " requests",
+  " إنجاز للمراجعة": " achievements for review",
+  " من الأهداف محقق": " of targets achieved",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
