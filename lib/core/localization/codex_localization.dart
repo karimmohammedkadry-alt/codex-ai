@@ -1225,6 +1225,15 @@ const Map<String, String> _codexEnglish = {
   "تغيير الحالة غير مسموح من الحالة الحالية.": "This status change is not allowed from the current state.",
   "لم يتم تحديث الفاتورة؛ قد لا تملك الصلاحية أو أن السجل لم يعد موجودًا.": "Invoice was not updated; you may lack permission or the record no longer exists.",
   "تعذر تحديث حالة الفاتورة. تحقق من الصلاحيات وحالة الفاتورة الحالية.": "Could not update invoice status. Check permissions and the current invoice status.",
+  "كل العقود": "All contracts",
+  "الكل": "All",
+  "تاريخ الرفع غير متاح": "Upload date unavailable",
+  "رُفع ": "Uploaded ",
+  "اكتب عنوان العقد": "Enter a contract title",
+  "اختر العميل": "Select a client",
+  "أدخل قيمة صحيحة": "Enter a valid value",
+  "مستندات العقد: ": "Contract documents: ",
+  "بواسطة: ": "Uploaded by: ",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
