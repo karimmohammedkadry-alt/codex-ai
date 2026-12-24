@@ -1426,6 +1426,11 @@ const Map<String, String> _codexEnglish = {
   "الدفعات": "Payments",
   "المصروفات": "Expenses",
   "الاشتراكات": "Subscriptions",
+  "pending": "Pending",
+  "approved": "Approved",
+  "rejected": "Rejected",
+  "غير معروفة": "Unknown",
+  "القيمة المرجحة لفرص البيع المفتوحة حسب العملة: ${_formatMoneyMap(weightedByCurrency)}.": "Weighted open sales opportunity value by currency: ${_formatMoneyMap(weightedByCurrency)}.",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
@@ -1628,4 +1633,5 @@ const Map<String, String> _codexPrefixes = {
   "لم يتم تعيين ": "No ",
   "متوسط تحقيق الأهداف الحالية ": "Average current target achievement ",
   "التحليل جزئي: ": "Partial analysis: ",
+  "غير محدد": "Unspecified",
 };
