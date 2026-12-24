@@ -171,7 +171,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
  @override void dispose(){_prompt.dispose();super.dispose();}
  Future<_PagedAiRows> _loadPagedRows(String table,String columns)async{
   final db=ref.read(supabaseClientProvider);
-  if(db==null)throw StateError(codexText(context, 'تعذر الاتصال بالخدمة'));
+  if(db==null)throw StateError('تعذر الاتصال بالخدمة');
   const pageSize=500;
   const maxRows=5000;
   final rows=<Map<String,dynamic>>[];
