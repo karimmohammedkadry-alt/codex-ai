@@ -346,7 +346,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                     ]),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق')),
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إغلاق'))),
             ],
           ),
         ),
@@ -378,7 +378,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'إلغاء'))),
           FilledButton(onPressed: () => Navigator.pop(dialogContext, prompt.text.trim().length >= 3),
               child: Text(codexText(context, 'إرسال'))),
         ],
@@ -962,7 +962,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إغلاق'))),
           IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
         ],
       ),
