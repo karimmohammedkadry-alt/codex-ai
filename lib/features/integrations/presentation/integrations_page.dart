@@ -359,12 +359,12 @@ class _SecretDialogState extends State<_SecretDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: const Text('إدخال بيانات المصادقة'),
+      title: Text(codexText(context, 'إدخال بيانات المصادقة')),
       content: TextField(controller: _secret, obscureText: true, enableSuggestions: false, autocorrect: false,
-        decoration: const InputDecoration(labelText: 'مفتاح API أو بيانات Basic Auth')),
+        decoration: InputDecoration(labelText: codexText(context, 'مفتاح API أو بيانات Basic Auth'))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-        FilledButton(onPressed: () => Navigator.pop(context, _secret.text), child: const Text('حفظ واختبار')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
+        FilledButton(onPressed: () => Navigator.pop(context, _secret.text), child: Text(codexText(context, 'حفظ واختبار'))),
       ],
     ),
   );
@@ -413,14 +413,14 @@ class _IntegrationsHero extends StatelessWidget {
                   children: [
                     const Text('CODEX INTEGRATION CONTROL', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
                     const SizedBox(height: 7),
-                    const Text('تكاملات API والخدمات', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+                    Text(codexText(context, 'تكاملات API والخدمات'), style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 5),
-                    const Text('إدارة الخدمات المتصلة ومراجعة إعداداتها وحالة الاتصال بها.', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+                    Text(codexText(context, 'إدارة الخدمات المتصلة ومراجعة إعداداتها وحالة الاتصال بها.'), style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-                      child: Text('عدد التكاملات: $count', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+                      child: Text(codexText(context, 'عدد التكاملات: $count'), style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
                     ),
                   ],
                 ),
