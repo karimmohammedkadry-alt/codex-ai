@@ -534,20 +534,20 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     );
   }
 
-  String _durationLabel(Duration duration) {
-    if (duration.inMinutes > 0) return '${duration.inMinutes} د ${duration.inSeconds.remainder(60)} ث';
-    if (duration.inSeconds > 0) return '${duration.inSeconds} ث';
-    return '${duration.inMilliseconds} مللي ثانية';
+  String _durationLabel(BuildContext context, Duration duration) {
+    if (duration.inMinutes > 0) return '${duration.inMinutes} ${codexText(context, 'د')} ${duration.inSeconds.remainder(60)} ${codexText(context, 'ث')}';
+    if (duration.inSeconds > 0) return '${duration.inSeconds} ${codexText(context, 'ث')}';
+    return '${duration.inMilliseconds} ${codexText(context, 'مللي ثانية')}';
   }
 
-  String _ageLabel(Duration duration) {
-    if (duration.inDays > 0) return '${duration.inDays} يوم';
-    if (duration.inHours > 0) return '${duration.inHours} ساعة';
-    if (duration.inMinutes > 0) return '${duration.inMinutes} دقيقة';
-    return 'أقل من دقيقة';
+  String _ageLabel(BuildContext context, Duration duration) {
+    if (duration.inDays > 0) return '${duration.inDays} ${codexText(context, 'يوم')}';
+    if (duration.inHours > 0) return '${duration.inHours} ${codexText(context, 'ساعة')}';
+    if (duration.inMinutes > 0) return '${duration.inMinutes} ${codexText(context, 'دقيقة')}';
+    return codexText(context, 'أقل من دقيقة');
   }
 
-  String _averageDurationLabel(List<Map<String, dynamic>> runs) {
+  String _averageDurationLabel(BuildContext context, List<Map<String, dynamic>> runs) {
     final durations = <int>[];
     for (final run in runs) {
       final started = DateTime.tryParse(run['started_at']?.toString() ?? '');
@@ -556,11 +556,11 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
         durations.add(finished.difference(started).inSeconds);
       }
     }
-    if (durations.isEmpty) return 'غير متاح';
+    if (durations.isEmpty) return codexText(context, 'غير متاح');
     final average = durations.reduce((a, b) => a + b) / durations.length;
     return average < 60
-        ? average.toStringAsFixed(1) + ' ث'
-        : (average / 60).toStringAsFixed(1) + ' د';
+        ? average.toStringAsFixed(1) + ' ' + codexText(context, 'ث')
+        : (average / 60).toStringAsFixed(1) + ' ' + codexText(context, 'د');
   }
 
   @override
@@ -613,7 +613,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                 ..sort();
               final oldestApprovalAge = pendingSince.isEmpty
                   ? '—'
-                  : _ageLabel(DateTime.now().difference(pendingSince.first));
+                  : _ageLabel(context, DateTime.now().difference(pendingSince.first));
               final completedDurations = data.runs
                   .where((run) => run['started_at'] != null && run['finished_at'] != null)
                   .map((run) {
@@ -632,7 +632,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
               final overThirtySeconds = completedDurations.where((ms) => ms > 30000).length;
               final medianLatency = completedDurations.isEmpty
                   ? '—'
-                  : _durationLabel(Duration(milliseconds: completedDurations[completedDurations.length ~/ 2]));
+                  : _durationLabel(context, Duration(milliseconds: completedDurations[completedDurations.length ~/ 2]));
               final providerStats = <String, Map<String, num>>{};
               for (final run in data.runs) {
                 final provider = (run['model_provider'] ?? 'غير محدد').toString();
@@ -656,7 +656,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                   _metricCard(context, codexText(context, 'فشلت'), failedCount.toString()),
                   _metricCard(context, codexText(context, 'Tokens مسجلة'), tokenCount.toString()),
                   _metricCard(context, codexText(context, 'تكلفة مسجلة'), knownCost.toStringAsFixed(4)),
-                  _metricCard(context, codexText(context, 'متوسط المدة'), _averageDurationLabel(data.runs)),
+                  _metricCard(context, codexText(context, 'متوسط المدة'), _averageDurationLabel(context, data.runs)),
                 ]),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: [
@@ -989,12 +989,12 @@ class _AgentConsoleTitle extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
     ),
-    child: const Row(children: [
-      Icon(Icons.smart_toy_rounded, color: Colors.white, size: 24),
-      SizedBox(width: 10),
+    child: Row(children: [
+      const Icon(Icons.smart_toy_rounded, color: Colors.white, size: 24),
+      const SizedBox(width: 10),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('CODEX AGENT CONTROL', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
-        SizedBox(height: 3),
+        const Text('CODEX AGENT CONTROL', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
         Text(codexText(context, 'إدارة AI Agents وتشغيلها'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
       ])),
     ]),
