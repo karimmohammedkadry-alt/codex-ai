@@ -1181,4 +1181,11 @@ const Map<String, String> _codexPrefixes = {
   "رابط الإثبات: ": "Evidence link: ",
   "حالة: ": "Status: ",
   "تم إرسال الإنجاز للمراجعة.": "Achievement submitted for review.",
+  "فرصة بيع: ": "Sales opportunity: ",
+  "المرحلة: ": "Stage: ",
+  "القيمة: ": "Value: ",
+  "الإغلاق المتوقع: ": "Expected close: ",
+  "مهمة: ": "Task: ",
+  "الأولوية: ": "Priority: ",
+  "سجل اختبارات ": "Test history: ",
 };
