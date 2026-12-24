@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/core_providers.dart';
+import '../../../core/localization/codex_localization.dart';
 
 class AiOffice3dDialog extends ConsumerStatefulWidget {
   const AiOffice3dDialog({super.key});
@@ -121,7 +122,7 @@ class _AiOffice3dDialogState extends ConsumerState<AiOffice3dDialog> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (state.hasError) {
-                return Center(child: Text('تعذر تحميل المكتب: ${state.error}'));
+                return Center(child: Text(codexText(context, 'تعذر تحميل المكتب. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.')));
               }
               final data = state.data!;
               final activeAgents = data.agents.where((agent) => agent['enabled'] == true).length;
@@ -161,39 +162,39 @@ class _AiOffice3dDialogState extends ConsumerState<AiOffice3dDialog> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _OfficeMetric(label: 'موظفون ظاهرون', value: data.employees.length.toString()),
-                      _OfficeMetric(label: 'وكلاء AI', value: data.agents.length.toString()),
-                      _OfficeMetric(label: 'وكلاء مفعّلون', value: activeAgents.toString()),
-                      _OfficeMetric(label: 'وكلاء يعملون الآن', value: runningAgents.toString()),
-                      _OfficeMetric(label: 'مهام مفتوحة ضمن السجلات المقروءة', value: openTasks.toString()),
+                      _OfficeMetric(label: codexText(context, 'موظفون ظاهرون'), value: data.employees.length.toString()),
+                      _OfficeMetric(label: codexText(context, 'وكلاء AI'), value: data.agents.length.toString()),
+                      _OfficeMetric(label: codexText(context, 'وكلاء مفعّلون'), value: activeAgents.toString()),
+                      _OfficeMetric(label: codexText(context, 'وكلاء يعملون الآن'), value: runningAgents.toString()),
+                      _OfficeMetric(label: codexText(context, 'مهام مفتوحة ضمن السجلات المقروءة'), value: openTasks.toString()),
                     ],
                   ),
                   if (data.unavailable.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
                       child: Text(
-                        'بيانات لم تسمح الصلاحيات بقراءتها: ${data.unavailable.join('، ')}. لا يتم عرض نشاط افتراضي.',
+                        codexText(context, 'بيانات لم تسمح الصلاحيات بقراءتها: ${data.unavailable.map((item) => codexText(context, item)).join('، ')}. لا يتم عرض نشاط افتراضي.'),
                         style: TextStyle(color: colors.error, fontSize: 12),
                       ),
                     ),
                   const SizedBox(height: 14),
-                  Text('الفريق البشري', style: Theme.of(context).textTheme.titleMedium),
+                  Text(codexText(context, 'الفريق البشري'), style: Theme.of(context).textTheme.titleMedium),
                   if (data.employees.isEmpty)
-                    const ListTile(title: Text('لا توجد بيانات فريق متاحة للعرض.')),
+                    ListTile(title: Text(codexText(context, 'لا توجد بيانات فريق متاحة للعرض.'))),
                   for (final employee in data.employees)
                     ListTile(
                       dense: true,
                       leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-                      title: Text(_personName(employee)),
+                      title: Text(codexText(context, _personName(employee))),
                       subtitle: Text(
-                        '${employee['department'] ?? 'بدون قسم'} • ${employee['role'] ?? 'موظف'}'
+                        '${codexText(context, employee['department']?.toString() ?? 'بدون قسم')} • ${codexText(context, employee['role']?.toString() ?? 'موظف')}'
                         ' • ${data.tasks.where((task) => task['assigned_to_uid'] == employee['firebase_uid']).length} مهمة مسندة',
                       ),
                     ),
                   const Divider(),
-                  Text('وكلاء الذكاء الاصطناعي', style: Theme.of(context).textTheme.titleMedium),
+                  Text(codexText(context, 'وكلاء الذكاء الاصطناعي'), style: Theme.of(context).textTheme.titleMedium),
                   if (data.agents.isEmpty)
-                    const ListTile(title: Text('لا توجد وكلاء مسجلون.')),
+                    ListTile(title: Text(codexText(context, 'لا توجد وكلاء مسجلون.'))),
                   for (final agent in data.agents)
                     ListTile(
                       dense: true,
@@ -203,13 +204,13 @@ class _AiOffice3dDialogState extends ConsumerState<AiOffice3dDialog> {
                       ),
                       title: Text(agent['name']?.toString() ?? 'AI Agent'),
                       subtitle: Text(
-                        '${agent['department_key'] ?? 'بدون قسم'} • ${_agentState(agent, data)}',
+                        '${codexText(context, agent['department_key']?.toString() ?? 'بدون قسم')} • ${codexText(context, _agentState(agent, data))}',
                       ),
                     ),
                   const Divider(),
-                  Text('آخر نشاط مسجل', style: Theme.of(context).textTheme.titleMedium),
+                  Text(codexText(context, 'آخر نشاط مسجل'), style: Theme.of(context).textTheme.titleMedium),
                   if (data.runs.isEmpty)
-                    const ListTile(title: Text('لا توجد عمليات تشغيل مسجلة.')),
+                    ListTile(title: Text(codexText(context, 'لا توجد عمليات تشغيل مسجلة.'))),
                   for (final run in data.runs.take(12))
                     ListTile(
                       dense: true,
@@ -217,18 +218,17 @@ class _AiOffice3dDialogState extends ConsumerState<AiOffice3dDialog> {
                       title: Text(
                         data.agents.firstWhere(
                           (agent) => agent['id'] == run['agent_id'],
-                          orElse: () => <String, dynamic>{'name': 'وكيل غير معروف'},
-                        )['name']?.toString() ?? 'وكيل غير معروف',
+                          orElse: () => <String, dynamic>{'name': codexText(context, 'وكيل غير معروف')}, 
+                        )['name']?.toString() ?? codexText(context, 'وكيل غير معروف'),
                       ),
                       subtitle: Text(
-                        '${run['status'] ?? 'حالة غير معروفة'} • ${run['created_at'] ?? 'وقت غير متاح'}',
+                        '${codexText(context, run['status']?.toString() ?? 'حالة غير معروفة')} • ${codexText(context, run['created_at']?.toString() ?? 'وقت غير متاح')}',
                       ),
                     ),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      'المشهد يعرض سجلات الموظفين والوكلاء والمهام وعمليات التشغيل المتاحة للمستخدم الحالي. '
-                      'الأعداد مقيدة بحدود القراءة المعروضة، وليست مؤشرات تاريخية شاملة.',
+                      codexText(context, 'المشهد يعرض سجلات الموظفين والوكلاء والمهام وعمليات التشغيل المتاحة للمستخدم الحالي. الأعداد مقيدة بحدود القراءة المعروضة، وليست مؤشرات تاريخية شاملة.'),
                       style: TextStyle(fontSize: 11, color: Colors.grey),
                     ),
                   ),
@@ -240,9 +240,9 @@ class _AiOffice3dDialogState extends ConsumerState<AiOffice3dDialog> {
         actions: [
           TextButton(
             onPressed: () => setState(() => _snapshot = _load()),
-            child: const Text('تحديث'),
+            child: Text(codexText(context, 'تحديث')),
           ),
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إغلاق'))),
         ],
       ),
     );
@@ -275,7 +275,7 @@ class _OfficeMetric extends StatelessWidget {
   Widget build(BuildContext context) {
     return Chip(
       avatar: const Icon(Icons.analytics_outlined, size: 16),
-      label: Text('$label: $value'),
+      label: Text('${codexText(context, label)}: $value'),
     );
   }
 }
@@ -423,13 +423,13 @@ class _AiOfficeTitle extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
     ),
-    child: const Row(children: [
+    child: Row(children: [
       Icon(Icons.view_in_ar_rounded, color: Colors.white, size: 25),
       SizedBox(width: 10),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('CODEX SPATIAL WORKSPACE', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
         SizedBox(height: 3),
-        Text('مكتب CODEX ثلاثي الأبعاد', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+        Text(codexText(context, 'مكتب CODEX ثلاثي الأبعاد'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
       ])),
     ]),
   );
