@@ -78,7 +78,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     final policy=ref.watch(accessPolicyProvider).valueOrNull;
     final canManage=policy?.allows(CodexPermission.manageAutomation)??false;
     return Directionality(textDirection:Directionality.of(context),child:Scaffold(
-      appBar:AppBar(title:Text(codexText(context, 'الأتمتة وقواعد التشغيل')),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:codexText(context, 'تحديث'))],bottom:TabBar(controller:_tabs,tabs:const[Tab(text:codexText(context, 'القواعد'),icon:Icon(Icons.rule_folder_outlined)),Tab(text:codexText(context, 'سجل التنفيذ'),icon:Icon(Icons.history))])),
+      appBar:AppBar(title:Text(codexText(context, 'الأتمتة وقواعد التشغيل')),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:codexText(context, 'تحديث'))],bottom:TabBar(controller:_tabs,tabs:[Tab(text:codexText(context, 'القواعد'),icon:const Icon(Icons.rule_folder_outlined)),Tab(text:codexText(context, 'سجل التنفيذ'),icon:const Icon(Icons.history))])),
       floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:Text(codexText(context, 'قاعدة جديدة'))):null,
       body:FutureBuilder<_AutomationData>(future:_future,builder:(context,snap){
         if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
