@@ -997,6 +997,9 @@ const Map<String, String> _codexEnglish = {
   " طلب": " requests",
   " إنجاز للمراجعة": " achievements for review",
   " من الأهداف محقق": " of targets achieved",
+  "تم التحقق يدويًا": "Manually verified",
+  "يحتاج تحققًا يدويًا": "Manual verification required",
+  "لم يتم تسجيل التحقق؛ ربما لم يعد العميل متاحًا أو لا تملك الصلاحية.": "Verification was not recorded; the client may no longer be available or you may not have permission.",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
