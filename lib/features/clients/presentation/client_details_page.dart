@@ -329,7 +329,7 @@ class ClientDetailsPage extends ConsumerWidget {
               ),
             ]),
             data: (rows) => rows.isEmpty
-                ? const Card(child: Padding(padding: EdgeInsets.all(16), child: Text(codexText(context, 'لا توجد أنشطة تواصل مسجلة لهذا العميل حتى الآن.'))))
+                ? Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(codexText(context, 'لا توجد أنشطة تواصل مسجلة لهذا العميل حتى الآن.'))))
                 : Column(children: rows.map((activity) {
                     final occurred = DateTime.tryParse(activity['occurred_at']?.toString() ?? '')?.toLocal();
                     final date = occurred == null ? '—' : '${occurred.day}/${occurred.month}/${occurred.year} • ${occurred.hour.toString().padLeft(2, '0')}:${occurred.minute.toString().padLeft(2, '0')}';
