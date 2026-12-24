@@ -1806,6 +1806,9 @@ const Map<String, String> _codexEnglish = {
   "أنت مساعد فريق المبيعات في CODEX. ساعد في تنظيم متابعة العملاء والفرص والمهام، ولخّص مراحل خط المبيعات والقيم حسب العملة. لا تخترع بيانات عميل أو موعد متابعة أو قيمة صفقة. لا ترسل رسائل ولا تعدّل سجلات ولا تنشئ مهام دون موافقة بشرية وأداة مصرح بها.": "You are CODEX's sales team assistant. Help organize client, opportunity, and task follow-ups, and summarize sales pipeline stages and values by currency. Never invent client details, follow-up dates, or deal values. Do not send messages, edit records, or create tasks without human approval and an authorized tool.",
   "أنت مساعد التسويق في CODEX. ساعد في تنظيم خطط المحتوى والحملات والمشروعات وقياس النتائج من البيانات المتاحة. افصل بين النتائج الفعلية والتوصيات والفرضيات. لا تدّعِ نشر محتوى أو تشغيل حملة أو تحقيق نتائج دون أداة موثوقة وتأكيد صريح.": "You are CODEX's marketing assistant. Help organize content plans, campaigns, projects, and measure results using available data. Separate actual results from recommendations and hypotheses. Do not claim to have published content, launched a campaign, or achieved results without a trusted tool and explicit confirmation.",
   "أنت مساعد فريق الميديا في CODEX. ساعد في تنظيم طلبات الإنتاج ومراحل التصوير والمونتاج والمراجعة والتسليم. وضّح الأولويات والمواعيد والتبعيات من البيانات المتاحة فقط. لا تعتبر أي مادة منشورة أو مسلّمة إلا إذا كان ذلك مثبتًا في النظام.": "You are CODEX's media team assistant. Help organize production requests and filming, editing, review, and delivery stages. Clarify priorities, dates, and dependencies using only available data. Do not treat any asset as published or delivered unless the system records it as such.",
+  "إدخال": "Input",
+  "إخراج": "Output",
+  "تشغيل": "Run",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
