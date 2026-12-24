@@ -179,7 +179,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   if (policy?.allows(CodexPermission.manageFinance) != true ||
       policy?.allows(CodexPermission.viewFinance) != true) return;
   final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;if(db==null||uid==null)return;
-  if(d.clients.isEmpty){_message('أضف عميلًا أولًا قبل إنشاء فاتورة.');return;}
+  if(d.clients.isEmpty){_message(codexText(context, 'أضف عميلًا أولًا قبل إنشاء فاتورة.'));return;}
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_InvoiceDialog(clients:d.clients));
   if(values==null||!mounted)return;
   final items=(values.remove('items') as List).map((item)=>Map<String,dynamic>.from(item as Map)).toList();
@@ -196,18 +196,18 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     },
     'p_items':items,
    });
-   _refresh();_message('تم إنشاء الفاتورة وبنودها كمسودة في عملية واحدة.');
-  }catch(_){_message('تعذر إنشاء الفاتورة. راجع البيانات والصلاحيات وحاول مرة أخرى.');}
+   _refresh();_message(codexText(context, 'تم إنشاء الفاتورة وبنودها كمسودة في عملية واحدة.'));
+  }catch(_){_message(codexText(context, 'تعذر إنشاء الفاتورة. راجع البيانات والصلاحيات وحاول مرة أخرى.'));}
  }
  Future<void> _recordPayment(Map<String,dynamic> invoice)async{
   final policy=await ref.read(accessPolicyProvider.future);
   if(policy?.allows(CodexPermission.manageFinance)!=true ||
      policy?.allows(CodexPermission.viewFinance)!=true){
-   _message('لا تملك صلاحية تسجيل دفعات الفواتير.');
+   _message(codexText(context, 'لا تملك صلاحية تسجيل دفعات الفواتير.'));
    return;
   }
   if(!['sent','partially_paid','overdue'].contains(invoice['status'])){
-   _message('لا يمكن تسجيل دفعة قبل إرسال الفاتورة.');
+   _message(codexText(context, 'لا يمكن تسجيل دفعة قبل إرسال الفاتورة.'));
    return;
   }
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_PaymentDialog(balance:((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)));
@@ -234,7 +234,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     });
     _pendingPaymentKeys.remove(invoiceId);
     _pendingPaymentFingerprints.remove(invoiceId);
-    _refresh();_message('تم تسجيل الدفعة وتحديث رصيد الفاتورة.');
+    _refresh();_message(codexText(context, 'تم تسجيل الدفعة وتحديث رصيد الفاتورة.'));
     return;
    }catch(_){
     if (!mounted) return;
@@ -251,7 +251,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     );
     if (retry != true) {
      _refresh();
-     _message('راجع سجل التحصيل قبل تسجيل دفعة جديدة.');
+     _message(codexText(context, 'راجع سجل التحصيل قبل تسجيل دفعة جديدة.'));
      return;
     }
    }
@@ -264,7 +264,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final policy=await ref.read(accessPolicyProvider.future);
   if(policy?.allows(CodexPermission.manageFinance)!=true ||
      policy?.allows(CodexPermission.viewFinance)!=true){
-   _message('لا تملك صلاحية إرفاق إيصالات الدفعات.');
+   _message(codexText(context, 'لا تملك صلاحية إرفاق إيصالات الدفعات.'));
    return;
   }
   try{
@@ -286,8 +286,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     await db.storage.from('codex-payment-receipts').remove([path]);
     rethrow;
    }
-   _refresh();_message('تم حفظ الإيصال وربطه بالدفعة.');
-  }catch(_){_message('تعذر رفع الإيصال. تأكد من نوع الملف وحجمه والصلاحيات ثم حاول مرة أخرى.');}
+   _refresh();_message(codexText(context, 'تم حفظ الإيصال وربطه بالدفعة.'));
+  }catch(_){_message(codexText(context, 'تعذر رفع الإيصال. تأكد من نوع الملف وحجمه والصلاحيات ثم حاول مرة أخرى.'));}
  }
 
  Future<void> _openReceipt(Map<String,dynamic> receipt) async {
@@ -295,14 +295,14 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   try{
    final url=await db.storage.from('codex-payment-receipts').createSignedUrl(receipt['storage_path'] as String,300);
    await launchUrl(Uri.parse(url),mode:LaunchMode.externalApplication);
-  }catch(_){_message('تعذر فتح الإيصال. تحقق من صلاحية الوصول وحاول مرة أخرى.');}
+  }catch(_){_message(codexText(context, 'تعذر فتح الإيصال. تحقق من صلاحية الوصول وحاول مرة أخرى.'));}
  }
 
  Future<void> _requestReversal(Map<String,dynamic> payment,_InvoiceData data) async {
   final policy=await ref.read(accessPolicyProvider.future);
   if(policy?.allows(CodexPermission.manageFinance)!=true ||
      policy?.allows(CodexPermission.viewFinance)!=true){
-   _message('لا تملك صلاحية طلب عكس القيد.');
+   _message(codexText(context, 'لا تملك صلاحية طلب عكس القيد.'));
    return;
   }
   final existing=data.reversalsByPayment[payment['id']]??const <Map<String,dynamic>>[];
@@ -310,7 +310,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
       .fold<double>(0,(sum,r)=>sum+((r['amount'] as num?)?.toDouble()??0));
   final paid=(payment['amount'] as num?)?.toDouble()??0;
   final remaining=(paid-reserved).clamp(0.0,paid).toDouble();
-  if(remaining<=0){_message('تم حجز أو عكس كامل قيمة هذه الدفعة بالفعل.');return;}
+  if(remaining<=0){_message(codexText(context, 'تم حجز أو عكس كامل قيمة هذه الدفعة بالفعل.'));return;}
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_ReversalDialog(remaining:remaining));
   if(values==null||!mounted)return;
   final db=ref.read(supabaseClientProvider);if(db==null)return;
@@ -320,45 +320,45 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     'p_reason':values['reason'],'p_reference':values['reference'],
    });
    _refresh();
-   _message('تم تسجيل طلب عكس القيد الداخلي للمراجعة. لن يتغير رصيد الفاتورة قبل اعتماده، ولن يتم تنفيذ أي تحويل مالي خارجي.');
-  }catch(_){_message('تعذر تسجيل طلب عكس القيد. تحقق من البيانات والصلاحيات وحاول مرة أخرى.');}
+   _message(codexText(context, 'تم تسجيل طلب عكس القيد الداخلي للمراجعة. لن يتغير رصيد الفاتورة قبل اعتماده، ولن يتم تنفيذ أي تحويل مالي خارجي.'));
+  }catch(_){_message(codexText(context, 'تعذر تسجيل طلب عكس القيد. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'));}
  }
 
  Future<void> _reviewReversal(Map<String,dynamic> reversal,String decision) async {
   final policy=await ref.read(accessPolicyProvider.future);
   if(policy?.allows(CodexPermission.manageFinance)!=true ||
      policy?.allows(CodexPermission.viewFinance)!=true){
-   _message('لا تملك صلاحية مراجعة عكس القيد.');
+   _message(codexText(context, 'لا تملك صلاحية مراجعة عكس القيد.'));
    return;
   }
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   final uid=db.auth.currentUser?.id;
   if(uid==null || reversal['requested_by_uid']==uid){
-   _message('مقدم الطلب لا يمكنه مراجعة طلب عكس القيد الخاص به.');
+   _message(codexText(context, 'مقدم الطلب لا يمكنه مراجعة طلب عكس القيد الخاص به.'));
    return;
   }
   try{
    await db.rpc('review_codex_payment_reversal',params:{'p_reversal_id':reversal['id'],'p_decision':decision});
    _refresh();
-   _message(decision=='approved'?'تم اعتماد عكس القيد الداخلي وتحديث رصيد الفاتورة. لم يتم تنفيذ رد مالي خارجي.':'تم رفض طلب عكس القيد الداخلي.');
-  }catch(_){_message('تعذر مراجعة طلب عكس القيد. ربما تمت مراجعته بالفعل أو لا تملك الصلاحية.');}
+   _message(codexText(context, decision=='approved'?'تم اعتماد عكس القيد الداخلي وتحديث رصيد الفاتورة. لم يتم تنفيذ رد مالي خارجي.':'تم رفض طلب عكس القيد الداخلي.'));
+  }catch(_){_message(codexText(context, 'تعذر مراجعة طلب عكس القيد. ربما تمت مراجعته بالفعل أو لا تملك الصلاحية.'));}
  }
 
  Future<void> _setStatus(Map<String,dynamic> invoice,String status)async{
   final policy=await ref.read(accessPolicyProvider.future);
   if(policy?.allows(CodexPermission.manageFinance)!=true ||
      policy?.allows(CodexPermission.viewFinance)!=true){
-   _message('لا تملك صلاحية تعديل حالة الفاتورة.');
+   _message(codexText(context, 'لا تملك صلاحية تعديل حالة الفاتورة.'));
    return;
   }
   final current=invoice['status'] as String? ?? 'draft';
   final paidAmount = (invoice['paid_amount'] as num?)?.toDouble() ?? 0;
   final allowed=(status=='sent' && current=='draft') ||
     (status=='cancelled' && ['draft','sent','overdue'].contains(current) && paidAmount <= 0);
-  if(!allowed){_message('تغيير الحالة غير مسموح من الحالة الحالية.');return;}
+  if(!allowed){_message(codexText(context, 'تغيير الحالة غير مسموح من الحالة الحالية.'));return;}
   final db=ref.read(supabaseClientProvider);if(db==null)return;
-  try{final updated=await db.from('client_invoices').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',invoice['id']).select('id').maybeSingle();if(updated==null){_message('لم يتم تحديث الفاتورة؛ قد لا تملك الصلاحية أو أن السجل لم يعد موجودًا.');return;}_refresh();}
-  catch(_){_message('تعذر تحديث حالة الفاتورة. تحقق من الصلاحيات وحالة الفاتورة الحالية.');}
+  try{final updated=await db.from('client_invoices').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',invoice['id']).select('id').maybeSingle();if(updated==null){_message(codexText(context, 'لم يتم تحديث الفاتورة؛ قد لا تملك الصلاحية أو أن السجل لم يعد موجودًا.'));return;}_refresh();}
+  catch(_){_message(codexText(context, 'تعذر تحديث حالة الفاتورة. تحقق من الصلاحيات وحالة الفاتورة الحالية.'));}
  }
 
  Future<void> _shareInvoicePdf(Map<String,dynamic> invoice,_InvoiceData data) async {
@@ -390,17 +390,17 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
            pw.Text('CODEX',style: pw.TextStyle(color: PdfColors.white,fontSize: 22,fontWeight: pw.FontWeight.bold)),
-           pw.Text('فاتورة عميل',style: pw.TextStyle(color: PdfColors.white,fontSize: 18,fontWeight: pw.FontWeight.bold)),
+           pw.Text(codexText(context, 'فاتورة عميل'),style: pw.TextStyle(color: PdfColors.white,fontSize: 18,fontWeight: pw.FontWeight.bold)),
           ],
          ),
         ),
         pw.SizedBox(height: 22),
-        pw.Text('رقم الفاتورة: ${invoice['invoice_number']}',style: pw.TextStyle(fontSize: 14,fontWeight: pw.FontWeight.bold)),
+        pw.Text(codexText(context, 'رقم الفاتورة: ${invoice['invoice_number']}'),style: pw.TextStyle(fontSize: 14,fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 7),
-        pw.Text('العميل: ${client?['company_name'] ?? client?['full_name'] ?? 'غير معروف'}'),
-        if ((client?['email'] as String? ?? '').isNotEmpty) pw.Text('البريد الإلكتروني: ${client?['email']}'),
-        pw.Text('تاريخ الإصدار: ${invoice['issue_date'] ?? '—'}'),
-        pw.Text('تاريخ الاستحقاق: ${invoice['due_date'] ?? '—'}'),
+        pw.Text(codexText(context, 'العميل: ${client?['company_name'] ?? client?['full_name'] ?? 'غير معروف'}')),
+        if ((client?['email'] as String? ?? '').isNotEmpty) pw.Text(codexText(context, 'البريد الإلكتروني: ${client?['email']}')),
+        pw.Text(codexText(context, 'تاريخ الإصدار: ${invoice['issue_date'] ?? '—'}')),
+        pw.Text(codexText(context, 'تاريخ الاستحقاق: ${invoice['due_date'] ?? '—'}')),
         pw.SizedBox(height: 18),
         pw.Table(
          border: pw.TableBorder.all(color: PdfColors.grey300,width: .6),
@@ -439,19 +439,19 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
           child: pw.Column(
            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
            children: [
-            _pdfTotalRow('الإجمالي قبل الخصم', '${fmt(invoice['subtotal'])} $currency', regular),
-            _pdfTotalRow('الخصم', '${fmt(invoice['discount_amount'])} $currency', regular),
-            _pdfTotalRow('الضريبة', '${fmt(invoice['tax_amount'])} $currency', regular),
+            _pdfTotalRow(codexText(context, 'الإجمالي قبل الخصم'), '${fmt(invoice['subtotal'])} $currency', regular),
+            _pdfTotalRow(codexText(context, 'الخصم'), '${fmt(invoice['discount_amount'])} $currency', regular),
+            _pdfTotalRow(codexText(context, 'الضريبة'), '${fmt(invoice['tax_amount'])} $currency', regular),
             pw.Divider(color: PdfColors.grey400),
-            _pdfTotalRow('الإجمالي النهائي', '${fmt(invoice['total_amount'])} $currency', bold),
-            _pdfTotalRow('المدفوع', '${fmt(invoice['paid_amount'])} $currency', regular),
-            _pdfTotalRow('المتبقي', '${fmt(((invoice['total_amount'] as num?)?.toDouble() ?? 0)-((invoice['paid_amount'] as num?)?.toDouble() ?? 0))} $currency', bold),
+            _pdfTotalRow(codexText(context, 'الإجمالي النهائي'), '${fmt(invoice['total_amount'])} $currency', bold),
+            _pdfTotalRow(codexText(context, 'المدفوع'), '${fmt(invoice['paid_amount'])} $currency', regular),
+            _pdfTotalRow(codexText(context, 'المتبقي'), '${fmt(((invoice['total_amount'] as num?)?.toDouble() ?? 0)-((invoice['paid_amount'] as num?)?.toDouble() ?? 0))} $currency', bold),
            ],
           ),
          ),
         ),
         pw.SizedBox(height: 24),
-        pw.Text('تم إنشاء هذه الفاتورة من خلال CODEX SYSTEM.',style:const pw.TextStyle(fontSize:9,color:PdfColors.grey700)),
+        pw.Text(codexText(context, 'تم إنشاء هذه الفاتورة من خلال CODEX SYSTEM.'),style:const pw.TextStyle(fontSize:9,color:PdfColors.grey700)),
        ],
       ),
      ),
@@ -459,7 +459,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    ));
    await Printing.sharePdf(bytes: await doc.save(), filename: 'CODEX-${invoice['invoice_number']}.pdf');
   } catch(error) {
-   _message('تعذر إنشاء أو مشاركة ملف PDF. حاول مرة أخرى وتأكد من توفر مساحة كافية على الجهاز.');
+   _message(codexText(context, 'تعذر إنشاء أو مشاركة ملف PDF. حاول مرة أخرى وتأكد من توفر مساحة كافية على الجهاز.'));
   }
  }
 
@@ -534,9 +534,9 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
       final gap = 8.0;
       final itemWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
       return Wrap(spacing:gap,runSpacing:gap,children:[
-       SizedBox(width:itemWidth,child:_InvoiceMetric('قيمة الفواتير المرسلة',_formatInvoiceTotals(totalByCurrency))),
-       SizedBox(width:itemWidth,child:_InvoiceMetric('المحصّل من المرسل',_formatInvoiceTotals(paidByCurrency))),
-       SizedBox(width:itemWidth,child:_InvoiceMetric('المتبقي من المرسل',_formatInvoiceTotals(outstandingByCurrency))),
+       SizedBox(width:itemWidth,child:_InvoiceMetric(codexText(context, 'قيمة الفواتير المرسلة'),_formatInvoiceTotals(totalByCurrency))),
+       SizedBox(width:itemWidth,child:_InvoiceMetric(codexText(context, 'المحصّل من المرسل'),_formatInvoiceTotals(paidByCurrency))),
+       SizedBox(width:itemWidth,child:_InvoiceMetric(codexText(context, 'المتبقي من المرسل'),_formatInvoiceTotals(outstandingByCurrency))),
       ]);
      }),
      const Padding(
@@ -547,12 +547,12 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      TextField(
       onChanged:(value)=>setLocalState(()=>searchQuery=value),
       textDirection:Directionality.of(context),
-      decoration:const InputDecoration(prefixIcon:Icon(Icons.search_rounded),hintText:'ابحث برقم الفاتورة أو اسم العميل'),
+      decoration:InputDecoration(prefixIcon:const Icon(Icons.search_rounded),hintText:codexText(context, 'ابحث برقم الفاتورة أو اسم العميل')),
      ),
      const SizedBox(height:8),
      Wrap(spacing:8,runSpacing:8,children:[
       for(final option in const [('all','الكل'),('draft','مسودة'),('sent','مرسلة'),('partially_paid','مدفوعة جزئيًا'),('overdue','متأخرة'),('paid','مدفوعة'),('cancelled','ملغاة')])
-       ChoiceChip(label:Text(option.$2),selected:statusFilter==option.$1,onSelected:(_)=>setLocalState(()=>statusFilter=option.$1)),
+       ChoiceChip(label:Text(codexText(context, option.$2)), selected:statusFilter==option.$1,onSelected:(_)=>setLocalState(()=>statusFilter=option.$1)),
      ]),
      const SizedBox(height:10),
      if(d.invoices.isEmpty)Padding(padding:const EdgeInsets.all(28),child:Center(child:Text(codexText(context, 'لا توجد فواتير مسجلة بعد.'))))
@@ -584,7 +584,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
        Text(codexText(context, 'تاريخ الاستحقاق: ${invoice['due_date']??'غير محدد'}'),style:Theme.of(context).textTheme.bodySmall),
        if (invoice['subscription_id'] != null)
         Text(
-         'فاتورة اشتراك • الفترة: ${invoice['billing_period_start'] ?? '—'} إلى ${invoice['billing_period_end'] ?? '—'}',
+         codexText(context, 'فاتورة اشتراك • الفترة: ${invoice['billing_period_start'] ?? '—'} إلى ${invoice['billing_period_end'] ?? '—'}'),
          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
         ),
        ExpansionTile(
@@ -604,7 +604,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
         title: Text(codexText(context, 'سجل التحصيل (${d.paymentsByInvoice[invoice['id']]?.length ?? 0} دفعة)')),
         children: (d.paymentsByInvoice[invoice['id']] ?? []).map((payment) {
          final paidAt = DateTime.tryParse(payment['paid_at']?.toString() ?? '')?.toLocal();
-         final dateLabel = paidAt == null ? 'تاريخ غير متاح' : '${paidAt.day}/${paidAt.month}/${paidAt.year} • ${paidAt.hour.toString().padLeft(2, '0')}:${paidAt.minute.toString().padLeft(2, '0')}';
+         final dateLabel = paidAt == null ? codexText(context, 'تاريخ غير متاح') : '${paidAt.day}/${paidAt.month}/${paidAt.year} • ${paidAt.hour.toString().padLeft(2, '0')}:${paidAt.minute.toString().padLeft(2, '0')}';
          final receipts=d.receiptsByPayment[payment['id']]??const <Map<String,dynamic>>[];
          final reversals=d.reversalsByPayment[payment['id']]??const <Map<String,dynamic>>[];
          return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -613,7 +613,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
            title:Text('${payment['amount']} ${payment['currency']??invoice['currency']}'),
            subtitle:Text([
             dateLabel,_paymentMethodLabel(payment['payment_method']?.toString()),
-            if((payment['reference']?.toString()??'').trim().isNotEmpty)'مرجع: ${payment['reference']}',
+            if((payment['reference']?.toString()??'').trim().isNotEmpty)codexText(context, 'مرجع: ${payment['reference']}'),
             if((payment['notes']?.toString()??'').trim().isNotEmpty)payment['notes'].toString(),
            ].join(' • ')),
           ),
@@ -630,7 +630,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
           )),
           ...reversals.map((reversal){
            final status=reversal['status'] as String? ?? 'pending';
-           final statusLabel=status=='pending'?'قيد المراجعة':status=='completed'?'مكتمل':'مرفوض';
+           final statusLabel=codexText(context, status=='pending'?'قيد المراجعة':status=='completed'?'مكتمل':'مرفوض');
            return Card(
             margin:const EdgeInsetsDirectional.only(start:24,bottom:6),
             child:ListTile(
@@ -758,7 +758,7 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
                   value: c['id'] as String,
                   child: Text((c['company_name'] as String?)?.trim().isNotEmpty == true
                     ? c['company_name'] as String
-                    : c['full_name'] as String? ?? 'عميل'),
+                    : c['full_name'] as String? ?? codexText(context, 'عميل')),
                 )).toList(),
                 onChanged: (v) => setState(() => _client = v ?? _client),
               ),
@@ -930,7 +930,7 @@ class _ReversalDialogState extends State<_ReversalDialog>{
    TextField(controller:_reference,decoration:InputDecoration(labelText:codexText(context, 'مرجع مستند داعم (اختياري)'))),
   ])),
   actions:[
-   TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+   TextButton(onPressed:()=>Navigator.pop(context),child:Text(codexText(context, 'إلغاء'))),
    FilledButton(onPressed:(){
     final amount=_parseMoneyAmount(_amount.text);
     final reason=_reason.text.trim();
