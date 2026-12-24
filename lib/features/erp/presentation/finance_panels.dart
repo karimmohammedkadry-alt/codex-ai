@@ -172,7 +172,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       ));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تم تجهيز التقرير المالي بعدد $rowCount سجل.')),
+          SnackBar(content: Text(codexText(context, 'تم تجهيز التقرير المالي بعدد $rowCount سجل.'))),
         );
       }
     } catch (error) {
@@ -245,7 +245,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       if (mounted) {
         _refresh();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(status == 'paid' ? 'تم تأكيد تحصيل الدفعة.' : 'تم إلغاء الدفعة.')),
+          SnackBar(content: Text(codexText(context, status == 'paid' ? 'تم تأكيد تحصيل الدفعة.' : 'تم إلغاء الدفعة.'))),
         );
       }
     } catch (error) {
@@ -299,7 +299,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                Expanded(child: Text('المدفوعات والمصروفات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+                Expanded(child: Text(codexText(context, 'المدفوعات والمصروفات'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
                 if (canExport) IconButton(onPressed: _exportFinanceReports, tooltip: codexText(context, 'تصدير التقارير المالية Excel'), icon: const Icon(Icons.file_download_outlined)),
                 IconButton(onPressed: _refresh, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh)),
               ]),
@@ -316,16 +316,16 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                   OutlinedButton.icon(onPressed: _addExpense, icon: const Icon(Icons.add), label: Text(codexText(context, 'تسجيل مصروف'))),
                 ]),
               ],
-              Padding(padding: EdgeInsets.only(top: 8), child: Text('تُعرض كل عملة بشكل منفصل، وتظهر أحدث السجلات في القوائم التفصيلية.', style: TextStyle(fontSize: 11, color: Colors.grey))),
+              Padding(padding: EdgeInsets.only(top: 8), child: Text(codexText(context, 'تُعرض كل عملة بشكل منفصل، وتظهر أحدث السجلات في القوائم التفصيلية.'), style: TextStyle(fontSize: 11, color: Colors.grey))),
               Divider(height: 26),
-              Text('آخر المدفوعات', style: TextStyle(fontWeight: FontWeight.w800)),
+              Text(codexText(context, 'آخر المدفوعات'), style: TextStyle(fontWeight: FontWeight.w800)),
               if (data.payments.isEmpty) Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text(codexText(context, 'لا توجد مدفوعات مسجلة بعد.'))),
               for (final payment in data.payments.take(8))
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.receipt_outlined),
-                  title: Text(clientNames[payment['client_id']] ?? projectNames[payment['project_id']] ?? 'دفعة مشروع'),
+                  title: Text(clientNames[payment['client_id']] ?? projectNames[payment['project_id']] ?? codexText(context, 'دفعة مشروع')),
                   subtitle: Text('${codexText(context, _paymentType(payment['payment_type']))} • ${payment['status'] == 'paid' ? 'مدفوعة' : payment['status'] == 'void' ? 'ملغاة' : 'معلقة'}'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -344,14 +344,14 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                   ),
                 ),
               Divider(height: 26),
-              Text('آخر المصروفات التشغيلية', style: TextStyle(fontWeight: FontWeight.w800)),
+              Text(codexText(context, 'آخر المصروفات التشغيلية'), style: TextStyle(fontWeight: FontWeight.w800)),
               if (data.expenses.isEmpty) Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text(codexText(context, 'لا توجد مصروفات مسجلة بعد.'))),
               for (final expense in data.expenses.take(8))
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.money_off_csred_outlined),
-                  title: Text(expense['title'] as String? ?? 'مصروف'),
+                  title: Text(expense['title'] as String? ?? codexText(context, 'مصروف')),
                   subtitle: Text('${codexText(context, _expenseCategory(expense['category']))} • ${expense['expense_date']}'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -442,7 +442,7 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Expanded(child: Text('تكاليف وربحية المشروعات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+              Expanded(child: Text(codexText(context, 'تكاليف وربحية المشروعات'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
               IconButton(onPressed: () => setState(() => _future = _load()), icon: const Icon(Icons.refresh), tooltip: codexText(context, 'تحديث')),
             ]),
             if (projects.isEmpty) Text(codexText(context, 'أضف مشروعًا أولًا لتسجيل قيمته وتكلفة تنفيذه.')),
@@ -455,8 +455,8 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
                 final actual = (f?['actual_cost'] as num?)?.toDouble() ?? 0;
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(project['name'] as String? ?? 'مشروع'),
-                  subtitle: Text(f == null ? 'لم تسجل بيانات مالية لهذا المشروع' :
+                  title: Text(project['name'] as String? ?? codexText(context, 'مشروع')),
+                  subtitle: Text(f == null ? codexText(context, 'لم تسجل بيانات مالية لهذا المشروع') :
                     'قيمة العقد: ${_money(contract, currency)} • التكلفة المتوقعة: ${_money(estimated, currency)} • التكلفة الفعلية: ${_money(actual, currency)} • الفرق عن التكلفة الفعلية: ${_money(contract - actual, currency)}'),
                   trailing: canManage ? IconButton(onPressed: () => _edit(project), icon: const Icon(Icons.edit_outlined), tooltip: codexText(context, 'تعديل')) : null,
                 );
@@ -584,7 +584,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(codexText(context, 'إلغاء الاشتراك؟')),
-        content: Text('سيتم إيقاف الاشتراك "${row['service_name']}". يمكنك مراجعة السجل لاحقًا.'),
+        content: Text(codexText(context, 'سيتم إيقاف الاشتراك "${row['service_name']}". يمكنك مراجعة السجل لاحقًا.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'رجوع'))),
           FilledButton(
@@ -626,18 +626,18 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Expanded(child: Text('اشتراكات وخدمات العملاء', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+              Expanded(child: Text(codexText(context, 'اشتراكات وخدمات العملاء'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
               if (canManage) IconButton(onPressed: _add, icon: const Icon(Icons.add_circle_outline), tooltip: codexText(context, 'إضافة اشتراك')),
               IconButton(onPressed: () => setState(() => _future = _load()), icon: const Icon(Icons.refresh), tooltip: codexText(context, 'تحديث')),
             ]),
-            Text('يتم تجهيز مسودة فاتورة عند موعد التجديد بعد تفعيل تحديث قاعدة البيانات؛ لا يتم تحصيل مبالغ أو خصمها تلقائيًا.', style: TextStyle(fontSize: 11, color: Colors.blueGrey)),
+            Text(codexText(context, 'يتم تجهيز مسودة فاتورة عند موعد التجديد بعد تفعيل تحديث قاعدة البيانات؛ لا يتم تحصيل مبالغ أو خصمها تلقائيًا.'), style: TextStyle(fontSize: 11, color: Colors.blueGrey)),
             const SizedBox(height: 8),
             if (rows.isEmpty) Text(codexText(context, 'لا توجد اشتراكات مسجلة حتى الآن.')),
             for (final row in rows)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.autorenew_rounded),
-                title: Text(row['service_name'] as String? ?? 'خدمة متكررة'),
+                title: Text(row['service_name'] as String? ?? codexText(context, 'خدمة متكررة')),
                 subtitle: Text('${row['client_name'] ?? 'عميل'} • ${codexText(context, _interval(row['billing_interval']))} • الحالة: ${codexText(context, _subscriptionStatus(row['status']))} • المراجعة القادمة: ${row['next_billing_date']}${row['end_date'] == null ? '' : ' • الانتهاء: ${row['end_date']}'}'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -706,13 +706,13 @@ class _PaymentDialogState extends State<_PaymentDialog> {
       ], onChanged: (v) => setState(() => _currency = v ?? 'EGP')),
       const SizedBox(height: 10),
       DropdownButtonFormField<String?>(value: _clientId, decoration: InputDecoration(labelText: codexText(context, 'العميل (اختياري)')), items: [
-        const DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'بدون عميل'))),
-        for (final c in widget.clients) DropdownMenuItem<String?>(value: c['id'] as String, child: Text(c['full_name'] as String? ?? 'عميل')),
+        DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'بدون عميل'))),
+        for (final c in widget.clients) DropdownMenuItem<String?>(value: c['id'] as String, child: Text(c['full_name'] as String? ?? codexText(context, 'عميل'))),
       ], onChanged: (v) => setState(() => _clientId = v)),
       const SizedBox(height: 10),
       DropdownButtonFormField<String?>(value: _projectId, decoration: InputDecoration(labelText: codexText(context, 'المشروع (اختياري)')), items: [
-        const DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'بدون مشروع'))),
-        for (final p in widget.projects) DropdownMenuItem<String?>(value: p['id'] as String, child: Text(p['name'] as String? ?? 'مشروع')),
+        DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'بدون مشروع'))),
+        for (final p in widget.projects) DropdownMenuItem<String?>(value: p['id'] as String, child: Text(p['name'] as String? ?? codexText(context, 'مشروع'))),
       ], onChanged: (v) => setState(() => _projectId = v)),
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(value: _type, decoration: InputDecoration(labelText: codexText(context, 'نوع الدفعة')), items: [
@@ -800,7 +800,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
   void dispose() { _title.dispose(); _amount.dispose(); _date.dispose(); _notes.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
-    title: Text(widget.initial == null ? 'تسجيل مصروف تشغيلي' : 'تعديل مصروف تشغيلي'),
+    title: Text(codexText(context, widget.initial == null ? 'تسجيل مصروف تشغيلي' : 'تعديل مصروف تشغيلي')),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _title, decoration: InputDecoration(labelText: codexText(context, 'وصف المصروف'))),
       const SizedBox(height: 10),
@@ -847,7 +847,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
           'expense_date': _date.text.trim(), 'payment_method': _method,
           'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         });
-      }, child: Text(widget.initial == null ? 'حفظ المصروف' : 'حفظ التعديلات')),
+      }, child: Text(codexText(context, widget.initial == null ? 'حفظ المصروف' : 'حفظ التعديلات'))),
     ],
   ));
 }
@@ -880,7 +880,7 @@ class _ProjectFinancialDialogState extends State<_ProjectFinancialDialog> {
   void dispose() { _contract.dispose(); _estimated.dispose(); _actual.dispose(); _terms.dispose(); _notes.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
-    title: Text('تكلفة وربحية ${widget.project['name']}'),
+    title: Text(codexText(context, 'تكلفة وربحية ${widget.project['name']}')),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _contract, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: codexText(context, 'قيمة العقد'))),
       const SizedBox(height: 10),
@@ -957,7 +957,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
   void dispose() { _service.dispose(); _amount.dispose(); _nextDate.dispose(); _endDate.dispose(); _notes.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
-    title: Text(widget.initial == null ? 'إضافة اشتراك خدمة' : 'تعديل اشتراك خدمة'),
+    title: Text(codexText(context, widget.initial == null ? 'إضافة اشتراك خدمة' : 'تعديل اشتراك خدمة')),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       DropdownButtonFormField<String?>(value: _clientId, decoration: InputDecoration(labelText: codexText(context, 'العميل')), items: [
         for (final c in widget.clients) DropdownMenuItem<String?>(value: c['id'] as String, child: Text(c['full_name'] as String? ?? 'عميل')),
@@ -1000,7 +1000,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
           'status': widget.initial?['status'] ?? 'active',
           'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         });
-      }, child: Text(widget.initial == null ? 'حفظ الاشتراك' : 'حفظ التعديلات')),
+      }, child: Text(codexText(context, widget.initial == null ? 'حفظ الاشتراك' : 'حفظ التعديلات'))),
     ],
   ));
 }
