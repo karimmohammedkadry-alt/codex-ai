@@ -211,7 +211,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                             FilledButton.tonalIcon(
                               onPressed: _createProject,
                               icon: const Icon(Icons.add, size: 18),
-                              label: const Text('مشروع جديد'),
+                              label: Text(codexText(context, 'مشروع جديد')),
                               style: FilledButton.styleFrom(
                                 backgroundColor: Colors.white,
                                 foregroundColor: const Color(0xFF1D4ED8),
@@ -220,12 +220,12 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                         ],
                       ),
                       const SizedBox(height: 20),
-                      const Text(
+                      Text(
                         codexText(context, 'مركز تنفيذ المشروعات'),
                         style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 7),
-                      const Text(
+                      Text(
                         codexText(context, 'تابع حالة كل مشروع، المسؤولين، المهام ومواعيد التسليم من مساحة واحدة.'),
                         style: TextStyle(color: Color(0xFFE2EAFA), fontSize: 12, height: 1.6),
                       ),
@@ -710,7 +710,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
             onChanged: (next) => setDialogState(() => value = next),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إلغاء'))),
             FilledButton(onPressed: value == null ? null : () => Navigator.pop(dialogContext, value), child: Text(codexText(context, 'حفظ الاعتماد'))),
           ],
         ));
@@ -777,7 +777,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Text(codexText(context, 'تعذر تحميل تفاصيل المشروع')),
                     Text('${snapshot.error}', textAlign: TextAlign.center),
-                    TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                    TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
                   ]),
                 ));
               }
@@ -1003,7 +1003,7 @@ class _ProjectTimeline extends StatelessWidget {
           children: [
             Text(codexText(context, 'الجدول الزمني للمشروع'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               codexText(context, 'المراحل والمهام تظهر كنطاقات زمنية، وروابط الاعتماد توضح المهام التي يجب إكمالها أولًا.'),
               style: TextStyle(fontSize: 11, color: Colors.grey),
             ),
@@ -1039,8 +1039,8 @@ class _ProjectTimeline extends StatelessWidget {
                         : Theme.of(context).colorScheme.secondary,
               ),
             if (phases.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Text(codexText(context, 'لا توجد مراحل متاحة للعرض لهذا الحساب.')),
               ),
             if (tasks.any((task) => task['due_at'] != null || task['start_at'] != null)) ...[
@@ -1220,7 +1220,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
             DropdownButtonFormField<String>(
               value: _status,
               decoration: InputDecoration(labelText: codexText(context, 'حالة المشروع')),
-              items: const [
+              items: [
                 DropdownMenuItem(value: 'planned', child: Text(codexText(context, 'مخطط'))),
                 DropdownMenuItem(value: 'active', child: Text(codexText(context, 'قيد التنفيذ'))),
                 DropdownMenuItem(value: 'on_hold', child: Text(codexText(context, 'متوقف مؤقتًا'))),
@@ -1233,7 +1233,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
             DropdownButtonFormField<String>(
               value: _priority,
               decoration: InputDecoration(labelText: codexText(context, 'الأولوية')),
-              items: const [
+              items: [
                 DropdownMenuItem(value: 'low', child: Text(codexText(context, 'منخفض'))),
                 DropdownMenuItem(value: 'medium', child: Text(codexText(context, 'متوسط'))),
                 DropdownMenuItem(value: 'high', child: Text(codexText(context, 'مرتفع'))),
@@ -1259,7 +1259,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
         )),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(
           onPressed: () {
             if (!_form.currentState!.validate()) return;
@@ -1326,35 +1326,35 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: const Text('إضافة مهمة للمشروع'),
+      title: Text(codexText(context, 'إضافة مهمة للمشروع')),
       content: SizedBox(
         width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 420,
         child: SingleChildScrollView(child: Form(
           key: _form,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextFormField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان المهمة'), validator: (v) => v == null || v.trim().isEmpty ? 'عنوان المهمة مطلوب' : null),
+            TextFormField(controller: _title, decoration: InputDecoration(labelText: codexText(context, 'عنوان المهمة')), validator: (v) => v == null || v.trim().isEmpty ? codexText(context, 'عنوان المهمة مطلوب') : null),
             const SizedBox(height: 10),
-            TextField(controller: _description, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'الوصف')),
+            TextField(controller: _description, minLines: 2, maxLines: 3, decoration: InputDecoration(labelText: codexText(context, 'الوصف'))),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: _assigned ?? widget.currentUid,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'المسؤول'),
+              decoration: InputDecoration(labelText: codexText(context, 'المسؤول')),
               items: _employeeOptions.map((e) => DropdownMenuItem(
                 value: e['firebase_uid']!.toString(),
-                child: Text(e['full_name']?.toString() ?? e['username']?.toString() ?? 'عضو'),
+                child: Text(e['full_name']?.toString() ?? e['username']?.toString() ?? codexText(context, 'عضو')), 
               )).toList(),
               onChanged: (v) => setState(() => _assigned = v),
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: _priority,
-              decoration: const InputDecoration(labelText: 'الأولوية'),
-              items: const [
-                DropdownMenuItem(value: 'low', child: Text('منخفض')),
-                DropdownMenuItem(value: 'medium', child: Text('متوسط')),
-                DropdownMenuItem(value: 'high', child: Text('مرتفع')),
-                DropdownMenuItem(value: 'urgent', child: Text('عاجل')),
+              decoration: InputDecoration(labelText: codexText(context, 'الأولوية')),
+              items: [
+                DropdownMenuItem(value: 'low', child: Text(codexText(context, 'منخفض'))),
+                DropdownMenuItem(value: 'medium', child: Text(codexText(context, 'متوسط'))),
+                DropdownMenuItem(value: 'high', child: Text(codexText(context, 'مرتفع'))),
+                DropdownMenuItem(value: 'urgent', child: Text(codexText(context, 'عاجل'))),
               ],
               onChanged: (v) => setState(() => _priority = v ?? 'medium'),
             ),
@@ -1364,7 +1364,7 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
                 if (value != null) setState(() => _start = value);
               },
               icon: const Icon(Icons.play_circle_outline),
-              label: Text(_start == null ? 'تاريخ بداية المهمة (اختياري)' : 'البداية: ${_date(_start!)}'),
+              label: Text(codexText(context, _start == null ? 'تاريخ بداية المهمة (اختياري)' : 'البداية: ${_date(_start!)}')),
             ),
             OutlinedButton.icon(
               onPressed: () async {
@@ -1372,7 +1372,7 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
                 if (value != null) setState(() => _due = value);
               },
               icon: const Icon(Icons.event),
-              label: Text(_due == null ? 'موعد التسليم (اختياري)' : 'التسليم: ${_date(_due!)}'),
+              label: Text(codexText(context, _due == null ? 'موعد التسليم (اختياري)' : 'التسليم: ${_date(_due!)}')),
             ),
           ]),
         )),
@@ -1392,7 +1392,7 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
               'due_at': _due?.toUtc().toIso8601String(),
             });
           },
-          child: const Text('إضافة المهمة'),
+          child: Text(codexText(context, 'إضافة المهمة')),
         ),
       ],
     ),
