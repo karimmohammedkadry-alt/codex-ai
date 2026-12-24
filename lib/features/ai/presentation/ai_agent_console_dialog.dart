@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/security/access_policy.dart';
 import 'ai_agent_memory_dialog.dart';
 import 'ai_office_3d_dialog.dart';
@@ -177,7 +178,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   }
 
   void _message(String value) {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, value))));
   }
 
   Future<void> _create() async {
@@ -191,17 +192,17 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setLocal) => AlertDialog(
-          title: const Text('إنشاء AI Agent'),
+          title: Text(codexText(context, 'إنشاء AI Agent')),
           content: SizedBox(
             width: MediaQuery.sizeOf(context).width < 520 ? MediaQuery.sizeOf(context).width * .88 : 440,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 DropdownButtonFormField<String>(
                   value: selectedTemplate,
-                  decoration: const InputDecoration(labelText: 'قالب متخصص'),
+                  decoration: InputDecoration(labelText: codexText(context, 'قالب متخصص')),
                   items: [
                     for (final entry in _agentTemplates.entries)
-                      DropdownMenuItem(value: entry.key, child: Text(entry.value['label']!)),
+                      DropdownMenuItem(value: entry.key, child: Text(codexText(context, entry.value['label']!))),
                   ],
                   onChanged: (value) {
                     if (value == null) return;
@@ -216,28 +217,28 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                   },
                 ),
                 const SizedBox(height: 8),
-                TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الوكيل')),
-                TextField(controller: description, decoration: const InputDecoration(labelText: 'الوصف')),
+                TextField(controller: name, decoration: InputDecoration(labelText: codexText(context, 'اسم الوكيل'))),
+                TextField(controller: description, decoration: InputDecoration(labelText: codexText(context, 'الوصف'))),
                 DropdownButtonFormField<String>(
                   value: department,
-                  decoration: const InputDecoration(labelText: 'القسم'),
-                  items: const [
-                    DropdownMenuItem(value: 'management', child: Text('الإدارة')),
-                    DropdownMenuItem(value: 'sales', child: Text('المبيعات')),
-                    DropdownMenuItem(value: 'marketing', child: Text('التسويق')),
-                    DropdownMenuItem(value: 'media', child: Text('الميديا')),
+                  decoration: InputDecoration(labelText: codexText(context, 'القسم')),
+                  items: [
+                    DropdownMenuItem(value: 'management', child: Text(codexText(context, 'الإدارة'))),
+                    DropdownMenuItem(value: 'sales', child: Text(codexText(context, 'المبيعات'))),
+                    DropdownMenuItem(value: 'marketing', child: Text(codexText(context, 'التسويق'))),
+                    DropdownMenuItem(value: 'media', child: Text(codexText(context, 'الميديا'))),
                   ],
                   onChanged: (value) => setLocal(() => department = value ?? 'management'),
                 ),
                 TextField(controller: instructions, minLines: 3, maxLines: 5,
-                    decoration: const InputDecoration(labelText: 'تعليمات الوكيل')),
+                    decoration: InputDecoration(labelText: codexText(context, 'تعليمات الوكيل'))),
               ]),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'إلغاء'))),
             FilledButton(onPressed: () => Navigator.pop(dialogContext, name.text.trim().isNotEmpty),
-                child: const Text('إنشاء')),
+                child: Text(codexText(context, 'إنشاء'))),
           ],
         ),
       ),
@@ -262,7 +263,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
         });
         _refresh();
       } catch (error) {
-        _message('تعذر إنشاء الوكيل. راجع الإعدادات والصلاحيات وحاول مرة أخرى.);
+        _message('تعذر إنشاء الوكيل. راجع الإعدادات والصلاحيات وحاول مرة أخرى.');
       }
     }
     name.dispose();
@@ -279,7 +280,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       }).eq('id', agent['id']);
       _refresh();
     } catch (error) {
-      _message('تعذر تحديث الوكيل. تحقق من البيانات والصلاحيات وحاول مرة أخرى.);
+      _message('تعذر تحديث الوكيل. تحقق من البيانات والصلاحيات وحاول مرة أخرى.');
     }
   }
 
@@ -303,20 +304,20 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (dialogContext, setLocal) => AlertDialog(
-            title: Text('أدوات ' + (agent['name']?.toString() ?? 'Agent')),
+            title: Text(codexText(context, 'أدوات ') + (agent['name']?.toString() ?? 'Agent')),
             content: SizedBox(
               width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .88 : 520,
               child: tools.isEmpty
-                  ? const Text('لا توجد أدوات متاحة بصلاحيات حسابك.')
+                  ? Text(codexText(context, 'لا توجد أدوات متاحة بصلاحيات حسابك.'))
                   : ListView(shrinkWrap: true, children: [
                       for (final tool in tools)
                         SwitchListTile(
                           value: enabled.contains(tool['key']),
                           title: Text(tool['key'].toString()),
                           subtitle: Text(
-                            tool['description'].toString() + '\nالصلاحية: ' +
+                            codexText(context, tool['description'].toString()) + '\n' + codexText(context, 'الصلاحية: ') +
                             tool['permissionKey'].toString() + ' • ' +
-                            ((tool['approvalRequired'] == true) ? 'تحتاج موافقة' : 'قراءة محدودة'),
+                            codexText(context, (tool['approvalRequired'] == true) ? 'تحتاج موافقة' : 'قراءة محدودة'),
                           ),
                           isThreeLine: true,
                           onChanged: (value) async {
@@ -338,7 +339,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                                 }
                               });
                             } catch (error) {
-                              _message('تعذر تحديث الأداة. تحقق من الإعدادات والصلاحيات وحاول مرة أخرى.);
+                              _message('تعذر تحديث الأداة. تحقق من الإعدادات والصلاحيات وحاول مرة أخرى.');
                             }
                           },
                         ),
@@ -352,7 +353,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       );
       _refresh();
     } catch (error) {
-      _message('تعذر تحميل سجل الأدوات. تحقق من الاتصال والصلاحيات.);
+      _message('تعذر تحميل سجل الأدوات. تحقق من الاتصال والصلاحيات.');
     }
   }
 
@@ -361,7 +362,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('تشغيل ' + (agent['name']?.toString() ?? 'Agent')),
+        title: Text(codexText(context, 'تشغيل ') + (agent['name']?.toString() ?? 'Agent')),
         content: SizedBox(
           width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width * .88 : 480,
           child: TextField(
@@ -369,17 +370,17 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
             minLines: 3,
             maxLines: 6,
             maxLength: 3000,
-            decoration: const InputDecoration(
-              labelText: 'المهمة المطلوبة',
-              hintText: 'اكتب المطلوب من الوكيل بوضوح...',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: codexText(context, 'المهمة المطلوبة'),
+              hintText: codexText(context, 'اكتب المطلوب من الوكيل بوضوح...'),
+              border: const OutlineInputBorder(),
             ),
           ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
           FilledButton(onPressed: () => Navigator.pop(dialogContext, prompt.text.trim().length >= 3),
-              child: const Text('إرسال')),
+              child: Text(codexText(context, 'إرسال'))),
         ],
       ),
     );
@@ -399,7 +400,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       _message('تم إنشاء التشغيل: ' + _statusLabel(data['status']?.toString() ?? 'queued'));
       _refresh();
     } catch (error) {
-      _message('تعذر تشغيل الوكيل. راجع الخطة والصلاحيات وحاول مرة أخرى.);
+      _message('تعذر تشغيل الوكيل. راجع الخطة والصلاحيات وحاول مرة أخرى.');
     } finally {
       prompt.dispose();
     }
@@ -414,7 +415,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(isApproval ? 'تأكيد اعتماد إجراءات الوكيل' : 'تأكيد رفض التشغيل'),
+        title: Text(codexText(context, isApproval ? 'تأكيد اعتماد إجراءات الوكيل' : 'تأكيد رفض التشغيل')),
         content: SizedBox(
           width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .88 : 460,
           child: SingleChildScrollView(
@@ -422,9 +423,9 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(isApproval
+                Text(codexText(context, isApproval
                     ? 'أنت تعتمد خطة التشغيل وجميع استدعاءات الأدوات المقترحة أدناه. التنفيذ خطوة منفصلة بعد الاعتماد.'
-                    : 'سيتم رفض التشغيل وإلغاء إمكانية تنفيذ الاستدعاءات المقترحة.'),
+                    : 'سيتم رفض التشغيل وإلغاء إمكانية تنفيذ الاستدعاءات المقترحة.')),
                 const SizedBox(height: 10),
                 for (final call in toolCalls)
                   Padding(
@@ -445,10 +446,10 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('رجوع')),
+              child: Text(codexText(context, 'رجوع'))),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(isApproval ? 'اعتماد الخطة' : 'تأكيد الرفض'),
+            child: Text(codexText(context, isApproval ? 'اعتماد الخطة' : 'تأكيد الرفض')),
           ),
         ],
       ),
@@ -463,7 +464,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       _message(isApproval ? 'تم اعتماد التشغيل. التنفيذ لم يبدأ بعد.' : 'تم رفض التشغيل.');
       _refresh();
     } catch (error) {
-      _message('تعذرت مراجعة التشغيل. تحقق من حالة الطلب والصلاحيات.);
+      _message('تعذرت مراجعة التشغيل. تحقق من حالة الطلب والصلاحيات.');
     }
   }
 
@@ -480,7 +481,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       _message('نتيجة التشغيل: ' + _statusLabel(data['status']?.toString() ?? 'succeeded'));
       _refresh();
     } catch (error) {
-      _message('تعذر تنفيذ التشغيل. تحقق من الموافقة وحالة التشغيل.);
+      _message('تعذر تنفيذ التشغيل. تحقق من الموافقة وحالة التشغيل.');
     }
   }
 
@@ -496,7 +497,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       _message('تم إلغاء التشغيل.');
       _refresh();
     } catch (error) {
-      _message('تعذر إلغاء التشغيل. تحقق من حالة التشغيل والصلاحيات.);
+      _message('تعذر إلغاء التشغيل. تحقق من حالة التشغيل والصلاحيات.');
     }
   }
 
@@ -523,7 +524,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+              Text(codexText(context, label), style: const TextStyle(fontSize: 11, color: Colors.grey)),
               const SizedBox(height: 4),
               Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
             ],
@@ -582,7 +583,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (snapshot.hasError) {
-                return Center(child: const Text('تعذر تحميل مركز الوكلاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'));
+                return Center(child: Text(codexText(context, 'تعذر تحميل مركز الوكلاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.')));
               }
               final data = snapshot.data!;
               final succeededCount = data.runs.where((run) => run['status'] == 'succeeded').length;
@@ -647,37 +648,37 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                 }
               }
               return ListView(children: [
-                Text('مؤشرات ${data.runs.length} عملية تشغيل محمّلة',
+                Text(codexText(context, 'مؤشرات ${data.runs.length} عملية تشغيل محمّلة'),
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  _metricCard(context, 'اكتملت', succeededCount.toString()),
-                  _metricCard(context, 'فشلت', failedCount.toString()),
-                  _metricCard(context, 'Tokens مسجلة', tokenCount.toString()),
-                  _metricCard(context, 'تكلفة مسجلة', knownCost.toStringAsFixed(4)),
-                  _metricCard(context, 'متوسط المدة', _averageDurationLabel(data.runs)),
+                  _metricCard(context, codexText(context, 'اكتملت'), succeededCount.toString()),
+                  _metricCard(context, codexText(context, 'فشلت'), failedCount.toString()),
+                  _metricCard(context, codexText(context, 'Tokens مسجلة'), tokenCount.toString()),
+                  _metricCard(context, codexText(context, 'تكلفة مسجلة'), knownCost.toStringAsFixed(4)),
+                  _metricCard(context, codexText(context, 'متوسط المدة'), _averageDurationLabel(data.runs)),
                 ]),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  _metricCard(context, 'بانتظار الموافقة', awaitingApprovalCount.toString()),
-                  _metricCard(context, 'أقدم موافقة معلّقة', oldestApprovalAge),
-                  _metricCard(context, 'تشغيل نشط/منتظر', activeRunCount.toString()),
-                  _metricCard(context, 'استدعاءات أدوات فاشلة', failedToolCallCount.toString()),
+                  _metricCard(context, codexText(context, 'بانتظار الموافقة'), awaitingApprovalCount.toString()),
+                  _metricCard(context, codexText(context, 'أقدم موافقة معلّقة'), oldestApprovalAge),
+                  _metricCard(context, codexText(context, 'تشغيل نشط/منتظر'), activeRunCount.toString()),
+                  _metricCard(context, codexText(context, 'استدعاءات أدوات فاشلة'), failedToolCallCount.toString()),
                 ]),
                 if (completedDurations.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  const Text('توزيع زمن التنفيذ — للعمليات المكتملة ذات التوقيت المسجل',
+                  Text(codexText(context, 'توزيع زمن التنفيذ — للعمليات المكتملة ذات التوقيت المسجل'),
                       style: TextStyle(fontWeight: FontWeight.w700)),
                   Wrap(spacing: 8, runSpacing: 8, children: [
-                    _metricCard(context, 'الوسيط', medianLatency),
-                    _metricCard(context, 'أقل من 5 ثوانٍ', underFiveSeconds.toString()),
-                    _metricCard(context, '5–30 ثانية', fiveToThirtySeconds.toString()),
-                    _metricCard(context, 'أكثر من 30 ثانية', overThirtySeconds.toString()),
+                    _metricCard(context, codexText(context, 'الوسيط'), medianLatency),
+                    _metricCard(context, codexText(context, 'أقل من 5 ثوانٍ'), underFiveSeconds.toString()),
+                    _metricCard(context, codexText(context, '5–30 ثانية'), fiveToThirtySeconds.toString()),
+                    _metricCard(context, codexText(context, 'أكثر من 30 ثانية'), overThirtySeconds.toString()),
                   ]),
                 ],
                 if (providerStats.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  const Text('استخدام مزود النموذج — ضمن العمليات المحمّلة',
+                  Text(codexText(context, 'استخدام مزود النموذج — ضمن العمليات المحمّلة'),
                       style: TextStyle(fontWeight: FontWeight.w700)),
                   for (final entry in providerStats.entries)
                     ListTile(
@@ -685,18 +686,18 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(entry.key),
                       subtitle: Text(
-                        '${entry.value['runs']} تشغيل • ${entry.value['input']} إدخال / ${entry.value['output']} إخراج Tokens',
+                        codexText(context, '${entry.value['runs']} تشغيل • ${entry.value['input']} إدخال / ${entry.value['output']} إخراج Tokens'),
                       ),
                       trailing: Text(
                         entry.value['known_costs'] == 0
-                            ? 'التكلفة غير متاحة'
-                            : '${entry.value['cost'] is num ? (entry.value['cost'] as num).toStringAsFixed(4) : 'غير متاح'}',
+                            ? codexText(context, 'التكلفة غير متاحة')
+                             : '${entry.value['cost'] is num ? (entry.value['cost'] as num).toStringAsFixed(4) : codexText(context, 'غير متاح')}',
                       ),
                     ),
                 ],
                 if (toolStats.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  const Text('معدل فشل الأدوات — ضمن العمليات المحمّلة',
+                  Text(codexText(context, 'معدل فشل الأدوات — ضمن العمليات المحمّلة'),
                       style: TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   for (final entry in toolStats.entries)
@@ -707,17 +708,17 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: Text(entry.key),
-                        subtitle: Text('محاولات مسجلة: ${entry.value.length}'),
-                        trailing: Text('$failures فشل • ${rate.toStringAsFixed(1)}%'),
+                        subtitle: Text(codexText(context, 'محاولات مسجلة: ${entry.value.length}')),
+                        trailing: Text(codexText(context, '$failures فشل • ${rate.toStringAsFixed(1)}%')),
                       );
                     }),
                 ],
                 const SizedBox(height: 12),
-                const Text('التكلفة تعرض القيم المسجلة من مزود الخدمة فقط؛ لا يتم افتراض أسعار أو تقدير قيم مفقودة.',
+                Text(codexText(context, 'التكلفة تعرض القيم المسجلة من مزود الخدمة فقط؛ لا يتم افتراض أسعار أو تقدير قيم مفقودة.'),
                     style: TextStyle(fontSize: 11, color: Colors.grey)),
                 const SizedBox(height: 8),
                 Row(children: [
-                  Expanded(child: Text('الوكلاء: ' + data.agents.length.toString())),
+                  Expanded(child: Text(codexText(context, 'الوكلاء: ') + data.agents.length.toString())),
                   if (canManage)
                     OutlinedButton.icon(
                       onPressed: () => showDialog<void>(
@@ -725,19 +726,19 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                         builder: (_) => const AiOffice3dDialog(),
                       ),
                       icon: const Icon(Icons.view_in_ar_outlined),
-                      label: const Text('المكتب ثلاثي الأبعاد'),
+                      label: Text(codexText(context, 'المكتب ثلاثي الأبعاد')),
                     ),
                   if (canManage) FilledButton.icon(
                     onPressed: _create,
                     icon: const Icon(Icons.add),
-                    label: const Text('وكيل جديد'),
+                    label: Text(codexText(context, 'وكيل جديد')),
                   ),
                 ]),
                 const SizedBox(height: 8),
                 if (data.agents.isEmpty)
-                  const Card(child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text('لا توجد وكلاء بعد. أنشئ أول وكيل، ثم فعّل له الأدوات المناسبة قبل التشغيل.'),
+                  Card(child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(codexText(context, 'لا توجد وكلاء بعد. أنشئ أول وكيل، ثم فعّل له الأدوات المناسبة قبل التشغيل.')),
                   )),
                 for (final agent in data.agents)
                   Card(child: Padding(
@@ -747,7 +748,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                         leading: const Icon(Icons.smart_toy_outlined),
                         title: Text(agent['name']?.toString() ?? 'Agent'),
                         subtitle: Text((agent['description']?.toString() ?? '') +
-                            ' • القسم: ' + (agent['department_key']?.toString() ?? '—')),
+                            ' • ' + codexText(context, 'القسم: ') + codexText(context, agent['department_key']?.toString() ?? '—')),
                         trailing: canManage
                             ? Switch(value: agent['enabled'] == true, onChanged: (value) => _toggle(agent, value))
                             : Icon(agent['enabled'] == true ? Icons.check_circle : Icons.pause_circle),
@@ -760,7 +761,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                               OutlinedButton.icon(
                                 onPressed: () => _configureTools(agent),
                                 icon: const Icon(Icons.extension_outlined),
-                                label: const Text('إدارة الأدوات'),
+                                label: Text(codexText(context, 'إدارة الأدوات')),
                               ),
                             if (canManage)
                               OutlinedButton.icon(
@@ -772,32 +773,32 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                                   ),
                                 ),
                                 icon: const Icon(Icons.psychology_outlined),
-                                label: const Text('إدارة الذاكرة'),
+                                label: Text(codexText(context, 'إدارة الذاكرة')),
                               ),
                             if (canUseAi)
                               FilledButton.tonalIcon(
                                 onPressed: agent['enabled'] == true ? () => _run(agent) : null,
                                 icon: const Icon(Icons.play_arrow),
-                                label: const Text('تشغيل الوكيل'),
+                                label: Text(codexText(context, 'تشغيل الوكيل')),
                               ),
                           ]),
                         ),
                     ]),
                   )),
                 const Divider(height: 28),
-                Text('آخر عمليات التشغيل (' + data.runs.length.toString() + ')',
+                Text(codexText(context, 'آخر عمليات التشغيل (') + data.runs.length.toString() + ')',
                     style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 if (data.runs.isEmpty)
-                  const Card(child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text('لا توجد عمليات تشغيل مسجلة حتى الآن.'),
+                  Card(child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(codexText(context, 'لا توجد عمليات تشغيل مسجلة حتى الآن.')),
                   )),
                 for (final run in data.runs)
                   Card(child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(_statusLabel(run['status']?.toString() ?? 'unknown'),
+                      Text(codexText(context, _statusLabel(run['status']?.toString() ?? 'unknown')), 
                           style: const TextStyle(fontWeight: FontWeight.w800)),
                       if ((run['input_summary'] as String?)?.isNotEmpty == true)
                         Padding(
@@ -828,7 +829,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('سجل استدعاءات الأدوات',
+                                  Text(codexText(context, 'سجل استدعاءات الأدوات'),
                                       style: TextStyle(fontWeight: FontWeight.w700)),
                                   const SizedBox(height: 6),
                                   for (final call in data.toolCallsByRun[run['id'].toString()]!)
@@ -838,17 +839,17 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(call['tool_key'].toString() + ' • ' +
-                                              _statusLabel(call['status']?.toString() ?? 'unknown')),
-                                          Text('الصلاحية: ' + (call['permission_key']?.toString() ?? '—'),
+                                              codexText(context, _statusLabel(call['status']?.toString() ?? 'unknown'))),
+                                          Text(codexText(context, 'الصلاحية: ') + (call['permission_key']?.toString() ?? '—'),
                                               style: const TextStyle(fontSize: 11)),
                                           if (call['approval_required'] == true)
-                                            const Text('يتطلب موافقة بشرية',
+                                            Text(codexText(context, 'يتطلب موافقة بشرية'),
                                                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                                           if (call['input_payload'] != null)
                                             Padding(
                                               padding: const EdgeInsets.only(top: 4),
                                               child: SelectableText(
-                                                'المدخلات المقترحة: ' +
+                                                codexText(context, 'المدخلات المقترحة: ') +
                                                 call['input_payload'].toString().substring(
                                                   0,
                                                   call['input_payload'].toString().length > 900
@@ -858,7 +859,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                                               ),
                                             ),
                                           if (call['approved_by_uid'] != null)
-                                            Text('اعتماد الأداة بواسطة: ' +
+                                            Text(codexText(context, 'اعتماد الأداة بواسطة: ') +
                                                 call['approved_by_uid'].toString(),
                                                 style: const TextStyle(fontSize: 11)),
                                           if ((call['output_summary'] as String?)?.isNotEmpty == true)
@@ -889,15 +890,15 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('سجل الموافقة: ' + _statusLabel(approval['decision']?.toString() ?? 'unknown'),
+                                  Text(codexText(context, 'سجل الموافقة: ') + codexText(context, _statusLabel(approval['decision']?.toString() ?? 'unknown')), 
                                       style: const TextStyle(fontWeight: FontWeight.w700)),
                                   if (approval['reviewed_by_uid'] != null)
-                                    Text('راجع القرار: ' + approval['reviewed_by_uid'].toString(),
+                                    Text(codexText(context, 'راجع القرار: ') + approval['reviewed_by_uid'].toString(),
                                         style: const TextStyle(fontSize: 11)),
                                   if ((approval['review_comment'] as String?)?.isNotEmpty == true)
-                                    Text('التعليق: ' + approval['review_comment'].toString()),
+                                    Text(codexText(context, 'التعليق: ') + approval['review_comment'].toString()),
                                   if (approval['reviewed_at'] != null)
-                                    Text('وقت المراجعة: ' + approval['reviewed_at'].toString(),
+                                    Text(codexText(context, 'وقت المراجعة: ') + approval['reviewed_at'].toString(), 
                                         style: const TextStyle(fontSize: 11)),
                                 ],
                               ),
@@ -910,16 +911,16 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                           OutlinedButton(onPressed: () => _reviewRun(
                             run, 'rejected',
                             data.toolCallsByRun[run['id'].toString()] ?? [],
-                          ), child: const Text('رفض')),
+                          ), child: Text(codexText(context, 'رفض'))),
                         if (canManage && run['status'] == 'awaiting_approval' && _isPlanReady(run))
                           FilledButton(onPressed: () => _reviewRun(
                             run, 'approved',
                             data.toolCallsByRun[run['id'].toString()] ?? [],
-                          ), child: const Text('اعتماد')),
+                          ), child: Text(codexText(context, 'اعتماد'))),
                         if (run['status'] == 'awaiting_approval' && !_isPlanReady(run))
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 8),
-                            child: Text('جاري إعداد خطة الوكيل. لن تتاح الموافقة قبل اكتمال الخطة وتفاصيل الأدوات.',
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(codexText(context, 'جاري إعداد خطة الوكيل. لن تتاح الموافقة قبل اكتمال الخطة وتفاصيل الأدوات.'),
                                 style: TextStyle(fontSize: 12, color: Colors.orange)),
                           ),
                         if (run['status'] == 'queued' && _isPlanReady(run) &&
@@ -927,14 +928,14 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                           FilledButton.tonalIcon(
                             onPressed: () => _executeRun(run),
                             icon: const Icon(Icons.play_arrow),
-                            label: const Text('تنفيذ'),
+                            label: Text(codexText(context, 'تنفيذ')),
                           ),
                         if (['queued', 'awaiting_approval', 'running'].contains(run['status']) &&
                             (run['requested_by_uid'] == currentUid || canManage))
                           TextButton.icon(
                             onPressed: () => _cancelRun(run),
                             icon: const Icon(Icons.cancel_outlined),
-                            label: const Text('إلغاء'),
+                            label: Text(codexText(context, 'إلغاء')),
                           ),
                       ]),
                     ]),
@@ -949,12 +950,11 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                         icon: _loadingMoreRuns
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.expand_more),
-                        label: Text(_loadingMoreRuns ? 'جاري تحميل المزيد...' : 'تحميل 40 عملية تشغيل إضافية'),
+                        label: Text(codexText(context, _loadingMoreRuns ? 'جاري تحميل المزيد...' : 'تحميل 40 عملية تشغيل إضافية')),
                       ),
                     ),
                   ),
-                const Text(
-                  'الأدوات تُنفّذ من الخادم بعد إعادة فحص الصلاحيات. أدوات الكتابة تتطلب موافقة بشرية.',
+                Text(codexText(context, 'الأدوات تُنفّذ من الخادم بعد إعادة فحص الصلاحيات. أدوات الكتابة تتطلب موافقة بشرية.'),
                   style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
               ]);
@@ -995,7 +995,7 @@ class _AgentConsoleTitle extends StatelessWidget {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('CODEX AGENT CONTROL', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
         SizedBox(height: 3),
-        Text('إدارة AI Agents وتشغيلها', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+        Text(codexText(context, 'إدارة AI Agents وتشغيلها'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
       ])),
     ]),
   );
