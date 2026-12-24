@@ -95,7 +95,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
               const SizedBox(height:8),
               Text(codexText(context, 'قواعد: ${data.rules.length} • عمليات: ${data.runs.length}'),style:Theme.of(context).textTheme.bodySmall),
             ]))),
-            if(data.rules.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد قواعد أتمتة بعد.'))),
+            if(data.rules.isEmpty)Padding(padding:const EdgeInsets.all(24),child:Center(child:Text(codexText(context, 'لا توجد قواعد أتمتة بعد.')))),
             for(final rule in data.rules)
               Card(child:SwitchListTile(
                 value:rule['is_active']==true,
@@ -108,7 +108,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
           ListView(padding:const EdgeInsets.all(16),children:[
             _ControlCenterHero(icon: Icons.route_rounded, eyebrow: 'AUTOMATION ACTIVITY', title: codexText(context, 'سجل تنفيذ الأتمتة'), subtitle: codexText(context, 'تابع العمليات المنتظرة والجارية والناجحة، وراجع الإخفاقات.')),
             const SizedBox(height:10),
-            if(data.runs.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد عمليات تنفيذ مسجلة بعد.'))),
+            if(data.runs.isEmpty)Padding(padding:const EdgeInsets.all(24),child:Center(child:Text(codexText(context, 'لا توجد عمليات تنفيذ مسجلة بعد.')))),
             for(final run in data.runs)
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(run['status']){'succeeded'=>Icons.check_circle_outline,'failed'=>Icons.error_outline,'running'=>Icons.sync,'queued'=>Icons.schedule_outlined,'skipped'=>Icons.remove_circle_outline,'awaiting_approval'=>Icons.pending_outlined,_=>Icons.history})),
@@ -367,7 +367,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
       ),
       actions:[
         TextButton(onPressed:()=>Navigator.pop(context),child:Text(codexText(context, 'إلغاء'))),
-        FilledButton(onPressed:_save,child:const Text('حفظ كمتوقفة')),
+        FilledButton(onPressed:_save,child:Text(codexText(context, 'حفظ كمتوقفة'))),
       ],
     ),
   );
