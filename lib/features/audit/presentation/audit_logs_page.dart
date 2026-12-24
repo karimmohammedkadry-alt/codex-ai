@@ -146,7 +146,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
           final rows=all;
           final entityTypes=<String>{'all',...all.map((e)=>e['entity_type'] as String? ?? 'unknown')}.toList()..sort();
           return ListView(padding:const EdgeInsets.all(16),children:[
-            const CodexPageHeader(
+            CodexPageHeader(
               icon: Icons.shield_outlined,
               title: codexText(context, 'سجل المراجعة والتغييرات'),
               subtitle: codexText(context, 'تتبع العمليات الحساسة والتعديلات المسجلة داخل النظام.'),
@@ -165,8 +165,8 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
               controller:_search,
               onSubmitted:(_)=>_refresh(),
               textDirection:Directionality.of(context),
-              decoration:const InputDecoration(
-                prefixIcon:Icon(Icons.search),
+              decoration:InputDecoration(
+                prefixIcon:const Icon(Icons.search),
                 hintText:codexText(context, 'بحث بالمنفذ أو نوع السجل أو الإجراء أو UUID'),
                 border:OutlineInputBorder(),
               ),
@@ -201,7 +201,7 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
             const SizedBox(height:6),
             Text(codexText(context, 'السجلات المحمّلة: ${rows.length}'),style:Theme.of(context).textTheme.bodySmall),
             const SizedBox(height:10),
-            if(rows.isEmpty) const Padding(padding:EdgeInsets.all(30),child:Center(child:Text('لا توجد عمليات مسجلة في هذا النطاق.'))),
+            if(rows.isEmpty) Padding(padding:const EdgeInsets.all(30),child:Center(child:Text(codexText(context, 'لا توجد عمليات مسجلة في هذا النطاق.')))),
             for(final row in rows)
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(row['action']){'insert'=>Icons.add,'update'=>Icons.edit_outlined,'delete'=>Icons.delete_outline,_=>Icons.history})),
