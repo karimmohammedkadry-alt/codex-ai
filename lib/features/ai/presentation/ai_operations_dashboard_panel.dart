@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/core_providers.dart';
+import '../../../core/localization/codex_localization.dart';
 import 'ai_agent_console_dialog.dart';
 
 class AiOperationsDashboardPanel extends ConsumerStatefulWidget {
@@ -96,7 +97,7 @@ class _AiOperationsDashboardPanelState
                 }
                 if (state.hasError) {
                   return Text(
-                    'تعذر تحميل مؤشرات الوكلاء الآن. حاول مرة أخرى.',
+                    codexText(context, 'تعذر تحميل مؤشرات الوكلاء الآن. حاول مرة أخرى.'),
                     style: TextStyle(color: colors.error),
                   );
                 }
@@ -143,17 +144,17 @@ class _AiOperationsDashboardPanelState
                         data.agentsMayBeTruncated ||
                         data.approvalsMayBeTruncated ||
                         data.toolCallsMayBeTruncated)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
                         child: Text(
-                          'تعذر عرض جميع النتائج في هذه الفترة. جرّب تحديد نطاق زمني أقصر.',
+                          codexText(context, 'تعذر عرض جميع النتائج في هذه الفترة. جرّب تحديد نطاق زمني أقصر.'),
                           style: TextStyle(fontSize: 11, color: Colors.orange),
                         ),
                       ),
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        'تعكس المؤشرات نشاط الوكلاء المسجل خلال الفترة المحددة.',
+                        codexText(context, 'تعكس المؤشرات نشاط الوكلاء المسجل خلال الفترة المحددة.'),
                         style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ),
@@ -170,7 +171,7 @@ class _AiOperationsDashboardPanelState
                   builder: (_) => const AiAgentConsoleDialog(),
                 ),
                 icon: const Icon(Icons.settings_suggest_outlined),
-                label: const Text('فتح مركز إدارة AI Agents'),
+                label: Text(codexText(context, 'فتح مركز إدارة AI Agents')),
               ),
             ),
           ],
@@ -214,7 +215,7 @@ class _AiOpsMetric extends StatelessWidget {
   Widget build(BuildContext context) {
     return Chip(
       avatar: const Icon(Icons.insights_outlined, size: 16),
-      label: Text('$label: $value'),
+      label: Text('${codexText(context, label)}: $value'),
     );
   }
 }
@@ -233,12 +234,12 @@ class _AiOperationsHeader extends StatelessWidget {
     child: Row(children: [
       Container(width: 38, height: 38, decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.smart_toy_rounded, color: Colors.white)),
       const SizedBox(width: 10),
-      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('CODEX AI OPERATIONS', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
         SizedBox(height: 3),
-        Text('مؤشرات تشغيل الذكاء الاصطناعي', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
+        Text(codexText(context, 'مؤشرات تشغيل الذكاء الاصطناعي'), style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
       ])),
-      IconButton(tooltip: 'تحديث', onPressed: onRefresh, icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
+      IconButton(tooltip: codexText(context, 'تحديث'), onPressed: onRefresh, icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
     ]),
   );
 }
