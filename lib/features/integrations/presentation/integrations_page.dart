@@ -166,7 +166,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('تكاملات API والخدمات'),
+          title: Text(codexText(context, 'تكاملات API والخدمات')),
           actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh), tooltip: codexText(context, 'تحديث'))],
         ),
         floatingActionButton: canManage
@@ -193,8 +193,8 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                     Text(codexText(context, 'عدد التكاملات: ${rows.length}'), style: Theme.of(context).textTheme.bodySmall),
                   ]),
                 )),
-                if (rows.isEmpty) const Padding(
-                  padding: EdgeInsets.all(24),
+                if (rows.isEmpty) Padding(
+                  padding: const EdgeInsets.all(24),
                   child: Center(child: Text(codexText(context, 'لم تتم إضافة تكاملات بعد.'))),
                 ),
                 for (final row in rows)
@@ -202,7 +202,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                     leading: const CircleAvatar(child: Icon(Icons.api_outlined)),
                     title: Text(row['display_name'] as String? ?? row['provider_key'], style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(
-                      codexText(context, 'الحالة: ${_status(row['connection_status'])}')
+                      codexText(context, 'الحالة: ${_status(row['connection_status'])}') +
                       codexText(context, '${row['last_checked_at'] == null ? '' : '\nآخر فحص: ${row['last_checked_at']}'}'),
                     ),
                     isThreeLine: true,
@@ -228,10 +228,10 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                           ),
                         PopupMenuButton<String>(
                           onSelected: (v) => _setStatus(row, v),
-                          itemBuilder: (_) => const [
+                          itemBuilder: (_) => [
                             PopupMenuItem(value: 'not_configured', child: Text(codexText(context, 'غير مُهيأ'))),
-                            PopupMenuItem(value: 'pending', child: Text('قيد الإعداد')),
-                            PopupMenuItem(value: 'disabled', child: Text('معطل')),
+                            PopupMenuItem(value: 'pending', child: Text(codexText(context, 'قيد الإعداد'))),
+                            PopupMenuItem(value: 'disabled', child: Text(codexText(context, 'معطل'))),
                           ],
                         ),
                       ],
