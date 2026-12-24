@@ -811,7 +811,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   const SizedBox(height: 18),
                   Row(children: [
                     Expanded(child: Text(codexText(context, 'تقدم المهام'), style: const TextStyle(fontWeight: FontWeight.w900))),
-                    Text(codexText(context, '${(progress * 100).round()}% • $done من ${items.length}')), 
+                    Text('${(progress * 100).round()}% • $done ${codexText(context, 'من')} ${items.length}'), 
                   ]),
                   const SizedBox(height: 8),
                   ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: progress, minHeight: 9)),
