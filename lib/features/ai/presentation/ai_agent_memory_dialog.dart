@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/providers/core_providers.dart';
+import '../../../core/localization/codex_localization.dart';
 
 class AiAgentMemoryDialog extends ConsumerStatefulWidget {
   const AiAgentMemoryDialog({
@@ -75,7 +76,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
 
   void _message(String value) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, value))));
     }
   }
 
@@ -88,10 +89,10 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
         : '$name${department.isEmpty ? '' : ' • $department'}';
   }
 
-  String _runLabel(Map<String, dynamic> run) {
+  String _runLabel(BuildContext context, Map<String, dynamic> run) {
     final summary = (run['input_summary'] ?? '').toString().trim();
     final short = summary.length > 54 ? '${summary.substring(0, 54)}…' : summary;
-    return '${run['status']} • ${short.isEmpty ? run['id'] : short}';
+    return '${codexText(context, run['status']?.toString() ?? 'حالة غير معروفة')} • ${short.isEmpty ? run['id'] : short}';
   }
 
   Future<void> _edit({
@@ -147,7 +148,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setLocal) => AlertDialog(
-          title: Text(existing == null ? 'إضافة ذاكرة' : 'تعديل الذاكرة'),
+          title: Text(codexText(context, existing == null ? 'إضافة ذاكرة' : 'تعديل الذاكرة')),
           content: SizedBox(
             width: MediaQuery.sizeOf(context).width < 640 ? MediaQuery.sizeOf(context).width * .88 : 560,
             child: SingleChildScrollView(
@@ -156,10 +157,10 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                 children: [
                   DropdownButtonFormField<bool>(
                     value: isGlobal,
-                    decoration: const InputDecoration(labelText: 'نطاق الذاكرة'),
-                    items: const [
-                      DropdownMenuItem(value: true, child: Text('ذاكرة عامة مشتركة للوكيل')),
-                      DropdownMenuItem(value: false, child: Text('ذاكرة خاصة بموظف')),
+                    decoration: InputDecoration(labelText: codexText(context, 'نطاق الذاكرة')),
+                    items: [
+                      DropdownMenuItem(value: true, child: Text(codexText(context, 'ذاكرة عامة مشتركة للوكيل'))),
+                      DropdownMenuItem(value: false, child: Text(codexText(context, 'ذاكرة خاصة بموظف'))),
                     ],
                     onChanged: (next) {
                       if (next != null) {
@@ -175,12 +176,12 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                     DropdownButtonFormField<String>(
                       value: ownerUid,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'صاحب الذاكرة'),
+                      decoration: InputDecoration(labelText: codexText(context, 'صاحب الذاكرة')),
                       items: [
                         for (final user in users)
                           DropdownMenuItem(
                             value: user['firebase_uid'].toString(),
-                            child: Text(_userLabel(user), overflow: TextOverflow.ellipsis),
+                            child: Text(codexText(context, _userLabel(user)), overflow: TextOverflow.ellipsis),
                           ),
                       ],
                       onChanged: (next) {
@@ -198,25 +199,25 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                     ),
                   ],
                   if (!isGlobal && users.isEmpty)
-                    const Text('لا يوجد موظفون نشطون لإسناد ذاكرة خاصة إليهم.'),
+                    Text(codexText(context, 'لا يوجد موظفون نشطون لإسناد ذاكرة خاصة إليهم.')),
                   const SizedBox(height: 10),
                   TextField(
                     controller: key,
                     maxLength: 120,
-                    decoration: const InputDecoration(
-                      labelText: 'مفتاح الذاكرة',
-                      hintText: 'مثال: preferred_report_format',
+                    decoration: InputDecoration(
+                      labelText: codexText(context, 'مفتاح الذاكرة'),
+                      hintText: codexText(context, 'مثال: preferred_report_format'),
                     ),
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     value: memoryType,
-                    decoration: const InputDecoration(labelText: 'نوع الذاكرة'),
-                    items: const [
-                      DropdownMenuItem(value: 'context', child: Text('سياق')),
-                      DropdownMenuItem(value: 'preference', child: Text('تفضيل')),
-                      DropdownMenuItem(value: 'fact', child: Text('معلومة')),
-                      DropdownMenuItem(value: 'instruction', child: Text('تعليمات عمل')),
+                    decoration: InputDecoration(labelText: codexText(context, 'نوع الذاكرة')),
+                    items: [
+                      DropdownMenuItem(value: 'context', child: Text(codexText(context, 'سياق'))),
+                      DropdownMenuItem(value: 'preference', child: Text(codexText(context, 'تفضيل'))),
+                      DropdownMenuItem(value: 'fact', child: Text(codexText(context, 'معلومة'))),
+                      DropdownMenuItem(value: 'instruction', child: Text(codexText(context, 'تعليمات عمل'))),
                     ],
                     onChanged: (next) {
                       if (next != null) setLocal(() => memoryType = next);
@@ -227,8 +228,8 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                     controller: value,
                     minLines: 5,
                     maxLines: 10,
-                    decoration: const InputDecoration(
-                      labelText: 'قيمة الذاكرة بصيغة JSON',
+                    decoration: InputDecoration(
+                      labelText: codexText(context, 'قيمة الذاكرة بصيغة JSON'),
                       hintText: '{"note": "value"}',
                       border: OutlineInputBorder(),
                       alignLabelWithHint: true,
@@ -239,27 +240,27 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                     DropdownButtonFormField<String?>(
                       value: sourceRunId,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'عملية التشغيل المصدر (اختياري)'),
+                      decoration: InputDecoration(labelText: codexText(context, 'عملية التشغيل المصدر (اختياري)')),
                       items: [
-                        const DropdownMenuItem<String?>(value: null, child: Text('بدون مصدر')),
+                        DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'بدون مصدر'))),
                         for (final run in runs.where((run) =>
                             run['requested_by_uid']?.toString() == ownerUid))
                           DropdownMenuItem<String?>(
                             value: run['id'].toString(),
-                            child: Text(_runLabel(run), overflow: TextOverflow.ellipsis),
+                            child: Text(_runLabel(context, run), overflow: TextOverflow.ellipsis),
                           ),
                       ],
                       onChanged: (next) => setLocal(() => sourceRunId = next),
                     ),
                   ] else
-                    const Text('الذاكرة العامة لا ترتبط بتشغيل موظف بعينه.'),
+                    Text(codexText(context, 'الذاكرة العامة لا ترتبط بتشغيل موظف بعينه.')),
                   const SizedBox(height: 8),
                   TextField(
                     controller: expiry,
-                    decoration: const InputDecoration(
-                      labelText: 'انتهاء الصلاحية (اختياري)',
+                    decoration: InputDecoration(
+                      labelText: codexText(context, 'انتهاء الصلاحية (اختياري)'),
                       hintText: '2027-01-31T23:59:00',
-                      helperText: 'اتركه فارغًا إذا كانت الذاكرة بلا تاريخ انتهاء.',
+                      helperText: codexText(context, 'اتركه فارغًا إذا كانت الذاكرة بلا تاريخ انتهاء.'),
                     ),
                   ),
                 ],
@@ -269,11 +270,11 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('إلغاء'),
+              child: Text(codexText(context, 'إلغاء')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('حفظ'),
+              child: Text(codexText(context, 'حفظ')),
             ),
           ],
         ),
@@ -355,8 +356,8 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('تنظيف الذاكرة المنتهية؟'),
-        content: const Text('سيتم حذف كل سجلات الذاكرة التي انتهت صلاحيتها لهذا الوكيل. لا يمكن التراجع عن الحذف.'),
+        title: Text(codexText(context, 'تنظيف الذاكرة المنتهية؟')),
+        content: Text(codexText(context, 'سيتم حذف كل سجلات الذاكرة التي انتهت صلاحيتها لهذا الوكيل. لا يمكن التراجع عن الحذف.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -364,7 +365,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('حذف المنتهي'),
+            child: Text(codexText(context, 'حذف المنتهي')),
           ),
         ],
       ),
@@ -389,8 +390,8 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('حذف الذاكرة؟'),
-        content: Text('سيتم حذف "${memory['memory_key']}" نهائيًا من ذاكرة هذا الوكيل لهذا الموظف.'),
+        title: Text(codexText(context, 'حذف الذاكرة؟')),
+        content: Text(codexText(context, 'سيتم حذف "${memory['memory_key']}" نهائيًا من ذاكرة هذا الوكيل لهذا الموظف.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -398,7 +399,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('حذف'),
+            child: Text(codexText(context, 'حذف')),
           ),
         ],
       ),
@@ -438,7 +439,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (snapshot.hasError) {
-                return Center(child: Text('تعذر تحميل الذاكرة: ${snapshot.error}'));
+                return Center(child: Text(codexText(context, 'تعذر تحميل الذاكرة. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.')));
               }
               final data = snapshot.data!;
               final usersById = {
@@ -447,8 +448,8 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'يدعم الوكيل ذاكرة عامة مشتركة وذاكرة خاصة بكل موظف. الذاكرة المنتهية لا تُحمّل في سياق التشغيل.',
+                  Text(
+                    codexText(context, 'يدعم الوكيل ذاكرة عامة مشتركة وذاكرة خاصة بكل موظف. الذاكرة المنتهية لا تُحمّل في سياق التشغيل.'),
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                   const SizedBox(height: 10),
@@ -459,19 +460,19 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                       FilledButton.icon(
                         onPressed: () => _edit(users: data.users, runs: data.runs),
                         icon: const Icon(Icons.add),
-                        label: const Text('إضافة ذاكرة'),
+                        label: Text(codexText(context, 'إضافة ذاكرة')),
                       ),
                       OutlinedButton.icon(
                         onPressed: _cleanupExpired,
                         icon: const Icon(Icons.cleaning_services_outlined),
-                        label: const Text('تنظيف المنتهي'),
+                        label: Text(codexText(context, 'تنظيف المنتهي')),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   Expanded(
                     child: data.memories.isEmpty
-                        ? const Center(child: Text('لا توجد سجلات ذاكرة لهذا الوكيل.'))
+                        ? Center(child: Text(codexText(context, 'لا توجد سجلات ذاكرة لهذا الوكيل.')))
                         : ListView.separated(
                             itemCount: data.memories.length,
                             separatorBuilder: (_, __) => const SizedBox(height: 6),
@@ -495,9 +496,9 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                                             ),
                                           ),
                                           if (expired)
-                                            const Chip(label: Text('منتهية')),
+                                            Chip(label: Text(codexText(context, 'منتهية'))),
                                           IconButton(
-                                            tooltip: 'تعديل',
+                                            tooltip: codexText(context, 'تعديل'),
                                             onPressed: () => _edit(
                                               users: data.users,
                                               runs: data.runs,
@@ -506,20 +507,20 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
                                             icon: const Icon(Icons.edit_outlined),
                                           ),
                                           IconButton(
-                                            tooltip: 'حذف',
+                                            tooltip: codexText(context, 'حذف'),
                                             onPressed: () => _delete(memory),
                                             icon: const Icon(Icons.delete_outline),
                                           ),
                                         ],
                                       ),
-                                      Text('صاحب الذاكرة: ${_userLabel(owner)}'),
-                                      Text('النوع: ${memory['memory_type']} • آخر تحديث: ${memory['updated_at']}',
+                                      Text(codexText(context, 'صاحب الذاكرة: ${_userLabel(owner)}')),
+                                      Text(codexText(context, 'النوع: ${memory['memory_type']} • آخر تحديث: ${memory['updated_at']}'),
                                           style: const TextStyle(fontSize: 11, color: Colors.grey)),
                                       if (memory['expires_at'] != null)
-                                        Text('تنتهي: ${memory['expires_at']}',
+                                        Text(codexText(context, 'تنتهي: ${memory['expires_at']}'),
                                             style: const TextStyle(fontSize: 11)),
                                       if (memory['source_run_id'] != null)
-                                        Text('مرتبطة بتشغيل: ${memory['source_run_id']}',
+                                        Text(codexText(context, 'مرتبطة بتشغيل: ${memory['source_run_id']}'),
                                             style: const TextStyle(fontSize: 11)),
                                       const SizedBox(height: 6),
                                       SelectableText(
@@ -539,7 +540,7 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إغلاق'))),
           IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
         ],
       ),
@@ -572,7 +573,7 @@ class _AgentMemoryTitle extends StatelessWidget {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('AGENT MEMORY', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
         const SizedBox(height: 3),
-        Text('ذاكرة الوكيل: $agentName', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+        Text(codexText(context, 'ذاكرة الوكيل: $agentName'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
       ])),
     ]),
   );
