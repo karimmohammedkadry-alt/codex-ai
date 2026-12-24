@@ -80,10 +80,10 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     for (final c in data.clients) {
       if (c['id'] == id) {
         final company = (c['company_name'] as String?)?.trim();
-        return company?.isNotEmpty == true ? company! : c['full_name'] as String? ?? 'عميل';
+        return company?.isNotEmpty == true ? company! : c['full_name'] as String? ?? codexText(context, 'عميل');
       }
     }
-    return 'عميل غير معروف';
+    return codexText(context, 'عميل غير معروف');
   }
 
   Future<void> _create(_ContractsData data) async {
@@ -169,7 +169,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                 names[person['firebase_uid'] as String] =
                     (person['full_name'] as String?)?.trim().isNotEmpty == true
                         ? (person['full_name'] as String).trim()
-                        : (person['username'] as String? ?? 'موظف');
+                        : (person['username'] as String? ?? codexText(context, 'موظف'));
               }
             }
             for (final document in documents) {
@@ -413,7 +413,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
               )).toList(),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(codexText(context, 'إلغاء'))),
               FilledButton(
                 onPressed: selectedStatus == null ? null : () => Navigator.pop(ctx, selectedStatus),
                 child: Text(codexText(context, 'تأكيد التغيير')),
@@ -472,19 +472,19 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
               const _ContractsHero(),
               const SizedBox(height: 12),
               Row(children: [
-                Expanded(child: _Metric('كل العقود',all.length)),
+                Expanded(child: _Metric(codexText(context, 'كل العقود'),all.length)),
                 const SizedBox(width: 8),
-                Expanded(child: _Metric('نشطة',active)),
+                Expanded(child: _Metric(codexText(context, 'نشطة'),active)),
                 const SizedBox(width: 8),
                 ]),
               const SizedBox(height: 14),
               SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-                _chip('all','الكل'),
+                _chip('all',codexText(context, 'الكل')),
                 for (final e in statuses.entries) _chip(e.key,e.value),
               ])),
               const SizedBox(height: 8),
-              if (rows.isEmpty) const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
+              if (rows.isEmpty) Padding(
+                padding: const EdgeInsets.symmetric(vertical: 40),
                 child: Center(child: Text(codexText(context, 'لا توجد عقود مسجلة حتى الآن'))),
               ),
               for (final c in rows) _card(c,data,canManage,canViewDocuments),
@@ -511,7 +511,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
           Expanded(child: Text(c['title'] as String? ?? codexText(context, 'بدون عنوان'),style: const TextStyle(fontWeight: FontWeight.w900,fontSize: 15))),
           Container(padding: const EdgeInsets.symmetric(horizontal: 9,vertical: 5),
             decoration: BoxDecoration(color: color.withValues(alpha:.10),borderRadius: BorderRadius.circular(20)),
-            child: Text(statuses[status] ?? status,style: TextStyle(color: color,fontSize: 10,fontWeight: FontWeight.w800))),
+            child: Text(codexText(context, statuses[status] ?? status),style: TextStyle(color: color,fontSize: 10,fontWeight: FontWeight.w800))),
         ]),
         const SizedBox(height: 8),
         Text(_clientName(data,c['client_id'] as String?)),
@@ -591,7 +591,7 @@ class _ContractDialogState extends State<_ContractDialog> {
       content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460,child:SingleChildScrollView(child:Form(
         key:_form,child:Column(mainAxisSize:MainAxisSize.min,children:[
           TextFormField(controller:_title,decoration:InputDecoration(labelText:codexText(context, 'عنوان العقد')),
-            validator:(v)=>v == null || v.trim().isEmpty ? 'اكتب عنوان العقد' : null),
+            validator:(v)=>v == null || v.trim().isEmpty ? codexText(context, 'اكتب عنوان العقد') : null),
           const SizedBox(height:10),
           DropdownButtonFormField<String>(initialValue:_clientId,isExpanded:true,
             decoration:InputDecoration(labelText:codexText(context, 'العميل')),
@@ -601,7 +601,7 @@ class _ContractDialogState extends State<_ContractDialog> {
               return DropdownMenuItem(value:c['id'] as String,child:Text(name,overflow:TextOverflow.ellipsis));
             }).toList(),
             onChanged:(v)=>setState(() { _clientId=v; }),
-            validator:(v)=>v == null ? 'اختر العميل' : null),
+            validator:(v)=>v == null ? codexText(context, 'اختر العميل') : null),
           const SizedBox(height:10),
           TextFormField(controller:_number,decoration:InputDecoration(labelText:codexText(context, 'رقم العقد (اختياري)'))),
           const SizedBox(height:10),
@@ -609,15 +609,15 @@ class _ContractDialogState extends State<_ContractDialog> {
           const SizedBox(height:10),
           TextFormField(controller:_value,keyboardType:const TextInputType.numberWithOptions(decimal:true),
             decoration:InputDecoration(labelText:codexText(context, 'قيمة العقد (اختياري)')),
-            validator:(v){if(v == null || v.trim().isEmpty)return null;final n=num.tryParse(v.trim());return n == null || n < 0 ? 'أدخل قيمة صحيحة' : null;}),
+            validator:(v){if(v == null || v.trim().isEmpty)return null;final n=num.tryParse(v.trim());return n == null || n < 0 ? codexText(context, 'أدخل قيمة صحيحة') : null;}),
           const SizedBox(height:10),
           DropdownButtonFormField<String>(initialValue:_currency,decoration:InputDecoration(labelText:codexText(context, 'العملة')),
-            items:const [DropdownMenuItem(value:'EGP',child:Text(codexText(context, 'جنيه مصري EGP'))),DropdownMenuItem(value:'USD',child:Text(codexText(context, 'دولار USD'))),DropdownMenuItem(value:'SAR',child:Text(codexText(context, 'ريال سعودي SAR')))],
+            items:[DropdownMenuItem(value:'EGP',child:Text(codexText(context, 'جنيه مصري EGP'))),DropdownMenuItem(value:'USD',child:Text(codexText(context, 'دولار USD'))),DropdownMenuItem(value:'SAR',child:Text(codexText(context, 'ريال سعودي SAR')))],
             onChanged:(v)=>setState(()=>_currency=v ?? 'EGP')),
         ]),
       ))),
       actions:[
-        TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+        TextButton(onPressed:()=>Navigator.pop(context),child:Text(codexText(context, 'إلغاء'))),
         FilledButton(onPressed:(){
           if(!_form.currentState!.validate())return;
           Navigator.pop(context,{
@@ -694,14 +694,14 @@ class _ContractsHero extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 22),
-                const Text(
-                  'عقود واتفاقيات العملاء',
-                  style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, height: 1.2),
+                Text(
+                  codexText(context, 'عقود واتفاقيات العملاء'),
+                  style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, height: 1.2),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'نظرة منظمة على الاتفاقيات، حالتها، قيمتها والعميل المرتبط بكل عقد؛ من المسودة وحتى الإغلاق.',
-                  style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 12, height: 1.7),
+                Text(
+                  codexText(context, 'نظرة منظمة على الاتفاقيات، حالتها، قيمتها والعميل المرتبط بكل عقد؛ من المسودة وحتى الإغلاق.'),
+                  style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 12, height: 1.7),
                 ),
               ],
             ),
