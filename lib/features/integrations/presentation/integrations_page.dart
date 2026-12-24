@@ -272,19 +272,19 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: const Text('إضافة تكامل API'),
+      title: Text(codexText(context, 'إضافة تكامل API')),
       content: SizedBox(
         width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .88 : 460,
         child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: _key, decoration: const InputDecoration(labelText: 'معرف المزود (provider_key)')),
+          TextField(controller: _key, decoration: InputDecoration(labelText: codexText(context, 'معرف المزود (provider_key)'))),
           const SizedBox(height: 8),
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'اسم الخدمة')),
+          TextField(controller: _name, decoration: InputDecoration(labelText: codexText(context, 'اسم الخدمة'))),
           const SizedBox(height: 8),
-          TextField(controller: _url, decoration: const InputDecoration(labelText: 'رابط Health Check (HTTPS)')),
+          TextField(controller: _url, decoration: InputDecoration(labelText: codexText(context, 'رابط Health Check (HTTPS)'))),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             value: _checkMode,
-            decoration: const InputDecoration(labelText: 'نوع الاختبار'),
+            decoration: InputDecoration(labelText: codexText(context, 'نوع الاختبار')),
             items: const [
               DropdownMenuItem(value: 'health', child: Text('Health Check (HEAD/GET)')),
               DropdownMenuItem(value: 'webhook', child: Text('Webhook Test (POST)')),
@@ -294,31 +294,31 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             value: _authMode,
-            decoration: const InputDecoration(labelText: 'طريقة المصادقة'),
-            items: const [
-              DropdownMenuItem(value: 'none', child: Text('بدون مفتاح')),
-              DropdownMenuItem(value: 'bearer', child: Text('Bearer Token')),
-              DropdownMenuItem(value: 'api_key_header', child: Text('API Key Header')),
-              DropdownMenuItem(value: 'basic', child: Text('Basic Auth (username:password)')),
+            decoration: InputDecoration(labelText: codexText(context, 'طريقة المصادقة')),
+            items: [
+              DropdownMenuItem(value: 'none', child: Text(codexText(context, 'بدون مفتاح'))),
+              const DropdownMenuItem(value: 'bearer', child: Text('Bearer Token')),
+              const DropdownMenuItem(value: 'api_key_header', child: Text('API Key Header')),
+              const DropdownMenuItem(value: 'basic', child: Text('Basic Auth (username:password)')),
             ],
             onChanged: (v) => setState(() => _authMode = v ?? _authMode),
           ),
           if (_authMode == 'api_key_header') ...[
             const SizedBox(height: 8),
-            TextField(controller: _header, decoration: const InputDecoration(labelText: 'اسم Header')),
+            TextField(controller: _header, decoration: InputDecoration(labelText: codexText(context, 'اسم Header'))),
           ],
           const SizedBox(height: 8),
           TextField(controller: _expected, keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'HTTP Status المتوقع (اختياري)')),
+            decoration: InputDecoration(labelText: codexText(context, 'HTTP Status المتوقع (اختياري)'))),
           if (_authMode != 'none') ...[
             const SizedBox(height: 8),
             TextField(controller: _secret, obscureText: true, enableSuggestions: false, autocorrect: false,
-              decoration: const InputDecoration(labelText: 'مفتاح API / كلمة المرور', helperText: 'يُرسل مباشرة إلى الخادم ليُحفظ في Vault؛ لا يُحفظ داخل جدول التكاملات.')),
+              decoration: InputDecoration(labelText: codexText(context, 'مفتاح API / كلمة المرور'), helperText: codexText(context, 'يُرسل مباشرة إلى الخادم ليُحفظ في Vault؛ لا يُحفظ داخل جدول التكاملات.'))),
           ],
         ])),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(onPressed: () {
           final key = _key.text.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9_-]'), '_');
           final uri = Uri.tryParse(_url.text.trim());
@@ -340,7 +340,7 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
             },
             'secret_value': _secret.text,
           });
-        }, child: const Text('حفظ واختبار')),
+        }, child: Text(codexText(context, 'حفظ واختبار')),
       ],
     ),
   );
