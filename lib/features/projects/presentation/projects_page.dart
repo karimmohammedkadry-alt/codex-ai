@@ -875,7 +875,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                                 ? PopupMenuButton<String>(
                               tooltip: codexText(context, 'حالة المهمة'),
                               onSelected: (value) => _changeTaskStatus(task, value),
-                              itemBuilder: (_) => const [
+                              itemBuilder: (_) => [
                                 PopupMenuItem(value: 'todo', child: Text(codexText(context, 'لم تبدأ'))),
                                 PopupMenuItem(value: 'in_progress', child: Text(codexText(context, 'قيد التنفيذ'))),
                                 PopupMenuItem(value: 'blocked', child: Text(codexText(context, 'متوقفة'))),
@@ -890,11 +890,11 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                               })),
                             )
                                 : Chip(label: Text(switch (task['status']) {
-                                    'in_progress' => 'قيد التنفيذ',
-                                    'blocked' => 'متوقفة',
-                                    'done' => 'مكتملة',
-                                    'cancelled' => 'ملغاة',
-                                    _ => 'لم تبدأ',
+                                    'in_progress' => codexText(context, 'قيد التنفيذ'),
+                                    'blocked' => codexText(context, 'متوقفة'),
+                                    'done' => codexText(context, 'مكتملة'),
+                                    'cancelled' => codexText(context, 'ملغاة'),
+                                    _ => codexText(context, 'لم تبدأ'),
                                   })),
                           ),
                           for (final dependency in data.dependencies.where((item) => item['task_id']?.toString() == task['id']?.toString()))
