@@ -288,7 +288,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                               '${((doc['file_size_bytes'] as num?)?.toInt() ?? 0) ~/ 1024} KB',
                               codexText(context, 'الإصدار ${doc['version_number'] ?? 1}'),
                               codexText(context, doc['is_current'] == true ? 'الإصدار الحالي' : 'إصدار سابق'),
-                              _documentTimestampLabel(doc['created_at']),
+                              codexText(context, _documentTimestampLabel(doc['created_at'])),
                               if ((doc['uploaded_by_name'] as String?)?.isNotEmpty == true)
                                 codexText(context, 'بواسطة: ${doc['uploaded_by_name']}'),
                             ].join(' • '),
@@ -480,7 +480,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
               const SizedBox(height: 14),
               SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
                 _chip('all',codexText(context, 'الكل')),
-                for (final e in statuses.entries) _chip(e.key,e.value),
+                for (final e in statuses.entries) _chip(e.key,codexText(context, e.value)),
               ])),
               const SizedBox(height: 8),
               if (rows.isEmpty) Padding(
