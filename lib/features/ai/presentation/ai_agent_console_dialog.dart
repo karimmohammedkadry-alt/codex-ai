@@ -397,7 +397,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
         throw StateError(response.data.toString());
       }
       final data = Map<String, dynamic>.from(response.data as Map);
-      _message('تم إنشاء التشغيل: ' + _statusLabel(data['status']?.toString() ?? 'queued'));
+      _message(codexText(context, 'تم إنشاء التشغيل: ') + codexText(context, _statusLabel(data['status']?.toString() ?? 'queued')));
       _refresh();
     } catch (error) {
       _message('تعذر تشغيل الوكيل. راجع الخطة والصلاحيات وحاول مرة أخرى.');
@@ -478,7 +478,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
         throw StateError(response.data.toString());
       }
       final data = Map<String, dynamic>.from(response.data as Map);
-      _message('نتيجة التشغيل: ' + _statusLabel(data['status']?.toString() ?? 'succeeded'));
+      _message(codexText(context, 'نتيجة التشغيل: ') + codexText(context, _statusLabel(data['status']?.toString() ?? 'succeeded')));
       _refresh();
     } catch (error) {
       _message('تعذر تنفيذ التشغيل. تحقق من الموافقة وحالة التشغيل.');
@@ -635,7 +635,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                   : _durationLabel(context, Duration(milliseconds: completedDurations[completedDurations.length ~/ 2]));
               final providerStats = <String, Map<String, num>>{};
               for (final run in data.runs) {
-                final provider = (run['model_provider'] ?? 'غير محدد').toString();
+                final provider = codexText(context, (run['model_provider'] ?? 'غير محدد').toString());
                 final stats = providerStats.putIfAbsent(provider, () => {
                   'runs': 0, 'input': 0, 'output': 0, 'cost': 0, 'known_costs': 0,
                 });
@@ -686,7 +686,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(entry.key),
                       subtitle: Text(
-                        codexText(context, '${entry.value['runs']} تشغيل • ${entry.value['input']} إدخال / ${entry.value['output']} إخراج Tokens'),
+                        '${entry.value['runs']} ${codexText(context, 'تشغيل')} • ${entry.value['input']} ${codexText(context, 'إدخال')} / ${entry.value['output']} ${codexText(context, 'إخراج')} Tokens',
                       ),
                       trailing: Text(
                         entry.value['known_costs'] == 0
@@ -709,7 +709,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                         contentPadding: EdgeInsets.zero,
                         title: Text(entry.key),
                         subtitle: Text(codexText(context, 'محاولات مسجلة: ${entry.value.length}')),
-                        trailing: Text(codexText(context, '$failures فشل • ${rate.toStringAsFixed(1)}%')),
+                        trailing: Text('$failures ${codexText(context, 'فشل')} • ${rate.toStringAsFixed(1)}%'),
                       );
                     }),
                 ],
