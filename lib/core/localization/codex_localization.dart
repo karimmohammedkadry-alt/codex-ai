@@ -1567,4 +1567,7 @@ const Map<String, String> _codexPrefixes = {
   "مهمة: ": "Task: ",
   "الأولوية: ": "Priority: ",
   "سجل اختبارات ": "Test history: ",
+  "تعتمد على: ": "Depends on: ",
+  "من": "of",
+  "تم إنشاء المشروع": "Project created",
 };
