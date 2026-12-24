@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
@@ -19,7 +20,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
 
   Future<List<Map<String, dynamic>>> _load() async {
     final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('تعذر الاتصال بالخدمة');
+    if (db == null) throw StateError(codexText(context, 'تعذر الاتصال بالخدمة'));
     final rows = await db.from('api_integrations')
       .select('id,provider_key,display_name,connection_status,secret_reference,public_config,last_checked_at,last_error,last_response_ms,last_status_code,last_result_details,updated_at')
       .order('display_name');
@@ -46,13 +47,13 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       final authMode = (draft['public_config'] as Map)['auth_mode'] as String? ?? 'none';
       if (authMode != 'none' && (secret == null || secret.isEmpty)) {
         _refresh();
-        _message('تم حفظ التكامل. أدخل بيانات المصادقة عند الضغط على اختبار الاتصال.');
+        _message(codexText(context, 'تم حفظ التكامل. أدخل بيانات المصادقة عند الضغط على اختبار الاتصال.'));
         return;
       }
       await _invokeCheck(integrationId, secret: secret);
       _refresh();
     } catch (e) {
-      _message('تعذر حفظ التكامل أو التحقق من الاتصال. راجع الإعدادات وحاول مرة أخرى.');
+      _message(codexText(context, 'تعذر حفظ التكامل أو التحقق من الاتصال. راجع الإعدادات وحاول مرة أخرى.'));
       _refresh();
     }
   }
@@ -86,12 +87,12 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         throw StateError(data['message'] ?? data['error'] ?? 'HTTP ${response.status}');
       }
       if (data['connected'] == true) {
-        _message('الاتصال ناجح • HTTP ${data['http_status']} • ${data['response_ms']} ms');
+        _message(codexText(context, 'الاتصال ناجح • HTTP ${data['http_status']} • ${data['response_ms']} ms'));
       } else {
-        _message('لم ينجح الاتصال: ${data['message'] ?? data['status'] ?? 'راجع إعدادات التكامل'}');
+        _message(codexText(context, 'لم ينجح الاتصال: ${data['message'] ?? data['status'] ?? 'راجع إعدادات التكامل'}'));
       }
     } catch (e) {
-      _message('تعذر اختبار الاتصال الآن. حاول مرة أخرى.');
+      _message(codexText(context, 'تعذر اختبار الاتصال الآن. حاول مرة أخرى.'));
     }
   }
 
@@ -110,11 +111,11 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         builder: (_) => Directionality(
           textDirection: Directionality.of(context),
           child: AlertDialog(
-            title: Text('سجل اختبارات ${row['display_name']}'),
+            title: Text(codexText(context, 'سجل اختبارات ${row['display_name']}')),
             content: SizedBox(
               width: MediaQuery.sizeOf(context).width < 520 ? MediaQuery.sizeOf(context).width * .88 : 440,
               child: records.isEmpty
-                ? const Text('لا توجد اختبارات مسجلة.')
+                ? Text(codexText(context, 'لا توجد اختبارات مسجلة.'))
                 : ListView(shrinkWrap: true, children: records.map((record) => ListTile(
                     dense: true,
                     leading: Icon(record['status'] == 'connected' ? Icons.check_circle_outline : Icons.error_outline),
@@ -122,12 +123,12 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                     subtitle: Text('${record['checked_at']} • ${record['response_ms'] ?? '—'} ms${record['error_message'] == null ? '' : '\\n${record['error_message']}'}'),
                   )).toList()),
             ),
-            actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
+            actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إغلاق')))],
           ),
         ),
       );
     } catch (e) {
-      _message('تعذر تحميل سجل الاختبارات. حاول مرة أخرى.');
+      _message(codexText(context, 'تعذر تحميل سجل الاختبارات. حاول مرة أخرى.'));
     }
   }
 
@@ -142,7 +143,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       }).eq('id', row['id']);
       _refresh();
     } catch (e) {
-      _message('تعذر تحديث إعدادات التكامل. حاول مرة أخرى.');
+      _message(codexText(context, 'تعذر تحديث إعدادات التكامل. حاول مرة أخرى.'));
     }
   }
 
@@ -151,11 +152,11 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
   }
 
   String _status(dynamic status) => switch (status) {
-    'connected' => 'متصل بعد اختبار ناجح',
-    'pending' => 'قيد الإعداد',
-    'error' => 'فشل الاتصال',
-    'disabled' => 'معطل',
-    _ => 'غير مُهيأ',
+    'connected' => codexText(context, 'متصل بعد اختبار ناجح'),
+    'pending' => codexText(context, 'قيد الإعداد'),
+    'error' => codexText(context, 'فشل الاتصال'),
+    'disabled' => codexText(context, 'معطل'),
+    _ => codexText(context, 'غير مُهيأ'),
   };
 
   @override
@@ -166,16 +167,16 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('تكاملات API والخدمات'),
-          actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh), tooltip: 'تحديث')],
+          actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh), tooltip: codexText(context, 'تحديث'))],
         ),
         floatingActionButton: canManage
-          ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: const Text('إضافة تكامل'))
+          ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: Text(codexText(context, 'إضافة تكامل')))
           : null,
         body: FutureBuilder<List<Map<String, dynamic>>>(
           future: _future,
           builder: (context, snap) {
             if (snap.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
-            if (snap.hasError) return const Center(child: Text('تعذر تحميل التكاملات الآن. حاول مرة أخرى.'));
+            if (snap.hasError) return Center(child: Text(codexText(context, 'تعذر تحميل التكاملات الآن. حاول مرة أخرى.')));
             final rows = snap.data ?? [];
             return ListView(
               padding: const EdgeInsets.all(16),
@@ -185,24 +186,24 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                 Card(child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('سجل الخدمات الخارجية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    Text(codexText(context, 'سجل الخدمات الخارجية'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                     const SizedBox(height: 6),
-                    const Text('أضف الخدمات التي يعتمد عليها فريقك، وتحقق من إعداداتها وحالة الاتصال قبل استخدامها.'),
+                    Text(codexText(context, 'أضف الخدمات التي يعتمد عليها فريقك، وتحقق من إعداداتها وحالة الاتصال قبل استخدامها.')),
                     const SizedBox(height: 8),
-                    Text('عدد التكاملات: ${rows.length}', style: Theme.of(context).textTheme.bodySmall),
+                    Text(codexText(context, 'عدد التكاملات: ${rows.length}'), style: Theme.of(context).textTheme.bodySmall),
                   ]),
                 )),
                 if (rows.isEmpty) const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Center(child: Text('لم تتم إضافة تكاملات بعد.')),
+                  child: Center(child: Text(codexText(context, 'لم تتم إضافة تكاملات بعد.'))),
                 ),
                 for (final row in rows)
                   Card(child: ListTile(
                     leading: const CircleAvatar(child: Icon(Icons.api_outlined)),
                     title: Text(row['display_name'] as String? ?? row['provider_key'], style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(
-                      'الحالة: ${_status(row['connection_status'])}'
-                      '${row['last_checked_at'] == null ? '' : '\nآخر فحص: ${row['last_checked_at']}'}',
+                      codexText(context, 'الحالة: ${_status(row['connection_status'])}')
+                      codexText(context, '${row['last_checked_at'] == null ? '' : '\nآخر فحص: ${row['last_checked_at']}'}'),
                     ),
                     isThreeLine: true,
                     trailing: canManage ? Wrap(
@@ -210,25 +211,25 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                       spacing: 0,
                       children: [
                         IconButton(
-                          tooltip: 'اختبار الاتصال',
+                          tooltip: codexText(context, 'اختبار الاتصال'),
                           onPressed: () => _testIntegration(row),
                           icon: const Icon(Icons.play_circle_outline),
                         ),
                         IconButton(
-                          tooltip: 'سجل الاختبارات',
+                          tooltip: codexText(context, 'سجل الاختبارات'),
                           onPressed: () => _showHistory(row),
                           icon: const Icon(Icons.history),
                         ),
                         if (((row['public_config'] as Map?)?['auth_mode'] as String? ?? 'none') != 'none')
                           IconButton(
-                            tooltip: 'تحديث المفتاح',
+                            tooltip: codexText(context, 'تحديث المفتاح'),
                             onPressed: () => _testIntegration(row, rotateSecret: true),
                             icon: const Icon(Icons.key_outlined),
                           ),
                         PopupMenuButton<String>(
                           onSelected: (v) => _setStatus(row, v),
                           itemBuilder: (_) => const [
-                            PopupMenuItem(value: 'not_configured', child: Text('غير مُهيأ')),
+                            PopupMenuItem(value: 'not_configured', child: Text(codexText(context, 'غير مُهيأ'))),
                             PopupMenuItem(value: 'pending', child: Text('قيد الإعداد')),
                             PopupMenuItem(value: 'disabled', child: Text('معطل')),
                           ],
