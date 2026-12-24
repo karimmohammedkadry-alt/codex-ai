@@ -171,8 +171,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  }
  void _refresh()=>setState(()=>_future=_load());
  String _clientName(_InvoiceData d,String? id){
-  for(final c in d.clients){if(c['id']==id){final company=(c['company_name'] as String?)?.trim();return company?.isNotEmpty==true?company!:c['full_name'] as String? ?? 'عميل';}}
-  return 'عميل غير معروف';
+  for(final c in d.clients){if(c['id']==id){final company=(c['company_name'] as String?)?.trim();return company?.isNotEmpty==true?company!:c['full_name'] as String? ?? codexText(context, 'عميل');}}
+  return codexText(context, 'عميل غير معروف');
  }
  Future<void> _create(_InvoiceData d)async{
   final policy = ref.read(accessPolicyProvider).valueOrNull;
@@ -415,7 +415,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
            decoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFEAF0F7)),
            children: ['الوصف','الكمية','سعر الوحدة','الإجمالي'].map((v)=>pw.Padding(
             padding: const pw.EdgeInsets.all(8),
-            child: pw.Text(v,style: pw.TextStyle(fontWeight: pw.FontWeight.bold,fontSize: 10)),
+            child: pw.Text(codexText(context, v),style: pw.TextStyle(fontWeight: pw.FontWeight.bold,fontSize: 10)),
            )).toList(),
           ),
           ...items.map((item)=>pw.TableRow(children:[
@@ -539,9 +539,9 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
        SizedBox(width:itemWidth,child:_InvoiceMetric(codexText(context, 'المتبقي من المرسل'),_formatInvoiceTotals(outstandingByCurrency))),
       ]);
      }),
-     const Padding(
-      padding: EdgeInsets.only(top:6),
-      child: Text(codexText(context, 'مؤشرات التحصيل تخص الفواتير المرسلة فقط؛ المسودات والملغاة مستبعدة، وكل عملة معروضة منفصلة.'), style: TextStyle(fontSize:11,color:Colors.grey)),
+     Padding(
+      padding: const EdgeInsets.only(top:6),
+      child: Text(codexText(context, 'مؤشرات التحصيل تخص الفواتير المرسلة فقط؛ المسودات والملغاة مستبعدة، وكل عملة معروضة منفصلة.'), style: const TextStyle(fontSize:11,color:Colors.grey)),
      ),
      const SizedBox(height:12),
      TextField(
@@ -575,7 +575,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
          visualDensity: VisualDensity.compact,
          side: BorderSide.none,
          backgroundColor: Theme.of(context).colorScheme.primaryContainer.withOpacity(.72),
-         label:Text(_statuses[invoice['status']]??invoice['status'],style:TextStyle(color:Theme.of(context).colorScheme.onPrimaryContainer,fontWeight:FontWeight.w700)),
+         label:Text(codexText(context, _statuses[invoice['status']]??invoice['status'] as String? ?? 'حالة غير معروفة'),style:TextStyle(color:Theme.of(context).colorScheme.onPrimaryContainer,fontWeight:FontWeight.w700)),
         ),
        ]),
        Text(_clientName(d,invoice['client_id'] as String?)),
@@ -612,7 +612,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
            dense:true,contentPadding:EdgeInsets.zero,leading:const Icon(Icons.payments_outlined),
            title:Text('${payment['amount']} ${payment['currency']??invoice['currency']}'),
            subtitle:Text([
-            dateLabel,_paymentMethodLabel(payment['payment_method']?.toString()),
+            dateLabel,codexText(context, _paymentMethodLabel(payment['payment_method']?.toString())),
             if((payment['reference']?.toString()??'').trim().isNotEmpty)codexText(context, 'مرجع: ${payment['reference']}'),
             if((payment['notes']?.toString()??'').trim().isNotEmpty)payment['notes'].toString(),
            ].join(' • ')),
@@ -955,7 +955,7 @@ class _PaymentDialogState extends State<_PaymentDialog>{
    const SizedBox(height:8),TextField(controller:_notes,decoration:InputDecoration(labelText:codexText(context, 'ملاحظات'))),
   ])),
   actions:[
-   TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+   TextButton(onPressed:()=>Navigator.pop(context),child:Text(codexText(context, 'إلغاء'))),
    FilledButton(onPressed:(){final a=_parseMoneyAmount(_amount.text);if(a==null||a<=0||a>widget.balance){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'أدخل مبلغًا صحيحًا بحد أقصى منزلتين عشريتين ولا يتجاوز الرصيد المتبقي.'))));return;}Navigator.pop(context,{'amount':a,'payment_method':_method,'reference':_reference.text.trim().isEmpty?null:_reference.text.trim(),'notes':_notes.text.trim().isEmpty?null:_notes.text.trim()});},child:Text(codexText(context, 'تأكيد الدفعة'))),
   ],
  ));
