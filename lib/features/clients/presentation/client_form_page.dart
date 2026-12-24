@@ -112,7 +112,7 @@ class ClientEditLoader extends ConsumerWidget {
         final matches = items.where((item) => item.id == clientId);
         if (matches.isEmpty) {
           return Scaffold(
-            appBar: AppBar(title: const Text('تعديل العميل')),
+            appBar: AppBar(title: Text(codexText(context, 'تعديل العميل'))),
             body: Center(child: Text(codexText(context, 'العميل غير موجود أو لا تملك صلاحية الوصول إليه.'))),
           );
         }
@@ -169,7 +169,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
     body: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
       _ClientFormHero(isEditing: widget.client != null, clientName: widget.client?.name),
       const SizedBox(height: 16),
-      TextFormField(controller: _name, validator: _required, decoration: InputDecoration(labelText: codexText(context, 'اسم العميل *'))),
+      TextFormField(controller: _name, validator: (value) => _required(value) == null ? null : codexText(context, 'الحقل مطلوب'), decoration: InputDecoration(labelText: codexText(context, 'اسم العميل *'))),
       const SizedBox(height: 12), TextFormField(controller: _company, decoration: InputDecoration(labelText: codexText(context, 'الشركة'))),
       const SizedBox(height: 12), TextFormField(controller: _phone, validator: _phoneValidator, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: codexText(context, widget.client?.source == 'CODEX Sales Contact Pack' ? 'رقم الهاتف (يمكن استكماله لاحقًا)' : 'رقم الهاتف *'), helperText: codexText(context, widget.client?.source == 'CODEX Sales Contact Pack' ? 'استكمل الرقم عند التحقق منه من مصدر موثوق' : 'رقم الهاتف إلزامي'))),
       const SizedBox(height: 12), TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: codexText(context, 'البريد الإلكتروني (اختياري)'))),
