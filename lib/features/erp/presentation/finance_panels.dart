@@ -5,6 +5,7 @@ import 'package:excel_plus/excel_plus.dart' hide Border;
 import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/utils/excel_export_codec.dart';
 
@@ -177,7 +178,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تصدير التقارير المالية. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.')),
+          SnackBar(content: Text(codexText(context, 'تعذر تصدير التقارير المالية. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.'))),
         );
       }
     }
@@ -196,10 +197,10 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       await client.from('client_payments').insert({...data, 'created_by_uid': uid});
       if (mounted) {
         _refresh();
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل الدفعة.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تسجيل الدفعة.'))));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل الدفعة. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تسجيل الدفعة. راجع البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -223,10 +224,10 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       }
       if (mounted) {
         _refresh();
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث المصروف.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تحديث المصروف.'))));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المصروف. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث المصروف. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -249,7 +250,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر تحديث الدفعة. ربما تغيرت حالتها بالفعل أو لا تملك الصلاحية.')),
+        SnackBar(content: Text(codexText(context, 'تعذر تحديث الدفعة. ربما تغيرت حالتها بالفعل أو لا تملك الصلاحية.'))),
       );
     }
   }
@@ -264,10 +265,10 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       await client.from('operational_expenses').insert({...data, 'created_by_uid': uid});
       if (mounted) {
         _refresh();
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل المصروف.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تسجيل المصروف.'))));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تسجيل المصروف. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تسجيل المصروف. راجع البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -283,9 +284,9 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Card(child: Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())));
+          return Card(child: Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())));
         }
-        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: const Text('تعذر تحميل البيانات المالية الآن. حاول مرة أخرى.')));
+        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(codexText(context, 'تعذر تحميل البيانات المالية الآن. حاول مرة أخرى.'))));
         final data = snapshot.data!;
         final paid = _totalsForMetric(data.summary, 'paid_payments');
         final pending = _totalsForMetric(data.summary, 'pending_payments');
@@ -298,9 +299,9 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                const Expanded(child: Text('المدفوعات والمصروفات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
-                if (canExport) IconButton(onPressed: _exportFinanceReports, tooltip: 'تصدير التقارير المالية Excel', icon: const Icon(Icons.file_download_outlined)),
-                IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
+                Expanded(child: Text('المدفوعات والمصروفات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+                if (canExport) IconButton(onPressed: _exportFinanceReports, tooltip: codexText(context, 'تصدير التقارير المالية Excel'), icon: const Icon(Icons.file_download_outlined)),
+                IconButton(onPressed: _refresh, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh)),
               ]),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 _FinanceMetric(label: 'إجمالي التحصيلات المسجلة', value: _currencySummary(paid), icon: Icons.payments_outlined),
@@ -311,53 +312,53 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
               if (canManage) ...[
                 const SizedBox(height: 12),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  OutlinedButton.icon(onPressed: () => _addPayment(data), icon: const Icon(Icons.add), label: const Text('تسجيل دفعة')),
-                  OutlinedButton.icon(onPressed: _addExpense, icon: const Icon(Icons.add), label: const Text('تسجيل مصروف')),
+                  OutlinedButton.icon(onPressed: () => _addPayment(data), icon: const Icon(Icons.add), label: Text(codexText(context, 'تسجيل دفعة'))),
+                  OutlinedButton.icon(onPressed: _addExpense, icon: const Icon(Icons.add), label: Text(codexText(context, 'تسجيل مصروف'))),
                 ]),
               ],
-              const Padding(padding: EdgeInsets.only(top: 8), child: Text('تُعرض كل عملة بشكل منفصل، وتظهر أحدث السجلات في القوائم التفصيلية.', style: TextStyle(fontSize: 11, color: Colors.grey))),
-              const Divider(height: 26),
-              const Text('آخر المدفوعات', style: TextStyle(fontWeight: FontWeight.w800)),
-              if (data.payments.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text('لا توجد مدفوعات مسجلة بعد.')),
+              Padding(padding: EdgeInsets.only(top: 8), child: Text('تُعرض كل عملة بشكل منفصل، وتظهر أحدث السجلات في القوائم التفصيلية.', style: TextStyle(fontSize: 11, color: Colors.grey))),
+              Divider(height: 26),
+              Text('آخر المدفوعات', style: TextStyle(fontWeight: FontWeight.w800)),
+              if (data.payments.isEmpty) Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text(codexText(context, 'لا توجد مدفوعات مسجلة بعد.'))),
               for (final payment in data.payments.take(8))
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.receipt_outlined),
                   title: Text(clientNames[payment['client_id']] ?? projectNames[payment['project_id']] ?? 'دفعة مشروع'),
-                  subtitle: Text('${_paymentType(payment['payment_type'])} • ${payment['status'] == 'paid' ? 'مدفوعة' : payment['status'] == 'void' ? 'ملغاة' : 'معلقة'}'),
+                  subtitle: Text('${codexText(context, _paymentType(payment['payment_type']))} • ${payment['status'] == 'paid' ? 'مدفوعة' : payment['status'] == 'void' ? 'ملغاة' : 'معلقة'}'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
                       if (canManage && payment['status'] == 'pending' && payment['invoice_id'] == null)
                         PopupMenuButton<String>(
-                          tooltip: 'إدارة الدفعة',
+                          tooltip: codexText(context, 'إدارة الدفعة'),
                           onSelected: (value) => _setPaymentStatus(payment, value),
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(value: 'paid', child: Text('تأكيد التحصيل')),
-                            PopupMenuItem(value: 'void', child: Text('إلغاء الدفعة')),
+                          itemBuilder: (_) => [
+                            PopupMenuItem(value: 'paid', child: Text(codexText(context, 'تأكيد التحصيل'))),
+                            PopupMenuItem(value: 'void', child: Text(codexText(context, 'إلغاء الدفعة'))),
                           ],
                         ),
                     ],
                   ),
                 ),
-              const Divider(height: 26),
-              const Text('آخر المصروفات التشغيلية', style: TextStyle(fontWeight: FontWeight.w800)),
-              if (data.expenses.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text('لا توجد مصروفات مسجلة بعد.')),
+              Divider(height: 26),
+              Text('آخر المصروفات التشغيلية', style: TextStyle(fontWeight: FontWeight.w800)),
+              if (data.expenses.isEmpty) Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text(codexText(context, 'لا توجد مصروفات مسجلة بعد.'))),
               for (final expense in data.expenses.take(8))
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.money_off_csred_outlined),
                   title: Text(expense['title'] as String? ?? 'مصروف'),
-                  subtitle: Text('${_expenseCategory(expense['category'])} • ${expense['expense_date']}'),
+                  subtitle: Text('${codexText(context, _expenseCategory(expense['category']))} • ${expense['expense_date']}'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('${(expense['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${expense['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
                       if (canManage) IconButton(
-                        tooltip: 'تعديل المصروف',
+                        tooltip: codexText(context, 'تعديل المصروف'),
                         onPressed: () => _editExpense(expense),
                         icon: const Icon(Icons.edit_outlined, size: 19),
                       ),
@@ -421,10 +422,10 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
       }, onConflict: 'project_id');
       if (mounted) {
         setState(() => _future = _load());
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ بيانات تكلفة المشروع.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم حفظ بيانات تكلفة المشروع.'))));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ بيانات المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر حفظ بيانات المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -434,17 +435,17 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: _future,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) return const Card(child: Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())));
-        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: const Text('تعذر تحميل تكاليف المشروعات الآن. حاول مرة أخرى.')));
+        if (snapshot.connectionState == ConnectionState.waiting) return Card(child: Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())));
+        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(codexText(context, 'تعذر تحميل تكاليف المشروعات الآن. حاول مرة أخرى.'))));
         final projects = snapshot.data ?? [];
         return Card(child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              const Expanded(child: Text('تكاليف وربحية المشروعات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
-              IconButton(onPressed: () => setState(() => _future = _load()), icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+              Expanded(child: Text('تكاليف وربحية المشروعات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+              IconButton(onPressed: () => setState(() => _future = _load()), icon: const Icon(Icons.refresh), tooltip: codexText(context, 'تحديث')),
             ]),
-            if (projects.isEmpty) const Text('أضف مشروعًا أولًا لتسجيل قيمته وتكلفة تنفيذه.'),
+            if (projects.isEmpty) Text(codexText(context, 'أضف مشروعًا أولًا لتسجيل قيمته وتكلفة تنفيذه.')),
             for (final project in projects)
               Builder(builder: (context) {
                 final f = project['financial'] as Map<String, dynamic>?;
@@ -457,7 +458,7 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
                   title: Text(project['name'] as String? ?? 'مشروع'),
                   subtitle: Text(f == null ? 'لم تسجل بيانات مالية لهذا المشروع' :
                     'قيمة العقد: ${_money(contract, currency)} • التكلفة المتوقعة: ${_money(estimated, currency)} • التكلفة الفعلية: ${_money(actual, currency)} • الفرق عن التكلفة الفعلية: ${_money(contract - actual, currency)}'),
-                  trailing: canManage ? IconButton(onPressed: () => _edit(project), icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل') : null,
+                  trailing: canManage ? IconButton(onPressed: () => _edit(project), icon: const Icon(Icons.edit_outlined), tooltip: codexText(context, 'تعديل')) : null,
                 );
               }),
           ]),
@@ -529,7 +530,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
       clients = rows.map((row) => Map<String, dynamic>.from(row)).toList();
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر تحميل قائمة العملاء. تحقق من صلاحية عرض العملاء وحاول مرة أخرى.')),
+        SnackBar(content: Text(codexText(context, 'تعذر تحميل قائمة العملاء. تحقق من صلاحية عرض العملاء وحاول مرة أخرى.'))),
       );
       return;
     }
@@ -543,10 +544,10 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
       await client.from('client_subscriptions').insert({...data, 'created_by_uid': uid});
       if (mounted) {
         setState(() => _future = _load());
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إضافة الاشتراك.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم إضافة الاشتراك.'))));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة الاشتراك. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر إضافة الاشتراك. راجع البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -571,10 +572,10 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
       }).eq('id', row['id']);
       if (mounted) {
         setState(() => _future = _load());
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث الاشتراك.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تحديث الاشتراك.'))));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الاشتراك. راجع البيانات والصلاحيات وحاول مرة أخرى.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث الاشتراك. راجع البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -582,14 +583,14 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('إلغاء الاشتراك؟'),
+        title: Text(codexText(context, 'إلغاء الاشتراك؟')),
         content: Text('سيتم إيقاف الاشتراك "${row['service_name']}". يمكنك مراجعة السجل لاحقًا.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'رجوع'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('تأكيد الإلغاء'),
+            child: Text(codexText(context, 'تأكيد الإلغاء')),
           ),
         ],
       ),
@@ -608,7 +609,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
       }).eq('id', row['id']);
       if (mounted) setState(() => _future = _load());
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تغيير حالة الاشتراك. تحقق من الصلاحيات والحالة الحالية.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تغيير حالة الاشتراك. تحقق من الصلاحيات والحالة الحالية.'))));
     }
   }
 
@@ -618,32 +619,32 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: _future,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) return const Card(child: Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())));
-        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: const Text('تعذر تحميل الاشتراكات الآن. حاول مرة أخرى.')));
+        if (snapshot.connectionState == ConnectionState.waiting) return Card(child: Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())));
+        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(codexText(context, 'تعذر تحميل الاشتراكات الآن. حاول مرة أخرى.'))));
         final rows = snapshot.data ?? [];
         return Card(child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              const Expanded(child: Text('اشتراكات وخدمات العملاء', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
-              if (canManage) IconButton(onPressed: _add, icon: const Icon(Icons.add_circle_outline), tooltip: 'إضافة اشتراك'),
-              IconButton(onPressed: () => setState(() => _future = _load()), icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
+              Expanded(child: Text('اشتراكات وخدمات العملاء', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+              if (canManage) IconButton(onPressed: _add, icon: const Icon(Icons.add_circle_outline), tooltip: codexText(context, 'إضافة اشتراك')),
+              IconButton(onPressed: () => setState(() => _future = _load()), icon: const Icon(Icons.refresh), tooltip: codexText(context, 'تحديث')),
             ]),
-            const Text('يتم تجهيز مسودة فاتورة عند موعد التجديد بعد تفعيل تحديث قاعدة البيانات؛ لا يتم تحصيل مبالغ أو خصمها تلقائيًا.', style: TextStyle(fontSize: 11, color: Colors.blueGrey)),
+            Text('يتم تجهيز مسودة فاتورة عند موعد التجديد بعد تفعيل تحديث قاعدة البيانات؛ لا يتم تحصيل مبالغ أو خصمها تلقائيًا.', style: TextStyle(fontSize: 11, color: Colors.blueGrey)),
             const SizedBox(height: 8),
-            if (rows.isEmpty) const Text('لا توجد اشتراكات مسجلة حتى الآن.'),
+            if (rows.isEmpty) Text(codexText(context, 'لا توجد اشتراكات مسجلة حتى الآن.')),
             for (final row in rows)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.autorenew_rounded),
                 title: Text(row['service_name'] as String? ?? 'خدمة متكررة'),
-                subtitle: Text('${row['client_name'] ?? 'عميل'} • ${_interval(row['billing_interval'])} • الحالة: ${_subscriptionStatus(row['status'])} • المراجعة القادمة: ${row['next_billing_date']}${row['end_date'] == null ? '' : ' • الانتهاء: ${row['end_date']}'}'),
+                subtitle: Text('${row['client_name'] ?? 'عميل'} • ${codexText(context, _interval(row['billing_interval']))} • الحالة: ${codexText(context, _subscriptionStatus(row['status']))} • المراجعة القادمة: ${row['next_billing_date']}${row['end_date'] == null ? '' : ' • الانتهاء: ${row['end_date']}'}'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('${(row['amount'] as num?)?.toStringAsFixed(0) ?? '0'} ${row['currency'] ?? 'EGP'}'),
                     if (canManage) PopupMenuButton<String>(
-                      tooltip: 'إدارة الاشتراك',
+                      tooltip: codexText(context, 'إدارة الاشتراك'),
                       onSelected: (action) {
                         if (action == 'edit') _edit(row);
                         if (action == 'pause') _setStatus(row, 'paused');
@@ -651,13 +652,13 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
                         if (action == 'cancel') _confirmCancel(row);
                       },
                       itemBuilder: (_) => [
-                        const PopupMenuItem(value: 'edit', child: Text('تعديل البيانات')),
+                        PopupMenuItem(value: 'edit', child: Text(codexText(context, 'تعديل البيانات'))),
                         if (row['status'] == 'active')
-                          const PopupMenuItem(value: 'pause', child: Text('إيقاف مؤقت')),
+                          PopupMenuItem(value: 'pause', child: Text(codexText(context, 'إيقاف مؤقت'))),
                         if (row['status'] == 'paused')
-                          const PopupMenuItem(value: 'resume', child: Text('استئناف')),
+                          PopupMenuItem(value: 'resume', child: Text(codexText(context, 'استئناف'))),
                         if (row['status'] != 'cancelled' && row['status'] != 'expired')
-                          const PopupMenuItem(value: 'cancel', child: Text('إلغاء الاشتراك')),
+                          PopupMenuItem(value: 'cancel', child: Text(codexText(context, 'إلغاء الاشتراك'))),
                       ],
                     ),
                   ],
@@ -694,64 +695,64 @@ class _PaymentDialogState extends State<_PaymentDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
-    title: const Text('تسجيل دفعة عميل'),
+    title: Text(codexText(context, 'تسجيل دفعة عميل')),
     content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'المبلغ')),
+      TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: codexText(context, 'المبلغ'))),
       const SizedBox(height: 10),
-      DropdownButtonFormField<String>(value: _currency, decoration: const InputDecoration(labelText: 'العملة'), items: const [
-        DropdownMenuItem(value: 'EGP', child: Text('EGP — جنيه مصري')),
-        DropdownMenuItem(value: 'USD', child: Text('USD — دولار أمريكي')),
-        DropdownMenuItem(value: 'SAR', child: Text('SAR — ريال سعودي')),
+      DropdownButtonFormField<String>(value: _currency, decoration: InputDecoration(labelText: codexText(context, 'العملة')), items: [
+        DropdownMenuItem(value: 'EGP', child: Text(codexText(context, 'EGP — جنيه مصري'))),
+        DropdownMenuItem(value: 'USD', child: Text(codexText(context, 'USD — دولار أمريكي'))),
+        DropdownMenuItem(value: 'SAR', child: Text(codexText(context, 'SAR — ريال سعودي'))),
       ], onChanged: (v) => setState(() => _currency = v ?? 'EGP')),
       const SizedBox(height: 10),
-      DropdownButtonFormField<String?>(value: _clientId, decoration: const InputDecoration(labelText: 'العميل (اختياري)'), items: [
-        const DropdownMenuItem<String?>(value: null, child: Text('بدون عميل')),
+      DropdownButtonFormField<String?>(value: _clientId, decoration: InputDecoration(labelText: codexText(context, 'العميل (اختياري)')), items: [
+        const DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'بدون عميل'))),
         for (final c in widget.clients) DropdownMenuItem<String?>(value: c['id'] as String, child: Text(c['full_name'] as String? ?? 'عميل')),
       ], onChanged: (v) => setState(() => _clientId = v)),
       const SizedBox(height: 10),
-      DropdownButtonFormField<String?>(value: _projectId, decoration: const InputDecoration(labelText: 'المشروع (اختياري)'), items: [
-        const DropdownMenuItem<String?>(value: null, child: Text('بدون مشروع')),
+      DropdownButtonFormField<String?>(value: _projectId, decoration: InputDecoration(labelText: codexText(context, 'المشروع (اختياري)')), items: [
+        const DropdownMenuItem<String?>(value: null, child: Text(codexText(context, 'بدون مشروع'))),
         for (final p in widget.projects) DropdownMenuItem<String?>(value: p['id'] as String, child: Text(p['name'] as String? ?? 'مشروع')),
       ], onChanged: (v) => setState(() => _projectId = v)),
       const SizedBox(height: 10),
-      DropdownButtonFormField<String>(value: _type, decoration: const InputDecoration(labelText: 'نوع الدفعة'), items: const [
-        DropdownMenuItem(value: 'deposit', child: Text('مقدم')),
-        DropdownMenuItem(value: 'milestone', child: Text('دفعة مرحلة')),
-        DropdownMenuItem(value: 'final', child: Text('دفعة تسليم')),
-        DropdownMenuItem(value: 'subscription', child: Text('اشتراك')),
-        DropdownMenuItem(value: 'other', child: Text('أخرى')),
+      DropdownButtonFormField<String>(value: _type, decoration: InputDecoration(labelText: codexText(context, 'نوع الدفعة')), items: [
+        DropdownMenuItem(value: 'deposit', child: Text(codexText(context, 'مقدم'))),
+        DropdownMenuItem(value: 'milestone', child: Text(codexText(context, 'دفعة مرحلة'))),
+        DropdownMenuItem(value: 'final', child: Text(codexText(context, 'دفعة تسليم'))),
+        DropdownMenuItem(value: 'subscription', child: Text(codexText(context, 'اشتراك'))),
+        DropdownMenuItem(value: 'other', child: Text(codexText(context, 'أخرى'))),
       ], onChanged: (v) => setState(() => _type = v ?? 'deposit')),
       if (_type == 'milestone') ...[
         const SizedBox(height: 10),
-        TextField(controller: _milestone, decoration: const InputDecoration(labelText: 'اسم المرحلة')),
+        TextField(controller: _milestone, decoration: InputDecoration(labelText: codexText(context, 'اسم المرحلة'))),
       ],
       const SizedBox(height: 10),
-      DropdownButtonFormField<String>(value: _status, decoration: const InputDecoration(labelText: 'الحالة'), items: const [
-        DropdownMenuItem(value: 'pending', child: Text('معلقة')),
-        DropdownMenuItem(value: 'paid', child: Text('مدفوعة')),
-        DropdownMenuItem(value: 'void', child: Text('ملغاة')),
+      DropdownButtonFormField<String>(value: _status, decoration: InputDecoration(labelText: codexText(context, 'الحالة')), items: [
+        DropdownMenuItem(value: 'pending', child: Text(codexText(context, 'معلقة'))),
+        DropdownMenuItem(value: 'paid', child: Text(codexText(context, 'مدفوعة'))),
+        DropdownMenuItem(value: 'void', child: Text(codexText(context, 'ملغاة'))),
       ], onChanged: (v) => setState(() => _status = v ?? 'pending')),
       const SizedBox(height: 10),
-      DropdownButtonFormField<String>(value: _method, decoration: const InputDecoration(labelText: 'طريقة الدفع'), items: const [
-        DropdownMenuItem(value: 'instapay', child: Text('InstaPay')),
-        DropdownMenuItem(value: 'bank_transfer', child: Text('تحويل بنكي')),
-        DropdownMenuItem(value: 'cash', child: Text('نقدًا')),
-        DropdownMenuItem(value: 'card', child: Text('بطاقة')),
-        DropdownMenuItem(value: 'other', child: Text('أخرى')),
+      DropdownButtonFormField<String>(value: _method, decoration: InputDecoration(labelText: codexText(context, 'طريقة الدفع')), items: [
+        DropdownMenuItem(value: 'instapay', child: Text(codexText(context, 'InstaPay'))),
+        DropdownMenuItem(value: 'bank_transfer', child: Text(codexText(context, 'تحويل بنكي'))),
+        DropdownMenuItem(value: 'cash', child: Text(codexText(context, 'نقدًا'))),
+        DropdownMenuItem(value: 'card', child: Text(codexText(context, 'بطاقة'))),
+        DropdownMenuItem(value: 'other', child: Text(codexText(context, 'أخرى'))),
       ], onChanged: (v) => setState(() => _method = v ?? 'instapay')),
       const SizedBox(height: 10),
-      TextField(controller: _due, decoration: const InputDecoration(labelText: 'تاريخ الاستحقاق YYYY-MM-DD')),
+      TextField(controller: _due, decoration: InputDecoration(labelText: codexText(context, 'تاريخ الاستحقاق YYYY-MM-DD'))),
       const SizedBox(height: 10),
-      TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
+      TextField(controller: _notes, maxLines: 2, decoration: InputDecoration(labelText: codexText(context, 'ملاحظات'))),
     ]))),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
       FilledButton(onPressed: () {
         final amount = double.tryParse(_amount.text.trim());
         final due = _due.text.trim();
         if (amount == null || amount <= 0 || (_clientId == null && _projectId == null) ||
             (due.isNotEmpty && DateTime.tryParse(due) == null)) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أدخل مبلغًا صحيحًا واختر عميلًا أو مشروعًا.')));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'أدخل مبلغًا صحيحًا واختر عميلًا أو مشروعًا.'))));
           return;
         }
         Navigator.pop(context, {
@@ -761,7 +762,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
           'paid_at': _status == 'paid' ? DateTime.now().toUtc().toIso8601String() : null,
           'payment_method': _method, 'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         });
-      }, child: const Text('حفظ الدفعة')),
+      }, child: Text(codexText(context, 'حفظ الدفعة'))),
     ],
   ));
 }
@@ -801,44 +802,44 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
   Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
     title: Text(widget.initial == null ? 'تسجيل مصروف تشغيلي' : 'تعديل مصروف تشغيلي'),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      TextField(controller: _title, decoration: const InputDecoration(labelText: 'وصف المصروف')),
+      TextField(controller: _title, decoration: InputDecoration(labelText: codexText(context, 'وصف المصروف'))),
       const SizedBox(height: 10),
-      TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'المبلغ')),
+      TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: codexText(context, 'المبلغ'))),
       const SizedBox(height: 10),
-      DropdownButtonFormField<String>(value: _currency, decoration: const InputDecoration(labelText: 'العملة'), items: const [
-        DropdownMenuItem(value: 'EGP', child: Text('EGP — جنيه مصري')),
-        DropdownMenuItem(value: 'USD', child: Text('USD — دولار أمريكي')),
-        DropdownMenuItem(value: 'SAR', child: Text('SAR — ريال سعودي')),
+      DropdownButtonFormField<String>(value: _currency, decoration: InputDecoration(labelText: codexText(context, 'العملة')), items: [
+        DropdownMenuItem(value: 'EGP', child: Text(codexText(context, 'EGP — جنيه مصري'))),
+        DropdownMenuItem(value: 'USD', child: Text(codexText(context, 'USD — دولار أمريكي'))),
+        DropdownMenuItem(value: 'SAR', child: Text(codexText(context, 'SAR — ريال سعودي'))),
       ], onChanged: (v) => setState(() => _currency = v ?? 'EGP')),
       const SizedBox(height: 10),
-      DropdownButtonFormField<String>(value: _category, decoration: const InputDecoration(labelText: 'التصنيف'), items: const [
-        DropdownMenuItem(value: 'software', child: Text('برامج وأدوات')),
-        DropdownMenuItem(value: 'hosting', child: Text('استضافة ودومينات')),
-        DropdownMenuItem(value: 'marketing', child: Text('تسويق')),
-        DropdownMenuItem(value: 'equipment', child: Text('معدات')),
-        DropdownMenuItem(value: 'transport', child: Text('انتقالات')),
-        DropdownMenuItem(value: 'office', child: Text('مكتب')),
-        DropdownMenuItem(value: 'other', child: Text('أخرى')),
+      DropdownButtonFormField<String>(value: _category, decoration: InputDecoration(labelText: codexText(context, 'التصنيف')), items: [
+        DropdownMenuItem(value: 'software', child: Text(codexText(context, 'برامج وأدوات'))),
+        DropdownMenuItem(value: 'hosting', child: Text(codexText(context, 'استضافة ودومينات'))),
+        DropdownMenuItem(value: 'marketing', child: Text(codexText(context, 'تسويق'))),
+        DropdownMenuItem(value: 'equipment', child: Text(codexText(context, 'معدات'))),
+        DropdownMenuItem(value: 'transport', child: Text(codexText(context, 'انتقالات'))),
+        DropdownMenuItem(value: 'office', child: Text(codexText(context, 'مكتب'))),
+        DropdownMenuItem(value: 'other', child: Text(codexText(context, 'أخرى'))),
       ], onChanged: (v) => setState(() => _category = v ?? 'other')),
       const SizedBox(height: 10),
-      TextField(controller: _date, decoration: const InputDecoration(labelText: 'التاريخ YYYY-MM-DD')),
+      TextField(controller: _date, decoration: InputDecoration(labelText: codexText(context, 'التاريخ YYYY-MM-DD'))),
       const SizedBox(height: 10),
-      DropdownButtonFormField<String>(value: _method, decoration: const InputDecoration(labelText: 'طريقة الدفع'), items: const [
-        DropdownMenuItem(value: 'instapay', child: Text('InstaPay')),
-        DropdownMenuItem(value: 'bank_transfer', child: Text('تحويل بنكي')),
-        DropdownMenuItem(value: 'cash', child: Text('نقدًا')),
-        DropdownMenuItem(value: 'card', child: Text('بطاقة')),
-        DropdownMenuItem(value: 'other', child: Text('أخرى')),
+      DropdownButtonFormField<String>(value: _method, decoration: InputDecoration(labelText: codexText(context, 'طريقة الدفع')), items: [
+        DropdownMenuItem(value: 'instapay', child: Text(codexText(context, 'InstaPay'))),
+        DropdownMenuItem(value: 'bank_transfer', child: Text(codexText(context, 'تحويل بنكي'))),
+        DropdownMenuItem(value: 'cash', child: Text(codexText(context, 'نقدًا'))),
+        DropdownMenuItem(value: 'card', child: Text(codexText(context, 'بطاقة'))),
+        DropdownMenuItem(value: 'other', child: Text(codexText(context, 'أخرى'))),
       ], onChanged: (v) => setState(() => _method = v ?? 'other')),
       const SizedBox(height: 10),
-      TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
+      TextField(controller: _notes, maxLines: 2, decoration: InputDecoration(labelText: codexText(context, 'ملاحظات'))),
     ]))),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
       FilledButton(onPressed: () {
         final amount = double.tryParse(_amount.text.trim());
         if (_title.text.trim().isEmpty || amount == null || amount <= 0 || DateTime.tryParse(_date.text.trim()) == null) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('راجع الوصف والمبلغ والتاريخ.')));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'راجع الوصف والمبلغ والتاريخ.'))));
           return;
         }
         Navigator.pop(context, {
@@ -881,24 +882,24 @@ class _ProjectFinancialDialogState extends State<_ProjectFinancialDialog> {
   Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
     title: Text('تكلفة وربحية ${widget.project['name']}'),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      TextField(controller: _contract, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'قيمة العقد')),
+      TextField(controller: _contract, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: codexText(context, 'قيمة العقد'))),
       const SizedBox(height: 10),
-      TextField(controller: _estimated, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'التكلفة المتوقعة')),
+      TextField(controller: _estimated, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: codexText(context, 'التكلفة المتوقعة'))),
       const SizedBox(height: 10),
-      TextField(controller: _actual, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'التكلفة الفعلية')),
+      TextField(controller: _actual, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: codexText(context, 'التكلفة الفعلية'))),
       const SizedBox(height: 10),
-      DropdownButtonFormField<String>(value: _currency, decoration: const InputDecoration(labelText: 'العملة'), items: const [
-        DropdownMenuItem(value: 'EGP', child: Text('EGP — جنيه مصري')),
-        DropdownMenuItem(value: 'USD', child: Text('USD — دولار أمريكي')),
-        DropdownMenuItem(value: 'SAR', child: Text('SAR — ريال سعودي')),
+      DropdownButtonFormField<String>(value: _currency, decoration: InputDecoration(labelText: codexText(context, 'العملة')), items: [
+        DropdownMenuItem(value: 'EGP', child: Text(codexText(context, 'EGP — جنيه مصري'))),
+        DropdownMenuItem(value: 'USD', child: Text(codexText(context, 'USD — دولار أمريكي'))),
+        DropdownMenuItem(value: 'SAR', child: Text(codexText(context, 'SAR — ريال سعودي'))),
       ], onChanged: (v) => setState(() => _currency = v ?? 'EGP')),
       const SizedBox(height: 10),
-      TextField(controller: _terms, decoration: const InputDecoration(labelText: 'اتفاق التحصيل (مقدم / مراحل / تسليم)')),
+      TextField(controller: _terms, decoration: InputDecoration(labelText: codexText(context, 'اتفاق التحصيل (مقدم / مراحل / تسليم)'))),
       const SizedBox(height: 10),
-      TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
+      TextField(controller: _notes, maxLines: 2, decoration: InputDecoration(labelText: codexText(context, 'ملاحظات'))),
     ]))),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
       FilledButton(onPressed: () {
         final contract = double.tryParse(_contract.text.trim());
         final estimated = double.tryParse(_estimated.text.trim());
@@ -909,7 +910,7 @@ class _ProjectFinancialDialogState extends State<_ProjectFinancialDialog> {
           'currency': _currency, 'payment_terms': _terms.text.trim().isEmpty ? null : _terms.text.trim(),
           'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         });
-      }, child: const Text('حفظ')),
+      }, child: Text(codexText(context, 'حفظ'))),
     ],
   ));
 }
@@ -958,34 +959,34 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
   Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
     title: Text(widget.initial == null ? 'إضافة اشتراك خدمة' : 'تعديل اشتراك خدمة'),
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      DropdownButtonFormField<String?>(value: _clientId, decoration: const InputDecoration(labelText: 'العميل'), items: [
+      DropdownButtonFormField<String?>(value: _clientId, decoration: InputDecoration(labelText: codexText(context, 'العميل')), items: [
         for (final c in widget.clients) DropdownMenuItem<String?>(value: c['id'] as String, child: Text(c['full_name'] as String? ?? 'عميل')),
       ], onChanged: (v) => setState(() => _clientId = v)),
       const SizedBox(height: 10),
-      TextField(controller: _service, decoration: const InputDecoration(labelText: 'اسم الخدمة')),
+      TextField(controller: _service, decoration: InputDecoration(labelText: codexText(context, 'اسم الخدمة'))),
       const SizedBox(height: 10),
-      TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'قيمة الاشتراك')),
+      TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: codexText(context, 'قيمة الاشتراك'))),
       const SizedBox(height: 10),
-      DropdownButtonFormField<String>(value: _currency, decoration: const InputDecoration(labelText: 'العملة'), items: const [
-        DropdownMenuItem(value: 'EGP', child: Text('EGP — جنيه مصري')),
-        DropdownMenuItem(value: 'USD', child: Text('USD — دولار أمريكي')),
-        DropdownMenuItem(value: 'SAR', child: Text('SAR — ريال سعودي')),
+      DropdownButtonFormField<String>(value: _currency, decoration: InputDecoration(labelText: codexText(context, 'العملة')), items: [
+        DropdownMenuItem(value: 'EGP', child: Text(codexText(context, 'EGP — جنيه مصري'))),
+        DropdownMenuItem(value: 'USD', child: Text(codexText(context, 'USD — دولار أمريكي'))),
+        DropdownMenuItem(value: 'SAR', child: Text(codexText(context, 'SAR — ريال سعودي'))),
       ], onChanged: (v) => setState(() => _currency = v ?? 'EGP')),
       const SizedBox(height: 10),
-      DropdownButtonFormField<String>(value: _interval, decoration: const InputDecoration(labelText: 'دورية التحصيل'), items: const [
-        DropdownMenuItem(value: 'monthly', child: Text('شهري')),
-        DropdownMenuItem(value: 'quarterly', child: Text('ربع سنوي')),
-        DropdownMenuItem(value: 'yearly', child: Text('سنوي')),
+      DropdownButtonFormField<String>(value: _interval, decoration: InputDecoration(labelText: codexText(context, 'دورية التحصيل')), items: [
+        DropdownMenuItem(value: 'monthly', child: Text(codexText(context, 'شهري'))),
+        DropdownMenuItem(value: 'quarterly', child: Text(codexText(context, 'ربع سنوي'))),
+        DropdownMenuItem(value: 'yearly', child: Text(codexText(context, 'سنوي'))),
       ], onChanged: (v) => setState(() => _interval = v ?? 'monthly')),
       const SizedBox(height: 10),
-      TextField(controller: _nextDate, decoration: const InputDecoration(labelText: 'موعد المراجعة القادمة YYYY-MM-DD')),
+      TextField(controller: _nextDate, decoration: InputDecoration(labelText: codexText(context, 'موعد المراجعة القادمة YYYY-MM-DD'))),
       const SizedBox(height: 10),
-      TextField(controller: _endDate, decoration: const InputDecoration(labelText: 'تاريخ انتهاء الاشتراك (اختياري) YYYY-MM-DD')),
+      TextField(controller: _endDate, decoration: InputDecoration(labelText: codexText(context, 'تاريخ انتهاء الاشتراك (اختياري) YYYY-MM-DD'))),
       const SizedBox(height: 10),
-      TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
+      TextField(controller: _notes, maxLines: 2, decoration: InputDecoration(labelText: codexText(context, 'ملاحظات'))),
     ]))),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
       FilledButton(onPressed: () {
         final amount = double.tryParse(_amount.text.trim());
         final endDateText = _endDate.text.trim();
@@ -1060,7 +1061,7 @@ class _FinanceMetric extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           Text(
-            label,
+            codexText(context, label),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(
