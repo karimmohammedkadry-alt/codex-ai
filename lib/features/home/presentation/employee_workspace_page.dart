@@ -252,7 +252,7 @@ class _EmployeeTaskCard extends StatelessWidget {
         color: task.priority == TaskPriority.urgent ? Colors.red : null,
       ),
       title: Text(task.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(codexText(context, '${task.statusLabel} · الاستحقاق ${task.dueAt.toLocal().day}/${task.dueAt.toLocal().month}')),
+      subtitle: Text('${codexText(context, task.statusLabel)} · ${codexText(context, 'الاستحقاق ')}${task.dueAt.toLocal().day}/${task.dueAt.toLocal().month}'),
       trailing: const Icon(Icons.chevron_left_rounded),
       onTap: () => context.push('/tasks'),
     ),
