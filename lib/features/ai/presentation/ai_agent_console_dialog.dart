@@ -183,9 +183,9 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
 
   Future<void> _create() async {
     final initialTemplate = _agentTemplates['management']!;
-    final name = TextEditingController(text: initialTemplate['name']);
-    final description = TextEditingController(text: initialTemplate['description']);
-    final instructions = TextEditingController(text: initialTemplate['instructions']);
+    final name = TextEditingController(text: codexText(context, initialTemplate['name']!));
+    final description = TextEditingController(text: codexText(context, initialTemplate['description']!));
+    final instructions = TextEditingController(text: codexText(context, initialTemplate['instructions']!));
     String department = 'management';
     String selectedTemplate = 'management';
     final ok = await showDialog<bool>(
@@ -209,9 +209,9 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                     setLocal(() {
                       selectedTemplate = value;
                       final template = _agentTemplates[value]!;
-                      name.text = template['name']!;
-                      description.text = template['description']!;
-                      instructions.text = template['instructions']!;
+                      name.text = codexText(context, template['name']!);
+                      description.text = codexText(context, template['description']!);
+                      instructions.text = codexText(context, template['instructions']!);
                       department = template['department']!;
                     });
                   },
