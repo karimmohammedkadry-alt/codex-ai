@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/uuid.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../domain/client.dart';
 import 'clients_providers.dart';
@@ -64,12 +65,12 @@ class _ClientFormHero extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  isEditing ? 'تحديث ملف العميل' : 'إنشاء ملف عميل جديد',
+                  codexText(context, isEditing ? 'تحديث ملف العميل' : 'إنشاء ملف عميل جديد'),
                   style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  isEditing ? (clientName ?? 'مراجعة بيانات العميل') : 'أضف بيانات دقيقة لتسهيل إدارة العلاقة التجارية.',
+                  codexText(context, isEditing ? (clientName ?? 'مراجعة بيانات العميل') : 'أضف بيانات دقيقة لتسهيل إدارة العلاقة التجارية.'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: Colors.white.withValues(alpha: 0.82), fontSize: 12, height: 1.5),
@@ -93,16 +94,16 @@ class ClientEditLoader extends ConsumerWidget {
     return clients.when(
       loading: () => const Scaffold(body: CodexLoadingSkeleton()),
       error: (error, _) => Scaffold(
-        appBar: AppBar(title: const Text('تعديل العميل')),
+        appBar: AppBar(title: Text(codexText(context, 'تعديل العميل'))),
         body: Center(child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('تعذر تحميل بيانات العميل. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.', textAlign: TextAlign.center),
+            Text(codexText(context, 'تعذر تحميل بيانات العميل. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.'), textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () => ref.invalidate(clientsProvider),
               icon: const Icon(Icons.refresh),
-              label: const Text('إعادة المحاولة'),
+              label: Text(codexText(context, 'إعادة المحاولة')),
             ),
           ]),
         )),
@@ -112,7 +113,7 @@ class ClientEditLoader extends ConsumerWidget {
         if (matches.isEmpty) {
           return Scaffold(
             appBar: AppBar(title: const Text('تعديل العميل')),
-            body: const Center(child: Text('العميل غير موجود أو لا تملك صلاحية الوصول إليه.')),
+            body: Center(child: Text(codexText(context, 'العميل غير موجود أو لا تملك صلاحية الوصول إليه.'))),
           );
         }
         return ClientFormPage(client: matches.first);
@@ -159,33 +160,33 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
       await ref.read(clientsActionsProvider).save(client);
       if (mounted) context.pop();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر حفظ بيانات العميل. حاول مرة أخرى، وإذا استمرت المشكلة تواصل مع مسؤول النظام.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر حفظ بيانات العميل. حاول مرة أخرى، وإذا استمرت المشكلة تواصل مع مسؤول النظام.'))));
     } finally { if (mounted) setState(() => _saving = false); }
   }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: Scaffold(
-    appBar: AppBar(title: Text(widget.client == null ? 'إضافة عميل' : 'تعديل العميل')),
+    appBar: AppBar(title: Text(codexText(context, widget.client == null ? 'إضافة عميل' : 'تعديل العميل'))),
     body: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
       _ClientFormHero(isEditing: widget.client != null, clientName: widget.client?.name),
       const SizedBox(height: 16),
-      TextFormField(controller: _name, validator: _required, decoration: const InputDecoration(labelText: 'اسم العميل *')),
-      const SizedBox(height: 12), TextFormField(controller: _company, decoration: const InputDecoration(labelText: 'الشركة')),
-      const SizedBox(height: 12), TextFormField(controller: _phone, validator: _phoneValidator, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: widget.client?.source == 'CODEX Sales Contact Pack' ? 'رقم الهاتف (يمكن استكماله لاحقًا)' : 'رقم الهاتف *', helperText: widget.client?.source == 'CODEX Sales Contact Pack' ? 'استكمل الرقم عند التحقق منه من مصدر موثوق' : 'رقم الهاتف إلزامي')),
-      const SizedBox(height: 12), TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد الإلكتروني (اختياري)')),
-      const SizedBox(height: 12), TextFormField(controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'العنوان (اختياري)')),
-      const SizedBox(height: 12), DropdownButtonFormField<ClientStatus>(value: _status, decoration: const InputDecoration(labelText: 'حالة العميل'), items: ClientStatus.values.map((s) => DropdownMenuItem(value: s, child: Text(switch(s) { ClientStatus.newLead => 'جديد', ClientStatus.contacted => 'تم التواصل', ClientStatus.interested => 'مهتم', ClientStatus.notInterested => 'غير مهتم', ClientStatus.qualified => 'مؤهل', ClientStatus.converted => 'تم التحويل', ClientStatus.inactive => 'غير نشط' }))).toList(), onChanged: (v) { if (v != null) setState(() => _status = v); }),
-      const SizedBox(height: 12), TextFormField(controller: _notes, maxLines: 4, decoration: const InputDecoration(labelText: 'ملاحظات')),
+      TextFormField(controller: _name, validator: _required, decoration: InputDecoration(labelText: codexText(context, 'اسم العميل *'))),
+      const SizedBox(height: 12), TextFormField(controller: _company, decoration: InputDecoration(labelText: codexText(context, 'الشركة'))),
+      const SizedBox(height: 12), TextFormField(controller: _phone, validator: _phoneValidator, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: codexText(context, widget.client?.source == 'CODEX Sales Contact Pack' ? 'رقم الهاتف (يمكن استكماله لاحقًا)' : 'رقم الهاتف *'), helperText: codexText(context, widget.client?.source == 'CODEX Sales Contact Pack' ? 'استكمل الرقم عند التحقق منه من مصدر موثوق' : 'رقم الهاتف إلزامي'))),
+      const SizedBox(height: 12), TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: codexText(context, 'البريد الإلكتروني (اختياري)'))),
+      const SizedBox(height: 12), TextFormField(controller: _address, maxLines: 2, decoration: InputDecoration(labelText: codexText(context, 'العنوان (اختياري)'))),
+      const SizedBox(height: 12), DropdownButtonFormField<ClientStatus>(value: _status, decoration: InputDecoration(labelText: codexText(context, 'حالة العميل')), items: ClientStatus.values.map((s) => DropdownMenuItem(value: s, child: Text(codexText(context, switch(s) { ClientStatus.newLead => 'جديد', ClientStatus.contacted => 'تم التواصل', ClientStatus.interested => 'مهتم', ClientStatus.notInterested => 'غير مهتم', ClientStatus.qualified => 'مؤهل', ClientStatus.converted => 'تم التحويل', ClientStatus.inactive => 'غير نشط' })))).toList(), onChanged: (v) { if (v != null) setState(() => _status = v); }),
+      const SizedBox(height: 12), TextFormField(controller: _notes, maxLines: 4, decoration: InputDecoration(labelText: codexText(context, 'ملاحظات'))),
       const SizedBox(height: 12),
       Card(
         child: ListTile(
           leading: const Icon(Icons.event_available_outlined),
-          title: const Text('موعد المتابعة القادم'),
+          title: Text(codexText(context, 'موعد المتابعة القادم')),
           subtitle: Text(_nextFollowUpAt == null
-              ? 'لم يتم تحديد موعد'
+              ? codexText(context, 'لم يتم تحديد موعد')
               : '${_nextFollowUpAt!.day.toString().padLeft(2, '0')}/${_nextFollowUpAt!.month.toString().padLeft(2, '0')}/${_nextFollowUpAt!.year}'),
           trailing: Wrap(children: [
             IconButton(
-              tooltip: 'تحديد الموعد',
+              tooltip: codexText(context, 'تحديد الموعد'),
               onPressed: () async {
                 final picked = await showDatePicker(
                   context: context,
@@ -199,14 +200,14 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
             ),
             if (_nextFollowUpAt != null)
               IconButton(
-                tooltip: 'مسح الموعد',
+                tooltip: codexText(context, 'مسح الموعد'),
                 onPressed: () => setState(() => _nextFollowUpAt = null),
                 icon: const Icon(Icons.close),
               ),
           ]),
         ),
       ),
-      const SizedBox(height: 24), FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save_outlined), label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ العميل')),
+      const SizedBox(height: 24), FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save_outlined), label: Text(codexText(context, _saving ? 'جارٍ الحفظ...' : 'حفظ العميل'))),
     ])),
   ));
 }
