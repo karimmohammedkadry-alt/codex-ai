@@ -385,7 +385,7 @@ class _CreateTargetDialogState extends State<_CreateTargetDialog> {
             decoration: InputDecoration(labelText: codexText(context, 'المؤشر')),
             items: widget.templates.entries.map((e) => DropdownMenuItem(
               value: e.key,
-              child: Text(e.value['label'] as String),
+              child: Text(codexText(context, e.value['label'] as String)),
             )).toList(),
             onChanged: (v) {
               if (v == null) return;
@@ -453,14 +453,14 @@ class _ProgressDialogState extends State<_ProgressDialog> {
         TextField(
           controller: _evidenceUrl,
           keyboardType: TextInputType.url,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: codexText(context, 'رابط إثبات الإنجاز (اختياري)'),
             hintText: 'https://...',
           ),
         ),
       ])),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(onPressed: () {
           final value = double.tryParse(_value.text.trim());
           if (value == null || value <= 0) return;
