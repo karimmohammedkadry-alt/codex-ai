@@ -621,7 +621,7 @@ class _TargetsHero extends StatelessWidget {
         Row(children: [
           Container(width: 46, height: 46, decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withOpacity(.18))), child: const Icon(Icons.track_changes_rounded, color: Colors.white, size: 24)),
           const SizedBox(width: 12),
-          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('CODEX PERFORMANCE', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
             SizedBox(height: 4),
             Text(codexText(context, 'متابعة الأداء الأسبوعي'), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
