@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../../tasks/domain/task_item.dart';
@@ -20,7 +21,7 @@ class RoleBasedHomePage extends ConsumerWidget {
     return policy.when(
       loading: () => const CodexLoadingSkeleton(
         title: 'CODEX WORKSPACE',
-        subtitle: 'جارٍ تحميل صلاحيات الحساب...',
+        subtitle: codexText(context, 'جارٍ تحميل صلاحيات الحساب...'),
       ),
       error: (_, __) => Scaffold(
         appBar: AppBar(title: const Text('CODEX SYSTEM')),
@@ -28,7 +29,7 @@ class RoleBasedHomePage extends ConsumerWidget {
           child: FilledButton.icon(
             onPressed: () => ref.invalidate(accessPolicyProvider),
             icon: const Icon(Icons.refresh),
-            label: const Text('إعادة المحاولة'),
+            label: Text(codexText(context, 'إعادة المحاولة')),
           ),
         ),
       ),
@@ -102,16 +103,16 @@ class EmployeeWorkspacePage extends ConsumerWidget {
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: Text(departmentTitle, style: const TextStyle(fontWeight: FontWeight.w900)),
+          title: Text(codexText(context, departmentTitle), style: const TextStyle(fontWeight: FontWeight.w900)),
           actions: [
             IconButton(
-              tooltip: 'الإشعارات',
+              tooltip: codexText(context, 'الإشعارات'),
               onPressed: (policy?.allows(CodexPermission.viewNotifications) ?? false)
                   ? () => context.push('/notifications') : null,
               icon: const Icon(Icons.notifications_none_rounded),
             ),
             IconButton(
-              tooltip: 'تسجيل الخروج',
+              tooltip: codexText(context, 'تسجيل الخروج'),
               icon: const Icon(Icons.logout_rounded),
               onPressed: () async {
                 try {
@@ -120,7 +121,7 @@ class EmployeeWorkspacePage extends ConsumerWidget {
                 } catch (_) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('تعذر تسجيل الخروج، حاول مرة أخرى')),
+                      SnackBar(content: Text(codexText(context, 'تعذر تسجيل الخروج، حاول مرة أخرى'))),
                     );
                   }
                 }
@@ -145,9 +146,9 @@ class EmployeeWorkspacePage extends ConsumerWidget {
               const SizedBox(height: 22),
               Row(
                 children: [
-                  Expanded(child: Text(department == 'sales' ? 'مهام ومتابعات البيع' : department == 'marketing' ? 'مهام التسويق الحالية' : department == 'social' ? 'مهام إنتاج الميديا' : 'مهامك الحالية', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
+                  Expanded(child: Text(codexText(context, department == 'sales' ? 'مهام ومتابعات البيع' : department == 'marketing' ? 'مهام التسويق الحالية' : department == 'social' ? 'مهام إنتاج الميديا' : 'مهامك الحالية'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
                   if (canTasks)
-                    TextButton(onPressed: () => context.push('/tasks'), child: const Text('عرض الكل')),
+                    TextButton(onPressed: () => context.push('/tasks'), child: Text(codexText(context, 'عرض الكل'))),
                 ],
               ),
               const SizedBox(height: 8),
@@ -158,7 +159,7 @@ class EmployeeWorkspacePage extends ConsumerWidget {
                   loading: () => const _EmployeeEmptyCard(message: 'جارٍ تحميل المهام...'),
                   error: (_, __) => _EmployeeEmptyCard(
                     message: 'تعذر تحميل المهام.',
-                    action: TextButton(onPressed: () => ref.invalidate(tasksProvider), child: const Text('إعادة المحاولة')),
+                    action: TextButton(onPressed: () => ref.invalidate(tasksProvider), child: Text(codexText(context, 'إعادة المحاولة'))),
                   ),
                   data: (items) {
                     final mine = items.where((task) => uid != null && task.assignedToUid == uid && task.status != TaskStatus.done && task.status != TaskStatus.cancelled).toList()
@@ -170,7 +171,7 @@ class EmployeeWorkspacePage extends ConsumerWidget {
                   },
                 ),
               const SizedBox(height: 22),
-              Text('مساحة العمل', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+              Text(codexText(context, 'مساحة العمل'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 10),
               if (destinations.isEmpty)
                 const _EmployeeEmptyCard(message: 'لا توجد أقسام متاحة لحسابك حاليًا. تواصل مع مسؤول الشركة إذا كنت تحتاج إلى صلاحيات إضافية.')
@@ -228,9 +229,9 @@ class _EmployeeActionCard extends StatelessWidget {
           children: [
             Icon(destination.icon, size: 26, color: Theme.of(context).colorScheme.primary),
             const SizedBox(height: 13),
-            Text(destination.title, style: const TextStyle(fontWeight: FontWeight.w900)),
+            Text(codexText(context, destination.title), style: const TextStyle(fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
-            Text(destination.subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            Text(codexText(context, destination.subtitle), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ],
         ),
       ),
@@ -251,7 +252,7 @@ class _EmployeeTaskCard extends StatelessWidget {
         color: task.priority == TaskPriority.urgent ? Colors.red : null,
       ),
       title: Text(task.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text('${task.statusLabel} · الاستحقاق ${task.dueAt.toLocal().day}/${task.dueAt.toLocal().month}'),
+      subtitle: Text(codexText(context, '${task.statusLabel} · الاستحقاق ${task.dueAt.toLocal().day}/${task.dueAt.toLocal().month}')),
       trailing: const Icon(Icons.chevron_left_rounded),
       onTap: () => context.push('/tasks'),
     ),
@@ -269,7 +270,7 @@ class _EmployeeEmptyCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          Text(message, textAlign: TextAlign.center),
+          Text(codexText(context, message), textAlign: TextAlign.center),
           if (action != null) action!,
         ],
       ),
