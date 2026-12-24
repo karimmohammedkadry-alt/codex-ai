@@ -811,7 +811,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   const SizedBox(height: 18),
                   Row(children: [
                     Expanded(child: Text(codexText(context, 'تقدم المهام'), style: const TextStyle(fontWeight: FontWeight.w900))),
-                    Text('${(progress * 100).round()}% • $done من ${items.length}'),
+                    Text(codexText(context, '${(progress * 100).round()}% • $done من ${items.length}')), 
                   ]),
                   const SizedBox(height: 8),
                   ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: progress, minHeight: 9)),
@@ -882,11 +882,11 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                                 PopupMenuItem(value: 'done', child: Text(codexText(context, 'مكتملة'))),
                               ],
                               child: Chip(label: Text(switch (task['status']) {
-                                'in_progress' => 'قيد التنفيذ',
-                                'blocked' => 'متوقفة',
-                                'done' => 'مكتملة',
-                                'cancelled' => 'ملغاة',
-                                _ => 'لم تبدأ',
+                                'in_progress' => codexText(context, 'قيد التنفيذ'),
+                                'blocked' => codexText(context, 'متوقفة'),
+                                'done' => codexText(context, 'مكتملة'),
+                                'cancelled' => codexText(context, 'ملغاة'),
+                                _ => codexText(context, 'لم تبدأ'),
                               })),
                             )
                                 : Chip(label: Text(switch (task['status']) {
@@ -1378,7 +1378,7 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
         )),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(
           onPressed: () {
             if (!_form.currentState!.validate()) return;
