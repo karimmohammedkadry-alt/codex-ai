@@ -869,7 +869,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           ListTile(
                             title: Text(task['title']?.toString() ?? codexText(context, 'مهمة')),
-                            subtitle: Text('${_employeeName(data, task['assigned_to_uid']?.toString())} • ${task['due_at']?.toString().substring(0, 10) ?? codexText(context, 'بدون موعد')}')),
+                            subtitle: Text('${_employeeName(data, task['assigned_to_uid']?.toString())} • ${task['due_at']?.toString().substring(0, 10) ?? codexText(context, 'بدون موعد')}'),
                             trailing: (policy?.allows(CodexPermission.manageTasks) == true &&
                                     (canManageTeamTasks || task['assigned_to_uid']?.toString() == currentUid))
                                 ? PopupMenuButton<String>(
