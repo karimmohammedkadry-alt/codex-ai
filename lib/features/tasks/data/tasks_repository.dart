@@ -128,7 +128,7 @@ class SupabaseTasksRepository implements TasksRepository {
 
     final predecessors = await _client
         .from('tasks')
-        .select('id,title,status,start_at,completed_at')
+        .select('id,title,status,started_at,completed_at')
         .inFilter('id', ids);
     final byId = <String, Map<String, dynamic>>{
       for (final row in predecessors)
@@ -149,7 +149,7 @@ class SupabaseTasksRepository implements TasksRepository {
       final type = dependency['dependency_type'] as String? ?? 'finish_to_start';
       final lag = dependency['lag_minutes'] as int? ?? 0;
       final predecessorStatus = predecessor['status'] as String? ?? 'todo';
-      final predecessorStart = DateTime.tryParse(predecessor['start_at'] as String? ?? '')?.toUtc();
+      final predecessorStart = DateTime.tryParse(predecessor['started_at'] as String? ?? '')?.toUtc();
       final predecessorFinish = DateTime.tryParse(predecessor['completed_at'] as String? ?? '')?.toUtc();
       final lagDuration = Duration(minutes: lag);
       var satisfied = true;
@@ -160,7 +160,7 @@ class SupabaseTasksRepository implements TasksRepository {
               (lag == 0 || (predecessorFinish != null && !now.isBefore(predecessorFinish.add(lagDuration))));
           break;
         case 'start_to_start':
-          // Validate against the actual transition time, not the planned start_at date.
+          // Use the recorded actual start time, never the planned start_at date.
           satisfied = predecessorStart != null &&
               !now.isBefore(predecessorStart.add(lagDuration));
           break;
