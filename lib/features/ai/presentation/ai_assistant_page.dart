@@ -287,7 +287,16 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    appBar:AppBar(title:Text(codexText(context, 'مساعد CODEX والتحليلات الذكية')),actions:[if(canManage) IconButton(onPressed:()=>showDialog<void>(context:context,builder:(_)=>const AiAgentConsoleDialog()),icon:const Icon(Icons.smart_toy_outlined),tooltip:codexText(context, 'إدارة AI Agents')),IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:codexText(context, 'تحديث'))]),
    body:FutureBuilder<_AiSnapshot>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return Center(child:Text(codexText(context, 'تعذر تحميل التحليلات الآن. حاول مرة أخرى.')));
+    if(snap.hasError)return Center(child:Padding(
+      padding:const EdgeInsets.all(24),
+      child:Column(mainAxisSize:MainAxisSize.min,children:[
+       const Icon(Icons.cloud_off_rounded,size:40),
+       const SizedBox(height:10),
+       Text(codexText(context, 'تعذر تحميل التحليلات الآن. تحقق من الاتصال وحاول مرة أخرى.'),textAlign:TextAlign.center),
+       const SizedBox(height:12),
+       FilledButton.icon(onPressed:_refresh,icon:const Icon(Icons.refresh),label:Text(codexText(context, 'إعادة المحاولة'))),
+      ]),
+     ));
     final d=snap.data!;final now=DateTime.now();
     final overdue=d.tasks.where((t)=>!['done','cancelled'].contains(t['status'])&&(DateTime.tryParse(t['due_at']?.toString()??'')?.isBefore(now)??false)).length;
     final blocked=d.tasks.where((t)=>t['status']=='blocked').length;
