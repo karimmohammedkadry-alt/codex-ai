@@ -1791,12 +1791,13 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                               label: Text(codexText(context, 'القالب')),
                               style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
                             ),
-                            TextButton.icon(
-                              onPressed: widget.busy ? null : widget.onPermissions,
-                              icon: const Icon(Icons.tune_rounded, size: 15),
-                              label: Text(codexText(context, 'الصلاحيات')),
-                              style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
-                            ),
+                            if (user.role != 'owner')
+                              TextButton.icon(
+                                onPressed: widget.busy ? null : widget.onPermissions,
+                                icon: const Icon(Icons.tune_rounded, size: 15),
+                                label: Text(codexText(context, 'الصلاحيات')),
+                                style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
+                              ),
                         ],
                       ),
                       if (user.role != 'owner')
