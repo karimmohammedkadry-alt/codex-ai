@@ -39,16 +39,40 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
   Future<_ContentData> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
+    Future<List<Map<String, dynamic>>> loadAll({
+      required String table,
+      required String columns,
+      required String orderBy,
+      bool ascending = true,
+      bool activeOnly = false,
+    }) async {
+      const pageSize = 500;
+      final output = <Map<String, dynamic>>[];
+      var offset = 0;
+      while (true) {
+        final page = activeOnly
+            ? await db.from(table).select(columns)
+                .eq('is_active', true)
+                .order(orderBy, ascending: ascending)
+                .order('id', ascending: true)
+                .range(offset, offset + pageSize - 1)
+            : await db.from(table).select(columns)
+                .order(orderBy, ascending: ascending)
+                .order('id', ascending: true)
+                .range(offset, offset + pageSize - 1);
+        output.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
+      return output;
+    }
+
     final values = await Future.wait([
-      db.from('social_posts').select().order('scheduled_at', ascending: true).limit(500),
-      db.from('social_accounts').select('id,display_name,platform').eq('is_active', true).order('display_name'),
-      db.from('social_campaigns').select('id,name,platform').order('name'),
+      loadAll(table: 'social_posts', columns: '*', orderBy: 'scheduled_at'),
+      loadAll(table: 'social_accounts', columns: 'id,display_name,platform', orderBy: 'display_name', activeOnly: true),
+      loadAll(table: 'social_campaigns', columns: 'id,name,platform', orderBy: 'name'),
     ]);
-    return _ContentData(
-      (values[0] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
-      (values[1] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
-      (values[2] as List).map((e) => Map<String,dynamic>.from(e)).toList(),
-    );
+    return _ContentData(values[0], values[1], values[2]);
   }
 
   void _refresh() {
