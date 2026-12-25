@@ -478,7 +478,19 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
   Future<List<Map<String, dynamic>>> _load() async {
     final client = ref.read(supabaseClientProvider);
     if (client == null) throw StateError('تعذر الاتصال بالخدمة');
-    final rows = await client.from('employee_targets').select('id,employee_uid,metric_label,period_type,period_start,period_end,target_value,actual_value,unit').order('period_start', ascending: false).limit(100);
+    const pageSize = 500;
+    final rows = <dynamic>[];
+    var offset = 0;
+    while (true) {
+      final page = await client.from('employee_targets')
+          .select('id,employee_uid,metric_label,period_type,period_start,period_end,target_value,actual_value,unit')
+          .order('period_start', ascending: false)
+          .order('id', ascending: true)
+          .range(offset, offset + pageSize - 1);
+      rows.addAll(page);
+      if (page.length < pageSize) break;
+      offset += page.length;
+    }
     final contacts = await client.rpc('get_chat_contacts') as List;
     final names = <String,String>{};
     for (final item in contacts) {
