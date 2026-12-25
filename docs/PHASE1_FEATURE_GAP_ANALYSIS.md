@@ -285,7 +285,7 @@ The live database now has shift definitions, effective assignments and daily sch
 
 The historical review above predates several completed implementations and must not be treated as the current release inventory. The following later source/Production checks supersede earlier statements where they conflict:
 
-- **Database reconciliation:** 258/258 branch migration SQL files match 258/258 Production migration ledger entries by exact version and name. 89/89 public tables have RLS enabled; no public base table was found without RLS.
+- **Database reconciliation:** 259/259 branch migration SQL files match 259/259 Production migration ledger entries by exact version and name. 89/89 public tables have RLS enabled; no public base table was found without RLS.
 - **Attendance:** shift definitions, effective-dated assignments, Cairo schedule generation, lateness/worked-minute snapshots, absence-pending/finalization controls, and monthly attendance approval/review structures are now present. The Flutter shifts page exposes schedule, shift, and assignment tabs. Real device-based clock-in/out, employee/manager workflow acceptance, and report/period validation remain open. No Leave Management is included.
 - **Gantt/project timeline:** task start dates, dependency rows, four dependency types, lag, cycle prevention, atomic dependency updates, and a read-only dependency-aware timeline view now exist. The timeline is not a full drag/drop Gantt editor; baseline comparison and critical-path behavior remain open. Task dates and dependency edits are available through the task workflows rather than direct timeline drag interactions.
 - **Knowledge Base:** paginated retrieval and revision history exist. Private article attachments now have a dedicated RLS-protected metadata table and private Storage bucket, with upload, short-lived signed-link access, and manager deletion in the Flutter UI. Binary upload/download acceptance and a complete review/approval lifecycle remain open.
@@ -296,3 +296,6 @@ The historical review above predates several completed implementations and must 
 - **Offline:** the encrypted task snapshot/outbox is limited to Tasks. Other modules have no offline cache and there is no OS-level background worker.
 
 Production migration and security checks were run without creating test business records. The current release blocker register and remaining-feature tracker are the authoritative closeout documents.
+
+
+Knowledge attachment follow-up: the metadata table has no client UPDATE grant. Production migration `20261225175715_revoke_knowledge_attachment_update_privilege` explicitly revokes all grants then restores only SELECT/INSERT/DELETE for authenticated. Catalog verification confirms anon has no table privileges and authenticated cannot update attachment metadata.
