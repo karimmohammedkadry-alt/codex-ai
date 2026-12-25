@@ -46,31 +46,49 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
     final from = _key(localToday.subtract(const Duration(days: 90)));
     final publishedFrom = DateTime(localToday.year, localToday.month, localToday.day)
         .subtract(const Duration(days: 90)).toUtc().toIso8601String();
-    final values = await Future.wait([
-      db.from('social_accounts')
+    Future<List<Map<String, dynamic>>> loadPagedRows(
+      Future<List<dynamic>> Function(int from, int to) fetch,
+    ) async {
+      const pageSize = 500;
+      final output = <Map<String, dynamic>>[];
+      var offset = 0;
+      while (true) {
+        final page = await fetch(offset, offset + pageSize - 1);
+        output.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
+      return output;
+    }
+
+    final values = await Future.wait<List<Map<String, dynamic>>>([
+      loadPagedRows((fromIndex, toIndex) async => await db.from('social_accounts')
           .select('id,platform,display_name,connection_status,last_synced_at,last_sync_error')
-          .eq('is_active', true).order('display_name'),
-      db.from('social_account_insights_daily')
-          .select().gte('metric_date', from).order('metric_date', ascending: false).limit(10000),
-      db.from('social_posts')
+          .eq('is_active', true).order('display_name').order('id')
+          .range(fromIndex, toIndex)),
+      loadPagedRows((fromIndex, toIndex) async => await db.from('social_account_insights_daily')
+          .select().gte('metric_date', from).order('metric_date', ascending: false).order('id')
+          .range(fromIndex, toIndex)),
+      loadPagedRows((fromIndex, toIndex) async => await db.from('social_posts')
           .select('id,social_account_id,platform,title,caption,content_type,status,published_at,post_url')
           .eq('status', 'published').gte('published_at', publishedFrom)
-          .order('published_at', ascending: false).limit(5000),
-      db.from('social_post_metrics_daily')
-          .select().gte('metric_date', from).order('metric_date', ascending: false).limit(20000),
-      db.from('social_campaigns').select('id,name,platform,currency,status,budget').limit(1000),
-      db.from('social_campaign_metrics').select().limit(10000),
-      db.from('social_account_metrics').select().gte('metric_date', from)
-          .order('metric_date', ascending: false).limit(10000),
+          .order('published_at', ascending: false).order('id')
+          .range(fromIndex, toIndex)),
+      loadPagedRows((fromIndex, toIndex) async => await db.from('social_post_metrics_daily')
+          .select().gte('metric_date', from).order('metric_date', ascending: false).order('id')
+          .range(fromIndex, toIndex)),
+      loadPagedRows((fromIndex, toIndex) async => await db.from('social_campaigns')
+          .select('id,name,platform,currency,status,budget').order('id')
+          .range(fromIndex, toIndex)),
+      loadPagedRows((fromIndex, toIndex) async => await db.from('social_campaign_metrics')
+          .select().order('metric_date', ascending: false).order('id')
+          .range(fromIndex, toIndex)),
+      loadPagedRows((fromIndex, toIndex) async => await db.from('social_account_metrics')
+          .select().gte('metric_date', from).order('metric_date', ascending: false).order('id')
+          .range(fromIndex, toIndex)),
     ]);
     return _SocialAnalyticsData(
-      (values[0] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
-      (values[1] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
-      (values[2] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
-      (values[3] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
-      (values[4] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
-      (values[5] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
-      (values[6] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      values[0], values[1], values[2], values[3], values[4], values[5], values[6],
     );
   }
 
