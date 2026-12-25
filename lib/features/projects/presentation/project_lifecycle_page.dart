@@ -300,7 +300,6 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
               builder: (context, _) {
                 final index = _tabs.index;
                 final canAdd = [canManagePhases, false, canManageQa, canCreateBug, canManageDeployments][index];
-                if (!canAdd) return const SizedBox.shrink();
                 final canAddPhase = index != 0 ||
                     _phaseLabels.keys.any((key) => !snapshot.data!.phases.any((phase) => phase['phase_key'] == key));
                 if (!canAdd || !canAddPhase) return const SizedBox.shrink();
