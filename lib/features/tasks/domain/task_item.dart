@@ -38,6 +38,25 @@ class TaskItem {
   final int? actualMinutes;
   final DateTime? updatedAt;
 
+  TaskItem withStatus(TaskStatus value) => TaskItem(
+        id: id,
+        title: title,
+        description: description,
+        status: value,
+        priority: priority,
+        dueAt: dueAt,
+        clientId: clientId,
+        clientName: clientName,
+        assignedToUid: assignedToUid,
+        createdByUid: createdByUid,
+        projectId: projectId,
+        projectName: projectName,
+        startAt: startAt,
+        estimatedMinutes: estimatedMinutes,
+        actualMinutes: actualMinutes,
+        updatedAt: updatedAt,
+      );
+
   String get statusLabel => switch (status) {
     TaskStatus.todo => 'جديدة',
     TaskStatus.inProgress => 'جارية',
