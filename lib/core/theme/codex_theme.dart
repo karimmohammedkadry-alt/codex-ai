@@ -64,16 +64,16 @@ class CodexTheme {
 
   static ThemeData get dark {
     final scheme = ColorScheme.fromSeed(seedColor: CodexColors.primary, brightness: Brightness.dark)
-        .copyWith(primary: const Color(0xFF4AA3FF), secondary: const Color(0xFF35B9F2), surface: const Color(0xFF172338), onSurface: const Color(0xFFEAF1FB));
+        .copyWith(primary: const Color(0xFF60A5FA), secondary: const Color(0xFF35B9F2), surface: const Color(0xFF172338), onSurface: const Color(0xFFEAF1FB));
     final base = ThemeData(useMaterial3: true, fontFamily: 'NotoNaskhArabic', brightness: Brightness.dark, colorScheme: scheme, scaffoldBackgroundColor: const Color(0xFF0B1220), visualDensity: VisualDensity.standard);
     return base.copyWith(
-      appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF111E32), foregroundColor: Colors.white, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, toolbarHeight: 70, titleTextStyle: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+      appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF111C2E), foregroundColor: Colors.white, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, toolbarHeight: 70, titleTextStyle: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
       cardTheme: CardThemeData(color: const Color(0xFF172338), elevation: 1.2, shadowColor: const Color(0x55000000), surfaceTintColor: Colors.transparent, margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CodexColors.radiusLg), side: const BorderSide(color: Color(0xFF26364D)))),
       dividerColor: const Color(0xFF26364D),
       textTheme: base.textTheme.apply(bodyColor: const Color(0xFFEAF1FB), displayColor: const Color(0xFFEAF1FB)),
-      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF172338), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(CodexColors.radiusMd)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(CodexColors.radiusMd), borderSide: const BorderSide(color: Color(0xFF33445D))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(CodexColors.radiusMd), borderSide: const BorderSide(color: Color(0xFF4AA3FF), width: 1.6))),
+      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF172338), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(CodexColors.radiusMd)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(CodexColors.radiusMd), borderSide: const BorderSide(color: Color(0xFF33445D))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(CodexColors.radiusMd), borderSide: const BorderSide(color: Color(0xFF60A5FA), width: 1.6))),
       filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(0, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CodexColors.radiusMd)))),
-      navigationBarTheme: NavigationBarThemeData(height: 70, backgroundColor: const Color(0xFF111E32), indicatorColor: const Color(0xFF4AA3FF).withOpacity(.16)),
+      navigationBarTheme: NavigationBarThemeData(height: 70, backgroundColor: const Color(0xFF111C2E), indicatorColor: const Color(0xFF60A5FA).withOpacity(.16)),
     );
   }
 }
