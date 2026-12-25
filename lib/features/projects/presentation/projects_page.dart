@@ -507,7 +507,12 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تحديث بيانات المشروع'))));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
+      final message = values['status'] == 'completed'
+          ? 'لا يمكن إغلاق المشروع قبل إنهاء المهام والمراحل ونتائج QA والعيوب وعمليات النشر المسجلة.'
+          : 'تعذر تحديث المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.';
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context, message))),
+      );
     }
   }
 
