@@ -485,11 +485,20 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     }
   }
 
+  bool _hasExecutedToolCall(Map<String, dynamic> run) {
+    final trace = run['tool_trace'];
+    if (trace is! Map || trace['calls'] is! List) return false;
+    return (trace['calls'] as List).any((call) {
+      if (call is! Map) return false;
+      return const {'running', 'succeeded', 'failed'}.contains(call['status']);
+    });
+  }
+
   Future<void> _retryRun(Map<String, dynamic> run) async {
     final attempt = (run['execution_attempt'] as num?)?.toInt() ?? 0;
     final prompt = run['input_summary']?.toString().trim() ?? '';
     final agentId = run['agent_id']?.toString() ?? '';
-    if (run['status'] != 'failed' || attempt > 0 || prompt.length < 3 || agentId.isEmpty) {
+    if (run['status'] != 'failed' || attempt > 0 || _hasExecutedToolCall(run) || prompt.length < 3 || agentId.isEmpty) {
       _message('لا يمكن إعادة تخطيط هذه المحاولة بأمان. راجع سجل الأدوات أولًا.');
       return;
     }
@@ -513,7 +522,9 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     );
     if (confirmed != true || !mounted) return;
     try {
-      final response = await ref.read(supabaseClientProvider)!.functions.invoke(
+      final client = ref.read(supabaseClientProvider);
+      if (client == null) throw StateError('Supabase is unavailable.');
+      final response = await client.functions.invoke(
         'codex-ai-agent-runtime',
         body: {'action': 'plan', 'agent_id': agentId, 'prompt': prompt},
       );
@@ -977,6 +988,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                           ),
                         if (run['status'] == 'failed' &&
                             (run['execution_attempt'] as num? ?? 0) == 0 &&
+                            !_hasExecutedToolCall(run) &&
                             (run['requested_by_uid'] == currentUid || canManage))
                           TextButton.icon(
                             onPressed: () => _retryRun(run),
@@ -984,7 +996,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                             label: Text(codexText(context, 'إعادة إعداد الخطة')),
                           ),
                         if (run['status'] == 'failed' &&
-                            ((run['execution_attempt'] as num?)?.toInt() ?? 0) > 0)
+                            (((run['execution_attempt'] as num?)?.toInt() ?? 0) > 0 || _hasExecutedToolCall(run)))
                           Text(
                             codexText(context, 'توقف بعد بدء التنفيذ. راجع سجل الأدوات قبل إعادة المحاولة لتجنب تكرار إجراء ناجح.'),
                             style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.error),
