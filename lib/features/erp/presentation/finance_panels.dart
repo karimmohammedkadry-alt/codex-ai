@@ -49,6 +49,28 @@ Map<String, double> _subtractCurrencyTotals(
   return result;
 }
 
+Future<List<Map<String, dynamic>>> _loadFinanceRowsPaged(
+  dynamic client, {
+  required String table,
+  required String columns,
+  required String orderColumn,
+  bool ascending = true,
+}) async {
+  const pageSize = 500;
+  final output = <Map<String, dynamic>>[];
+  var offset = 0;
+  while (true) {
+    final page = await client.from(table).select(columns)
+        .order(orderColumn, ascending: ascending)
+        .order('id', ascending: true)
+        .range(offset, offset + pageSize - 1);
+    output.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+    if (page.length < pageSize) break;
+    offset += page.length;
+  }
+  return output;
+}
+
 class FinanceOperationsPanel extends ConsumerStatefulWidget {
   const FinanceOperationsPanel({super.key});
   @override
@@ -81,12 +103,14 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     var clients = <Map<String, dynamic>>[];
     var projects = <Map<String, dynamic>>[];
     try {
-      final rows = await client.from('clients').select('id,full_name').order('full_name').limit(500);
-      clients = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+      clients = await _loadFinanceRowsPaged(
+        client, table: 'clients', columns: 'id,full_name', orderColumn: 'full_name',
+      );
     } catch (_) {}
     try {
-      final rows = await client.from('projects').select('id,name').order('name').limit(200);
-      projects = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+      projects = await _loadFinanceRowsPaged(
+        client, table: 'projects', columns: 'id,name', orderColumn: 'name',
+      );
     } catch (_) {}
     final rawSummary = await client.rpc('codex_finance_dashboard_totals');
     final summary = (rawSummary as List)
@@ -505,10 +529,12 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
   Future<List<Map<String, dynamic>>> _load() async {
     final client = ref.read(supabaseClientProvider);
     if (client == null) throw StateError('تعذر الاتصال بالخدمة');
-    final rows = await client.from('client_subscriptions')
-      .select('id,client_id,service_name,amount,currency,billing_interval,next_billing_date,end_date,status,notes')
-      .order('next_billing_date');
-    final subscriptions = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final subscriptions = await _loadFinanceRowsPaged(
+      client,
+      table: 'client_subscriptions',
+      columns: 'id,client_id,service_name,amount,currency,billing_interval,next_billing_date,end_date,status,notes',
+      orderColumn: 'next_billing_date',
+    );
     final clientIds = subscriptions
         .map((row) => row['client_id']?.toString())
         .whereType<String>()
@@ -541,8 +567,9 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     if (client == null || uid == null) return;
     List<Map<String, dynamic>> clients;
     try {
-      final rows = await client.from('clients').select('id,full_name').order('full_name').limit(500);
-      clients = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      clients = await _loadFinanceRowsPaged(
+        client, table: 'clients', columns: 'id,full_name', orderColumn: 'full_name',
+      );
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(codexText(context, 'تعذر تحميل قائمة العملاء. تحقق من صلاحية عرض العملاء وحاول مرة أخرى.'))),
@@ -571,12 +598,14 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
     try {
-      final clients = await client.from('clients').select('id,full_name').order('full_name').limit(500);
+      final clients = await _loadFinanceRowsPaged(
+        client, table: 'clients', columns: 'id,full_name', orderColumn: 'full_name',
+      );
       if (!mounted) return;
       final data = await showDialog<Map<String, dynamic>>(
         context: context,
         builder: (_) => _SubscriptionDialog(
-          clients: clients.map((e) => Map<String, dynamic>.from(e)).toList(),
+          clients: clients,
           initial: row,
         ),
       );
