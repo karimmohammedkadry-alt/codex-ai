@@ -18,6 +18,7 @@ class TaskItem {
     this.startAt,
     this.estimatedMinutes,
     this.actualMinutes,
+    this.updatedAt,
   });
 
   final String id;
@@ -35,6 +36,7 @@ class TaskItem {
   final DateTime? startAt;
   final int? estimatedMinutes;
   final int? actualMinutes;
+  final DateTime? updatedAt;
 
   String get statusLabel => switch (status) {
     TaskStatus.todo => 'جديدة',
