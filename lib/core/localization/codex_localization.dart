@@ -2294,4 +2294,10 @@ const Map<String, String> _codexPrefixes = {
   "تم تحديث قاعدة الأتمتة.": "Automation rule updated.",
   "تعذر تحديث القاعدة. راجع البيانات والصلاحيات وحاول مرة أخرى.": "Could not update the rule. Check the data and permissions, then try again.",
   "معرف مستخدم محدد (اختياري)": "Specific user ID (optional)",
+  "لا تملك صلاحية تعديل موعد هذه المهمة.": "You don't have permission to edit this task's schedule.",
+  "تعديل مواعيد المهمة": "Edit task dates",
+  "تحديد مواعيد المهمة": "Set task dates",
+  "المسار الحرج التقديري": "Estimated critical path",
+  "مهمة على المسار الحرج": "tasks on the critical path",
+  "الجدول الزمني واعتماد المهام": "Schedule and task dependencies",
 };
