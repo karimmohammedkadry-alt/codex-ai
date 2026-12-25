@@ -22,8 +22,12 @@ class ErpPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final projects = ref.watch(erpProjectsProvider);
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canViewProjects =
+        (policy?.allows(CodexPermission.viewProjects) ?? false) ||
+        (policy?.allows(CodexPermission.manageProjects) ?? false);
+    // Do not query the projects table for Finance/Subscriptions-only users.
+    final projects = canViewProjects ? ref.watch(erpProjectsProvider) : null;
     final canFinance = policy?.allows(CodexPermission.viewFinance) ?? false;
     // The database explicitly grants subscription managers scoped SELECT access.
     // Keep manager-only permission sets usable without granting unrelated subscription scope.
@@ -31,7 +35,7 @@ class ErpPage extends ConsumerWidget {
         (policy?.allows(CodexPermission.viewSubscriptions) ?? false) ||
         (policy?.allows(CodexPermission.manageSubscriptions) ?? false);
     final modules = <_ErpModule>[
-      _ErpModule('ملخص المشروعات', 'مؤشر سريع؛ إدارة التفاصيل من صفحة المشروعات', Icons.account_tree_outlined, const Color(0xFF4F46E5)),
+      if (canViewProjects) _ErpModule('ملخص المشروعات', 'مؤشر سريع؛ إدارة التفاصيل من صفحة المشروعات', Icons.account_tree_outlined, const Color(0xFF4F46E5)),
       if (canFinance) _ErpModule('المالية التشغيلية', 'المدفوعات والتكاليف والمصروفات', Icons.account_balance_wallet_outlined, const Color(0xFFD97706)),
       if (canSubscriptions) _ErpModule('اشتراكات العملاء', 'الخدمات المتكررة ومواعيد التجديد', Icons.autorenew_rounded, const Color(0xFF0D9488)),
     ];
@@ -46,7 +50,7 @@ class ErpPage extends ConsumerWidget {
           final width = constraints.maxWidth;
           final columns = width >= 1250 ? 4 : width >= 850 ? 3 : width >= 520 ? 2 : 1;
           final padding = width >= 1000 ? 30.0 : width >= 560 ? 20.0 : 14.0;
-          final projectCount = projects.valueOrNull?.length;
+          final projectCount = projects?.valueOrNull?.length;
           return ListView(
             padding: EdgeInsets.fromLTRB(padding, 18, padding, 32),
             children: [
@@ -62,18 +66,22 @@ class ErpPage extends ConsumerWidget {
                   runSpacing: 10,
                   children: [
                     SizedBox(width: itemWidth, child: _ErpSummary(value: modules.length.toString(), label: 'وحدات حسب الصلاحية', icon: Icons.widgets_outlined)),
-                    SizedBox(width: itemWidth, child: _ErpSummary(value: projects.hasError ? 'خطأ' : projects.isLoading ? '…' : 'متاح', label: 'اتصال المشروعات', icon: Icons.cloud_done_outlined)),
-                    SizedBox(width: itemWidth, child: _ErpSummary(value: projectCount?.toString() ?? '—', label: 'مشروعات ظاهرة', icon: Icons.account_tree_outlined)),
+                    if (canViewProjects) ...[
+                      SizedBox(width: itemWidth, child: _ErpSummary(value: projects!.hasError ? 'خطأ' : projects.isLoading ? '…' : 'متاح', label: 'اتصال المشروعات', icon: Icons.cloud_done_outlined)),
+                      SizedBox(width: itemWidth, child: _ErpSummary(value: projectCount?.toString() ?? '—', label: 'مشروعات ظاهرة', icon: Icons.account_tree_outlined)),
+                    ],
                   ],
                 );
               }),
               const SizedBox(height: 24),
               Row(children: [
                 Expanded(child: Text(codexText(context, 'وحدات النظام'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
-                Text('${codexText(context, 'المشروعات')}: ' + (projectCount?.toString() ?? '…'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                if (canViewProjects) Text('${codexText(context, 'المشروعات')}: ' + (projectCount?.toString() ?? '…'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ]),
               const SizedBox(height: 5),
-              Text(codexText(context, 'تُعرض بيانات كل وحدة وفق صلاحيات الحساب. حالة الاتصال المعروضة تخص تحميل المشروعات، ويمكن إعادة المحاولة عند حدوث خطأ.'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text(codexText(context, canViewProjects
+                  ? 'تُعرض بيانات كل وحدة وفق صلاحيات الحساب. حالة الاتصال المعروضة تخص تحميل المشروعات، ويمكن إعادة المحاولة عند حدوث خطأ.'
+                  : 'تُعرض بيانات كل وحدة وفق صلاحيات الحساب.'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 14),
               GridView.builder(
                 shrinkWrap: true,
