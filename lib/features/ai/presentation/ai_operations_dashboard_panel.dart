@@ -30,38 +30,51 @@ class _AiOperationsDashboardPanelState
         .subtract(const Duration(days: 7))
         .toUtc()
         .toIso8601String();
-    final results = await Future.wait([
-      db.from('codex_ai_agents')
-          .select('id,enabled')
-          .limit(500),
-      db.from('codex_ai_agent_runs')
+
+    Future<List<Map<String, dynamic>>> loadPagedRows(
+      Future<List<dynamic>> Function(int from, int to) fetch,
+    ) async {
+      const pageSize = 500;
+      final output = <Map<String, dynamic>>[];
+      var offset = 0;
+      while (true) {
+        final page = await fetch(offset, offset + pageSize - 1);
+        output.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
+      return output;
+    }
+
+    final results = await Future.wait<List<Map<String, dynamic>>>([
+      loadPagedRows((from, to) async => await db.from('codex_ai_agents')
+          .select('id,enabled').order('id').range(from, to)),
+      loadPagedRows((from, to) async => await db.from('codex_ai_agent_runs')
           .select('id,status,created_at')
           .gte('created_at', since)
-          .order('created_at', ascending: false)
-          .limit(500),
-      db.from('codex_ai_agent_run_approvals')
-          .select('id,decision')
-          .eq('decision', 'pending')
-          .limit(500),
+          .order('created_at', ascending: false).order('id')
+          .range(from, to)),
+      loadPagedRows((from, to) async => await db.from('codex_ai_agent_run_approvals')
+          .select('id,decision').eq('decision', 'pending')
+          .order('id').range(from, to)),
     ]);
-    final agents = (results[0] as List)
-        .map((row) => Map<String, dynamic>.from(row)).toList();
-    final runs = (results[1] as List)
-        .map((row) => Map<String, dynamic>.from(row)).toList();
-    final approvals = (results[2] as List)
-        .map((row) => Map<String, dynamic>.from(row)).toList();
+    final agents = results[0];
+    final runs = results[1];
+    final approvals = results[2];
     final runIds = runs.map((run) => run['id'].toString()).toList();
     var failedCalls = 0;
-    var toolCallsMayBeTruncated = false;
     if (runIds.isNotEmpty) {
-      final calls = await db.from('codex_ai_agent_tool_calls')
-          .select('id,status')
-          .inFilter('run_id', runIds)
-          .limit(1000);
-      toolCallsMayBeTruncated = (calls as List).length == 1000;
-      failedCalls = calls
-          .where((call) => call['status'] == 'failed')
-          .length;
+      const batchSize = 200;
+      for (var offset = 0; offset < runIds.length; offset += batchSize) {
+        final batch = runIds.skip(offset).take(batchSize).toList();
+        final calls = await loadPagedRows((from, to) async => await db
+            .from('codex_ai_agent_tool_calls')
+            .select('id,status')
+            .inFilter('run_id', batch)
+            .order('id')
+            .range(from, to));
+        failedCalls += calls.where((call) => call['status'] == 'failed').length;
+      }
     }
     return _AiOperationsSnapshot(
       agentCount: agents.length,
@@ -69,10 +82,10 @@ class _AiOperationsDashboardPanelState
       runs: runs,
       pendingApprovals: approvals.length,
       failedToolCalls: failedCalls,
-      runWindowMayBeTruncated: runs.length == 500,
-      agentsMayBeTruncated: agents.length == 500,
-      approvalsMayBeTruncated: approvals.length == 500,
-      toolCallsMayBeTruncated: toolCallsMayBeTruncated,
+      runWindowMayBeTruncated: false,
+      agentsMayBeTruncated: false,
+      approvalsMayBeTruncated: false,
+      toolCallsMayBeTruncated: false,
     );
   }
 
