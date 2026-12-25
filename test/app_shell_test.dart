@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:codex_system/core/providers/core_providers.dart';
 import 'package:codex_system/core/security/access_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
@@ -36,7 +37,7 @@ void main() {
         overrides: [
           accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
         ],
-        child: MaterialApp.router(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], routerConfig: router),
+        child: MaterialApp.router(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
@@ -107,7 +108,7 @@ void main() {
         overrides: [
           accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
         ],
-        child: MaterialApp.router(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], routerConfig: router),
+        child: MaterialApp.router(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
@@ -148,7 +149,7 @@ void main() {
             overrides: {for (final permission in CodexPermission.values) permission: false},
           )),
         ],
-        child: MaterialApp.router(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], routerConfig: router),
+        child: MaterialApp.router(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
@@ -187,7 +188,7 @@ void main() {
         overrides: [
           accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
         ],
-        child: MaterialApp.router(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], routerConfig: router),
+        child: MaterialApp.router(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
