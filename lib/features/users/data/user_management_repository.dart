@@ -198,12 +198,23 @@ class UserManagementRepository {
   }
 
   Future<List<PermissionTemplate>> listPermissionTemplates({bool includeArchived = false}) async {
-    var query = _client.from('permission_templates').select(
-      'id,name,description,department_key,is_active,permission_template_items(permission_key,is_allowed)',
-    );
-    if (!includeArchived) query = query.eq('is_active', true);
-    final rows = await query.order('name');
-    return rows.map((row) => PermissionTemplate.fromMap(row)).toList();
+    final templates = <PermissionTemplate>[];
+    const pageSize = 200;
+    var offset = 0;
+    while (true) {
+      var query = _client.from('permission_templates').select(
+        'id,name,description,department_key,is_active,permission_template_items(permission_key,is_allowed)',
+      );
+      if (!includeArchived) query = query.eq('is_active', true);
+      final rows = await query
+          .order('name')
+          .order('id')
+          .range(offset, offset + pageSize - 1);
+      templates.addAll(rows.map((row) => PermissionTemplate.fromMap(row)));
+      if (rows.length < pageSize) break;
+      offset += rows.length;
+    }
+    return templates;
   }
 
   Future<String> createPermissionTemplate({
