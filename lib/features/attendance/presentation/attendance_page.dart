@@ -220,11 +220,19 @@ class _AttendanceApprovalsPanelState extends ConsumerState<AttendanceApprovalsPa
   Future<_AttendanceApprovalData> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('تعذر الاتصال بالخدمة.');
-    final rows = await db.from('attendance_period_approvals')
-        .select('id,employee_uid,period_start,period_end,present_days,late_days,absent_days,excused_days,worked_minutes,status,submitted_by_uid,submitted_at,reviewed_at,review_comment')
-        .order('submitted_at', ascending: false)
-        .limit(60);
-    final approvals = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    const pageSize = 200;
+    final approvals = <Map<String, dynamic>>[];
+    var offset = 0;
+    while (true) {
+      final rows = await db.from('attendance_period_approvals')
+          .select('id,employee_uid,period_start,period_end,present_days,late_days,absent_days,excused_days,worked_minutes,status,submitted_by_uid,submitted_at,reviewed_at,review_comment')
+          .order('submitted_at', ascending: false)
+          .order('id', ascending: true)
+          .range(offset, offset + pageSize - 1);
+      approvals.addAll(rows.map((row) => Map<String, dynamic>.from(row)));
+      if (rows.length < pageSize) break;
+      offset += rows.length;
+    }
     final employeeIds = approvals.map((row) => row['employee_uid'] as String).toSet().toList();
     var names = <String, String>{};
     if (employeeIds.isNotEmpty) {
