@@ -165,9 +165,13 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     }
 
     final jobs = <Future<void>>[];
-    if (policy.allows(CodexPermission.viewTasks)) jobs.add(loadTasks());
-    // Project SELECT is controlled by viewProjects; manageProjects alone is not a read grant.
-    if (policy.allows(CodexPermission.viewProjects)) {
+    if (policy.allows(CodexPermission.viewTasks) ||
+        policy.allows(CodexPermission.manageTasks)) {
+      jobs.add(loadTasks());
+    }
+    // Production SELECT policies also grant scoped reads to project managers.
+    if (policy.allows(CodexPermission.viewProjects) ||
+        policy.allows(CodexPermission.manageProjects)) {
       jobs.add(loadProjects());
     }
     if (policy.allows(CodexPermission.viewSocial)) jobs.add(loadSocial());
