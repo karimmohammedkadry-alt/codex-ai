@@ -348,7 +348,54 @@ class ClientDetailsPage extends ConsumerWidget {
                   }).toList()),
           ),
           const SizedBox(height: 8),
-          if (policy.valueOrNull?.allows(CodexPermission.deleteClients) == true) OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.red), onPressed: () async { final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: Text(codexText(context, 'حذف العميل؟')), content: Text(codexText(context, 'لن تتمكن من استرجاع البيانات بعد الحذف.')), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'إلغاء'))), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(codexText(context, 'حذف')))])); if (confirmed == true && context.mounted) { try { await ref.read(clientsActionsProvider).delete(client.id); if (context.mounted) context.go('/clients'); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر حذف العميل. تحقق من الصلاحيات وحاول مرة أخرى.')))); } } }, icon: const Icon(Icons.delete_outline), label: Text(codexText(context, 'حذف العميل'))),
+          if (policy.valueOrNull?.allows(CodexPermission.deleteClients) == true)
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: client.isArchived ? CodexColors.primary : Colors.red,
+              ),
+              onPressed: () async {
+                final restoring = client.isArchived;
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: Text(codexText(context, restoring ? 'استعادة العميل؟' : 'أرشفة العميل؟')),
+                    content: Text(codexText(context, restoring
+                        ? 'سيعود العميل إلى قائمة العملاء النشطين مع الاحتفاظ بكل سجلاته.'
+                        : 'سيختفي العميل من القائمة النشطة، مع الاحتفاظ بالأنشطة والعقود والفواتير والدفعات وسجل التواصل.')),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                        child: Text(codexText(context, 'إلغاء')),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(dialogContext, true),
+                        child: Text(codexText(context, restoring ? 'استعادة' : 'أرشفة')),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed != true || !context.mounted) return;
+                try {
+                  final actions = ref.read(clientsActionsProvider);
+                  if (restoring) {
+                    await actions.restore(client.id);
+                  } else {
+                    await actions.archive(client.id);
+                  }
+                  if (context.mounted) context.go('/clients');
+                } catch (error) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(codexText(context, restoring
+                          ? 'تعذر استعادة العميل. تحقق من الصلاحيات وحاول مرة أخرى.'
+                          : 'تعذرت أرشفة العميل. تحقق من الصلاحيات وحاول مرة أخرى.')),
+                    ));
+                  }
+                }
+              },
+              icon: Icon(client.isArchived ? Icons.unarchive_outlined : Icons.archive_outlined),
+              label: Text(codexText(context, client.isArchived ? 'استعادة العميل' : 'أرشفة العميل')),
+            ),
         ]);
       },
     )));
