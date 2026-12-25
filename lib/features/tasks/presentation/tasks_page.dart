@@ -212,7 +212,7 @@ class TasksPage extends ConsumerWidget {
                             ListTile(
                               contentPadding: EdgeInsets.zero,
                               leading: const Icon(Icons.sync_problem_rounded),
-                              title: Text('تعارض في المهمة ${operation.taskId.substring(0, operation.taskId.length > 8 ? 8 : operation.taskId.length)}'),
+                              title: const Text('تعارض في مهمة'),
                               subtitle: Text('الحالة المطلوبة: ${operation.newStatus}'),
                               trailing: TextButton(
                                 onPressed: () async {
