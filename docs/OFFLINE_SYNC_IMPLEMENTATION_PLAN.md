@@ -49,11 +49,11 @@ This does **not** make CODEX an offline-capable app. Repositories still read/wri
 - Retry with exponential backoff and jitter; pause on authentication, permission, validation, or conflict errors.
 
 ### E. Server idempotency and conflict control — server primitive added; client integration open
-- Added private ledger `private.codex_offline_task_operations` and RPC `public.apply_codex_offline_task_status(uuid,uuid,timestamptz,text)` in Production migration `20261225141538` (file: `20261225142500_offline_task_status_idempotency.sql`).
+- Added private ledger `private.codex_offline_task_operations` and RPC `public.apply_codex_offline_task_status(uuid,uuid,timestamptz,text)` in Production migration `20261225141538` (file: `20261225142500_offline_task_status_idempotency.sql`). A follow-up migration `20261225141736` (file: `20261225143000_move_offline_task_status_impl_private.sql`) moved the SECURITY DEFINER implementation into the private schema and left the exposed public RPC SECURITY INVOKER.
 - RPC requires an active authenticated account and `tasks.manage`; it enforces the existing task ownership/team boundary, locks the task row, checks the caller's expected `updated_at`, and relies on existing database triggers for dependency/status transition rules.
 - Repeated operation IDs with identical actor/task/version/status return the stored outcome. Reuse with a different payload is rejected. A stale base version returns `conflict` and the observed server version.
-- The ledger is in the private schema with no direct authenticated table privileges. RPC is SECURITY DEFINER with an empty search path; EXECUTE is granted to authenticated and revoked from PUBLIC/anon.
-- Catalog verification confirmed the private ledger exists, authenticated EXECUTE is true, anon EXECUTE is false, direct authenticated ledger access is false, and task RLS plus its ten triggers remain enabled.
+- The ledger is in the private schema with no direct authenticated table privileges. The public RPC is SECURITY INVOKER; its private implementation is SECURITY DEFINER with an empty search path. EXECUTE is granted to authenticated and revoked from PUBLIC/anon on both function surfaces.
+- Catalog verification confirmed the private ledger exists, the public RPC is SECURITY INVOKER, the private implementation is SECURITY DEFINER, authenticated EXECUTE is true, anon EXECUTE is false, direct authenticated ledger access is false, and task RLS remains enabled. The Security Advisor returned to its pre-existing 34 authenticated-callable SECURITY DEFINER warnings; the new public RPC no longer adds a warning.
 - The Flutter client outbox is not yet connected to this RPC. No end-to-end operation was executed because no production task records may be created for testing.
 
 ### F. Acceptance and rollout — not started
