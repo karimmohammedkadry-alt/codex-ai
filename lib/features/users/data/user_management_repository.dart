@@ -99,39 +99,58 @@ class UserManagementRepository {
   final SupabaseClient _client;
 
   Future<List<ManagedUser>> listUsers() async {
-    final rows = await _client
-        .from('app_users')
-        .select('firebase_uid,username,full_name,email,role,is_active,department,job_title')
-        .order('full_name');
-    final users = rows.map((row) => ManagedUser.fromMap(row)).toList();
+    const pageSize = 500;
+    final users = <ManagedUser>[];
+    var offset = 0;
+    while (true) {
+      final rows = await _client
+          .from('app_users')
+          .select('firebase_uid,username,full_name,email,role,is_active,department,job_title')
+          .order('full_name')
+          .order('firebase_uid')
+          .range(offset, offset + pageSize - 1);
+      users.addAll(rows.map((row) => ManagedUser.fromMap(row)));
+      if (rows.length < pageSize) break;
+      offset += rows.length;
+    }
     if (users.isEmpty) return users;
 
     try {
-      final assignments = await _client
-          .from('user_permission_template_assignments')
-          .select('firebase_uid,template_id')
-          .inFilter('firebase_uid', users.map((user) => user.uid).toList());
+      const batchSize = 200;
+      final assignments = <Map<String, dynamic>>[];
+      final userIds = users.map((user) => user.uid).toList();
+      for (var offset = 0; offset < userIds.length; offset += batchSize) {
+        final batch = userIds.skip(offset).take(batchSize).toList();
+        final rows = await _client
+            .from('user_permission_template_assignments')
+            .select('firebase_uid,template_id')
+            .inFilter('firebase_uid', batch);
+        assignments.addAll(rows.map((row) => Map<String, dynamic>.from(row)));
+      }
       if (assignments.isEmpty) return users;
+
       final templateIds = assignments
           .map((row) => row['template_id'] as String)
           .toSet()
           .toList();
-      final templates = await _client
-          .from('permission_templates')
-          .select('id,name,department_key,is_active')
-          .inFilter('id', templateIds);
+      final templates = <Map<String, dynamic>>[];
+      for (var offset = 0; offset < templateIds.length; offset += batchSize) {
+        final batch = templateIds.skip(offset).take(batchSize).toList();
+        final rows = await _client
+            .from('permission_templates')
+            .select('id,name,department_key,is_active')
+            .inFilter('id', batch);
+        templates.addAll(rows.map((row) => Map<String, dynamic>.from(row)));
+      }
       final byId = {
-        for (final template in templates)
-          template['id'] as String: template,
+        for (final template in templates) template['id'] as String: template,
       };
       final byUser = {
         for (final assignment in assignments)
           assignment['firebase_uid'] as String:
               byId[assignment['template_id'] as String],
       };
-      return users
-          .map((user) => user.withTemplate(byUser[user.uid]))
-          .toList();
+      return users.map((user) => user.withTemplate(byUser[user.uid])).toList();
     } catch (_) {
       // Keep the employee directory available if template metadata is not readable.
       return users;
