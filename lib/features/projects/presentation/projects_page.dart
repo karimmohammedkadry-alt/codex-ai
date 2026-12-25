@@ -6,6 +6,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/localization/codex_localization.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../../core/widgets/codex_page_header.dart';
 
 final projectsListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final db = ref.watch(supabaseClientProvider);
@@ -171,66 +172,10 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: .14),
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: const Icon(Icons.account_tree_rounded, color: Colors.white),
-                          ),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Text(
-                              'PROJECT WORKSPACE',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 12,
-                                letterSpacing: 1.1,
-                              ),
-                            ),
-                          ),
-                          if (canManage)
-                            FilledButton.tonalIcon(
-                              onPressed: _createProject,
-                              icon: const Icon(Icons.add, size: 18),
-                              label: Text(codexText(context, 'مشروع جديد')),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: const Color(0xFF1D4ED8),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      Text(
-                        codexText(context, 'مركز تنفيذ المشروعات'),
-                        style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900),
-                      ),
-                      const SizedBox(height: 7),
-                      Text(
-                        codexText(context, 'تابع حالة كل مشروع، المسؤولين، المهام ومواعيد التسليم من مساحة واحدة.'),
-                        style: TextStyle(color: Color(0xFFE2EAFA), fontSize: 12, height: 1.6),
-                      ),
-                    ],
-                  ),
+                CodexPageHeader(
+                  icon: Icons.account_tree_outlined,
+                  title: codexText(context, 'مركز تنفيذ المشروعات'),
+                  subtitle: codexText(context, 'تابع حالة كل مشروع، المسؤولين، المهام ومواعيد التسليم من مساحة واحدة.'),
                 ),
                 const SizedBox(height: 12),
                 LayoutBuilder(builder: (context, constraints) {
