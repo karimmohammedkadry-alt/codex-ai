@@ -48,7 +48,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
       final rows = await db
           .from('knowledge_articles')
           .select(
-            'id,title,slug,summary,content,category,visibility,status,author_uid,created_at,updated_at,published_at,article_type,tags,related_entity_type,related_entity_id,review_due_at,version',
+            'id,title,slug,summary,content,category,visibility,status,author_uid,created_at,updated_at,published_at,article_type,tags,related_entity_type,related_entity_id,review_due_at,version,submitted_by_uid,submitted_at,reviewed_by_uid,reviewed_at,review_comment',
           )
           .order('updated_at', ascending: false)
           .order('id', ascending: true)
@@ -99,27 +99,101 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
     }
   }
 
-  Future<void> _setStatus(Map<String, dynamic> article, String status) async {
+  Future<void> _submitForReview(Map<String, dynamic> article) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(codexText(context, 'إرسال المقال للمراجعة')),
+        content: Text(codexText(context, 'بعد الإرسال، مش هيظهر المقال للفريق قبل اعتماد مراجع له.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'إلغاء'))),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(codexText(context, 'إرسال للمراجعة'))),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
-      final update = <String, dynamic>{
-        'status': status,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      };
-      if (status == 'published') {
-        update['published_at'] = DateTime.now().toUtc().toIso8601String();
-      } else if (status == 'draft') {
-        update['published_at'] = null;
-      }
-      await db.from('knowledge_articles').update(update).eq('id', article['id']);
+      await db.rpc('submit_knowledge_article_for_review', params: {
+        'p_article_id': article['id'],
+      });
       _refresh();
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(codexText(context, 'تعذر تغيير حالة المقال. تحقق من الحالة الحالية والصلاحيات.'))),
-        );
-      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context, 'تم إرسال المقال للمراجعة.'))),
+      );
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context, 'تعذر إرسال المقال. تأكد أنه مسودة وأن لديك صلاحية إدارة المعرفة.'))),
+      );
+    }
+  }
+
+  Future<String?> _askReviewComment() async {
+    final controller = TextEditingController();
+    String? error;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(codexText(context, 'سبب رفض المقال')),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 4,
+            decoration: InputDecoration(
+              labelText: codexText(context, 'سبب الرفض *'),
+              errorText: error,
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إلغاء'))),
+            FilledButton(
+              onPressed: () {
+                if (controller.text.trim().isEmpty) {
+                  setDialogState(() => error = codexText(context, 'سبب الرفض مطلوب.'));
+                  return;
+                }
+                Navigator.pop(dialogContext, controller.text.trim());
+              },
+              child: Text(codexText(context, 'تأكيد الرفض')),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
+  Future<void> _reviewArticle(Map<String, dynamic> article, String decision) async {
+    String? comment;
+    if (decision == 'rejected') {
+      comment = await _askReviewComment();
+      if (comment == null) return;
+    }
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      await db.rpc('review_knowledge_article', params: {
+        'p_article_id': article['id'],
+        'p_decision': decision,
+        'p_comment': comment,
+      });
+      _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context, switch (decision) {
+          'approved' => 'تم اعتماد المقال ونشره.',
+          'rejected' => 'تم رفض المقال وإعادته لمسودة.',
+          'archived' => 'تمت أرشفة المقال.',
+          _ => 'تم إرجاع المقال لمسودة.',
+        }))),
+      );
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context, 'تعذر تنفيذ انتقال الحالة. راجع صلاحياتك وحالة المقال الحالية.'))),
+      );
     }
   }
 
@@ -509,6 +583,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                     _filterChip('all', codexText(context, 'الكل')),
                     _filterChip('published', codexText(context, 'منشور')),
                     if (canManage) _filterChip('draft', codexText(context, 'مسودات')),
+                    if (canManage) _filterChip('pending_review', codexText(context, 'بانتظار المراجعة')),
                     if (canManage) _filterChip('archived', codexText(context, 'مؤرشف')),
                   ]),
                 ),
@@ -546,18 +621,26 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                             ? PopupMenuButton<String>(
                                 onSelected: (value) {
                                   if (value == 'edit') _edit(article);
-                                  if (value == 'publish') _setStatus(article, 'published');
-                                  if (value == 'draft') _setStatus(article, 'draft');
-                                  if (value == 'archive') _setStatus(article, 'archived');
+                                  if (value == 'submit_review') _submitForReview(article);
+                                  if (value == 'approve') _reviewArticle(article, 'approved');
+                                  if (value == 'reject') _reviewArticle(article, 'rejected');
+                                  if (value == 'unpublish') _reviewArticle(article, 'unpublished');
+                                  if (value == 'archive') _reviewArticle(article, 'archived');
                                 },
                                 itemBuilder: (_) => [
                                   PopupMenuItem(value: 'edit', child: Text(codexText(context, 'تعديل'))),
-                                  if (article['status'] != 'published')
-                                    PopupMenuItem(value: 'publish', child: Text(codexText(context, 'نشر'))),
-                                  if (article['status'] != 'draft')
-                                    PopupMenuItem(value: 'draft', child: Text(codexText(context, 'إرجاع لمسودة'))),
-                                  if (article['status'] != 'archived')
+                                  if (article['status'] == 'draft')
+                                    PopupMenuItem(value: 'submit_review', child: Text(codexText(context, 'إرسال للمراجعة'))),
+                                  if (article['status'] == 'pending_review') ...[
+                                    PopupMenuItem(value: 'approve', child: Text(codexText(context, 'اعتماد ونشر'))),
+                                    PopupMenuItem(value: 'reject', child: Text(codexText(context, 'رفض وإرجاع لمسودة'))),
+                                  ],
+                                  if (article['status'] == 'published') ...[
+                                    PopupMenuItem(value: 'unpublish', child: Text(codexText(context, 'إرجاع لمسودة'))),
                                     PopupMenuItem(value: 'archive', child: Text(codexText(context, 'أرشفة'))),
+                                  ],
+                                  if (article['status'] == 'archived')
+                                    PopupMenuItem(value: 'unpublish', child: Text(codexText(context, 'إرجاع لمسودة'))),
                                 ],
                               )
                             : const Icon(Icons.chevron_left),
@@ -588,6 +671,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
 
   String _statusLabel(String? status) => switch (status) {
     'published' => codexText(context, 'منشور'),
+    'pending_review' => codexText(context, 'بانتظار المراجعة'),
     'archived' => codexText(context, 'مؤرشف'),
     _ => codexText(context, 'مسودة'),
   };
