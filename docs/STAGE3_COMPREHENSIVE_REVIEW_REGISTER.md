@@ -830,3 +830,69 @@ Next Stage 3 work:
 - **Severity:** Operational safeguard.
 - **Evidence:** the project setting was updated before the Git branch write to prevent automatic Preview deployment creation.
 - **Disposition:** keep Preview deployments disabled until the final test/build stage is explicitly authorized. No Production deployment, promotion, merge, or test/build was performed.
+
+
+---
+
+## Current-state superseding audit — 2026-12-25
+
+This section supersedes historical branch/commit counts above where they conflict. Read-only verification was performed against the active Production project and the current development branch after the Phase 2 hardening work.
+
+### Repository and Production migration reconciliation
+
+- Current development branch: \`codex/phase2-ai-operations-completion\`.
+- Reviewed branch head before this update: \`d331b890fcfbbb621c8ff1c8b7fcd5e8d85e4b38\`.
+- Branch contains **265** migration SQL files; Production ledger contains **263** entries.
+- **263/263** Production migration entries match branch files by exact version and name.
+- Two branch-only migrations remain unapplied:
+  - \`20261225190000_cleanup_expired_codex_ai_agent_memory\`
+  - \`20261225190001_add_atomic_ai_agent_run_rate_limit\`
+- No remote-only migration entries were found. These two migrations are source-only; their cron schedule, cleanup behavior, quota behavior, and function privileges are not active in Production until separately approved and applied.
+
+### Live Production database security screen
+
+Read-only catalog checks returned:
+
+- **89/89** public base tables have RLS enabled.
+- No public base table without RLS was found.
+- No public RLS-enabled base table without a policy was found.
+- **61** public SECURITY DEFINER functions exist.
+- **37** are executable by \`authenticated\`; **0** are executable by \`anon\`.
+- All 37 authenticated-executable SECURITY DEFINER functions have an explicitly empty \`search_path\`.
+- Supabase Security Advisor currently reports a warning group for 37 authenticated-callable SECURITY DEFINER functions. This is an exposure inventory, not 37 confirmed vulnerabilities; the functions still require individual behavioral/call-site review.
+- Supabase also reports leaked-password protection disabled (one warning), one private-schema RLS-enabled/no-policy informational finding for the intentionally private login rate-limit table, and 133 unused-index informational findings. Do not drop indexes without workload evidence.
+- No critical-severity issue group was returned in the current Advisor snapshot.
+
+### Edge Functions
+
+- Production reports **12/12 Edge Functions ACTIVE**.
+- \`codex-ai-agent-runtime\` is ACTIVE at version **2**, with JWT verification enabled.
+- The deployed version 2 source does **not** contain the new \`consume_codex_ai_agent_run_quota\` call present in the current development branch. The latest branch AI runtime changes are therefore not live in Production.
+- No Edge Function was deployed during this audit.
+
+### Source fixes committed on the current development branch
+
+- Commit \`a46f46d987a8745fcde70379f603dec74a6dcc77\`: corrected AI sales pipeline summaries so closed \`won\`/\`lost\` opportunities are excluded from open pipeline totals; constrained stage input to non-terminal values; added registry regression tests.
+- Commit \`d331b890fcfbbb621c8ff1c8b7fcd5e8d85e4b38\`: tightened the IPv6 SSRF allowlist so the three IANA anycast exceptions inside \`2001::/23\` match their exact /128 addresses; added a negative regression vector and explicit positive cases.
+- These tests are source artifacts only and were not run.
+
+### Remaining release blockers and unverified work
+
+1. Apply and verify the two pending AI migrations only after separate explicit Production approval.
+2. Deploy the reviewed AI runtime source only after a separate explicit Edge Function deployment approval; verify required secrets and allowed origins first.
+3. Run analyzer, unit/widget/Deno/SQL regression tests and supported platform builds only after separate approval; no tests/builds were run in this pass.
+4. Complete role-based end-to-end acceptance for Owner/Admin/Employee and Sales/Marketing/Media, including success, denial, cancellation, and failure paths.
+5. Complete the function-by-function SECURITY DEFINER call-site review and role-matrix evidence; current catalog checks establish zero anon EXECUTE and empty search_path for authenticated-callable functions, not full behavioral safety.
+6. Backup/recovery remains a release blocker: no approved external destination, verified database + private Storage backup, secrets/configuration escrow, or restore drill.
+7. Native leaked-password protection remains disabled on the current plan.
+8. Social provider-side scheduled publishing remains unimplemented; publication URLs are evidence records only.
+9. Cross-module offline support, OS-level background sync, full Gantt editing, project cost-allocation reconciliation, generic configurable workflow engine, and physical-device/browser acceptance remain incomplete.
+
+### Change-control confirmation
+
+- No Production SQL/migration was executed.
+- No Edge Function deployment or secret change was made.
+- No GitHub PR, merge, or main-branch push was made.
+- No Vercel build/deployment was initiated.
+- No test, analyzer, or platform build was run.
+- No synthetic business records or test accounts were created.
