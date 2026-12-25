@@ -93,3 +93,10 @@ CI builds are not device smoke tests. Actual Windows installation, Android insta
 - PR #38 remains Draft/open/unmerged.
 - No Vercel Production deployment/promotion, no plan upgrade, no test environment, and no synthetic Production records were created.
 - The Owner's explicit exclusions remain: no Leave Management and no electronic-signature feature.
+
+
+## Follow-up hardening — social publication evidence (2026-12-25)
+
+The Social Content screen previously allowed a permitted user to set a post to `published` while passing a null post URL. The lifecycle RPC already supports storing an HTTP(S) URL, but the UI did not require evidence. The UI now opens an explicit confirmation dialog, explains that CODEX does not publish to the provider, validates an HTTP(S) URL with a non-empty host, and passes that URL to `transition_codex_social_post`. The success message explicitly says the app only recorded the external publication and did not send content to the platform.
+
+This reduces accidental false-positive publication records but does not implement provider publishing, provider API credentials, media upload, token refresh, or scheduled dispatch. Automated CI is running for this source change; do not call it verified until those checks complete.
