@@ -116,3 +116,9 @@ This reduces accidental false-positive publication records but does not implemen
 - Follow-up Production migration `20261225175428_allow_knowledge_attachment_orphan_cleanup` updates the Storage delete policy so a Knowledge manager can remove a failed-upload orphan from the folder of an existing article, even when metadata insertion did not complete.
 - Deletion remains restricted to the private Knowledge bucket, active CODEX accounts, `knowledge.manage`, and a valid existing article UUID folder. This makes the Flutter upload rollback path effective without granting broad Storage deletion.
 - Migration ledger and source filename are aligned. No test file or article was created in Production.
+
+
+### Knowledge attachment metadata privilege hardening — 2026-12-25
+- Applied Production migration `20261225175715_revoke_knowledge_attachment_update_privilege`.
+- Explicitly revoked all table privileges from anon, public and authenticated, then granted only SELECT, INSERT and DELETE to authenticated. Metadata updates are not part of the app workflow.
+- Production catalog verification: anon SELECT/INSERT/UPDATE/DELETE all false; authenticated SELECT/INSERT/DELETE true and UPDATE false. The SQL regression script now asserts this invariant.
