@@ -122,3 +122,8 @@ This reduces accidental false-positive publication records but does not implemen
 - Applied Production migration `20261225175715_revoke_knowledge_attachment_update_privilege`.
 - Explicitly revoked all table privileges from anon, public and authenticated, then granted only SELECT, INSERT and DELETE to authenticated. Metadata updates are not part of the app workflow.
 - Production catalog verification: anon SELECT/INSERT/UPDATE/DELETE all false; authenticated SELECT/INSERT/DELETE true and UPDATE false. The SQL regression script now asserts this invariant.
+
+
+### Additional product-scope gaps confirmed — 2026-12-25
+- A generic configurable approval/workflow engine is not present. Existing approval flows are feature-specific (AI Agent runs, attendance period closeout, payment reversals). Workflow definitions, reusable steps, delegation, SLAs and centralized action history remain future work.
+- Employee capabilities exist within the shared role-aware app (tasks, attendance, targets), but a distinct employee-first mobile home/workspace and full device acceptance remain open.
