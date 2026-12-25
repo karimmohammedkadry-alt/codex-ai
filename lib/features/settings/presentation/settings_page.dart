@@ -49,7 +49,11 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: 12),
           const AppLockSettingsCard(),
           const SizedBox(height: 12),
-          if (access.maybeWhen(data: (p) => p.allows(CodexPermission.manageSettings), orElse: () => false))
+          if (access.maybeWhen(
+            data: (p) => p.allows(CodexPermission.manageSettings) ||
+                p.allows(CodexPermission.importClients),
+            orElse: () => false,
+          ))
             Card(child: ListTile(
               leading: const Icon(Icons.model_training_outlined, color: CodexColors.primary),
               title: Text(locale == 'ar' ? 'تدريب استيراد Excel' : 'Excel import training'),
