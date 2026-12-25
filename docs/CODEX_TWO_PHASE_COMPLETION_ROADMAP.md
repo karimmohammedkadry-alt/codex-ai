@@ -179,3 +179,22 @@ Do not claim completion without recorded evidence.
 - AI restricted-data localization: added English translations for all new permission-scope warnings, unavailable metrics, and scoped recommendations; dynamic labels now use translated prefixes/suffixes rather than falling back to Arabic in English mode.
 
 - Navigation fallback route audit: `viewTeam` is a scope permission used by team-target and directory workflows, not a standalone screen. The policy resolver previously treated `/team` as a valid route and listed it as a fallback, but the GoRouter has no `/team` route; a user granted only `team.view` could therefore be redirected to a non-existent page. Removed the phantom route from access checks and fallback candidates; the personal profile remains the safe fallback. Added a regression test.
+
+
+## Verified live status update — 25 December 2026 (Phase 2 follow-up)
+
+This section supersedes earlier Phase 2 notes above that described the Agent runtime migrations as pending and the deployed runtime as older than the branch source.
+
+- Applied to Supabase Production: migration `cleanup_expired_codex_ai_agent_memory` (ledger version `20261225193131`) and `add_atomic_ai_agent_run_rate_limit` (ledger version `20261225193136`). The migration ledger now includes both entries.
+- Verified in Production: private rate-limit table exists; quota RPC exists; cleanup function exists; active `codex-ai-agent-memory-expiry` cron job is scheduled every five minutes.
+- Verified quota grants: `anon` and `authenticated` cannot execute the quota RPC; `service_role` can. Authenticated clients cannot execute the cleanup function.
+- A rollback-contained SQL smoke test verified that the first quota request is allowed and the next request over the one-request test limit is denied. The temporary test row was rolled back and confirmed absent.
+- Deployed `codex-ai-agent-runtime` from the current Phase 2 branch as Production Edge Function version 4 with JWT verification enabled. The deployed source contains the atomic quota call before run creation/Gemini usage and returns HTTP 429 with a retry hint when the quota is exceeded.
+- The cleanup function was manually invoked and returned zero deleted rows; no expired memory records existed at the time. The scheduled job is active, but no scheduled run had yet been recorded at the last check.
+- Production Agent inventory remains empty: 0 Agent profiles, 0 configured tools, 0 runs, and 0 approval records. No default Agent was seeded because no Agent owner/configuration and no verified Gemini secret status were available; runtime deployment alone does not make the Agent feature usable.
+- GitHub draft PR #39 was opened for review: https://github.com/karimmohammedkadry-alt/codex-ai/pull/39. It is not merged. The comparison reports 338 changed files and 50,005 additions / 4,748 deletions; do not merge without full diff and CI review.
+- GitHub Actions returned no workflow runs for the PR head at the last check. Vercel reported the free daily deployment limit exceeded (more than 100 deployments in 24 hours); the Phase 2 preview did not build successfully. The existing production deployment remains separate from this branch.
+- The project remains online-only. No verified database/Storage off-site backup or restore drill exists on the current Free plan; the backup audit still requires an approved destination and retention policy. No Android signed release artifact or full browser/device acceptance has been verified.
+- Supabase security issue scan still reports leaked-password protection disabled and 37 authenticated-executable SECURITY DEFINER functions. These are not safe to remediate with blanket revokes; each function requires authorization-path review. The private login rate-limit table's RLS-without-policy notice is intentional.
+
+**Phase 2 status:** AI runtime rate limiting, memory cleanup scheduling, and deployment are implemented in Production. Phase 2 is **not release-ready** until Agent configuration/Gemini secret availability, end-to-end execution, CI/tests, backup/restore, Android signing, UI/device acceptance, and the outstanding security review are demonstrated. No claim of full completion or launch readiness is made by this update.
