@@ -622,7 +622,8 @@ class AttendancePage extends ConsumerWidget {
             ),
           ),
           data: (items) {
-            final presentToday = items.where((r) => r['work_date'] == todayKey && r['status'] != 'absent').length;
+            final presentToday = items.where((r) => r['work_date'] == todayKey && (r['status'] == 'present' || r['status'] == 'late')).length;
+            final excusedToday = items.where((r) => r['work_date'] == todayKey && r['status'] == 'excused').length;
             final completedToday = items.where((r) => r['work_date'] == todayKey && r['check_out_at'] != null).length;
             return RefreshIndicator(
               onRefresh: () async { ref.invalidate(attendanceRecordsProvider); ref.invalidate(attendanceMonthlyRecordsProvider); await Future.wait([ref.read(attendanceRecordsProvider.future), ref.read(attendanceMonthlyRecordsProvider.future)]); },
@@ -642,6 +643,8 @@ class AttendancePage extends ConsumerWidget {
                     Expanded(child: _AttendanceMetric(value: '$presentToday', label: codexText(context, 'حضور اليوم*'))),
                     const SizedBox(width: 8),
                     Expanded(child: _AttendanceMetric(value: '$completedToday', label: codexText(context, 'انصراف اليوم*'))),
+                    const SizedBox(width: 8),
+                    Expanded(child: _AttendanceMetric(value: '$excusedToday', label: codexText(context, 'إذن اليوم*'))),
                     const SizedBox(width: 8),
                     Expanded(child: _AttendanceMetric(value: '${items.length}', label: codexText(context, 'السجلات المعروضة'))),
                   ]),
@@ -669,6 +672,7 @@ class AttendancePage extends ConsumerWidget {
                       )),
                       data: (monthRows) {
                         final lateCount = monthRows.where((row) => row['status'] == 'late').length;
+                        final excusedCount = monthRows.where((row) => row['status'] == 'excused').length;
                         final absentCount = monthRows.where((row) => row['status'] == 'absent').length;
                         final completed = monthRows.where((row) => row['check_out_at'] != null);
                         var workedMinutes = 0;
@@ -696,6 +700,7 @@ class AttendancePage extends ConsumerWidget {
                                   children: [
                                     _AttendanceMetric(value: '${monthRows.length}', label: 'سجلات الشهر'),
                                     _AttendanceMetric(value: '$lateCount', label: 'مرات التأخير المسجلة'),
+                                    _AttendanceMetric(value: '$excusedCount', label: 'مرات الإذن المسجلة'),
                                     _AttendanceMetric(value: '$absentCount', label: 'حالات الغياب المسجلة'),
                                     _AttendanceMetric(value: '$hours', label: 'مدة الحضور والانصراف'),
                                   ],
