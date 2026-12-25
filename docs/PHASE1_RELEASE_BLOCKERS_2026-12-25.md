@@ -121,3 +121,8 @@ The staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`.
 ## Release status
 
 **Phase 1 is not yet release-ready.** The scoped Sales permission is implemented and catalog-verified. Backup/recovery, native leaked-password protection on the Free plan, cross-module offline read and OS-level background capability, end-to-end sync acceptance, and platform/visual acceptance remain open. Employee test-account creation is intentionally excluded from the release gate per the Owner's instruction.
+
+### Production workflow verification corrections — 2026-12-25
+
+- Subscription invoice generation is active in Production via \`codex-subscription-invoice-generation\` at 00:15 Africa/Cairo. The function creates idempotent **draft** invoices, advances billing dates, and expires subscriptions past their end date. Three consecutive daily cron executions succeeded (Dec 23–25). It does not charge cards or collect payment.
+- The Owner-only role-change RPC in Production clears department-scoped permission-template assignments and clears department when setting Admin; the role/department trigger enforces supported combinations. No user record was changed during review.

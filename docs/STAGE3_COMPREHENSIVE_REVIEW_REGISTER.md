@@ -953,3 +953,10 @@ This entry supersedes the previous Vercel and AI runtime status statements where
 - No Edge Function deployment, secret change, or Production release.
 - No Vercel application build or Production deployment. One branch deployment record was canceled by the verified ignore command; it still counts toward Vercel deployment quota.
 - No Flutter/Deno/SQL tests, analyzer, or platform build was run.
+
+
+### Follow-up corrections from live Production verification — 2026-12-25
+
+- **ST3-023 (role/department transition): resolved in Production.** Read-only inspection of \`public.set_codex_user_role(text,text)\` confirmed that the Owner-only RPC deletes the target user's department-scoped permission-template assignments, clears department when promoting to Admin, and only carries a supported Sales/Marketing/Media department when assigning Employee. The active trigger rejects invalid role/department combinations. No account was changed.
+- **ST3-033 (subscription lifecycle): partially resolved in Production; earlier “manual tracking only” statement is stale.** The live daily Cairo-time cron job \`codex-subscription-invoice-generation\` is active at 00:15. Its SECURITY DEFINER function uses an empty search_path, an advisory transaction lock, row locks with SKIP LOCKED, and an idempotent unique invoice key per subscription/billing period. It creates draft renewal invoices, advances the next billing date, and expires subscriptions beyond end_date. The last three daily runs (Dec 23–25) succeeded. It does **not** charge a payment method or automatically collect money; reminders and payment collection remain outside this automation.
+- **ST3-037/ST3-038:** the source migrations for assignment locking and atomic assignment + first schedule generation are present in the reconciled Production migration history. This establishes deployment of the source version, not a concurrency/rollback integration test.
