@@ -22,6 +22,13 @@ final offlineTaskStatusSyncProvider = Provider<OfflineTaskStatusSyncService>((re
   return OfflineTaskStatusSyncService(client, ref.watch(encryptedTaskStatusOutboxProvider));
 });
 
+final offlineTaskStatusQueueProvider =
+    FutureProvider<List<OfflineTaskStatusOperation>>((ref) async {
+  final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
+  if (uid == null) return const <OfflineTaskStatusOperation>[];
+  return ref.watch(encryptedTaskStatusOutboxProvider).read(uid);
+});
+
 final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
   final canViewTasks = policy != null &&
@@ -34,6 +41,7 @@ final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
     // Network/server failures leave encrypted operations intact for a later retry.
     try {
       await ref.read(offlineTaskStatusSyncProvider).syncPending();
+      ref.invalidate(offlineTaskStatusQueueProvider);
     } catch (error, stackTrace) {
       AppLogger.warning('Offline task status replay deferred', error, stackTrace);
     }
@@ -76,6 +84,7 @@ class TasksActions {
     try {
       final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
       ref.invalidate(tasksProvider);
+      ref.invalidate(offlineTaskStatusQueueProvider);
       return summary;
     } on SocketException catch (error, stackTrace) {
       return _pendingSummary(outbox, uid, error, stackTrace);
@@ -87,6 +96,27 @@ class TasksActions {
       // Structured Postgres errors are server rejections, not offline states.
       if (error.code != null && error.code!.isNotEmpty) rethrow;
       return _pendingSummary(outbox, uid, error, stackTrace);
+    }
+  }
+
+  Future<OfflineTaskSyncSummary> reapplyConflict(String operationId) async {
+    final client = ref.read(supabaseClientProvider);
+    final uid = client?.auth.currentUser?.id;
+    if (uid == null) throw StateError('يجب تسجيل الدخول أولاً.');
+    final outbox = ref.read(encryptedTaskStatusOutboxProvider);
+    await outbox.rebaseConflict(uid, operationId);
+    try {
+      final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
+      ref.invalidate(tasksProvider);
+      ref.invalidate(offlineTaskStatusQueueProvider);
+      return summary;
+    } catch (error, stackTrace) {
+      ref.invalidate(offlineTaskStatusQueueProvider);
+      if (error is SocketException || error is TimeoutException ||
+          error is HttpException) {
+        return _pendingSummary(outbox, uid, error, stackTrace);
+      }
+      rethrow;
     }
   }
 
