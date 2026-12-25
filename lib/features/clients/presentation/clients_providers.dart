@@ -41,9 +41,18 @@ final clientAssigneeNamesProvider = FutureProvider<Map<String, String>>((ref) as
     return const {};
   }
   try {
-    final rows = await db.from('chat_contacts')
-        .select('firebase_uid,full_name,username')
-        .order('full_name');
+    final rows = <Map<String, dynamic>>[];
+    const pageSize = 500;
+    var offset = 0;
+    while (true) {
+      final page = await db.from('chat_contacts')
+          .select('firebase_uid,full_name,username')
+          .order('firebase_uid')
+          .range(offset, offset + pageSize - 1);
+      rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+      if (page.length < pageSize) break;
+      offset += page.length;
+    }
     return {
       for (final row in rows)
         row['firebase_uid'] as String:
