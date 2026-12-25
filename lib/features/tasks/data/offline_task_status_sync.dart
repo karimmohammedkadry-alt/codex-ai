@@ -99,8 +99,10 @@ class OfflineTaskStatusOperation {
   }
 }
 
-/// A bounded encrypted outbox. It stores only task IDs, status changes and
-/// version metadata — never task titles, client details, credentials or files.
+/// A bounded encrypted per-user store. Mutation outbox records contain only
+/// task IDs, status changes and version metadata. A separate bounded encrypted
+/// snapshot stores task display fields for read-only offline viewing. Neither
+/// payload is stored in plaintext or replayed as an offline business mutation.
 class EncryptedTaskStatusOutbox {
   EncryptedTaskStatusOutbox({
     FlutterSecureStorage? storage,
