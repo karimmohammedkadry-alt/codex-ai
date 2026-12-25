@@ -10,13 +10,21 @@ final clientsRepositoryProvider = Provider<ClientsRepository>((ref) {
   if (client == null) throw StateError('Supabase is not configured; demo data is disabled.');
   return SupabaseClientsRepository(client);
 });
+final clientsShowArchivedProvider = StateProvider<bool>((ref) => false);
+
 final clientsProvider = FutureProvider<List<Client>>((ref) async {
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
   final canViewClients = policy?.allows(CodexPermission.viewClients) == true;
-  if (!canViewClients) return const <Client>[];
+  final showArchived = ref.watch(clientsShowArchivedProvider);
+  if (!canViewClients ||
+      (showArchived && policy?.allows(CodexPermission.viewAllClients) != true)) {
+    return const <Client>[];
+  }
 
   try {
-    return await ref.watch(clientsRepositoryProvider).getClients();
+    return await ref.watch(clientsRepositoryProvider).getClients(
+      includeArchived: showArchived,
+    );
   } catch (error, stackTrace) {
     AppLogger.error('Clients list loading failed', error, stackTrace);
     rethrow;
@@ -60,12 +68,22 @@ class ClientsActions {
       rethrow;
     }
   }
-  Future<void> delete(String id) async {
+  Future<void> archive(String id) async {
     try {
-      await ref.read(clientsRepositoryProvider).deleteClient(id);
+      await ref.read(clientsRepositoryProvider).archiveClient(id);
       ref.invalidate(clientsProvider);
     } catch (error, stackTrace) {
-      AppLogger.error('Client deletion failed', error, stackTrace);
+      AppLogger.error('Client archive failed', error, stackTrace);
+      rethrow;
+    }
+  }
+
+  Future<void> restore(String id) async {
+    try {
+      await ref.read(clientsRepositoryProvider).restoreClient(id);
+      ref.invalidate(clientsProvider);
+    } catch (error, stackTrace) {
+      AppLogger.error('Client restore failed', error, stackTrace);
       rethrow;
     }
   }
