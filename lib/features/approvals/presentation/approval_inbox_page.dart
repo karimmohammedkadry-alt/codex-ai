@@ -108,6 +108,7 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
     final employeeIds = <String>{
       ...attendance.map((row) => row['employee_uid']?.toString() ?? ''),
       ...targets.map((row) => row['employee_uid']?.toString() ?? ''),
+      ...knowledgeArticles.map((row) => row['author_uid']?.toString() ?? ''),
     }..remove('');
     final employeeNames = <String, String>{};
     if (employeeIds.isNotEmpty && policy.allows(CodexPermission.viewTeam)) {
