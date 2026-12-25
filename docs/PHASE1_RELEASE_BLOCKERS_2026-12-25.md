@@ -1,0 +1,79 @@
+# CODEX Phase 1 — Release Blockers Update (2026-12-25)
+
+## Scope and release decision
+
+This update records the state after the scoped Sales permission migration. It does not declare Phase 1 release-ready. No employee accounts were created for acceptance testing, and employee-account availability is intentionally not treated as a release blocker per the Owner's instruction.
+
+## 1. Sales own-record permission
+
+**Status: implemented in Supabase Production; source changes committed to the Phase 1 branch; role-level runtime acceptance remains pending.**
+
+- Added `sales.create_own` as a distinct permission. The Sales department default is enabled; Marketing and Media defaults are disabled.
+- `sales.manage` remains the team-wide manager capability.
+- Sales members can create an opportunity only with themselves as owner, their own creator identity, and the initial `lead` stage.
+- Sales members can update only opportunities assigned to themselves. A database trigger prevents changing the opportunity owner or creator through direct table writes.
+- Sales members can create quotations only against a client they can access and, when linked to an opportunity, only against an opportunity assigned to themselves.
+- Quotation reads, updates, and line-item mutations are scoped to their own quotations. Existing quotation lifecycle and commercial-history guards remain in force.
+- The opportunity update RPC remains SECURITY INVOKER and relies on RLS. The quotation creation RPC remains SECURITY INVOKER. The quotation status RPC is SECURITY DEFINER but has an explicit active-account check, permission check, and creator-ownership check; execution is revoked from PUBLIC and anon and granted to authenticated only.
+- The Flutter Sales page now exposes own-record creation and stage updates while hiding reassignment controls from non-managers.
+
+Production catalog verification confirmed the permission row, enabled Sales department default, ownership guard trigger, 11 policies across the three Sales tables, SECURITY INVOKER for opportunity update and quotation creation RPCs, SECURITY DEFINER for the narrowly scoped quotation status RPC, and no anon EXECUTE on these mutation RPCs.
+
+Migration ledger entry: `20261225135949_sales_create_own_permission`.
+
+The role-based end-to-end UI acceptance pass has not been run. No employee test accounts or fake production records were created.
+
+## 2. Backup and recovery
+
+**Status: not implemented — remains a release blocker.**
+
+The connected Supabase organization is currently on the Free plan. Supabase's current documentation states that automatic daily database backups are included on Pro, Team, and Enterprise; Free projects should regularly export with `supabase db dump` and maintain off-site backups.
+
+No backup destination has been approved or connected. No database dump, Storage object export, secrets escrow, or restore drill has been created. This is deliberate: customer records and private report files will not be copied into GitHub or an unapproved destination.
+
+Storage requires an independent object backup; database backups contain Storage metadata, not the underlying files. Existing inventory included five private report objects in `owner-weekly-reports`.
+
+Before automation can be safely enabled, the Owner must select a private external destination and provide its credentials through a secure secret mechanism. A restore drill also needs an approved recovery target; no new Supabase test project or branch will be created because the Owner has rejected a test environment.
+
+References:
+- https://supabase.com/docs/guides/platform/backups
+- https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+
+## 3. Password protection
+
+**Status: platform limitation on the current plan — remains a release blocker for leaked-password screening.**
+
+Supabase's current Password Security documentation states that leaked-password protection uses the HaveIBeenPwned Pwned Passwords API and is available on the Pro plan and above. The organization is Free. No upgrade or paid add-on was made.
+
+The connected tooling does not expose the project's Auth password-security settings for inspection or modification, so this update does not claim that minimum length or character-composition settings were verified. No local client-side check is represented as an equivalent substitute for breached-password screening.
+
+Reference:
+- https://supabase.com/docs/guides/auth/password-security
+
+## 4. Offline and synchronization
+
+**Status: not implemented — remains a release blocker for offline operation.**
+
+The current Flutter application remains online-only. The current dependency manifest contains secure storage and cryptography libraries, but no local database or connectivity-state package. No encrypted business-data cache, offline mutation queue, retry/idempotency protocol, or conflict-resolution workflow was found in the reviewed source.
+
+A safe implementation must be incremental:
+1. Add a platform-supported local database and connectivity state.
+2. Store only explicitly approved cache fields, encrypted at rest with a per-install key held in platform secure storage.
+3. Add a durable mutation outbox with operation IDs, actor identity, timestamps, retry limits, and idempotency keys.
+4. Add server-side version checks and conflict responses; never silently overwrite CRM, quote, contract, invoice, or payment changes.
+5. Add user-visible pending/synced/conflict states and a manual conflict-resolution path.
+6. Verify logout/account-switch cache isolation and secure local deletion.
+
+No offline mutation queue or local business-data cache has been introduced in this tranche. This work must not be rushed into production because it changes data-consistency and device-loss risk.
+
+## Verification boundaries
+
+- GitHub Actions on commit `d3d47828c8dc805ef6e4a9946c884b5ee242c038`: four workflows passed (Flutter verification, Edge Function verification, Web/Windows build, Android APK build). This commit predates the new Sales source changes.
+- Vercel Preview for `d3d4782` reached READY. This preview also predates the new Sales source changes.
+- CI and Preview for the newest Sales commits are pending and must be checked before the code tranche is accepted.
+- No Vercel Production deployment, PR merge, plan upgrade, employee account creation, fake production data, or test environment was performed.
+- Flutter tests/analyzer/build remain deferred until the final test pass as requested.
+
+## Release status
+
+**Phase 1 is not yet release-ready.** The scoped Sales permission is implemented and catalog-verified. Backup/recovery, leaked-password protection on the Free plan, offline/sync, and final role-based acceptance remain open.
