@@ -53,10 +53,20 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
   Future<void> loadTemplates() async {
     setState(()=>loading=true);
     try{
+      final policy = await ref.read(accessPolicyProvider.future);
+      final canImport = policy?.allows(CodexPermission.importClients) == true;
+      final canManageTemplates = policy?.allows(CodexPermission.manageSettings) == true;
+      if (!canImport && !canManageTemplates) {
+        throw StateError('لا تملك صلاحية استخدام استيراد Excel.');
+      }
       final rows=await db.from('excel_import_templates').select('id,name,column_mapping').eq('entity_type','clients').order('created_at',ascending:false);
-      final history=await db.from('client_import_batches')
-          .select('id,file_name,status,total_rows,imported_rows,skipped_rows,error_rows,created_at,summary')
-          .order('created_at',ascending:false).limit(10);
+      // Import history is protected by clients.import; template management may
+      // be available to Settings managers who do not have permission to import.
+      final history = canImport
+          ? await db.from('client_import_batches')
+              .select('id,file_name,status,total_rows,imported_rows,skipped_rows,error_rows,created_at,summary')
+              .order('created_at',ascending:false).limit(10)
+          : <dynamic>[];
       if(!mounted)return;
       setState((){
         templates=rows.map((e)=>Map<String,dynamic>.from(e)).toList();
