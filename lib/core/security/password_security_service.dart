@@ -7,7 +7,7 @@ import 'package:http/http.dart' as http;
 /// Supabase Auth's native leaked-password protection is unavailable.
 ///
 /// Only the first five characters of the local SHA-1 digest are sent to HIBP.
-/// The full password and full digest are never transmitted or logged.
+/// The full password and full digest are never sent to HIBP or logged here.
 class PasswordSecurityException implements Exception {
   const PasswordSecurityException(this.message);
   final String message;
