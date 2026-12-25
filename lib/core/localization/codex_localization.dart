@@ -2300,4 +2300,5 @@ const Map<String, String> _codexPrefixes = {
   "المسار الحرج التقديري": "Estimated critical path",
   "مهمة على المسار الحرج": "tasks on the critical path",
   "الجدول الزمني واعتماد المهام": "Schedule and task dependencies",
+  "تم إنشاء محاولة جديدة لهذا التشغيل بالفعل.": "A new attempt has already been created for this run.",
 };
