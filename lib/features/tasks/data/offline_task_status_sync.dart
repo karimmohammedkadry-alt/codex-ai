@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -111,14 +110,18 @@ class EncryptedTaskStatusOutbox {
 
   static const int maxOperations = 100;
   static const int maxEncryptedPayloadBytes = 64 * 1024;
+  static const int maxSnapshotTasks = 100;
+  static const int maxSnapshotBytes = 64 * 1024;
 
   final FlutterSecureStorage _storage;
   final AesGcm _cipher;
   Future<void> _tail = Future<void>.value();
 
   String _queueKey(String uid) => 'codex.task.outbox.v1.$uid';
+  String _snapshotKey(String uid) => 'codex.task.snapshot.v1.$uid';
   String _secretKey(String uid) => 'codex.task.outbox.key.v1.$uid';
   List<int> _aad(String uid) => utf8.encode('codex-task-outbox:$uid:v1');
+  List<int> _snapshotAad(String uid) => utf8.encode('codex-task-snapshot:$uid:v1');
 
   Future<T> _serialized<T>(Future<T> Function() action) {
     final completer = Completer<T>();
@@ -134,6 +137,75 @@ class EncryptedTaskStatusOutbox {
 
   Future<List<OfflineTaskStatusOperation>> read(String uid) =>
       _serialized(() => _readUnlocked(uid));
+
+  /// Stores a bounded, encrypted, per-user read-only snapshot of recent tasks.
+  /// Snapshot data is never sent to the server as an offline mutation.
+  Future<void> writeTaskSnapshot(String uid, List<TaskItem> tasks) =>
+      _serialized(() async {
+        if (uid.isEmpty) throw ArgumentError.value(uid, 'uid');
+        var selected = tasks.take(maxSnapshotTasks).toList(growable: false);
+        late List<int> plaintext;
+        while (true) {
+          plaintext = utf8.encode(jsonEncode(
+            selected.map(_taskSnapshotToJson).toList(growable: false),
+          ));
+          if (plaintext.length <= maxSnapshotBytes) break;
+          if (selected.length <= 1) {
+            throw StateError('Offline task snapshot exceeds its safe size limit.');
+          }
+          selected = selected.take((selected.length / 2).floor()).toList(growable: false);
+        }
+        final keyBytes = await _loadOrCreateKey(uid);
+        final encrypted = await _cipher.encrypt(
+          plaintext,
+          secretKey: SecretKey(keyBytes),
+          aad: _snapshotAad(uid),
+        );
+        await _storage.write(
+          key: _snapshotKey(uid),
+          value: jsonEncode({
+            'version': 1,
+            'nonce': base64Encode(encrypted.nonce),
+            'cipher_text': base64Encode(encrypted.cipherText),
+            'mac': base64Encode(encrypted.mac.bytes),
+          }),
+        );
+      });
+
+  /// Returns the last encrypted task snapshot for this account, if available.
+  /// Missing/corrupt keys fail closed; the method never creates a replacement
+  /// key for an existing snapshot.
+  Future<List<TaskItem>?> readTaskSnapshot(String uid) =>
+      _serialized(() async {
+        if (uid.isEmpty) throw ArgumentError.value(uid, 'uid');
+        final raw = await _storage.read(key: _snapshotKey(uid));
+        if (raw == null) return null;
+        final storedKey = await _storage.read(key: _secretKey(uid));
+        if (storedKey == null) {
+          throw StateError('مفتاح تشفير نسخة المهام غير موجود؛ تم إيقاف القراءة لحماية البيانات.');
+        }
+        final envelope = jsonDecode(raw);
+        if (envelope is! Map<String, dynamic> || envelope['version'] != 1) {
+          throw const FormatException('Unsupported encrypted task snapshot format.');
+        }
+        final box = SecretBox(
+          base64Decode(envelope['cipher_text'] as String),
+          nonce: base64Decode(envelope['nonce'] as String),
+          mac: Mac(base64Decode(envelope['mac'] as String)),
+        );
+        final plaintext = await _cipher.decrypt(
+          box,
+          secretKey: SecretKey(base64Decode(storedKey)),
+          aad: _snapshotAad(uid),
+        );
+        final decoded = jsonDecode(utf8.decode(plaintext));
+        if (decoded is! List) {
+          throw const FormatException('Invalid encrypted task snapshot payload.');
+        }
+        return decoded
+            .map((item) => _taskSnapshotFromJson(Map<String, dynamic>.from(item as Map)))
+            .toList(growable: false);
+      });
 
   Future<void> enqueue(OfflineTaskStatusOperation operation) =>
       _serialized(() async {
@@ -212,10 +284,12 @@ class EncryptedTaskStatusOutbox {
         return replacement;
       });
 
-  /// Deletes both encrypted data and its per-account encryption key.
-  /// Call this on sign-out/account removal before another user signs in.
+  /// Deletes this user's encrypted queue, read snapshot and encryption key.
+  /// Never call automatically on sign-out: unsynced work must not be discarded.
+  /// Use only after explicit confirmation that the user wants to erase local work.
   Future<void> clearUser(String uid) => _serialized(() async {
         await _storage.delete(key: _queueKey(uid));
+        await _storage.delete(key: _snapshotKey(uid));
         await _storage.delete(key: _secretKey(uid));
       });
 
@@ -305,6 +379,88 @@ class EncryptedTaskStatusOutbox {
       }),
     );
   }
+}
+
+Map<String, dynamic> _taskSnapshotToJson(TaskItem task) => {
+      'id': task.id,
+      'title': task.title,
+      'description': task.description,
+      'status': task.status.databaseValue,
+      'priority': task.priority.databaseValue,
+      'due_at': task.dueAt?.toUtc().toIso8601String(),
+      'start_at': task.startAt?.toUtc().toIso8601String(),
+      'client_id': task.clientId,
+      'client_name': task.clientName,
+      'assigned_to_uid': task.assignedToUid,
+      'created_by_uid': task.createdByUid,
+      'project_id': task.projectId,
+      'project_name': task.projectName,
+      'estimated_minutes': task.estimatedMinutes,
+      'actual_minutes': task.actualMinutes,
+      'updated_at': task.updatedAt?.toUtc().toIso8601String(),
+    };
+
+TaskItem _taskSnapshotFromJson(Map<String, dynamic> json) {
+  final statusValue = json['status'];
+  final priorityValue = json['priority'];
+  if (statusValue is! String || priorityValue is! String) {
+    throw const FormatException('Offline task snapshot omitted status or priority.');
+  }
+  TaskStatus? status;
+  for (final candidate in TaskStatus.values) {
+    if (candidate.databaseValue == statusValue) status = candidate;
+  }
+  TaskPriority? priority;
+  for (final candidate in TaskPriority.values) {
+    if (candidate.databaseValue == priorityValue) priority = candidate;
+  }
+  if (status == null || priority == null) {
+    throw const FormatException('Offline task snapshot contains an unsupported status or priority.');
+  }
+  String requiredString(String key) {
+    final value = json[key];
+    if (value is! String) throw FormatException('Offline task snapshot field $key is invalid.');
+    return value;
+  }
+  String? optionalString(String key) {
+    final value = json[key];
+    if (value == null) return null;
+    if (value is! String) throw FormatException('Offline task snapshot field $key is invalid.');
+    return value;
+  }
+  DateTime? optionalDate(String key) {
+    final value = json[key];
+    if (value == null) return null;
+    if (value is! String) throw FormatException('Offline task snapshot field $key is invalid.');
+    final parsed = DateTime.tryParse(value);
+    if (parsed == null) throw FormatException('Offline task snapshot date $key is invalid.');
+    return parsed.toUtc();
+  }
+  int? optionalInt(String key) {
+    final value = json[key];
+    if (value == null) return null;
+    if (value is! int) throw FormatException('Offline task snapshot field $key is invalid.');
+    return value;
+  }
+
+  return TaskItem(
+    id: requiredString('id'),
+    title: requiredString('title'),
+    description: requiredString('description'),
+    status: status,
+    priority: priority,
+    dueAt: optionalDate('due_at'),
+    startAt: optionalDate('start_at'),
+    clientId: requiredString('client_id'),
+    clientName: requiredString('client_name'),
+    assignedToUid: optionalString('assigned_to_uid'),
+    createdByUid: optionalString('created_by_uid'),
+    projectId: optionalString('project_id'),
+    projectName: requiredString('project_name'),
+    estimatedMinutes: optionalInt('estimated_minutes'),
+    actualMinutes: optionalInt('actual_minutes'),
+    updatedAt: optionalDate('updated_at'),
+  );
 }
 
 class OfflineTaskSyncSummary {
