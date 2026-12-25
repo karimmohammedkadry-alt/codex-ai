@@ -445,6 +445,8 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     // The contract form needs a readable client directory, not merely client-management rights.
     final canCreate = canManage && (access?.allows(CodexPermission.viewClients) ?? false);
     final canViewDocuments = access?.allows(CodexPermission.viewContracts) ?? false;
+    final canCreateProject = canManage &&
+        (access?.allows(CodexPermission.manageProjects) ?? false);
     return Directionality(
       textDirection: Directionality.of(context),
       child: Scaffold(
@@ -491,7 +493,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                 padding: const EdgeInsets.symmetric(vertical: 40),
                 child: Center(child: Text(codexText(context, 'لا توجد عقود مسجلة حتى الآن'))),
               ),
-              for (final c in rows) _card(c,data,canManage,canViewDocuments),
+              for (final c in rows) _card(c,data,canManage,canViewDocuments,canCreateProject),
             ]);
           },
         ),
@@ -504,7 +506,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     child: ChoiceChip(label: Text(label),selected: _filter == value,onSelected: (_) => setState(() => _filter = value)),
   );
 
-  Widget _card(Map<String,dynamic> c,_ContractsData data,bool canManage,bool canViewDocuments) {
+  Widget _card(Map<String,dynamic> c,_ContractsData data,bool canManage,bool canViewDocuments,bool canCreateProject) {
     final status = c['status'] as String? ?? 'draft';
     final color = status == 'active' ? Colors.green : status == 'pending_review' ? Colors.orange :
       (status == 'expired' || status == 'terminated') ? Colors.red : Colors.blueGrey;
@@ -532,7 +534,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
           TextButton.icon(
             onPressed: () => _setStatus(c), icon: const Icon(Icons.sync_alt,size:18), label: Text(codexText(context, 'تغيير الحالة')),
           ),
-          if (status == 'active' && c['project_id'] == null)
+          if (canCreateProject && status == 'active' && c['project_id'] == null)
             FilledButton.tonalIcon(
               onPressed: () => _createProjectFromContract(c),
               icon: const Icon(Icons.account_tree_outlined,size:18),
