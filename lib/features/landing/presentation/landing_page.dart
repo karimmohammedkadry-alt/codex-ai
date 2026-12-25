@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/localization/codex_localization.dart';
 
 class LandingPage extends StatelessWidget {
   const LandingPage({super.key});
@@ -13,7 +14,7 @@ class LandingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: const Color(0xFFF7F9FC),
         body: LayoutBuilder(builder: (context, constraints) {
@@ -34,14 +35,14 @@ class LandingPage extends StatelessWidget {
                       child: const Icon(Icons.code_rounded, color: Colors.white, size: 25),
                     ),
                     const SizedBox(width: 11),
-                    const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('CODEX', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.4, color: _navy)),
-                      Text('نظام إدارة الأعمال', style: TextStyle(fontSize: 10, color: _muted, fontWeight: FontWeight.w600)),
+                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('CODEX', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.4, color: _navy)),
+                      Text(codexText(context, 'نظام إدارة الأعمال'), style: const TextStyle(fontSize: 10, color: _muted, fontWeight: FontWeight.w600)),
                     ]),
                     const Spacer(),
                     if (!compact) ...[
-                      TextButton(onPressed: () => _scrollTo(context, 'features'), child: const Text('المميزات')),
-                      TextButton(onPressed: () => _scrollTo(context, 'workflow'), child: const Text('طريقة العمل')),
+                      TextButton(onPressed: () => _scrollTo(context, 'features'), child: Text(codexText(context, 'المميزات'))),
+                      TextButton(onPressed: () => _scrollTo(context, 'workflow'), child: Text(codexText(context, 'طريقة العمل'))),
                       const SizedBox(width: 12),
                     ],
                     OutlinedButton(
@@ -51,7 +52,7 @@ class LandingPage extends StatelessWidget {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
                       ),
-                      child: const Text('تسجيل الدخول', style: TextStyle(fontWeight: FontWeight.w800)),
+                      child: Text(codexText(context, 'تسجيل الدخول'), style: const TextStyle(fontWeight: FontWeight.w800)),
                     ),
                   ]),
                 ),
@@ -68,11 +69,11 @@ class LandingPage extends StatelessWidget {
                       constraints: const BoxConstraints(maxWidth: 1280),
                       child: compact
                         ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            _eyebrow(),
+                            _eyebrow(context),
                             const SizedBox(height: 22),
-                            _headline(compact),
+                            _headline(context, compact),
                             const SizedBox(height: 17),
-                            _description(),
+                            _description(context),
                             const SizedBox(height: 27),
                             _actions(context),
                             const SizedBox(height: 34),
@@ -80,18 +81,18 @@ class LandingPage extends StatelessWidget {
                           ])
                         : Row(children: [
                             Expanded(flex: 10, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              _eyebrow(),
+                              _eyebrow(context),
                               const SizedBox(height: 25),
-                              _headline(compact),
+                              _headline(context, compact),
                               const SizedBox(height: 19),
-                              _description(),
+                              _description(context),
                               const SizedBox(height: 32),
                               _actions(context),
                               const SizedBox(height: 30),
-                              const Row(children: [
-                                Icon(Icons.verified_user_outlined, color: Color(0xFF8DC8FF), size: 17),
-                                SizedBox(width: 8),
-                                Text('مساحة عمل منظمة • صلاحيات واضحة • بيانات مركزية',
+                              Row(children: [
+                                const Icon(Icons.verified_user_outlined, color: Color(0xFF8DC8FF), size: 17),
+                                const SizedBox(width: 8),
+                                Text(codexText(context, 'مساحة عمل منظمة • صلاحيات واضحة • بيانات مركزية'),
                                   style: TextStyle(color: Color(0xFFB9CBE0), fontSize: 12, fontWeight: FontWeight.w600)),
                               ]),
                             ])),
@@ -109,22 +110,22 @@ class LandingPage extends StatelessWidget {
                   child: Center(child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1180),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                      const Text('كل تفاصيل الشغل في مكان واحد', textAlign: TextAlign.center,
+                      Text(codexText(context, 'كل تفاصيل الشغل في مكان واحد'), textAlign: TextAlign.center,
                         style: TextStyle(color: _navy, fontSize: 25, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 10),
-                      const Text('من أول متابعة العميل لحد إدارة التنفيذ والتقارير، من غير تشتت بين أدوات مختلفة.',
+                      Text(codexText(context, 'من أول متابعة العميل لحد إدارة التنفيذ والتقارير، من غير تشتت بين أدوات مختلفة.'),
                         textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 13, height: 1.8)),
                       const SizedBox(height: 28),
                       LayoutBuilder(builder: (context, c) {
                         final columns = c.maxWidth >= 850 ? 3 : c.maxWidth >= 540 ? 2 : 1;
                         final width = (c.maxWidth - (columns - 1) * 14) / columns;
                         return Wrap(spacing: 14, runSpacing: 14, children: [
-                          _feature(width, Icons.people_alt_outlined, 'العملاء وCRM', 'ملفات العملاء، سجل التواصل، المتابعات والفرص.'),
-                          _feature(width, Icons.task_alt_rounded, 'المهام والمشروعات', 'تنظيم المسؤوليات ومتابعة تقدم التنفيذ.'),
-                          _feature(width, Icons.groups_2_outlined, 'الفريق والصلاحيات', 'إدارة المستخدمين والأدوار ومساحة العمل.'),
-                          _feature(width, Icons.account_balance_wallet_outlined, 'المالية والتشغيل', 'الفواتير والمصروفات والاشتراكات في واجهة واحدة.'),
-                          _feature(width, Icons.analytics_outlined, 'التقارير والتحليلات', 'متابعة المؤشرات وفهم حالة العمل.'),
-                          _feature(width, Icons.hub_outlined, 'التواصل والتكامل', 'محادثات الفريق وأدوات الربط المتاحة.'),
+                          _feature(context, width, Icons.people_alt_outlined, 'العملاء وCRM', 'ملفات العملاء، سجل التواصل، المتابعات والفرص.'),
+                          _feature(context, width, Icons.task_alt_rounded, 'المهام والمشروعات', 'تنظيم المسؤوليات ومتابعة تقدم التنفيذ.'),
+                          _feature(context, width, Icons.groups_2_outlined, 'الفريق والصلاحيات', 'إدارة المستخدمين والأدوار ومساحة العمل.'),
+                          _feature(context, width, Icons.account_balance_wallet_outlined, 'المالية والتشغيل', 'الفواتير والمصروفات والاشتراكات في واجهة واحدة.'),
+                          _feature(context, width, Icons.analytics_outlined, 'التقارير والتحليلات', 'متابعة المؤشرات وفهم حالة العمل.'),
+                          _feature(context, width, Icons.hub_outlined, 'التواصل والتكامل', 'محادثات الفريق وأدوات الربط المتاحة.'),
                         ]);
                       }),
                     ]),
@@ -139,8 +140,8 @@ class LandingPage extends StatelessWidget {
                   child: Center(child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1100),
                     child: compact
-                      ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: _workflowItems())
-                      : Row(children: _workflowItems().map((w) => Expanded(child: w)).toList()),
+                      ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: _workflowItems(context))
+                      : Row(children: _workflowItems(context).map((w) => Expanded(child: w)).toList()),
                   )),
                 ),
               ),
@@ -148,12 +149,31 @@ class LandingPage extends StatelessWidget {
                 child: Container(
                   color: _navy,
                   padding: EdgeInsets.symmetric(horizontal: compact ? 20 : 52, vertical: 24),
-                  child: Row(children: [
-                    const Expanded(child: Text('CODEX SYSTEM  •  Software built to help your business grow.',
-                      style: TextStyle(color: Color(0xFFB9CBE0), fontSize: 11, fontWeight: FontWeight.w600))),
-                    TextButton(onPressed: () => context.go('/login'),
-                      child: const Text('الدخول إلى مساحة العمل', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
-                  ]),
+                  child: compact
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'CODEX SYSTEM  •  Software built to help your business grow.',
+                            style: TextStyle(color: Color(0xFFB9CBE0), fontSize: 11, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton(
+                              onPressed: () => context.go('/login'),
+                              child: Text(codexText(context, 'الدخول إلى مساحة العمل'),
+                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(children: [
+                        const Expanded(child: Text('CODEX SYSTEM  •  Software built to help your business grow.',
+                          style: TextStyle(color: Color(0xFFB9CBE0), fontSize: 11, fontWeight: FontWeight.w600))),
+                        TextButton(onPressed: () => context.go('/login'),
+                          child: Text(codexText(context, 'الدخول إلى مساحة العمل'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+                      ]),
                 ),
               ),
             ],
@@ -163,35 +183,35 @@ class LandingPage extends StatelessWidget {
     );
   }
 
-  static Widget _eyebrow() => Container(
+  static Widget _eyebrow(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
     decoration: BoxDecoration(color: Colors.white.withOpacity(.09), borderRadius: BorderRadius.circular(30),
       border: Border.all(color: Colors.white.withOpacity(.16))),
-    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.auto_awesome_rounded, color: Color(0xFF80C4FF), size: 15),
       SizedBox(width: 8),
-      Text('إدارة أذكى. رؤية أوضح.', style: TextStyle(color: Color(0xFFD9EAFF), fontSize: 12, fontWeight: FontWeight.w800)),
+      Text(codexText(context, 'إدارة أذكى. رؤية أوضح.'), style: const TextStyle(color: Color(0xFFD9EAFF), fontSize: 12, fontWeight: FontWeight.w800)),
     ]),
   );
 
-  static Widget _headline(bool compact) => Text.rich(TextSpan(
+  static Widget _headline(BuildContext context, bool compact) => Text.rich(TextSpan(
     style: TextStyle(fontSize: compact ? 34 : 48, height: 1.3, fontWeight: FontWeight.w900, color: Colors.white),
-    children: const [
-      TextSpan(text: 'شغلك كله،\n'),
-      TextSpan(text: 'في مساحة واحدة', style: TextStyle(color: Color(0xFF69B7FF))),
+    children: [
+      TextSpan(text: codexText(context, 'شغلك كله،\n')),
+      TextSpan(text: codexText(context, 'في مساحة واحدة'), style: const TextStyle(color: Color(0xFF69B7FF))),
     ],
   ));
 
-  static Widget _description() => const Text(
-    'CODEX يجمع إدارة العملاء والمبيعات والمهام والفريق والعمليات في نظام واحد، بواجهة واضحة تساعدك تتابع شغلك وتاخد قراراتك بثقة.',
-    style: TextStyle(color: Color(0xFFD0DDED), fontSize: 15, height: 1.9),
+  static Widget _description(BuildContext context) => Text(
+    codexText(context, 'CODEX يجمع إدارة العملاء والمبيعات والمهام والفريق والعمليات في نظام واحد، بواجهة واضحة تساعدك تتابع شغلك وتاخد قراراتك بثقة.'),
+    style: const TextStyle(color: Color(0xFFD0DDED), fontSize: 15, height: 1.9),
   );
 
   static Widget _actions(BuildContext context) => Wrap(spacing: 12, runSpacing: 12, children: [
     FilledButton.icon(
       onPressed: () => context.go('/login'),
       icon: const Icon(Icons.arrow_back_rounded, size: 18),
-      label: const Text('دخول مساحة العمل'),
+      label: Text(codexText(context, 'دخول مساحة العمل')), 
       style: FilledButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 17),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))),
@@ -202,7 +222,7 @@ class LandingPage extends StatelessWidget {
         side: BorderSide(color: Colors.white.withOpacity(.35)),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))),
-      child: const Text('اكتشف النظام'),
+      child: Text(codexText(context, 'اكتشف النظام')), 
     ),
   ]);
 
@@ -224,7 +244,7 @@ class LandingPage extends StatelessWidget {
     ),
   );
 
-  static Widget _feature(double width, IconData icon, String title, String description) => SizedBox(
+  static Widget _feature(BuildContext context, double width, IconData icon, String title, String description) => SizedBox(
     width: width,
     child: Container(
       padding: const EdgeInsets.all(21),
@@ -234,14 +254,14 @@ class LandingPage extends StatelessWidget {
         Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFFEAF4FF), borderRadius: BorderRadius.circular(13)),
           child: Icon(icon, color: _blue, size: 22)),
         const SizedBox(height: 15),
-        Text(title, style: const TextStyle(color: _navy, fontWeight: FontWeight.w900, fontSize: 15)),
+        Text(codexText(context, title), style: const TextStyle(color: _navy, fontWeight: FontWeight.w900, fontSize: 15)), 
         const SizedBox(height: 7),
-        Text(description, style: const TextStyle(color: _muted, fontSize: 12, height: 1.7)),
+        Text(codexText(context, description), style: const TextStyle(color: _muted, fontSize: 12, height: 1.7)), 
       ]),
     ),
   );
 
-  static List<Widget> _workflowItems() => const [
+  static List<Widget> _workflowItems(BuildContext context) => const [
     _WorkflowStep(number: '01', title: 'نظّم بياناتك', subtitle: 'عملاء ومشروعات ومعلومات مركزية.'),
     _WorkflowStep(number: '02', title: 'وزّع المسؤوليات', subtitle: 'فريق وصلاحيات ومتابعات واضحة.'),
     _WorkflowStep(number: '03', title: 'تابع النتائج', subtitle: 'تقارير ومؤشرات تساعدك تقرر.'),
@@ -266,9 +286,9 @@ class _WorkflowStep extends StatelessWidget {
       Text(number, style: const TextStyle(color: Color(0xFF087BFF), fontSize: 25, fontWeight: FontWeight.w900)),
       const SizedBox(width: 14),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(color: Color(0xFF07172D), fontWeight: FontWeight.w900, fontSize: 14)),
+        Text(codexText(context, title), style: const TextStyle(color: Color(0xFF07172D), fontWeight: FontWeight.w900, fontSize: 14)),
         const SizedBox(height: 4),
-        Text(subtitle, style: const TextStyle(color: Color(0xFF64748B), fontSize: 11, height: 1.5)),
+        Text(codexText(context, subtitle), style: const TextStyle(color: Color(0xFF64748B), fontSize: 11, height: 1.5)),
       ])),
     ]),
   );

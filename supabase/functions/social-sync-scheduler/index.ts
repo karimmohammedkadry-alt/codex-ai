@@ -26,14 +26,29 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Invalid scheduled authorization" }, 401);
   }
 
+  const { data: activeAccounts, error: activeAccountsError } = await admin
+    .from("social_accounts")
+    .select("id")
+    .eq("is_active", true);
+  if (activeAccountsError) return json({ error: "Could not load active social accounts" }, 500);
+  const activeAccountIds = (activeAccounts ?? []).map((account) => account.id);
+  if (!activeAccountIds.length) {
+    return json({ success: true, processed: 0, succeeded: 0, failed: 0, results: [] });
+  }
+
   const { data: connections, error } = await admin
     .from("social_provider_connections")
     .select("social_account_id,provider")
-    .eq("connection_status", "connected");
+    .eq("connection_status", "connected")
+    .in("social_account_id", activeAccountIds);
   if (error) return json({ error: "Could not load connected social accounts" }, 500);
 
+  // Run a small bounded pool instead of waiting for every account serially.
+  // This keeps provider requests concurrent without creating an unbounded burst.
   const results: Array<Record<string, unknown>> = [];
-  for (const connection of connections ?? []) {
+  const pending = [...(connections ?? [])];
+  const concurrency = Math.min(4, pending.length);
+  const syncOne = async (connection: (typeof pending)[number]) => {
     try {
       const response = await fetch(`${supabaseUrl.replace(/\/$/, "")}/functions/v1/social-sync`, {
         method: "POST",
@@ -42,7 +57,7 @@ Deno.serve(async (req: Request) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ social_account_id: connection.social_account_id }),
-        signal: AbortSignal.timeout(90000),
+        signal: AbortSignal.timeout(60000),
       });
       const result = await response.json().catch(() => ({}));
       results.push({
@@ -59,7 +74,13 @@ Deno.serve(async (req: Request) => {
         message: "Sync request failed; check the individual sync history.",
       });
     }
-  }
+  };
+  await Promise.all(Array.from({ length: concurrency }, async () => {
+    while (pending.length > 0) {
+      const connection = pending.shift();
+      if (connection) await syncOne(connection);
+    }
+  }));
 
   return json({
     success: true,

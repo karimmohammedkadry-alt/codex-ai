@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
 
 final preferredLocaleProvider = StateProvider<String>((ref) => 'ar');
@@ -22,19 +23,28 @@ final userPreferencesProvider = FutureProvider<UserPreferences>((ref) async {
   final session = ref.watch(sessionUserProvider).valueOrNull;
   final uid = session?.id ?? client?.auth.currentUser?.id;
   if (client == null || uid == null) return const UserPreferences();
-  final row = await client.from('user_preferences')
-      .select('locale,theme_mode,notifications_enabled')
-      .eq('firebase_uid', uid)
-      .maybeSingle();
-  if (row == null) return const UserPreferences();
-  final locale = row['locale'] == 'en' ? 'en' : 'ar';
-  final theme = ['light', 'dark', 'system'].contains(row['theme_mode'])
-      ? row['theme_mode'] as String : 'light';
-  return UserPreferences(
-    locale: locale,
-    themeMode: theme,
-    notificationsEnabled: row['notifications_enabled'] as bool? ?? true,
-  );
+  try {
+    final row = await client.from('user_preferences')
+        .select('locale,theme_mode,notifications_enabled')
+        .eq('firebase_uid', uid)
+        .maybeSingle();
+    if (row == null) return const UserPreferences();
+    final locale = row['locale'] == 'en' ? 'en' : 'ar';
+    final theme = switch (row['theme_mode']) {
+      'dark' => 'dark',
+      'system' => 'system',
+      _ => 'light',
+    };
+    return UserPreferences(
+      locale: locale,
+      themeMode: theme,
+      notificationsEnabled: row['notifications_enabled'] as bool? ?? true,
+    );
+  } catch (error, stackTrace) {
+    AppLogger.error('User preference loading failed', error, stackTrace);
+    rethrow;
+  }
+
 });
 
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {

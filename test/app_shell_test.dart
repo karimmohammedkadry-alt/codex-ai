@@ -4,10 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:codex_system/core/providers/core_providers.dart';
 import 'package:codex_system/core/security/access_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
-  testWidgets('mobile shell groups navigation and preserves access to secondary routes', (tester) async {
+  testWidgets('tablet shell groups navigation and preserves access to secondary routes', (tester) async {
     tester.view.physicalSize = const Size(800, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -36,13 +37,13 @@ void main() {
         overrides: [
           accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('الرئيسية'), findsOneWidget);
-    expect(find.text('العملاء وCRM'), findsOneWidget);
-    expect(find.text('إدارة العمل'), findsOneWidget);
+    expect(find.text('الأعمال'), findsOneWidget);
+    expect(find.text('التشغيل'), findsOneWidget);
     expect(find.text('السوشيال'), findsOneWidget);
     expect(find.text('المزيد'), findsOneWidget);
 
@@ -50,29 +51,28 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('بحث في صفحات النظام'), findsOneWidget);
-    expect(find.text('العملاء والمبيعات'), findsOneWidget);
-    await tester.tap(find.text('العملاء والمبيعات'));
+    await tester.tap(find.text('مركز الأعمال'));
     await tester.pumpAndSettle();
     for (final label in ['CRM والمتابعات', 'المبيعات وعروض الأسعار', 'العقود', 'فواتير العملاء']) {
       expect(find.text(label), findsOneWidget);
     }
 
-    await tester.ensureVisible(find.text('إدارة العمل والتنفيذ'));
-    await tester.tap(find.text('إدارة العمل والتنفيذ'));
+    await tester.ensureVisible(find.text('مركز التشغيل'));
+    await tester.tap(find.text('مركز التشغيل'));
     await tester.pumpAndSettle();
     for (final label in ['المهام', 'المشروعات', 'قاعدة المعرفة', 'الأتمتة']) {
       expect(find.text(label), findsOneWidget);
     }
 
-    await tester.ensureVisible(find.text('الفريق والموظفون'));
-    await tester.tap(find.text('الفريق والموظفون'));
+    await tester.ensureVisible(find.text('مركز الفريق'));
+    await tester.tap(find.text('مركز الفريق'));
     await tester.pumpAndSettle();
     for (final label in ['مركز المحادثات', 'الأهداف والأداء', 'الحضور والانصراف', 'إدارة المستخدمين']) {
       expect(find.text(label), findsOneWidget);
     }
 
-    await tester.ensureVisible(find.text('الإدارة والتقارير'));
-    await tester.tap(find.text('الإدارة والتقارير'));
+    await tester.ensureVisible(find.text('مركز التحكم'));
+    await tester.tap(find.text('مركز التحكم'));
     await tester.pumpAndSettle();
     for (final label in ['المالية والتشغيل', 'التقارير والتحليلات', 'مساعد CODEX', 'تكاملات API', 'مراقبة البنية التحتية', 'سجل المراجعة', 'الإعدادات']) {
       expect(find.text(label), findsOneWidget);
@@ -84,6 +84,43 @@ void main() {
     expect(find.text('/knowledge'), findsOneWidget);
     router.dispose();
   });
+  testWidgets('phone shell fits a narrow Android viewport without overflow', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: [
+        ShellRoute(
+          builder: (context, state, child) => AppShell(child: child),
+          routes: [
+            GoRoute(path: '/home', builder: (context, state) => const Scaffold(body: Text('home'))),
+            GoRoute(path: '/clients', builder: (context, state) => const Scaffold(body: Text('clients'))),
+            GoRoute(path: '/tasks', builder: (context, state) => const Scaffold(body: Text('tasks'))),
+            GoRoute(path: '/social', builder: (context, state) => const Scaffold(body: Text('social'))),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
+        ],
+        child: MaterialApp.router(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('الرئيسية'), findsOneWidget);
+    expect(find.text('الأعمال'), findsOneWidget);
+    expect(find.text('التشغيل'), findsOneWidget);
+    expect(find.text('السوشيال'), findsOneWidget);
+    expect(find.text('المزيد'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    router.dispose();
+  });
+
   testWidgets('restricted users do not see empty navigation groups', (tester) async {
     tester.view.physicalSize = const Size(800, 1800);
     tester.view.devicePixelRatio = 1;
@@ -112,21 +149,23 @@ void main() {
             overrides: {for (final permission in CodexPermission.values) permission: false},
           )),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
-    expect(find.text('العملاء والمبيعات'), findsNothing);
-    expect(find.text('إدارة العمل والتنفيذ'), findsNothing);
-    expect(find.text('الفريق والموظفون'), findsNothing);
-    expect(find.text('الإدارة والتقارير'), findsNothing);
+    expect(find.text('مركز الأعمال'), findsNothing);
+    expect(find.text('مركز التشغيل'), findsNothing);
+    expect(find.text('مركز الفريق'), findsNothing);
+    // Profile access is always available, so the Control group is not empty.
+    expect(find.text('مركز التحكم'), findsOneWidget);
+    expect(find.text('الملف الشخصي'), findsOneWidget);
     router.dispose();
   });
 
 
-  testWidgets('desktop shell uses the premium navy sidebar and highlights the active route', (tester) async {
+  testWidgets('desktop shell uses the approved dark sidebar and highlights the active route', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -149,17 +188,17 @@ void main() {
         overrides: [
           accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(locale: const Locale('ar'), supportedLocales: const [Locale('ar'), Locale('en')], localizationsDelegates: GlobalMaterialLocalizations.delegates, routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
 
-    final sidebar = tester.widgetList<Container>(find.byType(Container)).firstWhere(
+    final sidebar = tester.widgetList<AnimatedContainer>(find.byType(AnimatedContainer)).firstWhere(
       (widget) => widget.decoration is BoxDecoration &&
-          (widget.decoration as BoxDecoration).color == const Color(0xFF07172D),
+          (widget.decoration as BoxDecoration).color == const Color(0xFF080A0F),
       orElse: () => throw TestFailure('Premium navy sidebar container was not found'),
     );
-    expect((sidebar.decoration as BoxDecoration).color, const Color(0xFF07172D));
+    expect((sidebar.decoration as BoxDecoration).color, const Color(0xFF080A0F));
     expect(find.text('clients'), findsOneWidget);
     expect(
       tester.widgetList<ListTile>(find.byType(ListTile)).any((tile) => tile.selected),

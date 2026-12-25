@@ -1,14 +1,14 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/widgets/codex_page_header.dart';
 import 'finance_panels.dart';
 
 final erpProjectsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
-  if (client == null) throw StateError('Supabase is not configured.');
+  if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
   final rows = await client.from('projects')
       .select('id,name,description,status,priority,start_date,due_date,owner_uid,created_at')
       .order('created_at', ascending: false);
@@ -22,52 +22,66 @@ class ErpPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final projects = ref.watch(erpProjectsProvider);
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
-    final canFinance = (policy?.allows(CodexPermission.viewFinance) ?? false) ||
-        (policy?.allows(CodexPermission.manageFinance) ?? false);
-    final canSubscriptions = (policy?.allows(CodexPermission.viewSubscriptions) ?? false) ||
+    final canViewProjects =
+        (policy?.allows(CodexPermission.viewProjects) ?? false) ||
+        (policy?.allows(CodexPermission.manageProjects) ?? false);
+    // Do not query the projects table for Finance/Subscriptions-only users.
+    final projects = canViewProjects ? ref.watch(erpProjectsProvider) : null;
+    final canFinance = policy?.allows(CodexPermission.viewFinance) ?? false;
+    // The database explicitly grants subscription managers scoped SELECT access.
+    // Keep manager-only permission sets usable without granting unrelated subscription scope.
+    final canSubscriptions =
+        (policy?.allows(CodexPermission.viewSubscriptions) ?? false) ||
         (policy?.allows(CodexPermission.manageSubscriptions) ?? false);
     final modules = <_ErpModule>[
-      _ErpModule('ملخص المشروعات', 'مؤشر سريع؛ إدارة التفاصيل من صفحة المشروعات', Icons.account_tree_outlined, const Color(0xFF4F46E5)),
+      if (canViewProjects) _ErpModule('ملخص المشروعات', 'مؤشر سريع؛ إدارة التفاصيل من صفحة المشروعات', Icons.account_tree_outlined, const Color(0xFF4F46E5)),
       if (canFinance) _ErpModule('المالية التشغيلية', 'المدفوعات والتكاليف والمصروفات', Icons.account_balance_wallet_outlined, const Color(0xFFD97706)),
       if (canSubscriptions) _ErpModule('اشتراكات العملاء', 'الخدمات المتكررة ومواعيد التجديد', Icons.autorenew_rounded, const Color(0xFF0D9488)),
     ];
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('المالية والتشغيل', style: TextStyle(fontWeight: FontWeight.w900)),
+          title: Text(codexText(context, 'المالية والتشغيل'), style: TextStyle(fontWeight: FontWeight.w900)),
           actions: const [],
         ),
         body: LayoutBuilder(builder: (context, constraints) {
           final width = constraints.maxWidth;
           final columns = width >= 1250 ? 4 : width >= 850 ? 3 : width >= 520 ? 2 : 1;
           final padding = width >= 1000 ? 30.0 : width >= 560 ? 20.0 : 14.0;
-          final projectCount = projects.valueOrNull?.length;
+          final projectCount = projects?.valueOrNull?.length;
           return ListView(
             padding: EdgeInsets.fromLTRB(padding, 18, padding, 32),
             children: [
-              const CodexPageHeader(
-                icon: Icons.account_balance_wallet_outlined,
-                title: 'المالية والتشغيل',
-                subtitle: 'متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.',
-              ),
+              _ControlCenterHero(icon: Icons.account_balance_wallet_rounded, eyebrow: 'BUSINESS CONTROL CENTER', title: codexText(context, 'المالية والتشغيل'), subtitle: codexText(context, 'متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.')),
               const SizedBox(height: 16),
-              Row(children: [
-                Expanded(child: _ErpSummary(value: modules.length.toString(), label: 'وحدات حسب الصلاحية', icon: Icons.widgets_outlined)),
-                const SizedBox(width: 10),
-                Expanded(child: _ErpSummary(value: projects.hasError ? 'خطأ' : projects.isLoading ? '…' : 'متاح', label: 'اتصال المشروعات', icon: Icons.cloud_done_outlined)),
-                const SizedBox(width: 10),
-                Expanded(child: _ErpSummary(value: projectCount?.toString() ?? '—', label: 'مشروعات ظاهرة', icon: Icons.account_tree_outlined)),
-              ]),
+              LayoutBuilder(builder: (context, summaryConstraints) {
+                final compact = summaryConstraints.maxWidth < 420;
+                final itemWidth = compact
+                    ? (summaryConstraints.maxWidth - 10) / 2
+                    : (summaryConstraints.maxWidth - 20) / 3;
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    SizedBox(width: itemWidth, child: _ErpSummary(value: modules.length.toString(), label: 'وحدات حسب الصلاحية', icon: Icons.widgets_outlined)),
+                    if (canViewProjects) ...[
+                      SizedBox(width: itemWidth, child: _ErpSummary(value: projects!.hasError ? 'خطأ' : projects!.isLoading ? '…' : 'متاح', label: 'اتصال المشروعات', icon: Icons.cloud_done_outlined)),
+                      SizedBox(width: itemWidth, child: _ErpSummary(value: projectCount?.toString() ?? '—', label: 'مشروعات ظاهرة', icon: Icons.account_tree_outlined)),
+                    ],
+                  ],
+                );
+              }),
               const SizedBox(height: 24),
               Row(children: [
-                Expanded(child: Text('وحدات النظام', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
-                Text('المشروعات: ' + (projectCount?.toString() ?? '…'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                Expanded(child: Text(codexText(context, 'وحدات النظام'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
+                if (canViewProjects) Text('${codexText(context, 'المشروعات')}: ' + (projectCount?.toString() ?? '…'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ]),
               const SizedBox(height: 5),
-              Text('تُعرض بيانات كل وحدة وفق صلاحيات الحساب. حالة الاتصال المعروضة تخص تحميل المشروعات، ويمكن إعادة المحاولة عند حدوث خطأ.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text(codexText(context, canViewProjects
+                  ? 'تُعرض بيانات كل وحدة وفق صلاحيات الحساب. حالة الاتصال المعروضة تخص تحميل المشروعات، ويمكن إعادة المحاولة عند حدوث خطأ.'
+                  : 'تُعرض بيانات كل وحدة وفق صلاحيات الحساب.'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 14),
               GridView.builder(
                 shrinkWrap: true,
@@ -109,10 +123,10 @@ class ErpPage extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(color: theme.colorScheme.surface.withOpacity(.95), borderRadius: BorderRadius.circular(16), border: Border.all(color: theme.dividerColor.withOpacity(.6))),
-                child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.info_outline_rounded, color: Color(0xFF2563EB), size: 20),
                   SizedBox(width: 10),
-                  Expanded(child: Text('تم تصميم مساحة العمل لطبيعة CODEX كشركة برمجيات: مشروعات، تحصيل، تكاليف، مصروفات، واشتراكات. لا تتضمن إدارة مخازن أو موردين أو مشتريات تقليدية.', style: TextStyle(fontSize: 12, height: 1.6))),
+                  Expanded(child: Text(codexText(context, 'تم تصميم مساحة العمل لطبيعة CODEX كشركة برمجيات: مشروعات، تحصيل، تكاليف، مصروفات، واشتراكات. لا تتضمن إدارة مخازن أو موردين أو مشتريات تقليدية.'), style: TextStyle(fontSize: 12, height: 1.6))),
                 ]),
               ),
             ],
@@ -167,12 +181,19 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
 
   Future<List<Map<String, dynamic>>> _load() async {
     final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('Supabase غير متصل');
-    final rows = await db.from('client_invoices')
-        .select('invoice_number,status,total_amount,paid_amount,currency,due_date')
-        .order('created_at', ascending: false)
-        .limit(500);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    if (db == null) throw StateError('تعذر الاتصال بالخدمة');
+    const pageSize = 500;
+    final rows = <Map<String, dynamic>>[];
+    for (var offset = 0;; offset += pageSize) {
+      final page = await db.from('client_invoices')
+          .select('id,invoice_number,status,total_amount,paid_amount,currency,due_date')
+          .order('created_at', ascending: false)
+          .order('id', ascending: true)
+          .range(offset, offset + pageSize - 1);
+      rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+      if (page.length < pageSize) break;
+    }
+    return rows;
   }
 
   String _totals(List<Map<String, dynamic>> rows) {
@@ -207,7 +228,7 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
         if (snapshot.hasError) {
           return Card(child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Text('تعذر تحميل ملخص الفواتير: ${snapshot.error}'),
+            child: Text(codexText(context, 'تعذر تحميل ملخص الفواتير الآن. حاول مرة أخرى.')),
           ));
         }
         final rows = snapshot.data ?? [];
@@ -231,33 +252,65 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              const Expanded(child: Text('الفواتير والتحصيل', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+              Expanded(child: Text(codexText(context, 'الفواتير والتحصيل'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
               IconButton(
-                tooltip: 'تحديث',
+                tooltip: codexText(context, 'تحديث'),
                 onPressed: () => setState(() => _future = _load()),
                 icon: const Icon(Icons.refresh),
               ),
               TextButton.icon(
                 onPressed: () => context.push('/invoices'),
                 icon: const Icon(Icons.open_in_new, size: 17),
-                label: const Text('فتح الفواتير'),
+                label: Text(codexText(context, 'فتح الفواتير')),
               ),
             ]),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              _ErpSummary(value: rows.length.toString(), label: 'الفواتير المحملة', icon: Icons.receipt_long_outlined),
+              _ErpSummary(value: rows.length.toString(), label: 'إجمالي الفواتير', icon: Icons.receipt_long_outlined),
               _ErpSummary(value: outstanding.length.toString(), label: 'فواتير مفتوحة', icon: Icons.hourglass_bottom_rounded),
               _ErpSummary(value: overdue.toString(), label: 'متأخرة الاستحقاق', icon: Icons.warning_amber_rounded),
             ]),
             const SizedBox(height: 10),
-            Text('الرصيد المستحق ضمن السجلات المحملة: ${_totals(rows)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text('${codexText(context, 'إجمالي الرصيد المستحق')}: ${_totals(rows)}', style: const TextStyle(fontWeight: FontWeight.w800)),
             if (rows.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: Text('لا توجد فواتير مسجلة بعد.'),
+                child: Text(codexText(context, 'لا توجد فواتير مسجلة بعد.')),
               ),
           ]),
         ));
       },
     );
   }
+}
+
+
+class _ControlCenterHero extends StatelessWidget {
+  const _ControlCenterHero({required this.icon, required this.eyebrow, required this.title, required this.subtitle});
+  final IconData icon;
+  final String eyebrow;
+  final String title;
+  final String subtitle;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(24),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+      boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.14), blurRadius: 22, offset: const Offset(0, 9))],
+    ),
+    child: Row(children: [
+      Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withOpacity(.18))), child: Icon(icon, color: Colors.white, size: 25)),
+      const SizedBox(width: 13),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(eyebrow, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(title, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(subtitle, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.4)),
+      ])),
+      const SizedBox(width: 6),
+      const Icon(Icons.auto_awesome_rounded, color: Color(0xFFBBD0FF), size: 22),
+    ]),
+  );
 }

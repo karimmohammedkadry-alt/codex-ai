@@ -1,17 +1,28 @@
 /// Client-side navigation hints only. Supabase RLS remains the source of truth.
 enum CodexRole { owner, admin, member }
 
+/// Mirrors the database rule for whether an assigned permission template
+/// contributes to a user's effective permissions.
+bool permissionTemplateApplies({
+  required bool isActive,
+  required String? templateDepartment,
+  required String? userDepartment,
+}) =>
+    isActive &&
+    (templateDepartment == null ||
+        templateDepartment == userDepartment);
+
 enum CodexPermission {
   viewHome, viewClients, viewAllClients, viewTargets, updateAssignedClients, manageClients,
   deleteClients, exportAllClients, importClients, assignClients, viewCrm,
   manageCrm, deleteCrmActivities, viewTasks, manageTasks, manageTeamTasks,
   viewProjects, manageProjects, viewTeam, manageUsers, viewReports,
   viewAllReports, viewSettings, manageSettings, viewNotifications, viewAuditLogs,
-  announceTeam, viewChat, viewErp, manageTargets, viewSocial, manageSocial, viewFinance, manageFinance, viewSubscriptions, manageSubscriptions,
-  viewAttendance, viewAllAttendance, manageAttendance,
-  viewContracts, manageContracts, viewSignatures, manageSignatures, viewKnowledge, manageKnowledge,
+  announceTeam, viewChat, viewErp, manageTargets, viewSocial, manageSocial, createSocialContent, editSocialContent, scheduleSocialContent, publishSocialContent, deleteSocialContent, viewFinance, manageFinance, viewSubscriptions, manageSubscriptions,
+  viewAttendance, viewAllAttendance, manageAttendance, reviewAttendance,
+  viewContracts, manageContracts, viewKnowledge, manageKnowledge,
   viewAutomation, manageAutomation, viewAi, manageAi, viewIntegrations, manageIntegrations,
-  viewPhases, managePhases, viewQa, manageQa, viewBugs, createBugs, manageBugs, viewDeployments, manageDeployments, viewSales, manageSales, viewInfrastructure, manageInfrastructure,
+  viewPhases, managePhases, viewQa, manageQa, viewBugs, createBugs, manageBugs, viewDeployments, manageDeployments, viewSales, createOwnSales, manageSales, viewInfrastructure, manageInfrastructure,
   generateWeeklyReports, viewOwnerWeeklyReports, viewTickets, viewAllTickets, createTickets, manageTickets, manageWhatsapp,
 }
 
@@ -49,6 +60,11 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.manageTargets: return 'targets.manage';
     case CodexPermission.viewSocial: return 'social.view';
     case CodexPermission.manageSocial: return 'social.manage';
+    case CodexPermission.createSocialContent: return 'social.create';
+    case CodexPermission.editSocialContent: return 'social.edit';
+    case CodexPermission.scheduleSocialContent: return 'social.schedule';
+    case CodexPermission.publishSocialContent: return 'social.publish';
+    case CodexPermission.deleteSocialContent: return 'social.delete';
     case CodexPermission.viewFinance: return 'finance.view';
     case CodexPermission.manageFinance: return 'finance.manage';
     case CodexPermission.viewSubscriptions: return 'subscriptions.view';
@@ -56,10 +72,9 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.viewAttendance: return 'attendance.view';
     case CodexPermission.viewAllAttendance: return 'attendance.view_all';
     case CodexPermission.manageAttendance: return 'attendance.manage';
+    case CodexPermission.reviewAttendance: return 'attendance.review';
     case CodexPermission.viewContracts: return 'contracts.view';
     case CodexPermission.manageContracts: return 'contracts.manage';
-    case CodexPermission.viewSignatures: return 'signatures.view';
-    case CodexPermission.manageSignatures: return 'signatures.manage';
     case CodexPermission.viewKnowledge: return 'knowledge.view';
     case CodexPermission.manageKnowledge: return 'knowledge.manage';
     case CodexPermission.viewAutomation: return 'automation.view';
@@ -78,6 +93,7 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.viewDeployments: return 'deployments.view';
     case CodexPermission.manageDeployments: return 'deployments.manage';
     case CodexPermission.viewSales: return 'sales.view';
+    case CodexPermission.createOwnSales: return 'sales.create_own';
     case CodexPermission.manageSales: return 'sales.manage';
     case CodexPermission.viewInfrastructure: return 'infrastructure.view';
     case CodexPermission.manageInfrastructure: return 'infrastructure.manage';
@@ -115,19 +131,34 @@ class AccessPolicy {
     this.role, {
     Map<CodexPermission, bool> overrides = const {},
     Map<CodexPermission, bool>? rolePermissions,
+    Map<CodexPermission, bool> templatePermissions = const {},
+    this.department,
   })  : _overrides = Map.unmodifiable(overrides),
-        _rolePermissions = rolePermissions == null ? null : Map.unmodifiable(rolePermissions);
+        _rolePermissions = rolePermissions == null ? null : Map.unmodifiable(rolePermissions),
+        _templatePermissions = Map.unmodifiable(templatePermissions);
   final CodexRole role;
+  final String? department;
   final Map<CodexPermission, bool> _overrides;
   final Map<CodexPermission, bool>? _rolePermissions;
+  final Map<CodexPermission, bool> _templatePermissions;
 
   bool allows(CodexPermission permission) {
+    // User administration is an Owner-only capability in the database as well.
+    // Never let a stale or manually injected override expose its navigation.
+    if (permission == CodexPermission.manageUsers) {
+      return role == CodexRole.owner;
+    }
     if (role == CodexRole.owner) return true;
     final override = _overrides[permission];
     if (override != null) return override;
+    final templatePermission = _templatePermissions[permission];
+    if (templatePermission != null) return templatePermission;
     final rolePermissions = _rolePermissions;
     if (rolePermissions != null) return rolePermissions[permission] ?? false;
+    if (permission == CodexPermission.createOwnSales) return department == 'sales';
     switch (permission) {
+      case CodexPermission.createOwnSales:
+        return role == CodexRole.admin || department == 'sales';
       case CodexPermission.viewHome:
       case CodexPermission.viewClients:
       case CodexPermission.viewTargets:
@@ -164,15 +195,20 @@ class AccessPolicy {
       case CodexPermission.manageTeamTasks:
       case CodexPermission.manageTargets:
       case CodexPermission.manageSocial:
+      case CodexPermission.createSocialContent:
+      case CodexPermission.editSocialContent:
+      case CodexPermission.scheduleSocialContent:
+      case CodexPermission.publishSocialContent:
+      case CodexPermission.deleteSocialContent:
       case CodexPermission.manageProjects:
       case CodexPermission.viewTeam:
       case CodexPermission.viewAllReports:
       case CodexPermission.announceTeam:
       case CodexPermission.viewAllAttendance:
       case CodexPermission.manageAttendance:
+      case CodexPermission.reviewAttendance:
       case CodexPermission.viewContracts:
       case CodexPermission.manageContracts:
-      case CodexPermission.viewSignatures:
       case CodexPermission.manageKnowledge:
       case CodexPermission.viewAutomation:
       case CodexPermission.managePhases:
@@ -193,7 +229,6 @@ class AccessPolicy {
       case CodexPermission.manageUsers:
       case CodexPermission.manageSettings:
       case CodexPermission.viewAuditLogs:
-      case CodexPermission.manageSignatures:
       case CodexPermission.manageAutomation:
       case CodexPermission.viewAi:
       case CodexPermission.manageAi:
@@ -220,9 +255,9 @@ class AccessPolicy {
     }
     if (location.startsWith('/clients')) return allows(CodexPermission.viewClients);
     if (location.startsWith('/crm')) return allows(CodexPermission.viewCrm);
-    if (location.startsWith('/tasks')) return allows(CodexPermission.viewTasks);
+    if (location.startsWith('/calendar')) return allows(CodexPermission.viewTasks) || allows(CodexPermission.viewProjects) || allows(CodexPermission.viewSocial);
+    if (location.startsWith('/tasks')) return allows(CodexPermission.viewTasks) || allows(CodexPermission.manageTasks);
     if (location.startsWith('/projects')) return allows(CodexPermission.viewProjects) || allows(CodexPermission.manageProjects);
-    if (location.startsWith('/team')) return allows(CodexPermission.viewTeam);
     if (location.startsWith('/users')) return allows(CodexPermission.manageUsers);
     if (location.startsWith('/reports')) return allows(CodexPermission.viewReports);
     if (location.startsWith('/targets')) return allows(CodexPermission.viewTargets);
@@ -230,19 +265,61 @@ class AccessPolicy {
     if (location.startsWith('/notifications')) return allows(CodexPermission.viewNotifications);
     if (location.startsWith('/chat')) return allows(CodexPermission.viewChat);
     if (location.startsWith('/social')) return allows(CodexPermission.viewSocial);
-    if (location.startsWith('/erp')) return allows(CodexPermission.viewErp);
+    if (location.startsWith('/erp')) {
+      return allows(CodexPermission.viewErp) ||
+          allows(CodexPermission.viewFinance) ||
+          allows(CodexPermission.viewSubscriptions) ||
+          allows(CodexPermission.manageSubscriptions);
+    }
     if (location.startsWith('/invoices')) return allows(CodexPermission.viewFinance);
+    if (location.startsWith('/settings/system-logs')) return role == CodexRole.owner;
     if (location.startsWith('/settings/excel-training')) return allows(CodexPermission.manageSettings) || allows(CodexPermission.importClients);
-    if (location.startsWith('/settings') || location.startsWith('/profile')) return allows(CodexPermission.viewSettings);
-    if (location.startsWith('/attendance')) return allows(CodexPermission.viewAttendance);
+    // A signed-in user can always open their own profile; this does not grant
+    // access to shared settings or other users' account records.
+    if (location == '/profile' || location.startsWith('/profile/')) return true;
+    if (location.startsWith('/settings')) return allows(CodexPermission.viewSettings);
+    if (location.startsWith('/attendance')) {
+      return allows(CodexPermission.viewAttendance) ||
+          allows(CodexPermission.viewAllAttendance) ||
+          allows(CodexPermission.manageAttendance) ||
+          allows(CodexPermission.reviewAttendance);
+    }
     if (location.startsWith('/contracts')) return allows(CodexPermission.viewContracts) || allows(CodexPermission.manageContracts);
-    if (location.startsWith('/knowledge')) return allows(CodexPermission.viewKnowledge);
+    if (location.startsWith('/knowledge')) {
+      return allows(CodexPermission.viewKnowledge) ||
+          allows(CodexPermission.manageKnowledge);
+    }
+    if (location.startsWith('/approvals')) {
+      return allows(CodexPermission.reviewAttendance) ||
+          allows(CodexPermission.manageAttendance) ||
+          allows(CodexPermission.manageTargets) ||
+          (allows(CodexPermission.manageFinance) && allows(CodexPermission.viewFinance)) ||
+          allows(CodexPermission.manageAi) ||
+          allows(CodexPermission.manageKnowledge);
+    }
     if (location.startsWith('/automation')) return allows(CodexPermission.viewAutomation);
     if (location.startsWith('/ai')) return allows(CodexPermission.viewAi);
     if (location.startsWith('/integrations')) return allows(CodexPermission.viewIntegrations);
     if (location.startsWith('/sales')) return allows(CodexPermission.viewSales);
     if (location.startsWith('/infrastructure')) return allows(CodexPermission.viewInfrastructure);
     return false;
+  }
+
+  /// Returns the first module the signed-in user can actually open.
+  /// This keeps users with a restricted home permission from being stranded
+  /// on an inaccessible route after login or a deep link.
+  String? firstAllowedLocation({String? excluding}) {
+    const candidates = <String>[
+      '/home', '/clients', '/crm', '/tasks', '/projects', '/calendar',
+      '/reports', '/targets', '/notifications', '/chat', '/social', '/erp', '/approvals',
+      '/invoices', '/attendance', '/contracts', '/knowledge', '/automation',
+      '/ai', '/integrations', '/sales', '/infrastructure',
+      '/users', '/audit', '/settings', '/profile',
+    ];
+    for (final candidate in candidates) {
+      if (candidate != excluding && allowsLocation(candidate)) return candidate;
+    }
+    return null;
   }
 
   factory AccessPolicy.fromClaims(Map<String, dynamic> claims) {

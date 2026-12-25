@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 class CodexColors {
   CodexColors._();
-  static const primary = Color(0xFF087BFF);
-  static const primaryDark = Color(0xFF0756D9);
-  static const navy = Color(0xFF07172D);
+  static const primary = Color(0xFF2563EB);
+  static const primaryDark = Color(0xFF1D4ED8);
+  static const navy = Color(0xFF080A0F);
   static const background = Color(0xFFF4F7FC);
   static const surface = Colors.white;
   static const text = Color(0xFF152238);
@@ -16,10 +16,10 @@ class CodexColors {
 
   // Shared layout tokens for the Premium Corporate design system.
   static const sidebar = navy;
-  static const sidebarBorder = Color(0xFF243B5A);
+  static const sidebarBorder = Color(0xFF20242D);
   static const sidebarText = Color(0xFFB7C5D8);
-  static const sidebarSelected = Color(0xFF16365C);
-  static const sidebarAccent = Color(0xFF78B8FF);
+  static const sidebarSelected = Color(0xFF172554);
+  static const sidebarAccent = Color(0xFF93B4FF);
   static const surfaceSoft = Color(0xFFF8FAFD);
   static const spacingXs = 4.0;
   static const spacingSm = 8.0;
@@ -37,7 +37,7 @@ class CodexTheme {
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(seedColor: CodexColors.primary, brightness: Brightness.light)
         .copyWith(primary: CodexColors.primary, secondary: const Color(0xFF20A7E8), surface: Colors.white, onSurface: CodexColors.text, error: CodexColors.danger);
-    final base = ThemeData(useMaterial3: true, colorScheme: scheme, scaffoldBackgroundColor: CodexColors.background, visualDensity: VisualDensity.standard);
+    final base = ThemeData(useMaterial3: true, fontFamily: 'NotoNaskhArabic', colorScheme: scheme, scaffoldBackgroundColor: CodexColors.background, visualDensity: VisualDensity.standard);
     return base.copyWith(
       appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: CodexColors.text, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, toolbarHeight: 70, titleTextStyle: TextStyle(color: CodexColors.text, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: -.25)),
       cardTheme: CardThemeData(color: Colors.white, elevation: 1.2, shadowColor: const Color(0x14152638), surfaceTintColor: Colors.transparent, margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CodexColors.radiusLg), side: const BorderSide(color: CodexColors.border))),
@@ -65,7 +65,7 @@ class CodexTheme {
   static ThemeData get dark {
     final scheme = ColorScheme.fromSeed(seedColor: CodexColors.primary, brightness: Brightness.dark)
         .copyWith(primary: const Color(0xFF4AA3FF), secondary: const Color(0xFF35B9F2), surface: const Color(0xFF172338), onSurface: const Color(0xFFEAF1FB));
-    final base = ThemeData(useMaterial3: true, brightness: Brightness.dark, colorScheme: scheme, scaffoldBackgroundColor: const Color(0xFF0B1424), visualDensity: VisualDensity.standard);
+    final base = ThemeData(useMaterial3: true, fontFamily: 'NotoNaskhArabic', brightness: Brightness.dark, colorScheme: scheme, scaffoldBackgroundColor: const Color(0xFF0B1424), visualDensity: VisualDensity.standard);
     return base.copyWith(
       appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF111E32), foregroundColor: Colors.white, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, toolbarHeight: 70, titleTextStyle: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
       cardTheme: CardThemeData(color: const Color(0xFF172338), elevation: 1.2, shadowColor: const Color(0x55000000), surfaceTintColor: Colors.transparent, margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CodexColors.radiusLg), side: const BorderSide(color: Color(0xFF2A3B54)))),
