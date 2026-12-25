@@ -1,0 +1,357 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../domain/task_item.dart';
+
+const _allowedOfflineStatuses = {
+  'todo',
+  'in_progress',
+  'blocked',
+  'done',
+  'cancelled',
+};
+
+class OfflineTaskStatusOperation {
+  const OfflineTaskStatusOperation({
+    required this.ownerUid,
+    required this.operationId,
+    required this.taskId,
+    required this.expectedUpdatedAt,
+    required this.newStatus,
+    required this.createdAt,
+    this.state = 'pending',
+    this.serverUpdatedAt,
+  });
+
+  final String ownerUid;
+  final String operationId;
+  final String taskId;
+  final String expectedUpdatedAt;
+  final String newStatus;
+  final DateTime createdAt;
+  final String state;
+  final String? serverUpdatedAt;
+
+  factory OfflineTaskStatusOperation.create({
+    required String ownerUid,
+    required String taskId,
+    required DateTime expectedUpdatedAt,
+    required TaskStatus newStatus,
+  }) {
+    if (ownerUid.isEmpty || taskId.isEmpty) {
+      throw ArgumentError('A signed-in account and task are required.');
+    }
+    return OfflineTaskStatusOperation(
+      ownerUid: ownerUid,
+      operationId: _uuidV4(),
+      taskId: taskId,
+      expectedUpdatedAt: expectedUpdatedAt.toUtc().toIso8601String(),
+      newStatus: newStatus.databaseValue,
+      createdAt: DateTime.now().toUtc(),
+    );
+  }
+
+  OfflineTaskStatusOperation asConflict(String currentUpdatedAt) =>
+      OfflineTaskStatusOperation(
+        ownerUid: ownerUid,
+        operationId: operationId,
+        taskId: taskId,
+        expectedUpdatedAt: expectedUpdatedAt,
+        newStatus: newStatus,
+        createdAt: createdAt,
+        state: 'conflict',
+        serverUpdatedAt: currentUpdatedAt,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'owner_uid': ownerUid,
+        'operation_id': operationId,
+        'task_id': taskId,
+        'expected_updated_at': expectedUpdatedAt,
+        'new_status': newStatus,
+        'created_at': createdAt.toUtc().toIso8601String(),
+        'state': state,
+        'server_updated_at': serverUpdatedAt,
+      };
+
+  factory OfflineTaskStatusOperation.fromJson(Map<String, dynamic> json) {
+    final status = json['new_status'] as String?;
+    final state = json['state'] as String? ?? 'pending';
+    if (status == null || !_allowedOfflineStatuses.contains(status) ||
+        (state != 'pending' && state != 'conflict')) {
+      throw const FormatException('Unsupported offline task operation.');
+    }
+    return OfflineTaskStatusOperation(
+      ownerUid: json['owner_uid'] as String,
+      operationId: json['operation_id'] as String,
+      taskId: json['task_id'] as String,
+      expectedUpdatedAt: json['expected_updated_at'] as String,
+      newStatus: status,
+      createdAt: DateTime.parse(json['created_at'] as String).toUtc(),
+      state: state,
+      serverUpdatedAt: json['server_updated_at'] as String?,
+    );
+  }
+}
+
+/// A bounded encrypted outbox. It stores only task IDs, status changes and
+/// version metadata — never task titles, client details, credentials or files.
+class EncryptedTaskStatusOutbox {
+  EncryptedTaskStatusOutbox({
+    FlutterSecureStorage? storage,
+    AesGcm? cipher,
+  })  : _storage = storage ?? const FlutterSecureStorage(),
+        _cipher = cipher ?? AesGcm.with256bits();
+
+  static const int maxOperations = 100;
+  static const int maxEncryptedPayloadBytes = 64 * 1024;
+
+  final FlutterSecureStorage _storage;
+  final AesGcm _cipher;
+  Future<void> _tail = Future<void>.value();
+
+  String _queueKey(String uid) => 'codex.task.outbox.v1.$uid';
+  String _secretKey(String uid) => 'codex.task.outbox.key.v1.$uid';
+  List<int> _aad(String uid) => utf8.encode('codex-task-outbox:$uid:v1');
+
+  Future<T> _serialized<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _tail = _tail.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
+  }
+
+  Future<List<OfflineTaskStatusOperation>> read(String uid) =>
+      _serialized(() => _readUnlocked(uid));
+
+  Future<void> enqueue(OfflineTaskStatusOperation operation) =>
+      _serialized(() async {
+        _validateOwner(operation.ownerUid, operation);
+        final items = await _readUnlocked(operation.ownerUid);
+        final existingIndex = items.indexWhere(
+          (item) => item.operationId == operation.operationId,
+        );
+        if (existingIndex >= 0) {
+          final existing = items[existingIndex];
+          if (existing.taskId != operation.taskId ||
+              existing.expectedUpdatedAt != operation.expectedUpdatedAt ||
+              existing.newStatus != operation.newStatus) {
+            throw StateError('Offline operation ID was reused with a different payload.');
+          }
+          return;
+        }
+        if (items.length >= maxOperations) {
+          throw StateError('قائمة المزامنة ممتلئة. اتصل بالإنترنت لمزامنة التغييرات أولاً.');
+        }
+        await _writeUnlocked(operation.ownerUid, [...items, operation]);
+      });
+
+  Future<void> remove(String uid, String operationId) =>
+      _serialized(() async {
+        final items = await _readUnlocked(uid);
+        await _writeUnlocked(
+          uid,
+          items.where((item) => item.operationId != operationId).toList(),
+        );
+      });
+
+  Future<void> markConflict(
+    String uid,
+    String operationId,
+    String currentUpdatedAt,
+  ) =>
+      _serialized(() async {
+        final items = await _readUnlocked(uid);
+        final updated = items.map((item) {
+          if (item.operationId != operationId) return item;
+          return item.asConflict(currentUpdatedAt);
+        }).toList(growable: false);
+        await _writeUnlocked(uid, updated);
+      });
+
+  /// Deletes both encrypted data and its per-account encryption key.
+  /// Call this on sign-out/account removal before another user signs in.
+  Future<void> clearUser(String uid) => _serialized(() async {
+        await _storage.delete(key: _queueKey(uid));
+        await _storage.delete(key: _secretKey(uid));
+      });
+
+  void _validateOwner(String uid, OfflineTaskStatusOperation operation) {
+    if (uid.isEmpty || operation.ownerUid != uid ||
+        !_allowedOfflineStatuses.contains(operation.newStatus) ||
+        operation.state != 'pending') {
+      throw ArgumentError('Invalid offline task operation scope.');
+    }
+  }
+
+  Future<List<int>> _loadOrCreateKey(String uid) async {
+    final stored = await _storage.read(key: _secretKey(uid));
+    if (stored != null) return base64Decode(stored);
+    final generated = await _cipher.newSecretKey();
+    final bytes = await generated.extractBytes();
+    await _storage.write(key: _secretKey(uid), value: base64Encode(bytes));
+    return bytes;
+  }
+
+  Future<List<OfflineTaskStatusOperation>> _readUnlocked(String uid) async {
+    if (uid.isEmpty) throw ArgumentError.value(uid, 'uid');
+    final raw = await _storage.read(key: _queueKey(uid));
+    if (raw == null) return const [];
+
+    final storedKey = await _storage.read(key: _secretKey(uid));
+    if (storedKey == null) {
+      throw StateError('مفتاح تشفير بيانات المزامنة غير موجود؛ تم إيقاف القراءة لحماية البيانات.');
+    }
+
+    final envelope = jsonDecode(raw);
+    if (envelope is! Map<String, dynamic> || envelope['version'] != 1) {
+      throw const FormatException('Unsupported encrypted task outbox format.');
+    }
+    final box = SecretBox(
+      base64Decode(envelope['cipher_text'] as String),
+      nonce: base64Decode(envelope['nonce'] as String),
+      mac: Mac(base64Decode(envelope['mac'] as String)),
+    );
+    final plaintext = await _cipher.decrypt(
+      box,
+      secretKey: SecretKey(base64Decode(storedKey)),
+      aad: _aad(uid),
+    );
+    final decoded = jsonDecode(utf8.decode(plaintext));
+    if (decoded is! List) {
+      throw const FormatException('Invalid encrypted task outbox payload.');
+    }
+    final items = decoded
+        .map((item) => OfflineTaskStatusOperation.fromJson(
+              Map<String, dynamic>.from(item as Map),
+            ))
+        .toList(growable: false);
+    if (items.any((item) => item.ownerUid != uid)) {
+      throw StateError('Offline task outbox account scope mismatch.');
+    }
+    return items;
+  }
+
+  Future<void> _writeUnlocked(
+    String uid,
+    List<OfflineTaskStatusOperation> items,
+  ) async {
+    if (items.isEmpty) {
+      await _storage.delete(key: _queueKey(uid));
+      return;
+    }
+    final plaintext = utf8.encode(
+      jsonEncode(items.map((item) => item.toJson()).toList(growable: false)),
+    );
+    if (plaintext.length > maxEncryptedPayloadBytes) {
+      throw StateError('Offline task outbox exceeded its safe size limit.');
+    }
+    final keyBytes = await _loadOrCreateKey(uid);
+    final encrypted = await _cipher.encrypt(
+      plaintext,
+      secretKey: SecretKey(keyBytes),
+      aad: _aad(uid),
+    );
+    await _storage.write(
+      key: _queueKey(uid),
+      value: jsonEncode({
+        'version': 1,
+        'nonce': base64Encode(encrypted.nonce),
+        'cipher_text': base64Encode(encrypted.cipherText),
+        'mac': base64Encode(encrypted.mac.bytes),
+      }),
+    );
+  }
+}
+
+class OfflineTaskSyncSummary {
+  const OfflineTaskSyncSummary({
+    required this.applied,
+    required this.conflicts,
+    required this.pending,
+  });
+
+  final int applied;
+  final int conflicts;
+  final int pending;
+}
+
+/// Replays only the allowlisted task-status operations through the
+/// server-side idempotent RPC. It stops on transport/server errors so the
+/// remaining encrypted operations stay queued for a later retry.
+class OfflineTaskStatusSyncService {
+  OfflineTaskStatusSyncService(this._client, this._outbox);
+
+  final SupabaseClient _client;
+  final EncryptedTaskStatusOutbox _outbox;
+
+  Future<OfflineTaskSyncSummary> syncPending() async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
+
+    var applied = 0;
+    var conflicts = 0;
+    final items = await _outbox.read(uid);
+
+    for (final operation in items) {
+      if (operation.state == 'conflict') {
+        conflicts++;
+        continue;
+      }
+
+      final result = await _client.rpc(
+        'apply_codex_offline_task_status',
+        params: {
+          'p_operation_id': operation.operationId,
+          'p_task_id': operation.taskId,
+          'p_expected_updated_at': operation.expectedUpdatedAt,
+          'p_new_status': operation.newStatus,
+        },
+      );
+
+      if (result is! Map) {
+        throw const FormatException('Invalid task sync response.');
+      }
+      final outcome = result['outcome'] as String?;
+      if (outcome == 'applied') {
+        await _outbox.remove(uid, operation.operationId);
+        applied++;
+      } else if (outcome == 'conflict') {
+        final current = result['current_updated_at'] as String?;
+        if (current == null) {
+          throw const FormatException('Conflict response omitted the current task version.');
+        }
+        await _outbox.markConflict(uid, operation.operationId, current);
+        conflicts++;
+      } else {
+        throw StateError('Unexpected task sync outcome.');
+      }
+    }
+
+    final remaining = await _outbox.read(uid);
+    return OfflineTaskSyncSummary(
+      applied: applied,
+      conflicts: conflicts,
+      pending: remaining.where((item) => item.state == 'pending').length,
+    );
+  }
+}
+
+String _uuidV4() {
+  final random = Random.secure();
+  final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+}
