@@ -10,6 +10,7 @@ on:
   push:
     branches:
       - main
+      - codex/phase2-ai-operations-completion
     paths:
       - 'supabase/functions/**'
       - 'supabase/migrations/**'
