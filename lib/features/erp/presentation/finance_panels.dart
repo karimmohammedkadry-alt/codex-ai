@@ -543,13 +543,17 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     var clientNames = <String, String>{};
     if (clientIds.isNotEmpty) {
       try {
-        final clients = await client.from('clients')
-            .select('id,full_name')
-            .inFilter('id', clientIds);
-        clientNames = {
-          for (final row in clients)
-            row['id'].toString(): row['full_name']?.toString() ?? 'عميل',
-        };
+        const batchSize = 200;
+        for (var offset = 0; offset < clientIds.length; offset += batchSize) {
+          final batch = clientIds.skip(offset).take(batchSize).toList();
+          final clients = await client.from('clients')
+              .select('id,full_name')
+              .inFilter('id', batch);
+          for (final row in clients) {
+            clientNames[row['id'].toString()] =
+                row['full_name']?.toString() ?? 'عميل';
+          }
+        }
       } catch (_) {
         // Subscription visibility must not depend on separate client-list access.
       }
