@@ -1,6 +1,17 @@
 /// Client-side navigation hints only. Supabase RLS remains the source of truth.
 enum CodexRole { owner, admin, member }
 
+/// Mirrors the database rule for whether an assigned permission template
+/// contributes to a user's effective permissions.
+bool permissionTemplateApplies({
+  required bool isActive,
+  required String? templateDepartment,
+  required String? userDepartment,
+}) =>
+    isActive &&
+    (templateDepartment == null ||
+        templateDepartment == userDepartment);
+
 enum CodexPermission {
   viewHome, viewClients, viewAllClients, viewTargets, updateAssignedClients, manageClients,
   deleteClients, exportAllClients, importClients, assignClients, viewCrm,
