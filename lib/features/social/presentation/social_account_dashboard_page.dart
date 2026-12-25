@@ -224,7 +224,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.error_outline_rounded, size: 42),
                 const SizedBox(height: 10),
-                Text('${codexText(context, 'تعذر تحميل لوحة الصفحة')}: ${snapshot.error}', textAlign: TextAlign.center),
+                Text(codexText(context, 'تعذر تحميل بيانات لوحة الصفحة. تحقق من اتصال الإنترنت وحاول مرة أخرى.'), textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: Text(codexText(context, 'إعادة المحاولة'))),
               ]),
