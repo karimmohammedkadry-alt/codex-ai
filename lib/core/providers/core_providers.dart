@@ -6,6 +6,7 @@ import '../repositories/session_repository.dart';
 import '../services/auth_service.dart';
 import '../security/access_control_service.dart';
 import '../security/access_policy.dart';
+import '../services/supabase_connection_monitor.dart';
 
 final supabaseReadyProvider = Provider<bool>((ref) => ref.watch(supabaseClientProvider) != null);
 final supabaseClientProvider = Provider<SupabaseClient?>((ref) {
@@ -44,5 +45,14 @@ final accessPolicyProvider = FutureProvider<AccessPolicy>((ref) async {
   } catch (error, stackTrace) {
     AppLogger.error('Access policy loading failed', error, stackTrace);
     rethrow;
+  }
+});
+final supabaseConnectionStatusProvider = StreamProvider.autoDispose<SupabaseConnectionStatus>((ref) async* {
+  final monitor = SupabaseConnectionMonitor();
+  ref.onDispose(monitor.dispose);
+  yield SupabaseConnectionStatus.checking;
+  while (true) {
+    yield await monitor.check();
+    await Future<void>.delayed(const Duration(seconds: 20));
   }
 });
