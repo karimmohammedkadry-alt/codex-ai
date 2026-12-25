@@ -228,7 +228,18 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
         if (snapshot.hasError) {
           return Card(child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Text(codexText(context, 'تعذر تحميل ملخص الفواتير الآن. حاول مرة أخرى.')),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(codexText(context, 'تعذر تحميل ملخص الفواتير. تحقق من الاتصال وحاول مرة أخرى.')),
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _future = _load()),
+                  icon: const Icon(Icons.refresh),
+                  label: Text(codexText(context, 'إعادة المحاولة')),
+                ),
+              ),
+            ]),
           ));
         }
         final rows = snapshot.data ?? [];
@@ -265,9 +276,9 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
               ),
             ]),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              _ErpSummary(value: rows.length.toString(), label: 'إجمالي الفواتير', icon: Icons.receipt_long_outlined),
-              _ErpSummary(value: outstanding.length.toString(), label: 'فواتير مفتوحة', icon: Icons.hourglass_bottom_rounded),
-              _ErpSummary(value: overdue.toString(), label: 'متأخرة الاستحقاق', icon: Icons.warning_amber_rounded),
+              _ErpSummary(value: rows.length.toString(), label: codexText(context, 'إجمالي الفواتير'), icon: Icons.receipt_long_outlined),
+              _ErpSummary(value: outstanding.length.toString(), label: codexText(context, 'فواتير مفتوحة'), icon: Icons.hourglass_bottom_rounded),
+              _ErpSummary(value: overdue.toString(), label: codexText(context, 'متأخرة الاستحقاق'), icon: Icons.warning_amber_rounded),
             ]),
             const SizedBox(height: 10),
             Text('${codexText(context, 'إجمالي الرصيد المستحق')}: ${_totals(rows)}', style: const TextStyle(fontWeight: FontWeight.w800)),
