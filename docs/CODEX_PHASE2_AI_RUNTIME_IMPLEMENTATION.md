@@ -124,3 +124,12 @@ Any new tool requires a typed JSON schema, explicit permission key, risk level, 
 - Do not deploy Edge Functions or change Supabase secrets without separate approval.
 - Do not run Flutter tests, analyzer, builds, Production migrations, GitHub merge, or Vercel deployment without separate authorization.
 - This work does not modify social pages, social account connections, or electronic-signature functionality.
+
+
+## Phase 2 follow-up — 25 December 2026
+
+- Added migration source `20261225190000_cleanup_expired_codex_ai_agent_memory.sql` on the isolated Phase 2 implementation branch. It defines a server-only cleanup function with an empty `search_path`, revokes direct execution from `PUBLIC`, `anon`, and `authenticated`, and schedules daily expiry cleanup through the existing `pg_cron` mechanism.
+- The migration has **not** been applied to Production. Its scheduling and deletion behavior remain unverified until a separately authorized database change and controlled verification.
+- Existing Agent task creation remains protected by the atomic `execute_codex_ai_agent_task_create` RPC, which returns the stored result for an already-succeeded call rather than inserting a duplicate task. Recovery intentionally fails stale work without automatic replay; this avoids replaying uncertain side effects.
+- Gemini planning records provider-reported input/output token counts when present. Cost remains unknown unless the provider or a verified pricing source supplies it; the UI must not fabricate actual spend.
+- Remaining Phase 2 acceptance still requires review of atomic run/tool transitions, durable operational metrics beyond loaded history, approval aging/escalation, retention and audit behavior, runtime secret configuration, Edge Function deployment, role-specific acceptance, and the broader security/backup/platform release checklist. Those production/configuration actions are outside the current authorization.
