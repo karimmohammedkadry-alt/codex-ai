@@ -88,7 +88,7 @@ flutter test
 - The latest recorded production inventory has **88 public tables; all 88 have RLS enabled**. CODEX is online-only: the application requires a live Supabase Auth health response before opening the product UI; no offline workspace or local business-data mode is supported.
 - SQL migrations are stored in `supabase/migrations/`.
 - Before applying migrations, compare local and remote history with `supabase migration list`. Never run `supabase db push` while versions are out of sync.
-- Verified on 2026-12-25: the source tree and Production migration ledger each contain **248 entries**, and every migration filename version matches a Production ledger version. Recheck both sides before each future schema change; do not use `supabase db push` to bypass a mismatch.
+- Verified on 2026-12-25: the source tree and Production migration ledger each contain **249 entries**, and every migration filename version matches a Production ledger version. Recheck both sides before each future schema change; do not use `supabase db push` to bypass a mismatch.
 - The Phase 62 audit branch reconciles the local filename for `harden_client_excel_import_idempotency` with the version already recorded remotely. No production schema or business data was changed by that filename correction.
 
 ## Production integration status
