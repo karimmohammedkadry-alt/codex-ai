@@ -55,7 +55,7 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 2. Review Arabic/English, RTL/LTR, light/dark/system, desktop/tablet/mobile, loading/error/empty states, and permission-specific screens.
 3. Keep existing social screens unchanged.
 4. Review Web, Windows, and Android workflows without claiming release readiness until artifacts are verified.
-5. Record offline/sync as a separate architecture gap; the current application remains online-only.
+5. Record offline/sync as a separate architecture gap; the current application is online-first. Only task-status updates have a limited encrypted local outbox; clients, projects, CRM, finance, attachments, and the broader workspace do not provide full offline operation or OS-level background synchronization.
 
 ### 6. Security and operations
 1. Review RLS, grants, RPCs, SECURITY DEFINER functions, Storage policies, session handling, and permission overrides.
