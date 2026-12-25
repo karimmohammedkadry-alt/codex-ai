@@ -178,3 +178,18 @@ Four branch filenames were aligned to the versions/names already recorded in Pro
 - `20261225004319_guard_project_qa_bug_and_deployment_transitions.sql` → `20261225004319_20261225004110_guard_project_qa_bug_and_deployment_transitions.sql`
 
 This is repository filename reconciliation only. It does not authorize a migration push or any Production schema/data change.
+
+
+## Phase 1 follow-up — task initial-state guard (2026-12-25)
+
+A read-only source/Production review found that task dependency validation ran on status UPDATE but not on INSERT. Normal Flutter task creation starts at `todo`, but a direct API caller could attempt to insert a new task already marked `in_progress` or `done`.
+
+- Applied Production migration `20261225144751_guard_task_initial_state`.
+- Added `private.guard_codex_task_initial_state()` as a trigger-only SECURITY DEFINER function with an empty search path.
+- Added `trg_guard_task_initial_state` BEFORE INSERT on `public.tasks`.
+- New tasks must have `status='todo'`, `started_at IS NULL`, and `completed_at IS NULL`.
+- EXECUTE is revoked from PUBLIC, anon, and authenticated. Catalog verification confirmed anon/authenticated EXECUTE false and the INSERT trigger exists.
+- The migration source is `supabase/migrations/20261225144751_guard_task_initial_state.sql`; a static catalog regression assertion is in `supabase/tests/task_initial_state_guard_regression.sql`.
+- No task rows were inserted or modified; no synthetic Production data was created.
+
+After this migration, the branch contains **256** SQL migration files and Production contains **256** ledger entries, with exact version/name matching and no source-only or ledger-only entries.
