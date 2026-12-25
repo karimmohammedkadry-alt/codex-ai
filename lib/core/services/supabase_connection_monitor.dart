@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
@@ -31,9 +33,14 @@ class SupabaseConnectionMonitor {
         uri,
         headers: {'apikey': AppConfig.supabasePublishableKey},
       ).timeout(const Duration(seconds: 7));
-      return response.statusCode >= 200 && response.statusCode < 500
-          ? SupabaseConnectionStatus.online
-          : SupabaseConnectionStatus.unavailable;
+      if (response.statusCode != 200) {
+        return SupabaseConnectionStatus.unavailable;
+      }
+      final payload = jsonDecode(response.body);
+      if (payload is! Map<String, dynamic> || payload['name'] != 'GoTrue') {
+        return SupabaseConnectionStatus.unavailable;
+      }
+      return SupabaseConnectionStatus.online;
     } catch (_) {
       return SupabaseConnectionStatus.unavailable;
     }
