@@ -174,11 +174,18 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
   Future<List<Map<String, dynamic>>> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('تعذر الاتصال بالخدمة');
-    final rows = await db.from('client_invoices')
-        .select('invoice_number,status,total_amount,paid_amount,currency,due_date')
-        .order('created_at', ascending: false)
-        .limit(500);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    const pageSize = 500;
+    final rows = <Map<String, dynamic>>[];
+    for (var offset = 0;; offset += pageSize) {
+      final page = await db.from('client_invoices')
+          .select('id,invoice_number,status,total_amount,paid_amount,currency,due_date')
+          .order('created_at', ascending: false)
+          .order('id', ascending: true)
+          .range(offset, offset + pageSize - 1);
+      rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+      if (page.length < pageSize) break;
+    }
+    return rows;
   }
 
   String _totals(List<Map<String, dynamic>> rows) {
@@ -250,12 +257,12 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
               ),
             ]),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              _ErpSummary(value: rows.length.toString(), label: 'الفواتير المحملة', icon: Icons.receipt_long_outlined),
+              _ErpSummary(value: rows.length.toString(), label: 'إجمالي الفواتير', icon: Icons.receipt_long_outlined),
               _ErpSummary(value: outstanding.length.toString(), label: 'فواتير مفتوحة', icon: Icons.hourglass_bottom_rounded),
               _ErpSummary(value: overdue.toString(), label: 'متأخرة الاستحقاق', icon: Icons.warning_amber_rounded),
             ]),
             const SizedBox(height: 10),
-            Text('${codexText(context, 'الرصيد المستحق ضمن السجلات المحملة')}: ${_totals(rows)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text('${codexText(context, 'إجمالي الرصيد المستحق')}: ${_totals(rows)}', style: const TextStyle(fontWeight: FontWeight.w800)),
             if (rows.isEmpty)
               Padding(
                 padding: EdgeInsets.only(top: 8),
