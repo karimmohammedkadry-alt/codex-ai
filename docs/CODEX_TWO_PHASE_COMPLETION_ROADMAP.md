@@ -11,7 +11,7 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 - Keep CODEX identity, current visual direction, working business data, and existing routes. Redesign incrementally; do not randomly replace the product identity.
 - Existing social pages and connected-account state remain untouched. No new social linking, OAuth, provider sync, or social redesign.
 - No employee leave/holiday module.
-- **Electronic signatures are permanently out of scope.** Do not build signing UI, signature-provider integrations, signing URLs, provider webhooks, or signature approval flows. Contracts remain ordinary business records with document upload, download, version history, and audit history. Existing empty signature tables/permissions are legacy database artifacts and must be cleaned up through a reviewed migration before they can be considered fully removed from the schema.
+- **Electronic signatures are permanently out of scope.** Do not build signing UI, signature-provider integrations, signing URLs, provider webhooks, or signature approval flows. Contracts remain ordinary business records with document upload, download, version history, and audit history. Legacy signature tables and permission keys were removed from Production by migration `20261222234129_remove_legacy_electronic_signature_schema.sql`; no signing workflow is in scope.
 - Do not run Flutter tests, analyzer, builds, production SQL/migrations, deployments, or merges unless the owner separately authorizes them.
 - Do not merge to `main` or deploy Vercel Production without separate explicit approval.
 
@@ -138,13 +138,14 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 - Task dependency checks now use actual task start timestamps through the Production `tasks.started_at` column and its status-transition trigger.
 - Client timeline loading and AI finance insights were also aligned with complete paged data and net-of-approved-reversals calculations.
 - The legacy Admin account's invalid `department='Admin'` value was normalized to null in Production; the existing directory-sync trigger updated `chat_contacts` consistently.
+- Legacy electronic-signature tables and permission keys are absent from Production after the reviewed cleanup migration `20261222234129_remove_legacy_electronic_signature_schema.sql`; the contract status constraint no longer includes a signature-pending state.
 - Client details now expose permission-scoped assignment history, and assignee directory enrichment is paginated. Production currently has no client-assignment history rows.
 - All 75 database permission keys match the 75 Dart permission keys. The Owner-only permission editor no longer offers an inapplicable override action on Owner cards.
 - Finance reporting currently reads the canonical `client_payments` ledger only; Production currently has no payment rows, so double-counting behavior cannot be validated against live payment examples.
 - PR #38 remains open and draft. No merge, Vercel build/deployment, or Edge Function deployment was performed.
 - Flutter analyzer, tests, and platform builds remain intentionally deferred until the final verification pass.
 
-**Phase 1 remains INCOMPLETE.** The remaining work includes role-by-role acceptance, legacy signature-schema cleanup review, complete backup/restore evidence, and final security/UX acceptance. Contract version lineage and signed-URL issuance audit are implemented; actual download completion is not independently verified.
+**Phase 1 remains INCOMPLETE.** The remaining work includes role-by-role acceptance, complete backup/restore evidence, and final security/UX acceptance. Contract version lineage and signed-URL issuance audit are implemented; actual download completion is not independently verified. Legacy signature schema cleanup is complete.
 
 ## Working discipline
 
