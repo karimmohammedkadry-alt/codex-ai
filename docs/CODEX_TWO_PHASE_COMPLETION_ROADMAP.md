@@ -1,6 +1,6 @@
 # CODEX Completion Roadmap — Two Phases
 
-**Working branch:** `codex/phase1-core-redesign-ai-foundation`  
+**Working branch:** `codex/phase2-ai-operations-completion`  
 **Baseline:** `phase67/employee-hr-completion`
 
 This is the active completion plan. It replaces the former three-stage roadmap. It is an implementation plan, not a claim that every item is complete.
@@ -74,7 +74,7 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 
 ## Phase 2 — AI operations, intelligence, and final readiness
 
-**Status: IN PROGRESS.** The Phase 2 runtime implementation contract is at `docs/CODEX_PHASE2_AI_RUNTIME_IMPLEMENTATION.md`. A code-owned tool allowlist, server-side Edge Function source for registry/plan/execute/cancel, and Flutter Agent console integration for configuration, runs, approvals, execution, and cancellation have been added. Production currently has zero configured Agents or Agent tools. `codex-ai-agent-runtime` is deployed and active at version 1, but that deployed version is older than the current branch source and does not include the branch's lease heartbeat/renewal and CORS-origin hardening. No Edge Function deployment or secret change was made in this completion work.
+**Status: IN PROGRESS.** The Phase 2 runtime implementation contract is at `docs/CODEX_PHASE2_AI_RUNTIME_IMPLEMENTATION.md`. The code-owned tool allowlist, server-side runtime, Flutter Agent console, lease handling, CORS-origin controls, rate limiting, and expired-memory cleanup are implemented in the development branch. Production `codex-ai-agent-runtime` is deployed as version 4 with JWT verification enabled. Production migrations `20261225193131` and `20261225193136` are applied; the five-minute cleanup schedule is active and the per-user quota is enforced before Gemini calls or run creation. Production currently has zero configured Agent profiles and zero Agent tools, so end-to-end Agent execution remains blocked on an approved Agent definition and owner-managed Gemini secret. This status supersedes the historical version-1 note.
 
 **Goal:** Turn the AI foundation into controlled digital workers and finish the system's management and release-readiness layer.
 
@@ -199,3 +199,30 @@ This section supersedes earlier Phase 2 notes above that described the Agent run
 - Security catalog review of the 37 authenticated-executable SECURITY DEFINER functions confirmed all 37 have an empty/fixed `search_path` configuration and none are executable by `anon`. Thirty-six definitions directly reference the authenticated CODEX actor helper or `auth.uid()`, while one uses the active-account helper; 24 include explicit permission/role-gate markers and 20 include an active-account check. A coarse definition screen found no obvious function lacking both identity and authorization markers, but this is not a substitute for per-function adversarial testing. No blanket revokes were applied. Leaked-password protection remains disabled due to the current Supabase plan limitation; the private login rate-limit table's RLS-without-policy notice is intentional.
 
 **Phase 2 status:** AI runtime rate limiting, memory cleanup scheduling, and deployment are implemented in Production. Phase 2 is **not release-ready** until Agent configuration/Gemini secret availability, end-to-end execution, CI/tests, backup/restore, Android signing, UI/device acceptance, and the outstanding security review are demonstrated. No claim of full completion or launch readiness is made by this update.
+
+
+## Current execution status — 25 December 2026
+
+**Active branch:** `codex/phase2-ai-operations-completion`  
+**Current reviewed commit:** `71d81ac496dad56aeb8ba58cc12da91b9303a621`  
+**Draft review:** [PR #39](https://github.com/karimmohammedkadry-alt/codex-ai/pull/39), not merged.
+
+### Work completed or already present in this branch
+- Phase 2 AI runtime hardening, atomic per-user quota, bounded expired-memory cleanup, and dashboard truncation disclosure.
+- Phase 1 functional sweep for project schedule baselines, project expense attribution, Knowledge review, automation editor, and unified approvals.
+- Audit Logs use paginated server-side retrieval; internal Chat has older-message pagination; Notifications use paginated retrieval. Earlier Stage 3 notes describing these as fixed-size-only are historical and superseded by the current source.
+- Offline support remains intentionally limited to an encrypted task-status outbox and bounded encrypted Tasks snapshot. Other modules are online-only; no OS-level background worker exists.
+- Automation conditions now use trigger-specific field choices in the editor. A matching database validator migration and regression assertion were added to the branch; these are source changes only and have not been applied to Production.
+
+### Explicitly excluded from this execution request
+- Google Gemini API secret configuration.
+- Backup destination, backup jobs, or restore drills.
+- User-role, permission-matrix, RLS, or authorization changes.
+
+### Remaining work within the requested scope
+- Complete CI checks for the current PR head and inspect any failures before accepting the branch.
+- Finish source-level functional review of remaining business workflows and add focused regression coverage where a safe, deterministic test is possible.
+- Review Android/Web/Windows artifact quality. Public Android signing remains blocked until the owner supplies a keystore through secure repository secrets; never commit signing material.
+- Browser/device visual acceptance remains blocked until a safe preview or target-device session is available.
+- Cross-module offline support and background synchronization remain incomplete and must not be represented as delivered.
+- No Production deployment, PR merge, or Vercel promotion is included in this work.
