@@ -226,7 +226,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
               const SizedBox(height: 12),
               Wrap(spacing: 8, children: [
                 ChoiceChip(
-                  label: Text(codexText(context, 'العملاء النشطون')),
+                  label: Text(codexText(context, 'قائمة العملاء')),
                   selected: !showArchived,
                   onSelected: (_) => ref.read(clientsShowArchivedProvider.notifier).state = false,
                 ),
