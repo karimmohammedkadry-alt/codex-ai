@@ -290,7 +290,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
       _refresh();
       if (mounted) _notice(count == 0
           ? 'مفيش مهام مرتبطة بالمشروع لحفظ خط أساس ليها.'
-          : 'تم حفظ خط الأساس لـ $count مهمة.');
+          : '${codexText(context, 'تم حفظ خط الأساس لـ ')}$count${codexText(context, ' مهمة.')}');
     } catch (_) {
       if (mounted) _notice('تعذر حفظ خط الأساس. راجع صلاحيات إدارة المشروع والمهام.');
     }
