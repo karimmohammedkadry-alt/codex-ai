@@ -83,6 +83,7 @@ class SettingsPage extends ConsumerWidget {
                 DropdownMenuItem(value: 'en', child: Text('English')),
               ], onChanged: (value) async {
                 if (value == null) return;
+                final previousLocale = ref.read(preferredLocaleProvider);
                 ref.read(preferredLocaleProvider.notifier).state = value;
                 try {
                   await ref.read(settingsRepositoryProvider).save(
@@ -92,6 +93,7 @@ class SettingsPage extends ConsumerWidget {
                   );
                 } catch (error, stackTrace) {
                   AppLogger.error('Language preference save failed', error, stackTrace);
+                  ref.read(preferredLocaleProvider.notifier).state = previousLocale;
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(locale == 'ar' ? 'تعذر حفظ اللغة. حاول مرة أخرى.' : 'Could not save the language. Please try again.')), 
                   );
@@ -113,6 +115,7 @@ class SettingsPage extends ConsumerWidget {
                 DropdownMenuItem(value: 'system', child: Text(locale == 'ar' ? 'حسب إعداد الجهاز' : 'System default')),
               ], onChanged: (value) async {
                 if (value == null) return;
+                final previousTheme = ref.read(preferredThemeProvider);
                 ref.read(preferredThemeProvider.notifier).state = value;
                 try {
                   await ref.read(settingsRepositoryProvider).save(
@@ -122,6 +125,7 @@ class SettingsPage extends ConsumerWidget {
                   );
                 } catch (error, stackTrace) {
                   AppLogger.error('Appearance preference save failed', error, stackTrace);
+                  ref.read(preferredThemeProvider.notifier).state = previousTheme;
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(locale == 'ar' ? 'تعذر حفظ المظهر. حاول مرة أخرى.' : 'Could not save the appearance. Please try again.')), 
                   );
@@ -134,6 +138,7 @@ class SettingsPage extends ConsumerWidget {
               title: Text(locale == 'ar' ? 'الإشعارات داخل التطبيق' : 'In-app notifications'),
               value: notifications,
               onChanged: (value) async {
+                final previousNotifications = ref.read(notificationsEnabledProvider);
                 ref.read(notificationsEnabledProvider.notifier).state = value;
                 try {
                   await ref.read(settingsRepositoryProvider).save(
@@ -143,6 +148,7 @@ class SettingsPage extends ConsumerWidget {
                   );
                 } catch (error, stackTrace) {
                   AppLogger.error('Notification preference save failed', error, stackTrace);
+                  ref.read(notificationsEnabledProvider.notifier).state = previousNotifications;
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(locale == 'ar' ? 'تعذر حفظ إعداد الإشعارات. حاول مرة أخرى.' : 'Could not save notification settings. Please try again.')), 
                   );
