@@ -71,16 +71,27 @@ class AccessControlService {
           .maybeSingle();
       final templateId = assignment?['template_id'] as String?;
       if (templateId != null) {
-        final templateRows = await _client
-            .from('permission_template_items')
-            .select('permission_key,is_allowed')
-            .eq('template_id', templateId);
-        for (final item in templateRows) {
-          final key = item['permission_key'] as String?;
-          for (final permission in CodexPermission.values) {
-            if (permissionKey(permission) == key) {
-              templatePermissions[permission] = item['is_allowed'] == true;
-              break;
+        final template = await _client
+            .from('permission_templates')
+            .select('department_key,is_active')
+            .eq('id', templateId)
+            .maybeSingle();
+        final templateDepartment = template?['department_key'] as String?;
+        final templateIsActive = template?['is_active'] == true;
+        final departmentMatches = templateDepartment == null ||
+            templateDepartment == department;
+        if (templateIsActive && departmentMatches) {
+          final templateRows = await _client
+              .from('permission_template_items')
+              .select('permission_key,is_allowed')
+              .eq('template_id', templateId);
+          for (final item in templateRows) {
+            final key = item['permission_key'] as String?;
+            for (final permission in CodexPermission.values) {
+              if (permissionKey(permission) == key) {
+                templatePermissions[permission] = item['is_allowed'] == true;
+                break;
+              }
             }
           }
         }
