@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../settings/presentation/settings_providers.dart';
 import 'notifications_providers.dart';
+import '../data/notifications_repository.dart';
 
 class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
@@ -18,6 +19,13 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   final List<dynamic> _olderNotifications = [];
   bool _loadingOlder = false;
   bool _hasMore = true;
+
+  void _markOlderRead(String id) {
+    final index = _olderNotifications.indexWhere((item) => item.id == id);
+    if (index < 0) return;
+    final item = _olderNotifications[index] as CodexNotification;
+    setState(() => _olderNotifications[index] = item.copyWithReadAt(DateTime.now().toUtc()));
+  }
 
   Future<void> _loadOlder(List<dynamic> currentItems) async {
     if (_loadingOlder || !_hasMore) return;
@@ -91,14 +99,15 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                 ),
                 data: (items) {
                   final allItems = [...items, ..._olderNotifications];
+                  final hasMore = _hasMore && (items.length == 100 || _olderNotifications.isNotEmpty);
                   if (allItems.isEmpty) return const _EmptyNotifications(hasAny: false);
                   return Column(
                     children: [
                       for (var index = 0; index < allItems.length; index++) ...[
                         if (index > 0) const SizedBox(height: 10),
-                        _NotificationTile(item: allItems[index], ref: ref),
+                        _NotificationTile(item: allItems[index], ref: ref, onRead: () => _markOlderRead(allItems[index].id)),
                       ],
-                      if (_hasMore) ...[
+                      if (hasMore) ...[
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
                           onPressed: _loadingOlder ? null : () => _loadOlder(items),
@@ -120,9 +129,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
 }
 
 class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({required this.item, required this.ref});
+  const _NotificationTile({required this.item, required this.ref, required this.onRead});
   final dynamic item;
   final WidgetRef ref;
+  final VoidCallback onRead;
 
   @override
   Widget build(BuildContext context) {
@@ -150,6 +160,7 @@ class _NotificationTile extends StatelessWidget {
                 onPressed: () async {
                   try {
                     await ref.read(notificationsRepositoryProvider).markRead(item.id);
+                    onRead();
                     ref.invalidate(notificationsProvider);
                   } catch (error, stackTrace) {
                     AppLogger.error('Mark notification as read failed', error, stackTrace);

@@ -19,6 +19,16 @@ class CodexNotification {
   final DateTime createdAt;
   final DateTime? readAt;
   bool get isRead => readAt != null;
+
+  CodexNotification copyWithReadAt(DateTime value) => CodexNotification(
+        id: id,
+        title: title,
+        body: body,
+        category: category,
+        relatedEntityId: relatedEntityId,
+        createdAt: createdAt,
+        readAt: value,
+      );
 }
 
 class NotificationsRepository {
