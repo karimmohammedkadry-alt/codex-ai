@@ -222,6 +222,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
             : 'notify_owner';
         draft.title.text = raw['title']?.toString() ?? '';
         draft.body.text = (raw['body'] ?? raw['description'])?.toString() ?? '';
+        draft.userUid.text = raw['user_uid']?.toString() ?? '';
         final priority = raw['priority']?.toString() ?? 'medium';
         draft.priority = const {'low', 'medium', 'high', 'urgent'}.contains(priority)
             ? priority
@@ -329,6 +330,9 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
       }else{
         if(draft.title.text.trim().isNotEmpty)action['title']=draft.title.text.trim();
         if(draft.body.text.trim().isNotEmpty)action['body']=draft.body.text.trim();
+        if(draft.type=='notify_user'&&draft.userUid.text.trim().isNotEmpty) {
+          action['user_uid']=draft.userUid.text.trim();
+        }
       }
       return action;
     }).toList(growable:false);
@@ -455,6 +459,13 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
                           maxLines:2,
                           decoration:InputDecoration(labelText:codexText(context, _actions[i].type=='create_task'?'وصف المهمة':'نص الإشعار')),
                         ),
+                        if(_actions[i].type=='notify_user')...[
+                          const SizedBox(height:8),
+                          TextField(
+                            controller:_actions[i].userUid,
+                            decoration:InputDecoration(labelText:codexText(context, 'معرف مستخدم محدد (اختياري)')),
+                          ),
+                        ],
                         if(_actions[i].type=='create_task')...[
                           const SizedBox(height:8),
                           DropdownButtonFormField<String>(
@@ -490,7 +501,8 @@ class _AutomationActionDraft{
   String priority='medium';
   final title=TextEditingController();
   final body=TextEditingController();
-  void dispose(){title.dispose();body.dispose();}
+  final userUid=TextEditingController();
+  void dispose(){title.dispose();body.dispose();userUid.dispose();}
 }
 
 class _AutomationConditionDraft{
