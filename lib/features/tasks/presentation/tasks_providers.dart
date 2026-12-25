@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -73,17 +77,34 @@ class TasksActions {
       final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
       ref.invalidate(tasksProvider);
       return summary;
-    } catch (error, stackTrace) {
-      // Keep the encrypted operation: retrying the same operation ID is safe
-      // even if the server applied it but the response was lost.
-      AppLogger.warning('Task status queued for retry', error, stackTrace);
-      final remaining = await outbox.read(uid);
-      return OfflineTaskSyncSummary(
-        applied: 0,
-        conflicts: remaining.where((item) => item.state == 'conflict').length,
-        pending: remaining.where((item) => item.state == 'pending').length,
-      );
+    } on SocketException catch (error, stackTrace) {
+      return _pendingSummary(outbox, uid, error, stackTrace);
+    } on TimeoutException catch (error, stackTrace) {
+      return _pendingSummary(outbox, uid, error, stackTrace);
+    } on HttpException catch (error, stackTrace) {
+      return _pendingSummary(outbox, uid, error, stackTrace);
+    } on PostgrestException catch (error, stackTrace) {
+      // Structured Postgres errors are server rejections, not offline states.
+      if (error.code != null && error.code!.isNotEmpty) rethrow;
+      return _pendingSummary(outbox, uid, error, stackTrace);
     }
+  }
+
+  Future<OfflineTaskSyncSummary> _pendingSummary(
+    EncryptedTaskStatusOutbox outbox,
+    String uid,
+    Object error,
+    StackTrace stackTrace,
+  ) async {
+    // The server may have applied an operation before the connection failed;
+    // its stable operation ID makes the next replay idempotent.
+    AppLogger.warning('Task status queued for retry', error, stackTrace);
+    final remaining = await outbox.read(uid);
+    return OfflineTaskSyncSummary(
+      applied: 0,
+      conflicts: remaining.where((item) => item.state == 'conflict').length,
+      pending: remaining.where((item) => item.state == 'pending').length,
+    );
   }
 
   Future<void> delete(String id) async {
