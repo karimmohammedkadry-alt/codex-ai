@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:storage_client/storage_client.dart';
 import '../../../core/localization/codex_localization.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -161,6 +164,215 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
     }
   }
 
+  Future<List<Map<String, dynamic>>> _loadArticleAttachments(String articleId) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) throw StateError('قاعدة البيانات غير متصلة');
+    final rows = await db.from('knowledge_article_attachments')
+        .select('id,article_id,file_name,storage_path,mime_type,file_size_bytes,created_at')
+        .eq('article_id', articleId)
+        .order('created_at', ascending: false)
+        .order('id', ascending: true);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> _manageAttachments(
+    Map<String, dynamic> article,
+    bool canManage,
+  ) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    final articleId = article['id'].toString();
+    var future = _loadArticleAttachments(articleId);
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => Directionality(
+          textDirection: Directionality.of(context),
+          child: AlertDialog(
+            title: Text(codexText(context, 'مرفقات المقال')),
+            content: SizedBox(
+              width: MediaQuery.sizeOf(context).width < 700
+                  ? MediaQuery.sizeOf(context).width * .86
+                  : 560,
+              height: 360,
+              child: FutureBuilder<List<Map<String, dynamic>>>(
+                future: future,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Text(codexText(context, 'تعذر تحميل المرفقات. تحقق من صلاحيات المقال والاتصال.')),
+                    );
+                  }
+                  final attachments = snapshot.data ?? const <Map<String, dynamic>>[];
+                  if (attachments.isEmpty) {
+                    return Center(child: Text(codexText(context, 'لا توجد مرفقات لهذا المقال.')));
+                  }
+                  return ListView.separated(
+                    itemCount: attachments.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final item = attachments[index];
+                      final size = ((item['file_size_bytes'] as num?)?.toInt() ?? 0);
+                      final sizeLabel = size >= 1024 * 1024
+                          ? '${(size / (1024 * 1024)).toStringAsFixed(1)} MB'
+                          : '${(size / 1024).ceil()} KB';
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.attach_file_rounded),
+                        title: Text(item['file_name']?.toString() ?? codexText(context, 'ملف')),
+                        subtitle: Text('$sizeLabel • ${item['mime_type'] ?? ''}'),
+                        onTap: () async {
+                          try {
+                            final signedUrl = await db.storage
+                                .from('codex-knowledge-files')
+                                .createSignedUrl(item['storage_path'].toString(), 300);
+                            final opened = await launchUrl(
+                              Uri.parse(signedUrl),
+                              mode: LaunchMode.externalApplication,
+                            );
+                            if (!opened && mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(codexText(context, 'تعذر فتح الملف على هذا الجهاز.'))),
+                              );
+                            }
+                          } catch (error) {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(codexText(context, 'تعذر إنشاء رابط آمن للمرفق. تحقق من صلاحيات الوصول.'))),
+                              );
+                            }
+                          }
+                        },
+                        trailing: canManage
+                            ? IconButton(
+                                tooltip: codexText(context, 'حذف المرفق'),
+                                icon: const Icon(Icons.delete_outline_rounded),
+                                onPressed: () async {
+                                  final confirmed = await showDialog<bool>(
+                                    context: dialogContext,
+                                    builder: (confirmContext) => AlertDialog(
+                                      title: Text(codexText(context, 'حذف المرفق؟')),
+                                      content: Text(codexText(context, 'سيتم حذف الملف الخاص المرتبط بهذا المقال.')),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(confirmContext, false),
+                                          child: Text(codexText(context, 'إلغاء')),
+                                        ),
+                                        FilledButton(
+                                          onPressed: () => Navigator.pop(confirmContext, true),
+                                          child: Text(codexText(context, 'حذف')),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (confirmed != true) return;
+                                  try {
+                                    await db.storage.from('codex-knowledge-files')
+                                        .remove([item['storage_path'].toString()]);
+                                    await db.from('knowledge_article_attachments')
+                                        .delete().eq('id', item['id']);
+                                    setDialogState(() {
+                                      future = _loadArticleAttachments(articleId);
+                                    });
+                                  } catch (error) {
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text(codexText(context, 'تعذر حذف المرفق. لم يتم تجاهل الخطأ؛ راجع الاتصال والصلاحيات.'))),
+                                      );
+                                    }
+                                  }
+                                },
+                              )
+                            : const Icon(Icons.open_in_new_rounded),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+            actions: [
+              if (canManage)
+                TextButton.icon(
+                  onPressed: () async {
+                    try {
+                      final file = await FilePicker.pickFile(
+                        type: FileType.custom,
+                        allowedExtensions: ['pdf', 'doc', 'docx', 'xlsx', 'png', 'jpg', 'jpeg', 'webp', 'txt'],
+                      );
+                      if (file == null) return;
+                      final bytes = await file.readAsBytes();
+                      if (bytes.isEmpty || bytes.length > 20 * 1024 * 1024) {
+                        throw StateError(codexText(context, 'الملف فارغ أو أكبر من 20 ميجابايت.'));
+                      }
+                      final ext = (file.extension ?? '').toLowerCase();
+                      final mime = switch (ext) {
+                        'pdf' => 'application/pdf',
+                        'doc' => 'application/msword',
+                        'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                        'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        'png' => 'image/png',
+                        'webp' => 'image/webp',
+                        'txt' => 'text/plain',
+                        _ => 'image/jpeg',
+                      };
+                      final rawName = file.name.split('/').last
+                          .split(String.fromCharCode(92)).last;
+                      final safeName = rawName
+                          .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+                      final boundedName = safeName.length > 120
+                          ? safeName.substring(safeName.length - 120)
+                          : safeName;
+                      final displayName = rawName.length > 255
+                          ? rawName.substring(rawName.length - 255)
+                          : rawName;
+                      final storagePath = '$articleId/${DateTime.now().microsecondsSinceEpoch}_$boundedName';
+                      await db.storage.from('codex-knowledge-files').uploadBinary(
+                        storagePath,
+                        bytes,
+                        fileOptions: FileOptions(contentType: mime, upsert: false),
+                      );
+                      try {
+                        await db.from('knowledge_article_attachments').insert({
+                          'article_id': articleId,
+                          'file_name': displayName,
+                          'storage_path': storagePath,
+                          'mime_type': mime,
+                          'file_size_bytes': bytes.length,
+                          'uploaded_by_uid': db.auth.currentUser!.id,
+                        });
+                      } catch (_) {
+                        await db.storage.from('codex-knowledge-files').remove([storagePath]);
+                        rethrow;
+                      }
+                      setDialogState(() {
+                        future = _loadArticleAttachments(articleId);
+                      });
+                    } catch (error) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(codexText(context, 'تعذر رفع المرفق. تحقق من النوع والحجم والصلاحيات وحاول مرة أخرى.'))),
+                        );
+                      }
+                    }
+                  },
+                  icon: const Icon(Icons.upload_file_rounded),
+                  label: Text(codexText(context, 'رفع مرفق')),
+                ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(codexText(context, 'إغلاق')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _openArticle(Map<String, dynamic> article, bool canManage) {
     showDialog<void>(
       context: context,
@@ -190,6 +402,11 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
             ),
           ),
           actions: [
+            TextButton.icon(
+              onPressed: () => _manageAttachments(article, canManage),
+              icon: const Icon(Icons.attach_file_rounded),
+              label: Text(codexText(context, 'المرفقات')),
+            ),
             if (canManage)
               TextButton.icon(
                 onPressed: () => _showHistory(article),
