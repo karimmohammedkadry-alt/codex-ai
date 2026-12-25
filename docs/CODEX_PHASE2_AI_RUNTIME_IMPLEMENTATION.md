@@ -128,6 +128,7 @@ Any new tool requires a typed JSON schema, explicit permission key, risk level, 
 
 ## Phase 2 follow-up — 25 December 2026
 
+- Added migration source `20261225190001_add_atomic_ai_agent_run_rate_limit.sql` and wired the Edge Function to consume a server-side per-user quota before calling Gemini or creating a run. The default limit is 10 planning requests per user per 60-second window; quota increments are atomic and the quota table is private. The migration is source-only and has not been applied to Production.
 - Added migration source `20261225190000_cleanup_expired_codex_ai_agent_memory.sql` on the isolated Phase 2 implementation branch. It defines a server-only cleanup function with an empty `search_path`, revokes direct execution from `PUBLIC`, `anon`, and `authenticated`, and schedules daily expiry cleanup through the existing `pg_cron` mechanism.
 - The migration has **not** been applied to Production. Its scheduling and deletion behavior remain unverified until a separately authorized database change and controlled verification.
 - Existing Agent task creation remains protected by the atomic `execute_codex_ai_agent_task_create` RPC, which returns the stored result for an already-succeeded call rather than inserting a duplicate task. Recovery intentionally fails stale work without automatic replay; this avoids replaying uncertain side effects.
