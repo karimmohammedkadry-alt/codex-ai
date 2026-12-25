@@ -146,7 +146,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
     final access = policy.valueOrNull;
     final showArchived = ref.watch(clientsShowArchivedProvider);
     final canManageArchive = access?.allows(CodexPermission.viewAllClients) == true &&
-        access?.allows(CodexPermission.deleteClients) == true;
+        access?.allows(CodexPermission.manageClients) == true;
     final assigneeNames = ref.watch(clientAssigneeNamesProvider).valueOrNull ?? const <String, String>{};
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(textDirection: Directionality.of(context), child: Scaffold(
