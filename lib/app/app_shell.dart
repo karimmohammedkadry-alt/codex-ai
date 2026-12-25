@@ -65,6 +65,8 @@ class AppShell extends ConsumerWidget {
 
   void _openMore(BuildContext context, WidgetRef ref) {
     final current = GoRouterState.of(context).matchedLocation;
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    bool canOpen(String path) => policy?.allowsLocation(path) ?? false;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -93,56 +95,60 @@ class AppShell extends ConsumerWidget {
                     _openWorkspaceSearch(context, ref);
                   },
                 ),
-                _MoreGroup(
+                if (['/clients','/crm','/sales','/contracts','/invoices'].any(canOpen))
+                  _MoreGroup(
                   title: isArabic ? 'مركز الأعمال' : 'Business',
                   icon: Icons.handshake_outlined,
                   expanded: ['/clients','/crm','/sales','/contracts','/invoices'].any(current.startsWith),
                   children: [
-                    _MoreItem(icon: Icons.people_alt_outlined, title: 'العملاء', selected: current.startsWith('/clients'), onTap: () => _navigate(sheetContext, '/clients')),
-                    _MoreItem(icon: Icons.hub_outlined, title: 'CRM والمتابعات', selected: current.startsWith('/crm'), onTap: () => _navigate(sheetContext, '/crm')),
-                    _MoreItem(icon: Icons.point_of_sale_outlined, title: 'المبيعات وعروض الأسعار', selected: current.startsWith('/sales'), onTap: () => _navigate(sheetContext, '/sales')),
-                    _MoreItem(icon: Icons.description_outlined, title: 'العقود', selected: current.startsWith('/contracts'), onTap: () => _navigate(sheetContext, '/contracts')),
-                    _MoreItem(icon: Icons.receipt_long_outlined, title: 'فواتير العملاء', selected: current.startsWith('/invoices'), onTap: () => _navigate(sheetContext, '/invoices')),
+                    if (canOpen('/clients')) _MoreItem(icon: Icons.people_alt_outlined, title: 'العملاء', selected: current.startsWith('/clients'), onTap: () => _navigate(sheetContext, '/clients')),
+                    if (canOpen('/crm')) _MoreItem(icon: Icons.hub_outlined, title: 'CRM والمتابعات', selected: current.startsWith('/crm'), onTap: () => _navigate(sheetContext, '/crm')),
+                    if (canOpen('/sales')) _MoreItem(icon: Icons.point_of_sale_outlined, title: 'المبيعات وعروض الأسعار', selected: current.startsWith('/sales'), onTap: () => _navigate(sheetContext, '/sales')),
+                    if (canOpen('/contracts')) _MoreItem(icon: Icons.description_outlined, title: 'العقود', selected: current.startsWith('/contracts'), onTap: () => _navigate(sheetContext, '/contracts')),
+                    if (canOpen('/invoices')) _MoreItem(icon: Icons.receipt_long_outlined, title: 'فواتير العملاء', selected: current.startsWith('/invoices'), onTap: () => _navigate(sheetContext, '/invoices')),
                   ],
                 ),
-                _MoreGroup(
+                if (['/tasks','/calendar','/projects','/knowledge','/automation'].any(canOpen))
+                  _MoreGroup(
                   title: isArabic ? 'مركز التشغيل' : 'Operations',
                   icon: Icons.work_outline_rounded,
                   expanded: ['/tasks','/calendar','/projects','/knowledge','/automation'].any(current.startsWith),
                   children: [
-                    _MoreItem(icon: Icons.task_alt_outlined, title: 'المهام', selected: current.startsWith('/tasks'), onTap: () => _navigate(sheetContext, '/tasks')),
-                    _MoreItem(icon: Icons.calendar_month_outlined, title: 'التقويم الموحد', selected: current.startsWith('/calendar'), onTap: () => _navigate(sheetContext, '/calendar')),
-                    _MoreItem(icon: Icons.account_tree_outlined, title: 'المشروعات', selected: current.startsWith('/projects'), onTap: () => _navigate(sheetContext, '/projects')),
-                    _MoreItem(icon: Icons.menu_book_outlined, title: 'قاعدة المعرفة', selected: current.startsWith('/knowledge'), onTap: () => _navigate(sheetContext, '/knowledge')),
-                    _MoreItem(icon: Icons.bolt_outlined, title: 'الأتمتة', selected: current.startsWith('/automation'), onTap: () => _navigate(sheetContext, '/automation')),
+                    if (canOpen('/tasks')) _MoreItem(icon: Icons.task_alt_outlined, title: 'المهام', selected: current.startsWith('/tasks'), onTap: () => _navigate(sheetContext, '/tasks')),
+                    if (canOpen('/calendar')) _MoreItem(icon: Icons.calendar_month_outlined, title: 'التقويم الموحد', selected: current.startsWith('/calendar'), onTap: () => _navigate(sheetContext, '/calendar')),
+                    if (canOpen('/projects')) _MoreItem(icon: Icons.account_tree_outlined, title: 'المشروعات', selected: current.startsWith('/projects'), onTap: () => _navigate(sheetContext, '/projects')),
+                    if (canOpen('/knowledge')) _MoreItem(icon: Icons.menu_book_outlined, title: 'قاعدة المعرفة', selected: current.startsWith('/knowledge'), onTap: () => _navigate(sheetContext, '/knowledge')),
+                    if (canOpen('/automation')) _MoreItem(icon: Icons.bolt_outlined, title: 'الأتمتة', selected: current.startsWith('/automation'), onTap: () => _navigate(sheetContext, '/automation')),
                   ],
                 ),
-                _MoreGroup(
+                if (['/chat','/attendance','/targets','/users'].any(canOpen))
+                  _MoreGroup(
                   title: isArabic ? 'مركز الفريق' : 'Team',
                   icon: Icons.groups_2_outlined,
                   expanded: ['/chat','/attendance','/targets','/users'].any(current.startsWith),
                   children: [
-                    _MoreItem(icon: Icons.forum_outlined, title: 'مركز المحادثات', selected: current.startsWith('/chat'), onTap: () => _navigate(sheetContext, '/chat')),
-                    _MoreItem(icon: Icons.track_changes_outlined, title: 'الأهداف والأداء', selected: current.startsWith('/targets'), onTap: () => _navigate(sheetContext, '/targets')),
-                    _MoreItem(icon: Icons.access_time_rounded, title: 'الحضور والانصراف', selected: current == '/attendance', onTap: () => _navigate(sheetContext, '/attendance')),
-                    _MoreItem(icon: Icons.calendar_month_outlined, title: 'الشيفتات وجداول الدوام', selected: current.startsWith('/attendance/shifts'), onTap: () => _navigate(sheetContext, '/attendance/shifts')),
-                    _MoreItem(icon: Icons.manage_accounts_outlined, title: 'إدارة المستخدمين', selected: current.startsWith('/users'), onTap: () => _navigate(sheetContext, '/users')),
+                    if (canOpen('/chat')) _MoreItem(icon: Icons.forum_outlined, title: 'مركز المحادثات', selected: current.startsWith('/chat'), onTap: () => _navigate(sheetContext, '/chat')),
+                    if (canOpen('/targets')) _MoreItem(icon: Icons.track_changes_outlined, title: 'الأهداف والأداء', selected: current.startsWith('/targets'), onTap: () => _navigate(sheetContext, '/targets')),
+                    if (canOpen('/attendance')) _MoreItem(icon: Icons.access_time_rounded, title: 'الحضور والانصراف', selected: current == '/attendance', onTap: () => _navigate(sheetContext, '/attendance')),
+                    if (canOpen('/attendance/shifts')) _MoreItem(icon: Icons.calendar_month_outlined, title: 'الشيفتات وجداول الدوام', selected: current.startsWith('/attendance/shifts'), onTap: () => _navigate(sheetContext, '/attendance/shifts')),
+                    if (canOpen('/users')) _MoreItem(icon: Icons.manage_accounts_outlined, title: 'إدارة المستخدمين', selected: current.startsWith('/users'), onTap: () => _navigate(sheetContext, '/users')),
                   ],
                 ),
-                _MoreGroup(
+                if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/settings','/profile'].any(canOpen))
+                  _MoreGroup(
                   title: isArabic ? 'مركز التحكم' : 'Control',
                   icon: Icons.settings_suggest_outlined,
                   expanded: ['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/settings','/profile'].any(current.startsWith),
                   children: [
-                    _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية والتشغيل', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
-                    _MoreItem(icon: Icons.assessment_outlined, title: 'التقارير والتحليلات', selected: current.startsWith('/reports'), onTap: () => _navigate(sheetContext, '/reports')),
-                    _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _navigate(sheetContext, '/notifications')),
-                    _MoreItem(icon: Icons.auto_awesome_outlined, title: 'مساعد CODEX', selected: current.startsWith('/ai'), onTap: () => _navigate(sheetContext, '/ai')),
-                    _MoreItem(icon: Icons.api_outlined, title: 'تكاملات API', selected: current.startsWith('/integrations'), onTap: () => _navigate(sheetContext, '/integrations')),
-                    _MoreItem(icon: Icons.monitor_heart_outlined, title: 'مراقبة البنية التحتية', selected: current.startsWith('/infrastructure'), onTap: () => _navigate(sheetContext, '/infrastructure')),
-                    _MoreItem(icon: Icons.security_outlined, title: 'سجل المراجعة', selected: current.startsWith('/audit'), onTap: () => _navigate(sheetContext, '/audit')),
-                    _MoreItem(icon: Icons.person_outline_rounded, title: 'الملف الشخصي', selected: current.startsWith('/profile'), onTap: () => _navigate(sheetContext, '/profile')),
-                    _MoreItem(icon: Icons.settings_outlined, title: 'الإعدادات', selected: current.startsWith('/settings'), onTap: () => _navigate(sheetContext, '/settings')),
+                    if (canOpen('/erp')) _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية والتشغيل', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
+                    if (canOpen('/reports')) _MoreItem(icon: Icons.assessment_outlined, title: 'التقارير والتحليلات', selected: current.startsWith('/reports'), onTap: () => _navigate(sheetContext, '/reports')),
+                    if (canOpen('/notifications')) _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _navigate(sheetContext, '/notifications')),
+                    if (canOpen('/ai')) _MoreItem(icon: Icons.auto_awesome_outlined, title: 'مساعد CODEX', selected: current.startsWith('/ai'), onTap: () => _navigate(sheetContext, '/ai')),
+                    if (canOpen('/integrations')) _MoreItem(icon: Icons.api_outlined, title: 'تكاملات API', selected: current.startsWith('/integrations'), onTap: () => _navigate(sheetContext, '/integrations')),
+                    if (canOpen('/infrastructure')) _MoreItem(icon: Icons.monitor_heart_outlined, title: 'مراقبة البنية التحتية', selected: current.startsWith('/infrastructure'), onTap: () => _navigate(sheetContext, '/infrastructure')),
+                    if (canOpen('/audit')) _MoreItem(icon: Icons.security_outlined, title: 'سجل المراجعة', selected: current.startsWith('/audit'), onTap: () => _navigate(sheetContext, '/audit')),
+                    if (canOpen('/profile')) _MoreItem(icon: Icons.person_outline_rounded, title: 'الملف الشخصي', selected: current.startsWith('/profile'), onTap: () => _navigate(sheetContext, '/profile')),
+                    if (canOpen('/settings')) _MoreItem(icon: Icons.settings_outlined, title: 'الإعدادات', selected: current.startsWith('/settings'), onTap: () => _navigate(sheetContext, '/settings')),
                   ],
                 ),
                 const Divider(height: 20),
@@ -736,6 +742,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
     final theme = Theme.of(context);
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final currentLocation = GoRouterState.of(context).matchedLocation;
+    bool canOpen(String path) => policy?.allowsLocation(path) ?? false;
     return Theme(
       data: theme.copyWith(
         colorScheme: theme.colorScheme.copyWith(
@@ -847,40 +854,40 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                               selected: widget.selected == 0,
                               onTap: () => widget.onSelect('/home'),
                             ),
-                          _SidebarGroup(title: 'مركز الأعمال', icon: Icons.handshake_outlined, children: [
-                            _SidebarUtility(icon: Icons.people_alt_outlined, label: 'العملاء', onTap: () => widget.onSelect('/clients')),
-                            _SidebarUtility(icon: Icons.hub_outlined, label: 'CRM والمتابعات', onTap: () => widget.onSelect('/crm')),
-                            _SidebarUtility(icon: Icons.point_of_sale_outlined, label: 'المبيعات والعروض', onTap: () => widget.onSelect('/sales')),
-                            _SidebarUtility(icon: Icons.description_outlined, label: 'العقود', onTap: () => widget.onSelect('/contracts')),
-                            _SidebarUtility(icon: Icons.receipt_long_outlined, label: 'الفواتير', onTap: () => widget.onSelect('/invoices')),
+                          if (['/clients','/crm','/sales','/contracts','/invoices'].any(canOpen)) _SidebarGroup(title: 'مركز الأعمال', icon: Icons.handshake_outlined, children: [
+                            if (canOpen('/clients')) _SidebarUtility(icon: Icons.people_alt_outlined, label: 'العملاء', onTap: () => widget.onSelect('/clients')),
+                            if (canOpen('/crm')) _SidebarUtility(icon: Icons.hub_outlined, label: 'CRM والمتابعات', onTap: () => widget.onSelect('/crm')),
+                            if (canOpen('/sales')) _SidebarUtility(icon: Icons.point_of_sale_outlined, label: 'المبيعات والعروض', onTap: () => widget.onSelect('/sales')),
+                            if (canOpen('/contracts')) _SidebarUtility(icon: Icons.description_outlined, label: 'العقود', onTap: () => widget.onSelect('/contracts')),
+                            if (canOpen('/invoices')) _SidebarUtility(icon: Icons.receipt_long_outlined, label: 'الفواتير', onTap: () => widget.onSelect('/invoices')),
                           ]),
-                          _SidebarGroup(title: 'مركز التشغيل', icon: Icons.work_outline_rounded, children: [
-                            _SidebarUtility(icon: Icons.task_alt_outlined, label: 'المهام', onTap: () => widget.onSelect('/tasks')),
-                            _SidebarUtility(icon: Icons.calendar_month_outlined, label: 'التقويم الموحد', onTap: () => widget.onSelect('/calendar')),
-                            _SidebarUtility(icon: Icons.account_tree_outlined, label: 'المشروعات', onTap: () => widget.onSelect('/projects')),
-                            _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => widget.onSelect('/knowledge')),
-                            _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => widget.onSelect('/automation')),
+                          if (['/tasks','/calendar','/projects','/knowledge','/automation'].any(canOpen)) _SidebarGroup(title: 'مركز التشغيل', icon: Icons.work_outline_rounded, children: [
+                            if (canOpen('/tasks')) _SidebarUtility(icon: Icons.task_alt_outlined, label: 'المهام', onTap: () => widget.onSelect('/tasks')),
+                            if (canOpen('/calendar')) _SidebarUtility(icon: Icons.calendar_month_outlined, label: 'التقويم الموحد', onTap: () => widget.onSelect('/calendar')),
+                            if (canOpen('/projects')) _SidebarUtility(icon: Icons.account_tree_outlined, label: 'المشروعات', onTap: () => widget.onSelect('/projects')),
+                            if (canOpen('/knowledge')) _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => widget.onSelect('/knowledge')),
+                            if (canOpen('/automation')) _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => widget.onSelect('/automation')),
                           ]),
-                          _SidebarGroup(title: 'مركز الفريق', icon: Icons.groups_2_outlined, children: [
-                            _SidebarUtility(icon: Icons.forum_outlined, label: 'مركز المحادثات', onTap: () => widget.onSelect('/chat')),
-                            _SidebarUtility(icon: Icons.track_changes_outlined, label: 'الأهداف والأداء', onTap: () => widget.onSelect('/targets')),
-                            _SidebarUtility(icon: Icons.access_time_rounded, label: 'الحضور والانصراف', onTap: () => widget.onSelect('/attendance')),
-                            _SidebarUtility(icon: Icons.calendar_month_outlined, label: 'الشيفتات وجداول الدوام', onTap: () => widget.onSelect('/attendance/shifts')),
-                            _SidebarUtility(icon: Icons.manage_accounts_outlined, label: 'المستخدمون', onTap: () => widget.onSelect('/users')),
+                          if (['/chat','/targets','/attendance','/users'].any(canOpen)) _SidebarGroup(title: 'مركز الفريق', icon: Icons.groups_2_outlined, children: [
+                            if (canOpen('/chat')) _SidebarUtility(icon: Icons.forum_outlined, label: 'مركز المحادثات', onTap: () => widget.onSelect('/chat')),
+                            if (canOpen('/targets')) _SidebarUtility(icon: Icons.track_changes_outlined, label: 'الأهداف والأداء', onTap: () => widget.onSelect('/targets')),
+                            if (canOpen('/attendance')) _SidebarUtility(icon: Icons.access_time_rounded, label: 'الحضور والانصراف', onTap: () => widget.onSelect('/attendance')),
+                            if (canOpen('/attendance/shifts')) _SidebarUtility(icon: Icons.calendar_month_outlined, label: 'الشيفتات وجداول الدوام', onTap: () => widget.onSelect('/attendance/shifts')),
+                            if (canOpen('/users')) _SidebarUtility(icon: Icons.manage_accounts_outlined, label: 'المستخدمون', onTap: () => widget.onSelect('/users')),
                           ]),
-                          _SidebarGroup(title: 'مركز السوشيال', icon: Icons.campaign_outlined, children: [
+                          if (canOpen('/social')) _SidebarGroup(title: 'مركز السوشيال', icon: Icons.campaign_outlined, children: [
                             _SidebarUtility(icon: Icons.campaign_outlined, label: 'مركز السوشيال', onTap: () => widget.onSelect('/social')),
                           ]),
-                          _SidebarGroup(title: 'مركز التحكم', icon: Icons.admin_panel_settings_outlined, children: [
-                            _SidebarUtility(icon: Icons.account_balance_wallet_outlined, label: 'المالية والتشغيل', onTap: () => widget.onSelect('/erp')),
-                            _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => widget.onSelect('/reports')),
-                            _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => widget.onSelect('/notifications')),
-                            _SidebarUtility(icon: Icons.auto_awesome_outlined, label: 'مساعد CODEX', onTap: () => widget.onSelect('/ai')),
-                            _SidebarUtility(icon: Icons.api_outlined, label: 'تكاملات API', onTap: () => widget.onSelect('/integrations')),
-                            _SidebarUtility(icon: Icons.monitor_heart_outlined, label: 'مراقبة البنية التحتية', onTap: () => widget.onSelect('/infrastructure')),
-                            _SidebarUtility(icon: Icons.security_outlined, label: 'سجل المراجعة', onTap: () => widget.onSelect('/audit')),
-                            _SidebarUtility(icon: Icons.person_outline_rounded, label: 'الملف الشخصي', onTap: () => widget.onSelect('/profile')),
-                            _SidebarUtility(icon: Icons.settings_outlined, label: 'الإعدادات', onTap: () => widget.onSelect('/settings')),
+                          if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/profile','/settings'].any(canOpen)) _SidebarGroup(title: 'مركز التحكم', icon: Icons.admin_panel_settings_outlined, children: [
+                            if (canOpen('/erp')) _SidebarUtility(icon: Icons.account_balance_wallet_outlined, label: 'المالية والتشغيل', onTap: () => widget.onSelect('/erp')),
+                            if (canOpen('/reports')) _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => widget.onSelect('/reports')),
+                            if (canOpen('/notifications')) _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => widget.onSelect('/notifications')),
+                            if (canOpen('/ai')) _SidebarUtility(icon: Icons.auto_awesome_outlined, label: 'مساعد CODEX', onTap: () => widget.onSelect('/ai')),
+                            if (canOpen('/integrations')) _SidebarUtility(icon: Icons.api_outlined, label: 'تكاملات API', onTap: () => widget.onSelect('/integrations')),
+                            if (canOpen('/infrastructure')) _SidebarUtility(icon: Icons.monitor_heart_outlined, label: 'مراقبة البنية التحتية', onTap: () => widget.onSelect('/infrastructure')),
+                            if (canOpen('/audit')) _SidebarUtility(icon: Icons.security_outlined, label: 'سجل المراجعة', onTap: () => widget.onSelect('/audit')),
+                            if (canOpen('/profile')) _SidebarUtility(icon: Icons.person_outline_rounded, label: 'الملف الشخصي', onTap: () => widget.onSelect('/profile')),
+                            if (canOpen('/settings')) _SidebarUtility(icon: Icons.settings_outlined, label: 'الإعدادات', onTap: () => widget.onSelect('/settings')),
                           ]),
                         ],
                       ),
