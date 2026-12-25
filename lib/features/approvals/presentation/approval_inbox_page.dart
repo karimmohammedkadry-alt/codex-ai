@@ -33,6 +33,7 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
     final canReviewTargets = policy.allows(CodexPermission.manageTargets);
     final canReviewFinance = policy.allows(CodexPermission.manageFinance) && policy.allows(CodexPermission.viewFinance);
     final canReviewAi = policy.allows(CodexPermission.manageAi);
+    final canReviewKnowledge = policy.allows(CodexPermission.manageKnowledge);
     final warnings = <String>[];
 
     Future<List<Map<String, dynamic>>> loadRows(
@@ -87,12 +88,22 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
               .order('created_at', ascending: false)
               .limit(100))
           : Future.value(<Map<String, dynamic>>[]),
+      canReviewKnowledge
+          ? loadRows('knowledge', () => db
+              .from('knowledge_articles')
+              .select('id,title,category,author_uid,submitted_by_uid,submitted_at,review_due_at')
+              .eq('status', 'pending_review')
+              .neq('submitted_by_uid', uid ?? '')
+              .order('submitted_at', ascending: false)
+              .limit(100))
+          : Future.value(<Map<String, dynamic>>[]),
     ]);
 
     final attendance = results[0];
     final targets = results[1];
     final reversals = results[2];
     final aiApprovals = results[3];
+    final knowledgeArticles = results[4];
 
     final employeeIds = <String>{
       ...attendance.map((row) => row['employee_uid']?.toString() ?? ''),
@@ -158,6 +169,8 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
       canReviewTargets: canReviewTargets,
       canReviewFinance: canReviewFinance,
       canReviewAi: canReviewAi,
+      knowledgeArticles: knowledgeArticles,
+      canReviewKnowledge: canReviewKnowledge,
       runsById: runsById,
       employeeNames: employeeNames,
       agentNames: agentNames,
@@ -321,6 +334,13 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
         case 'ai':
           await db.rpc('review_codex_ai_agent_run', params: {
             'p_run_id': item['run_id'],
+            'p_decision': decision,
+            'p_comment': comment,
+          });
+          break;
+        case 'knowledge':
+          await db.rpc('review_knowledge_article', params: {
+            'p_article_id': item['id'],
             'p_decision': decision,
             'p_comment': comment,
           });
@@ -529,8 +549,19 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
               );
             }).toList();
 
+            final knowledgeCards = data.knowledgeArticles.map((item) {
+              final author = _employeeLabel(data, item['author_uid']);
+              return _approvalCard(
+                kind: 'knowledge',
+                item: item,
+                id: item['id'].toString(),
+                title: _approvalText(context, 'مراجعة مقال: ${item['title']}', 'Review article: ${item['title']}'),
+                subtitle: '${item['category']} • ${_approvalText(context, 'الكاتب', 'Author')}: $author • ${_approvalText(context, 'تاريخ الإرسال', 'Submitted')}: ${_date(item['submitted_at'])}',
+              );
+            }).toList();
+
             final total = data.attendance.length + data.targets.length +
-                data.reversals.length + data.aiApprovals.length;
+                data.reversals.length + data.aiApprovals.length + data.knowledgeArticles.length;
 
             return RefreshIndicator(
               onRefresh: () async => _refresh(),
@@ -581,6 +612,7 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
                   if (data.canReviewTargets) _section(_approvalText(context, 'تحديثات الأهداف', 'Target updates'), Icons.track_changes_rounded, data.targets, targetCards),
                   if (data.canReviewFinance) _section(_approvalText(context, 'عكس المدفوعات', 'Payment reversals'), Icons.payments_outlined, data.reversals, reversalCards),
                   if (data.canReviewAi) _section(_approvalText(context, 'تشغيل AI Agents', 'AI Agent runs'), Icons.auto_awesome_outlined, data.aiApprovals, aiCards),
+                  if (data.canReviewKnowledge) _section(_approvalText(context, 'مراجعة قاعدة المعرفة', 'Knowledge article reviews'), Icons.menu_book_outlined, data.knowledgeArticles, knowledgeCards),
                 ],
               ),
             );
@@ -601,6 +633,8 @@ class _ApprovalInboxData {
     required this.canReviewTargets,
     required this.canReviewFinance,
     required this.canReviewAi,
+    required this.knowledgeArticles,
+    required this.canReviewKnowledge,
     required this.runsById,
     required this.employeeNames,
     required this.agentNames,
@@ -615,6 +649,8 @@ class _ApprovalInboxData {
   final bool canReviewTargets;
   final bool canReviewFinance;
   final bool canReviewAi;
+  final List<Map<String, dynamic>> knowledgeArticles;
+  final bool canReviewKnowledge;
   final Map<String, Map<String, dynamic>> runsById;
   final Map<String, String> employeeNames;
   final Map<String, String> agentNames;
