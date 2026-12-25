@@ -92,7 +92,8 @@ The staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`.
 
 ## Verification boundaries
 
-- Current Production migration reconciliation: **255/255** SQL migration files match the **255/255** Production ledger entries by both version and name. Four branch filenames were aligned to the already-applied Production ledger; SQL bodies were not changed and no migration was re-applied.
+- Current Production migration reconciliation: **256/256** SQL migration files match the **256/256** Production ledger entries by both version and name. Four branch filenames were aligned to the already-applied Production ledger; SQL bodies were not changed and no migration was re-applied.
+- Added and applied Production migration `20261225144751_guard_task_initial_state`: new tasks must start as `todo` with no actual start/completion timestamps. The trigger-only private SECURITY DEFINER function has an empty search path and no anon/authenticated EXECUTE; catalog verification confirms the INSERT trigger is active. This closes direct-API insertion of tasks as already In Progress/Done and preserves the guarded transition/dependency path.
 - Production currently reports **12/12 Edge Functions ACTIVE**. The 34 authenticated-callable SECURITY DEFINER warnings all have an empty search path and an actor/permission guard marker in their function definitions; this is a static catalog screen, not a substitute for full behavioral review. Supabase critical-severity issue list is empty; Performance and Health issue lists are empty.
 
 - The connection-monitor UI initially left a 20-second polling timer pending after AppShell test disposal. The provider was corrected in `9e9bb09` to use a cancellable Timer and close its stream on dispose.
