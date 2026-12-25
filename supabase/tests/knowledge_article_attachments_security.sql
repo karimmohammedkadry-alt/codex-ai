@@ -18,8 +18,11 @@ begin
     raise exception 'Knowledge attachment metadata must have RLS enabled';
   end if;
 
-  if has_table_privilege('anon', 'public.knowledge_article_attachments', 'select') then
-    raise exception 'anon must not read Knowledge attachment metadata';
+  if has_table_privilege('anon', 'public.knowledge_article_attachments', 'select')
+     or has_table_privilege('anon', 'public.knowledge_article_attachments', 'insert')
+     or has_table_privilege('anon', 'public.knowledge_article_attachments', 'update')
+     or has_table_privilege('anon', 'public.knowledge_article_attachments', 'delete') then
+    raise exception 'anon must have no Knowledge attachment metadata privileges';
   end if;
 
   if not has_table_privilege('authenticated', 'public.knowledge_article_attachments', 'select')
