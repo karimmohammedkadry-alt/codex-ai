@@ -11,26 +11,50 @@ class SupabaseCrmRepository implements CrmRepository {
   SupabaseCrmRepository(this._client);
   final SupabaseClient _client;
 
+  static const int _pageSize = 500;
+
+  Future<List<Map<String, dynamic>>> _fetchActivityRows({
+    required String table,
+    required String columns,
+    String? clientId,
+  }) async {
+    final output = <Map<String, dynamic>>[];
+    var offset = 0;
+    while (true) {
+      var query = _client.from(table).select(columns);
+      if (clientId != null) query = query.eq('client_id', clientId);
+      final response = await query
+          .order('occurred_at', ascending: false)
+          .order('id', ascending: false)
+          .range(offset, offset + _pageSize - 1);
+      final page = response
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList(growable: false);
+      output.addAll(page);
+      if (page.length < _pageSize) break;
+      offset += page.length;
+    }
+    return output;
+  }
+
   @override
   Future<List<CrmActivity>> getActivities({String? clientId}) async {
-    final crmQuery = _client.from('client_activities').select(
-      'id,client_id,activity_type,title,description,outcome,follow_up_status,priority,occurred_at,follow_up_at,performed_by_uid',
+    final crmRows = await _fetchActivityRows(
+      table: 'client_activities',
+      columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,priority,occurred_at,follow_up_at,performed_by_uid',
+      clientId: clientId,
     );
-    final crmRows = clientId == null
-        ? await crmQuery.order('occurred_at', ascending: false)
-        : await crmQuery.eq('client_id', clientId).order('occurred_at', ascending: false);
 
     // Sales activities share the same client timeline but remain managed by the Sales module.
     // Sales history is supplementary: a CRM-only user may not have access
     // to the Sales module's table. Do not let that hide the CRM timeline.
-    List<dynamic> salesRows = [];
+    List<Map<String, dynamic>> salesRows = [];
     try {
-      final salesQuery = _client.from('sales_activities').select(
-        'id,client_id,activity_type,title,description,outcome,follow_up_status,occurred_at,follow_up_at,performed_by_uid',
+      salesRows = await _fetchActivityRows(
+        table: 'sales_activities',
+        columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,occurred_at,follow_up_at,performed_by_uid',
+        clientId: clientId,
       );
-      salesRows = clientId == null
-          ? await salesQuery.order('occurred_at', ascending: false)
-          : await salesQuery.eq('client_id', clientId).order('occurred_at', ascending: false);
     } catch (_) {
       // CRM client_activities remain usable when Sales permissions are absent.
     }
@@ -41,9 +65,13 @@ class SupabaseCrmRepository implements CrmRepository {
     }.toList();
     final names = <String, String>{};
     final phones = <String, String>{};
-    if (clientIds.isNotEmpty) {
+    for (var offset = 0; offset < clientIds.length; offset += 100) {
+      final batch = clientIds.skip(offset).take(100).toList(growable: false);
       try {
-        final clients = await _client.from('clients').select('id,full_name,phone').inFilter('id', clientIds);
+        final clients = await _client
+            .from('clients')
+            .select('id,full_name,phone')
+            .inFilter('id', batch);
         for (final row in clients) {
           final id = row['id'] as String;
           names[id] = row['full_name'] as String? ?? '';
