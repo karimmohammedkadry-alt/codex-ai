@@ -1,0 +1,66 @@
+# CODEX Offline / Sync implementation plan
+
+## Current implementation (25 December 2026)
+
+The app now has a lightweight Supabase Auth reachability monitor:
+- Calls the documented `GET /auth/v1/health` endpoint with the project's publishable API key.
+- Treats the service as reachable only when the endpoint returns HTTP 200 and identifies itself as `GoTrue`.
+- Uses a seven-second request deadline and polls every 20 seconds while the workspace is mounted.
+- Shows a bilingual workspace warning and manual retry when the Auth service cannot be reached.
+- The monitor is explicitly a GoTrue reachability signal. It does not prove Database, Storage, Realtime, Edge Functions, or an individual write path is healthy.
+
+This does **not** make CODEX an offline-capable app. Repositories still read/write Supabase directly. No offline business-data cache, mutation queue, or sync worker is enabled.
+
+## Non-negotiable safety rules
+
+1. Supabase RLS and server-side permission checks remain authoritative. Local state is never authorization.
+2. Do not queue finance mutations (invoices, payments, refunds, collections, contracts, quotation totals) for background replay in the first release.
+3. Never store access tokens, refresh tokens, service-role keys, or passwords in the business-data cache or outbox.
+4. Cache must be isolated by Supabase user ID and app installation. On sign-out or account switch, revoke the local encryption key and clear that user's local cache/outbox.
+5. Every queued mutation must have a client-generated UUID, operation type, entity ID, schema version, creation time, base server version, and idempotency key.
+6. Never silently overwrite server changes. Version mismatch moves the operation to a conflict state requiring a visible resolution.
+7. Only allowlist specific low-risk operations for offline queueing. Unknown operations fail closed.
+8. If the local key is unavailable, corrupted, or invalidated, do not fall back to plaintext.
+
+## Proposed delivery sequence
+
+### A. Connection awareness — implemented
+- GoTrue reachability probe, timeout, retry, and workspace warning.
+- Follow-up: add per-service health only where the endpoint is safe and documented; do not treat one health endpoint as global service health.
+
+### B. Encrypted local persistence — not started
+- Define an abstract local store and schema-versioned records.
+- Native Android/Windows: encrypted SQLite (SQLCipher-backed) with per-install data-encryption key protected by platform secure storage.
+- Web: IndexedDB records encrypted with AES-GCM; use a non-extractable WebCrypto key scoped to the browser origin and user installation.
+- Store only allowlisted operational metadata and task/client views needed by approved workflows.
+- Do not persist financial data, full client exports, attachments, or secrets in the first offline slice.
+- Document data retention, cache expiry, and secure deletion behavior.
+
+### C. Read-only offline views — not started
+- Cache only records the signed-in user was already authorized to read.
+- Display last successful sync time and a clear stale-data indicator.
+- Disable destructive actions and any workflow whose permission cannot be revalidated.
+- Revalidate session, account status, and permissions before every online operation.
+
+### D. Durable outbox for low-risk operations — not started
+- Initial allowlist: task status changes and task notes only, subject to schema/permission review.
+- No task assignment changes, project membership changes, quote status changes, or finance operations in the initial queue.
+- Persist encrypted operation envelopes with idempotency keys and retry metadata.
+- Retry with exponential backoff and jitter; pause on authentication, permission, validation, or conflict errors.
+
+### E. Server idempotency and conflict control — not started
+- Add narrowly scoped server RPCs or columns only after reviewing existing RLS, triggers, update RPCs, and version fields.
+- Enforce idempotency on the server; client-only deduplication is insufficient.
+- Use optimistic concurrency with a server version or `updated_at` precondition.
+- Return explicit applied / already-applied / conflict / rejected outcomes.
+- Keep the authoritative decision in PostgreSQL/RLS and permission-checked RPCs.
+
+### F. Acceptance and rollout — not started
+- Test offline/online transitions, app restarts, duplicate retries, account switching, logout, expired sessions, permission revocation, corrupted cache, conflicts, and concurrent edits.
+- Test Android, Windows, and Web separately.
+- Verify no sensitive data appears in logs, crash reports, or plaintext local files.
+- Roll out behind a feature flag; keep offline mutation queue disabled until all acceptance checks pass.
+
+## Release status
+
+Connection awareness is implemented. Encrypted local persistence, read-only offline views, mutation outbox, server idempotency, conflict resolution, and platform acceptance are still open. Do not describe Phase 1 as offline-ready until these are implemented and verified.
