@@ -51,6 +51,18 @@ begin
     raise exception 'automation rule validator must enforce the five-action UI/runtime limit';
   end if;
 
+  v_worker := pg_get_functiondef(
+    'public.validate_codex_automation_rule()'::regprocedure
+  );
+  if position('v_allowed_keys' in lower(v_worker)) = 0
+     or position('jsonb_each(new.conditions)' in lower(v_worker)) = 0
+     or position('unsupported condition field' in lower(v_worker)) = 0
+     or position('payments.received' in lower(v_worker)) = 0
+     or position('contracts.activated' in lower(v_worker)) = 0
+     or position('v_actual_type' in lower(v_worker)) = 0 then
+    raise exception 'automation conditions must be restricted to typed fields emitted by each supported event';
+  end if;
+
   if position('jsonb_each(r.conditions)' in lower(v_enqueue)) = 0 then
     raise exception 'enqueue trigger must evaluate configured exact-match conditions';
   end if;
