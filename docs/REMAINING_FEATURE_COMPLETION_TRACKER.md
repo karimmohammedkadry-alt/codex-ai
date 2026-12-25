@@ -110,3 +110,9 @@ This reduces accidental false-positive publication records but does not implemen
 - Three table policies and three Storage object policies were verified in Production. Catalog checks confirm table RLS enabled, bucket `public=false`, and no anon SELECT privilege.
 - Knowledge Base article UI now lists attachments, uploads files with rollback cleanup if metadata insert fails, opens files using 5-minute signed URLs, and offers manager-only deletion. Article deletion is restricted while attachments remain, preventing silent orphaning.
 - No article records or test files were inserted into Production. Binary upload/download acceptance with an authorized account remains outstanding; CI is running for the Flutter UI change.
+
+
+### Knowledge attachment cleanup hardening — 2026-12-25
+- Follow-up Production migration `20261225175428_allow_knowledge_attachment_orphan_cleanup` updates the Storage delete policy so a Knowledge manager can remove a failed-upload orphan from the folder of an existing article, even when metadata insertion did not complete.
+- Deletion remains restricted to the private Knowledge bucket, active CODEX accounts, `knowledge.manage`, and a valid existing article UUID folder. This makes the Flutter upload rollback path effective without granting broad Storage deletion.
+- Migration ledger and source filename are aligned. No test file or article was created in Production.
