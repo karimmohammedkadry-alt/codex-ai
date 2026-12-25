@@ -97,21 +97,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       appBar: AppBar(title: Text(codexText(context, 'الملف الشخصي'))),
       body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920), child: ListView(padding: const EdgeInsets.fromLTRB(18, 18, 18, 36), children: [
         _ProfileHero(name: fullName, username: username, role: role, jobTitle: jobTitle, department: department),
-        const SizedBox(height: 14),
-        Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
-          const CircleAvatar(radius: 34, child: Icon(Icons.person_outline, size: 34)),
-          const SizedBox(height: 12), Text(fullName, style: Theme.of(context).textTheme.titleLarge),
-          Text('@$username', textDirection: TextDirection.ltr),
-          const SizedBox(height: 6),
-          Text(role, style: const TextStyle(fontWeight: FontWeight.w700)),
-          if (jobTitle.isNotEmpty || department.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text([jobTitle, department].where((v) => v.isNotEmpty).join(' • ')),
-          ],
-          const SizedBox(height: 6),
-          Text(codexText(context, 'بيانات الحساب تُقرأ من قاعدة بيانات CODEX.')),
-        ]))),
-        const SizedBox(height: 24),
+        const SizedBox(height: 28),
         Text(codexText(context, 'الاسم الظاهر'), style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
         TextField(controller: _displayName, maxLength: 100, decoration: InputDecoration(labelText: codexText(context, 'اسم العرض'), border: OutlineInputBorder(), prefixIcon: Icon(Icons.badge_outlined))),
