@@ -333,7 +333,7 @@ void main() {
       });
       expect(clientsOnly.allowsLocation('/home'), isFalse);
       expect(clientsOnly.firstAllowedLocation(), '/clients');
-      expect(clientsOnly.firstAllowedLocation(excluding: '/clients'), isNull);
+      expect(clientsOnly.firstAllowedLocation(excluding: '/clients'), '/profile');
 
       final reportsOnly = AccessPolicy(CodexRole.member, rolePermissions: {
         CodexPermission.viewHome: false,

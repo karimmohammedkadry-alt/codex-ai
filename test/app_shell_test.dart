@@ -36,7 +36,7 @@ void main() {
         overrides: [
           accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(locale: const Locale('ar'), routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
@@ -107,7 +107,7 @@ void main() {
         overrides: [
           accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(locale: const Locale('ar'), routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
@@ -148,7 +148,7 @@ void main() {
             overrides: {for (final permission in CodexPermission.values) permission: false},
           )),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(locale: const Locale('ar'), routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
@@ -157,7 +157,9 @@ void main() {
     expect(find.text('مركز الأعمال'), findsNothing);
     expect(find.text('مركز التشغيل'), findsNothing);
     expect(find.text('مركز الفريق'), findsNothing);
-    expect(find.text('مركز التحكم'), findsNothing);
+    // Profile access is always available, so the Control group is not empty.
+    expect(find.text('مركز التحكم'), findsOneWidget);
+    expect(find.text('الملف الشخصي'), findsOneWidget);
     router.dispose();
   });
 
@@ -185,7 +187,7 @@ void main() {
         overrides: [
           accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(locale: const Locale('ar'), routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
