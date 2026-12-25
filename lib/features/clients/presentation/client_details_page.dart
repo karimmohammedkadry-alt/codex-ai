@@ -304,8 +304,6 @@ class ClientDetailsPage extends ConsumerWidget {
               ),
             ),
           const SizedBox(height: 12),
-          Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [CircleAvatar(radius: 32, backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, size: 34, color: CodexColors.primary)), const SizedBox(height: 12), Text(client.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)), Text(client.company, style: const TextStyle(color: CodexColors.secondary)), const SizedBox(height: 8), Chip(label: Text(client.statusLabel))]))),
-          const SizedBox(height: 12),
           _DetailTile(icon: Icons.phone_outlined, label: codexText(context, 'رقم الهاتف'), value: client.phone),
           _DetailTile(
             icon: Icons.assignment_ind_outlined,
