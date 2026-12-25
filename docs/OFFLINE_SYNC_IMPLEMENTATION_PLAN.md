@@ -48,12 +48,13 @@ This does **not** make CODEX an offline-capable app. Repositories still read/wri
 - Persist encrypted operation envelopes with idempotency keys and retry metadata.
 - Retry with exponential backoff and jitter; pause on authentication, permission, validation, or conflict errors.
 
-### E. Server idempotency and conflict control — not started
-- Add narrowly scoped server RPCs or columns only after reviewing existing RLS, triggers, update RPCs, and version fields.
-- Enforce idempotency on the server; client-only deduplication is insufficient.
-- Use optimistic concurrency with a server version or `updated_at` precondition.
-- Return explicit applied / already-applied / conflict / rejected outcomes.
-- Keep the authoritative decision in PostgreSQL/RLS and permission-checked RPCs.
+### E. Server idempotency and conflict control — server primitive added; client integration open
+- Added private ledger `private.codex_offline_task_operations` and RPC `public.apply_codex_offline_task_status(uuid,uuid,timestamptz,text)` in Production migration `20261225141538` (file: `20261225142500_offline_task_status_idempotency.sql`).
+- RPC requires an active authenticated account and `tasks.manage`; it enforces the existing task ownership/team boundary, locks the task row, checks the caller's expected `updated_at`, and relies on existing database triggers for dependency/status transition rules.
+- Repeated operation IDs with identical actor/task/version/status return the stored outcome. Reuse with a different payload is rejected. A stale base version returns `conflict` and the observed server version.
+- The ledger is in the private schema with no direct authenticated table privileges. RPC is SECURITY DEFINER with an empty search path; EXECUTE is granted to authenticated and revoked from PUBLIC/anon.
+- Catalog verification confirmed the private ledger exists, authenticated EXECUTE is true, anon EXECUTE is false, direct authenticated ledger access is false, and task RLS plus its ten triggers remain enabled.
+- The Flutter client outbox is not yet connected to this RPC. No end-to-end operation was executed because no production task records may be created for testing.
 
 ### F. Acceptance and rollout — not started
 - Test offline/online transitions, app restarts, duplicate retries, account switching, logout, expired sessions, permission revocation, corrupted cache, conflicts, and concurrent edits.
@@ -63,4 +64,4 @@ This does **not** make CODEX an offline-capable app. Repositories still read/wri
 
 ## Release status
 
-Connection awareness is implemented. Encrypted local persistence, read-only offline views, mutation outbox, server idempotency, conflict resolution, and platform acceptance are still open. Do not describe Phase 1 as offline-ready until these are implemented and verified.
+Connection awareness and the server-side idempotency/conflict primitive are implemented. Encrypted local persistence, read-only offline views, the client mutation outbox, RPC integration, conflict UI, and platform acceptance are still open. Do not describe Phase 1 as offline-ready until these are implemented and verified.
