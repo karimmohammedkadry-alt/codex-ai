@@ -275,7 +275,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.cloud_off_outlined, size: 40),
               const SizedBox(height: 10),
-              Text('${codexText(context, 'تعذر تحميل خطة المحتوى')}: ${snapshot.error}', textAlign: TextAlign.center),
+              Text(codexText(context, 'تعذر تحميل خطة المحتوى. تحقق من الاتصال وحاول مرة أخرى.'), textAlign: TextAlign.center),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: _refresh,
