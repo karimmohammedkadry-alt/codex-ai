@@ -85,6 +85,16 @@ class _TasksHero extends StatelessWidget {
   );
 }
 
+String _offlineTaskStatusLabel(BuildContext context, String status) =>
+    switch (status) {
+      'todo' => codexText(context, 'جديدة'),
+      'in_progress' => codexText(context, 'جارية'),
+      'blocked' => codexText(context, 'متوقفة'),
+      'done' => codexText(context, 'مكتملة'),
+      'cancelled' => codexText(context, 'ملغاة'),
+      _ => codexText(context, 'غير معروفة'),
+    };
+
 class TasksPage extends ConsumerWidget {
   const TasksPage({super.key, this.initialTaskId});
   final String? initialTaskId;
@@ -202,10 +212,10 @@ class TasksPage extends ConsumerWidget {
                           const Icon(Icons.lock_outline_rounded),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text('تعذر قراءة قائمة المزامنة المشفّرة. بياناتها لم تتحول إلى نص عادي ولم يتم حذفها.'),
+                            child: Text(codexText(context, 'تعذر قراءة قائمة المزامنة المشفّرة. بياناتها لم تتحول إلى نص عادي ولم يتم حذفها.')),
                           ),
                           IconButton(
-                            tooltip: 'إعادة المحاولة',
+                            tooltip: codexText(context, 'إعادة المحاولة'),
                             onPressed: () => ref.invalidate(offlineTaskStatusQueueProvider),
                             icon: const Icon(Icons.refresh_rounded),
                           ),
@@ -222,26 +232,26 @@ class TasksPage extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            'مزامنة تغييرات المهام',
+                            codexText(context, 'مزامنة تغييرات المهام'),
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            "${offlineQueue.valueOrNull!.where((item) => item.state == 'pending').length} تغيير منتظر • ${offlineQueue.valueOrNull!.where((item) => item.state == 'conflict').length} تعارض يحتاج مراجعة",
+                            '${codexText(context, 'التغييرات المنتظرة')}: ${offlineQueue.valueOrNull!.where((item) => item.state == 'pending').length} • ${codexText(context, 'التعارضات')}: ${offlineQueue.valueOrNull!.where((item) => item.state == 'conflict').length}',
                           ),
                           for (final operation in offlineQueue.valueOrNull!.where((item) => item.state == 'conflict'))
                             ListTile(
                               contentPadding: EdgeInsets.zero,
                               leading: const Icon(Icons.sync_problem_rounded),
-                              title: const Text('تعارض في مهمة'),
-                              subtitle: Text('الحالة المطلوبة: ${operation.newStatus}'),
+                              title: Text(codexText(context, 'تعارض في مهمة')),
+                              subtitle: Text('${codexText(context, 'الحالة المطلوبة')}: ${_offlineTaskStatusLabel(context, operation.newStatus)}'),
                               trailing: TextButton(
                                 onPressed: () async {
                                   final confirmed = await showDialog<bool>(
                                     context: context,
                                     builder: (dialogContext) => AlertDialog(
-                                      title: const Text('إعادة تطبيق الحالة؟'),
-                                      content: const Text('سيتم تطبيق الحالة المطلوبة على أحدث إصدار محفوظ للمهمة. لو فيه تعديل أحدث من موظف آخر، التغيير ده هيكون هو المعتمد.'),
+                                      title: Text(codexText(context, 'إعادة تطبيق الحالة؟')),
+                                      content: Text(codexText(context, 'سيتم تطبيق الحالة المطلوبة على أحدث إصدار محفوظ للمهمة. لو فيه تعديل أحدث من موظف آخر، التغيير ده هيكون هو المعتمد.')),
                                       actions: [
                                         TextButton(
                                           onPressed: () => Navigator.pop(dialogContext, false),
@@ -249,7 +259,7 @@ class TasksPage extends ConsumerWidget {
                                         ),
                                         FilledButton(
                                           onPressed: () => Navigator.pop(dialogContext, true),
-                                          child: const Text('إعادة التطبيق'),
+                                          child: Text(codexText(context, 'إعادة التطبيق')),
                                         ),
                                       ],
                                     ),
@@ -266,7 +276,7 @@ class TasksPage extends ConsumerWidget {
                                     }
                                   }
                                 },
-                                child: const Text('مراجعة وإعادة التطبيق'),
+                                child: Text(codexText(context, 'مراجعة وإعادة التطبيق')),
                               ),
                             ),
                         ],
