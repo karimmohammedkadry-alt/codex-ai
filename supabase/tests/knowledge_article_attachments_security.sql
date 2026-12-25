@@ -24,8 +24,9 @@ begin
 
   if not has_table_privilege('authenticated', 'public.knowledge_article_attachments', 'select')
      or not has_table_privilege('authenticated', 'public.knowledge_article_attachments', 'insert')
-     or not has_table_privilege('authenticated', 'public.knowledge_article_attachments', 'delete') then
-    raise exception 'authenticated table grants do not match the attachment workflow';
+     or not has_table_privilege('authenticated', 'public.knowledge_article_attachments', 'delete')
+     or has_table_privilege('authenticated', 'public.knowledge_article_attachments', 'update') then
+    raise exception 'authenticated table grants do not match the immutable attachment workflow';
   end if;
 
   select count(*) into v_table_policies
