@@ -18,7 +18,7 @@ class SupabaseTasksRepository implements TasksRepository {
     var offset = 0;
     while (true) {
       final page = await _client.from('tasks').select(
-        'id,title,description,status,priority,assigned_to_uid,created_by_uid,project_id,client_id,start_at,due_at,estimated_minutes,actual_minutes',
+        'id,title,description,status,priority,assigned_to_uid,created_by_uid,project_id,client_id,start_at,due_at,estimated_minutes,actual_minutes,updated_at',
       ).order('due_at', ascending: true, nullsFirst: false)
           .order('id', ascending: true)
           .range(offset, offset + pageSize - 1);
@@ -74,12 +74,14 @@ class SupabaseTasksRepository implements TasksRepository {
       projectName: projectNames[row['project_id']] ?? '',
       estimatedMinutes: row['estimated_minutes'] as int?,
       actualMinutes: row['actual_minutes'] as int?,
+      updatedAt: DateTime.tryParse(row['updated_at'] as String? ?? '')?.toUtc(),
     )).toList();
   }
 
   @override
   Future<void> saveTask(TaskItem task) async {
-    if (task.status == TaskStatus.inProgress || task.status == TaskStatus.done) {
+    if (task.createdByUid == null &&
+        (task.status == TaskStatus.inProgress || task.status == TaskStatus.done)) {
       await _validateTaskDependencies(task);
     }
     final uid = _client.auth.currentUser?.id;
@@ -105,6 +107,10 @@ class SupabaseTasksRepository implements TasksRepository {
         'created_by_uid': uid,
       });
     } else {
+      // Existing task status changes must use the idempotent status RPC.
+      // General edits are deliberately unable to bypass dependency/version guards.
+      values.remove('status');
+      values.remove('completed_at');
       await _client.from('tasks').update(values).eq('id', task.id);
     }
   }
