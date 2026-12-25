@@ -84,16 +84,21 @@ The Flutter client now has an isolated `EncryptedTaskStatusOutbox` and `OfflineT
 
 **Now wired:** task checkboxes and status-menu actions enqueue encrypted operations before calling the guarded RPC. Existing-task edits cannot change status through the general save path. Pending operations retry when the task workspace opens or a status change is submitted. A visible queue summary shows pending items and conflicts; a conflict can be reapplied against the latest server version only after an explicit confirmation. Structured database rejections are not mislabeled as offline; transport failures retain the operation for idempotent retry.
 
-**Still open:** no offline read cache, no background retry worker, and no sign-out/account-switch cleanup hook (per-user encryption keys and queues remain isolated; records are not silently deleted). No end-to-end sync operation was run because production task records must not be fabricated for testing. Finance, assignments, quote status, and destructive operations remain online-only.
+**Now wired:** in addition to retry-on-workspace-open and retry-on-status-change, a foreground retry checks the encrypted queue every 30 seconds while the Tasks workspace is open and the Auth reachability probe reports online. Retries are scoped to the active Supabase user and stopped when the provider is disposed or the session changes. This is not an OS background worker and Auth reachability does not guarantee Postgres availability.
+
+**Still open:** no offline read cache and no OS-level background worker. On sign-out/account switch, the session-bound queue provider hides the previous account's queue; the encrypted queue/key are retained under that user's ID rather than silently deleted, so unsynced work is not lost. No end-to-end sync operation was run because production task records must not be fabricated for testing. Finance, assignments, quote status, and destructive operations remain online-only.
 
 The staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`.
 
 ## Verification boundaries
 
+- Current Production migration reconciliation: **255/255** SQL migration files match the **255/255** Production ledger entries by both version and name. Four branch filenames were aligned to the already-applied Production ledger; SQL bodies were not changed and no migration was re-applied.
+- Production currently reports **12/12 Edge Functions ACTIVE**. The 34 authenticated-callable SECURITY DEFINER warnings all have an empty search path and an actor/permission guard marker in their function definitions; this is a static catalog screen, not a substitute for full behavioral review. Supabase critical-severity issue list is empty; Performance and Health issue lists are empty.
+
 - The connection-monitor UI initially left a 20-second polling timer pending after AppShell test disposal. The provider was corrected in `9e9bb09` to use a cancellable Timer and close its stream on dispose.
 - On encrypted-outbox code commit `52bfac2`, Flutter analysis and all widget/unit tests passed. Edge Function type-check also passed.
-- Web release and Windows desktop builds were still in progress at the latest check. The Android APK workflow for the latest code was cancelled during Flutter setup, before dependency installation or APK build. This is not a full green platform verification.
-- Vercel Preview deployments for the latest branch commits are currently blocked by the provider's `Deployment rate limited — retry in 24 hours` response. The last known READY Preview is on older commit `e1d6310`, not the current branch head. No Production deployment/promotion or plan upgrade was made.
+- A later automatic CI run exposed two cross-platform analyzer/compiler errors (`SocketException` and `HttpException` types referenced in Flutter Web code). The imports were removed earlier for Web portability but the typed catch clauses remained. The catch logic was rewritten to use portable exception classification, and the exact-head workflow was restarted. The latest workflow is still in progress; no green result is claimed yet.
+- Vercel has a READY Preview on an earlier branch commit (`8b864f0`); no Preview was found for the current branch head at the latest check. No Production deployment/promotion or plan upgrade was made.
 - No manual local test/analyzer/build was run. GitHub workflows ran automatically after branch updates.
 - No PR merge, Vercel Production deployment/promotion, plan upgrade, employee account creation, fake Production data, or test environment was performed.
 
