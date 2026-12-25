@@ -192,6 +192,26 @@ class TasksPage extends ConsumerWidget {
                     ]),
                   ),
                 ],
+                if (offlineQueue.hasError)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.lock_outline_rounded),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text('تعذر قراءة قائمة المزامنة المشفّرة. بياناتها لم تتحول إلى نص عادي ولم يتم حذفها.'),
+                          ),
+                          IconButton(
+                            tooltip: 'إعادة المحاولة',
+                            onPressed: () => ref.invalidate(offlineTaskStatusQueueProvider),
+                            icon: const Icon(Icons.refresh_rounded),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 if (offlineQueue.valueOrNull?.isNotEmpty == true)
                   Card(
                     color: Theme.of(context).colorScheme.surfaceContainerHighest,
