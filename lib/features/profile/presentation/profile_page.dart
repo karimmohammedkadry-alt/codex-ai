@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/security/password_security_service.dart';
 
 /// Shared password rule used by the profile form and its regression tests.
-bool isValidProfilePassword(String value) => value.length >= 10;
+bool isValidProfilePassword(String value) =>
+    PasswordSecurityService.meetsMinimumStrength(value);
 
 final currentProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   final client = ref.watch(supabaseClientProvider);
@@ -55,13 +57,22 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   Future<void> _changePassword() async {
     final value = _newPassword.text;
-    if (!isValidProfilePassword(value)) { _message('كلمة المرور الجديدة يجب ألا تقل عن 10 أحرف'); return; }
+    if (!isValidProfilePassword(value)) {
+      _message('كلمة المرور لازم تكون 12 حرف على الأقل.');
+      return;
+    }
     setState(() => _changing = true);
     try {
       await ref.read(authServiceProvider).updatePassword(value);
-      _newPassword.clear(); _message('تم تغيير كلمة المرور');
-    } catch (_) { _message('تعذر تغيير كلمة المرور. حاول مرة أخرى.'); }
-    finally { if (mounted) setState(() => _changing = false); }
+      _newPassword.clear();
+      _message('تم تغيير كلمة المرور');
+    } on PasswordSecurityException catch (error) {
+      _message(error.message);
+    } catch (_) {
+      _message('تعذر تغيير كلمة المرور. حاول مرة أخرى.');
+    } finally {
+      if (mounted) setState(() => _changing = false);
+    }
   }
 
   void _message(String value) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value))); }
@@ -112,7 +123,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         ),
         const SizedBox(height: 24), Text(codexText(context, 'تغيير كلمة المرور'), style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
-        TextField(controller: _newPassword, obscureText: true, decoration: InputDecoration(labelText: codexText(context, 'كلمة المرور الجديدة (10 أحرف على الأقل)'), border: OutlineInputBorder(), prefixIcon: Icon(Icons.lock_reset))),
+        TextField(controller: _newPassword, obscureText: true, decoration: InputDecoration(labelText: codexText(context, 'كلمة المرور الجديدة (12 حرف على الأقل)'), border: OutlineInputBorder(), prefixIcon: Icon(Icons.lock_reset))),
         const SizedBox(height: 10), FilledButton(onPressed: _changing ? null : _changePassword, child: Text(_changing ? codexText(context, 'جارٍ التغيير...') : codexText(context, 'تحديث كلمة المرور'))),
         SizedBox(height: 24), Card(child: ListTile(leading: Icon(Icons.shield_outlined), title: Text(codexText(context, 'حساب مُدار مركزيًا')), subtitle: Text(codexText(context, 'لا يوجد تسجيل ذاتي. المدير الرئيسي هو المسؤول عن إنشاء الحسابات وإيقافها وتحديد صلاحياتها.')))),
         const SizedBox(height: 8), TextButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(codexText(context, 'رجوع'))),
