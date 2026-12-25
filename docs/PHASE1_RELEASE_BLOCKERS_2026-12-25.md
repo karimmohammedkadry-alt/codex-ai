@@ -104,4 +104,4 @@ The staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`.
 
 ## Release status
 
-**Phase 1 is not yet release-ready.** The scoped Sales permission is implemented and catalog-verified. Backup/recovery, leaked-password protection on the Free plan, offline/sync, and final role-based acceptance remain open.
+**Phase 1 is not yet release-ready.** The scoped Sales permission is implemented and catalog-verified. Backup/recovery, native leaked-password protection on the Free plan, full offline read/background capability, end-to-end sync acceptance, and platform/visual acceptance remain open. Employee test-account creation is intentionally excluded from the release gate per the Owner's instruction.
