@@ -206,7 +206,7 @@ class TasksPage extends ConsumerWidget {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            '${offlineQueue.valueOrNull!.where((item) => item.state == 'pending').length} تغيير منتظر • ${offlineQueue.valueOrNull!.where((item) => item.state == 'conflict').length} تعارض يحتاج مراجعة',
+                            "${offlineQueue.valueOrNull!.where((item) => item.state == 'pending').length} تغيير منتظر • ${offlineQueue.valueOrNull!.where((item) => item.state == 'conflict').length} تعارض يحتاج مراجعة",
                           ),
                           for (final operation in offlineQueue.valueOrNull!.where((item) => item.state == 'conflict'))
                             ListTile(
