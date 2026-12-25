@@ -7,6 +7,7 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/security/password_security_service.dart';
 import '../data/user_management_repository.dart';
 
 final userManagementRepositoryProvider = Provider<UserManagementRepository?>((ref) {
@@ -92,7 +93,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         usernameFocus.requestFocus();
         return;
       }
-      if (password.text.length < 10) {
+      if (!PasswordSecurityService.meetsMinimumStrength(password.text)) {
         passwordFocus.requestFocus();
         return;
       }
@@ -202,7 +203,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             textInputAction: TextInputAction.next,
                             onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 2),
                             decoration: InputDecoration(
-                              labelText: codexText(context, 'كلمة المرور (10 أحرف على الأقل)'),
+                              labelText: codexText(context, 'كلمة المرور (12 حرف على الأقل)'),
                               prefixIcon: const Icon(Icons.lock_outline_rounded),
                               suffixIcon: IconButton(
                                 onPressed: () => setDialogState(() => passwordVisible = !passwordVisible),
@@ -210,7 +211,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                 tooltip: passwordVisible ? codexText(context, 'إخفاء كلمة المرور') : codexText(context, 'إظهار كلمة المرور'),
                               ),
                             ),
-                            validator: (v) => v == null || v.length < 10 ? 'استخدم 10 أحرف على الأقل' : null,
+                            validator: (v) => v == null || !PasswordSecurityService.meetsMinimumStrength(v) ? 'استخدم 12 حرفًا على الأقل' : null,
                           ),
                           const SizedBox(height: 20),
                           _FormGroupLabel(title: codexText(context, 'الدور والتخصص'), subtitle: codexText(context, 'الدور يحدد مستوى الوصول، والقسم يحدد طبيعة العمل.')),
