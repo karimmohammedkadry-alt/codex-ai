@@ -188,16 +188,31 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
  Future<_AiSnapshot> _load()async{
   final db=ref.read(supabaseClientProvider);
   if(db==null)throw StateError(codexText(context, 'تعذر الاتصال بالخدمة'));
+  final policy=await ref.read(accessPolicyProvider.future);
+  final restricted=<String>[];
+  Future<_PagedAiRows> loadWhenAllowed({required bool allowed,required String label,required String table,required String columns})async{
+   if(!allowed){
+    final displayLabel=codexText(context,label);
+    if(!restricted.contains(displayLabel))restricted.add(displayLabel);
+    return const _PagedAiRows([],false);
+   }
+   return _loadPagedRows(table,columns);
+  }
+  final canReadTasks=policy.allows(CodexPermission.viewTasks)||policy.allows(CodexPermission.manageTasks);
+  final canReadProjects=policy.allows(CodexPermission.viewProjects)||policy.allows(CodexPermission.manageProjects);
+  final canReadSales=policy.allows(CodexPermission.viewSales)||policy.allows(CodexPermission.manageSales);
+  final canReadFinance=policy.allows(CodexPermission.viewFinance);
+  final canReadSubscriptions=policy.allows(CodexPermission.viewSubscriptions)||policy.allows(CodexPermission.manageSubscriptions);
   final r=await Future.wait<dynamic>(<Future<dynamic>>[
-   _loadPagedRows('tasks','id,status,due_at,priority'),
-   _loadPagedRows('projects','id,status,due_date'),
-   _loadPagedRows('sales_opportunities','id,stage,amount,currency,probability,expected_close_date'),
+   loadWhenAllowed(allowed:canReadTasks,label:'المهام',table:'tasks',columns:'id,status,due_at,priority'),
+   loadWhenAllowed(allowed:canReadProjects,label:'المشروعات',table:'projects',columns:'id,status,due_date'),
+   loadWhenAllowed(allowed:canReadSales,label:'فرص البيع',table:'sales_opportunities',columns:'id,stage,amount,currency,probability,expected_close_date'),
    db.from('ai_action_logs').select().order('created_at',ascending:false).limit(100),
-   _loadPagedRows('client_payments','id,amount,currency,status,paid_at,due_date'),
-   _loadPagedRows('operational_expenses','id,amount,currency,expense_date'),
-   _loadPagedRows('client_subscriptions','id,amount,currency,billing_interval,status,next_billing_date'),
+   loadWhenAllowed(allowed:canReadFinance,label:'المؤشرات المالية',table:'client_payments',columns:'id,amount,currency,status,paid_at,due_date'),
+   loadWhenAllowed(allowed:canReadFinance,label:'المؤشرات المالية',table:'operational_expenses',columns:'id,amount,currency,expense_date'),
+   loadWhenAllowed(allowed:canReadSubscriptions,label:'الاشتراكات',table:'client_subscriptions',columns:'id,amount,currency,billing_interval,status,next_billing_date'),
    _loadPagedRows('employee_targets','id,metric_label,target_value,actual_value,period_start,period_end,department_key'),
-   _loadPagedRows('client_payment_reversals','id,amount,currency,status,created_at'),
+   loadWhenAllowed(allowed:canReadFinance,label:'المؤشرات المالية',table:'client_payment_reversals',columns:'id,amount,currency,status,created_at'),
   ]);
   final pages=[r[0] as _PagedAiRows,r[1] as _PagedAiRows,r[2] as _PagedAiRows,
    r[4] as _PagedAiRows,r[5] as _PagedAiRows,r[6] as _PagedAiRows,r[7] as _PagedAiRows,
@@ -213,9 +228,10 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     codexText(context, 'الدفعات'):pages[3].truncated,
     codexText(context, 'المصروفات'):pages[4].truncated,
     codexText(context, 'الاشتراكات'):pages[5].truncated,
-    codexText(context, 'أهداف الفريق'):pages[6].truncated,
+    codexText(context, 'الأهداف المتاحة'):pages[6].truncated,
     codexText(context, 'عكوسات الدفعات'):pages[7].truncated,
    },
+   restricted.toSet().toList(growable:false),
   );
  }
  void _refresh()=>setState(()=>_future=_load());
@@ -313,6 +329,11 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
       const Icon(Icons.warning_amber_rounded,color:Colors.orange),const SizedBox(width:10),
       Expanded(child:Text(codexText(context, 'التحليل جزئي: وصلنا إلى حد 5,000 سجل في ${d.truncatedDatasets.join("، ")}. المؤشرات لا تشمل بقية السجلات؛ لا تعتبر غياب نتيجة دليلًا قاطعًا.'),style:const TextStyle(fontSize:12))),
      ]))),
+     if(d.restrictedDatasets.isNotEmpty)Card(child:Padding(padding:const EdgeInsets.all(14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Icon(Icons.lock_outline,color:Colors.orange),const SizedBox(width:10),
+      Expanded(child:Text(codexText(context, 'بعض المؤشرات غير متاحة بسبب الصلاحيات: ${d.restrictedDatasets.join("، ")}. لم يتم احتساب البيانات المحجوبة كأنها صفر.'),style:const TextStyle(fontSize:12))),
+     ]))),
+     Padding(padding:const EdgeInsets.only(bottom:8),child:Text(codexText(context, 'الأرقام المعروضة تعكس السجلات المتاحة لحسابك حسب صلاحياتك ونطاق الوصول؛ وقد لا تمثل إجمالي الشركة.'),style:Theme.of(context).textTheme.bodySmall)),
      const SizedBox(height:12),
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[const Icon(Icons.auto_awesome,size:28),const SizedBox(width:10),Expanded(child:Text(codexText(context, 'مركز الرؤى واتخاذ القرار'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.w900)))]),
@@ -330,33 +351,33 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
      ]))),
      const SizedBox(height:10),
      Wrap(spacing:8,runSpacing:8,children:[
-      _Metric(codexText(context, 'مهام متأخرة'),overdue,Icons.warning_amber_outlined),
-      _Metric(codexText(context, 'مهام متوقفة'),blocked,Icons.pause_circle_outline),
-      _Metric(codexText(context, 'مشروعات نشطة'),activeProjects,Icons.account_tree_outlined),
-      _Metric(codexText(context, 'مشروعات متأخرة'),lateProjects,Icons.event_busy_outlined),
-      _Metric(codexText(context, 'دفعات متأخرة'),overduePayments.length,Icons.payment_outlined),
-      _Metric(codexText(context, 'أهداف الأسبوع'),currentTargets.length,Icons.track_changes_outlined),
+      _Metric(codexText(context, 'مهام متأخرة'),d.restrictedDatasets.contains(codexText(context, 'المهام'))?'—':'$overdue',Icons.warning_amber_outlined),
+      _Metric(codexText(context, 'مهام متوقفة'),d.restrictedDatasets.contains(codexText(context, 'المهام'))?'—':'$blocked',Icons.pause_circle_outline),
+      _Metric(codexText(context, 'مشروعات نشطة'),d.restrictedDatasets.contains(codexText(context, 'المشروعات'))?'—':'$activeProjects',Icons.account_tree_outlined),
+      _Metric(codexText(context, 'مشروعات متأخرة'),d.restrictedDatasets.contains(codexText(context, 'المشروعات'))?'—':'$lateProjects',Icons.event_busy_outlined),
+      _Metric(codexText(context, 'دفعات متأخرة'),d.restrictedDatasets.contains(codexText(context, 'المؤشرات المالية'))?'—':'${overduePayments.length}',Icons.payment_outlined),
+      _Metric(codexText(context, 'الأهداف المتاحة'),currentTargets.length.toString(),Icons.track_changes_outlined),
      ]),
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(codexText(context, 'المؤشرات المالية'),style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
       const SizedBox(height:10),
-      _FinanceLine(codexText(context, 'إجمالي التحصيلات آخر 30 يوم'),_formatMoneyMap(grossCashReceived)),
-       _FinanceLine(codexText(context, 'العكوسات المحاسبية المعتمدة آخر 30 يوم'),_formatMoneyMap(reversedCash)),
-       _FinanceLine(codexText(context, 'صافي التحصيلات بعد العكوسات'),_formatMoneyMap(cashReceived)),
-      _FinanceLine(codexText(context, 'مصروفات آخر 30 يوم'),_formatMoneyMap(expenses30)),
-      _FinanceLine(codexText(context, 'صافي الحركة النقدية المسجلة'),_formatMoneyMap(netCash)),
-      _FinanceLine(codexText(context, 'الاشتراكات الشهرية المكافئة'),_formatMoneyMap(recurring)),
-      _FinanceLine(codexText(context, 'القيمة المرجحة لفرص البيع المفتوحة'),_formatMoneyMap(weightedByCurrency)),
-      _FinanceLine(codexText(context, 'توقع الفرص المرجحة خلال 90 يومًا'),_formatMoneyMap(forecast90ByCurrency)),
-      _FinanceLine(codexText(context, 'مدفوعات متأخرة'),_formatMoneyMap(overduePaymentAmounts)),
+      _FinanceLine(codexText(context, 'إجمالي التحصيلات آخر 30 يوم'),d.restrictedDatasets.contains(codexText(context, 'المؤشرات المالية'))?'غير متاح حسب الصلاحيات':_formatMoneyMap(grossCashReceived)),
+       _FinanceLine(codexText(context, 'العكوسات المحاسبية المعتمدة آخر 30 يوم'),d.restrictedDatasets.contains(codexText(context, 'المؤشرات المالية'))?'غير متاح حسب الصلاحيات':_formatMoneyMap(reversedCash)),
+       _FinanceLine(codexText(context, 'صافي التحصيلات بعد العكوسات'),d.restrictedDatasets.contains(codexText(context, 'المؤشرات المالية'))?'غير متاح حسب الصلاحيات':_formatMoneyMap(cashReceived)),
+      _FinanceLine(codexText(context, 'مصروفات آخر 30 يوم'),d.restrictedDatasets.contains(codexText(context, 'المؤشرات المالية'))?'غير متاح حسب الصلاحيات':_formatMoneyMap(expenses30)),
+      _FinanceLine(codexText(context, 'صافي الحركة النقدية المسجلة'),d.restrictedDatasets.contains(codexText(context, 'المؤشرات المالية'))?'غير متاح حسب الصلاحيات':_formatMoneyMap(netCash)),
+      _FinanceLine(codexText(context, 'الاشتراكات الشهرية المكافئة'),d.restrictedDatasets.contains(codexText(context, 'الاشتراكات'))?'غير متاح حسب الصلاحيات':_formatMoneyMap(recurring)),
+      _FinanceLine(codexText(context, 'القيمة المرجحة لفرص البيع المفتوحة'),d.restrictedDatasets.contains(codexText(context, 'فرص البيع'))?'غير متاح حسب الصلاحيات':_formatMoneyMap(weightedByCurrency)),
+      _FinanceLine(codexText(context, 'توقع الفرص المرجحة خلال 90 يومًا'),d.restrictedDatasets.contains(codexText(context, 'فرص البيع'))?'غير متاح حسب الصلاحيات':_formatMoneyMap(forecast90ByCurrency)),
+      _FinanceLine(codexText(context, 'مدفوعات متأخرة'),d.restrictedDatasets.contains(codexText(context, 'المؤشرات المالية'))?'غير متاح حسب الصلاحيات':_formatMoneyMap(overduePaymentAmounts)),
       const SizedBox(height:5),
       Text(codexText(context, 'كل عملة منفصلة؛ لا نجمع عملات مختلفة. صافي الحركة النقدية ليس صافي ربح محاسبي.'),style:const TextStyle(fontSize:11,color:Colors.grey)),
      ]))),
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(codexText(context, 'مؤشرات أداء الفريق'),style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+      Text(codexText(context, 'مؤشرات الأهداف والبيع المتاحة'),style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
       const SizedBox(height:10),
-      _FinanceLine(codexText(context, 'أهداف الأسبوع الجاري'),'${currentTargets.length}'),
-      _FinanceLine(codexText(context, 'متوسط تحقيق الأهداف'),'${targetAverage.toStringAsFixed(1)}%'),
+      _FinanceLine(codexText(context, 'الأهداف الظاهرة في نطاقك'),'${currentTargets.length}'),
+      _FinanceLine(codexText(context, 'متوسط تحقيق الأهداف الظاهرة'),'${targetAverage.toStringAsFixed(1)}%'),
       _FinanceLine(codexText(context, 'فرص البيع المفتوحة'),'${open.length}'),
      ]))),
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -397,9 +418,10 @@ class _PagedAiRows{
  final bool truncated;
 }
 class _AiSnapshot{
- const _AiSnapshot(this.tasks,this.projects,this.opportunities,this.actions,this.payments,this.expenses,this.subscriptions,this.targets,this.reversals,this.completeness);
+ const _AiSnapshot(this.tasks,this.projects,this.opportunities,this.actions,this.payments,this.expenses,this.subscriptions,this.targets,this.reversals,this.completeness,this.restrictedDatasets);
  final List<Map<String,dynamic>> tasks,projects,opportunities,actions,payments,expenses,subscriptions,targets,reversals;
  final Map<String,bool> completeness;
+ final List<String> restrictedDatasets;
  List<String> get truncatedDatasets=>completeness.entries.where((entry)=>entry.value).map((entry)=>entry.key).toList(growable:false);
 }
 Map<String,double> _sumByCurrency(List<Map<String,dynamic>> rows,double Function(Map<String,dynamic>) amount){
@@ -416,5 +438,5 @@ class _FinanceLine extends StatelessWidget{
  const _FinanceLine(this.label,this.value);final String label,value;
  @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(flex:5,child:Text(codexText(context, label))),const SizedBox(width:10),Expanded(flex:6,child:Text(codexText(context, value),style:const TextStyle(fontWeight:FontWeight.w800)))]));
 }
-class _Metric extends StatelessWidget{const _Metric(this.label,this.value,this.icon);final String label;final int value;final IconData icon;@override Widget build(BuildContext context)=>SizedBox(width:MediaQuery.sizeOf(context).width>600?180:155,child:Card(child:Padding(padding:const EdgeInsets.all(13),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:Theme.of(context).colorScheme.primary),const SizedBox(height:8),Text('$value',style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),Text(codexText(context, label),style:Theme.of(context).textTheme.bodySmall)]))));}
+class _Metric extends StatelessWidget{const _Metric(this.label,this.value,this.icon);final String label,value;final IconData icon;@override Widget build(BuildContext context)=>SizedBox(width:MediaQuery.sizeOf(context).width>600?180:155,child:Card(child:Padding(padding:const EdgeInsets.all(13),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:Theme.of(context).colorScheme.primary),const SizedBox(height:8),Text(value,style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),Text(codexText(context, label),style:Theme.of(context).textTheme.bodySmall)]))));}
 class _Insight extends StatelessWidget{const _Insight({required this.icon,required this.text});final IconData icon;final String text;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.only(top:9),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,size:18),const SizedBox(width:9),Expanded(child:Text(codexText(context, text)))]));}
