@@ -29,14 +29,27 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
     if (!widget.canView) return const _CampaignData([], []);
     final db=ref.read(supabaseClientProvider);
     if(db==null)throw StateError('Supabase غير متصل');
+    Future<List<Map<String, dynamic>>> loadAll(String table, String orderBy) async {
+      const pageSize = 500;
+      final output = <Map<String, dynamic>>[];
+      var offset = 0;
+      while (true) {
+        final page = await db.from(table).select()
+            .order(orderBy, ascending: false)
+            .order('id', ascending: true)
+            .range(offset, offset + pageSize - 1);
+        output.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
+      return output;
+    }
+
     final values=await Future.wait([
-      db.from('social_campaigns').select().order('created_at',ascending:false).limit(500),
-      db.from('social_campaign_metrics').select().order('metric_date',ascending:false).limit(3000),
+      loadAll('social_campaigns', 'created_at'),
+      loadAll('social_campaign_metrics', 'metric_date'),
     ]);
-    return _CampaignData(
-      (values[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-      (values[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-    );
+    return _CampaignData(values[0], values[1]);
   }
   void _refresh(){if(!widget.canView)return;setState(()=>_future=_load());}
   String _status(String? v)=>switch(v){'draft'=>'مسودة','planned'=>'مخططة','active'=>'نشطة','paused'=>'متوقفة','completed'=>'مكتملة','cancelled'=>'ملغاة',_=>'غير محدد'};
