@@ -346,7 +346,10 @@ class TasksPage extends ConsumerWidget {
                                 (canManageTeamTasks || task.assignedToUid == currentUid)
                             ? (checked) async {
                                 try {
-                                  await ref.read(tasksActionsProvider).save(_copyTask(task, status: checked == true ? TaskStatus.done : TaskStatus.todo));
+                                  final summary = await ref.read(tasksActionsProvider).changeStatus(task, checked == true ? TaskStatus.done : TaskStatus.todo);
+                                  if (context.mounted && summary.pending > 0) {
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم حفظ تغيير الحالة مشفّرًا وسيُعاد إرساله عند توفر الاتصال.'))));
+                                  }
                                 } catch (error) {
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, _safeTaskError(error, 'تعذر تحديث المهمة. تحقق من المتطلبات والصلاحيات وحاول مرة أخرى.')))));
@@ -404,7 +407,10 @@ class TasksPage extends ConsumerWidget {
                                 } else {
                                   final next = TaskStatus.values[(task.status.index + 1) % TaskStatus.values.length];
                                   try {
-                                    await ref.read(tasksActionsProvider).save(_copyTask(task, status: next));
+                                    final summary = await ref.read(tasksActionsProvider).changeStatus(task, next);
+                                    if (context.mounted && summary.pending > 0) {
+                                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم حفظ تغيير الحالة مشفّرًا وسيُعاد إرساله عند توفر الاتصال.'))));
+                                    }
                                   } catch (error) {
                                     if (context.mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, _safeTaskError(error, 'تعذر تحديث المهمة. تحقق من المتطلبات والصلاحيات وحاول مرة أخرى.')))));
@@ -1104,17 +1110,9 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                 ),
               const SizedBox(height: 10),
               if (widget.existing != null)
-                DropdownButtonFormField<TaskStatus>(
-                  value: _status,
+                InputDecorator(
                   decoration: InputDecoration(labelText: codexText(context, 'حالة المهمة')),
-                  items: TaskStatus.values.map((value) => DropdownMenuItem(value: value, child: Text(switch (value) {
-                    TaskStatus.todo => 'لم تبدأ',
-                    TaskStatus.inProgress => 'قيد التنفيذ',
-                    TaskStatus.blocked => 'متوقفة',
-                    TaskStatus.done => 'مكتملة',
-                    TaskStatus.cancelled => 'ملغاة',
-                  }))).toList(),
-                  onChanged: (value) { if (value != null) setState(() => _status = value); },
+                  child: Text(widget.existing!.statusLabel),
                 ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
@@ -1217,6 +1215,7 @@ TaskItem _copyTask(TaskItem task, {TaskStatus? status}) => TaskItem(
   projectName: task.projectName,
   estimatedMinutes: task.estimatedMinutes,
   actualMinutes: task.actualMinutes,
+  updatedAt: task.updatedAt,
 );
 String _date(DateTime date) => '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 
