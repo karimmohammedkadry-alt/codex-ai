@@ -244,12 +244,15 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     }
   }
 
-  Future<void> _editExpense(Map<String, dynamic> expense) async {
+  Future<void> _editExpense(
+    Map<String, dynamic> expense,
+    List<Map<String, dynamic>> projects,
+  ) async {
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
     final data = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => _ExpenseDialog(initial: expense),
+      builder: (_) => _ExpenseDialog(initial: expense, projects: projects),
     );
     if (data == null) return;
     try {
@@ -295,11 +298,14 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     }
   }
 
-  Future<void> _addExpense() async {
+  Future<void> _addExpense(List<Map<String, dynamic>> projects) async {
     final client = ref.read(supabaseClientProvider);
     final uid = client?.auth.currentUser?.id;
     if (client == null || uid == null) return;
-    final data = await showDialog<Map<String, dynamic>>(context: context, builder: (_) => const _ExpenseDialog());
+    final data = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _ExpenseDialog(projects: projects),
+    );
     if (data == null) return;
     try {
       await client.from('operational_expenses').insert({...data, 'created_by_uid': uid});
@@ -353,7 +359,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                 const SizedBox(height: 12),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   OutlinedButton.icon(onPressed: () => _addPayment(data), icon: const Icon(Icons.add), label: Text(codexText(context, 'تسجيل دفعة'))),
-                  OutlinedButton.icon(onPressed: _addExpense, icon: const Icon(Icons.add), label: Text(codexText(context, 'تسجيل مصروف'))),
+                  OutlinedButton.icon(onPressed: () => _addExpense(data.projects), icon: const Icon(Icons.add), label: Text(codexText(context, 'تسجيل مصروف'))),
                 ]),
               ],
               Padding(padding: EdgeInsets.only(top: 8), child: Text(codexText(context, 'تُعرض كل عملة بشكل منفصل، وتظهر أحدث السجلات في القوائم التفصيلية.'), style: TextStyle(fontSize: 11, color: Colors.grey))),
@@ -392,14 +398,14 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.money_off_csred_outlined),
                   title: Text(expense['title'] as String? ?? codexText(context, 'مصروف')),
-                  subtitle: Text('${codexText(context, _expenseCategory(expense['category']))} • ${expense['expense_date']}'),
+                  subtitle: Text('${codexText(context, _expenseCategory(expense['category']))} • ${expense['expense_date']} • ${expense['project_id'] == null ? codexText(context, 'مصروف عام') : projectNames[expense['project_id']] ?? codexText(context, 'مشروع مرتبط')}'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('${(expense['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${expense['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
                       if (canManage) IconButton(
                         tooltip: codexText(context, 'تعديل المصروف'),
-                        onPressed: () => _editExpense(expense),
+                        onPressed: () => _editExpense(expense, data.projects),
                         icon: const Icon(Icons.edit_outlined, size: 19),
                       ),
                     ],
@@ -443,9 +449,27 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
     final client = ref.read(supabaseClientProvider);
     if (client == null) throw StateError('تعذر الاتصال بالخدمة');
     final projects = await client.from('projects').select('id,name').order('created_at', ascending: false);
-    final finance = await client.from('project_financials').select('id,project_id,contract_amount,estimated_cost,actual_cost,currency,payment_terms,notes');
+    final results = await Future.wait([
+      client.from('project_financials').select('id,project_id,contract_amount,estimated_cost,actual_cost,currency,payment_terms,notes'),
+      client.from('operational_expenses').select('project_id,amount,currency').not('project_id', 'is', null),
+    ]);
+    final finance = results[0] as List;
+    final expenseRows = results[1] as List;
     final byProject = {for (final row in finance) row['project_id'] as String: Map<String, dynamic>.from(row)};
-    return projects.map((row) => <String, dynamic>{...Map<String, dynamic>.from(row), 'financial': byProject[row['id']] }).toList();
+    final expensesByProject = <String, Map<String, double>>{};
+    for (final row in expenseRows) {
+      final projectId = row['project_id']?.toString();
+      if (projectId == null) continue;
+      final currency = (row['currency']?.toString() ?? 'EGP').toUpperCase();
+      final amount = (row['amount'] as num?)?.toDouble() ?? 0;
+      final totals = expensesByProject.putIfAbsent(projectId, () => <String, double>{});
+      totals[currency] = (totals[currency] ?? 0) + amount;
+    }
+    return projects.map((row) => <String, dynamic>{
+      ...Map<String, dynamic>.from(row),
+      'financial': byProject[row['id']],
+      'allocated_expenses': expensesByProject[row['id']] ?? <String, double>{},
+    }).toList();
   }
 
   Future<void> _edit(Map<String, dynamic> project) async {
@@ -492,12 +516,23 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
                 final currency = f?['currency'] as String?;
                 final contract = (f?['contract_amount'] as num?)?.toDouble() ?? 0;
                 final estimated = (f?['estimated_cost'] as num?)?.toDouble() ?? 0;
-                final actual = (f?['actual_cost'] as num?)?.toDouble() ?? 0;
+                final manualActual = (f?['actual_cost'] as num?)?.toDouble() ?? 0;
+                final allocatedByCurrency = Map<String, double>.from(
+                  (project['allocated_expenses'] as Map?)?.map(
+                    (key, value) => MapEntry(key.toString(), (value as num).toDouble()),
+                  ) ?? <String, double>{},
+                );
+                final allocatedInProjectCurrency = allocatedByCurrency[currency?.toUpperCase() ?? 'EGP'] ?? 0;
+                final actual = manualActual + allocatedInProjectCurrency;
+                final otherCurrencyCosts = allocatedByCurrency.entries
+                    .where((entry) => entry.key != (currency?.toUpperCase() ?? 'EGP'))
+                    .map((entry) => _money(entry.value, entry.key))
+                    .join(' • ');
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(project['name'] as String? ?? codexText(context, 'مشروع')),
                   subtitle: Text(f == null ? codexText(context, 'لم تسجل بيانات مالية لهذا المشروع') :
-                    'قيمة العقد: ${_money(contract, currency)} • التكلفة المتوقعة: ${_money(estimated, currency)} • التكلفة الفعلية: ${_money(actual, currency)} • الفرق عن التكلفة الفعلية: ${_money(contract - actual, currency)}'),
+                    'قيمة العقد: ${_money(contract, currency)} • التكلفة المتوقعة: ${_money(estimated, currency)} • تكلفة فعلية يدوية: ${_money(manualActual, currency)} • مصروفات مرتبطة: ${_money(allocatedInProjectCurrency, currency)} • التكلفة الفعلية الإجمالية: ${_money(actual, currency)} • الربح/الخسارة التقديري: ${_money(contract - actual, currency)}${otherCurrencyCosts.isEmpty ? '' : ' • مصروفات بعملات أخرى: $otherCurrencyCosts'}'),
                   trailing: canManage ? IconButton(onPressed: () => _edit(project), icon: const Icon(Icons.edit_outlined), tooltip: codexText(context, 'تعديل')) : null,
                 );
               }),
@@ -823,7 +858,8 @@ class _PaymentDialogState extends State<_PaymentDialog> {
 }
 
 class _ExpenseDialog extends StatefulWidget {
-  const _ExpenseDialog({this.initial});
+  const _ExpenseDialog({required this.projects, this.initial});
+  final List<Map<String, dynamic>> projects;
   final Map<String, dynamic>? initial;
   @override
   State<_ExpenseDialog> createState() => _ExpenseDialogState();
@@ -836,6 +872,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
   String _category = 'hosting';
   String _method = 'instapay';
   String _currency = 'EGP';
+  String _projectId = '';
 
   @override
   void initState() {
@@ -849,6 +886,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
     _category = initial?['category']?.toString() ?? 'hosting';
     _method = initial?['payment_method']?.toString() ?? 'instapay';
     _currency = initial?['currency']?.toString() ?? 'EGP';
+    _projectId = initial?['project_id']?.toString() ?? '';
   }
 
   @override
@@ -860,6 +898,19 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
       TextField(controller: _title, decoration: InputDecoration(labelText: codexText(context, 'وصف المصروف'))),
       const SizedBox(height: 10),
       TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: codexText(context, 'المبلغ'))),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<String>(
+        value: _projectId,
+        decoration: InputDecoration(labelText: codexText(context, 'المشروع المرتبط (اختياري)')),
+        items: [
+          DropdownMenuItem(value: '', child: Text(codexText(context, 'مصروف عام / غير مرتبط بمشروع'))),
+          if (_projectId.isNotEmpty && !widget.projects.any((p) => p['id']?.toString() == _projectId))
+            DropdownMenuItem(value: _projectId, child: Text(codexText(context, 'مشروع مرتبط غير ظاهر في القائمة'))),
+          for (final project in widget.projects)
+            DropdownMenuItem(value: project['id'].toString(), child: Text(project['name']?.toString() ?? codexText(context, 'مشروع'))),
+        ],
+        onChanged: (value) => setState(() => _projectId = value ?? ''),
+      ),
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(value: _currency, decoration: InputDecoration(labelText: codexText(context, 'العملة')), items: [
         DropdownMenuItem(value: 'EGP', child: Text(codexText(context, 'EGP — جنيه مصري'))),
@@ -900,6 +951,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
         Navigator.pop(context, {
           'title': _title.text.trim(), 'category': _category, 'amount': amount, 'currency': _currency,
           'expense_date': _date.text.trim(), 'payment_method': _method,
+          'project_id': _projectId.isEmpty ? null : _projectId,
           'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         });
       }, child: Text(codexText(context, widget.initial == null ? 'حفظ المصروف' : 'حفظ التعديلات'))),
@@ -941,7 +993,7 @@ class _ProjectFinancialDialogState extends State<_ProjectFinancialDialog> {
       const SizedBox(height: 10),
       TextField(controller: _estimated, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: codexText(context, 'التكلفة المتوقعة'))),
       const SizedBox(height: 10),
-      TextField(controller: _actual, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: codexText(context, 'التكلفة الفعلية'))),
+      TextField(controller: _actual, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: codexText(context, 'تكلفة فعلية يدوية غير مفصلة'))),
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(value: _currency, decoration: InputDecoration(labelText: codexText(context, 'العملة')), items: [
         DropdownMenuItem(value: 'EGP', child: Text(codexText(context, 'EGP — جنيه مصري'))),
