@@ -91,6 +91,7 @@ class TasksPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(offlineTaskStatusAutoSyncProvider);
     final tasks = ref.watch(tasksProvider);
     final policy = ref.watch(accessPolicyProvider);
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
