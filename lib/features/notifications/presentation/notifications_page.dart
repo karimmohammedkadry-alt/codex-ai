@@ -16,18 +16,18 @@ class NotificationsPage extends ConsumerStatefulWidget {
 }
 
 class _NotificationsPageState extends ConsumerState<NotificationsPage> {
-  final List<dynamic> _olderNotifications = [];
+  final List<CodexNotification> _olderNotifications = [];
   bool _loadingOlder = false;
   bool _hasMore = true;
 
   void _markOlderRead(String id) {
     final index = _olderNotifications.indexWhere((item) => item.id == id);
     if (index < 0) return;
-    final item = _olderNotifications[index] as CodexNotification;
+    final item = _olderNotifications[index];
     setState(() => _olderNotifications[index] = item.copyWithReadAt(DateTime.now().toUtc()));
   }
 
-  Future<void> _loadOlder(List<dynamic> currentItems) async {
+  Future<void> _loadOlder(List<CodexNotification> currentItems) async {
     if (_loadingOlder || !_hasMore) return;
     setState(() => _loadingOlder = true);
     try {
@@ -130,7 +130,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
 
 class _NotificationTile extends StatelessWidget {
   const _NotificationTile({required this.item, required this.ref, required this.onRead});
-  final dynamic item;
+  final CodexNotification item;
   final WidgetRef ref;
   final VoidCallback onRead;
 
@@ -170,7 +170,10 @@ class _NotificationTile extends StatelessWidget {
                   }
                 },
               ),
-        onTap: () => context.push('/tasks'),
+        onTap: () {
+          final destination = notificationRouteFor(item);
+          if (destination != null) context.push(destination);
+        },
       ),
     );
   }
