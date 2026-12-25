@@ -254,7 +254,6 @@ class AccessPolicy {
     if (location.startsWith('/calendar')) return allows(CodexPermission.viewTasks) || allows(CodexPermission.viewProjects) || allows(CodexPermission.viewSocial);
     if (location.startsWith('/tasks')) return allows(CodexPermission.viewTasks) || allows(CodexPermission.manageTasks);
     if (location.startsWith('/projects')) return allows(CodexPermission.viewProjects) || allows(CodexPermission.manageProjects);
-    if (location.startsWith('/team')) return allows(CodexPermission.viewTeam);
     if (location.startsWith('/users')) return allows(CodexPermission.manageUsers);
     if (location.startsWith('/reports')) return allows(CodexPermission.viewReports);
     if (location.startsWith('/targets')) return allows(CodexPermission.viewTargets);
@@ -302,7 +301,7 @@ class AccessPolicy {
       '/home', '/clients', '/crm', '/tasks', '/projects', '/calendar',
       '/reports', '/targets', '/notifications', '/chat', '/social', '/erp',
       '/invoices', '/attendance', '/contracts', '/knowledge', '/automation',
-      '/ai', '/integrations', '/sales', '/infrastructure', '/team',
+      '/ai', '/integrations', '/sales', '/infrastructure',
       '/users', '/audit', '/settings', '/profile',
     ];
     for (final candidate in candidates) {

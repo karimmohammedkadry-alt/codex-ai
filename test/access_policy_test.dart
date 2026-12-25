@@ -336,6 +336,16 @@ void main() {
       expect(policy.allows(CodexPermission.manageUsers), isTrue);
     });
 
+    test('team-view scope is not treated as a standalone route', () {
+      final teamScopeOnly = AccessPolicy(CodexRole.member, rolePermissions: {
+        CodexPermission.viewTeam: true,
+      });
+
+      expect(teamScopeOnly.allows(CodexPermission.viewTeam), isTrue);
+      expect(teamScopeOnly.allowsLocation('/team'), isFalse);
+      expect(teamScopeOnly.firstAllowedLocation(), '/profile');
+    });
+
     test('restricted users receive a reachable fallback instead of a home redirect loop', () {
       final clientsOnly = AccessPolicy(CodexRole.member, rolePermissions: {
         CodexPermission.viewHome: false,
