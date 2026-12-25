@@ -425,9 +425,13 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     );
     if (next == null) return;
     try {
-      await ref.read(supabaseClientProvider)!.from('client_contracts').update({
+      final updated = await ref.read(supabaseClientProvider)!.from('client_contracts').update({
         'status': next, 'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', contract['id']);
+      }).eq('id', contract['id']).select('id').maybeSingle();
+      if (updated == null) {
+        throw StateError('لم يتم تحديث حالة العقد؛ قد لا تملك الصلاحية أو أن العقد لم يعد موجودًا.');
+      }
+      if (!mounted) return;
       _refresh();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث العقد. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
