@@ -67,7 +67,7 @@ class ErpPage extends ConsumerWidget {
                   children: [
                     SizedBox(width: itemWidth, child: _ErpSummary(value: modules.length.toString(), label: 'وحدات حسب الصلاحية', icon: Icons.widgets_outlined)),
                     if (canViewProjects) ...[
-                      SizedBox(width: itemWidth, child: _ErpSummary(value: projects!.hasError ? 'خطأ' : projects.isLoading ? '…' : 'متاح', label: 'اتصال المشروعات', icon: Icons.cloud_done_outlined)),
+                      SizedBox(width: itemWidth, child: _ErpSummary(value: projects!.hasError ? 'خطأ' : projects!.isLoading ? '…' : 'متاح', label: 'اتصال المشروعات', icon: Icons.cloud_done_outlined)),
                       SizedBox(width: itemWidth, child: _ErpSummary(value: projectCount?.toString() ?? '—', label: 'مشروعات ظاهرة', icon: Icons.account_tree_outlined)),
                     ],
                   ],
