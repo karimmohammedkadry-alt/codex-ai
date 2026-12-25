@@ -294,7 +294,8 @@ class AccessPolicy {
           allows(CodexPermission.manageAttendance) ||
           allows(CodexPermission.manageTargets) ||
           (allows(CodexPermission.manageFinance) && allows(CodexPermission.viewFinance)) ||
-          allows(CodexPermission.manageAi);
+          allows(CodexPermission.manageAi) ||
+          allows(CodexPermission.manageKnowledge);
     }
     if (location.startsWith('/automation')) return allows(CodexPermission.viewAutomation);
     if (location.startsWith('/ai')) return allows(CodexPermission.viewAi);
