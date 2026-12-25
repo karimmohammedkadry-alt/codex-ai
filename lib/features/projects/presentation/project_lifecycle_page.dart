@@ -158,30 +158,79 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
       4 => policy?.allows(CodexPermission.manageDeployments) == true,
       _ => false,
     };
-    if (!allowed) return;
-    final table = ['project_phases', '', 'project_qa_cases', 'project_bugs', 'project_deployments'][tab];
-    final column = ['status', 'status', 'status', 'status', 'status'][tab];
-    final patch = <String, dynamic>{column: status, 'updated_at': DateTime.now().toUtc().toIso8601String()};
-    if (tab == 0) {
-      patch['completed_at'] = status == 'completed' ? DateTime.now().toUtc().toIso8601String() : null;
-    }
+    if (!allowed || row['status'] == status) return;
+
+    String? actualResult;
     if (tab == 2 && status != 'not_run') {
-      patch['tested_at'] = DateTime.now().toUtc().toIso8601String();
-      patch['tested_by_uid'] = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+      actualResult = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) {
+          final controller = TextEditingController(
+            text: row['actual_result']?.toString() ?? '',
+          );
+          return AlertDialog(
+            title: Text(codexText(context, 'نتيجة الاختبار الفعلية')),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              minLines: 2,
+              maxLines: 5,
+              decoration: InputDecoration(
+                labelText: codexText(context, 'اكتب ما حدث أثناء الاختبار'),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(codexText(context, 'إلغاء')),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final value = controller.text.trim();
+                  if (value.isEmpty) return;
+                  Navigator.pop(dialogContext, value);
+                },
+                child: Text(codexText(context, 'حفظ النتيجة')),
+              ),
+            ],
+          );
+        },
+      );
+      if (actualResult == null || !mounted) return;
     }
-    if (tab == 3 && ['fixed', 'verified', 'closed'].contains(status)) {
-      patch['resolved_at'] = DateTime.now().toUtc().toIso8601String();
-      patch['fixed_by_uid'] = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null) return;
+    final table = ['project_phases', '', 'project_qa_cases', 'project_bugs', 'project_deployments'][tab];
+    final now = DateTime.now().toUtc().toIso8601String();
+    final patch = <String, dynamic>{'status': status, 'updated_at': now};
+    if (tab == 0) {
+      patch['completed_at'] = status == 'completed' ? now : null;
+    }
+    if (tab == 2) {
+      patch['actual_result'] = status == 'not_run' ? null : actualResult;
+      patch['tested_at'] = status == 'not_run' ? null : now;
+      patch['tested_by_uid'] = status == 'not_run' ? null : uid;
+    }
+    if (tab == 3) {
+      if (status == 'fixed') {
+        patch['resolved_at'] = now;
+        patch['fixed_by_uid'] = uid;
+      } else if (status == 'open' || status == 'in_progress') {
+        patch['resolved_at'] = null;
+        patch['fixed_by_uid'] = null;
+      }
     }
     if (tab == 4 && status == 'succeeded') {
-      patch['deployed_at'] = DateTime.now().toUtc().toIso8601String();
-      patch['deployed_by_uid'] = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+      patch['deployed_at'] = now;
+      patch['deployed_by_uid'] = uid;
     }
     try {
-      await ref.read(supabaseClientProvider)!.from(table).update(patch).eq('id', row['id']);
+      await db.from(table).update(patch).eq('id', row['id']);
       _refresh();
     } catch (error) {
-      if (mounted) _notice('تعذر تحديث حالة مرحلة المشروع. تحقق من الحالة الحالية والصلاحيات.');
+      if (mounted) _notice('تعذر تحديث الحالة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.');
     }
   }
 
@@ -233,8 +282,8 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
                   child: TabBarView(controller: _tabs, children: [
                     _RecordList(rows: data.phases, empty: 'لم تتم إضافة مراحل بعد', title: (r) => codexText(context, _phaseLabels[r['phase_key']] ?? r['name']?.toString() ?? 'مرحلة'), subtitle: (r) => r['description']?.toString() ?? '—', statusLabels: _phaseStatuses, canChange: canManagePhases, onStatus: (r,s) => _changeStatus(0,r,s)),
                     _ProjectTaskTimeline(tasks: data.tasks, dependencies: data.dependencies),
-                    _RecordList(rows: data.qa, empty: 'لا توجد حالات اختبار بعد', title: (r) => r['title']?.toString() ?? 'اختبار', subtitle: (r) => '${codexText(context, 'المتوقع')}: ${r['expected_result'] ?? codexText(context, 'غير محدد')}', statusLabels: _qaStatuses, canChange: canManageQa, onStatus: (r,s) => _changeStatus(2,r,s)),
-                    _RecordList(rows: data.bugs, empty: 'لا توجد عيوب مسجلة', title: (r) => r['title']?.toString() ?? 'عيب', subtitle: (r) => '${codexText(context, 'الأولوية')}: ${codexText(context, r['severity']?.toString() ?? 'medium')} • ${r['description'] ?? ''}', statusLabels: _bugStatuses, canChange: canManageBugs, onStatus: (r,s) => _changeStatus(3,r,s)),
+                    _RecordList(rows: data.qa, empty: 'لا توجد حالات اختبار بعد', title: (r) => r['title']?.toString() ?? 'اختبار', subtitle: (r) => '${codexText(context, 'المتوقع')}: ${r['expected_result'] ?? codexText(context, 'غير محدد')} • ${codexText(context, 'الفعلي')}: ${r['actual_result'] ?? codexText(context, 'لم يتم تسجيله')}', statusLabels: _qaStatuses, canChange: canManageQa, onStatus: (r,s) => _changeStatus(2,r,s)),
+                    _RecordList(rows: data.bugs, empty: 'لا توجد عيوب مسجلة', title: (r) => r['title']?.toString() ?? 'عيب', subtitle: (r) => '${codexText(context, 'الأولوية')}: ${codexText(context, r['severity']?.toString() ?? 'medium')} • ${r['description'] ?? ''}', statusLabels: _bugStatuses, canChange: canManageBugs, availableStatuses: (r) => switch (r['status']) { 'open' => ['in_progress'], 'in_progress' => ['open', 'fixed'], 'fixed' => ['in_progress', 'verified'], 'verified' => ['fixed', 'closed'], 'closed' => ['open'], _ => <String>[] }, onStatus: (r,s) => _changeStatus(3,r,s)),
                     _RecordList(rows: data.deployments, empty: 'لا توجد عمليات نشر مسجلة', title: (r) => '${r['environment'] == 'production' ? 'Production' : 'Staging'} • ${r['version_label'] ?? codexText(context, 'بدون إصدار')}', subtitle: (r) => r['deployment_url']?.toString() ?? r['notes']?.toString() ?? '—', statusLabels: _deployStatuses, canChange: canManageDeployments, onStatus: (r,s) => _changeStatus(4,r,s)),
                   ]),
                 ),
@@ -252,6 +301,9 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
                 final index = _tabs.index;
                 final canAdd = [canManagePhases, false, canManageQa, canCreateBug, canManageDeployments][index];
                 if (!canAdd) return const SizedBox.shrink();
+                final canAddPhase = index != 0 ||
+                    _phaseLabels.keys.any((key) => !snapshot.data!.phases.any((phase) => phase['phase_key'] == key));
+                if (!canAdd || !canAddPhase) return const SizedBox.shrink();
                 return FloatingActionButton.extended(
                   onPressed: () => _addRecord(index, snapshot.data!),
                   icon: const Icon(Icons.add),
@@ -610,6 +662,7 @@ class _RecordList extends StatelessWidget {
   final String Function(Map<String, dynamic>) subtitle;
   final Map<String, String> statusLabels;
   final bool canChange;
+  final List<String> Function(Map<String, dynamic>)? availableStatuses;
   final void Function(Map<String, dynamic>, String) onStatus;
 
   @override
@@ -622,13 +675,15 @@ class _RecordList extends StatelessWidget {
       itemBuilder: (context, index) {
         final row = rows[index];
         final status = row['status']?.toString() ?? '';
+        final allowedStatuses = availableStatuses?.call(row) ??
+            statusLabels.keys.where((key) => key != status).toList();
         return Card(child: ListTile(
           title: Text(codexText(context, title(row)), style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text(codexText(context, subtitle(row)), maxLines: 2, overflow: TextOverflow.ellipsis),
-          trailing: canChange ? PopupMenuButton<String>(
+          subtitle: Text(codexText(context, subtitle(row)), maxLines: 3, overflow: TextOverflow.ellipsis),
+          trailing: canChange && allowedStatuses.isNotEmpty ? PopupMenuButton<String>(
             tooltip: codexText(context, 'تغيير الحالة'),
             onSelected: (value) => onStatus(row, value),
-            itemBuilder: (_) => statusLabels.entries.map((e) => PopupMenuItem(value: e.key, child: Text(codexText(context, e.value)))).toList(),
+            itemBuilder: (_) => allowedStatuses.where(statusLabels.containsKey).map((key) => PopupMenuItem(value: key, child: Text(codexText(context, statusLabels[key]!)))).toList(),
             child: Chip(label: Text(codexText(context, statusLabels[status] ?? status))),
           ) : Chip(label: Text(codexText(context, statusLabels[status] ?? status))),
         ));
@@ -650,7 +705,7 @@ class _LifecycleFormState extends State<_LifecycleForm> {
   final _description = TextEditingController();
   final _expected = TextEditingController();
   final _url = TextEditingController();
-  String _phase = 'planning';
+  String? _phase;
   String _severity = 'medium';
   String _environment = 'staging';
   String? _phaseId;
@@ -673,9 +728,20 @@ class _LifecycleFormState extends State<_LifecycleForm> {
           if (widget.tab != 0 && widget.tab != 1 && phaseOptions.isNotEmpty)
             DropdownButtonFormField<String>(value: _phaseId, decoration: InputDecoration(labelText: codexText(context, 'المرحلة المرتبطة (اختياري)')), items: phaseOptions.map((e) => DropdownMenuItem(value: e.key, child: Text(codexText(context, e.value)))).toList(), onChanged: (v) => setState(() => _phaseId = v)),
           if (widget.tab == 0) ...[
-            DropdownButtonFormField<String>(value: _phase, decoration: InputDecoration(labelText: codexText(context, 'المرحلة')), items: phases.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(codexText(context, e.value)))).toList(), onChanged: (v) => setState(() => _phase = v ?? 'planning')),
-            TextField(controller: _title, decoration: InputDecoration(labelText: codexText(context, 'اسم مخصص (اختياري)'))),
-            TextField(controller: _description, decoration: InputDecoration(labelText: codexText(context, 'الوصف')), minLines: 2, maxLines: 3),
+            if (phases.keys.any((key) => !widget.phases.any((phase) => phase['phase_key'] == key))) ...[
+              DropdownButtonFormField<String>(
+                value: _phase,
+                decoration: InputDecoration(labelText: codexText(context, 'المرحلة')),
+                items: phases.entries.where((e) => !widget.phases.any((phase) => phase['phase_key'] == e.key)).map((e) => DropdownMenuItem(value: e.key, child: Text(codexText(context, e.value)))).toList(),
+                onChanged: (v) => setState(() => _phase = v),
+              ),
+              TextField(controller: _title, decoration: InputDecoration(labelText: codexText(context, 'اسم مخصص (اختياري)'))),
+              TextField(controller: _description, decoration: InputDecoration(labelText: codexText(context, 'الوصف')), minLines: 2, maxLines: 3),
+            ] else
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(codexText(context, 'كل المراحل الأساسية موجودة بالفعل في هذا المشروع.')),
+              ),
           ] else ...[
             TextField(controller: _title, decoration: InputDecoration(labelText: codexText(context, widget.tab == 2 ? 'اسم الاختبار' : widget.tab == 3 ? 'عنوان العيب' : 'رقم الإصدار')),),
             TextField(controller: _description, decoration: InputDecoration(labelText: codexText(context, 'الوصف / خطوات التنفيذ / ملاحظات')), minLines: 2, maxLines: 3),
@@ -691,10 +757,15 @@ class _LifecycleFormState extends State<_LifecycleForm> {
           TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
           FilledButton(onPressed: () {
             if (widget.tab != 0 && _title.text.trim().isEmpty) return;
+            if (widget.tab == 0 && (_phase == null || widget.phases.any((phase) => phase['phase_key'] == _phase))) return;
             Map<String,dynamic> result;
             switch(widget.tab) {
               case 0:
-                result = {'phase_key':_phase,'name':_title.text.trim().isEmpty ? phases[_phase] : _title.text.trim(),'description':_description.text.trim().isEmpty ? null : _description.text.trim(),'status':'planned','sort_order':widget.phases.length};
+                final lastOrder = widget.phases.fold<int>(0, (maxOrder, phase) {
+                  final order = (phase['sort_order'] as num?)?.toInt() ?? 0;
+                  return order > maxOrder ? order : maxOrder;
+                });
+                result = {'phase_key':_phase,'name':_title.text.trim().isEmpty ? phases[_phase] : _title.text.trim(),'description':_description.text.trim().isEmpty ? null : _description.text.trim(),'status':'planned','sort_order':lastOrder + 10};
                 break;
               case 2:
                 result = {'title':_title.text.trim(),'phase_id':_phaseId,'test_steps':_description.text.trim(),'expected_result':_expected.text.trim(),'status':'not_run'};
