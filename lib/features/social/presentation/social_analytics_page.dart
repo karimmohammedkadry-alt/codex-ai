@@ -38,6 +38,20 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
   String _key(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
+  String _syncSummary(Map<String, dynamic> account) {
+    final lastSyncedAt = DateTime.tryParse(account['last_synced_at']?.toString() ?? '');
+    final localTime = lastSyncedAt?.toLocal();
+    final syncTime = localTime == null
+        ? codexText(context, 'لم تتم مزامنة رسمية بعد')
+        : '${localTime.year.toString().padLeft(4, '0')}-${localTime.month.toString().padLeft(2, '0')}-${localTime.day.toString().padLeft(2, '0')} ${localTime.hour.toString().padLeft(2, '0')}:${localTime.minute.toString().padLeft(2, '0')}';
+    final hasSyncIssue = account['last_sync_error'] != null &&
+        account['last_sync_error'].toString().trim().isNotEmpty;
+    final status = hasSyncIssue
+        ? codexText(context, 'يحتاج مراجعة')
+        : codexText(context, 'آخر مزامنة');
+    return '${_platform(account['platform'] as String?)} • $status: $syncTime';
+  }
+
   Future<_SocialAnalyticsData> _load() async {
     if (!widget.canView) return const _SocialAnalyticsData([], [], [], [], [], [], []);
     final db = ref.read(supabaseClientProvider);
@@ -357,11 +371,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
                               : Icons.link_off_rounded,
                         ),
                         title: Text(account['display_name'] as String? ?? codexText(context, 'حساب')),
-                        subtitle: Text(
-                          '${_platform(account['platform'] as String?)} • '
-                          '${account['last_synced_at'] ?? 'لم تتم مزامنة رسمية بعد'}'
-                          '${account['last_sync_error'] == null ? '' : '\nيحتاج مراجعة: ${account['last_sync_error']}'}',
-                        ),
+                        subtitle: Text(_syncSummary(account)),
                       ),
                   ]),
                 ),
