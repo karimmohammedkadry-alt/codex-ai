@@ -100,3 +100,13 @@ CI builds are not device smoke tests. Actual Windows installation, Android insta
 The Social Content screen previously allowed a permitted user to set a post to `published` while passing a null post URL. The lifecycle RPC already supports storing an HTTP(S) URL, but the UI did not require evidence. The UI now opens an explicit confirmation dialog, explains that CODEX does not publish to the provider, validates an HTTP(S) URL with a non-empty host, and passes that URL to `transition_codex_social_post`. The success message explicitly says the app only recorded the external publication and did not send content to the platform.
 
 This reduces accidental false-positive publication records but does not implement provider publishing, provider API credentials, media upload, token refresh, or scheduled dispatch. Automated CI is running for this source change; do not call it verified until those checks complete.
+
+
+## Follow-up hardening — private Knowledge Base attachments (2026-12-25)
+
+- Added and applied Production migration `20261225175012_knowledge_article_private_attachments`.
+- New `public.knowledge_article_attachments` metadata table uses RLS, active-account checks, `knowledge.manage` for writes/deletes, and article-visibility checks for reads.
+- New private Storage bucket `codex-knowledge-files` is limited to 20 MiB and an allowlist of PDF, DOC/DOCX, XLSX, PNG/JPEG/WebP and TXT.
+- Three table policies and three Storage object policies were verified in Production. Catalog checks confirm table RLS enabled, bucket `public=false`, and no anon SELECT privilege.
+- Knowledge Base article UI now lists attachments, uploads files with rollback cleanup if metadata insert fails, opens files using 5-minute signed URLs, and offers manager-only deletion. Article deletion is restricted while attachments remain, preventing silent orphaning.
+- No article records or test files were inserted into Production. Binary upload/download acceptance with an authorized account remains outstanding; CI is running for the Flutter UI change.
