@@ -765,11 +765,17 @@ class _PaymentDialogState extends State<_PaymentDialog> {
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
       FilledButton(onPressed: () {
-        final amount = double.tryParse(_amount.text.trim());
+        final amountText = _amount.text.trim();
+        final amount = double.tryParse(amountText);
+        final amountParts = amountText.split('.');
+        final validPrecision = amountParts.length <= 2 &&
+            (amountParts.length == 1 || amountParts[1].length <= 2);
         final due = _due.text.trim();
-        if (amount == null || amount <= 0 || (_clientId == null && _projectId == null) ||
+        if (amount == null || amount <= 0 || !validPrecision ||
+            (_clientId == null && _projectId == null) ||
+            (_type == 'milestone' && _milestone.text.trim().isEmpty) ||
             (due.isNotEmpty && DateTime.tryParse(due) == null)) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'أدخل مبلغًا صحيحًا واختر عميلًا أو مشروعًا.'))));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'أدخل مبلغًا صحيحًا حتى منزلتين عشريتين، واختر عميلًا أو مشروعًا، واكتب اسم المرحلة إذا كانت دفعة مرحلة.'))));
           return;
         }
         Navigator.pop(context, {
