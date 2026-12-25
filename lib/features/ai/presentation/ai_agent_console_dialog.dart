@@ -48,6 +48,8 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   bool _loadingMoreRuns = false;
   bool _hasMoreRuns = true;
   int _runOffset = 40;
+  final Set<String> _retryingRunIds = <String>{};
+  final Set<String> _retriedRunIds = <String>{};
 
   @override
   void initState() {
@@ -510,8 +512,13 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     final attempt = (run['execution_attempt'] as num?)?.toInt() ?? 0;
     final prompt = run['input_summary']?.toString().trim() ?? '';
     final agentId = run['agent_id']?.toString() ?? '';
+    final runId = run['id']?.toString() ?? '';
     if (run['status'] != 'failed' || attempt > 0 || _hasExecutedToolCall(run, toolCalls) || prompt.length < 3 || agentId.isEmpty) {
       _message('لا يمكن إعادة تخطيط هذه المحاولة بأمان. راجع سجل الأدوات أولًا.');
+      return;
+    }
+    if (_retryingRunIds.contains(runId) || _retriedRunIds.contains(runId)) {
+      _message('تم إنشاء محاولة جديدة لهذا التشغيل بالفعل.');
       return;
     }
     final confirmed = await showDialog<bool>(
@@ -533,6 +540,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    setState(() => _retryingRunIds.add(runId));
     try {
       final client = ref.read(supabaseClientProvider);
       if (client == null) throw StateError('Supabase is unavailable.');
@@ -544,11 +552,14 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
         throw StateError(response.data.toString());
       }
       final data = Map<String, dynamic>.from(response.data as Map);
+      _retriedRunIds.add(runId);
       _message(codexText(context, 'تم إنشاء محاولة جديدة للمراجعة: ') +
           codexText(context, _statusLabel(data['status']?.toString() ?? 'queued')));
       _refresh();
     } catch (_) {
       _message('تعذر إنشاء محاولة جديدة. راجع حالة الوكيل والصلاحيات وحاول مرة أخرى.');
+    } finally {
+      if (mounted) setState(() => _retryingRunIds.remove(runId));
     }
   }
 
@@ -1001,10 +1012,15 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                         if (run['status'] == 'failed' &&
                             (run['execution_attempt'] as num? ?? 0) == 0 &&
                             !_hasExecutedToolCall(run, data.toolCallsByRun[run['id'].toString()] ?? const <Map<String, dynamic>>[]) &&
+                            !_retriedRunIds.contains(run['id'].toString()) &&
                             (run['requested_by_uid'] == currentUid || canManage))
                           TextButton.icon(
-                            onPressed: () => _retryRun(run, data.toolCallsByRun[run['id'].toString()] ?? const <Map<String, dynamic>>[]),
-                            icon: const Icon(Icons.replay_rounded),
+                            onPressed: _retryingRunIds.contains(run['id'].toString())
+                                ? null
+                                : () => _retryRun(run, data.toolCallsByRun[run['id'].toString()] ?? const <Map<String, dynamic>>[]),
+                            icon: _retryingRunIds.contains(run['id'].toString())
+                                ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                                : const Icon(Icons.replay_rounded),
                             label: Text(codexText(context, 'إعادة إعداد الخطة')),
                           ),
                         if (run['status'] == 'failed' &&
