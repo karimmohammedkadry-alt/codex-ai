@@ -108,27 +108,9 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 - Backup recovery and platform release checks are demonstrated, not assumed.
 - Production rollout has an explicit owner approval.
 
-## Current implementation notes — 19 December 2026
+## Historical implementation snapshot — 19 December 2026
 
-- The branch has department-aware Employee workspaces for Sales, Marketing, and Media. The existing department permission matrix is loaded into the access policy, and navigation shortcuts remain permission-gated.
-- The task repository now performs a client-side prerequisite check before moving a task to in-progress or done, covering all four dependency types and lag. The dependency editor preserves each predecessor's own type and lag, and task details show prerequisite status.
-- **Server-side task dependency enforcement is still outstanding.** Do not treat the Flutter check as sufficient protection against direct API calls or concurrent updates.
-- Electronic-signature UI and signature permissions were removed from the application code. Production still contains empty legacy `contract_signatures` and `contract_signature_events` tables and related permission rows; a reviewed cleanup migration is still required to remove those schema artifacts.
-- Existing atomic sales quote/invoice workflows and payment receipt/reversal foundations are present, but full role-by-role and end-to-end acceptance remains outstanding.
-- Verified on 2026-12-25: 246 source migration files match 246 Production ledger entries by exact version; the migration history is aligned. Recheck both sides before every future schema change.
-- Flutter tests, analyzer, and builds have not been run in this work session. No Production migration, merge to `main`, or Vercel deployment was performed.
-
-### Follow-up acceptance audit — 19 December 2026
-
-- A read-only Production catalog inspection found no task-status trigger or RPC that checks predecessor completion/start conditions before a task status update. The existing task update trigger protects assignment/creator/client ownership fields only. The dependency-set RPC validates and atomically replaces dependency edges; it does not enforce status transitions. Server-side dependency enforcement remains a release-blocking Phase 1 item.
-- The Production payment reversal RPC definitions were inspected read-only. Reversal requests serialize on a payment advisory lock, reserve pending and completed amounts, and reject requests exceeding the original payment amount. Review is restricted to Finance managers and only pending reversals can be reviewed; invoice balance changes occur in the same transaction as approval. The UI now calls this an **internal payment-ledger reversal**, explicitly stating that approval does not issue an external bank/payment-gateway refund.
-- Production contract documents now include version groups, version numbers, previous-version links, and a current-version marker. A database trigger enforces same-contract sequential versions and immutable version identity; document history cannot be hard-deleted when a successor exists. The Flutter UI uploads new versions and logs `signed_url_issued` to `audit_logs` before opening the signed URL. This records link issuance, not proof that the recipient downloaded the file.
-- Electronic-signature UI and Dart permissions are absent, but legacy signature tables and related database permission rows remain in Production. Their reviewed schema cleanup is still outstanding.
-- The latest route inventory has not been accepted screen-by-screen across all 33 routes. Role-by-role action acceptance and a verified backup/restore drill also remain outstanding.
-- A fresh Production Supabase Issues read reports 19 authenticated-callable `SECURITY DEFINER` function findings, Leaked Password Protection disabled, and 3 multiple-permissive-SELECT-policy performance findings (all on attendance tables). The health check currently reports no findings. These are review/remediation items, not proof that each function is exploitable; each function needs an authorization-purpose review before changing its execution grants or security mode.
-- No tests, analyzer, build, Production schema change, merge, or deployment was performed during this follow-up.
-
-**Phase 1 status: NOT COMPLETE.** The remaining blockers are role-by-role and route-by-route acceptance, legacy signature-schema cleanup review, visual/permission acceptance, and security/backup evidence. Contract document version lineage and signed-URL issuance auditing are now present in Production; actual download completion is not independently verified.
+The notes from this date are retained in Git history only and are superseded by the verified 25 December implementation notes below. In particular, server-side task dependency enforcement and legacy electronic-signature schema cleanup were subsequently completed in Production. Do not use the historical findings below as the current release checklist.
 
 ### Current implementation notes — 25 December 2026
 
