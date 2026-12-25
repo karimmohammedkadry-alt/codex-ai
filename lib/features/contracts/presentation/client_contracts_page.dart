@@ -454,7 +454,18 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
           IconButton(onPressed: _refresh, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh)),
         ]),
         floatingActionButton: canCreate ? FloatingActionButton.extended(
-          onPressed: () async { final data = await _future; if (mounted) _create(data); },
+          onPressed: () async {
+            try {
+              final data = await _future;
+              if (mounted) _create(data);
+            } catch (_) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(codexText(context, 'تعذر تحميل بيانات العملاء اللازمة لإنشاء العقد. أعد تحميل الصفحة وحاول مرة أخرى.'))),
+                );
+              }
+            }
+          },
           icon: const Icon(Icons.add), label: Text(codexText(context, 'عقد جديد')),
         ) : null,
         body: FutureBuilder<_ContractsData>(
