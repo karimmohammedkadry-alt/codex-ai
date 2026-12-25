@@ -7,6 +7,7 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/utils/uuid.dart';
 
 class KnowledgeBasePage extends ConsumerStatefulWidget {
   const KnowledgeBasePage({super.key});
@@ -331,7 +332,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                       final displayName = rawName.length > 255
                           ? rawName.substring(rawName.length - 255)
                           : rawName;
-                      final storagePath = '$articleId/${DateTime.now().microsecondsSinceEpoch}_$boundedName';
+                      final storagePath = '$articleId/${generateUuidV4()}_$boundedName';
                       await db.storage.from('codex-knowledge-files').uploadBinary(
                         storagePath,
                         bytes,
