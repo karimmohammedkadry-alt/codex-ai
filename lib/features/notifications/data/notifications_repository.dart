@@ -10,12 +10,14 @@ class CodexNotification {
     required this.relatedEntityId,
     required this.createdAt,
     this.readAt,
+    this.relatedEntityType,
   });
   final String id;
   final String title;
   final String body;
   final String category;
   final String? relatedEntityId;
+  final String? relatedEntityType;
   final DateTime createdAt;
   final DateTime? readAt;
   bool get isRead => readAt != null;
@@ -26,6 +28,7 @@ class CodexNotification {
         body: body,
         category: category,
         relatedEntityId: relatedEntityId,
+        relatedEntityType: relatedEntityType,
         createdAt: createdAt,
         readAt: value,
       );
@@ -109,7 +112,7 @@ class NotificationsRepository {
     final uid = _client.auth.currentUser?.id;
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     final rows = await _client.from('notifications')
-        .select('id,title,body,category,related_entity_id,read_at,created_at')
+        .select('id,title,body,category,related_entity_id,related_entity_type,read_at,created_at')
         .eq('recipient_uid', uid)
         .order('created_at', ascending: false)
         .order('id', ascending: false)
@@ -122,6 +125,7 @@ class NotificationsRepository {
           body: row['body'] as String? ?? '',
           category: row['category'] as String? ?? 'general',
           relatedEntityId: row['related_entity_id'] as String?,
+          relatedEntityType: row['related_entity_type'] as String?,
           createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
           readAt: DateTime.tryParse(row['read_at'] as String? ?? ''),
         ))
@@ -144,5 +148,37 @@ class NotificationsRepository {
         .update({'read_at': DateTime.now().toUtc().toIso8601String()})
         .eq('recipient_uid', uid)
         .isFilter('read_at', null);
+  }
+}
+
+/// Routes a notification to the module that owns its related record.
+/// Unknown notification types remain in the notification center.
+String? notificationRouteFor(CodexNotification item) {
+  final id = item.relatedEntityId;
+  switch (item.relatedEntityType) {
+    case 'client':
+      return id == null ? '/clients' : '/clients/${Uri.encodeComponent(id)}';
+    case 'project':
+      return '/projects';
+    case 'task':
+      return id == null
+          ? '/tasks'
+          : '/tasks?taskId=${Uri.encodeQueryComponent(id)}';
+    case 'payment':
+    case 'invoice':
+      return '/invoices';
+    case 'contract':
+      return '/contracts';
+    case 'knowledge_article':
+      return '/knowledge';
+    case 'social_post':
+      return '/social';
+    case null:
+      if (item.category == 'task_due_soon' ||
+          item.category == 'task_overdue') return '/tasks';
+      if (item.category == 'automation') return '/automation';
+      return null;
+    default:
+      return null;
   }
 }
