@@ -416,7 +416,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     }
   }
 
-  void _notice(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  void _notice(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, message))));
 
   @override
   Widget build(BuildContext context) {
