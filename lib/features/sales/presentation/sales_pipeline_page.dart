@@ -226,11 +226,13 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       builder: (_) => _QuotationDialog(clients: data.clients, opportunities: data.opportunities),
     );
     if (values == null || !mounted) return;
-    final item = Map<String,dynamic>.from(values.remove('item') as Map);
+    final items = (values.remove('items') as List)
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList(growable: false);
     try {
       await db.rpc('create_codex_sales_quotation', params: {
         'p_quote': values,
-        'p_items': [item],
+        'p_items': items,
       });
       _refresh();
       if (mounted) _message('تم إنشاء عرض السعر كمسودة داخل عملية حفظ واحدة');
@@ -728,57 +730,252 @@ class _QuotationDialog extends StatefulWidget {
   @override
   State<_QuotationDialog> createState()=>_QuotationDialogState();
 }
-class _QuotationDialogState extends State<_QuotationDialog>{
-  final _number=TextEditingController();
-  final _description=TextEditingController();
-  final _quantity=TextEditingController(text:'1');
-  final _price=TextEditingController(text:'0');
-  final _discount=TextEditingController(text:'0');
-  final _tax=TextEditingController(text:'0');
+class _QuotationLineDraft {
+  final description = TextEditingController();
+  final quantity = TextEditingController(text: '1');
+  final unitPrice = TextEditingController(text: '0');
+
+  void dispose() {
+    description.dispose();
+    quantity.dispose();
+    unitPrice.dispose();
+  }
+}
+
+class _QuotationDialogState extends State<_QuotationDialog> {
+  final _number = TextEditingController();
+  final _discount = TextEditingController(text: '0');
+  final _tax = TextEditingController(text: '0');
+  final List<_QuotationLineDraft> _items = [_QuotationLineDraft()];
   late String _client;
   String? _opportunity;
-  String _currency='EGP';
+  String _currency = 'EGP';
+
   @override
-  void initState(){super.initState();_client=widget.clients.first['id'] as String;_number.text='Q-${DateTime.now().millisecondsSinceEpoch}';}
+  void initState() {
+    super.initState();
+    _client = widget.clients.first['id'] as String;
+    _number.text = 'Q-${DateTime.now().millisecondsSinceEpoch}';
+  }
+
   @override
-  void dispose(){_number.dispose();_description.dispose();_quantity.dispose();_price.dispose();_discount.dispose();_tax.dispose();super.dispose();}
+  void dispose() {
+    _number.dispose();
+    _discount.dispose();
+    _tax.dispose();
+    for (final item in _items) {
+      item.dispose();
+    }
+    super.dispose();
+  }
+
+  void _addItem() => setState(() => _items.add(_QuotationLineDraft()));
+
+  void _removeItem(int index) {
+    if (_items.length <= 1) return;
+    setState(() => _items.removeAt(index).dispose());
+  }
+
   @override
-  Widget build(BuildContext context)=>Directionality(
-    textDirection:Directionality.of(context),
-    child:AlertDialog(
-      title:Text(codexText(context, 'إنشاء عرض سعر')),
-      content:SizedBox(width: MediaQuery.sizeOf(context).width < 560 ? MediaQuery.sizeOf(context).width * .78 : 480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        TextField(controller:_number,decoration:InputDecoration(labelText: codexText(context, 'رقم العرض'))),
-        const SizedBox(height:8),
-        DropdownButtonFormField<String>(initialValue:_client,decoration:InputDecoration(labelText: codexText(context, 'العميل')),items:widget.clients.map((c)=>DropdownMenuItem(value:c['id'] as String,child:Text((c['company_name'] as String?)?.trim().isNotEmpty==true?c['company_name'] as String:c['full_name'] as String? ?? codexText(context, 'عميل')))).toList(),onChanged:(v)=>setState(()=>_client=v??_client)),
-        const SizedBox(height:8),
-        DropdownButtonFormField<String>(initialValue:_opportunity,decoration:InputDecoration(labelText: codexText(context, 'فرصة البيع (اختياري)')),items:[DropdownMenuItem<String>(value:null,child:Text(codexText(context, 'بدون ربط'))), ...widget.opportunities.where((o)=>o['client_id']==_client).map((o)=>DropdownMenuItem(value:o['id'] as String,child:Text(o['title'] as String? ?? codexText(context, 'فرصة'))))],onChanged:(v)=>setState(()=>_opportunity=v)),
-        const SizedBox(height:8),
-        TextField(controller:_description,decoration:InputDecoration(labelText: codexText(context, 'وصف الخدمة أو المنتج'))),
-        const SizedBox(height:8),
-        Row(children:[Expanded(child:TextField(controller:_quantity,keyboardType:TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText: codexText(context, 'الكمية')))),SizedBox(width:8),Expanded(child:TextField(controller:_price,keyboardType:TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText: codexText(context, 'سعر الوحدة'))))]),
-        const SizedBox(height:8),
-        Row(children:[Expanded(child:TextField(controller:_discount,keyboardType:TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText: codexText(context, 'الخصم')))),SizedBox(width:8),Expanded(child:TextField(controller:_tax,keyboardType:TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText: codexText(context, 'الضريبة'))))]),
-        const SizedBox(height:8),
-        DropdownButtonFormField<String>(initialValue:_currency,decoration:InputDecoration(labelText: codexText(context, 'العملة')),items:[DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR'))],onChanged:(v)=>setState(()=>_currency=v??'EGP')),
-      ]))),
-      actions:[
-        TextButton(onPressed:()=>Navigator.pop(context),child:Text(codexText(context, 'إلغاء'))),
-        FilledButton(onPressed:(){
-          final q=double.tryParse(_quantity.text.trim());
-          final p=double.tryParse(_price.text.trim());
-          final d=double.tryParse(_discount.text.trim())??0;
-          final t=double.tryParse(_tax.text.trim())??0;
-          if(_number.text.trim().isEmpty||_description.text.trim().isEmpty||q==null||q<=0||p==null||p<0||d<0||t<0)return;
-          final subtotal=q*p;
-          final total=(subtotal-d+t).clamp(0,double.infinity);
-          Navigator.pop(context,{
-            'client_id':_client,'opportunity_id':_opportunity,'quote_number':_number.text.trim(),
-            'status':'draft','currency':_currency,'subtotal':subtotal,'discount_amount':d,
-            'tax_amount':t,'total_amount':total,
-            'item':{'description':_description.text.trim(),'quantity':q,'unit_price':p},
-          });
-        },child:Text(codexText(context, 'حفظ كمسودة'))),
+  Widget build(BuildContext context) => Directionality(
+    textDirection: Directionality.of(context),
+    child: AlertDialog(
+      title: Text(codexText(context, 'إنشاء عرض سعر')),
+      content: SizedBox(
+        width: MediaQuery.sizeOf(context).width < 560
+            ? MediaQuery.sizeOf(context).width * .82
+            : 520,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: _number,
+                decoration: InputDecoration(labelText: codexText(context, 'رقم العرض')),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _client,
+                decoration: InputDecoration(labelText: codexText(context, 'العميل')),
+                items: widget.clients.map((client) => DropdownMenuItem(
+                  value: client['id'] as String,
+                  child: Text(
+                    (client['company_name'] as String?)?.trim().isNotEmpty == true
+                        ? client['company_name'] as String
+                        : client['full_name'] as String? ?? codexText(context, 'عميل'),
+                  ),
+                )).toList(),
+                onChanged: (value) => setState(() {
+                  _client = value ?? _client;
+                  if (_opportunity != null &&
+                      !widget.opportunities.any((row) =>
+                          row['id'] == _opportunity && row['client_id'] == _client)) {
+                    _opportunity = null;
+                  }
+                }),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _opportunity,
+                decoration: InputDecoration(labelText: codexText(context, 'فرصة البيع (اختياري)')),
+                items: [
+                  DropdownMenuItem<String>(
+                    value: null,
+                    child: Text(codexText(context, 'بدون ربط')),
+                  ),
+                  ...widget.opportunities.where((row) => row['client_id'] == _client).map((row) =>
+                    DropdownMenuItem(
+                      value: row['id'] as String,
+                      child: Text(row['title'] as String? ?? codexText(context, 'فرصة')),
+                    ),
+                  ),
+                ],
+                onChanged: (value) => setState(() => _opportunity = value),
+              ),
+              const SizedBox(height: 12),
+              for (var index = 0; index < _items.length; index++)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${codexText(context, 'بند')} ${index + 1}',
+                                style: const TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                            if (_items.length > 1)
+                              IconButton(
+                                tooltip: codexText(context, 'حذف البند'),
+                                onPressed: () => _removeItem(index),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                          ],
+                        ),
+                        TextField(
+                          controller: _items[index].description,
+                          decoration: InputDecoration(
+                            labelText: codexText(context, 'وصف الخدمة أو المنتج *'),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _items[index].quantity,
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                decoration: InputDecoration(labelText: codexText(context, 'الكمية')),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                controller: _items[index].unitPrice,
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                decoration: InputDecoration(labelText: codexText(context, 'سعر الوحدة')),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: _addItem,
+                  icon: const Icon(Icons.add),
+                  label: Text(codexText(context, 'إضافة بند')),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _discount,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(labelText: codexText(context, 'الخصم')),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _tax,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(labelText: codexText(context, 'الضريبة')),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _currency,
+                decoration: InputDecoration(labelText: codexText(context, 'العملة')),
+                items: const [
+                  DropdownMenuItem(value: 'EGP', child: Text('EGP')),
+                  DropdownMenuItem(value: 'USD', child: Text('USD')),
+                  DropdownMenuItem(value: 'SAR', child: Text('SAR')),
+                ],
+                onChanged: (value) => setState(() => _currency = value ?? 'EGP'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(codexText(context, 'إلغاء')),
+        ),
+        FilledButton(
+          onPressed: () {
+            final discount = double.tryParse(_discount.text.trim()) ?? 0;
+            final tax = double.tryParse(_tax.text.trim()) ?? 0;
+            final items = <Map<String, dynamic>>[];
+            var subtotal = 0.0;
+            for (final draft in _items) {
+              final description = draft.description.text.trim();
+              final quantity = double.tryParse(draft.quantity.text.trim());
+              final unitPrice = double.tryParse(draft.unitPrice.text.trim());
+              if (description.isEmpty ||
+                  quantity == null || quantity <= 0 ||
+                  unitPrice == null || unitPrice < 0) {
+                return;
+              }
+              subtotal += quantity * unitPrice;
+              items.add({
+                'description': description,
+                'quantity': quantity,
+                'unit_price': unitPrice,
+              });
+            }
+            if (_number.text.trim().isEmpty ||
+                discount < 0 || discount > subtotal || tax < 0 ||
+                items.isEmpty) {
+              return;
+            }
+            Navigator.pop(context, {
+              'client_id': _client,
+              'opportunity_id': _opportunity,
+              'quote_number': _number.text.trim(),
+              'status': 'draft',
+              'currency': _currency,
+              'subtotal': subtotal,
+              'discount_amount': discount,
+              'tax_amount': tax,
+              'total_amount': subtotal - discount + tax,
+              'items': items,
+            });
+          },
+          child: Text(codexText(context, 'حفظ كمسودة')),
+        ),
       ],
     ),
   );
