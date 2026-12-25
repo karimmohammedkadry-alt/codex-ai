@@ -482,7 +482,18 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
       policy?.allows(CodexPermission.viewFinance)==true;
   return Directionality(textDirection:Directionality.of(context),child:Scaffold(
    appBar:AppBar(title:Text(codexText(context, 'فواتير العملاء')),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:codexText(context, 'تحديث'))]),
-   floatingActionButton:canManage?FloatingActionButton.extended(onPressed:()async{final d=await _future;if(mounted)_create(d);},icon:const Icon(Icons.add),label:Text(codexText(context, 'فاتورة جديدة'))):null,
+   floatingActionButton:canManage?FloatingActionButton.extended(
+    onPressed:()async{
+     try{
+      final d=await _future;
+      if(mounted)_create(d);
+     }catch(_){
+      if(mounted)_message(codexText(context, 'تعذر تحميل بيانات الفواتير اللازمة لإنشاء فاتورة. أعد تحميل الصفحة وحاول مرة أخرى.'));
+     }
+    },
+    icon:const Icon(Icons.add),
+    label:Text(codexText(context, 'فاتورة جديدة')),
+   ):null,
    body:FutureBuilder<_InvoiceData>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
     if(snap.hasError)return Center(
