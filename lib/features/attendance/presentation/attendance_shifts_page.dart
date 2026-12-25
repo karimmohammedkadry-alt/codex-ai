@@ -9,14 +9,29 @@ import 'attendance_cairo_business_date_provider.dart';
 final attendanceShiftDataProvider = FutureProvider.autoDispose<_ShiftData>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
+  Future<List<dynamic>> loadPagedRows(
+    Future<List<dynamic>> Function(int from, int to) fetch,
+  ) async {
+    const pageSize = 500;
+    final output = <dynamic>[];
+    var offset = 0;
+    while (true) {
+      final page = await fetch(offset, offset + pageSize - 1);
+      output.addAll(page);
+      if (page.length < pageSize) break;
+      offset += page.length;
+    }
+    return output;
+  }
+
   final employeeQuery = client.rpc('get_codex_employee_directory');
   final results = await Future.wait<dynamic>(<Future<dynamic>>[
-    client.from('attendance_shifts')
+    loadPagedRows((from, to) async => await client.from('attendance_shifts')
         .select('id,name,description,start_time,end_time,working_days,grace_minutes,is_active')
-        .order('name'),
-    client.from('attendance_shift_assignments')
+        .order('name').order('id').range(from, to)),
+    loadPagedRows((from, to) async => await client.from('attendance_shift_assignments')
         .select('id,employee_uid,shift_id,effective_from,effective_to')
-        .order('effective_from', ascending: false),
+        .order('effective_from', ascending: false).order('id').range(from, to)),
     employeeQuery,
   ]);
   return _ShiftData(
@@ -37,15 +52,37 @@ final attendanceScheduleDaysProvider = FutureProvider.autoDispose<_ScheduleData>
   final to = from.add(const Duration(days: 67));
   String key(DateTime value) =>
       '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
-  final rows = await client.from('attendance_schedule_days')
-      .select('id,employee_uid,assignment_id,shift_id,work_date,scheduled_start_at,scheduled_end_at,grace_minutes,status,notes,late_minutes,worked_minutes')
-      .gte('work_date', key(from))
-      .lte('work_date', key(to))
-      .order('work_date');
-  final attendanceRows = await client.from('employee_attendance')
-      .select('employee_uid,work_date')
-      .gte('work_date', key(from))
-      .lte('work_date', key(to));
+  Future<List<dynamic>> loadPagedRows(
+    Future<List<dynamic>> Function(int from, int to) fetch,
+  ) async {
+    const pageSize = 500;
+    final output = <dynamic>[];
+    var offset = 0;
+    while (true) {
+      final page = await fetch(offset, offset + pageSize - 1);
+      output.addAll(page);
+      if (page.length < pageSize) break;
+      offset += page.length;
+    }
+    return output;
+  }
+
+  final results = await Future.wait<List<dynamic>>([
+    loadPagedRows((fromIndex, toIndex) async => await client.from('attendance_schedule_days')
+        .select('id,employee_uid,assignment_id,shift_id,work_date,scheduled_start_at,scheduled_end_at,grace_minutes,status,notes,late_minutes,worked_minutes')
+        .gte('work_date', key(from))
+        .lte('work_date', key(to))
+        .order('work_date').order('id')
+        .range(fromIndex, toIndex)),
+    loadPagedRows((fromIndex, toIndex) async => await client.from('employee_attendance')
+        .select('id,employee_uid,work_date')
+        .gte('work_date', key(from))
+        .lte('work_date', key(to))
+        .order('work_date').order('employee_uid').order('id')
+        .range(fromIndex, toIndex)),
+  ]);
+  final rows = results[0];
+  final attendanceRows = results[1];
   final attendanceKeys = attendanceRows
       .map((row) => '${row['employee_uid']}|${row['work_date']}')
       .toSet();
