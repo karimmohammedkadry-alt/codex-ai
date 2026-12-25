@@ -46,14 +46,20 @@ References:
 
 ## 3. Password protection
 
-**Status: platform limitation on the current plan — remains a release blocker for leaked-password screening.**
+**Status: partially mitigated in CODEX app flows; native Supabase protection remains unavailable on the current plan.**
 
-Supabase's current Password Security documentation states that leaked-password protection uses the HaveIBeenPwned Pwned Passwords API and is available on the Pro plan and above. The organization is Free. No upgrade or paid add-on was made.
+Supabase's current Password Security documentation states that native leaked-password protection uses HaveIBeenPwned Pwned Passwords and is available on Pro and above. The organization is Free. No upgrade or paid add-on was made; the Security Advisor continues to report the native setting disabled.
 
-The connected tooling does not expose the project's Auth password-security settings for inspection or modification, so this update does not claim that minimum length or character-composition settings were verified. No local client-side check is represented as an equivalent substitute for breached-password screening.
+A Free-tier fallback is now implemented:
+- New account creation is screened server-side by `codex-create-user` v5 (ACTIVE, JWT verification enabled). It requires at least 12 characters and checks the Pwned Passwords range endpoint using k-anonymity. The Production CORS allowlist from v4 was preserved and the reviewed Preview origin was added.
+- Profile password changes use a shared app service that applies the same 12-character minimum and HIBP range check before calling Supabase Auth.
+- The full password and full SHA-1 digest are not sent to HIBP; only the first five hash characters are sent. The response is padded, and the suffix comparison happens locally. The flow fails closed if the screening service is unavailable.
 
-Reference:
+This is a mitigation, not an equivalent replacement for Supabase Auth's native control: profile-change screening occurs in the client, so a caller using the Auth API directly can bypass the app-level check. Native leaked-password protection therefore remains an open platform-level release item.
+
+References:
 - https://supabase.com/docs/guides/auth/password-security
+- https://haveibeenpwned.com/API/v3#PwnedPasswords
 
 ## 4. Offline and synchronization
 
