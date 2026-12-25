@@ -2,6 +2,7 @@ import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
+import '../../../core/widgets/codex_page_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../clients/domain/client.dart';
 import '../../clients/presentation/clients_providers.dart';
@@ -345,107 +346,9 @@ class _CrmHero extends StatelessWidget {
   const _CrmHero();
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2563EB).withValues(alpha: .16),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          PositionedDirectional(
-            end: -42,
-            top: -58,
-            child: Container(
-              width: 190,
-              height: 190,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withValues(alpha: .10), width: 1.2),
-              ),
-            ),
-          ),
-          PositionedDirectional(
-            end: 8,
-            top: -18,
-            child: Container(
-              width: 110,
-              height: 110,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withValues(alpha: .08)),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .14),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white.withValues(alpha: .12)),
-                      ),
-                      child: const Icon(Icons.hub_rounded, color: Colors.white, size: 23),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text(
-                        'CODEX RELATIONSHIP INTELLIGENCE',
-                        style: TextStyle(
-                          color: Color(0xFFEAF1FF),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.05,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      child: const Text(
-                        'CRM',
-                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-                const Text(
-                  'إدارة علاقات العملاء',
-                  style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, height: 1.2),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'كل تواصل له سياق، وكل متابعة لها موعد. راقب العلاقة مع العميل من أول تواصل وحتى إتمام الصفقة.',
-                  style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 12, height: 1.7),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CodexPageHeader(
+        icon: Icons.hub_outlined,
+        title: codexText(context, 'إدارة علاقات العملاء'),
+        subtitle: codexText(context, 'كل تواصل له سياق، وكل متابعة لها موعد. راقب العلاقة مع العميل من أول تواصل وحتى إتمام الصفقة.'),
+      );
 }
