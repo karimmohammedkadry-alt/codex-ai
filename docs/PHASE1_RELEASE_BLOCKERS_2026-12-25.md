@@ -19,7 +19,12 @@ This update records the state after the scoped Sales permission migration. It do
 
 Production catalog verification confirmed the permission row, enabled Sales department default, ownership guard trigger, 11 policies across the three Sales tables, SECURITY INVOKER for opportunity update and quotation creation RPCs, SECURITY DEFINER for the narrowly scoped quotation status RPC, and no anon EXECUTE on these mutation RPCs.
 
-Migration ledger entry: `20261225135949_sales_create_own_permission`.
+Migration ledger entries:
+- `20261225135949_sales_create_own_permission`
+- `20261225140423_guard_own_sales_quotation_opportunity_transition`
+- `20261225140523_scope_own_sales_to_visible_clients`
+
+The follow-up guards prevent a Sales member from transitioning a quotation into an opportunity now assigned to another employee, and ensure own-record opportunity/quotation writes reference a client visible to that caller.
 
 The role-based end-to-end UI acceptance pass has not been run. No employee test accounts or fake production records were created.
 
