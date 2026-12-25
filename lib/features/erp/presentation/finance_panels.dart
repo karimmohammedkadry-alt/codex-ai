@@ -745,7 +745,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
       DropdownButtonFormField<String>(value: _status, decoration: InputDecoration(labelText: codexText(context, 'الحالة')), items: [
         DropdownMenuItem(value: 'pending', child: Text(codexText(context, 'معلقة'))),
         DropdownMenuItem(value: 'paid', child: Text(codexText(context, 'مدفوعة'))),
-        DropdownMenuItem(value: 'void', child: Text(codexText(context, 'ملغاة'))),
+
       ], onChanged: (v) => setState(() => _status = v ?? 'pending')),
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(value: _method, decoration: InputDecoration(labelText: codexText(context, 'طريقة الدفع')), items: [
