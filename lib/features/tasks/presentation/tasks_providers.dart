@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -52,6 +51,16 @@ final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
   }
 });
 final tasksActionsProvider = Provider<TasksActions>((ref) => TasksActions(ref));
+
+bool _looksLikeNetworkFailure(Object error) {
+  final message = error.toString().toLowerCase();
+  return message.contains('socketexception') ||
+      message.contains('connection refused') ||
+      message.contains('connection reset') ||
+      message.contains('failed host lookup') ||
+      message.contains('network is unreachable') ||
+      message.contains('clientexception');
+}
 
 class TasksActions {
   TasksActions(this.ref);
@@ -112,8 +121,7 @@ class TasksActions {
       return summary;
     } catch (error, stackTrace) {
       ref.invalidate(offlineTaskStatusQueueProvider);
-      if (error is SocketException || error is TimeoutException ||
-          error is HttpException) {
+      if (error is TimeoutException || _looksLikeNetworkFailure(error)) {
         return _pendingSummary(outbox, uid, error, stackTrace);
       }
       rethrow;
