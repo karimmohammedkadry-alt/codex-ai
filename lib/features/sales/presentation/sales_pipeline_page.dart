@@ -42,7 +42,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   Future<_SalesSnapshot> _load() async {
     final policy = await ref.read(accessPolicyProvider.future);
     if (policy?.allows(CodexPermission.viewSales) != true &&
-        policy?.allows(CodexPermission.manageSales) != true) {
+        policy?.allows(CodexPermission.manageSales) != true &&
+        policy?.allows(CodexPermission.createOwnSales) != true) {
       throw StateError('لا تملك صلاحية عرض بيانات المبيعات');
     }
     final db = ref.read(supabaseClientProvider);
