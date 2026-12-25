@@ -83,7 +83,18 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_add,icon:const Icon(Icons.add),label:Text(codexText(context, 'إضافة نقطة مراقبة'))):null,
    body:FutureBuilder<_InfraData>(future:_future,builder:(context,snap){
     if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return Center(child:Text(codexText(context, 'تعذر تحميل المراقبة. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.')));
+    if(snap.hasError)return Center(
+     child:Padding(
+      padding:const EdgeInsets.all(24),
+      child:Column(mainAxisSize:MainAxisSize.min,children:[
+       Icon(Icons.cloud_off_outlined,size:42,color:Theme.of(context).colorScheme.onSurfaceVariant),
+       const SizedBox(height:12),
+       Text(codexText(context, 'تعذر تحميل المراقبة. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'),textAlign:TextAlign.center),
+       const SizedBox(height:12),
+       OutlinedButton.icon(onPressed:_refresh,icon:const Icon(Icons.refresh_rounded),label:Text(codexText(context, 'إعادة المحاولة'))),
+      ]),
+     ),
+    );
     final data=snap.data!;
     return ListView(padding:const EdgeInsets.all(16),children:[
      _InfrastructureHero(monitorCount:data.monitors.length,checkCount:data.checks.length),
