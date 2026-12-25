@@ -157,3 +157,24 @@ After the four non-Social filename alignments, the current read-only inventory r
 - One remote-only record: the Social scheduler migration at version `20261213191258`.
 
 The Social scheduler source/ledger discrepancy remains excluded. The employee department/project contribution migration is recorded in Production as version `20261219164505`. The inventory is evidence of filename/ledger alignment only.
+
+
+## Phase 1 Production ledger reconciliation — 2026-12-25
+
+A read-only comparison was run between the active Phase 1 branch and the live Supabase Production migration ledger after the Phase 1 database work.
+
+- Production migration ledger: **255** entries.
+- Branch migration SQL files: **255** files.
+- Exact version + migration-name matches: **255**.
+- Missing source entries: **0**.
+- Source-only entries: **0**.
+- Duplicate local version prefixes: **0**.
+
+Four branch filenames were aligned to the versions/names already recorded in Production. The SQL contents were copied byte-for-byte; no migration body was edited and no migration was re-applied:
+
+- `20261225142500_offline_task_status_idempotency.sql` → `20261225141538_20261225142500_offline_task_status_idempotency.sql`
+- `20261225143000_move_offline_task_status_impl_private.sql` → `20261225141736_20261225143000_move_offline_task_status_impl_private.sql`
+- `20261225160000_scoped_project_task_membership_handoff.sql` → `20261225133308_scoped_project_task_membership_handoff.sql`
+- `20261225004319_guard_project_qa_bug_and_deployment_transitions.sql` → `20261225004319_20261225004110_guard_project_qa_bug_and_deployment_transitions.sql`
+
+This is repository filename reconciliation only. It does not authorize a migration push or any Production schema/data change.
