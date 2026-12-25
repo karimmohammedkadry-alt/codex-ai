@@ -275,9 +275,11 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                                         .remove([item['storage_path'].toString()]);
                                     await db.from('knowledge_article_attachments')
                                         .delete().eq('id', item['id']);
-                                    setDialogState(() {
-                                      future = _loadArticleAttachments(articleId);
-                                    });
+                                    if (dialogContext.mounted) {
+                                      setDialogState(() {
+                                        future = _loadArticleAttachments(articleId);
+                                      });
+                                    }
                                   } catch (error) {
                                     if (mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
@@ -348,9 +350,11 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                         await db.storage.from('codex-knowledge-files').remove([storagePath]);
                         rethrow;
                       }
-                      setDialogState(() {
-                        future = _loadArticleAttachments(articleId);
-                      });
+                      if (dialogContext.mounted) {
+                        setDialogState(() {
+                          future = _loadArticleAttachments(articleId);
+                        });
+                      }
                     } catch (error) {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
