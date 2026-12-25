@@ -98,7 +98,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
         if(snapshot.hasError)return Center(child:Padding(
           padding:const EdgeInsets.all(24),
           child:Column(mainAxisSize:MainAxisSize.min,children:[
-            Text('${codexText(context, 'تعذر تحميل الحملات')}: ${snapshot.error}',textAlign:TextAlign.center),
+            Text(codexText(context, 'تعذر تحميل الحملات. تحقق من الاتصال وحاول مرة أخرى.'),textAlign:TextAlign.center),
             const SizedBox(height:12),
             FilledButton.icon(onPressed:_refresh,icon:const Icon(Icons.refresh),label:Text(codexText(context, 'إعادة المحاولة'))),
           ]),
