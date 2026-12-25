@@ -89,7 +89,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     final deployments = await rows(CodexPermission.viewDeployments, CodexPermission.manageDeployments,
         () => loadPagedRows(table: 'project_deployments', columns: '*', orderBy: 'created_at', ascending: false));
     final tasks = await rows(CodexPermission.viewTasks, CodexPermission.manageTasks,
-        () => loadPagedRows(table: 'tasks', columns: 'id,title,status,priority,assigned_to_uid,start_at,due_at,baseline_start_at,baseline_due_at,baseline_captured_at,baseline_captured_by_uid,created_at', orderBy: 'start_at'));
+        () => loadPagedRows(table: 'tasks', columns: 'id,title,status,priority,assigned_to_uid,created_by_uid,start_at,due_at,baseline_start_at,baseline_due_at,baseline_captured_at,baseline_captured_by_uid,created_at', orderBy: 'start_at'));
     final taskIds = tasks.map((row) => row['id']).whereType<String>().toList();
     final dependencies = <dynamic>[];
     const dependencyBatchSize = 200;
@@ -120,7 +120,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     final policy = await ref.read(accessPolicyProvider.future);
     final canEdit = policy?.allows(CodexPermission.manageTasks) == true &&
         (policy?.allows(CodexPermission.manageTeamTasks) == true ||
-            task['assigned_to_uid'] == uid);
+            task['assigned_to_uid'] == uid || task['created_by_uid'] == uid);
     if (db == null || uid == null || !canEdit) {
       if (mounted) _notice('لا تملك صلاحية تعديل موعد هذه المهمة.');
       return;
@@ -548,7 +548,7 @@ class _ProjectTaskTimeline extends StatelessWidget {
   final VoidCallback onCaptureBaseline;
 
   bool _canEdit(Map<String, dynamic> task) => canManageTasks &&
-      (canManageTeamTasks || task['assigned_to_uid'] == currentUid);
+      (canManageTeamTasks || task['assigned_to_uid'] == currentUid || task['created_by_uid'] == currentUid);
 
   static const double _rowHeight = 78;
 
