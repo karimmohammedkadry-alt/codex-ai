@@ -47,7 +47,8 @@ class EmployeeWorkspacePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
-    final canTasks = policy?.allows(CodexPermission.viewTasks) ?? false;
+    final canTasks = (policy?.allows(CodexPermission.viewTasks) ?? false) ||
+        (policy?.allows(CodexPermission.manageTasks) ?? false);
     final tasks = canTasks ? ref.watch(tasksProvider) : null;
     final theme = Theme.of(context);
     final department = policy?.department;

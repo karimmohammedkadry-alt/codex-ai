@@ -25,8 +25,9 @@ class HomePage extends ConsumerWidget {
     // Do not issue dashboard data requests for modules the current user cannot view.
     final clients = policy?.allows(CodexPermission.viewClients) == true
         ? ref.watch(clientsProvider) : null;
-    final tasks = policy?.allows(CodexPermission.viewTasks) == true
-        ? ref.watch(tasksProvider) : null;
+    final canReadTasks = policy?.allows(CodexPermission.viewTasks) == true ||
+        policy?.allows(CodexPermission.manageTasks) == true;
+    final tasks = canReadTasks ? ref.watch(tasksProvider) : null;
     final activities = policy?.allows(CodexPermission.viewCrm) == true
         ? ref.watch(crmActivitiesProvider) : null;
     final theme = Theme.of(context);
@@ -34,7 +35,8 @@ class HomePage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('CODEX SYSTEM', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1)),
         actions: [
-          IconButton(onPressed: () => context.push('/notifications'), tooltip: codexText(context, 'الإشعارات'), icon: const Icon(Icons.notifications_none_rounded)),
+          if (policy?.allows(CodexPermission.viewNotifications) == true)
+            IconButton(onPressed: () => context.push('/notifications'), tooltip: codexText(context, 'الإشعارات'), icon: const Icon(Icons.notifications_none_rounded)),
           IconButton(tooltip: codexText(context, 'تسجيل الخروج'), icon: const Icon(Icons.logout_rounded), onPressed: () async {
             try { await ref.read(sessionRepositoryProvider).signOut(); if (context.mounted) context.go('/login'); }
             catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تسجيل الخروج، حاول مرة أخرى')))); }
