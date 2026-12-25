@@ -23,7 +23,8 @@ on:
 
 concurrency:
   group: codex-system-android-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep the current PR-head artifact build alive while later commits queue.
+  cancel-in-progress: false
 
 permissions:
   contents: read
