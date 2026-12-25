@@ -158,3 +158,11 @@ Stage 3 should work from this prioritized register, not start unrelated feature 
 - The tool input schema now accepts only non-terminal stages (\`lead\`, \`qualified\`, \`proposal\`, \`negotiation\`). The runtime also applies a server-side exclusion for \`won\` and \`lost\`, so the result remains an open-pipeline summary even if a caller bypasses input validation.
 - Added a regression test for accepted open stages, rejected terminal stages, and unknown fields.
 - Source-only change on the isolated development branch. No tests, analyzer, build, database operation, Edge Function deployment, merge, or production release was run.
+
+
+### Stage 3 security correction — exact IPv6 IANA exception matching (2026-12-25)
+
+- A second-pass review against the IANA IPv6 Special-Purpose Address Registry found that the three globally reachable anycast exceptions inside \`2001::/23\` were matched without checking the seventh hextet. This accepted additional addresses outside the exact assigned \`2001:1::1/128\`, \`2001:1::2/128\`, and \`2001:1::3/128\` exceptions.
+- The IPv6 classifier now requires the omitted hextet to be zero, matching the exact /128 allocations. Added a negative regression vector for a previously over-broad match and explicit positive vectors for all three assigned anycast addresses.
+- Source-only on the development branch. Tests were authored but not executed; no Edge Function deployment or Production change was made.
+- Registry reference: https://www.iana.org/assignments/iana-ipv6-special-registry (last updated 2025-10-09).
