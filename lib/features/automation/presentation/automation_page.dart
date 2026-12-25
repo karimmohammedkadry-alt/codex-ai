@@ -22,6 +22,41 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     'payments.received':'استلام دفعة',
     'contracts.activated':'تفعيل عقد',
   };
+
+  // Keep condition choices aligned with the immutable event payload built by
+  // codex_private.enqueue_automation_event. Unknown keys silently never match.
+  static const Map<String, Map<String, String>> conditionFields = {
+    'clients.created': {
+      'id': 'string', 'entity_type': 'string', 'entity_id': 'string',
+      'actor_uid': 'string', 'client_id': 'string', 'source': 'string',
+    },
+    'projects.created': {
+      'id': 'string', 'entity_type': 'string', 'entity_id': 'string',
+      'actor_uid': 'string', 'project_id': 'string',
+    },
+    'tasks.created': {
+      'id': 'string', 'entity_type': 'string', 'entity_id': 'string',
+      'actor_uid': 'string', 'task_id': 'string', 'project_id': 'string',
+      'client_id': 'string', 'status': 'string', 'priority': 'string',
+      'assigned_to_uid': 'string', 'due_at': 'string',
+    },
+    'tasks.completed': {
+      'id': 'string', 'entity_type': 'string', 'entity_id': 'string',
+      'actor_uid': 'string', 'task_id': 'string', 'project_id': 'string',
+      'client_id': 'string', 'status': 'string', 'priority': 'string',
+      'assigned_to_uid': 'string', 'due_at': 'string',
+    },
+    'payments.received': {
+      'id': 'string', 'entity_type': 'string', 'entity_id': 'string',
+      'actor_uid': 'string', 'client_id': 'string', 'project_id': 'string',
+      'amount': 'number', 'currency': 'string', 'status': 'string',
+    },
+    'contracts.activated': {
+      'id': 'string', 'entity_type': 'string', 'entity_id': 'string',
+      'actor_uid': 'string', 'client_id': 'string', 'project_id': 'string',
+      'contract_number': 'string',
+    },
+  };
   @override
   void initState(){super.initState();_tabs=TabController(length:2,vsync:this);_future=_load();}
   @override
@@ -237,16 +272,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
         final draft = _AutomationConditionDraft();
         draft.field.text = entry.key.toString();
         final value = entry.value;
-        if (value is bool) {
-          draft.valueType = 'boolean';
-          draft.value.text = value ? 'true' : 'false';
-        } else if (value is num) {
-          draft.valueType = 'number';
-          draft.value.text = value.toString();
-        } else {
-          draft.valueType = 'string';
-          draft.value.text = value?.toString() ?? '';
-        }
+        draft.value.text = value?.toString() ?? '';
         _conditions.add(draft);
       }
     }
@@ -307,18 +333,20 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
         _message(codexText(context, 'لا يمكن تكرار حقل الشرط نفسه.'));
         return;
       }
-      if(condition.valueType=='number'){
-        final number=num.tryParse(raw);
-        if(number==null){_message(codexText(context, 'قيمة الشرط الرقمي غير صحيحة: $raw'));return;}
-        conditions[key]=number;
-      }else if(condition.valueType=='boolean'){
-        if(raw!='true'&&raw!='false'){
-          _message(codexText(context, 'القيمة المنطقية يجب أن تكون true أو false.'));
+      final valueType = _AutomationPageState.conditionFields[_trigger]?[key];
+      if (valueType == null) {
+        _message(codexText(context, 'اختار حقلًا متاحًا لنوع الحدث الحالي. الحقول غير المعروفة لن تشغّل القاعدة.'));
+        return;
+      }
+      if (valueType == 'number') {
+        final number = num.tryParse(raw);
+        if (number == null || !number.isFinite) {
+          _message(codexText(context, 'قيمة الشرط الرقمي غير صحيحة: $raw'));
           return;
         }
-        conditions[key]=raw=='true';
-      }else{
-        conditions[key]=raw;
+        conditions[key] = number;
+      } else {
+        conditions[key] = raw;
       }
     }
     final actions=_actions.map((draft){
@@ -377,7 +405,13 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
                   value:entry.key,
                   child:Text(entry.value,overflow:TextOverflow.ellipsis),
                 )).toList(),
-                onChanged:(value)=>setState(()=>_trigger=value??_trigger),
+                onChanged:(value)=>setState((){
+                  _trigger=value??_trigger;
+                  final allowed= _AutomationPageState.conditionFields[_trigger] ?? const <String,String>{};
+                  for(final condition in _conditions){
+                    if(!allowed.containsKey(condition.field.text)) condition.field.clear();
+                  }
+                }),
               ),
               const SizedBox(height:18),
               Row(children:[
@@ -392,23 +426,33 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
                     padding:const EdgeInsets.all(10),
                     child:Column(children:[
                       Row(children:[
-                        Expanded(child:TextField(
-                          controller:_conditions[i].field,
-                          decoration:InputDecoration(labelText:codexText(context, 'اسم الحقل في الحدث'),hintText:'source or status'),
+                        Expanded(child:DropdownButtonFormField<String>(
+                          initialValue:(_AutomationPageState.conditionFields[_trigger] ?? const <String,String>{})
+                              .containsKey(_conditions[i].field.text)
+                              ? _conditions[i].field.text
+                              : null,
+                          isExpanded:true,
+                          decoration:InputDecoration(
+                            labelText:codexText(context, 'حقل الحدث'),
+                            hintText:codexText(context, 'اختار حقلًا معروفًا'),
+                          ),
+                          items:(_AutomationPageState.conditionFields[_trigger] ?? const <String,String>{})
+                              .entries.map((entry)=>DropdownMenuItem(
+                                value:entry.key,
+                                child:Text(entry.key,overflow:TextOverflow.ellipsis),
+                              )).toList(),
+                          onChanged:(value)=>setState(()=>_conditions[i].field.text=value??''),
                         )),
                         IconButton(onPressed:()=>_removeCondition(i),icon:const Icon(Icons.delete_outline),tooltip:codexText(context, 'حذف الشرط')),
                       ]),
                       const SizedBox(height:6),
                       Row(children:[
-                        Expanded(child:DropdownButtonFormField<String>(
-                          initialValue:_conditions[i].valueType,
-                          decoration:InputDecoration(labelText:codexText(context, 'نوع القيمة')),
-                          items:[
-                            DropdownMenuItem(value:'string',child:Text(codexText(context, 'نص'))),
-                            DropdownMenuItem(value:'number',child:Text(codexText(context, 'رقم'))),
-                            DropdownMenuItem(value:'boolean',child:Text('true / false')),
-                          ],
-                          onChanged:(value)=>setState(()=>_conditions[i].valueType=value??'string'),
+                        Expanded(child:Text(
+                          codexText(context,
+                            (_AutomationPageState.conditionFields[_trigger]?[_conditions[i].field.text] ?? 'string') == 'number'
+                              ? 'نوع القيمة: رقم'
+                              : 'نوع القيمة: نص'),
+                          style:TextStyle(fontSize:12,color:Theme.of(context).colorScheme.onSurfaceVariant),
                         )),
                         const SizedBox(width:8),
                         Expanded(child:TextField(
@@ -506,7 +550,6 @@ class _AutomationActionDraft{
 }
 
 class _AutomationConditionDraft{
-  String valueType='string';
   final field=TextEditingController();
   final value=TextEditingController();
   void dispose(){field.dispose();value.dispose();}
