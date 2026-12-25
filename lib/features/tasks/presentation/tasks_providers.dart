@@ -31,6 +31,33 @@ final offlineTaskStatusQueueProvider =
   return ref.watch(encryptedTaskStatusOutboxProvider).read(uid);
 });
 
+/// Retries queued task-status operations while the task workspace is open
+/// and the Auth health probe reports reachability. This is foreground retry,
+/// not an OS background worker or a guarantee that Postgres is reachable.
+final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
+  final uid = ref.watch(sessionUserProvider).valueOrNull?.id;
+  final connection = ref.watch(supabaseConnectionStatusProvider).valueOrNull;
+  if (uid == null || connection != SupabaseConnectionStatus.online) return;
+
+  var syncing = false;
+  final timer = Timer.periodic(const Duration(seconds: 30), (_) async {
+    if (syncing || ref.read(sessionUserProvider).valueOrNull?.id != uid) return;
+    syncing = true;
+    try {
+      final queued = await ref.read(offlineTaskStatusQueueProvider.future);
+      if (!queued.any((item) => item.state == 'pending')) return;
+      final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
+      ref.invalidate(offlineTaskStatusQueueProvider);
+      if (summary.applied > 0) ref.invalidate(tasksProvider);
+    } catch (error, stackTrace) {
+      AppLogger.warning('Foreground offline task retry deferred', error, stackTrace);
+    } finally {
+      syncing = false;
+    }
+  });
+  ref.onDispose(timer.cancel);
+});
+
 final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
   final canViewTasks = policy != null &&
