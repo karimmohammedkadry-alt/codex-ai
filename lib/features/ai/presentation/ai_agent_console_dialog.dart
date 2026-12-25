@@ -1000,15 +1000,15 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                           ),
                         if (run['status'] == 'failed' &&
                             (run['execution_attempt'] as num? ?? 0) == 0 &&
-                            !_hasExecutedToolCall(run, data.toolCallsByRun[runId] ?? const <Map<String, dynamic>>[]) &&
+                            !_hasExecutedToolCall(run, data.toolCallsByRun[run['id'].toString()] ?? const <Map<String, dynamic>>[]) &&
                             (run['requested_by_uid'] == currentUid || canManage))
                           TextButton.icon(
-                            onPressed: () => _retryRun(run, data.toolCallsByRun[runId] ?? const <Map<String, dynamic>>[]),
+                            onPressed: () => _retryRun(run, data.toolCallsByRun[run['id'].toString()] ?? const <Map<String, dynamic>>[]),
                             icon: const Icon(Icons.replay_rounded),
                             label: Text(codexText(context, 'إعادة إعداد الخطة')),
                           ),
                         if (run['status'] == 'failed' &&
-                            (((run['execution_attempt'] as num?)?.toInt() ?? 0) > 0 || _hasExecutedToolCall(run, data.toolCallsByRun[runId] ?? const <Map<String, dynamic>>[])))
+                            (((run['execution_attempt'] as num?)?.toInt() ?? 0) > 0 || _hasExecutedToolCall(run, data.toolCallsByRun[run['id'].toString()] ?? const <Map<String, dynamic>>[])))
                           Text(
                             codexText(context, 'توقف بعد بدء التنفيذ. راجع سجل الأدوات قبل إعادة المحاولة لتجنب تكرار إجراء ناجح.'),
                             style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.error),
