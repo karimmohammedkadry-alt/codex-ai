@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/localization/codex_localization.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
+import '../../../core/widgets/codex_page_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -172,86 +173,29 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+            CodexPageHeader(
+              icon: Icons.campaign_outlined,
+              title: codexText(context, 'حسابات CODEX النشطة'),
+              subtitle: '${accounts.length} ${codexText(context, 'حساب')} • ${codexText(context, 'تابع حساباتك ومحتواك وحملاتك ومؤشرات الأداء من مساحة واحدة.')}',
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (canManage)
+                  FilledButton.icon(
+                    onPressed: _add,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(codexText(context, 'إضافة حساب')),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: _refresh,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: Text(codexText(context, 'تحديث الحسابات')),
                 ),
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(.14),
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: const Icon(Icons.campaign_outlined, color: Colors.white),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(codexText(context, 'حسابات CODEX النشطة'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
-                            const SizedBox(height: 3),
-                            Text(
-                              '${accounts.length} حساب',
-                              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: codexText(context, 'تحديث الحسابات'),
-                        onPressed: _refresh,
-                        color: Colors.white,
-                        icon: const Icon(Icons.refresh_rounded),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(codexText(context, 'تابع حساباتك ومحتواك وحملاتك ومؤشرات الأداء من مساحة واحدة.'),
-                    style: TextStyle(color: Color(0xFFE2EAFA), fontSize: 12, height: 1.6),
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (canManage)
-                        FilledButton.icon(
-                          onPressed: _add,
-                          icon: const Icon(Icons.add, size: 18),
-                          label: Text(codexText(context, 'إضافة حساب')),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFF1D4ED8),
-                          ),
-                        ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(.12),
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        child: Text(codexText(context, 'الحسابات • المحتوى • الحملات • التحليلات'),
-                          style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+              ],
             ),
             if (accounts.isEmpty) Padding(
               padding: EdgeInsets.all(24),
