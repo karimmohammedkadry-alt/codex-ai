@@ -74,7 +74,7 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 
 ## Phase 2 — AI operations, intelligence, and final readiness
 
-**Status: IN PROGRESS.** The Phase 2 runtime implementation contract is at `docs/CODEX_PHASE2_AI_RUNTIME_IMPLEMENTATION.md`. A code-owned tool allowlist, server-side Edge Function source for registry/plan/execute/cancel, and Flutter Agent console integration for configuration, runs, approvals, execution, and cancellation have been added. Production AI schema, RLS, RPCs, and permission keys were inspected read-only. Production currently has zero configured Agents or Agent tools. The runtime has not been deployed; no Supabase schema or secret was changed.
+**Status: IN PROGRESS.** The Phase 2 runtime implementation contract is at `docs/CODEX_PHASE2_AI_RUNTIME_IMPLEMENTATION.md`. A code-owned tool allowlist, server-side Edge Function source for registry/plan/execute/cancel, and Flutter Agent console integration for configuration, runs, approvals, execution, and cancellation have been added. Production currently has zero configured Agents or Agent tools. `codex-ai-agent-runtime` is deployed and active at version 1, but that deployed version is older than the current branch source and does not include the branch's lease heartbeat/renewal and CORS-origin hardening. No Edge Function deployment or secret change was made in this completion work.
 
 **Goal:** Turn the AI foundation into controlled digital workers and finish the system's management and release-readiness layer.
 
@@ -115,7 +115,7 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 - **Server-side task dependency enforcement is still outstanding.** Do not treat the Flutter check as sufficient protection against direct API calls or concurrent updates.
 - Electronic-signature UI and signature permissions were removed from the application code. Production still contains empty legacy `contract_signatures` and `contract_signature_events` tables and related permission rows; a reviewed cleanup migration is still required to remove those schema artifacts.
 - Existing atomic sales quote/invoice workflows and payment receipt/reversal foundations are present, but full role-by-role and end-to-end acceptance remains outstanding.
-- The latest recorded migration inventory was 154 local migration files aligned with 154 Production ledger entries. Recheck before any future migration work.
+- Verified on 2026-12-25: 245 source migration files match 245 Production ledger entries by exact version; the migration history is aligned. Recheck both sides before every future schema change.
 - Flutter tests, analyzer, and builds have not been run in this work session. No Production migration, merge to `main`, or Vercel deployment was performed.
 
 ### Follow-up acceptance audit — 19 December 2026
@@ -129,6 +129,18 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 - No tests, analyzer, build, Production schema change, merge, or deployment was performed during this follow-up.
 
 **Phase 1 status: NOT COMPLETE.** The work above closes some UI clarity and audit-visibility gaps, but the outstanding server-side enforcement, document version/audit schema, signature-schema cleanup, visual/permission acceptance, and security/backup evidence prevent an honest Phase 1 completion sign-off.
+
+### Current implementation notes — 25 December 2026
+
+- Production Supabase has 88 public tables, and all 88 have RLS enabled.
+- The 245 SQL migration files in the branch match all 245 Production migration-ledger versions. The latest applied migration adds server-authored self-service attendance timestamps.
+- Finance selectors, subscriptions, sales employee lookups, calendar sources, social analytics, AI operations metrics, chat contacts/unread counts, and attendance shift/schedule datasets now load in stable pages instead of silently stopping at fixed row caps.
+- Task dependency checks now use actual task start timestamps through the Production `tasks.started_at` column and its status-transition trigger.
+- Client timeline loading and AI finance insights were also aligned with complete paged data and net-of-approved-reversals calculations.
+- PR #38 remains open and draft. No merge, Vercel build/deployment, or Edge Function deployment was performed.
+- Flutter analyzer, tests, and platform builds remain intentionally deferred until the final verification pass.
+
+**Phase 1 remains INCOMPLETE.** The remaining work includes role-by-role acceptance, contract document version lineage/download audit, legacy signature-schema cleanup review, complete backup/restore evidence, and final security/UX acceptance.
 
 ## Working discipline
 
