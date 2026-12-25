@@ -169,7 +169,16 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
       floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:Text(codexText(context, 'قاعدة جديدة'))):null,
       body:FutureBuilder<_AutomationData>(future:_future,builder:(context,snap){
         if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-        if(snap.hasError)return Center(child:Text(codexText(context, 'تعذر تحميل الأتمتة: ${snap.error}')));
+        if(snap.hasError)return Center(child:Padding(
+          padding:const EdgeInsets.all(24),
+          child:Column(mainAxisSize:MainAxisSize.min,children:[
+            const Icon(Icons.cloud_off_rounded,size:40),
+            const SizedBox(height:10),
+            Text(codexText(context, 'تعذر تحميل بيانات الأتمتة. تحقق من الاتصال وحاول مرة أخرى.'),textAlign:TextAlign.center),
+            const SizedBox(height:12),
+            FilledButton.icon(onPressed:_refresh,icon:const Icon(Icons.refresh),label:Text(codexText(context, 'إعادة المحاولة'))),
+          ]),
+        ));
         final data=snap.data!;
         return TabBarView(controller:_tabs,children:[
           ListView(padding:const EdgeInsets.all(16),children:[
