@@ -536,6 +536,13 @@ class _ProjectTaskTimeline extends StatelessWidget {
             ListTile(
               title: Text(task['title']?.toString() ?? codexText(context, 'مهمة')),
               subtitle: Text('${codexText(context, 'الحالة')}: ${codexText(context, task['status']?.toString() ?? 'todo')} • ${codexText(context, 'بدون تواريخ')}'),
+              trailing: _canEdit(task)
+                  ? IconButton(
+                      tooltip: codexText(context, 'تحديد مواعيد المهمة'),
+                      onPressed: () => onEditSchedule(task),
+                      icon: const Icon(Icons.edit_calendar_outlined),
+                    )
+                  : null,
             ),
         ],
       );
@@ -703,6 +710,8 @@ class _ProjectTaskTimeline extends StatelessWidget {
                                 if (_canEdit(tasks[i]))
                                   IconButton(
                                     visualDensity: VisualDensity.compact,
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints.tightFor(width: 28, height: 28),
                                     tooltip: codexText(context, 'تعديل مواعيد المهمة'),
                                     onPressed: () => onEditSchedule(tasks[i]),
                                     icon: const Icon(Icons.edit_calendar_outlined, size: 18),
@@ -795,7 +804,7 @@ Set<String> _criticalPathTaskIds(
     final start = DateTime.tryParse(task['start_at']?.toString() ?? '');
     final due = DateTime.tryParse(task['due_at']?.toString() ?? '');
     if (id == null || start == null || due == null || due.isBefore(start)) continue;
-    durations[id] = math.max(1.0, due.difference(start).inMinutes / 1440.0);
+    durations[id] = math.max(1.0, due.difference(start).inMinutes / 1440.0).toDouble();
   }
   if (durations.isEmpty) return <String>{};
 
@@ -849,7 +858,7 @@ Set<String> _criticalPathTaskIds(
   }
   var projectFinish = 0.0;
   for (final id in durations.keys) {
-    projectFinish = math.max(projectFinish, earliest[id]! + durations[id]!);
+    projectFinish = math.max(projectFinish, earliest[id]! + durations[id]!).toDouble();
   }
 
   final latest = <String, double>{
