@@ -289,6 +289,13 @@ class AccessPolicy {
       return allows(CodexPermission.viewKnowledge) ||
           allows(CodexPermission.manageKnowledge);
     }
+    if (location.startsWith('/approvals')) {
+      return allows(CodexPermission.reviewAttendance) ||
+          allows(CodexPermission.manageAttendance) ||
+          allows(CodexPermission.manageTargets) ||
+          (allows(CodexPermission.manageFinance) && allows(CodexPermission.viewFinance)) ||
+          allows(CodexPermission.manageAi);
+    }
     if (location.startsWith('/automation')) return allows(CodexPermission.viewAutomation);
     if (location.startsWith('/ai')) return allows(CodexPermission.viewAi);
     if (location.startsWith('/integrations')) return allows(CodexPermission.viewIntegrations);
@@ -303,7 +310,7 @@ class AccessPolicy {
   String? firstAllowedLocation({String? excluding}) {
     const candidates = <String>[
       '/home', '/clients', '/crm', '/tasks', '/projects', '/calendar',
-      '/reports', '/targets', '/notifications', '/chat', '/social', '/erp',
+      '/reports', '/targets', '/notifications', '/chat', '/social', '/erp', '/approvals',
       '/invoices', '/attendance', '/contracts', '/knowledge', '/automation',
       '/ai', '/integrations', '/sales', '/infrastructure',
       '/users', '/audit', '/settings', '/profile',
