@@ -143,6 +143,10 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
   Widget build(BuildContext context) {
     final clientsAsync = ref.watch(clientsProvider);
     final policy = ref.watch(accessPolicyProvider);
+    final access = policy.valueOrNull;
+    final showArchived = ref.watch(clientsShowArchivedProvider);
+    final canManageArchive = access?.allows(CodexPermission.viewAllClients) == true &&
+        access?.allows(CodexPermission.deleteClients) == true;
     final assigneeNames = ref.watch(clientAssigneeNamesProvider).valueOrNull ?? const <String, String>{};
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(textDirection: Directionality.of(context), child: Scaffold(
@@ -212,10 +216,27 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           final convertedCount = clients.where((c) => c.status == ClientStatus.converted).length;
           return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 100), children: [
             CodexPageHeader(
-              icon: Icons.people_alt_outlined,
-              title: codexText(context, 'إدارة العملاء'),
-              subtitle: codexText(context, 'كل بيانات العملاء وفرص البيع في مكان واحد.'),
+              icon: showArchived ? Icons.archive_outlined : Icons.people_alt_outlined,
+              title: codexText(context, showArchived ? 'أرشيف العملاء' : 'إدارة العملاء'),
+              subtitle: codexText(context, showArchived
+                  ? 'السجلات المؤرشفة محفوظة ويمكن استعادتها دون فقدان تاريخ العميل.'
+                  : 'كل بيانات العملاء وفرص البيع في مكان واحد.'),
             ),
+            if (canManageArchive) ...[
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, children: [
+                ChoiceChip(
+                  label: Text(codexText(context, 'العملاء النشطون')),
+                  selected: !showArchived,
+                  onSelected: (_) => ref.read(clientsShowArchivedProvider.notifier).state = false,
+                ),
+                ChoiceChip(
+                  label: Text(codexText(context, 'الأرشيف')),
+                  selected: showArchived,
+                  onSelected: (_) => ref.read(clientsShowArchivedProvider.notifier).state = true,
+                ),
+              ]),
+            ],
             const SizedBox(height: 14),
             LayoutBuilder(builder: (context, box) {
               final columns = box.maxWidth >= 760 ? 3 : 2;
