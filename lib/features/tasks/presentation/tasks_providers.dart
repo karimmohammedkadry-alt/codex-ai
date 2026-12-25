@@ -40,8 +40,9 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
   if (uid == null || connection != SupabaseConnectionStatus.online) return;
 
   var syncing = false;
+  var disposed = false;
   final timer = Timer.periodic(const Duration(seconds: 30), (_) async {
-    if (syncing || ref.read(sessionUserProvider).valueOrNull?.id != uid) return;
+    if (disposed || syncing || ref.read(sessionUserProvider).valueOrNull?.id != uid) return;
     syncing = true;
     try {
       final queued = await ref.read(offlineTaskStatusQueueProvider.future);
@@ -55,7 +56,10 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
       syncing = false;
     }
   });
-  ref.onDispose(timer.cancel);
+  ref.onDispose(() {
+    disposed = true;
+    timer.cancel();
+  });
 });
 
 final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
