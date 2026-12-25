@@ -361,7 +361,7 @@ class _ProjectCard extends StatelessWidget {
               if (due != null) _Tag(codexText(context, 'التسليم: $due')),
             ]),
             const SizedBox(height: 7),
-            const Align(
+            Align(
               alignment: AlignmentDirectional.centerStart,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text(codexText(context, 'فتح مساحة المشروع'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
