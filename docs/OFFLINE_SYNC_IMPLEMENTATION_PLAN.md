@@ -28,13 +28,12 @@ This does **not** make CODEX an offline-capable app. Repositories still read/wri
 - GoTrue reachability probe, timeout, retry, and workspace warning.
 - Follow-up: add per-service health only where the endpoint is safe and documented; do not treat one health endpoint as global service health.
 
-### B. Encrypted local persistence — not started
-- Define an abstract local store and schema-versioned records.
-- Native Android/Windows: encrypted SQLite (SQLCipher-backed) with per-install data-encryption key protected by platform secure storage.
-- Web: IndexedDB records encrypted with AES-GCM; use a non-extractable WebCrypto key scoped to the browser origin and user installation.
-- Store only allowlisted operational metadata and task/client views needed by approved workflows.
-- Do not persist financial data, full client exports, attachments, or secrets in the first offline slice.
-- Document data retention, cache expiry, and secure deletion behavior.
+### B. Encrypted local persistence — task outbox primitive implemented; offline cache open
+- Added `EncryptedTaskStatusOutbox` in `lib/features/tasks/data/offline_task_status_sync.dart`.
+- Uses AES-256-GCM authenticated encryption; per-user key material is held in `flutter_secure_storage`, with user-scoped associated data.
+- Bounded to 100 task-status operations and 64 KiB; stores task ID, target status, operation ID, base version and timestamps only — no task titles, client details, attachments, credentials, or finance data.
+- Includes serialized writes, duplicate operation ID checks, fail-closed handling when the encryption key is missing, per-user queue separation, and `clearUser(uid)` for secure deletion.
+- This is an outbox primitive, not a general local database/cache. It is not yet wired into sign-out/account-switch lifecycle or task UI.
 
 ### C. Read-only offline views — not started
 - Cache only records the signed-in user was already authorized to read.
@@ -42,11 +41,11 @@ This does **not** make CODEX an offline-capable app. Repositories still read/wri
 - Disable destructive actions and any workflow whose permission cannot be revalidated.
 - Revalidate session, account status, and permissions before every online operation.
 
-### D. Durable outbox for low-risk operations — not started
-- Initial allowlist: task status changes and task notes only, subject to schema/permission review.
-- No task assignment changes, project membership changes, quote status changes, or finance operations in the initial queue.
-- Persist encrypted operation envelopes with idempotency keys and retry metadata.
-- Retry with exponential backoff and jitter; pause on authentication, permission, validation, or conflict errors.
+### D. Durable outbox for low-risk operations — status-only outbox and sync service implemented; UI integration open
+- Initial allowlist is task status changes only; task notes are not included yet.
+- Added `OfflineTaskStatusSyncService` to replay encrypted operations through the server idempotency RPC and remove applied operations or retain visible conflict-state records.
+- No task assignment changes, project membership changes, quote status changes, or finance operations are queueable.
+- The outbox and sync service are not yet connected to task status controls, background retry scheduling, or conflict-resolution UI. No automatic replay is active.
 
 ### E. Server idempotency and conflict control — server primitive added; client integration open
 - Added private ledger `private.codex_offline_task_operations` and RPC `public.apply_codex_offline_task_status(uuid,uuid,timestamptz,text)` in Production migration `20261225141538` (file: `20261225142500_offline_task_status_idempotency.sql`). A follow-up migration `20261225141736` (file: `20261225143000_move_offline_task_status_impl_private.sql`) moved the SECURITY DEFINER implementation into the private schema and left the exposed public RPC SECURITY INVOKER.
@@ -64,4 +63,4 @@ This does **not** make CODEX an offline-capable app. Repositories still read/wri
 
 ## Release status
 
-Connection awareness and the server-side idempotency/conflict primitive are implemented. Encrypted local persistence, read-only offline views, the client mutation outbox, RPC integration, conflict UI, and platform acceptance are still open. Do not describe Phase 1 as offline-ready until these are implemented and verified.
+Connection awareness, the server-side idempotency/conflict primitive, and an encrypted task-status outbox/sync service are implemented as isolated building blocks. Read-only offline views, task UI integration, sign-out cleanup, background retry scheduling, conflict UI, and platform acceptance remain open. Do not describe Phase 1 as offline-ready until these are implemented and verified.
