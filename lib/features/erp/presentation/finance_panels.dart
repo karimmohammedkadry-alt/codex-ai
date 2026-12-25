@@ -535,14 +535,14 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
                     if (f == null)
                       codexText(context, 'لم تسجل قيمة عقد أو ميزانية لهذا المشروع')
                     else ...[
-                      'قيمة العقد: ${_money(contract, currency)}',
-                      'التكلفة المتوقعة: ${_money(estimated, currency)}',
-                      'تكلفة فعلية يدوية غير مفصلة: ${_money(manualActual, currency)}',
+                      '${codexText(context, 'قيمة العقد')}: ${_money(contract, currency)}',
+                      '${codexText(context, 'التكلفة المتوقعة')}: ${_money(estimated, currency)}',
+                      '${codexText(context, 'تكلفة فعلية يدوية غير مفصلة')}: ${_money(manualActual, currency)}',
                     ],
-                    'مصروفات مرتبطة بالمشروع: ${_money(allocatedInProjectCurrency, currency)}',
-                    'التكلفة الفعلية الإجمالية: ${_money(actual, currency)}',
-                    if (f != null) 'الربح/الخسارة التقديري: ${_money(contract - actual, currency)}',
-                    if (otherCurrencyCosts.isNotEmpty) 'مصروفات بعملات أخرى: $otherCurrencyCosts',
+                    '${codexText(context, 'مصروفات مرتبطة بالمشروع')}: ${_money(allocatedInProjectCurrency, currency)}',
+                    '${codexText(context, 'التكلفة الفعلية الإجمالية')}: ${_money(actual, currency)}',
+                    if (f != null) '${codexText(context, 'الربح/الخسارة التقديري')}: ${_money(contract - actual, currency)}',
+                    if (otherCurrencyCosts.isNotEmpty) '${codexText(context, 'مصروفات بعملات أخرى')}: $otherCurrencyCosts',
                   ].join(' • ')),
                   trailing: canManage ? IconButton(onPressed: () => _edit(project), icon: const Icon(Icons.edit_outlined), tooltip: codexText(context, 'تعديل')) : null,
                 );
