@@ -111,14 +111,14 @@ jobs:
           AppPublisher=CODEX
           DefaultDirName={localappdata}\Programs\CODEX System
           DefaultGroupName=CODEX System
-          OutputDir=.
+          OutputDir=Output
           OutputBaseFilename=CODEX-Setup-Windows
           Compression=lzma2
           SolidCompression=yes
           WizardStyle=modern
           PrivilegesRequired=lowest
           UninstallDisplayIcon={app}\codex_system.exe
-          SetupIconFile=build\windows\x64\runner\Release\codex_system.exe
+          SetupIconFile=windows\runner\resources\app_icon.ico
 
           [Files]
           Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
