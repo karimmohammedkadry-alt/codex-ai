@@ -7,6 +7,7 @@ import '../core/providers/core_providers.dart';
 import '../core/security/access_policy.dart';
 import '../core/theme/codex_theme.dart';
 import '../core/widgets/codex_loading_skeleton.dart';
+import '../core/widgets/connection_status_banner.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({required this.child, super.key});
@@ -580,7 +581,10 @@ class AppShell extends ConsumerWidget {
             }),
             Expanded(child: Column(children: [
               _WorkspaceTopBar(onSearch: () => _openWorkspaceSearch(context, ref)),
-              Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
+              Expanded(child: Column(children: [
+                const ConnectionStatusBanner(),
+                Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
+              ])),
             ])),
           ]));
         }
@@ -606,13 +610,19 @@ class AppShell extends ConsumerWidget {
             const VerticalDivider(width: 1),
             Expanded(child: Column(children: [
               _WorkspaceTopBar(onSearch: () => _openWorkspaceSearch(context, ref)),
-              Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
+              Expanded(child: Column(children: [
+                const ConnectionStatusBanner(),
+                Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
+              ])),
             ])),
           ]));
         }
         final phoneIndex = phoneSelected >= 0 ? phoneSelected : phoneDestinations.length;
         return Scaffold(
-          body: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location)),
+          body: Column(children: [
+                const ConnectionStatusBanner(),
+                Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
+              ]),
           bottomNavigationBar: NavigationBar(
             height: 68,
             selectedIndex: phoneIndex,
