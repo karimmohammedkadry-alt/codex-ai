@@ -51,10 +51,19 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final events = <_CalendarEvent>[];
 
     Future<void> loadTasks() async {
-      final rows = await db.from('tasks')
-          .select('id,title,status,start_at,due_at,project_id')
-          .order('due_at', ascending: true)
-          .limit(500);
+      const pageSize = 500;
+      final rows = <dynamic>[];
+      var offset = 0;
+      while (true) {
+        final page = await db.from('tasks')
+            .select('id,title,status,start_at,due_at,project_id')
+            .order('due_at', ascending: true)
+            .order('id', ascending: true)
+            .range(offset, offset + pageSize - 1);
+        rows.addAll(page);
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
       for (final row in rows) {
         final title = row['title']?.toString().trim() ?? '';
         final due = DateTime.tryParse(row['due_at']?.toString() ?? '');
@@ -83,10 +92,19 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     }
 
     Future<void> loadProjects() async {
-      final rows = await db.from('projects')
-          .select('id,name,status,start_date,due_date')
-          .order('due_date', ascending: true)
-          .limit(300);
+      const pageSize = 500;
+      final rows = <dynamic>[];
+      var offset = 0;
+      while (true) {
+        final page = await db.from('projects')
+            .select('id,name,status,start_date,due_date')
+            .order('due_date', ascending: true)
+            .order('id', ascending: true)
+            .range(offset, offset + pageSize - 1);
+        rows.addAll(page);
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
       for (final row in rows) {
         final title = row['name']?.toString().trim() ?? 'مشروع';
         final due = DateTime.tryParse(row['due_date']?.toString() ?? '');
@@ -115,11 +133,20 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     }
 
     Future<void> loadSocial() async {
-      final rows = await db.from('social_posts')
-          .select('id,title,status,scheduled_at,platform')
-          .not('scheduled_at', 'is', null)
-          .order('scheduled_at', ascending: true)
-          .limit(300);
+      const pageSize = 500;
+      final rows = <dynamic>[];
+      var offset = 0;
+      while (true) {
+        final page = await db.from('social_posts')
+            .select('id,title,status,scheduled_at,platform')
+            .not('scheduled_at', 'is', null)
+            .order('scheduled_at', ascending: true)
+            .order('id', ascending: true)
+            .range(offset, offset + pageSize - 1);
+        rows.addAll(page);
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
       for (final row in rows) {
         final date = DateTime.tryParse(row['scheduled_at']?.toString() ?? '');
         if (date == null) continue;
