@@ -40,6 +40,9 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
   final connection = ref.watch(supabaseConnectionStatusProvider).valueOrNull;
   if (uid == null || connection != SupabaseConnectionStatus.online) return;
 
+  // Refresh an offline snapshot as soon as the workspace regains Auth reachability.
+  ref.invalidate(tasksProvider);
+
   var syncing = false;
   var disposed = false;
   final timer = Timer.periodic(const Duration(seconds: 30), (_) async {
@@ -66,30 +69,86 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
   });
 });
 
+final offlineTaskSnapshotUidProvider = StateProvider<String?>((ref) => null);
+
 final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  final client = ref.watch(supabaseClientProvider);
+  final sessionUid = ref.watch(sessionUserProvider).valueOrNull?.id;
+  final uid = sessionUid ?? client?.auth.currentUser?.id;
+  final outbox = ref.watch(encryptedTaskStatusOutboxProvider);
   final canViewTasks = policy != null &&
       (policy.allows(CodexPermission.viewTasks) ||
           policy.allows(CodexPermission.manageTasks));
-  if (!canViewTasks) return const <TaskItem>[];
+  if (!canViewTasks) {
+    ref.read(offlineTaskSnapshotUidProvider.notifier).state = null;
+    return const <TaskItem>[];
+  }
 
   try {
-    // Replays only previously queued task-status changes when the task workspace opens.
-    // Network/server failures leave encrypted operations intact for a later retry.
+    // Replay queued status changes before loading the authoritative task list.
     try {
       await ref.read(offlineTaskStatusSyncProvider).syncPending();
-      ref.invalidate(offlineTaskStatusQueueProvider);
     } catch (error, stackTrace) {
       AppLogger.warning('Offline task status replay deferred', error, stackTrace);
     } finally {
       ref.invalidate(offlineTaskStatusQueueProvider);
     }
-    return await ref.watch(tasksRepositoryProvider).getTasks();
+
+    final tasks = await ref.watch(tasksRepositoryProvider).getTasks();
+    if (uid != null && client?.auth.currentUser?.id == uid) {
+      try {
+        await outbox.writeTaskSnapshot(uid, tasks);
+      } catch (error, stackTrace) {
+        // A cache write must never make an online task list unavailable.
+        AppLogger.warning('Encrypted task snapshot write skipped', error, stackTrace);
+      }
+    }
+    ref.read(offlineTaskSnapshotUidProvider.notifier).state = null;
+    return await _overlayPendingTaskStatuses(outbox, uid, tasks);
   } catch (error, stackTrace) {
+    if (uid != null && _looksLikeNetworkFailure(error)) {
+      try {
+        final cached = await outbox.readTaskSnapshot(uid);
+        if (cached != null) {
+          ref.read(offlineTaskSnapshotUidProvider.notifier).state = uid;
+          return await _overlayPendingTaskStatuses(outbox, uid, cached);
+        }
+      } catch (cacheError, cacheStackTrace) {
+        AppLogger.warning('Encrypted offline task snapshot unavailable', cacheError, cacheStackTrace);
+      }
+    }
+    ref.read(offlineTaskSnapshotUidProvider.notifier).state = null;
     AppLogger.error('Tasks list loading failed', error, stackTrace);
-    rethrow;
+    Error.throwWithStackTrace(error, stackTrace);
   }
 });
+
+Future<List<TaskItem>> _overlayPendingTaskStatuses(
+  EncryptedTaskStatusOutbox outbox,
+  String? uid,
+  List<TaskItem> tasks,
+) async {
+  if (uid == null) return tasks;
+  try {
+    final queued = await outbox.read(uid);
+    final pendingStatuses = <String, TaskStatus>{};
+    for (final operation in queued.where((item) => item.state == 'pending')) {
+      pendingStatuses[operation.taskId] = TaskStatus.values.firstWhere(
+        (status) => status.databaseValue == operation.newStatus,
+      );
+    }
+    if (pendingStatuses.isEmpty) return tasks;
+    return tasks.map((task) {
+      final status = pendingStatuses[task.id];
+      return status == null ? task : task.withStatus(status);
+    }).toList(growable: false);
+  } catch (error, stackTrace) {
+    AppLogger.warning('Pending task status overlay unavailable', error, stackTrace);
+    return tasks;
+  }
+}
+
 final tasksActionsProvider = Provider<TasksActions>((ref) => TasksActions(ref));
 
 bool _looksLikeNetworkFailure(Object error) {
@@ -184,6 +243,7 @@ class TasksActions {
     // its stable operation ID makes the next replay idempotent.
     AppLogger.warning('Task status queued for retry', error, stackTrace);
     ref.invalidate(offlineTaskStatusQueueProvider);
+    ref.invalidate(tasksProvider);
     final remaining = await outbox.read(uid);
     return OfflineTaskSyncSummary(
       applied: 0,
