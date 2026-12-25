@@ -12,9 +12,9 @@ import '../domain/client.dart';
 
 final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, clientId) async {
   final db = ref.watch(supabaseClientProvider);
-  if (db == null) throw StateError(codexText(context, 'تعذر الاتصال بالخدمة.'));
+  if (db == null) throw StateError('تعذر الاتصال بالخدمة.');
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
-  if (policy == null) throw StateError(codexText(context, 'تعذر التحقق من صلاحيات سجل العميل.'));
+  if (policy == null) throw StateError('تعذر التحقق من صلاحيات سجل العميل.');
 
   final timeline = <Map<String, dynamic>>[];
   if (policy.allows(CodexPermission.viewCrm)) {
@@ -56,9 +56,9 @@ final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>
           'id': 'opportunity-${item['id']}',
           'origin': 'opportunity',
           'activity_type': 'opportunity',
-          'title': codexText(context, 'فرصة بيع: ${item['title']}'),
-          'description': codexText(context, 'المرحلة: ${item['stage']} • القيمة: ${item['amount']} ${item['currency']}'),
-          'outcome': item['expected_close_date'] == null ? null : codexText(context, 'الإغلاق المتوقع: ${item['expected_close_date']}'),
+          'title': 'فرصة بيع: ${item['title']}',
+          'description': 'المرحلة: ${item['stage']} • القيمة: ${item['amount']} ${item['currency']}',
+          'outcome': item['expected_close_date'] == null ? null : 'الإغلاق المتوقع: ${item['expected_close_date']}',
           'occurred_at': item['updated_at'],
         });
       }
@@ -80,9 +80,9 @@ final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>
           'id': 'task-${item['id']}',
           'origin': 'task',
           'activity_type': 'task',
-          'title': codexText(context, 'مهمة: ${item['title']}'),
+          'title': 'مهمة: ${item['title']}',
           'description': item['description'],
-          'outcome': codexText(context, 'الحالة: ${item['status']} • الأولوية: ${item['priority']}'),
+          'outcome': 'الحالة: ${item['status']} • الأولوية: ${item['priority']}',
           'occurred_at': item['created_at'],
           'follow_up_at': item['due_at'],
         });
