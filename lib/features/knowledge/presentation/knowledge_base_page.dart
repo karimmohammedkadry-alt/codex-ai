@@ -540,7 +540,7 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.menu_book_outlined, size: 42),
                   Text(codexText(context, 'تعذر تحميل قاعدة المعرفة')),
-                  Text('${snapshot.error}', textAlign: TextAlign.center),
+                  Text(codexText(context, 'تعذر تحميل المحتوى. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'), textAlign: TextAlign.center),
                   TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
                 ]),
               ));
