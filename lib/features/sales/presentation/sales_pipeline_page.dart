@@ -566,9 +566,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                       label: Text(codexText(context, 'سجل المتابعة')),
                     ),
                   ),
-                  final canUpdateOpportunity = canManage ||
-                      (canCreateOwnSales && row['owner_uid'] == currentUid);
-                  if (canUpdateOpportunity) Wrap(
+                  if (canManage ||
+                      (canCreateOwnSales && row['owner_uid'] == currentUid)) Wrap(
                     alignment: WrapAlignment.end,
                     spacing: 10,
                     runSpacing: 6,
