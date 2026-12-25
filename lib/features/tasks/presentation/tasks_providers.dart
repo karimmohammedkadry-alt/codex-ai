@@ -46,6 +46,8 @@ final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
       ref.invalidate(offlineTaskStatusQueueProvider);
     } catch (error, stackTrace) {
       AppLogger.warning('Offline task status replay deferred', error, stackTrace);
+    } finally {
+      ref.invalidate(offlineTaskStatusQueueProvider);
     }
     return await ref.watch(tasksRepositoryProvider).getTasks();
   } catch (error, stackTrace) {
@@ -102,7 +104,11 @@ class TasksActions {
       return _pendingSummary(outbox, uid, error, stackTrace);
     } on PostgrestException catch (error, stackTrace) {
       // Structured Postgres errors are server rejections, not offline states.
-      if (error.code != null && error.code!.isNotEmpty) rethrow;
+      if (error.code != null && error.code!.isNotEmpty) {
+        ref.invalidate(offlineTaskStatusQueueProvider);
+        ref.invalidate(tasksProvider);
+        rethrow;
+      }
       return _pendingSummary(outbox, uid, error, stackTrace);
     } catch (error, stackTrace) {
       // Keep the client portable to Flutter Web (dart:io is unavailable there).
@@ -142,6 +148,7 @@ class TasksActions {
     // The server may have applied an operation before the connection failed;
     // its stable operation ID makes the next replay idempotent.
     AppLogger.warning('Task status queued for retry', error, stackTrace);
+    ref.invalidate(offlineTaskStatusQueueProvider);
     final remaining = await outbox.read(uid);
     return OfflineTaskSyncSummary(
       applied: 0,
