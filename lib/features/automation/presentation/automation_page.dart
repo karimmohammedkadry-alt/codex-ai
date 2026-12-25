@@ -80,6 +80,42 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'تم حفظ قاعدة الأتمتة.'))));
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'تعذر حفظ قاعدة الأتمتة. راجع البيانات والصلاحيات وحاول مرة أخرى.'))));}
   }
+  Future<void> _edit(Map<String, dynamic> rule) async {
+    if (!_canManageAutomation()) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context, 'لا تملك صلاحية تعديل قواعد الأتمتة.'))),
+      );
+      return;
+    }
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    final values = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _AutomationRuleDialog(initial: rule),
+    );
+    if (values == null || !mounted) return;
+    try {
+      final updated = await db
+          .from('automation_rules')
+          .update({
+            ...values,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id', rule['id'])
+          .select('id')
+          .maybeSingle();
+      if (updated == null) throw StateError('Automation rule was not updated.');
+      _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context, 'تم تحديث قاعدة الأتمتة.'))),
+      );
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context, 'تعذر تحديث القاعدة. راجع البيانات والصلاحيات وحاول مرة أخرى.'))),
+      );
+    }
+  }
+
   Future<void> _toggle(Map<String,dynamic> rule,bool active) async{
     if (!_canManageAutomation()) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'لا تملك صلاحية تعديل قواعد الأتمتة.'))));
@@ -118,7 +154,13 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
                 onChanged:canManage?(v)=>_toggle(rule,v):null,
                 title:Text(rule['name'] as String? ?? codexText(context, 'قاعدة بدون اسم'),style:const TextStyle(fontWeight:FontWeight.w800)),
                 subtitle:Text('${codexText(context, triggers[rule['trigger_event']]??rule['trigger_event'] as String? ?? 'حدث')} • ${(rule['actions'] as List? ?? []).length} ${codexText(context, 'إجراء')}'),
-                secondary:const Icon(Icons.bolt_outlined),
+                secondary:canManage
+                    ? IconButton(
+                        tooltip: codexText(context, 'تعديل القاعدة'),
+                        onPressed: () => _edit(rule),
+                        icon: const Icon(Icons.edit_outlined),
+                      )
+                    : const Icon(Icons.bolt_outlined),
               )),
           ]),
           ListView(padding:const EdgeInsets.all(16),children:[
@@ -143,7 +185,8 @@ class _AutomationData{
   final List<Map<String,dynamic>> rules,runs;
 }
 class _AutomationRuleDialog extends StatefulWidget{
-  const _AutomationRuleDialog();
+  const _AutomationRuleDialog({this.initial});
+  final Map<String, dynamic>? initial;
   @override
   State<_AutomationRuleDialog> createState()=>_AutomationRuleDialogState();
 }
@@ -154,6 +197,59 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
   final List<_AutomationActionDraft> _actions=[_AutomationActionDraft()];
   final List<_AutomationConditionDraft> _conditions=[];
   String _trigger='clients.created';
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    if (initial == null) return;
+    _name.text = initial['name']?.toString() ?? '';
+    _description.text = initial['description']?.toString() ?? '';
+    final trigger = initial['trigger_event']?.toString();
+    if (_AutomationPageState.triggers.containsKey(trigger)) _trigger = trigger!;
+    for (final draft in _actions) {
+      draft.dispose();
+    }
+    _actions.clear();
+    final rawActions = initial['actions'];
+    if (rawActions is List) {
+      for (final raw in rawActions) {
+        if (raw is! Map) continue;
+        final draft = _AutomationActionDraft();
+        final type = raw['type']?.toString() ?? 'notify_owner';
+        draft.type = const {'notify_owner', 'notify_user', 'create_task'}.contains(type)
+            ? type
+            : 'notify_owner';
+        draft.title.text = raw['title']?.toString() ?? '';
+        draft.body.text = (raw['body'] ?? raw['description'])?.toString() ?? '';
+        final priority = raw['priority']?.toString() ?? 'medium';
+        draft.priority = const {'low', 'medium', 'high', 'urgent'}.contains(priority)
+            ? priority
+            : 'medium';
+        _actions.add(draft);
+      }
+    }
+    if (_actions.isEmpty) _actions.add(_AutomationActionDraft());
+    final rawConditions = initial['conditions'];
+    if (rawConditions is Map) {
+      for (final entry in rawConditions.entries) {
+        final draft = _AutomationConditionDraft();
+        draft.field.text = entry.key.toString();
+        final value = entry.value;
+        if (value is bool) {
+          draft.valueType = 'boolean';
+          draft.value.text = value ? 'true' : 'false';
+        } else if (value is num) {
+          draft.valueType = 'number';
+          draft.value.text = value.toString();
+        } else {
+          draft.valueType = 'string';
+          draft.value.text = value?.toString() ?? '';
+        }
+        _conditions.add(draft);
+      }
+    }
+  }
 
   @override
   void dispose(){
@@ -243,7 +339,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
       'trigger_event':_trigger,
       'conditions':conditions,
       'actions':actions,
-      'is_active':false,
+      'is_active':widget.initial?['is_active']==true,
     });
   }
 
@@ -255,7 +351,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
   Widget build(BuildContext context)=>Directionality(
     textDirection:Directionality.of(context),
     child:AlertDialog(
-      title:Text(codexText(context, 'إنشاء قاعدة أتمتة')),
+      title:Text(codexText(context, widget.initial == null ? 'إنشاء قاعدة أتمتة' : 'تعديل قاعدة الأتمتة')),
       content:SizedBox(
         width:MediaQuery.sizeOf(context).width<540
           ?MediaQuery.sizeOf(context).width*.88
@@ -383,7 +479,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
       ),
       actions:[
         TextButton(onPressed:()=>Navigator.pop(context),child:Text(codexText(context, 'إلغاء'))),
-        FilledButton(onPressed:_save,child:Text(codexText(context, 'حفظ كمتوقفة'))),
+        FilledButton(onPressed:_save,child:Text(codexText(context, widget.initial == null ? 'حفظ كمتوقفة' : 'حفظ التعديلات'))),
       ],
     ),
   );
