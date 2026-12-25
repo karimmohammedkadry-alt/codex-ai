@@ -340,7 +340,7 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
             },
             'secret_value': _secret.text,
           });
-        }, child: Text(codexText(context, 'حفظ واختبار')),
+        }, child: Text(codexText(context, 'حفظ واختبار'))),
       ],
     ),
   );

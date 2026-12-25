@@ -967,7 +967,7 @@ class _ProjectTimeline extends StatelessWidget {
     }
 
     if (dates.isEmpty) {
-      return const Card(
+      return Card(
         child: Padding(
           padding: EdgeInsets.all(14),
           child: Text(codexText(context, 'لم يتم تحديد تواريخ للجدول الزمني بعد.')),

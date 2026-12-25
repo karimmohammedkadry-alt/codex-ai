@@ -158,7 +158,7 @@ class HomePage extends ConsumerWidget {
                 if (tasks != null) ...[
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'كل المهام'), icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'كل المهام المسندة لفريقك'))),
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام مفتوحة'), icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج متابعة'))),
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام متأخرة'), icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.dueAt.isBefore(DateTime.now()) && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج تدخل'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام متأخرة'), icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.dueAt?.isBefore(DateTime.now()) == true && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج تدخل'))),
                 ],
                 if (activities != null) ...[
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'أنشطة CRM'), icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تفاعلات الفريق مع العملاء'))),
@@ -185,14 +185,22 @@ class HomePage extends ConsumerWidget {
                   error: (_,__) => Text(codexText(context, 'تعذر تحميل المهام.')),
                   data: (items) {
                     final open = items.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).toList()
-                      ..sort((a,b) => a.dueAt.compareTo(b.dueAt));
+                      ..sort((a, b) {
+                        final aDue = a.dueAt;
+                        final bDue = b.dueAt;
+                        if (aDue == null) return bDue == null ? 0 : 1;
+                        if (bDue == null) return -1;
+                        return aDue.compareTo(bDue);
+                      });
                     if (open.isEmpty) return Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(codexText(context, 'لا توجد مهام مفتوحة حاليًا.')));
                     return Column(children: open.take(4).map((task) => ListTile(
                       dense: true, contentPadding: EdgeInsets.zero,
-                      leading: Icon(task.dueAt.isBefore(DateTime.now()) ? Icons.warning_amber_rounded : Icons.task_alt_rounded,
-                        color: task.dueAt.isBefore(DateTime.now()) ? Colors.red : theme.colorScheme.primary),
+                      leading: Icon(task.dueAt?.isBefore(DateTime.now()) == true ? Icons.warning_amber_rounded : Icons.task_alt_rounded,
+                        color: task.dueAt?.isBefore(DateTime.now()) == true ? Colors.red : theme.colorScheme.primary),
                       title: Text(task.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('${task.statusLabel} • ${task.dueAt.toLocal().toString().substring(0,16)}'),
+                      subtitle: Text(task.dueAt == null
+                          ? '${task.statusLabel} • ${codexText(context, 'بدون موعد')}'
+                          : '${task.statusLabel} • ${task.dueAt!.toLocal().toString().substring(0,16)}'),
                       trailing: Text(task.priorityLabel, style: const TextStyle(fontSize: 10)),
                       onTap: () => context.go('/tasks'),
                     )).toList());

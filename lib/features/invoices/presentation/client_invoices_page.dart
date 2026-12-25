@@ -377,7 +377,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     pageFormat: PdfPageFormat.a4,
     theme: pw.ThemeData.withFont(base: regular, bold: bold),
     margin: const pw.EdgeInsets.all(34),
-    build: (context) => [
+    build: (pdfContext) => [
      pw.Directionality(
       textDirection: pw.TextDirection.rtl,
       child: pw.Column(
@@ -973,7 +973,7 @@ class _InvoicesHero extends StatelessWidget {
       gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
       boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.13), blurRadius: 22, offset: const Offset(0, 9))],
     ),
-    child: const Row(children: [
+    child: Row(children: [
       _InvoicesHeroMark(),
       SizedBox(width: 13),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

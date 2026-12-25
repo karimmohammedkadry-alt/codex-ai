@@ -39,9 +39,14 @@ class NotificationsRepository {
         inactiveIds.add(task.id);
         continue;
       }
-      final overdue = task.dueAt.isBefore(now);
+      final dueAt = task.dueAt;
+      if (dueAt == null) {
+        inactiveIds.add(task.id);
+        continue;
+      }
+      final overdue = dueAt.isBefore(now);
       final dueSoon = !overdue &&
-          task.dueAt.difference(now) <= const Duration(hours: 24);
+          dueAt.difference(now) <= const Duration(hours: 24);
       if (overdue) {
         overdueIds.add(task.id);
       } else if (dueSoon) {
