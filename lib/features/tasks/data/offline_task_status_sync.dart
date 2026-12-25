@@ -186,8 +186,12 @@ class EncryptedTaskStatusOutbox {
     String operationId,
   ) => _serialized(() async {
         final items = await _readUnlocked(uid);
-        final conflict = items.where((item) => item.operationId == operationId).firstOrNull;
-        if (conflict == null || conflict.state != 'conflict' ||
+        final matches = items.where((item) => item.operationId == operationId);
+        if (matches.isEmpty) {
+          throw StateError('لم يعد التعارض متاحًا لإعادة المحاولة.');
+        }
+        final conflict = matches.first;
+        if (conflict.state != 'conflict' ||
             conflict.serverUpdatedAt == null) {
           throw StateError('لم يعد التعارض متاحًا لإعادة المحاولة.');
         }
