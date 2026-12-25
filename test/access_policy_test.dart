@@ -3,6 +3,34 @@ import 'package:codex_system/core/security/access_policy.dart';
 
 void main() {
   group('CODEX three-role authorization', () {
+    test('permission templates must be active and match the employee department', () {
+      expect(permissionTemplateApplies(
+        isActive: true,
+        templateDepartment: null,
+        userDepartment: 'sales',
+      ), isTrue);
+      expect(permissionTemplateApplies(
+        isActive: true,
+        templateDepartment: 'sales',
+        userDepartment: 'sales',
+      ), isTrue);
+      expect(permissionTemplateApplies(
+        isActive: true,
+        templateDepartment: 'sales',
+        userDepartment: 'social',
+      ), isFalse);
+      expect(permissionTemplateApplies(
+        isActive: true,
+        templateDepartment: 'sales',
+        userDepartment: null,
+      ), isFalse);
+      expect(permissionTemplateApplies(
+        isActive: false,
+        templateDepartment: null,
+        userDepartment: 'sales',
+      ), isFalse);
+    });
+
     test('unknown or missing business role defaults to member', () {
       expect(roleFromClaims({}), CodexRole.member);
       expect(roleFromClaims({'codex_role': 'unrecognized'}), CodexRole.member);
