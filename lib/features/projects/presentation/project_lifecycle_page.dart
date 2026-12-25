@@ -655,7 +655,7 @@ String _dependencyTypeLabel(String? type)=>switch(type){
 String _timelineDate(DateTime date)=>'${date.day}/${date.month}/${date.year}';
 
 class _RecordList extends StatelessWidget {
-  const _RecordList({required this.rows, required this.empty, required this.title, required this.subtitle, required this.statusLabels, required this.canChange, required this.onStatus});
+  const _RecordList({required this.rows, required this.empty, required this.title, required this.subtitle, required this.statusLabels, required this.canChange, this.availableStatuses, required this.onStatus});
   final List<Map<String, dynamic>> rows;
   final String empty;
   final String Function(Map<String, dynamic>) title;
