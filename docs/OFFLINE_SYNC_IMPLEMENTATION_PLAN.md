@@ -9,7 +9,7 @@ The app now has a lightweight Supabase Auth reachability monitor:
 - Shows a bilingual workspace warning and manual retry when the Auth service cannot be reached.
 - The monitor is explicitly a GoTrue reachability signal. It does not prove Database, Storage, Realtime, Edge Functions, or an individual write path is healthy.
 
-This does **not** make CODEX an offline-capable app. Repositories still read/write Supabase directly. No offline business-data cache, mutation queue, or sync worker is enabled.
+This is still a deliberately limited offline workflow, not full offline capability. Only task-status changes are queued; normal task reads and other business repositories still depend on Supabase. There is no offline business-data read cache or background worker.
 
 ## Non-negotiable safety rules
 
@@ -33,7 +33,7 @@ This does **not** make CODEX an offline-capable app. Repositories still read/wri
 - Uses AES-256-GCM authenticated encryption; per-user key material is held in `flutter_secure_storage`, with user-scoped associated data.
 - Bounded to 100 task-status operations and 64 KiB; stores task ID, target status, operation ID, base version and timestamps only — no task titles, client details, attachments, credentials, or finance data.
 - Includes serialized writes, duplicate operation ID checks, fail-closed handling when the encryption key is missing, per-user queue separation, and `clearUser(uid)` for secure deletion.
-- This is an outbox primitive, not a general local database/cache. It is not yet wired into sign-out/account-switch lifecycle or task UI.
+- This is an outbox primitive, not a general local database/cache. Queue data and keys are isolated by user ID. Sign-out/account-switch cleanup is not wired; queued operations are retained rather than silently deleted.
 
 ### C. Read-only offline views — not started
 - Cache only records the signed-in user was already authorized to read.
@@ -41,19 +41,21 @@ This does **not** make CODEX an offline-capable app. Repositories still read/wri
 - Disable destructive actions and any workflow whose permission cannot be revalidated.
 - Revalidate session, account status, and permissions before every online operation.
 
-### D. Durable outbox for low-risk operations — status-only outbox and sync service implemented; UI integration open
+### D. Durable outbox for low-risk operations — task-status UI integration implemented; background retry open
 - Initial allowlist is task status changes only; task notes are not included yet.
 - Added `OfflineTaskStatusSyncService` to replay encrypted operations through the server idempotency RPC and remove applied operations or retain visible conflict-state records.
 - No task assignment changes, project membership changes, quote status changes, or finance operations are queueable.
-- The outbox and sync service are not yet connected to task status controls, background retry scheduling, or conflict-resolution UI. No automatic replay is active.
+- Task checkbox and status-menu changes enqueue encrypted operations before replay. General task editing cannot change an existing task's status, so it cannot bypass the guarded RPC.
+- Pending operations are replayed when the task workspace opens and when a status change is submitted. There is no background timer/worker, and pending status is not an offline read cache.
 
-### E. Server idempotency and conflict control — server primitive added; client integration open
+### E. Server idempotency and conflict control — server and client conflict path integrated; acceptance open
 - Added private ledger `private.codex_offline_task_operations` and RPC `public.apply_codex_offline_task_status(uuid,uuid,timestamptz,text)` in Production migration `20261225141538` (file: `20261225142500_offline_task_status_idempotency.sql`). A follow-up migration `20261225141736` (file: `20261225143000_move_offline_task_status_impl_private.sql`) moved the SECURITY DEFINER implementation into the private schema and left the exposed public RPC SECURITY INVOKER.
 - RPC requires an active authenticated account and `tasks.manage`; it enforces the existing task ownership/team boundary, locks the task row, checks the caller's expected `updated_at`, and relies on existing database triggers for dependency/status transition rules.
 - Repeated operation IDs with identical actor/task/version/status return the stored outcome. Reuse with a different payload is rejected. A stale base version returns `conflict` and the observed server version.
 - The ledger is in the private schema with no direct authenticated table privileges. The public RPC is SECURITY INVOKER; its private implementation is SECURITY DEFINER with an empty search path. EXECUTE is granted to authenticated and revoked from PUBLIC/anon on both function surfaces.
 - Catalog verification confirmed the private ledger exists, the public RPC is SECURITY INVOKER, the private implementation is SECURITY DEFINER, authenticated EXECUTE is true, anon EXECUTE is false, direct authenticated ledger access is false, and task RLS remains enabled. The Security Advisor returned to its pre-existing 34 authenticated-callable SECURITY DEFINER warnings; the new public RPC no longer adds a warning.
-- The Flutter client outbox is not yet connected to this RPC. No end-to-end operation was executed because no production task records may be created for testing.
+- The Flutter sync service now calls the RPC using the task's server `updated_at` value and stable operation ID. It retains operations after transport failures, removes structured server rejections, surfaces stale-version conflicts, and exposes a user-confirmed reapply action against the latest server version.
+- No end-to-end operation was executed because no production task records may be created for testing. Conflict resolution and actual offline replay still require controlled acceptance using real authorized workflows.
 
 ### F. Acceptance and rollout — not started
 - Test offline/online transitions, app restarts, duplicate retries, account switching, logout, expired sessions, permission revocation, corrupted cache, conflicts, and concurrent edits.
@@ -63,4 +65,4 @@ This does **not** make CODEX an offline-capable app. Repositories still read/wri
 
 ## Release status
 
-Connection awareness, the server-side idempotency/conflict primitive, and an encrypted task-status outbox/sync service are implemented as isolated building blocks. Read-only offline views, task UI integration, sign-out cleanup, background retry scheduling, conflict UI, and platform acceptance remain open. Do not describe Phase 1 as offline-ready until these are implemented and verified.
+Connection awareness, the server-side idempotency/conflict primitive, and a limited encrypted task-status queue are implemented and wired to task controls. The UI shows pending/conflict counts and offers a user-confirmed conflict reapply. Read-only offline views, sign-out cleanup, background retry scheduling, and platform/real-workflow acceptance remain open. Do not describe Phase 1 as fully offline-ready.
