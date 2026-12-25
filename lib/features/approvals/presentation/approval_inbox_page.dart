@@ -245,6 +245,31 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
     return result;
   }
 
+  Future<bool> _confirmApproval(String kind) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(_approvalText(context, 'تأكيد اعتماد الطلب', 'Confirm approval')),
+            content: Text(_approvalText(
+              context,
+              'هيتم تسجيل القرار في مسار الموافقة الأصلي، وممكن يترتب عليه تحديث بيانات فعلية في CODEX. راجع تفاصيل الطلب قبل المتابعة.',
+              'This records the decision in the original approval workflow and may update live CODEX data. Review the request details before continuing.',
+            )),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(_approvalText(context, 'إلغاء', 'Cancel')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(_approvalText(context, 'تأكيد الاعتماد', 'Confirm approval')),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
   Future<bool> _confirmReversal(String decision) async {
     return await showDialog<bool>(
           context: context,
@@ -295,7 +320,10 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
       if (comment == null) return;
     } else if (kind == 'reversal') {
       if (!await _confirmReversal(decision)) return;
+    } else if (decision == 'approved') {
+      if (!await _confirmApproval(kind)) return;
     }
+    if (!mounted) return;
 
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
