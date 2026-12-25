@@ -534,23 +534,9 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     );
     if (values == null || !mounted) return;
     try {
-      final assignee = values['assigned_to_uid'] as String?;
-      final projectOwner = widget.project['owner_uid']?.toString();
-      final knownMembers = data.members.map((m) => m['employee_uid']?.toString()).toSet();
-      if (assignee != null &&
-          assignee != projectOwner &&
-          !knownMembers.contains(assignee) &&
-          policy?.allows(CodexPermission.manageProjects) == true) {
-        await db.from('project_members').insert({
-          'project_id': widget.project['id'],
-          'employee_uid': assignee,
-          'added_by_uid': uid,
-        });
-      }
-      await db.from('tasks').insert({
-        ...values,
-        'project_id': widget.project['id'],
-        'created_by_uid': uid,
+      await db.rpc('create_codex_project_task_atomically', params: {
+        'p_project_id': widget.project['id'],
+        'p_task': values,
       });
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تمت إضافة المهمة للمشروع'))));
