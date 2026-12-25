@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_config.dart';
@@ -47,12 +49,30 @@ final accessPolicyProvider = FutureProvider<AccessPolicy>((ref) async {
     rethrow;
   }
 });
-final supabaseConnectionStatusProvider = StreamProvider.autoDispose<SupabaseConnectionStatus>((ref) async* {
+final supabaseConnectionStatusProvider = StreamProvider.autoDispose<SupabaseConnectionStatus>((ref) {
   final monitor = SupabaseConnectionMonitor();
-  ref.onDispose(monitor.dispose);
-  yield SupabaseConnectionStatus.checking;
-  while (true) {
-    yield await monitor.check();
-    await Future<void>.delayed(const Duration(seconds: 20));
+  final controller = StreamController<SupabaseConnectionStatus>();
+  var disposed = false;
+
+  Future<void> poll() async {
+    if (disposed || controller.isClosed) return;
+    final status = await monitor.check();
+    if (!disposed && !controller.isClosed) controller.add(status);
   }
+
+  controller.add(SupabaseConnectionStatus.checking);
+  unawaited(poll());
+  final timer = Timer.periodic(
+    const Duration(seconds: 20),
+    (_) => unawaited(poll()),
+  );
+
+  ref.onDispose(() {
+    disposed = true;
+    timer.cancel();
+    monitor.dispose();
+    unawaited(controller.close());
+  });
+
+  return controller.stream;
 });
