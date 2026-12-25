@@ -333,10 +333,16 @@ class OfflineTaskStatusSyncService {
   /// be submitted concurrently by the workspace-open, timer, and user-action
   /// paths, or a duplicate request could race its own task-version check.
   Future<OfflineTaskSyncSummary> syncPending() {
+    final requestedUid = _client.auth.currentUser?.id;
+    if (requestedUid == null) {
+      return Future<OfflineTaskSyncSummary>.error(
+        const AuthException('يجب تسجيل الدخول أولاً.'),
+      );
+    }
     final completer = Completer<OfflineTaskSyncSummary>();
     _syncTail = _syncTail.then((_) async {
       try {
-        completer.complete(await _syncPendingUnlocked());
+        completer.complete(await _syncPendingUnlocked(requestedUid));
       } catch (error, stackTrace) {
         completer.completeError(error, stackTrace);
       }
@@ -344,10 +350,7 @@ class OfflineTaskStatusSyncService {
     return completer.future;
   }
 
-  Future<OfflineTaskSyncSummary> _syncPendingUnlocked() async {
-    final uid = _client.auth.currentUser?.id;
-    if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
-
+  Future<OfflineTaskSyncSummary> _syncPendingUnlocked(String uid) async {
     var applied = 0;
     var conflicts = 0;
     final items = await _outbox.read(uid);
