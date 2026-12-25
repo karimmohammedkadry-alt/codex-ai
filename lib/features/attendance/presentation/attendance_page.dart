@@ -21,6 +21,7 @@ final attendanceRecordsProvider = FutureProvider.autoDispose<List<Map<String, dy
       .select('id,employee_uid,work_date,check_in_at,check_out_at,status,notes')
       .order('work_date', ascending: false)
       .order('check_in_at', ascending: false)
+      .order('id', ascending: true)
       .limit(60);
   final output = rows.map((row) => Map<String, dynamic>.from(row)).toList();
 
@@ -100,6 +101,7 @@ Future<List<Map<String, dynamic>>> _fetchExcelRows(
         .from(table)
         .select(columns)
         .order(orderColumn, ascending: false)
+        .order('id', ascending: true)
         .range(offset, offset + 999);
     final page = response.map((row) => Map<String, dynamic>.from(row)).toList();
     output.addAll(page);
