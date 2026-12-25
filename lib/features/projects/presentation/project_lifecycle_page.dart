@@ -730,7 +730,7 @@ class _ProjectTaskTimeline extends StatelessWidget {
                   label: Text(codexText(context, 'المسار الحرج التقديري')),
                 ),
                 Text(
-                  codexText(context, '${criticalTaskIds.length} مهمة على المسار الحرج'),
+                  '${criticalTaskIds.length} ${codexText(context, 'مهمة على المسار الحرج')}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -897,7 +897,7 @@ class _ProjectTaskTimeline extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'الخط الرمادي يوضح خط الأساس المحفوظ، والشريط الأزرق الجدول الحالي، والأحمر المسار الحرج التقديري. يمكن تعديل المواعيد من أيقونة التقويم.',
+          codexText(context, 'الخط الرمادي يوضح خط الأساس المحفوظ، والشريط الأزرق الجدول الحالي، والأحمر المسار الحرج التقديري. يمكن تعديل المواعيد من أيقونة التقويم.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
