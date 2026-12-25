@@ -35,9 +35,9 @@ class ErpPage extends ConsumerWidget {
         (policy?.allows(CodexPermission.viewSubscriptions) ?? false) ||
         (policy?.allows(CodexPermission.manageSubscriptions) ?? false);
     final modules = <_ErpModule>[
-      if (canViewProjects) _ErpModule('ملخص المشروعات', 'مؤشر سريع؛ إدارة التفاصيل من صفحة المشروعات', Icons.account_tree_outlined, const Color(0xFF4F46E5)),
-      if (canFinance) _ErpModule('المالية التشغيلية', 'المدفوعات والتكاليف والمصروفات', Icons.account_balance_wallet_outlined, const Color(0xFFD97706)),
-      if (canSubscriptions) _ErpModule('اشتراكات العملاء', 'الخدمات المتكررة ومواعيد التجديد', Icons.autorenew_rounded, const Color(0xFF0D9488)),
+      if (canViewProjects) _ErpModule(codexText(context, 'ملخص المشروعات'), codexText(context, 'مؤشر سريع؛ إدارة التفاصيل من صفحة المشروعات'), Icons.account_tree_outlined, const Color(0xFF4F46E5)),
+      if (canFinance) _ErpModule(codexText(context, 'المالية التشغيلية'), codexText(context, 'المدفوعات والتكاليف والمصروفات'), Icons.account_balance_wallet_outlined, const Color(0xFFD97706)),
+      if (canSubscriptions) _ErpModule(codexText(context, 'اشتراكات العملاء'), codexText(context, 'الخدمات المتكررة ومواعيد التجديد'), Icons.autorenew_rounded, const Color(0xFF0D9488)),
     ];
     return Directionality(
       textDirection: Directionality.of(context),
@@ -65,10 +65,10 @@ class ErpPage extends ConsumerWidget {
                   spacing: 10,
                   runSpacing: 10,
                   children: [
-                    SizedBox(width: itemWidth, child: _ErpSummary(value: modules.length.toString(), label: 'وحدات حسب الصلاحية', icon: Icons.widgets_outlined)),
+                    SizedBox(width: itemWidth, child: _ErpSummary(value: modules.length.toString(), label: codexText(context, 'وحدات حسب الصلاحية'), icon: Icons.widgets_outlined)),
                     if (canViewProjects) ...[
-                      SizedBox(width: itemWidth, child: _ErpSummary(value: projects!.hasError ? 'خطأ' : projects!.isLoading ? '…' : 'متاح', label: 'اتصال المشروعات', icon: Icons.cloud_done_outlined)),
-                      SizedBox(width: itemWidth, child: _ErpSummary(value: projectCount?.toString() ?? '—', label: 'مشروعات ظاهرة', icon: Icons.account_tree_outlined)),
+                      SizedBox(width: itemWidth, child: _ErpSummary(value: projects!.hasError ? codexText(context, 'غير متاح') : projects!.isLoading ? '…' : codexText(context, 'متاح'), label: codexText(context, 'اتصال المشروعات'), icon: Icons.cloud_done_outlined)),
+                      SizedBox(width: itemWidth, child: _ErpSummary(value: projectCount?.toString() ?? '—', label: codexText(context, 'مشروعات ظاهرة'), icon: Icons.account_tree_outlined)),
                     ],
                   ],
                 );
