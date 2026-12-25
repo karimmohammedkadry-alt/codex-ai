@@ -34,7 +34,8 @@ void main() {
 
       expect(find.text('Test Profile Owner'), findsWidgets);
       expect(find.text('@profile_owner'), findsWidgets);
-      expect(find.text('مالك النظام'), findsWidgets);
+      // MaterialApp's default test locale is English; the profile role is localized.
+      expect(find.text('System owner'), findsWidgets);
       expect(find.text('Company Owner'), findsWidgets);
       expect(find.text('Management'), findsWidgets);
     });
