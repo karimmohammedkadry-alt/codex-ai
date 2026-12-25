@@ -829,7 +829,7 @@ class AttendancePage extends ConsumerWidget {
       await client.from('employee_attendance').insert({
         'employee_uid': uid,
         'work_date': workDate,
-        'check_in_at': DateTime.now().toUtc().toIso8601String(),
+        // The database trigger stamps check-in using PostgreSQL server time.
         'status': 'present',
         'source': 'self',
         'created_by_uid': uid,
