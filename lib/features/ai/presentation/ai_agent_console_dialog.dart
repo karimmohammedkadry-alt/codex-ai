@@ -485,20 +485,32 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     }
   }
 
-  bool _hasExecutedToolCall(Map<String, dynamic> run) {
+  bool _hasExecutedToolCall(
+    Map<String, dynamic> run, [
+    List<Map<String, dynamic>> toolCalls = const <Map<String, dynamic>>[],
+  ]) {
+    const executedStates = {'running', 'succeeded', 'failed'};
+    if (toolCalls.any((call) => executedStates.contains(call['status']))) return true;
     final trace = run['tool_trace'];
-    if (trace is! Map || trace['calls'] is! List) return false;
-    return (trace['calls'] as List).any((call) {
-      if (call is! Map) return false;
-      return const {'running', 'succeeded', 'failed'}.contains(call['status']);
-    });
+    if (trace is! Map) return false;
+    for (final key in ['calls', 'execution_results']) {
+      final values = trace[key];
+      if (values is List && values.any((call) =>
+          call is Map && executedStates.contains(call['status']))) {
+        return true;
+      }
+    }
+    return false;
   }
 
-  Future<void> _retryRun(Map<String, dynamic> run) async {
+  Future<void> _retryRun(
+    Map<String, dynamic> run,
+    List<Map<String, dynamic>> toolCalls,
+  ) async {
     final attempt = (run['execution_attempt'] as num?)?.toInt() ?? 0;
     final prompt = run['input_summary']?.toString().trim() ?? '';
     final agentId = run['agent_id']?.toString() ?? '';
-    if (run['status'] != 'failed' || attempt > 0 || _hasExecutedToolCall(run) || prompt.length < 3 || agentId.isEmpty) {
+    if (run['status'] != 'failed' || attempt > 0 || _hasExecutedToolCall(run, toolCalls) || prompt.length < 3 || agentId.isEmpty) {
       _message('لا يمكن إعادة تخطيط هذه المحاولة بأمان. راجع سجل الأدوات أولًا.');
       return;
     }
@@ -988,15 +1000,15 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                           ),
                         if (run['status'] == 'failed' &&
                             (run['execution_attempt'] as num? ?? 0) == 0 &&
-                            !_hasExecutedToolCall(run) &&
+                            !_hasExecutedToolCall(run, data.toolCallsByRun[runId] ?? const <Map<String, dynamic>>[]) &&
                             (run['requested_by_uid'] == currentUid || canManage))
                           TextButton.icon(
-                            onPressed: () => _retryRun(run),
+                            onPressed: () => _retryRun(run, data.toolCallsByRun[runId] ?? const <Map<String, dynamic>>[]),
                             icon: const Icon(Icons.replay_rounded),
                             label: Text(codexText(context, 'إعادة إعداد الخطة')),
                           ),
                         if (run['status'] == 'failed' &&
-                            (((run['execution_attempt'] as num?)?.toInt() ?? 0) > 0 || _hasExecutedToolCall(run)))
+                            (((run['execution_attempt'] as num?)?.toInt() ?? 0) > 0 || _hasExecutedToolCall(run, data.toolCallsByRun[runId] ?? const <Map<String, dynamic>>[])))
                           Text(
                             codexText(context, 'توقف بعد بدء التنفيذ. راجع سجل الأدوات قبل إعادة المحاولة لتجنب تكرار إجراء ناجح.'),
                             style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.error),
