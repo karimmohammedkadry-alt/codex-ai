@@ -183,6 +183,15 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
     if (mounted) setState(() => _future = _load());
   }
 
+  Future<void> _refreshAndWait() async {
+    _refresh();
+    try {
+      await _future;
+    } catch (_) {
+      // The FutureBuilder renders the failure state.
+    }
+  }
+
   String _employeeLabel(_ApprovalInboxData data, dynamic uid) {
     final id = uid?.toString() ?? '';
     return data.employeeNames[id] ?? (id.isEmpty ? '—' : '${id.substring(0, id.length > 8 ? 8 : id.length)}…');
@@ -593,7 +602,7 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
                 data.reversals.length + data.aiApprovals.length + data.knowledgeArticles.length;
 
             return RefreshIndicator(
-              onRefresh: () async => _refresh(),
+              onRefresh: _refreshAndWait,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                 children: [
