@@ -84,12 +84,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final username = profile?['username']?.toString() ?? '—';
     final fullName = profile?['full_name']?.toString() ??
         user?.userMetadata?['full_name']?.toString() ?? username;
-    final role = switch (profile?['role']?.toString()) {
+    final role = codexText(context, switch (profile?['role']?.toString()) {
       'owner' => 'مالك النظام',
       'admin' => 'مدير',
       'member' => 'موظف',
       _ => 'عضو فريق',
-    };
+    });
     final jobTitle = profile?['job_title']?.toString() ?? '';
     final department = profile?['department']?.toString() ?? '';
     if (!_nameInitialized && fullName != '—') { _displayName.text = fullName; _nameInitialized = true; }
