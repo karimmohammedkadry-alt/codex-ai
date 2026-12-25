@@ -86,7 +86,9 @@ The Flutter client now has an isolated `EncryptedTaskStatusOutbox` and `OfflineT
 
 **Now wired:** in addition to retry-on-workspace-open and retry-on-status-change, a foreground retry checks the encrypted queue every 30 seconds while the Tasks workspace is open and the Auth reachability probe reports online. Retries are scoped to the active Supabase user and stopped when the provider is disposed or the session changes. This is not an OS background worker and Auth reachability does not guarantee Postgres availability.
 
-**Still open:** no offline read cache and no OS-level background worker. On sign-out/account switch, the session-bound queue provider hides the previous account's queue; the encrypted queue/key are retained under that user's ID rather than silently deleted, so unsynced work is not lost. No end-to-end sync operation was run because production task records must not be fabricated for testing. Finance, assignments, quote status, and destructive operations remain online-only.
+**Now wired:** a separate AES-256-GCM task snapshot stores up to 100 task records / 64 KiB of plaintext under the per-user secure-storage key with separate associated data. On network failure the Tasks list can fall back to this snapshot. The UI marks it stale/read-only, disables create/edit/delete and attachment/detail actions, and keeps task-status changes in the encrypted outbox; pending status is overlaid on the cached task. A successful online fetch refreshes the snapshot.
+
+**Still open:** the snapshot is limited to the Tasks module and requires the signed-in session plus previously resolved task permissions to remain available. Clients, projects, CRM, finance, attachments and other modules have no offline cache. There is no OS-level background worker. On sign-out/account switch, the session-bound queue/snapshot is hidden from the next user; encrypted data/key are retained under the original UID rather than silently deleted. No end-to-end sync operation was run because Production task records must not be fabricated for testing. Finance, assignments, quote status, and destructive operations remain online-only.
 
 The staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`.
 
@@ -105,4 +107,4 @@ The staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`.
 
 ## Release status
 
-**Phase 1 is not yet release-ready.** The scoped Sales permission is implemented and catalog-verified. Backup/recovery, native leaked-password protection on the Free plan, full offline read/background capability, end-to-end sync acceptance, and platform/visual acceptance remain open. Employee test-account creation is intentionally excluded from the release gate per the Owner's instruction.
+**Phase 1 is not yet release-ready.** The scoped Sales permission is implemented and catalog-verified. Backup/recovery, native leaked-password protection on the Free plan, cross-module offline read and OS-level background capability, end-to-end sync acceptance, and platform/visual acceptance remain open. Employee test-account creation is intentionally excluded from the release gate per the Owner's instruction.
