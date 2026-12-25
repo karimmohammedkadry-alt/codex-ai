@@ -53,6 +53,7 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
       ref.invalidate(offlineTaskStatusQueueProvider);
       if (summary.applied > 0) ref.invalidate(tasksProvider);
     } catch (error, stackTrace) {
+      if (!disposed) ref.invalidate(offlineTaskStatusQueueProvider);
       AppLogger.warning('Foreground offline task retry deferred', error, stackTrace);
     } finally {
       syncing = false;
