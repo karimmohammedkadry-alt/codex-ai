@@ -19,11 +19,20 @@ final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>
   final timeline = <Map<String, dynamic>>[];
   if (policy.allows(CodexPermission.viewCrm)) {
     try {
-      final rows = await db.from('client_activities')
-          .select('id,activity_type,title,description,outcome,occurred_at,follow_up_status,follow_up_at')
-          .eq('client_id', clientId)
-          .order('occurred_at', ascending: false)
-          .limit(50);
+      const pageSize = 200;
+      final rows = <Map<String, dynamic>>[];
+      var offset = 0;
+      while (true) {
+        final page = await db.from('client_activities')
+            .select('id,activity_type,title,description,outcome,occurred_at,follow_up_status,follow_up_at')
+            .eq('client_id', clientId)
+            .order('occurred_at', ascending: false)
+            .order('id', ascending: false)
+            .range(offset, offset + pageSize - 1);
+        rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
       for (final row in rows) {
         timeline.add({...Map<String, dynamic>.from(row), 'origin': 'crm'});
       }
@@ -33,11 +42,20 @@ final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>
   }
   if (policy.allows(CodexPermission.viewSales)) {
     try {
-      final activityRows = await db.from('sales_activities')
-          .select('id,opportunity_id,activity_type,title,description,outcome,occurred_at,follow_up_at,follow_up_status')
-          .eq('client_id', clientId)
-          .order('occurred_at', ascending: false)
-          .limit(50);
+      const pageSize = 200;
+      final activityRows = <Map<String, dynamic>>[];
+      var offset = 0;
+      while (true) {
+        final page = await db.from('sales_activities')
+            .select('id,opportunity_id,activity_type,title,description,outcome,occurred_at,follow_up_at,follow_up_status')
+            .eq('client_id', clientId)
+            .order('occurred_at', ascending: false)
+            .order('id', ascending: false)
+            .range(offset, offset + pageSize - 1);
+        activityRows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
       for (final row in activityRows) {
         timeline.add({...Map<String, dynamic>.from(row), 'origin': 'sales'});
       }
@@ -45,11 +63,20 @@ final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>
       // Sales activities are optional and must not hide other timeline entries.
     }
     try {
-      final opportunities = await db.from('sales_opportunities')
-          .select('id,title,stage,amount,currency,expected_close_date,updated_at')
-          .eq('client_id', clientId)
-          .order('updated_at', ascending: false)
-          .limit(30);
+      const pageSize = 200;
+      final opportunities = <Map<String, dynamic>>[];
+      var offset = 0;
+      while (true) {
+        final page = await db.from('sales_opportunities')
+            .select('id,title,stage,amount,currency,expected_close_date,updated_at')
+            .eq('client_id', clientId)
+            .order('updated_at', ascending: false)
+            .order('id', ascending: false)
+            .range(offset, offset + pageSize - 1);
+        opportunities.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
       for (final row in opportunities) {
         final item = Map<String, dynamic>.from(row);
         timeline.add({
@@ -69,11 +96,20 @@ final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>
   if (policy.allows(CodexPermission.viewTasks) ||
       policy.allows(CodexPermission.manageTasks)) {
     try {
-      final tasks = await db.from('tasks')
-          .select('id,title,description,status,priority,due_at,created_at')
-          .eq('client_id', clientId)
-          .order('created_at', ascending: false)
-          .limit(50);
+      const pageSize = 200;
+      final tasks = <Map<String, dynamic>>[];
+      var offset = 0;
+      while (true) {
+        final page = await db.from('tasks')
+            .select('id,title,description,status,priority,due_at,created_at')
+            .eq('client_id', clientId)
+            .order('created_at', ascending: false)
+            .order('id', ascending: false)
+            .range(offset, offset + pageSize - 1);
+        tasks.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
       for (final row in tasks) {
         final item = Map<String, dynamic>.from(row);
         timeline.add({
@@ -96,7 +132,7 @@ final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>
     final second = DateTime.tryParse(b['occurred_at']?.toString() ?? '') ?? DateTime(1970);
     return second.compareTo(first);
   });
-  return timeline.take(100).toList();
+  return timeline;
 });
 
 class ClientDetailsPage extends ConsumerWidget {
