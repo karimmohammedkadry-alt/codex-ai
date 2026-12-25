@@ -157,6 +157,8 @@ class AccessPolicy {
     if (rolePermissions != null) return rolePermissions[permission] ?? false;
     if (permission == CodexPermission.createOwnSales) return department == 'sales';
     switch (permission) {
+      case CodexPermission.createOwnSales:
+        return role == CodexRole.admin || department == 'sales';
       case CodexPermission.viewHome:
       case CodexPermission.viewClients:
       case CodexPermission.viewTargets:
