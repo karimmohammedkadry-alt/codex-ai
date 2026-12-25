@@ -69,6 +69,8 @@ The app now probes the documented Supabase Auth health endpoint with the publish
 
 The app remains online-only for business data. No encrypted local database/cache, read-only offline business views, durable mutation outbox, server idempotency, or conflict-resolution flow has been introduced.
 
+A server-side task-status idempotency primitive is now deployed: private ledger `private.codex_offline_task_operations` and RPC `public.apply_codex_offline_task_status`. It checks active-account/task permissions, task ownership, the caller's base `updated_at`, and existing dependency triggers; duplicate operation IDs return the recorded outcome, while stale versions return a conflict. Catalog verification confirmed no direct authenticated ledger access, authenticated-only RPC execution, and existing task RLS/triggers remain enabled. The Flutter outbox is not yet wired to this RPC and no end-to-end operation was run.
+
 A detailed staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`. It requires:
 1. Native encrypted SQLite and browser IndexedDB encrypted with AES-GCM, with per-install keys and strict account isolation.
 2. Read-only offline views limited to records the current user was authorized to read, with visible stale-data timestamps.
