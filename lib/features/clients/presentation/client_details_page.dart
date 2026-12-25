@@ -348,7 +348,7 @@ class ClientDetailsPage extends ConsumerWidget {
                   }).toList()),
           ),
           const SizedBox(height: 8),
-          if (policy.valueOrNull?.allows(CodexPermission.deleteClients) == true)
+          if (policy.valueOrNull?.allows(CodexPermission.manageClients) == true)
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: client.isArchived ? CodexColors.primary : Colors.red,
@@ -379,6 +379,7 @@ class ClientDetailsPage extends ConsumerWidget {
                   final actions = ref.read(clientsActionsProvider);
                   if (restoring) {
                     await actions.restore(client.id);
+                    ref.read(clientsShowArchivedProvider.notifier).state = false;
                   } else {
                     await actions.archive(client.id);
                   }
