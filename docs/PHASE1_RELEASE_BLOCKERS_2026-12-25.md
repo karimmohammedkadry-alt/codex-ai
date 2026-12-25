@@ -63,17 +63,18 @@ References:
 
 ## 4. Offline and synchronization
 
-**Status: not implemented — remains a release blocker for offline operation.**
+**Status: connection awareness implemented; offline data and synchronization remain open.**
 
-The current Flutter application remains online-only. The current dependency manifest contains secure storage and cryptography libraries, but no local database or connectivity-state package. No encrypted business-data cache, offline mutation queue, retry/idempotency protocol, or conflict-resolution workflow was found in the reviewed source.
+The app now probes the documented Supabase Auth health endpoint with the publishable API key, a seven-second timeout, strict HTTP 200 + GoTrue response validation, and a 20-second polling interval while the workspace is mounted. A bilingual workspace banner provides a manual retry when GoTrue is unavailable. This is only an Auth reachability signal; it does not prove Database, Storage, Realtime, Edge Functions, or individual write paths are healthy.
 
-A safe implementation must be incremental:
-1. Add a platform-supported local database and connectivity state.
-2. Store only explicitly approved cache fields, encrypted at rest with a per-install key held in platform secure storage.
-3. Add a durable mutation outbox with operation IDs, actor identity, timestamps, retry limits, and idempotency keys.
-4. Add server-side version checks and conflict responses; never silently overwrite CRM, quote, contract, invoice, or payment changes.
-5. Add user-visible pending/synced/conflict states and a manual conflict-resolution path.
-6. Verify logout/account-switch cache isolation and secure local deletion.
+The app remains online-only for business data. No encrypted local database/cache, read-only offline business views, durable mutation outbox, server idempotency, or conflict-resolution flow has been introduced.
+
+A detailed staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`. It requires:
+1. Native encrypted SQLite and browser IndexedDB encrypted with AES-GCM, with per-install keys and strict account isolation.
+2. Read-only offline views limited to records the current user was authorized to read, with visible stale-data timestamps.
+3. An encrypted outbox initially limited to low-risk task status and notes; no finance, assignment, quote-status, or destructive operations.
+4. Server-side idempotency and optimistic concurrency; version conflicts must be visible and never silently overwritten.
+5. Separate Android, Windows, and Web acceptance, including logout/account switching, expired sessions, permission revocation, retries, and corrupted-cache handling.
 
 No offline mutation queue or local business-data cache has been introduced in this tranche. This work must not be rushed into production because it changes data-consistency and device-loss risk.
 
