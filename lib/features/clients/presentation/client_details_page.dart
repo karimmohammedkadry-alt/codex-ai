@@ -373,7 +373,7 @@ class ClientDetailsPage extends ConsumerWidget {
                           if (unassignedAt != null)
                             codexText(context, 'انتهى الإسناد: ') + _clientDate(unassignedAt),
                           if (note.isNotEmpty) codexText(context, 'ملاحظة: ') + note,
-                        ].join('\\n')),
+                        ].join('\n')),
                         isThreeLine: unassignedAt != null || note.isNotEmpty,
                       ),
                     );
