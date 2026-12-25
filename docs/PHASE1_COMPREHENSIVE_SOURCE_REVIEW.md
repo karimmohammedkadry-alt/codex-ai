@@ -180,3 +180,8 @@ Review update: 2026-12-19 22:xx Cairo time.
 - Receipt metadata and private bucket policy were verified. A full binary upload/download through the Flutter app has not yet been run.
 - Supabase Security Advisor currently reports 19 SECURITY DEFINER functions executable by authenticated users and one leaked-password-protection warning. Two additional SECURITY DEFINER review RPCs were added for AI-run approval and payment-reversal approval; both enforce active-user/permission checks, use an empty search path, and revoke public/anon execution. The warning remains visible for review.
 - Flutter widget/unit tests, analyzer, and build have not run. The repository workflow is not configured to run on this development branch, and no pull request was opened to avoid triggering an unintended Vercel Preview. No merge to `main` or Vercel deployment occurred.
+
+
+## Knowledge Base private attachment follow-up — 2026-12-25
+
+A private attachment workflow has been added to the Knowledge Base without exposing public URLs. Production migration `20261225175012_knowledge_article_private_attachments` creates the metadata relation and a private 20 MiB Storage bucket with article-aware RLS policies. The Flutter article dialog supports upload, 5-minute signed URL access, and manager-only deletion. Article deletion is restricted while attachment metadata exists. Catalog checks verified RLS, three table policies, three Storage policies, private bucket configuration, and no anon SELECT privilege. No Production article or attachment test data was created; actual binary upload/download acceptance remains pending.
