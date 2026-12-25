@@ -114,9 +114,19 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'internal_messages', callback: (_) { if (mounted) _load(showLoading: false); })
           .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'internal_messages', callback: (_) { if (mounted) _load(showLoading: false); })
           .subscribe();
-      final raw = await client.from('chat_contacts').select('firebase_uid,full_name,username,role,job_title,department');
-      final contacts = (raw as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
+      final rawContacts = <Map<String, dynamic>>[];
+      const contactPageSize = 500;
+      var contactOffset = 0;
+      while (true) {
+        final page = await client.from('chat_contacts')
+            .select('firebase_uid,full_name,username,role,job_title,department')
+            .order('firebase_uid')
+            .range(contactOffset, contactOffset + contactPageSize - 1);
+        rawContacts.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < contactPageSize) break;
+        contactOffset += page.length;
+      }
+      final contacts = rawContacts
           .where((e) => e['firebase_uid'] != uid)
           .toList()
         ..sort((a,b) => ((a['full_name'] as String?) ?? '').compareTo((b['full_name'] as String?) ?? ''));
@@ -170,14 +180,23 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           }
         } catch (_) {}
       }
-      final unreadRows = await client.from('internal_messages')
-          .select('sender_uid')
-          .eq('recipient_uid', uid)
-          .eq('team_wide', false)
-          .isFilter('read_at', null)
-          .limit(5000);
+      final unreadRows = <Map<String, dynamic>>[];
+      const unreadPageSize = 1000;
+      var unreadOffset = 0;
+      while (true) {
+        final page = await client.from('internal_messages')
+            .select('id,sender_uid')
+            .eq('recipient_uid', uid)
+            .eq('team_wide', false)
+            .isFilter('read_at', null)
+            .order('id')
+            .range(unreadOffset, unreadOffset + unreadPageSize - 1);
+        unreadRows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < unreadPageSize) break;
+        unreadOffset += page.length;
+      }
       final unreadCounts = <String, int>{};
-      for (final row in unreadRows as List) {
+      for (final row in unreadRows) {
         final sender = row['sender_uid'] as String?;
         if (sender != null) unreadCounts[sender] = (unreadCounts[sender] ?? 0) + 1;
       }
@@ -194,7 +213,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           ..sort((a,b)=>DateTime.parse(b['created_at'] as String).compareTo(DateTime.parse(a['created_at'] as String)));
         _attachmentsByMessage.addAll(attachmentsByMessage);
         _unreadCounts = unreadCounts;
-        _unreadCountsMayBeTruncated = (unreadRows as List).length >= 5000;
+        _unreadCountsMayBeTruncated = false;
         _loading = false;
       });
     } catch (error) {
