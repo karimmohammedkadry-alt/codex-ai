@@ -29,11 +29,27 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
   Future<_AutomationData> _load() async{
     final db=ref.read(supabaseClientProvider);
     if(db==null)throw StateError(codexText(context, 'Supabase غير متصل'));
+    Future<List<Map<String, dynamic>>> loadAll(String table, String orderBy) async {
+      const pageSize = 500;
+      final output = <Map<String, dynamic>>[];
+      var offset = 0;
+      while (true) {
+        final page = await db.from(table).select()
+            .order(orderBy, ascending: false)
+            .order('id', ascending: true)
+            .range(offset, offset + pageSize - 1);
+        output.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
+      return output;
+    }
+
     final r=await Future.wait([
-      db.from('automation_rules').select().order('created_at',ascending:false).limit(200),
-      db.from('automation_runs').select().order('started_at',ascending:false).limit(100),
+      loadAll('automation_rules', 'created_at'),
+      loadAll('automation_runs', 'started_at'),
     ]);
-    return _AutomationData((r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
+    return _AutomationData(r[0], r[1]);
   }
   String _statusLabel(dynamic status)=>switch(status){
     'queued'=>codexText(context, 'في الانتظار'),
