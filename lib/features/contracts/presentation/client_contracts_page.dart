@@ -195,8 +195,8 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
         );
         if (file == null) return;
         final bytes = await file.readAsBytes();
-        if (bytes.length > 25 * 1024 * 1024) {
-          throw Exception(codexText(context, 'الحد الأقصى لحجم الملف 25 ميجابايت.'));
+        if (bytes.isEmpty || bytes.length > 25 * 1024 * 1024) {
+          throw Exception(codexText(context, 'الملف فارغ أو يتجاوز الحد الأقصى لحجم 25 ميجابايت.'));
         }
         final ext = (file.extension ?? '').toLowerCase();
         final mime = switch (ext) {
