@@ -30,8 +30,8 @@ class ConnectionStatusBanner extends ConsumerWidget {
             Expanded(
               child: Text(
                 isArabic
-                    ? 'الاتصال بخدمة CODEX غير متاح. التغييرات الجديدة مش هتتحفظ دلوقتي.'
-                    : 'CODEX service is unreachable. New changes cannot be saved right now.',
+                    ? 'الاتصال بخدمة CODEX غير متاح؛ بعض عمليات الحفظ والمزامنة ممكن تفشل.'
+                    : 'CODEX service is unreachable; some save and sync actions may fail.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onErrorContainer,
                   fontWeight: FontWeight.w700,
