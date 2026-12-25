@@ -54,3 +54,42 @@ CI builds are not device smoke tests. Actual Windows installation, Android insta
 - Do not add Leave Management or electronic signatures.
 - Run the final analyzer, tests, and platform builds only in the explicitly approved final verification phase.
 - Do not describe any feature as production-ready until the migration is applied, permissions are checked, tests pass, and the user-facing workflow is validated.
+
+
+## Phase 1 closeout update — 2026-12-25
+
+### Production reconciliation completed
+- 256/256 branch migration SQL files match 256/256 Production migration ledger entries by exact version and name.
+- 88/88 public tables have RLS enabled.
+- 12/12 Supabase Edge Functions are ACTIVE. Seven stale deployed functions were redeployed from reviewed branch source with their original `verify_jwt` settings preserved; entrypoints and required shared files were compared byte-for-byte. The other five already matched source.
+- Sales `sales.create_own` permission and ownership guards are active.
+- New Production migration `20261225144751_guard_task_initial_state` prevents direct API insertion of tasks already In Progress/Done or with actual start/completion timestamps.
+- Security catalog screen: 58 public SECURITY DEFINER functions, none executable by anon; 34 authenticated-executable functions have empty search_path and actor/permission guard markers. Critical Security Advisor issue list is empty; this is not a full behavioral audit.
+
+### Offline work completed in this pass
+- Encrypted, per-user task-status outbox and idempotent server replay are wired to task status controls.
+- A bounded AES-256-GCM task snapshot (up to 100 tasks / 64 KiB plaintext) supports a limited read-only Tasks view on network failure. Create/edit/delete and attachment/detail actions are disabled in that mode; task-status changes remain queued and pending status is overlaid on the cached list.
+- Foreground retry runs while the Tasks workspace is open. Replay is serialized and bound to the requesting UID. Sign-out/account switch hides the prior user's cache/queue without silently deleting unsynced work.
+- This is not full offline support: other modules have no offline cache and there is no OS-level background worker or end-to-end offline replay/conflict acceptance.
+
+### Automated verification on code head `7f214931a6ba1800bcd572a8085b7178d284fbd9`
+- Flutter analysis: passed.
+- Widget/unit tests: passed.
+- Flutter Web release build: passed; artifact uploaded.
+- Windows desktop release build: passed; artifact uploaded.
+- Android internal test APK: passed; artifact uploaded. This artifact uses Production Supabase configuration and is not a signed public release.
+- Edge Function type-check: passed.
+- Vercel Preview: READY at `https://codex-system-2sud7pgj0-codex-7d26.vercel.app`.
+
+### Remaining release blockers / capability gaps
+- No approved external backup destination or credentials; no DB/Storage backup or restore drill.
+- Native Supabase leaked-password protection remains disabled on Free; no plan upgrade was approved. App-side profile password screening remains bypassable through direct Auth API calls.
+- Social scheduled publishing is not provider-dispatched.
+- Full Gantt editing, end-to-end AI Agent lifecycle acceptance, project cost-allocation reconciliation, Knowledge Base attachment/review completion, and cross-module offline support remain open.
+- No OS-level background sync worker.
+- Manual browser/visual/physical-device acceptance and real authorized workflow acceptance remain outstanding. Employee test accounts are excluded from the release gate per the Owner's instruction.
+
+### Controls preserved
+- PR #38 remains Draft/open/unmerged.
+- No Vercel Production deployment/promotion, no plan upgrade, no test environment, and no synthetic Production records were created.
+- The Owner's explicit exclusions remain: no Leave Management and no electronic-signature feature.
