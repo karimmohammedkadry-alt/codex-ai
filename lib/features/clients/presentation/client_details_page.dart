@@ -312,8 +312,9 @@ class ClientDetailsPage extends ConsumerWidget {
               label: Text(codexText(context, 'تأكيد التحقق اليدوي من الرقم')),
             ),
           const SizedBox(height: 8),
-          if (policy.valueOrNull?.allows(CodexPermission.manageClients) == true ||
-              policy.valueOrNull?.allows(CodexPermission.updateAssignedClients) == true)
+          if (!client.isArchived &&
+              (policy.valueOrNull?.allows(CodexPermission.manageClients) == true ||
+               policy.valueOrNull?.allows(CodexPermission.updateAssignedClients) == true))
             FilledButton.icon(onPressed: () => context.push('/clients/${client.id}/edit', extra: client), icon: const Icon(Icons.edit_outlined), label: Text(codexText(context, 'تعديل بيانات العميل'))),
           const SizedBox(height: 18),
           Text(codexText(context, 'سجل التواصل والمتابعة'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
