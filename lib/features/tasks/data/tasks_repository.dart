@@ -195,7 +195,11 @@ class SupabaseTasksRepository implements TasksRepository {
 
   @override
   Future<void> deleteTask(String id) async {
-    await _client.from('tasks').delete().eq('id', id);
+    final deleted = await _client.from('tasks').delete()
+        .eq('id', id).select('id').maybeSingle();
+    if (deleted == null) {
+      throw StateError('لم يتم حذف المهمة؛ ربما لم تعد موجودة أو لا تملك صلاحية إدارة مهام الفريق.');
+    }
   }
 }
 
