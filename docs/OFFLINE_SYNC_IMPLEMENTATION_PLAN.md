@@ -16,7 +16,7 @@ This is still a deliberately limited offline workflow, not full offline capabili
 1. Supabase RLS and server-side permission checks remain authoritative. Local state is never authorization.
 2. Do not queue finance mutations (invoices, payments, refunds, collections, contracts, quotation totals) for background replay in the first release.
 3. Never store access tokens, refresh tokens, service-role keys, or passwords in the business-data cache or outbox.
-4. Cache must be isolated by Supabase user ID and app installation. On sign-out or account switch, revoke the local encryption key and clear that user's local cache/outbox.
+4. Local data must be isolated by Supabase user ID and app installation. On sign-out or account switch, immediately hide the prior user's queue and prevent it from being read or replayed by the next user. Do not silently delete an unsynced encrypted queue or revoke its key; deletion requires an explicit user decision after the pending-work consequence is shown.
 5. Every queued mutation must have a client-generated UUID, operation type, entity ID, schema version, creation time, base server version, and idempotency key.
 6. Never silently overwrite server changes. Version mismatch moves the operation to a conflict state requiring a visible resolution.
 7. Only allowlist specific low-risk operations for offline queueing. Unknown operations fail closed.
@@ -65,4 +65,4 @@ This is still a deliberately limited offline workflow, not full offline capabili
 
 ## Release status
 
-Connection awareness, the server-side idempotency/conflict primitive, and a limited encrypted task-status queue are implemented and wired to task controls. The UI shows pending/conflict counts and offers a user-confirmed conflict reapply. Read-only offline views, sign-out cleanup, background retry scheduling, and platform/real-workflow acceptance remain open. Do not describe Phase 1 as fully offline-ready.
+Connection awareness, the server-side idempotency/conflict primitive, and a limited encrypted task-status queue are implemented and wired to task controls. The UI shows pending/conflict counts and offers a user-confirmed conflict reapply. A foreground retry runs every 30 seconds while the Tasks workspace is open and Auth reachability is online. Read-only offline views, an OS-level background worker, explicit user-controlled queue deletion, and platform/real-workflow acceptance remain open. Sign-out/account-switch isolation is implemented by session-bound queue visibility and per-user encryption; unsynced records are retained to avoid data loss. Do not describe Phase 1 as fully offline-ready.
