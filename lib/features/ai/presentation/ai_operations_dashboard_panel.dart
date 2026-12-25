@@ -31,22 +31,29 @@ class _AiOperationsDashboardPanelState
         .toUtc()
         .toIso8601String();
 
-    Future<List<Map<String, dynamic>>> loadPagedRows(
+    Future<_AiOpsPagedRows> loadPagedRows(
       Future<List<dynamic>> Function(int from, int to) fetch,
     ) async {
       const pageSize = 500;
+      const maxRows = 5000;
       final output = <Map<String, dynamic>>[];
       var offset = 0;
-      while (true) {
-        final page = await fetch(offset, offset + pageSize - 1);
+      while (offset < maxRows) {
+        final end = (offset + pageSize > maxRows ? maxRows : offset + pageSize) - 1;
+        final page = await fetch(offset, end);
         output.addAll(page.map((row) => Map<String, dynamic>.from(row)));
-        if (page.length < pageSize) break;
+        if (page.length < end - offset + 1) {
+          return _AiOpsPagedRows(output, false);
+        }
         offset += page.length;
       }
-      return output;
+      // One-row lookahead makes the cap visible instead of silently presenting
+      // a partial result as a complete operational metric.
+      final probe = await fetch(maxRows, maxRows);
+      return _AiOpsPagedRows(output, probe.isNotEmpty);
     }
 
-    final results = await Future.wait<List<Map<String, dynamic>>>([
+    final results = await Future.wait<_AiOpsPagedRows>([
       loadPagedRows((from, to) async => await db.from('codex_ai_agents')
           .select('id,enabled').order('id').range(from, to)),
       loadPagedRows((from, to) async => await db.from('codex_ai_agent_runs')
@@ -58,11 +65,12 @@ class _AiOperationsDashboardPanelState
           .select('id,decision').eq('decision', 'pending')
           .order('id').range(from, to)),
     ]);
-    final agents = results[0];
-    final runs = results[1];
-    final approvals = results[2];
+    final agents = results[0].rows;
+    final runs = results[1].rows;
+    final approvals = results[2].rows;
     final runIds = runs.map((run) => run['id'].toString()).toList();
     var failedCalls = 0;
+    var toolCallsMayBeTruncated = false;
     if (runIds.isNotEmpty) {
       const batchSize = 200;
       for (var offset = 0; offset < runIds.length; offset += batchSize) {
@@ -73,7 +81,8 @@ class _AiOperationsDashboardPanelState
             .inFilter('run_id', batch)
             .order('id')
             .range(from, to));
-        failedCalls += calls.where((call) => call['status'] == 'failed').length;
+        failedCalls += calls.rows.where((call) => call['status'] == 'failed').length;
+        toolCallsMayBeTruncated = toolCallsMayBeTruncated || calls.truncated;
       }
     }
     return _AiOperationsSnapshot(
@@ -82,10 +91,10 @@ class _AiOperationsDashboardPanelState
       runs: runs,
       pendingApprovals: approvals.length,
       failedToolCalls: failedCalls,
-      runWindowMayBeTruncated: false,
-      agentsMayBeTruncated: false,
-      approvalsMayBeTruncated: false,
-      toolCallsMayBeTruncated: false,
+      runWindowMayBeTruncated: results[1].truncated,
+      agentsMayBeTruncated: results[0].truncated,
+      approvalsMayBeTruncated: results[2].truncated,
+      toolCallsMayBeTruncated: toolCallsMayBeTruncated,
     );
   }
 
@@ -160,7 +169,7 @@ class _AiOperationsDashboardPanelState
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
-                          codexText(context, 'تعذر عرض جميع النتائج في هذه الفترة. جرّب تحديد نطاق زمني أقصر.'),
+                          codexText(context, 'بعض المؤشرات محدودة بأول 5000 سجل؛ الأرقام المعروضة قد تكون جزئية.'),
                           style: TextStyle(fontSize: 11, color: Colors.orange),
                         ),
                       ),
@@ -255,4 +264,12 @@ class _AiOperationsHeader extends StatelessWidget {
       IconButton(tooltip: codexText(context, 'تحديث'), onPressed: onRefresh, icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
     ]),
   );
+}
+
+
+class _AiOpsPagedRows {
+  const _AiOpsPagedRows(this.rows, this.truncated);
+
+  final List<Map<String, dynamic>> rows;
+  final bool truncated;
 }
