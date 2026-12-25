@@ -305,9 +305,27 @@ class EncryptedTaskStatusOutbox {
 
   Future<List<int>> _loadOrCreateKey(String uid) async {
     final stored = await _storage.read(key: _secretKey(uid));
-    if (stored != null) return base64Decode(stored);
+    if (stored != null) {
+      final bytes = base64Decode(stored);
+      if (bytes.length != 32) {
+        throw StateError('مفتاح تشفير بيانات المهام غير صالح؛ تم إيقاف العملية لحماية البيانات.');
+      }
+      return bytes;
+    }
+
+    // Never replace a missing key when encrypted records still exist; doing so
+    // would make the previous queue/snapshot permanently unreadable.
+    final existingQueue = await _storage.read(key: _queueKey(uid));
+    final existingSnapshot = await _storage.read(key: _snapshotKey(uid));
+    if (existingQueue != null || existingSnapshot != null) {
+      throw StateError('مفتاح تشفير بيانات المهام مفقود؛ لن يتم إنشاء مفتاح بديل فوق بيانات موجودة.');
+    }
+
     final generated = await _cipher.newSecretKey();
     final bytes = await generated.extractBytes();
+    if (bytes.length != 32) {
+      throw StateError('تعذر إنشاء مفتاح تشفير صالح لبيانات المهام.');
+    }
     await _storage.write(key: _secretKey(uid), value: base64Encode(bytes));
     return bytes;
   }
