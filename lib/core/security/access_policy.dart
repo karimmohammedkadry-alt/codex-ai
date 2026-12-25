@@ -282,7 +282,10 @@ class AccessPolicy {
           allows(CodexPermission.reviewAttendance);
     }
     if (location.startsWith('/contracts')) return allows(CodexPermission.viewContracts) || allows(CodexPermission.manageContracts);
-    if (location.startsWith('/knowledge')) return allows(CodexPermission.viewKnowledge);
+    if (location.startsWith('/knowledge')) {
+      return allows(CodexPermission.viewKnowledge) ||
+          allows(CodexPermission.manageKnowledge);
+    }
     if (location.startsWith('/automation')) return allows(CodexPermission.viewAutomation);
     if (location.startsWith('/ai')) return allows(CodexPermission.viewAi);
     if (location.startsWith('/integrations')) return allows(CodexPermission.viewIntegrations);

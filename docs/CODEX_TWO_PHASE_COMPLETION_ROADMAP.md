@@ -169,3 +169,5 @@ For every module: **Inventory → implement evidenced gaps → review → accept
 For every schema change: prepare and review a migration on the active branch, then apply it to Production only within the Owner's explicit migration authorization for this completion cycle. This does not authorize Edge Function deployments, application deployments, or PR merges.  
 For every release: Preview validation and Production rollout are separate decisions.  
 Do not claim completion without recorded evidence.
+
+- Knowledge manager route parity: Production `knowledge_articles_read` and `knowledge_article_revisions_read` policies explicitly allow `knowledge.manage` users to read all knowledge articles/revisions, but `/knowledge` navigation previously required only `knowledge.view`. A user granted management without the separate view key could write through RLS but was blocked from opening the page. Updated the route gate to accept either read or manage permission and added a manager-only regression test; no database permissions changed.

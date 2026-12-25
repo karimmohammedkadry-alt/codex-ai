@@ -127,6 +127,16 @@ void main() {
       expect(policy.allows(CodexPermission.manageKnowledge), isTrue);
     });
 
+    test('knowledge managers can open the module because Production RLS grants them reads', () {
+      final managerOnly = AccessPolicy(CodexRole.member, rolePermissions: {
+        CodexPermission.manageKnowledge: true,
+      });
+
+      expect(managerOnly.allows(CodexPermission.viewKnowledge), isFalse);
+      expect(managerOnly.allows(CodexPermission.manageKnowledge), isTrue);
+      expect(managerOnly.allowsLocation('/knowledge'), isTrue);
+    });
+
     test('finance and subscription routes respect explicit read grants', () {
       final financeManagerOnly = AccessPolicy(CodexRole.member, rolePermissions: {
         CodexPermission.viewHome: true,
