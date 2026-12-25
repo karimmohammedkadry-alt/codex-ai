@@ -214,3 +214,12 @@ A screen is accepted only when:
 - The screen is reviewed at desktop, tablet, and mobile breakpoints.
 
 This document defines the design baseline; it does not claim these changes have already been implemented in the application.
+
+## 11. Explicitly deferred scope
+
+The following work is intentionally postponed and is not part of the current two-stage completion:
+- Backup, restore, and backup scheduling.
+- User-role, permission, and authorization redesign or changes.
+- Gemini API key configuration remains deferred, not cancelled.
+
+Do not implement, deploy, or represent these items as complete until the project owner explicitly reopens their scope.
