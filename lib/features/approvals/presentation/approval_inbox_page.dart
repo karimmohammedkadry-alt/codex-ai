@@ -65,7 +65,7 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
               .from('employee_target_updates')
               .select('id,target_id,employee_uid,progress_value,note,evidence_url,status,submitted_by_uid,created_at')
               .eq('status', 'pending')
-              .neq('employee_uid', uid ?? '')
+              .neq('submitted_by_uid', uid ?? '')
               .order('created_at', ascending: false)
               .limit(100))
           : Future.value(<Map<String, dynamic>>[]),
