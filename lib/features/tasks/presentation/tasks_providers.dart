@@ -23,7 +23,10 @@ final offlineTaskStatusSyncProvider = Provider<OfflineTaskStatusSyncService>((re
 
 final offlineTaskStatusQueueProvider =
     FutureProvider<List<OfflineTaskStatusOperation>>((ref) async {
-  final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
+  // Recompute on sign-in, sign-out, and account switch; never show another
+  // session's queue merely because the SupabaseClient instance is unchanged.
+  final user = ref.watch(sessionUserProvider).valueOrNull;
+  final uid = user?.id;
   if (uid == null) return const <OfflineTaskStatusOperation>[];
   return ref.watch(encryptedTaskStatusOutboxProvider).read(uid);
 });
