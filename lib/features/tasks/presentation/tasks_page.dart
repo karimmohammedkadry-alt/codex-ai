@@ -105,6 +105,8 @@ class TasksPage extends ConsumerWidget {
     final tasks = ref.watch(tasksProvider);
     final policy = ref.watch(accessPolicyProvider);
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
+    final offlineSnapshotUid = ref.watch(offlineTaskSnapshotUidProvider);
+    final offlineSnapshot = currentUid != null && offlineSnapshotUid == currentUid;
     final offlineQueue = ref.watch(offlineTaskStatusQueueProvider);
     final canManageTasks = policy.valueOrNull?.allows(CodexPermission.manageTasks) == true;
     final canManageTeamTasks = policy.valueOrNull?.allows(CodexPermission.manageTeamTasks) == true;
@@ -112,7 +114,7 @@ class TasksPage extends ConsumerWidget {
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(title: Text(codexText(context, 'المهام والأنشطة'))),
-        floatingActionButton: canManageTasks
+        floatingActionButton: canManageTasks && !offlineSnapshot
             ? FloatingActionButton.extended(
                 onPressed: () => _createTask(context, ref),
                 icon: const Icon(Icons.add_task),
@@ -203,6 +205,24 @@ class TasksPage extends ConsumerWidget {
                     ]),
                   ),
                 ],
+                if (offlineSnapshot)
+                  Card(
+                    color: Theme.of(context).colorScheme.tertiaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.offline_pin_rounded),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              codexText(context, 'أنت بتعرض نسخة مشفّرة محفوظة من آخر اتصال. التعديل والتفاصيل والمرفقات متوقفة مؤقتًا؛ تقدر تغيّر حالة المهمة فقط وسيتم حفظها للمزامنة.'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 if (offlineQueue.hasError)
                   Card(
                     child: Padding(
@@ -453,7 +473,7 @@ class TasksPage extends ConsumerWidget {
                               }
                             : null,
                       ),
-                      onTap: () => _manageAttachments(context, ref, task),
+                      onTap: offlineSnapshot ? null : () => _manageAttachments(context, ref, task),
                       title: Text(task.title, style: TextStyle(
                         fontWeight: FontWeight.w700,
                         decoration: task.status == TaskStatus.done ? TextDecoration.lineThrough : null,
@@ -517,9 +537,11 @@ class TasksPage extends ConsumerWidget {
                                 }
                               },
                               itemBuilder: (_) => [
-                                PopupMenuItem(value: 'edit', child: Text(codexText(context, 'تعديل التفاصيل'))),
+                                if (!offlineSnapshot)
+                                  PopupMenuItem(value: 'edit', child: Text(codexText(context, 'تعديل التفاصيل'))),
                                 PopupMenuItem(value: 'status', child: Text(codexText(context, 'تغيير الحالة'))),
-                                if (canManageTeamTasks) PopupMenuItem(value: 'delete', child: Text(codexText(context, 'حذف'))),
+                                if (!offlineSnapshot && canManageTeamTasks)
+                                  PopupMenuItem(value: 'delete', child: Text(codexText(context, 'حذف'))),
                               ],
                             )
                           : null,
