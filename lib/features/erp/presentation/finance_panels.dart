@@ -66,7 +66,7 @@ Future<List<Map<String, dynamic>>> _loadFinanceRowsPaged(
         .range(offset, offset + pageSize - 1);
     output.addAll(page.map((row) => Map<String, dynamic>.from(row)));
     if (page.length < pageSize) break;
-    offset += page.length;
+    offset += page.length as int;
   }
   return output;
 }

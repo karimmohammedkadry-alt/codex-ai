@@ -303,7 +303,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
                         Expanded(child:DropdownButtonFormField<String>(
                           initialValue:_conditions[i].valueType,
                           decoration:InputDecoration(labelText:codexText(context, 'نوع القيمة')),
-                          items:const[
+                          items:[
                             DropdownMenuItem(value:'string',child:Text(codexText(context, 'نص'))),
                             DropdownMenuItem(value:'number',child:Text(codexText(context, 'رقم'))),
                             DropdownMenuItem(value:'boolean',child:Text('true / false')),
@@ -341,7 +341,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
                           initialValue:_actions[i].type,
                           isExpanded:true,
                           decoration:InputDecoration(labelText:codexText(context, 'نوع الإجراء')),
-                          items:const[
+                          items:[
                             DropdownMenuItem(value:'notify_owner',child:Text(codexText(context, 'إشعار المالك'))),
                             DropdownMenuItem(value:'notify_user',child:Text(codexText(context, 'إشعار المسؤول عن الحدث أو المكلّف'))),
                             DropdownMenuItem(value:'create_task',child:Text(codexText(context, 'إنشاء مهمة تلقائيًا'))),
@@ -364,7 +364,7 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
                           DropdownButtonFormField<String>(
                             initialValue:_actions[i].priority,
                             decoration:InputDecoration(labelText:codexText(context, 'أولوية المهمة')),
-                            items:const[
+                            items:[
                               DropdownMenuItem(value:'low',child:Text(codexText(context, 'منخفضة'))),
                               DropdownMenuItem(value:'medium',child:Text(codexText(context, 'متوسطة'))),
                               DropdownMenuItem(value:'high',child:Text(codexText(context, 'عالية'))),

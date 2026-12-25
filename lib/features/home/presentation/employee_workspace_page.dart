@@ -163,7 +163,13 @@ class EmployeeWorkspacePage extends ConsumerWidget {
                   ),
                   data: (items) {
                     final mine = items.where((task) => uid != null && task.assignedToUid == uid && task.status != TaskStatus.done && task.status != TaskStatus.cancelled).toList()
-                      ..sort((a, b) => a.dueAt.compareTo(b.dueAt));
+                      ..sort((a, b) {
+        final aDue = a.dueAt;
+        final bDue = b.dueAt;
+        if (aDue == null) return bDue == null ? 0 : 1;
+        if (bDue == null) return -1;
+        return aDue.compareTo(bDue);
+      });
                     if (mine.isEmpty) return const _EmployeeEmptyCard(message: 'مفيش مهام مفتوحة مسندة ليك حاليًا.');
                     return Column(
                       children: mine.take(4).map((task) => _EmployeeTaskCard(task: task)).toList(),
@@ -252,7 +258,9 @@ class _EmployeeTaskCard extends StatelessWidget {
         color: task.priority == TaskPriority.urgent ? Colors.red : null,
       ),
       title: Text(task.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text('${codexText(context, task.statusLabel)} · ${codexText(context, 'الاستحقاق ')}${task.dueAt.toLocal().day}/${task.dueAt.toLocal().month}'),
+      subtitle: Text(task.dueAt == null
+          ? '${codexText(context, task.statusLabel)} · ${codexText(context, 'بدون موعد')}'
+          : '${codexText(context, task.statusLabel)} · ${codexText(context, 'الاستحقاق ')}${task.dueAt!.toLocal().day}/${task.dueAt!.toLocal().month}'),
       trailing: const Icon(Icons.chevron_left_rounded),
       onTap: () => context.push('/tasks'),
     ),

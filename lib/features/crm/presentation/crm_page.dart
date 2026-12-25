@@ -148,7 +148,7 @@ class CrmPage extends ConsumerWidget {
                   ]),
                   const SizedBox(height: 10),
                   if (items.isEmpty)
-                    const _EmptyState()
+                    _EmptyState()
                   else if (visibleItems.isEmpty)
                     Padding(
                       padding: EdgeInsets.symmetric(vertical: 32),
