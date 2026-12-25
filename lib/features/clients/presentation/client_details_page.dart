@@ -321,6 +321,11 @@ class ClientDetailsPage extends ConsumerWidget {
             codexText(context, 'سجل إسناد العميل'),
             style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
           ),
+          const SizedBox(height: 3),
+          Text(
+            codexText(context, 'يظهر السجل المتاح لحسابك حسب صلاحيات الوصول.'),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
           const SizedBox(height: 6),
           assignmentHistory.when(
             loading: () => const LinearProgressIndicator(),
