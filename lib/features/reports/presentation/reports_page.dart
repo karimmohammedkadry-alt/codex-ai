@@ -39,8 +39,10 @@ final operationsSnapshotProvider = FutureProvider<_OperationsSnapshot>((ref) asy
   final crmRepository = ref.watch(crmRepositoryProvider);
   final policy = await policyFuture;
   final canViewClients = policy.allows(CodexPermission.viewClients);
-  // Task SELECT is controlled by viewTasks; manageTasks alone is not a read grant.
-  final canViewTasks = policy.allows(CodexPermission.viewTasks);
+  // Task managers can read their permitted task scope; RLS still limits
+  // non-team managers to tasks assigned to or created by the current user.
+  final canViewTasks = policy.allows(CodexPermission.viewTasks) ||
+      policy.allows(CodexPermission.manageTasks);
   final canViewCrm = policy.allows(CodexPermission.viewCrm);
 
   final clients = canViewClients
