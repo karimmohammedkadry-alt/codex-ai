@@ -10,7 +10,7 @@ The current Flutter source includes:
 - Clients, client profiles, assignments, and CRM
 - Sales pipeline and sales activity
 - Tasks, projects, project lifecycle, and knowledge base
-- Finance/ERP, invoices, payments, contracts, and signature-status tracking
+- Finance/ERP, invoices, payments, contracts, and contract-document records
 - Team users, attendance, employee targets, chat, and notifications
 - Reports, audit logs, settings, and profile
 - Automation, AI assistant, infrastructure monitoring, API integrations
@@ -27,13 +27,13 @@ A screen being present does not by itself prove that its external provider or pr
 ## Production database history and current inventory
 
 - Historical Phase 63 cleanup consolidated 11 duplicate permissive SELECT policy pairs and revoked direct API execution of the trigger-only `notify_task_assignee()` function while retaining its task trigger. At that point, 70/70 public tables had RLS enabled and no table/action/role group had multiple permissive policies.
-- Live Production inventory checked on 2026-12-23: **88/88 public tables have RLS enabled**. The current catalog query found no duplicate permissive-policy groups. Treat this as a point-in-time inventory, not a release test.
+- Live Production inventory checked on 2026-12-25: **88/88 public tables have RLS enabled**. Treat this as a point-in-time inventory, not a release test.
 - The 2026-12-19 inventory also identified 17 authenticated-executable SECURITY DEFINER functions for continued review. Their presence alone does not establish an exploitable vulnerability.
 - Migration source for the historical Phase 63 cleanup: `supabase/migrations/20261213210000_merge_duplicate_select_policies_phase63.sql`.
 
 ## Current completion roadmap
 
-See [CODEX three-stage completion roadmap](docs/CODEX_THREE_STAGE_COMPLETION_ROADMAP.md) for the agreed scope covering functional completion, the existing Premium Corporate redesign, and AI Agent foundations across all three stages.
+See [CODEX two-phase completion roadmap](docs/CODEX_TWO_PHASE_COMPLETION_ROADMAP.md) for the active scope covering core business completion followed by AI operations and final readiness.
 
 ## Platforms and build status
 
@@ -85,10 +85,10 @@ flutter test
 ## Supabase backend
 
 - Production project: `CODEX SYSTEM` (`oogqvkespiaevnmuvozb`), region `eu-west-1`.
-- The latest recorded production inventory has **75 public tables; all 75 have RLS enabled**. CODEX is online-only: the application requires a live Supabase Auth health response before opening the product UI; no offline workspace or local business-data mode is supported.
+- The latest recorded production inventory has **88 public tables; all 88 have RLS enabled**. CODEX is online-only: the application requires a live Supabase Auth health response before opening the product UI; no offline workspace or local business-data mode is supported.
 - SQL migrations are stored in `supabase/migrations/`.
 - Before applying migrations, compare local and remote history with `supabase migration list`. Never run `supabase db push` while versions are out of sync.
-- Current source and Production migration ledgers each contain **210 entries**, but they are **not reconciled**: 12 logical migrations have different version IDs, the local-only `prevent_payment_reversal_self_review` file has no matching ledger entry, and Production has `fix_nullable_owner_role_checks` without a matching local SQL file. Do not run `supabase db push`, migration repair, or apply more migrations until every mismatch is reconciled against live database effects and approved.
+- Verified on 2026-12-25: the source tree and Production migration ledger each contain **245 entries**, and every migration filename version matches a Production ledger version. Recheck both sides before each future schema change; do not use `supabase db push` to bypass a mismatch.
 - The Phase 62 audit branch reconciles the local filename for `harden_client_excel_import_idempotency` with the version already recorded remotely. No production schema or business data was changed by that filename correction.
 
 ## Production integration status
