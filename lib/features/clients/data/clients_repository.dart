@@ -23,6 +23,7 @@ class SupabaseClientsRepository implements ClientsRepository {
         'id,full_name,company_name,phone,email,address,status,notes,assigned_to_user_id,created_by_user_id,source,custom_fields,import_batch_id,last_contacted_at,next_follow_up_at,created_at,updated_at,is_archived',
       ).eq('is_archived', includeArchived)
         .order('created_at', ascending: false)
+        .order('id', ascending: true)
         .range(offset, offset + pageSize - 1);
       clients.addAll(rows.map((row) => Client(
         id: row['id'] as String,
