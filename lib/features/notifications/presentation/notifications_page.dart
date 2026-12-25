@@ -160,7 +160,7 @@ class _NotificationTile extends StatelessWidget {
                 onPressed: () async {
                   try {
                     await ref.read(notificationsRepositoryProvider).markRead(item.id);
-                    onRead();
+                    if (context.mounted) onRead();
                     ref.invalidate(notificationsProvider);
                   } catch (error, stackTrace) {
                     AppLogger.error('Mark notification as read failed', error, stackTrace);
