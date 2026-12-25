@@ -9,7 +9,7 @@ The app now has a lightweight Supabase Auth reachability monitor:
 - Shows a bilingual workspace warning and manual retry when the Auth service cannot be reached.
 - The monitor is explicitly a GoTrue reachability signal. It does not prove Database, Storage, Realtime, Edge Functions, or an individual write path is healthy.
 
-This is still a deliberately limited offline workflow, not full offline capability. Only task-status changes are queued; normal task reads and other business repositories still depend on Supabase. There is no offline business-data read cache or background worker.
+This is still a deliberately limited offline workflow, not full offline capability. Task-status changes are queued and the Tasks list has a bounded encrypted read snapshot. Clients, projects, CRM, finance and other business repositories still depend on Supabase. There is no OS-level background worker.
 
 ## Non-negotiable safety rules
 
@@ -28,25 +28,27 @@ This is still a deliberately limited offline workflow, not full offline capabili
 - GoTrue reachability probe, timeout, retry, and workspace warning.
 - Follow-up: add per-service health only where the endpoint is safe and documented; do not treat one health endpoint as global service health.
 
-### B. Encrypted local persistence — task outbox primitive implemented; offline cache open
+### B. Encrypted local persistence — task outbox and limited task snapshot implemented
 - Added `EncryptedTaskStatusOutbox` in `lib/features/tasks/data/offline_task_status_sync.dart`.
-- Uses AES-256-GCM authenticated encryption; per-user key material is held in `flutter_secure_storage`, with user-scoped associated data.
-- Bounded to 100 task-status operations and 64 KiB; stores task ID, target status, operation ID, base version and timestamps only — no task titles, client details, attachments, credentials, or finance data.
-- Includes serialized writes, duplicate operation ID checks, fail-closed handling when the encryption key is missing, per-user queue separation, and `clearUser(uid)` for secure deletion.
-- This is an outbox primitive, not a general local database/cache. Queue data and keys are isolated by user ID. The queue provider watches the auth session, so sign-out/account-switch hides the previous account's queue and prevents it from being read as the next user. Unsynced data/key are deliberately retained under the original UID rather than silently deleted.
+- Uses AES-256-GCM authenticated encryption; per-user key material is held in `flutter_secure_storage`, with separate user-scoped associated data for the outbox and read snapshot.
+- The mutation outbox is bounded to 100 operations / 64 KiB and stores task ID, target status, operation ID, base version and timestamps only — no task titles, client details, attachments, credentials, or finance data.
+- A separate encrypted read snapshot stores task display fields for up to 100 tasks and 64 KiB of plaintext. It shrinks the selected list until it fits, fails closed if the key/envelope is missing or corrupt, and never turns cached task data into an offline mutation.
+- Includes serialized writes, duplicate operation ID checks, per-user queue separation, and `clearUser(uid)` for explicit secure deletion of both snapshot and queue.
+- The queue provider watches the auth session, so sign-out/account-switch hides the previous account's queue and snapshot and prevents them from being read as the next user. Unsynced data/key are deliberately retained under the original UID rather than silently deleted.
 
-### C. Read-only offline views — not started
-- Cache only records the signed-in user was already authorized to read.
-- Display last successful sync time and a clear stale-data indicator.
-- Disable destructive actions and any workflow whose permission cannot be revalidated.
-- Revalidate session, account status, and permissions before every online operation.
+### C. Read-only offline views — limited Tasks view implemented; other modules open
+- On network failure only, the Tasks provider falls back to the signed-in user's encrypted task snapshot, provided the session and previously resolved task permissions remain available.
+- The UI displays an offline/stale snapshot warning. Create/edit/delete and attachment/detail actions are disabled; task-status changes remain available through the encrypted outbox.
+- Pending task-status operations overlay the cached task status so queued intent remains visible; conflict-state operations are not silently overlaid.
+- A successful online task fetch refreshes the snapshot. When the Auth reachability probe returns online, the task provider refreshes; while the snapshot remains active, foreground checks periodically retry the database even if Auth health is already online.
+- This is not a general offline database. Clients, projects, CRM, finance, attachments, and other modules remain online-only.
 
 ### D. Durable outbox for low-risk operations — task-status UI integration implemented; background retry open
 - Initial allowlist is task status changes only; task notes are not included yet.
 - Added `OfflineTaskStatusSyncService` to replay encrypted operations through the server idempotency RPC and remove applied operations or retain visible conflict-state records. Sync calls are serialized in-app so the workspace-open, foreground timer, and user-action paths cannot concurrently replay the same queue; each replay captures and rechecks the requesting UID.
 - No task assignment changes, project membership changes, quote status changes, or finance operations are queueable.
 - Task checkbox and status-menu changes enqueue encrypted operations before replay. General task editing cannot change an existing task's status, so it cannot bypass the guarded RPC.
-- Pending operations are replayed when the task workspace opens and when a status change is submitted. A foreground retry checks every 30 seconds while the Tasks workspace is open and the Auth reachability probe reports online. The timer is cancelled on provider disposal and checks that the same UID remains active. There is no OS-level background worker, and pending status is not an offline read cache.
+- Pending operations are replayed when the task workspace opens and when a status change is submitted. A foreground retry checks every 30 seconds while the Tasks workspace is open and the Auth reachability probe reports online. The timer is cancelled on provider disposal and checks that the same UID remains active. When a cached snapshot is displayed, it also periodically rechecks the task database. There is no OS-level background worker.
 
 ### E. Server idempotency and conflict control — server and client conflict path integrated; acceptance open
 - Added private ledger `private.codex_offline_task_operations` and RPC `public.apply_codex_offline_task_status(uuid,uuid,timestamptz,text)` in Production migration `20261225141538` (file: `20261225141538_20261225142500_offline_task_status_idempotency.sql`). A follow-up migration `20261225141736` (file: `20261225141736_20261225143000_move_offline_task_status_impl_private.sql`) moved the SECURITY DEFINER implementation into the private schema and left the exposed public RPC SECURITY INVOKER.
@@ -57,12 +59,12 @@ This is still a deliberately limited offline workflow, not full offline capabili
 - The Flutter sync service now calls the RPC using the task's server `updated_at` value and stable operation ID. A further Production trigger requires every new task to start as `todo` with no actual start/completion timestamp, so direct inserts cannot bypass dependency-aware status transitions. It retains operations after transport failures, removes structured server rejections, surfaces stale-version conflicts, and exposes a user-confirmed reapply action against the latest server version.
 - No end-to-end operation was executed because no production task records may be created for testing. Conflict resolution and actual offline replay still require controlled acceptance using real authorized workflows.
 
-### F. Acceptance and rollout — not started
-- Test offline/online transitions, app restarts, duplicate retries, account switching, logout, expired sessions, permission revocation, corrupted cache, conflicts, and concurrent edits.
+### F. Acceptance and rollout — partially open
+- The encrypted snapshot and read-only UI are implemented but still need controlled acceptance for offline/online transitions, app restarts, account switching, expired sessions, permission revocation, corrupted cache, conflicts, and concurrent edits.
 - Test Android, Windows, and Web separately.
 - Verify no sensitive data appears in logs, crash reports, or plaintext local files.
 - Roll out behind a feature flag; keep offline mutation queue disabled until all acceptance checks pass.
 
 ## Release status
 
-Connection awareness, the server-side idempotency/conflict primitive, and a limited encrypted task-status queue are implemented and wired to task controls. The UI shows pending/conflict counts and offers a user-confirmed conflict reapply. A foreground retry runs every 30 seconds while the Tasks workspace is open and Auth reachability is online. Cross-module offline views, an OS-level background worker, explicit user-controlled queue deletion, and platform/real-workflow acceptance remain open. Sign-out/account-switch isolation is implemented by session-bound queue visibility and per-user encryption; unsynced records are retained to avoid data loss. Do not describe Phase 1 as fully offline-ready.
+Connection awareness, the server-side idempotency/conflict primitive, a limited encrypted task-status queue, and a bounded encrypted task read snapshot are implemented and wired to the Tasks UI. Offline mode is read-only except for queued task-status changes. The UI shows pending/conflict counts and offers a user-confirmed conflict reapply. A foreground retry runs every 30 seconds while the Tasks workspace is open and Auth reachability is online; cached task data is periodically rechecked against the database. Cross-module offline views, an OS-level background worker, explicit user-controlled queue deletion, and platform/real-workflow acceptance remain open. Sign-out/account-switch isolation is implemented by session-bound queue visibility and per-user encryption; unsynced records are retained to avoid data loss. Do not describe Phase 1 as fully offline-ready.
