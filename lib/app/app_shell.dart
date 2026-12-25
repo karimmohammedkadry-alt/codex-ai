@@ -1096,6 +1096,7 @@ String _localizedMenuText(String label, String languageCode) {
     'سجل المراجعة' => 'Audit log',
     'الملف الشخصي' => 'Profile',
     'الإعدادات' => 'Settings',
+    'استيراد العملاء Excel' => 'Excel client import',
     'بحث في صفحات النظام' || 'بحث في الصفحات' => 'Search pages',
     'أصوات الواجهة' => 'Interface sounds',
     'منصة إدارة الأعمال' => 'Business management platform',
@@ -1127,6 +1128,7 @@ String _menuRoute(String label) => switch (label) {
   'سجل المراجعة' => '/audit',
   'الملف الشخصي' => '/profile',
   'الإعدادات' => '/settings',
+  'استيراد العملاء Excel' => '/settings/excel-training',
   'مركز السوشيال' => '/social',
   _ => '/__unknown__',
 };
