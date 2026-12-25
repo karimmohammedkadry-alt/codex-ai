@@ -29,6 +29,10 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
     if (db == null) throw StateError('Supabase is unavailable.');
     final policy = await ref.read(accessPolicyProvider.future);
     final uid = db.auth.currentUser?.id;
+    final canReviewAttendance = policy.allows(CodexPermission.reviewAttendance) || policy.allows(CodexPermission.manageAttendance);
+    final canReviewTargets = policy.allows(CodexPermission.manageTargets);
+    final canReviewFinance = policy.allows(CodexPermission.manageFinance) && policy.allows(CodexPermission.viewFinance);
+    final canReviewAi = policy.allows(CodexPermission.manageAi);
     final warnings = <String>[];
 
     Future<List<Map<String, dynamic>>> loadRows(
@@ -150,6 +154,10 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
       targets: targets,
       reversals: reversals,
       aiApprovals: aiApprovals,
+      canReviewAttendance: canReviewAttendance,
+      canReviewTargets: canReviewTargets,
+      canReviewFinance: canReviewFinance,
+      canReviewAi: canReviewAi,
       runsById: runsById,
       employeeNames: employeeNames,
       agentNames: agentNames,
@@ -569,10 +577,10 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
                         ],
                       ),
                     ),
-                  _section(_approvalText(context, 'الحضور الشهري', 'Monthly attendance'), Icons.access_time_rounded, data.attendance, attendanceCards),
-                  _section(_approvalText(context, 'تحديثات الأهداف', 'Target updates'), Icons.track_changes_rounded, data.targets, targetCards),
-                  _section(_approvalText(context, 'عكس المدفوعات', 'Payment reversals'), Icons.payments_outlined, data.reversals, reversalCards),
-                  _section(_approvalText(context, 'تشغيل AI Agents', 'AI Agent runs'), Icons.auto_awesome_outlined, data.aiApprovals, aiCards),
+                  if (data.canReviewAttendance) _section(_approvalText(context, 'الحضور الشهري', 'Monthly attendance'), Icons.access_time_rounded, data.attendance, attendanceCards),
+                  if (data.canReviewTargets) _section(_approvalText(context, 'تحديثات الأهداف', 'Target updates'), Icons.track_changes_rounded, data.targets, targetCards),
+                  if (data.canReviewFinance) _section(_approvalText(context, 'عكس المدفوعات', 'Payment reversals'), Icons.payments_outlined, data.reversals, reversalCards),
+                  if (data.canReviewAi) _section(_approvalText(context, 'تشغيل AI Agents', 'AI Agent runs'), Icons.auto_awesome_outlined, data.aiApprovals, aiCards),
                 ],
               ),
             );
@@ -589,6 +597,10 @@ class _ApprovalInboxData {
     required this.targets,
     required this.reversals,
     required this.aiApprovals,
+    required this.canReviewAttendance,
+    required this.canReviewTargets,
+    required this.canReviewFinance,
+    required this.canReviewAi,
     required this.runsById,
     required this.employeeNames,
     required this.agentNames,
@@ -599,6 +611,10 @@ class _ApprovalInboxData {
   final List<Map<String, dynamic>> targets;
   final List<Map<String, dynamic>> reversals;
   final List<Map<String, dynamic>> aiApprovals;
+  final bool canReviewAttendance;
+  final bool canReviewTargets;
+  final bool canReviewFinance;
+  final bool canReviewAi;
   final Map<String, Map<String, dynamic>> runsById;
   final Map<String, String> employeeNames;
   final Map<String, String> agentNames;
