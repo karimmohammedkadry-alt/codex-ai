@@ -1,6 +1,6 @@
 -- Phase 2: expire Agent memory automatically.
 -- The cleanup is server-owned; authenticated clients cannot invoke it directly.
--- Expired memory is removed in a bounded daily maintenance job.
+-- Each scheduled invocation removes at most 500 expired rows.
 
 create or replace function private.cleanup_expired_codex_ai_agent_memory()
 returns integer
@@ -12,8 +12,15 @@ declare
   v_deleted integer := 0;
 begin
   delete from public.codex_ai_agent_memory
-   where expires_at is not null
-     and expires_at <= pg_catalog.clock_timestamp();
+   where ctid in (
+     select ctid
+       from public.codex_ai_agent_memory
+      where expires_at is not null
+        and expires_at <= pg_catalog.clock_timestamp()
+      order by expires_at, ctid
+      limit 500
+      for update skip locked
+   );
 
   get diagnostics v_deleted = row_count;
   return v_deleted;
@@ -41,7 +48,7 @@ begin
 
   perform cron.schedule(
     'codex-ai-agent-memory-expiry',
-    '17 3 * * *',
+    '*/5 * * * *',
     'select private.cleanup_expired_codex_ai_agent_memory();'
   );
 end;
