@@ -33,7 +33,7 @@ This is still a deliberately limited offline workflow, not full offline capabili
 - Uses AES-256-GCM authenticated encryption; per-user key material is held in `flutter_secure_storage`, with user-scoped associated data.
 - Bounded to 100 task-status operations and 64 KiB; stores task ID, target status, operation ID, base version and timestamps only — no task titles, client details, attachments, credentials, or finance data.
 - Includes serialized writes, duplicate operation ID checks, fail-closed handling when the encryption key is missing, per-user queue separation, and `clearUser(uid)` for secure deletion.
-- This is an outbox primitive, not a general local database/cache. Queue data and keys are isolated by user ID. Sign-out/account-switch cleanup is not wired; queued operations are retained rather than silently deleted.
+- This is an outbox primitive, not a general local database/cache. Queue data and keys are isolated by user ID. The queue provider watches the auth session, so sign-out/account-switch hides the previous account's queue and prevents it from being read as the next user. Unsynced data/key are deliberately retained under the original UID rather than silently deleted.
 
 ### C. Read-only offline views — not started
 - Cache only records the signed-in user was already authorized to read.
@@ -46,10 +46,10 @@ This is still a deliberately limited offline workflow, not full offline capabili
 - Added `OfflineTaskStatusSyncService` to replay encrypted operations through the server idempotency RPC and remove applied operations or retain visible conflict-state records.
 - No task assignment changes, project membership changes, quote status changes, or finance operations are queueable.
 - Task checkbox and status-menu changes enqueue encrypted operations before replay. General task editing cannot change an existing task's status, so it cannot bypass the guarded RPC.
-- Pending operations are replayed when the task workspace opens and when a status change is submitted. There is no background timer/worker, and pending status is not an offline read cache.
+- Pending operations are replayed when the task workspace opens and when a status change is submitted. A foreground retry checks every 30 seconds while the Tasks workspace is open and the Auth reachability probe reports online. The timer is cancelled on provider disposal and checks that the same UID remains active. There is no OS-level background worker, and pending status is not an offline read cache.
 
 ### E. Server idempotency and conflict control — server and client conflict path integrated; acceptance open
-- Added private ledger `private.codex_offline_task_operations` and RPC `public.apply_codex_offline_task_status(uuid,uuid,timestamptz,text)` in Production migration `20261225141538` (file: `20261225142500_offline_task_status_idempotency.sql`). A follow-up migration `20261225141736` (file: `20261225143000_move_offline_task_status_impl_private.sql`) moved the SECURITY DEFINER implementation into the private schema and left the exposed public RPC SECURITY INVOKER.
+- Added private ledger `private.codex_offline_task_operations` and RPC `public.apply_codex_offline_task_status(uuid,uuid,timestamptz,text)` in Production migration `20261225141538` (file: `20261225141538_20261225142500_offline_task_status_idempotency.sql`). A follow-up migration `20261225141736` (file: `20261225141736_20261225143000_move_offline_task_status_impl_private.sql`) moved the SECURITY DEFINER implementation into the private schema and left the exposed public RPC SECURITY INVOKER.
 - RPC requires an active authenticated account and `tasks.manage`; it enforces the existing task ownership/team boundary, locks the task row, checks the caller's expected `updated_at`, and relies on existing database triggers for dependency/status transition rules.
 - Repeated operation IDs with identical actor/task/version/status return the stored outcome. Reuse with a different payload is rejected. A stale base version returns `conflict` and the observed server version.
 - The ledger is in the private schema with no direct authenticated table privileges. The public RPC is SECURITY INVOKER; its private implementation is SECURITY DEFINER with an empty search path. EXECUTE is granted to authenticated and revoked from PUBLIC/anon on both function surfaces.
