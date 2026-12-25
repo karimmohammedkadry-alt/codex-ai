@@ -343,6 +343,8 @@ const Map<String, String> _codexEnglish = {
   "عنوان المهمة": "Task title",
   "الوصف (اختياري)": "Description (optional)",
   "الموظف المسؤول عن المهمة *": "Task assignee *",
+  "مالك النظام": "System owner",
+  "مدير": "Administrator",
   "موظف": "Employee",
   "ربط بعميل (اختياري)": "Link to client (optional)",
   "بدون عميل": "No client",
