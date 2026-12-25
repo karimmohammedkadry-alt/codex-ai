@@ -78,9 +78,11 @@ class AccessControlService {
             .maybeSingle();
         final templateDepartment = template?['department_key'] as String?;
         final templateIsActive = template?['is_active'] == true;
-        final departmentMatches = templateDepartment == null ||
-            templateDepartment == department;
-        if (templateIsActive && departmentMatches) {
+        if (permissionTemplateApplies(
+          isActive: templateIsActive,
+          templateDepartment: templateDepartment,
+          userDepartment: department,
+        )) {
           final templateRows = await _client
               .from('permission_template_items')
               .select('permission_key,is_allowed')
