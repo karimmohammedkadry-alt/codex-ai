@@ -2,7 +2,7 @@
 
 Status: Approved design baseline for the CODEX full redesign
 Repository: `karimmohammedkadry-alt/codex-ai`
-Branch: `codex/phase1-core-redesign-ai-foundation`
+Active implementation branch: `codex/phase2-ai-operations-completion`
 Date: 2026-12-19
 
 ## 1. Product design principles
