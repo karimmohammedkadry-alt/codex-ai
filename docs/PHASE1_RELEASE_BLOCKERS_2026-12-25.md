@@ -63,7 +63,7 @@ References:
 
 ## 4. Offline and synchronization
 
-**Status: connection awareness and sync building blocks implemented; user-facing offline workflow remains open.**
+**Status: connection awareness and limited task-status offline workflow implemented; full offline capability and acceptance remain open.**
 
 The app now probes the documented Supabase Auth health endpoint with the publishable API key, a seven-second timeout, strict HTTP 200 + GoTrue response validation, and a 20-second polling interval while the workspace is mounted. A bilingual workspace banner provides a manual retry when GoTrue is unavailable. This is only an Auth reachability signal; it does not prove Database, Storage, Realtime, Edge Functions, or individual write paths are healthy.
 
@@ -82,7 +82,9 @@ The Flutter client now has an isolated `EncryptedTaskStatusOutbox` and `OfflineT
 - Serialized writes, duplicate-operation checks, fail-closed handling when the encryption key is missing, per-user queue separation, and a `clearUser(uid)` deletion method.
 - No client/customer details, attachments, passwords, access tokens, or finance data are stored.
 
-**Still open:** the outbox is not wired to task controls or sign-out/account-switch lifecycle; there is no background retry scheduling, conflict-resolution UI, or offline read cache. No end-to-end sync operation was run because production task records must not be fabricated for testing. Finance, assignments, quote status, and destructive operations remain online-only.
+**Now wired:** task checkboxes and status-menu actions enqueue encrypted operations before calling the guarded RPC. Existing-task edits cannot change status through the general save path. Pending operations retry when the task workspace opens or a status change is submitted. A visible queue summary shows pending items and conflicts; a conflict can be reapplied against the latest server version only after an explicit confirmation. Structured database rejections are not mislabeled as offline; transport failures retain the operation for idempotent retry.
+
+**Still open:** no offline read cache, no background retry worker, and no sign-out/account-switch cleanup hook (per-user encryption keys and queues remain isolated; records are not silently deleted). No end-to-end sync operation was run because production task records must not be fabricated for testing. Finance, assignments, quote status, and destructive operations remain online-only.
 
 The staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`.
 
@@ -91,7 +93,7 @@ The staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`.
 - The connection-monitor UI initially left a 20-second polling timer pending after AppShell test disposal. The provider was corrected in `9e9bb09` to use a cancellable Timer and close its stream on dispose.
 - On encrypted-outbox code commit `52bfac2`, Flutter analysis and all widget/unit tests passed. Edge Function type-check also passed.
 - Web release and Windows desktop builds were still in progress at the latest check. The Android APK workflow for the latest code was cancelled during Flutter setup, before dependency installation or APK build. This is not a full green platform verification.
-- The newest available Vercel Preview is BUILDING on commit `e1d6310` (same reviewed application code plus documentation updates); it has not reached READY. Earlier attempts encountered `build-rate-limit`. No Vercel plan upgrade or Production deployment was made.
+- Vercel Preview deployments for the latest branch commits are currently blocked by the provider's `Deployment rate limited — retry in 24 hours` response. The last known READY Preview is on older commit `e1d6310`, not the current branch head. No Production deployment/promotion or plan upgrade was made.
 - No manual local test/analyzer/build was run. GitHub workflows ran automatically after branch updates.
 - No PR merge, Vercel Production deployment/promotion, plan upgrade, employee account creation, fake Production data, or test environment was performed.
 
