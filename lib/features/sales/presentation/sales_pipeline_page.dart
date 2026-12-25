@@ -152,7 +152,9 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<void> _addOpportunity(_SalesSnapshot data) async {
-    if (!await _allows(CodexPermission.manageSales)) {
+    final canManage = await _allows(CodexPermission.manageSales);
+    final canCreateOwn = await _allows(CodexPermission.createOwnSales);
+    if (!canManage && !canCreateOwn) {
       if (mounted) _message('لا تملك صلاحية إنشاء فرص البيع.');
       return;
     }
@@ -165,9 +167,15 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         clients: data.clients,
         employees: data.employees,
         defaultOwnerUid: uid,
+        allowOwnerAssignment: canManage,
       ),
     );
     if (values == null || !mounted) return;
+    if (!canManage) {
+      values['owner_uid'] = uid;
+      values['stage'] = 'lead';
+      values['probability'] = 10;
+    }
     try {
       await db.from('sales_opportunities').insert({...values, 'created_by_uid': uid});
       _refresh();
@@ -196,7 +204,12 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<void> _changeStage(Map<String,dynamic> opportunity, String stage) async {
-    if (!await _allows(CodexPermission.manageSales)) {
+    final policy = await ref.read(accessPolicyProvider.future);
+    final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final canManage = policy?.allows(CodexPermission.manageSales) == true;
+    final canUpdateOwn = policy?.allows(CodexPermission.createOwnSales) == true &&
+        uid != null && opportunity['owner_uid'] == uid;
+    if (!canManage && !canUpdateOwn) {
       if (mounted) _message('لا تملك صلاحية تحديث مرحلة الفرصة.');
       return;
     }
@@ -214,7 +227,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<void> _addQuotation(_SalesSnapshot data) async {
-    if (!await _allows(CodexPermission.manageSales)) {
+    if (!await _allows(CodexPermission.manageSales) &&
+        !await _allows(CodexPermission.createOwnSales)) {
       if (mounted) _message('لا تملك صلاحية إنشاء عروض الأسعار.');
       return;
     }
@@ -288,7 +302,12 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<void> _changeQuoteStatus(Map<String,dynamic> quote, String status) async {
-    if (!await _allows(CodexPermission.manageSales)) {
+    final policy = await ref.read(accessPolicyProvider.future);
+    final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final canManage = policy?.allows(CodexPermission.manageSales) == true;
+    final canUpdateOwn = policy?.allows(CodexPermission.createOwnSales) == true &&
+        uid != null && quote['created_by_uid'] == uid;
+    if (!canManage && !canUpdateOwn) {
       if (mounted) _message('لا تملك صلاحية تحديث عرض السعر.');
       return;
     }
@@ -323,6 +342,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageSales) ?? false;
+    final canCreateOwnSales = policy?.allows(CodexPermission.createOwnSales) ?? false;
+    final currentUid = ref.read(supabaseClientProvider)?.auth.currentUser?.id ?? '';
     final canManageFinance = policy?.allows(CodexPermission.manageFinance) ?? false;
     final canCreateInvoice = canManageFinance &&
         (policy?.allows(CodexPermission.viewFinance) ?? false);
@@ -368,13 +389,13 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                 ]),
               ),
               Expanded(child: TabBarView(controller: _tabs, children: [
-                _opportunities(data, canManage),
-                _quotations(data, canManage, canCreateInvoice, canManageContracts),
+                _opportunities(data, canManage, canCreateOwnSales, currentUid),
+                _quotations(data, canManage, canCreateOwnSales, currentUid, canCreateInvoice, canManageContracts),
               ])),
             ]);
           },
         ),
-        floatingActionButton: canManage ? FloatingActionButton.extended(
+        floatingActionButton: (canManage || canCreateOwnSales) ? FloatingActionButton.extended(
           onPressed: () async {
             final data = await _future;
             if (!mounted) return;
@@ -392,7 +413,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     );
   }
 
-  Widget _opportunities(_SalesSnapshot data, bool canManage) {
+  Widget _opportunities(_SalesSnapshot data, bool canManage, bool canCreateOwnSales, String currentUid) {
     final rows = data.opportunities;
     if (rows.isEmpty) return Center(child: Text(codexText(context, 'لا توجد فرص بيع. ابدأ بإضافة أول فرصة.')));
     var stageFilter = 'all';
@@ -544,7 +565,9 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                       label: Text(codexText(context, 'سجل المتابعة')),
                     ),
                   ),
-                  if (canManage) Wrap(
+                  final canUpdateOpportunity = canManage ||
+                      (canCreateOwnSales && row['owner_uid'] == currentUid);
+                  if (canUpdateOpportunity) Wrap(
                     alignment: WrapAlignment.end,
                     spacing: 10,
                     runSpacing: 6,
@@ -555,7 +578,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                         items: _stages.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
                         onChanged: (v) { if (v != null) _changeStage(row, v); },
                       ),
-                      DropdownButton<String>(
+                      if (canManage) DropdownButton<String>(
                         value: data.employees.any((e) => e['firebase_uid'] == row['owner_uid'])
                             ? row['owner_uid'] as String
                             : null,
@@ -577,7 +600,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     });
   }
 
-  Widget _quotations(_SalesSnapshot data, bool canManage, bool canCreateInvoice, bool canManageContracts) {
+  Widget _quotations(_SalesSnapshot data, bool canManage, bool canCreateOwnSales, String currentUid, bool canCreateInvoice, bool canManageContracts) {
     if (data.quotations.isEmpty) return Center(child: Text(codexText(context, 'لا توجد عروض أسعار حتى الآن.')));
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
@@ -589,19 +612,21 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
               leading: const CircleAvatar(child: Icon(Icons.request_quote_outlined)),
               title: Text(row['quote_number'] as String? ?? codexText(context, 'عرض سعر'), style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text('${_clientName(data,row['client_id'] as String?)} • ${_quoteStatuses[row['status']] ?? row['status']}'),
-              trailing: (canManage || canCreateInvoice || canManageContracts) ? PopupMenuButton<String>(
+              trailing: (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid) || canCreateInvoice || canManageContracts) ? PopupMenuButton<String>(
                 onSelected: (v) {
                   if(v=='create_contract') {
                     if(row['status']=='accepted') _createContractFromQuote(row);
                     else _message('يجب قبول عرض السعر قبل إنشاء العقد.');
                   } else if(v=='create_invoice') {
                     if(row['status']=='accepted' && canCreateInvoice) _createInvoiceFromQuote(row);
-                  } else if (_quoteStatuses.containsKey(v) && canManage) {
+                  } else if (_quoteStatuses.containsKey(v) &&
+                      (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid))) {
                     _changeQuoteStatus(row,v);
                   }
                 },
                 itemBuilder: (_) => [
-                  if (canManage) ..._quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))),
+                  if (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid))
+                    ..._quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))),
                   if(row['status']=='accepted' && canManageContracts) PopupMenuItem(value:'create_contract',child:Text(codexText(context, 'إنشاء مسودة عقد'))),
                   if(row['status']=='accepted' && canCreateInvoice) PopupMenuItem(value:'create_invoice',child:Text(codexText(context, 'إنشاء مسودة فاتورة'))),
                 ],
@@ -628,10 +653,12 @@ class _OpportunityDialog extends StatefulWidget {
     required this.clients,
     required this.employees,
     required this.defaultOwnerUid,
+    required this.allowOwnerAssignment,
   });
   final List<Map<String,dynamic>> clients;
   final List<Map<String,dynamic>> employees;
   final String defaultOwnerUid;
+  final bool allowOwnerAssignment;
   @override
   State<_OpportunityDialog> createState() => _OpportunityDialogState();
 }
@@ -668,14 +695,14 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(initialValue: _currency, decoration: InputDecoration(labelText: codexText(context, 'العملة')), items: [DropdownMenuItem(value:'EGP',child:Text('EGP')),DropdownMenuItem(value:'USD',child:Text('USD')),DropdownMenuItem(value:'SAR',child:Text('SAR'))], onChanged: (v)=>setState(()=>_currency=v??'EGP')),
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
+        if (widget.allowOwnerAssignment) DropdownButtonFormField<String>(
           initialValue: _stage,
           decoration: InputDecoration(labelText: codexText(context, 'المرحلة')),
           items: _SalesPipelinePageState._stages.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),
           onChanged:(v)=>setState(()=>_stage=v??'lead'),
         ),
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
+        if (widget.allowOwnerAssignment) DropdownButtonFormField<String>(
           initialValue: _ownerUid,
           decoration: InputDecoration(labelText: codexText(context, 'مسؤول الفرصة')),
           items: widget.employees.map((e)=>DropdownMenuItem(
