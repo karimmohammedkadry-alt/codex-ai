@@ -311,6 +311,20 @@ async function planRun(
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return json({ error: "GEMINI_API_KEY is not configured." }, 503);
 
+  // Rate-limit planning before calling the model or creating a run. The
+  // service-only database function performs the increment atomically.
+  const { data: withinQuota, error: quotaError } = await adminClient.rpc(
+    "consume_codex_ai_agent_run_quota",
+    { p_user_uid: userId, p_limit: 10, p_window_seconds: 60 },
+  );
+  if (quotaError) throw new Error("Unable to verify Agent request quota.");
+  if (withinQuota !== true) {
+    return json({
+      error: "Agent request limit reached. Wait one minute before trying again.",
+      retry_after_seconds: 60,
+    }, 429);
+  }
+
   const { data: runId, error: requestError } = await userClient.rpc(
     "request_codex_ai_agent_run",
     { p_agent_id: agentId, p_input_summary: prompt },
