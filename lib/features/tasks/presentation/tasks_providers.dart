@@ -40,22 +40,33 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
   final connection = ref.watch(supabaseConnectionStatusProvider).valueOrNull;
   if (uid == null || connection != SupabaseConnectionStatus.online) return;
 
-  // Refresh an offline snapshot as soon as the workspace regains Auth reachability.
-  ref.invalidate(tasksProvider);
+  // Refresh a cached snapshot when Auth reachability returns.
+  if (ref.read(offlineTaskSnapshotUidProvider) == uid) {
+    ref.invalidate(tasksProvider);
+  }
 
   var syncing = false;
+  var retryTicks = 0;
   var disposed = false;
   final timer = Timer.periodic(const Duration(seconds: 30), (_) async {
     if (disposed || syncing || ref.read(sessionUserProvider).valueOrNull?.id != uid) return;
     syncing = true;
     try {
       final queued = await ref.read(offlineTaskStatusQueueProvider.future);
-      if (disposed || ref.read(sessionUserProvider).valueOrNull?.id != uid ||
-          !queued.any((item) => item.state == 'pending')) return;
+      if (disposed || ref.read(sessionUserProvider).valueOrNull?.id != uid) return;
+      retryTicks++;
+      final usingSnapshot = ref.read(offlineTaskSnapshotUidProvider) == uid;
+      if (!queued.any((item) => item.state == 'pending')) {
+        // Recheck the database periodically even when Auth health remains online.
+        if (usingSnapshot && retryTicks % 3 == 0) ref.invalidate(tasksProvider);
+        return;
+      }
       final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
       if (disposed || ref.read(sessionUserProvider).valueOrNull?.id != uid) return;
       ref.invalidate(offlineTaskStatusQueueProvider);
-      if (summary.applied > 0) ref.invalidate(tasksProvider);
+      if (summary.applied > 0 || (usingSnapshot && retryTicks % 3 == 0)) {
+        ref.invalidate(tasksProvider);
+      }
     } catch (error, stackTrace) {
       if (!disposed) ref.invalidate(offlineTaskStatusQueueProvider);
       AppLogger.warning('Foreground offline task retry deferred', error, stackTrace);
