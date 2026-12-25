@@ -179,6 +179,34 @@ class EncryptedTaskStatusOutbox {
         await _writeUnlocked(uid, updated);
       });
 
+  /// Rebase a user-confirmed conflict on the latest server version.
+  /// The caller must explain that this reapplies the requested status.
+  Future<OfflineTaskStatusOperation> rebaseConflict(
+    String uid,
+    String operationId,
+  ) => _serialized(() async {
+        final items = await _readUnlocked(uid);
+        final conflict = items.where((item) => item.operationId == operationId).firstOrNull;
+        if (conflict == null || conflict.state != 'conflict' ||
+            conflict.serverUpdatedAt == null) {
+          throw StateError('لم يعد التعارض متاحًا لإعادة المحاولة.');
+        }
+        final status = TaskStatus.values.firstWhere(
+          (value) => value.databaseValue == conflict.newStatus,
+        );
+        final replacement = OfflineTaskStatusOperation.create(
+          ownerUid: uid,
+          taskId: conflict.taskId,
+          expectedUpdatedAt: DateTime.parse(conflict.serverUpdatedAt!).toUtc(),
+          newStatus: status,
+        );
+        await _writeUnlocked(uid, [
+          ...items.where((item) => item.operationId != operationId),
+          replacement,
+        ]);
+        return replacement;
+      });
+
   /// Deletes both encrypted data and its per-account encryption key.
   /// Call this on sign-out/account removal before another user signs in.
   Future<void> clearUser(String uid) => _serialized(() async {
@@ -309,15 +337,26 @@ class OfflineTaskStatusSyncService {
         continue;
       }
 
-      final result = await _client.rpc(
-        'apply_codex_offline_task_status',
-        params: {
-          'p_operation_id': operation.operationId,
-          'p_task_id': operation.taskId,
-          'p_expected_updated_at': operation.expectedUpdatedAt,
-          'p_new_status': operation.newStatus,
-        },
-      );
+      dynamic result;
+      try {
+        result = await _client.rpc(
+          'apply_codex_offline_task_status',
+          params: {
+            'p_operation_id': operation.operationId,
+            'p_task_id': operation.taskId,
+            'p_expected_updated_at': operation.expectedUpdatedAt,
+            'p_new_status': operation.newStatus,
+          },
+        );
+      } on PostgrestException catch (error) {
+        // A structured database rejection is known not to be a successful
+        // application. Remove only that rejected operation; transport failures
+        // retain it for idempotent replay.
+        if (error.code != null && error.code!.isNotEmpty) {
+          await _outbox.remove(uid, operation.operationId);
+        }
+        rethrow;
+      }
 
       if (result is! Map) {
         throw const FormatException('Invalid task sync response.');
