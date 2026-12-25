@@ -60,7 +60,7 @@ CI builds are not device smoke tests. Actual Windows installation, Android insta
 
 ### Production reconciliation completed
 - 256/256 branch migration SQL files match 256/256 Production migration ledger entries by exact version and name.
-- 88/88 public tables have RLS enabled.
+- 89/89 public tables have RLS enabled; no public base table was found without RLS.
 - 12/12 Supabase Edge Functions are ACTIVE. Seven stale deployed functions were redeployed from reviewed branch source with their original `verify_jwt` settings preserved; entrypoints and required shared files were compared byte-for-byte. The other five already matched source.
 - Sales `sales.create_own` permission and ownership guards are active.
 - New Production migration `20261225144751_guard_task_initial_state` prevents direct API insertion of tasks already In Progress/Done or with actual start/completion timestamps.
