@@ -856,6 +856,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                           ]),
                           _SidebarGroup(title: 'مركز التشغيل', icon: Icons.work_outline_rounded, children: [
                             _SidebarUtility(icon: Icons.task_alt_outlined, label: 'المهام', onTap: () => widget.onSelect('/tasks')),
+                            _SidebarUtility(icon: Icons.calendar_month_outlined, label: 'التقويم الموحد', onTap: () => widget.onSelect('/calendar')),
                             _SidebarUtility(icon: Icons.account_tree_outlined, label: 'المشروعات', onTap: () => widget.onSelect('/projects')),
                             _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => widget.onSelect('/knowledge')),
                             _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => widget.onSelect('/automation')),
@@ -864,6 +865,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                             _SidebarUtility(icon: Icons.forum_outlined, label: 'مركز المحادثات', onTap: () => widget.onSelect('/chat')),
                             _SidebarUtility(icon: Icons.track_changes_outlined, label: 'الأهداف والأداء', onTap: () => widget.onSelect('/targets')),
                             _SidebarUtility(icon: Icons.access_time_rounded, label: 'الحضور والانصراف', onTap: () => widget.onSelect('/attendance')),
+                            _SidebarUtility(icon: Icons.calendar_month_outlined, label: 'الشيفتات وجداول الدوام', onTap: () => widget.onSelect('/attendance/shifts')),
                             _SidebarUtility(icon: Icons.manage_accounts_outlined, label: 'المستخدمون', onTap: () => widget.onSelect('/users')),
                           ]),
                           _SidebarGroup(title: 'مركز السوشيال', icon: Icons.campaign_outlined, children: [
