@@ -46,8 +46,10 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
     syncing = true;
     try {
       final queued = await ref.read(offlineTaskStatusQueueProvider.future);
-      if (!queued.any((item) => item.state == 'pending')) return;
+      if (disposed || ref.read(sessionUserProvider).valueOrNull?.id != uid ||
+          !queued.any((item) => item.state == 'pending')) return;
       final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
+      if (disposed || ref.read(sessionUserProvider).valueOrNull?.id != uid) return;
       ref.invalidate(offlineTaskStatusQueueProvider);
       if (summary.applied > 0) ref.invalidate(tasksProvider);
     } catch (error, stackTrace) {
