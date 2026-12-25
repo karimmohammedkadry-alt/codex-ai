@@ -245,7 +245,7 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
     return result;
   }
 
-  Future<bool> _confirmApproval(String kind) async {
+  Future<bool> _confirmApproval() async {
     return await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
@@ -321,7 +321,7 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
     } else if (kind == 'reversal') {
       if (!await _confirmReversal(decision)) return;
     } else if (decision == 'approved') {
-      if (!await _confirmApproval(kind)) return;
+      if (!await _confirmApproval()) return;
     }
     if (!mounted) return;
 
