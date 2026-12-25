@@ -89,7 +89,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     final deployments = await rows(CodexPermission.viewDeployments, CodexPermission.manageDeployments,
         () => loadPagedRows(table: 'project_deployments', columns: '*', orderBy: 'created_at', ascending: false));
     final tasks = await rows(CodexPermission.viewTasks, CodexPermission.manageTasks,
-        () => loadPagedRows(table: 'tasks', columns: 'id,title,status,priority,assigned_to_uid,start_at,due_at,created_at', orderBy: 'start_at'));
+        () => loadPagedRows(table: 'tasks', columns: 'id,title,status,priority,assigned_to_uid,start_at,due_at,baseline_start_at,baseline_due_at,baseline_captured_at,baseline_captured_by_uid,created_at', orderBy: 'start_at'));
     final taskIds = tasks.map((row) => row['id']).whereType<String>().toList();
     final dependencies = <dynamic>[];
     const dependencyBatchSize = 200;
@@ -255,6 +255,47 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     }
   }
 
+  Future<void> _captureScheduleBaseline(bool hasBaseline) async {
+    final db = ref.read(supabaseClientProvider);
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (db == null ||
+        policy?.allows(CodexPermission.manageProjects) != true ||
+        policy?.allows(CodexPermission.manageTeamTasks) != true) {
+      if (mounted) _notice('لا تملك صلاحية حفظ خط أساس المشروع.');
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(codexText(context, hasBaseline ? 'تحديث خط أساس الجدول' : 'حفظ خط أساس المشروع')),
+        content: Text(codexText(context, hasBaseline
+            ? 'ده هيستبدل خط الأساس الحالي بمواعيد المهام الحالية. التغيير مش قابل للاسترجاع من داخل CODEX.'
+            : 'هيتم حفظ مواعيد البداية والتسليم الحالية كمرجع لمقارنة التأخير أو التقدم بعد كده.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'إلغاء'))),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(codexText(context, hasBaseline ? 'استبدال خط الأساس' : 'حفظ خط الأساس')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final result = await db.rpc('capture_project_schedule_baseline', params: {
+        'p_project_id': widget.projectId,
+        'p_replace_existing': hasBaseline,
+      });
+      final count = result is num ? result.toInt() : int.tryParse(result.toString()) ?? 0;
+      _refresh();
+      if (mounted) _notice(count == 0
+          ? 'مفيش مهام مرتبطة بالمشروع لحفظ خط أساس ليها.'
+          : 'تم حفظ خط الأساس لـ $count مهمة.');
+    } catch (_) {
+      if (mounted) _notice('تعذر حفظ خط الأساس. راجع صلاحيات إدارة المشروع والمهام.');
+    }
+  }
+
   Future<void> _addRecord(int tab, _LifecycleData data) async {
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
@@ -387,6 +428,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     final canManageDeployments = policy?.allows(CodexPermission.manageDeployments) ?? false;
     final canManageTasks = policy?.allows(CodexPermission.manageTasks) ?? false;
     final canManageTeamTasks = policy?.allows(CodexPermission.manageTeamTasks) ?? false;
+    final canManageProjects = policy?.allows(CodexPermission.manageProjects) ?? false;
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
 
     return Directionality(
@@ -432,6 +474,11 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
                       canManageTeamTasks: canManageTeamTasks,
                       currentUid: currentUid,
                       onEditSchedule: _editTaskSchedule,
+                      canCaptureBaseline: canManageProjects && canManageTeamTasks,
+                      hasBaseline: data.tasks.any((task) => task['baseline_captured_at'] != null),
+                      onCaptureBaseline: () => _captureScheduleBaseline(
+                        data.tasks.any((task) => task['baseline_captured_at'] != null),
+                      ),
                     ),
                     _RecordList(rows: data.qa, empty: 'لا توجد حالات اختبار بعد', title: (r) => r['title']?.toString() ?? 'اختبار', subtitle: (r) => '${codexText(context, 'المتوقع')}: ${r['expected_result'] ?? codexText(context, 'غير محدد')} • ${codexText(context, 'الفعلي')}: ${r['actual_result'] ?? codexText(context, 'لم يتم تسجيله')}', statusLabels: _qaStatuses, canChange: canManageQa, onStatus: (r,s) => _changeStatus(2,r,s)),
                     _RecordList(rows: data.bugs, empty: 'لا توجد عيوب مسجلة', title: (r) => r['title']?.toString() ?? 'عيب', subtitle: (r) => '${codexText(context, 'الأولوية')}: ${codexText(context, r['severity']?.toString() ?? 'medium')} • ${r['description'] ?? ''}', statusLabels: _bugStatuses, canChange: canManageBugs, availableStatuses: (r) => switch (r['status']) { 'open' => ['in_progress'], 'in_progress' => ['open', 'fixed'], 'fixed' => ['in_progress', 'verified'], 'verified' => ['fixed', 'closed'], 'closed' => ['open'], _ => <String>[] }, onStatus: (r,s) => _changeStatus(3,r,s)),
@@ -486,6 +533,9 @@ class _ProjectTaskTimeline extends StatelessWidget {
     required this.canManageTeamTasks,
     required this.currentUid,
     required this.onEditSchedule,
+    required this.canCaptureBaseline,
+    required this.hasBaseline,
+    required this.onCaptureBaseline,
   });
   final List<Map<String, dynamic>> tasks;
   final List<Map<String, dynamic>> dependencies;
@@ -493,6 +543,9 @@ class _ProjectTaskTimeline extends StatelessWidget {
   final bool canManageTeamTasks;
   final String? currentUid;
   final ValueChanged<Map<String, dynamic>> onEditSchedule;
+  final bool canCaptureBaseline;
+  final bool hasBaseline;
+  final VoidCallback onCaptureBaseline;
 
   bool _canEdit(Map<String, dynamic> task) => canManageTasks &&
       (canManageTeamTasks || task['assigned_to_uid'] == currentUid);
@@ -521,7 +574,16 @@ class _ProjectTaskTimeline extends StatelessWidget {
       }
       return (first, last);
     }).toList();
-    final dated = schedules.where((range) => range.$1 != null && range.$2 != null).toList();
+    final baselineSchedules = tasks.map((task) {
+      final start = DateTime.tryParse(task['baseline_start_at']?.toString() ?? '');
+      final due = DateTime.tryParse(task['baseline_due_at']?.toString() ?? '');
+      final first = start ?? due;
+      final last = due ?? start;
+      if (first != null && last != null && last.isBefore(first)) return (first, first);
+      return (first, last);
+    }).toList();
+    final dated = [...schedules, ...baselineSchedules]
+        .where((range) => range.$1 != null && range.$2 != null).toList();
 
     if (dated.isEmpty) {
       return ListView(
@@ -532,6 +594,15 @@ class _ProjectTaskTimeline extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 14),
+          if (canCaptureBaseline)
+            Align(
+              alignment: AlignmentDirectional.center,
+              child: OutlinedButton.icon(
+                onPressed: onCaptureBaseline,
+                icon: const Icon(Icons.flag_outlined),
+                label: Text(codexText(context, hasBaseline ? 'تحديث خط الأساس' : 'حفظ خط الأساس')),
+              ),
+            ),
           for (final task in tasks)
             ListTile(
               title: Text(task['title']?.toString() ?? codexText(context, 'مهمة')),
@@ -588,6 +659,26 @@ class _ProjectTaskTimeline extends StatelessWidget {
       barLefts.add(left);
       barWidths.add(visibleWidth);
     }
+    final baselineLefts = <double>[];
+    final baselineWidths = <double>[];
+    for (final range in baselineSchedules) {
+      final start = range.$1;
+      final end = range.$2;
+      if (start == null || end == null) {
+        baselineLefts.add(0);
+        baselineWidths.add(0);
+        continue;
+      }
+      final startRatio = start.difference(minDate).inSeconds / spanSeconds;
+      final endRatio = end.difference(minDate).inSeconds / spanSeconds;
+      final width = ((endRatio - startRatio) * chartWidth).clamp(0.0, chartWidth).toDouble();
+      final visibleWidth = width < 1 ? 6.0 : width.clamp(6.0, chartWidth).toDouble();
+      final left = (startRatio * chartWidth)
+          .clamp(0.0, math.max(0.0, chartWidth - visibleWidth))
+          .toDouble();
+      baselineLefts.add(left);
+      baselineWidths.add(visibleWidth);
+    }
 
     final edges = <(int, int)>[];
     for (final dependency in dependencies) {
@@ -606,11 +697,19 @@ class _ProjectTaskTimeline extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
-          child: Text(
-            'الجدول الزمني واعتماد المهام',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-            ),
+          child: Row(
+            children: [
+              Expanded(child: Text(
+                'الجدول الزمني واعتماد المهام',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+              )),
+              if (canCaptureBaseline)
+                OutlinedButton.icon(
+                  onPressed: onCaptureBaseline,
+                  icon: const Icon(Icons.flag_outlined, size: 17),
+                  label: Text(codexText(context, hasBaseline ? 'تحديث الخط الأساسي' : 'حفظ خط الأساس')),
+                ),
+            ],
           ),
         ),
         Text(
@@ -744,7 +843,7 @@ class _ProjectTaskTimeline extends StatelessWidget {
                             Directionality(
                               textDirection: TextDirection.ltr,
                               child: SizedBox(
-                                height: 10,
+                                height: 14,
                                 child: Stack(
                                   children: [
                                     Positioned.fill(
@@ -755,11 +854,24 @@ class _ProjectTaskTimeline extends StatelessWidget {
                                         ),
                                       ),
                                     ),
+                                    if (baselineWidths[i] > 0)
+                                      Positioned(
+                                        left: baselineLefts[i],
+                                        width: baselineWidths[i],
+                                        top: 1,
+                                        height: 3,
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            color: Theme.of(context).colorScheme.outline,
+                                            borderRadius: BorderRadius.circular(20),
+                                          ),
+                                        ),
+                                      ),
                                     if (barWidths[i] > 0)
                                       Positioned(
                                         left: barLefts[i],
                                         width: barWidths[i],
-                                        top: 1,
+                                        top: 6,
                                         bottom: 1,
                                         child: DecoratedBox(
                                           decoration: BoxDecoration(
@@ -785,7 +897,7 @@ class _ProjectTaskTimeline extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'الخطوط توضح علاقات الاعتماد. الشريط الأحمر يحدد المسار الحرج التقديري، ويمكن تعديل مواعيد المهام من أيقونة التقويم.',
+          'الخط الرمادي يوضح خط الأساس المحفوظ، والشريط الأزرق الجدول الحالي، والأحمر المسار الحرج التقديري. يمكن تعديل المواعيد من أيقونة التقويم.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
