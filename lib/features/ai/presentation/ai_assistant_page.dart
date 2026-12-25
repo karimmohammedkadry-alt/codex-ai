@@ -197,13 +197,15 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    _loadPagedRows('operational_expenses','id,amount,currency,expense_date'),
    _loadPagedRows('client_subscriptions','id,amount,currency,billing_interval,status,next_billing_date'),
    _loadPagedRows('employee_targets','id,metric_label,target_value,actual_value,period_start,period_end,department_key'),
+   _loadPagedRows('client_payment_reversals','id,amount,currency,status,created_at'),
   ]);
   final pages=[r[0] as _PagedAiRows,r[1] as _PagedAiRows,r[2] as _PagedAiRows,
-   r[4] as _PagedAiRows,r[5] as _PagedAiRows,r[6] as _PagedAiRows,r[7] as _PagedAiRows];
+   r[4] as _PagedAiRows,r[5] as _PagedAiRows,r[6] as _PagedAiRows,r[7] as _PagedAiRows,
+   r[8] as _PagedAiRows];
   return _AiSnapshot(
    pages[0].rows,pages[1].rows,pages[2].rows,
    (r[3] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   pages[3].rows,pages[4].rows,pages[5].rows,pages[6].rows,
+   pages[3].rows,pages[4].rows,pages[5].rows,pages[6].rows,pages[7].rows,
    {
     codexText(context, 'المهام'):pages[0].truncated,
     codexText(context, 'المشروعات'):pages[1].truncated,
@@ -212,6 +214,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     codexText(context, 'المصروفات'):pages[4].truncated,
     codexText(context, 'الاشتراكات'):pages[5].truncated,
     codexText(context, 'أهداف الفريق'):pages[6].truncated,
+    codexText(context, 'عكوسات الدفعات'):pages[7].truncated,
    },
   );
  }
@@ -282,7 +285,12 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
       return close!=null&&!close.isBefore(now)&&close.isBefore(now.add(const Duration(days:90)));
     }).toList(),(o)=>((o['amount'] as num?)?.toDouble()??0)*((o['probability'] as num?)?.toDouble()??0)/100);
     final since30=now.subtract(const Duration(days:30));
-    final cashReceived=_sumByCurrency(d.payments.where((p)=>p['status']=='paid'&&(DateTime.tryParse(p['paid_at']?.toString()??'')?.isAfter(since30)??false)).toList(),(p)=>(p['amount'] as num?)?.toDouble()??0);
+    final grossCashReceived=_sumByCurrency(d.payments.where((p)=>p['status']=='paid'&&(DateTime.tryParse(p['paid_at']?.toString()??'')?.isAfter(since30)??false)).toList(),(p)=>(p['amount'] as num?)?.toDouble()??0);
+    final reversedCash=_sumByCurrency(d.reversals.where((r)=>r['status']=='completed'&&(DateTime.tryParse(r['created_at']?.toString()??'')?.isAfter(since30)??false)).toList(),(r)=>(r['amount'] as num?)?.toDouble()??0);
+    final cashReceived=<String,double>{};
+    for(final currency in {...grossCashReceived.keys,...reversedCash.keys}) {
+      cashReceived[currency]=(grossCashReceived[currency]??0)-(reversedCash[currency]??0);
+    }
     final expenses30=_sumByCurrency(d.expenses.where((e)=>DateTime.tryParse(e['expense_date']?.toString()??'')?.isAfter(since30)??false).toList(),(e)=>(e['amount'] as num?)?.toDouble()??0);
     final netCash=<String,double>{};
     for(final currency in {...cashReceived.keys,...expenses30.keys}){netCash[currency]=(cashReceived[currency]??0)-(expenses30[currency]??0);}
@@ -332,7 +340,9 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(codexText(context, 'المؤشرات المالية'),style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
       const SizedBox(height:10),
-      _FinanceLine(codexText(context, 'تحصيلات آخر 30 يوم'),_formatMoneyMap(cashReceived)),
+      _FinanceLine(codexText(context, 'إجمالي التحصيلات آخر 30 يوم'),_formatMoneyMap(grossCashReceived)),
+       _FinanceLine(codexText(context, 'العكوسات المحاسبية المعتمدة آخر 30 يوم'),_formatMoneyMap(reversedCash)),
+       _FinanceLine(codexText(context, 'صافي التحصيلات بعد العكوسات'),_formatMoneyMap(cashReceived)),
       _FinanceLine(codexText(context, 'مصروفات آخر 30 يوم'),_formatMoneyMap(expenses30)),
       _FinanceLine(codexText(context, 'صافي الحركة النقدية المسجلة'),_formatMoneyMap(netCash)),
       _FinanceLine(codexText(context, 'الاشتراكات الشهرية المكافئة'),_formatMoneyMap(recurring)),
@@ -387,8 +397,8 @@ class _PagedAiRows{
  final bool truncated;
 }
 class _AiSnapshot{
- const _AiSnapshot(this.tasks,this.projects,this.opportunities,this.actions,this.payments,this.expenses,this.subscriptions,this.targets,this.completeness);
- final List<Map<String,dynamic>> tasks,projects,opportunities,actions,payments,expenses,subscriptions,targets;
+ const _AiSnapshot(this.tasks,this.projects,this.opportunities,this.actions,this.payments,this.expenses,this.subscriptions,this.targets,this.reversals,this.completeness);
+ final List<Map<String,dynamic>> tasks,projects,opportunities,actions,payments,expenses,subscriptions,targets,reversals;
  final Map<String,bool> completeness;
  List<String> get truncatedDatasets=>completeness.entries.where((entry)=>entry.value).map((entry)=>entry.key).toList(growable:false);
 }
