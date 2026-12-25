@@ -513,7 +513,7 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
             for (final project in projects)
               Builder(builder: (context) {
                 final f = project['financial'] as Map<String, dynamic>?;
-                final currency = f?['currency'] as String?;
+                final currency = (f?['currency'] as String? ?? 'EGP').toUpperCase();
                 final contract = (f?['contract_amount'] as num?)?.toDouble() ?? 0;
                 final estimated = (f?['estimated_cost'] as num?)?.toDouble() ?? 0;
                 final manualActual = (f?['actual_cost'] as num?)?.toDouble() ?? 0;
@@ -531,8 +531,19 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(project['name'] as String? ?? codexText(context, 'مشروع')),
-                  subtitle: Text(f == null ? codexText(context, 'لم تسجل بيانات مالية لهذا المشروع') :
-                    'قيمة العقد: ${_money(contract, currency)} • التكلفة المتوقعة: ${_money(estimated, currency)} • تكلفة فعلية يدوية: ${_money(manualActual, currency)} • مصروفات مرتبطة: ${_money(allocatedInProjectCurrency, currency)} • التكلفة الفعلية الإجمالية: ${_money(actual, currency)} • الربح/الخسارة التقديري: ${_money(contract - actual, currency)}${otherCurrencyCosts.isEmpty ? '' : ' • مصروفات بعملات أخرى: $otherCurrencyCosts'}'),
+                  subtitle: Text([
+                    if (f == null)
+                      codexText(context, 'لم تسجل قيمة عقد أو ميزانية لهذا المشروع')
+                    else ...[
+                      'قيمة العقد: ${_money(contract, currency)}',
+                      'التكلفة المتوقعة: ${_money(estimated, currency)}',
+                      'تكلفة فعلية يدوية غير مفصلة: ${_money(manualActual, currency)}',
+                    ],
+                    'مصروفات مرتبطة بالمشروع: ${_money(allocatedInProjectCurrency, currency)}',
+                    'التكلفة الفعلية الإجمالية: ${_money(actual, currency)}',
+                    if (f != null) 'الربح/الخسارة التقديري: ${_money(contract - actual, currency)}',
+                    if (otherCurrencyCosts.isNotEmpty) 'مصروفات بعملات أخرى: $otherCurrencyCosts',
+                  ].join(' • ')),
                   trailing: canManage ? IconButton(onPressed: () => _edit(project), icon: const Icon(Icons.edit_outlined), tooltip: codexText(context, 'تعديل')) : null,
                 );
               }),
