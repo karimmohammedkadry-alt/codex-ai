@@ -63,31 +63,37 @@ References:
 
 ## 4. Offline and synchronization
 
-**Status: connection awareness implemented; offline data and synchronization remain open.**
+**Status: connection awareness and sync building blocks implemented; user-facing offline workflow remains open.**
 
 The app now probes the documented Supabase Auth health endpoint with the publishable API key, a seven-second timeout, strict HTTP 200 + GoTrue response validation, and a 20-second polling interval while the workspace is mounted. A bilingual workspace banner provides a manual retry when GoTrue is unavailable. This is only an Auth reachability signal; it does not prove Database, Storage, Realtime, Edge Functions, or individual write paths are healthy.
 
-The app remains online-only for business data. No encrypted local database/cache, read-only offline business views, durable mutation outbox, server idempotency, or conflict-resolution flow has been introduced.
+A server-side task-status idempotency primitive is deployed:
+- Private ledger: `private.codex_offline_task_operations`.
+- Exposed RPC: `public.apply_codex_offline_task_status`.
+- Production migrations: `20261225141538` and `20261225141736`.
+- The public RPC is SECURITY INVOKER and delegates to a private SECURITY DEFINER implementation with an empty search path.
+- It checks active-account and `tasks.manage` permissions, task ownership/team scope, locks the task row, compares the expected `updated_at`, and relies on existing task triggers for dependency/status transition rules.
+- Duplicate operation IDs return the recorded outcome; a reused ID with a different payload is rejected; stale versions return `conflict`.
+- Catalog verification confirmed authenticated EXECUTE, no anon EXECUTE, no direct authenticated access to the private ledger, and task RLS remains enabled. Security Advisor remains at its pre-existing 34 authenticated-callable SECURITY DEFINER warnings; the new public RPC does not add one.
 
-A server-side task-status idempotency primitive is now deployed: private ledger `private.codex_offline_task_operations` and RPC `public.apply_codex_offline_task_status`. It checks active-account/task permissions, task ownership, the caller's base `updated_at`, and existing dependency triggers; duplicate operation IDs return the recorded outcome, while stale versions return a conflict. The exposed public RPC is SECURITY INVOKER and delegates to a private SECURITY DEFINER implementation with an empty search path. Catalog verification confirmed no direct authenticated ledger access, authenticated-only RPC execution, and task RLS remains enabled. The Security Advisor remains at its pre-existing 34 authenticated-callable SECURITY DEFINER warnings. Added an isolated Flutter AES-256-GCM task-status outbox and sync service. The queue is per-user, bounded, stores task/version/status metadata only, and keeps conflict outcomes. It is not yet wired to task controls, sign-out cleanup, automatic retries, or conflict-resolution UI. No end-to-end operation was run.
+The Flutter client now has an isolated `EncryptedTaskStatusOutbox` and `OfflineTaskStatusSyncService` in `lib/features/tasks/data/offline_task_status_sync.dart`:
+- AES-256-GCM encryption with per-user key material in `flutter_secure_storage` and user-scoped associated data.
+- Bounded to 100 operations / 64 KiB; stores task ID, target status, operation ID, base version, and timestamps only.
+- Serialized writes, duplicate-operation checks, fail-closed handling when the encryption key is missing, per-user queue separation, and a `clearUser(uid)` deletion method.
+- No client/customer details, attachments, passwords, access tokens, or finance data are stored.
 
-A detailed staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`. It requires:
-1. Native encrypted SQLite and browser IndexedDB encrypted with AES-GCM, with per-install keys and strict account isolation.
-2. Read-only offline views limited to records the current user was authorized to read, with visible stale-data timestamps.
-3. An encrypted outbox initially limited to low-risk task status and notes; no finance, assignment, quote-status, or destructive operations.
-4. Server-side idempotency and optimistic concurrency; version conflicts must be visible and never silently overwritten.
-5. Separate Android, Windows, and Web acceptance, including logout/account switching, expired sessions, permission revocation, retries, and corrupted-cache handling.
+**Still open:** the outbox is not wired to task controls or sign-out/account-switch lifecycle; there is no background retry scheduling, conflict-resolution UI, or offline read cache. No end-to-end sync operation was run because production task records must not be fabricated for testing. Finance, assignments, quote status, and destructive operations remain online-only.
 
-No offline mutation queue or local business-data cache has been introduced in this tranche. This work must not be rushed into production because it changes data-consistency and device-loss risk.
+The staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`.
 
 ## Verification boundaries
 
-- The Flutter analyzer initially caught a malformed conditional widget-list declaration in the Sales UI on commit `bd76a9b`; it was corrected in `a234bec`.
-- The connection-monitor UI change initially failed AppShell widget tests because its 20-second polling delay left a pending timer after widget disposal. The provider was corrected in `9e9bb09` to use a cancellable periodic Timer and close its stream on dispose.
-- On `9e9bb09`, automatic Flutter analysis and all widget/unit tests passed; the Web release build passed. Windows build remained in progress at the latest check. Edge Function type-check passed on the later branch head. The Android APK build for the latest branch head was still in progress. This is not yet a full green platform verification.
-- Vercel Preview for the newest branch head is blocked by the Vercel build-rate limit (`build-rate-limit`). The older Preview for `a234bec` reached READY, but it predates the HIBP/password changes. No Vercel plan upgrade or Production deployment was made.
-- No Vercel Production deployment, PR merge, plan upgrade, employee account creation, fake production data, or test environment was performed.
-- Flutter tests/analyzer/build remain deferred until the final test pass as requested.
+- The connection-monitor UI initially left a 20-second polling timer pending after AppShell test disposal. The provider was corrected in `9e9bb09` to use a cancellable Timer and close its stream on dispose.
+- On encrypted-outbox code commit `52bfac2`, Flutter analysis and all widget/unit tests passed. Edge Function type-check also passed.
+- Web release and Windows desktop builds were still in progress at the latest check. The Android APK workflow for the latest code was cancelled during Flutter setup, before dependency installation or APK build. This is not a full green platform verification.
+- The newest available Vercel Preview is BUILDING on commit `e1d6310` (same reviewed application code plus documentation updates); it has not reached READY. Earlier attempts encountered `build-rate-limit`. No Vercel plan upgrade or Production deployment was made.
+- No manual local test/analyzer/build was run. GitHub workflows ran automatically after branch updates.
+- No PR merge, Vercel Production deployment/promotion, plan upgrade, employee account creation, fake Production data, or test environment was performed.
 
 ## Release status
 
