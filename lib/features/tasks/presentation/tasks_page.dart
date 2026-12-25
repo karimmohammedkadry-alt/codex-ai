@@ -371,33 +371,32 @@ class TasksPage extends ConsumerWidget {
                               onSelected: (value) async {
                                 if (value == 'edit') {
                                   await _editTask(context, ref, task);
-                                } else if (value == 'cancel') {
-                                  if (!canManageTeamTasks || task.status == TaskStatus.cancelled) return;
+                                } else if (value == 'delete') {
+                                  if (!canManageTeamTasks) return;
                                   final confirmed = await showDialog<bool>(
                                     context: context,
                                     builder: (dialogContext) => AlertDialog(
-                                      title: Text(codexText(context, 'إلغاء المهمة؟')),
-                                      content: Text(codexText(context, 'سيتم تغيير حالة المهمة إلى ملغاة مع الاحتفاظ بسجلها.')),
+                                      title: Text(codexText(context, 'حذف المهمة؟')),
+                                      content: Text(codexText(context, 'لن يمكن استعادة المهمة بعد حذفها.')),
                                       actions: [
-                                        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'رجوع'))),
-                                        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(codexText(context, 'إلغاء المهمة'))),
+                                        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'إلغاء')),
+                                        ),
+                                        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(codexText(context, 'حذف'))),
                                       ],
                                     ),
                                   );
                                   if (confirmed == true) {
                                     try {
-                                      await ref.read(tasksActionsProvider).save(
-                                        _copyTask(task, status: TaskStatus.cancelled),
-                                      );
+                                      await ref.read(tasksActionsProvider).delete(task.id);
                                       if (context.mounted) {
                                         ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(content: Text(codexText(context, 'تم إلغاء المهمة مع الاحتفاظ بسجلها.'))),
+                                          SnackBar(content: Text(codexText(context, 'تم حذف المهمة.'))),
                                         );
                                       }
                                     } catch (error) {
                                       if (context.mounted) {
                                         ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(content: Text(codexText(context, _safeTaskError(error, 'تعذر إلغاء المهمة. تحقق من الصلاحيات وحاول مرة أخرى.')))),
+                                          SnackBar(content: Text(codexText(context, 'تعذر حذف المهمة. تحقق من الصلاحيات وحاول مرة أخرى.'))),
                                         );
                                       }
                                     }
@@ -416,7 +415,7 @@ class TasksPage extends ConsumerWidget {
                               itemBuilder: (_) => [
                                 PopupMenuItem(value: 'edit', child: Text(codexText(context, 'تعديل التفاصيل'))),
                                 PopupMenuItem(value: 'status', child: Text(codexText(context, 'تغيير الحالة'))),
-                                if (canManageTeamTasks && task.status != TaskStatus.cancelled) PopupMenuItem(value: 'cancel', child: Text(codexText(context, 'إلغاء المهمة'))),
+                                if (canManageTeamTasks) PopupMenuItem(value: 'delete', child: Text(codexText(context, 'حذف'))),
                               ],
                             )
                           : null,
