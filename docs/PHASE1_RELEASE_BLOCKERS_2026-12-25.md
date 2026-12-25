@@ -113,6 +113,8 @@ The staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`.
 - **Gantt:** task start dates, dependency model/guards and a basic visual timeline exist; a complete Gantt editor, dependency visualization/editing, baselines, critical-path behavior and full date-range acceptance remain open.
 - **AI Agent:** department-scoped runtime, approval controls and recovery primitives exist; request-to-approval-to-tool-execution, idempotency, cancellation, retry, cost reporting and failure recovery still need end-to-end acceptance.
 - **Project profitability:** invoice/collection KPIs are scoped, but a reconciled project cost-allocation ledger is not complete; do not double-count `project_financials.actual_cost` and operational expenses.
+- **Approval/workflow engine:** feature-specific approvals exist for AI runs, attendance periods and payment reversals; a reusable configurable multi-step workflow engine with definitions, delegation, SLAs and centralized audit history is not implemented.
+- **Employee workspace:** role-aware navigation and employee task/attendance/target modules exist, but a fully distinct employee-first home/workspace and full device acceptance remain open.
 - **Knowledge Base:** paginated article retrieval, revision history, and dedicated private article attachments are implemented. Full review/approval lifecycle and real binary upload/download acceptance remain open.
 - **Attendance:** shift/schedule and monthly review schema/workflows are present in Production; actual device-based check-in, timezone, shift, approval and reporting workflows still need acceptance. Leave Management remains excluded.
 
