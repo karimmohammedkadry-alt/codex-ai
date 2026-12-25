@@ -231,6 +231,14 @@ class ClientDetailsPage extends ConsumerWidget {
         final canUseWhatsApp = client.canUseWhatsApp;
         return ListView(padding: const EdgeInsets.all(16), children: [
           _ClientDetailsHero(name: client.name, company: client.company, status: client.statusLabel),
+          if (client.isArchived)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Chip(
+                avatar: const Icon(Icons.archive_outlined, size: 18),
+                label: Text(codexText(context, 'عميل مؤرشف')),
+              ),
+            ),
           const SizedBox(height: 12),
           Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [CircleAvatar(radius: 32, backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, size: 34, color: CodexColors.primary)), const SizedBox(height: 12), Text(client.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)), Text(client.company, style: const TextStyle(color: CodexColors.secondary)), const SizedBox(height: 8), Chip(label: Text(client.statusLabel))]))),
           const SizedBox(height: 12),
@@ -283,7 +291,7 @@ class ClientDetailsPage extends ConsumerWidget {
             ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
-            onPressed: client.hasUsablePhone ? () async {
+            onPressed: !client.isArchived && client.hasUsablePhone ? () async {
               final phone = client.phone.replaceAll(RegExp(r'[^0-9+]'), '');
               final opened = await launchUrl(Uri(scheme: 'tel', path: phone), mode: LaunchMode.externalApplication);
               if (!opened && context.mounted) {
@@ -295,7 +303,7 @@ class ClientDetailsPage extends ConsumerWidget {
           ),
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16845B)),
-            onPressed: canUseWhatsApp ? () => _openWhatsApp(context, ref, client) : null,
+            onPressed: !client.isArchived && canUseWhatsApp ? () => _openWhatsApp(context, ref, client) : null,
             icon: const Icon(Icons.chat),
             label: Text(!phoneCanBeVerified
                 ? codexText(context, 'أضف رقمًا صالحًا أولًا')
@@ -303,7 +311,7 @@ class ClientDetailsPage extends ConsumerWidget {
                     ? codexText(context, 'تحقق من الرقم أولًا')
                     : codexText(context, 'فتح محادثة واتساب')),
           ),
-          if (importedLead && !phoneVerified && phoneCanBeVerified &&
+          if (!client.isArchived && importedLead && !phoneVerified && phoneCanBeVerified &&
               (policy.valueOrNull?.allows(CodexPermission.manageClients) == true ||
                policy.valueOrNull?.allows(CodexPermission.updateAssignedClients) == true))
             OutlinedButton.icon(
