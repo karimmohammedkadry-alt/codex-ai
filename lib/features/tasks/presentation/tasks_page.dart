@@ -94,6 +94,7 @@ class TasksPage extends ConsumerWidget {
     final tasks = ref.watch(tasksProvider);
     final policy = ref.watch(accessPolicyProvider);
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
+    final offlineQueue = ref.watch(offlineTaskStatusQueueProvider);
     final canManageTasks = policy.valueOrNull?.allows(CodexPermission.manageTasks) == true;
     final canManageTeamTasks = policy.valueOrNull?.allows(CodexPermission.manageTeamTasks) == true;
     return Directionality(
@@ -191,6 +192,66 @@ class TasksPage extends ConsumerWidget {
                     ]),
                   ),
                 ],
+                if (offlineQueue.valueOrNull?.isNotEmpty == true)
+                  Card(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'مزامنة تغييرات المهام',
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            '${offlineQueue.valueOrNull!.where((item) => item.state == 'pending').length} تغيير منتظر • ${offlineQueue.valueOrNull!.where((item) => item.state == 'conflict').length} تعارض يحتاج مراجعة',
+                          ),
+                          for (final operation in offlineQueue.valueOrNull!.where((item) => item.state == 'conflict'))
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.sync_problem_rounded),
+                              title: Text('تعارض في المهمة ${operation.taskId.substring(0, operation.taskId.length > 8 ? 8 : operation.taskId.length)}'),
+                              subtitle: Text('الحالة المطلوبة: ${operation.newStatus}'),
+                              trailing: TextButton(
+                                onPressed: () async {
+                                  final confirmed = await showDialog<bool>(
+                                    context: context,
+                                    builder: (dialogContext) => AlertDialog(
+                                      title: const Text('إعادة تطبيق الحالة؟'),
+                                      content: const Text('سيتم تطبيق الحالة المطلوبة على أحدث إصدار محفوظ للمهمة. لو فيه تعديل أحدث من موظف آخر، التغيير ده هيكون هو المعتمد.'),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(dialogContext, false),
+                                          child: Text(codexText(context, 'إلغاء')),
+                                        ),
+                                        FilledButton(
+                                          onPressed: () => Navigator.pop(dialogContext, true),
+                                          child: const Text('إعادة التطبيق'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (confirmed == true) {
+                                    try {
+                                      await ref.read(tasksActionsProvider).reapplyConflict(operation.operationId);
+                                    } catch (error) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(content: Text(codexText(context, _safeTaskError(error, 'تعذر إعادة تطبيق الحالة.')))),
+                                        );
+                                      }
+                                    }
+                                  }
+                                },
+                                child: const Text('مراجعة وإعادة التطبيق'),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 14),
                 LayoutBuilder(builder: (context, box) {
                   final columns = box.maxWidth >= 760 ? 3 : box.maxWidth >= 420 ? 3 : 1;
