@@ -89,7 +89,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     final deployments = await rows(CodexPermission.viewDeployments, CodexPermission.manageDeployments,
         () => loadPagedRows(table: 'project_deployments', columns: '*', orderBy: 'created_at', ascending: false));
     final tasks = await rows(CodexPermission.viewTasks, CodexPermission.manageTasks,
-        () => loadPagedRows(table: 'tasks', columns: 'id,title,status,priority,start_at,due_at,created_at', orderBy: 'start_at'));
+        () => loadPagedRows(table: 'tasks', columns: 'id,title,status,priority,assigned_to_uid,start_at,due_at,created_at', orderBy: 'start_at'));
     final taskIds = tasks.map((row) => row['id']).whereType<String>().toList();
     final dependencies = <dynamic>[];
     const dependencyBatchSize = 200;
@@ -113,6 +113,147 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
   }
 
   void _refresh() => setState(() => _future = _load());
+
+  Future<void> _editTaskSchedule(Map<String, dynamic> task) async {
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    final policy = await ref.read(accessPolicyProvider.future);
+    final canEdit = policy?.allows(CodexPermission.manageTasks) == true &&
+        (policy?.allows(CodexPermission.manageTeamTasks) == true ||
+            task['assigned_to_uid'] == uid);
+    if (db == null || uid == null || !canEdit) {
+      if (mounted) _notice('لا تملك صلاحية تعديل موعد هذه المهمة.');
+      return;
+    }
+
+    DateTime? start = DateTime.tryParse(task['start_at']?.toString() ?? '')?.toLocal();
+    DateTime? due = DateTime.tryParse(task['due_at']?.toString() ?? '')?.toLocal();
+    String? validationError;
+    final values = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          Future<void> pickDate({required bool isStart}) async {
+            final current = isStart ? start : due;
+            final picked = await showDatePicker(
+              context: dialogContext,
+              initialDate: current ?? DateTime.now(),
+              firstDate: DateTime(2000),
+              lastDate: DateTime(2100),
+              helpText: isStart ? 'تاريخ بداية المهمة' : 'تاريخ تسليم المهمة',
+            );
+            if (picked == null) return;
+            setDialogState(() {
+              if (isStart) {
+                start = DateTime(picked.year, picked.month, picked.day);
+              } else {
+                due = DateTime(picked.year, picked.month, picked.day);
+              }
+              validationError = null;
+            });
+          }
+
+          String dateLabel(DateTime? value) => value == null
+              ? 'غير محدد'
+              : '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+
+          return AlertDialog(
+            title: Text(codexText(context, 'تعديل الجدول الزمني للمهمة')),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(codexText(context, 'تاريخ البداية')),
+                    subtitle: Text(dateLabel(start)),
+                    trailing: Wrap(
+                      spacing: 0,
+                      children: [
+                        IconButton(
+                          tooltip: codexText(context, 'اختيار التاريخ'),
+                          onPressed: () => pickDate(isStart: true),
+                          icon: const Icon(Icons.calendar_month_outlined),
+                        ),
+                        IconButton(
+                          tooltip: codexText(context, 'مسح التاريخ'),
+                          onPressed: () => setDialogState(() { start = null; validationError = null; }),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(codexText(context, 'تاريخ التسليم')),
+                    subtitle: Text(dateLabel(due)),
+                    trailing: Wrap(
+                      spacing: 0,
+                      children: [
+                        IconButton(
+                          tooltip: codexText(context, 'اختيار التاريخ'),
+                          onPressed: () => pickDate(isStart: false),
+                          icon: const Icon(Icons.event_available_outlined),
+                        ),
+                        IconButton(
+                          tooltip: codexText(context, 'مسح التاريخ'),
+                          onPressed: () => setDialogState(() { due = null; validationError = null; }),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (validationError != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(validationError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    ),
+                  Text(
+                    codexText(context, 'يتم حفظ المواعيد كتاريخ محلي للمهمة، من غير تغيير حالة التنفيذ أو وقت البدء الفعلي.'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(codexText(context, 'إلغاء')),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (start != null && due != null && due!.isBefore(start!)) {
+                    setDialogState(() => validationError = codexText(context, 'تاريخ التسليم لازم يكون في نفس يوم البداية أو بعده.'));
+                    return;
+                  }
+                  DateTime? atNoon(DateTime? value) => value == null
+                      ? null
+                      : DateTime(value.year, value.month, value.day, 12).toUtc();
+                  Navigator.pop(dialogContext, {
+                    'start_at': atNoon(start)?.toIso8601String(),
+                    'due_at': atNoon(due)?.toIso8601String(),
+                  });
+                },
+                child: Text(codexText(context, 'حفظ المواعيد')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (values == null || !mounted) return;
+    try {
+      await db.from('tasks').update({
+        ...values,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', task['id']);
+      _refresh();
+      if (mounted) _notice('تم تحديث مواعيد المهمة.');
+    } catch (error) {
+      if (mounted) _notice('تعذر تحديث المواعيد. قد تكون الصلاحية غير متاحة أو تغيرت المهمة.');
+    }
+  }
 
   Future<void> _addRecord(int tab, _LifecycleData data) async {
     final db = ref.read(supabaseClientProvider);
@@ -244,6 +385,9 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     final canCreateBug = policy?.allows(CodexPermission.createBugs) ?? false;
     final canManageBugs = policy?.allows(CodexPermission.manageBugs) ?? false;
     final canManageDeployments = policy?.allows(CodexPermission.manageDeployments) ?? false;
+    final canManageTasks = policy?.allows(CodexPermission.manageTasks) ?? false;
+    final canManageTeamTasks = policy?.allows(CodexPermission.manageTeamTasks) ?? false;
+    final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
 
     return Directionality(
       textDirection: Directionality.of(context),
@@ -281,7 +425,14 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
                 Expanded(
                   child: TabBarView(controller: _tabs, children: [
                     _RecordList(rows: data.phases, empty: 'لم تتم إضافة مراحل بعد', title: (r) => codexText(context, _phaseLabels[r['phase_key']] ?? r['name']?.toString() ?? 'مرحلة'), subtitle: (r) => r['description']?.toString() ?? '—', statusLabels: _phaseStatuses, canChange: canManagePhases, onStatus: (r,s) => _changeStatus(0,r,s)),
-                    _ProjectTaskTimeline(tasks: data.tasks, dependencies: data.dependencies),
+                    _ProjectTaskTimeline(
+                      tasks: data.tasks,
+                      dependencies: data.dependencies,
+                      canManageTasks: canManageTasks,
+                      canManageTeamTasks: canManageTeamTasks,
+                      currentUid: currentUid,
+                      onEditSchedule: _editTaskSchedule,
+                    ),
                     _RecordList(rows: data.qa, empty: 'لا توجد حالات اختبار بعد', title: (r) => r['title']?.toString() ?? 'اختبار', subtitle: (r) => '${codexText(context, 'المتوقع')}: ${r['expected_result'] ?? codexText(context, 'غير محدد')} • ${codexText(context, 'الفعلي')}: ${r['actual_result'] ?? codexText(context, 'لم يتم تسجيله')}', statusLabels: _qaStatuses, canChange: canManageQa, onStatus: (r,s) => _changeStatus(2,r,s)),
                     _RecordList(rows: data.bugs, empty: 'لا توجد عيوب مسجلة', title: (r) => r['title']?.toString() ?? 'عيب', subtitle: (r) => '${codexText(context, 'الأولوية')}: ${codexText(context, r['severity']?.toString() ?? 'medium')} • ${r['description'] ?? ''}', statusLabels: _bugStatuses, canChange: canManageBugs, availableStatuses: (r) => switch (r['status']) { 'open' => ['in_progress'], 'in_progress' => ['open', 'fixed'], 'fixed' => ['in_progress', 'verified'], 'verified' => ['fixed', 'closed'], 'closed' => ['open'], _ => <String>[] }, onStatus: (r,s) => _changeStatus(3,r,s)),
                     _RecordList(rows: data.deployments, empty: 'لا توجد عمليات نشر مسجلة', title: (r) => '${r['environment'] == 'production' ? 'Production' : 'Staging'} • ${r['version_label'] ?? codexText(context, 'بدون إصدار')}', subtitle: (r) => r['deployment_url']?.toString() ?? r['notes']?.toString() ?? '—', statusLabels: _deployStatuses, canChange: canManageDeployments, availableStatuses: (r) => switch (r['status']) { 'planned' => ['running'], 'running' => ['succeeded', 'failed'], 'failed' => ['running'], 'succeeded' => ['rolled_back'], _ => <String>[] }, onStatus: (r,s) => _changeStatus(4,r,s)),
@@ -328,9 +479,23 @@ class _LifecycleData {
 }
 
 class _ProjectTaskTimeline extends StatelessWidget {
-  const _ProjectTaskTimeline({required this.tasks, required this.dependencies});
+  const _ProjectTaskTimeline({
+    required this.tasks,
+    required this.dependencies,
+    required this.canManageTasks,
+    required this.canManageTeamTasks,
+    required this.currentUid,
+    required this.onEditSchedule,
+  });
   final List<Map<String, dynamic>> tasks;
   final List<Map<String, dynamic>> dependencies;
+  final bool canManageTasks;
+  final bool canManageTeamTasks;
+  final String? currentUid;
+  final ValueChanged<Map<String, dynamic>> onEditSchedule;
+
+  bool _canEdit(Map<String, dynamic> task) => canManageTasks &&
+      (canManageTeamTasks || task['assigned_to_uid'] == currentUid);
 
   static const double _rowHeight = 78;
 
@@ -428,6 +593,7 @@ class _ProjectTaskTimeline extends StatelessWidget {
     }
 
     final chartHeight = tasks.length * _rowHeight;
+    final criticalTaskIds = _criticalPathTaskIds(tasks, dependencies);
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -445,7 +611,48 @@ class _ProjectTaskTimeline extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall,
           textAlign: TextAlign.center,
         ),
+        if (criticalTaskIds.isNotEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Chip(
+                  avatar: const Icon(Icons.route_rounded, size: 16),
+                  label: Text(codexText(context, 'المسار الحرج التقديري')),
+                ),
+                Text(
+                  codexText(context, '${criticalTaskIds.length} مهمة على المسار الحرج'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: 8),
+        SizedBox(
+          width: chartWidth,
+          child: Row(
+            children: List.generate(5, (index) {
+              final date = minDate.add(Duration(
+                seconds: (maxDate.difference(minDate).inSeconds * index / 4).round(),
+              ));
+              return Expanded(
+                child: Text(
+                  _timelineDate(date),
+                  textAlign: index == 0
+                      ? TextAlign.start
+                      : index == 4
+                          ? TextAlign.end
+                          : TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              );
+            }),
+          ),
+        ),
+        const SizedBox(height: 4),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: SizedBox(
@@ -493,6 +700,13 @@ class _ProjectTaskTimeline extends StatelessWidget {
                                   tasks[i]['status']?.toString() ?? 'todo',
                                   style: Theme.of(context).textTheme.labelSmall,
                                 ),
+                                if (_canEdit(tasks[i]))
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    tooltip: codexText(context, 'تعديل مواعيد المهمة'),
+                                    onPressed: () => onEditSchedule(tasks[i]),
+                                    icon: const Icon(Icons.edit_calendar_outlined, size: 18),
+                                  ),
                               ],
                             ),
                             const SizedBox(height: 2),
@@ -540,7 +754,9 @@ class _ProjectTaskTimeline extends StatelessWidget {
                                         bottom: 1,
                                         child: DecoratedBox(
                                           decoration: BoxDecoration(
-                                            color: Theme.of(context).colorScheme.primary,
+                                            color: criticalTaskIds.contains(tasks[i]['id'])
+                                                ? Theme.of(context).colorScheme.error
+                                                : Theme.of(context).colorScheme.primary,
                                             borderRadius: BorderRadius.circular(20),
                                           ),
                                         ),
@@ -560,12 +776,95 @@ class _ProjectTaskTimeline extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'الخطوط توضح علاقات الاعتماد بين المهام؛ والمهام بدون تواريخ تظهر بدون شريط زمني.',
+          'الخطوط توضح علاقات الاعتماد. الشريط الأحمر يحدد المسار الحرج التقديري، ويمكن تعديل مواعيد المهام من أيقونة التقويم.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
     );
   }
+}
+
+
+Set<String> _criticalPathTaskIds(
+  List<Map<String, dynamic>> tasks,
+  List<Map<String, dynamic>> dependencies,
+) {
+  final durations = <String, double>{};
+  for (final task in tasks) {
+    final id = task['id']?.toString();
+    final start = DateTime.tryParse(task['start_at']?.toString() ?? '');
+    final due = DateTime.tryParse(task['due_at']?.toString() ?? '');
+    if (id == null || start == null || due == null || due.isBefore(start)) continue;
+    durations[id] = math.max(1.0, due.difference(start).inMinutes / 1440.0);
+  }
+  if (durations.isEmpty) return <String>{};
+
+  final successors = <String, List<(String, double)>>{
+    for (final id in durations.keys) id: <(String, double)>[],
+  };
+  final indegree = <String, int>{for (final id in durations.keys) id: 0};
+  for (final dependency in dependencies) {
+    final taskId = dependency['task_id']?.toString();
+    final predecessorId = dependency['depends_on_task_id']?.toString();
+    if (taskId == null || predecessorId == null ||
+        !durations.containsKey(taskId) ||
+        !durations.containsKey(predecessorId)) continue;
+    final predecessorDuration = durations[predecessorId]!;
+    final taskDuration = durations[taskId]!;
+    final lagDays = ((dependency['lag_minutes'] as num?)?.toDouble() ?? 0) / 1440.0;
+    final weight = switch (dependency['dependency_type']?.toString()) {
+      'start_to_start' => lagDays,
+      'finish_to_finish' => predecessorDuration + lagDays - taskDuration,
+      'start_to_finish' => lagDays - taskDuration,
+      _ => predecessorDuration + lagDays,
+    };
+    successors[predecessorId]!.add((taskId, weight));
+    indegree[taskId] = (indegree[taskId] ?? 0) + 1;
+  }
+
+  final ready = <String>[
+    for (final entry in indegree.entries)
+      if (entry.value == 0) entry.key,
+  ];
+  final order = <String>[];
+  while (ready.isNotEmpty) {
+    final current = ready.removeLast();
+    order.add(current);
+    for (final edge in successors[current]!) {
+      final next = edge.$1;
+      indegree[next] = indegree[next]! - 1;
+      if (indegree[next] == 0) ready.add(next);
+    }
+  }
+  // A cycle should be rejected by the database guard; fail closed if the
+  // loaded graph nevertheless cannot be topologically ordered.
+  if (order.length != durations.length) return <String>{};
+
+  final earliest = <String, double>{for (final id in durations.keys) id: 0};
+  for (final current in order) {
+    for (final edge in successors[current]!) {
+      final candidate = earliest[current]! + edge.$2;
+      if (candidate > earliest[edge.$1]!) earliest[edge.$1] = candidate;
+    }
+  }
+  var projectFinish = 0.0;
+  for (final id in durations.keys) {
+    projectFinish = math.max(projectFinish, earliest[id]! + durations[id]!);
+  }
+
+  final latest = <String, double>{
+    for (final id in durations.keys) id: projectFinish - durations[id]!,
+  };
+  for (final current in order.reversed) {
+    for (final edge in successors[current]!) {
+      final candidate = latest[edge.$1]! - edge.$2;
+      if (candidate < latest[current]!) latest[current] = candidate;
+    }
+  }
+  return <String>{
+    for (final id in durations.keys)
+      if ((latest[id]! - earliest[id]!).abs() < 0.01) id,
+  };
 }
 
 class _TimelineDependencyPainter extends CustomPainter {
