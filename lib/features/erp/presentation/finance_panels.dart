@@ -70,13 +70,11 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
   Future<_FinanceSnapshot> _load() async {
     final client = ref.read(supabaseClientProvider);
     if (client == null) throw StateError('تعذر الاتصال بالخدمة');
+    // Load the complete ledger in stable pages; a fixed 50-row cap made
+    // older collections and expenses disappear from the finance workspace.
     final coreResults = await Future.wait([
-      client.from('client_payments')
-          .select('id,client_id,project_id,invoice_id,amount,currency,payment_type,milestone_name,status,due_date,paid_at,payment_method,created_at')
-          .order('created_at', ascending: false).limit(50),
-      client.from('operational_expenses')
-          .select('id,title,category,amount,currency,expense_date,payment_method,created_at')
-          .order('expense_date', ascending: false).limit(50),
+      _fetchAllFinanceRows('client_payments', 'created_at'),
+      _fetchAllFinanceRows('operational_expenses', 'expense_date'),
     ]);
     // Names are display-only enrichments; a missing clients/projects permission
     // must not make the finance ledger itself unavailable.
