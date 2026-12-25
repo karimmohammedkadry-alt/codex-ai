@@ -8,6 +8,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/localization/codex_localization.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/utils/excel_export_codec.dart';
+import '../../../core/utils/uuid.dart';
 
 String _money(num? value, String? currency) =>
     '${(value ?? 0).toStringAsFixed(2)} ${(currency ?? 'EGP').toUpperCase()}';
@@ -56,6 +57,9 @@ class FinanceOperationsPanel extends ConsumerStatefulWidget {
 
 class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel> {
   late Future<_FinanceSnapshot> _future;
+  // Retain an idempotency key after uncertain network outcomes. A retry with
+  // identical details resolves to the original payment instead of duplicating it.
+  final Map<String, String> _pendingProjectPaymentKeys = {};
 
   @override
   void initState() {
@@ -186,21 +190,34 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
 
   Future<void> _addPayment(_FinanceSnapshot snapshot) async {
     final client = ref.read(supabaseClientProvider);
-    final uid = client?.auth.currentUser?.id;
-    if (client == null || uid == null) return;
+    if (client == null) return;
     final data = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (_) => _PaymentDialog(clients: snapshot.clients, projects: snapshot.projects),
     );
     if (data == null) return;
+    final fingerprint = data.entries
+        .map((entry) => '${entry.key}=${entry.value ?? ''}')
+        .join('|');
+    final idempotencyKey = _pendingProjectPaymentKeys.putIfAbsent(
+      fingerprint,
+      generateUuidV4,
+    );
     try {
-      await client.from('client_payments').insert({...data, 'created_by_uid': uid});
+      await client.rpc('create_codex_project_payment', params: {
+        'p_payment': data,
+        'p_idempotency_key': idempotencyKey,
+      });
+      _pendingProjectPaymentKeys.remove(fingerprint);
       if (mounted) {
         _refresh();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تسجيل الدفعة.'))));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تسجيل الدفعة. راجع البيانات والصلاحيات وحاول مرة أخرى.'))));
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تأكيد تسجيل الدفعة. أعد المحاولة بنفس البيانات لتجنب تسجيل دفعة مكررة.'))));
+      }
     }
   }
 
