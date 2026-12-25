@@ -137,6 +137,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
           .from(table)
           .select()
           .order(orderColumn, ascending: false)
+          .order('id', ascending: true)
           .range(offset, offset + 999);
       final page = response.map((row) => Map<String, dynamic>.from(row)).toList();
       output.addAll(page);
