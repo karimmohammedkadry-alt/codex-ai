@@ -18,7 +18,9 @@ class LandingPage extends StatelessWidget {
       child: Scaffold(
         backgroundColor: const Color(0xFFF7F9FC),
         body: LayoutBuilder(builder: (context, constraints) {
-          final compact = constraints.maxWidth < 760;
+          // Keep the hero stacked through tablet widths; the side-by-side
+          // layout needs enough room for readable copy and the product visual.
+          final compact = constraints.maxWidth < 920;
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
