@@ -141,11 +141,80 @@ jobs:
           Set-Content -Path CODEX-Setup-Windows.iss -Value $iss -Encoding UTF8
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" CODEX-Setup-Windows.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Generate Windows package checksums
+      - name: Sign Windows binaries and installer when a trusted certificate is configured
+        shell: pwsh
+        env:
+          CODEX_SIGNING_CERT_BASE64: ${{ secrets.CODEX_SIGNING_CERT_BASE64 }}
+          CODEX_SIGNING_CERT_PASSWORD: ${{ secrets.CODEX_SIGNING_CERT_PASSWORD }}
+        run: |
+          $report = @()
+          if ([string]::IsNullOrWhiteSpace($env:CODEX_SIGNING_CERT_BASE64) -or [string]::IsNullOrWhiteSpace($env:CODEX_SIGNING_CERT_PASSWORD)) {
+            $report += "Authenticode status: UNSIGNED"
+            $report += "Reason: No CODEX_SIGNING_CERT_BASE64 / CODEX_SIGNING_CERT_PASSWORD repository secrets are configured."
+            $report += "Note: This build is not represented as trusted or Microsoft-certified."
+            $report | Set-Content CODEX-Windows-Signing-Report.txt
+            Write-Host "No signing certificate configured; continuing with an explicitly unsigned build."
+            exit 0
+          }
+
+          $certPath = Join-Path $env:RUNNER_TEMP "codex-signing.pfx"
+          try {
+            [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:CODEX_SIGNING_CERT_BASE64))
+            $password = ConvertTo-SecureString $env:CODEX_SIGNING_CERT_PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $certPath -CertStoreLocation Cert:\CurrentUser\My -Password $password
+            if (-not $cert -or -not $cert.HasPrivateKey) { throw "Signing certificate import failed or private key is missing." }
+            $codeSigningOid = "1.3.6.1.5.5.7.3.3"
+            $eku = @($cert.EnhancedKeyUsageList | ForEach-Object { $_.ObjectId.Value })
+            if ($codeSigningOid -notin $eku) { throw "Certificate does not contain the Code Signing EKU." }
+            if ($cert.Subject -notmatch "CODEX") { throw "Certificate subject must identify CODEX." }
+
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -match "\\x64\\signtool.exe$" } |
+              Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $signtool) { throw "Windows SDK signtool.exe was not found on the runner." }
+
+            $binaries = Get-ChildItem "build\windows\x64\runner\Release" -Recurse -File |
+              Where-Object { $_.Extension -in ".exe", ".dll" }
+            foreach ($binary in $binaries) {
+              & $signtool.FullName sign /sha1 $cert.Thumbprint /s My /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $binary.FullName
+              if ($LASTEXITCODE -ne 0) { throw "Signing failed for $($binary.FullName)." }
+            }
+            & $signtool.FullName sign /sha1 $cert.Thumbprint /s My /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 "Output\CODEX-Setup-Windows.exe"
+            if ($LASTEXITCODE -ne 0) { throw "Signing failed for installer." }
+
+            $verifyTargets = @($binaries.FullName) + @((Resolve-Path "Output\CODEX-Setup-Windows.exe").Path)
+            foreach ($target in $verifyTargets) {
+              & $signtool.FullName verify /pa /all $target
+              if ($LASTEXITCODE -ne 0) { throw "Authenticode verification failed for $target." }
+            }
+            $report += "Authenticode status: SIGNED AND VERIFIED"
+            $report += "Certificate subject: $($cert.Subject)"
+            $report += "Certificate thumbprint: $($cert.Thumbprint)"
+            $report += "Timestamp: DigiCert RFC 3161 timestamp service"
+            $report | Set-Content CODEX-Windows-Signing-Report.txt
+          }
+          finally {
+            if ($cert) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue }
+            Remove-Item $certPath -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Generate Windows package checksums and release manifest
         shell: pwsh
         run: |
-          Get-FileHash CODEX-System-Windows.zip -Algorithm SHA256 | Format-List | Out-File CODEX-Windows-SHA256.txt
-          Get-FileHash Output/CODEX-Setup-Windows.exe -Algorithm SHA256 | Format-List | Out-File -Append CODEX-Windows-SHA256.txt
+          $files = @("CODEX-System-Windows.zip", "Output/CODEX-Setup-Windows.exe")
+          foreach ($path in $files) {
+            $hash = Get-FileHash $path -Algorithm SHA256
+            "$($hash.Hash)  $path" | Add-Content CODEX-Windows-SHA256.txt
+          }
+          @(
+            "Product: CODEX System"
+            "Version: 2.0.0"
+            "Publisher label: CODEX (product branding; not proof of legal entity identity)"
+            "Commit: ${{ github.sha }}"
+            "Build UTC: $([DateTime]::UtcNow.ToString('o'))"
+            "Installer SHA256: $((Get-FileHash Output/CODEX-Setup-Windows.exe -Algorithm SHA256).Hash)"
+            "Windows package SHA256: $((Get-FileHash CODEX-System-Windows.zip -Algorithm SHA256).Hash)"
+          ) | Set-Content CODEX-Windows-Release-Manifest.txt
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
@@ -160,6 +229,15 @@ jobs:
           path: CODEX-Windows-SHA256.txt
           if-no-files-found: error
           retention-days: 14
+      - name: Upload Windows signing report and release manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: CODEX-Windows-Security-Release-Report
+          path: |
+            CODEX-Windows-Signing-Report.txt
+            CODEX-Windows-Release-Manifest.txt
+          if-no-files-found: error
+          retention-days: 90
       - uses: actions/upload-artifact@v4
         with:
           name: CODEX-System-Windows
