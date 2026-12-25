@@ -101,9 +101,18 @@ The staged design is recorded in `docs/OFFLINE_SYNC_IMPLEMENTATION_PLAN.md`.
 - The connection-monitor UI initially left a 20-second polling timer pending after AppShell test disposal. The provider was corrected in `9e9bb09` to use a cancellable Timer and close its stream on dispose.
 - On encrypted-outbox code commit `52bfac2`, Flutter analysis and all widget/unit tests passed. Edge Function type-check also passed.
 - Automatic CI initially exposed two Flutter Web errors from typed `dart:io` catches; the catch logic was rewritten to use portable exception classification. A subsequent analyzer run exposed a missing `SupabaseConnectionStatus` import for the new foreground retry provider; that import was added. On exact head `f08999158fc17a45dbcc6760f99f48a9ff444084`, Flutter analysis, all widget/unit tests, Web build, Windows build, and Edge Function type-check all passed. Android APK build is still in progress; no APK result is claimed yet.
-- Vercel has a READY Preview on an earlier branch commit (`8b864f0`); no Preview was found for the current branch head at the latest check. No Production deployment/promotion or plan upgrade was made.
+- Vercel Preview for exact code head `7f214931a6ba1800bcd572a8085b7178d284fbd9` reached **READY** at `https://codex-system-2sud7pgj0-codex-7d26.vercel.app`. The previous READY Preview was on older commit `8b864f0`. Preview build readiness is confirmed; manual browser/physical-device visual acceptance is still outstanding. No Vercel Production deployment/promotion or plan upgrade was made.
 - No manual local test/analyzer/build was run. GitHub workflows ran automatically after branch updates.
 - No PR merge, Vercel Production deployment/promotion, plan upgrade, employee account creation, fake Production data, or test environment was performed.
+
+## Other Phase 1 capability gaps still requiring completion or acceptance
+
+- **Social publishing:** scheduled posts are still internal planning/status records; no provider-side dispatch or verified publication result is implemented. Do not mark a post published solely by changing CODEX status.
+- **Gantt:** task start dates, dependency model/guards and a basic visual timeline exist; a complete Gantt editor, dependency visualization/editing, baselines, critical-path behavior and full date-range acceptance remain open.
+- **AI Agent:** department-scoped runtime, approval controls and recovery primitives exist; request-to-approval-to-tool-execution, idempotency, cancellation, retry, cost reporting and failure recovery still need end-to-end acceptance.
+- **Project profitability:** invoice/collection KPIs are scoped, but a reconciled project cost-allocation ledger is not complete; do not double-count `project_financials.actual_cost` and operational expenses.
+- **Knowledge Base:** pagination and revision history exist; dedicated private article attachments and the full review/approval lifecycle remain open.
+- **Attendance:** shift/schedule and monthly review schema/workflows are present in Production; actual device-based check-in, timezone, shift, approval and reporting workflows still need acceptance. Leave Management remains excluded.
 
 ## Release status
 
