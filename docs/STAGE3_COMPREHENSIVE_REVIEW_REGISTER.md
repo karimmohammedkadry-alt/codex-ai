@@ -896,3 +896,60 @@ Read-only catalog checks returned:
 - No Vercel build/deployment was initiated.
 - No test, analyzer, or platform build was run.
 - No synthetic business records or test accounts were created.
+
+
+---
+
+## Current-state superseding audit — 2026-12-25, follow-up after branch hardening
+
+This entry supersedes the previous Vercel and AI runtime status statements where they conflict.
+
+### Source fixes and regression artifacts on the current branch
+
+- Current reviewed head before this documentation update: \`9f3d84a8604fe08acee820ead172ef7b03b69e1c\`.
+- \`a46f46d987a8745fcde70379f603dec74a6dcc77\`: open Sales pipeline summary excludes terminal \`won\`/\`lost\` opportunities; tool schema accepts only open stages; regression tests added.
+- \`d331b890fcfbbb621c8ff1c8b7fcd5e8d85e4b38\`: IPv6 SSRF allowlist narrowed to the exact IANA anycast /128 exceptions; positive and negative regression vectors added.
+- \`9f3d84a8604fe08acee820ead172ef7b03b69e1c\`: AI operations dashboard pagination is bounded to 5,000 rows per dataset with a one-row lookahead; the partial-data warning is now wired to actual truncation flags rather than hard-coded false values. The duplicate localization import in the AI assistant page was removed.
+- Existing Stage 3 findings ST3-001 and ST3-002 are already corrected in the current source: the sidebar test expects the approved \`0xFF080A0F\` token, and the profile test exercises rendered provider data rather than a tautological string assertion.
+- ST3-039 and ST3-040 source corrections are present. ST3-044 remains unverified because the historic failure record does not include the assertion output and no test run was authorized/performed.
+
+### Vercel branch-specific safety and environment configuration
+
+- Project: \`codex-system\` (\`prj_Ihn4nrjGmrA7uScGXsLfTbabfYMU\`).
+- The Ignored Build Step is now a branch-specific condition: the exact branch \`codex/phase2-ai-operations-completion\` exits with code 0 (skip); all other branches exit with code 1 (continue).
+- Verified by deployment \`dpl_78XqCNhj6JduN15TFYTB8aDzKWSp\`: Vercel logged the configured command and explicitly reported that the deployment was canceled because the Ignored Build Step returned exit code 0. No dependency installation or application build was run for that commit.
+- Added branch-scoped Preview environment variables: \`SUPABASE_URL\`, \`SUPABASE_PUBLISHABLE_KEY\`, and \`APP_ENV=preview\`. Values are restricted to the named development branch; Production variables were not changed.
+- The earlier deployment \`dpl_6LMEoZE7BWZH8fqDaVsUJLTu4Rdz\` remains in ERROR with the recorded missing-\`SUPABASE_URL\` message. It was not retried. The new variables prepare a future preview, but no successful preview has been verified.
+- Important quota note: Vercel documents that deployments canceled by the Ignored Build Step still count as deployments, even though the application build is skipped. Avoid unnecessary pushes while the Hobby deployment quota is constrained.
+
+### Live Production Supabase recheck — read-only
+
+- Production migration ledger: 263 entries. Development source: 265 SQL migration files. All 263 Production entries match an exact source version/name; there are no remote-only entries. Exactly two source migrations remain unapplied:
+  - \`20261225190000_cleanup_expired_codex_ai_agent_memory\`
+  - \`20261225190001_add_atomic_ai_agent_run_rate_limit\`
+- Public schema: 89/89 base tables have RLS enabled; no public base table without RLS and no RLS-enabled public table without a policy was found in the catalog screen.
+- Public SECURITY DEFINER inventory: 61 functions; 37 are executable by \`authenticated\`, zero by \`anon\`; all 37 authenticated-executable functions have an explicitly empty \`search_path\`. The 37 Advisor warnings remain an exposure inventory requiring function-by-function behavioral acceptance, not 37 confirmed exploitable vulnerabilities.
+- Advisor also reports leaked-password protection disabled, one INFO for the intentionally private login rate-limit table, and 133 unused-index notices. Do not drop indexes based on usage counters alone.
+- Production reports 12/12 Edge Functions ACTIVE. \`codex-ai-agent-runtime\` is active at version 2 with JWT verification enabled.
+- AI runtime data inventory: **0 configured Agents, 0 Agent tools, 0 runs, and 0 pending approvals**. The two new AI migrations are not active: the private run-rate-limit table and expired-memory cleanup function are absent from Production. Current branch runtime changes have not been deployed.
+- No Production SQL, data, permissions, secrets, cron schedules, or Edge Function deployments were changed in this follow-up.
+
+### Remaining blockers and scope boundaries
+
+1. The two pending AI migrations and the latest AI Edge Function source need separate explicit Production approval before activation.
+2. No Agent profiles/tools are configured in Production; no end-to-end Agent run, approval, or tool execution has been accepted.
+3. Backup/restore remains unverified: no approved off-site destination, database/Storage backup, secret/configuration escrow, or restore drill exists. Do not copy private business files or customer data to GitHub.
+4. Native Supabase leaked-password protection remains disabled on the current Free plan; app-side screening is only a partial mitigation.
+5. Role-specific runtime acceptance, full regression tests, analyzer, Web/Windows/Android release builds, and physical-device/browser checks remain outstanding. The current Android workflow produces a debug/internal APK, not a signed public release.
+6. Full offline business-data mode and background synchronization are not implemented; the product remains online-only apart from the bounded task-status outbox.
+7. Provider-side scheduled social publishing remains unimplemented and is deliberately not changed in this pass. Social OAuth connections, tokens, accounts, and content were not touched.
+8. Subscription tracking remains manual; no automatic renewal charge or invoice is claimed.
+9. The previous Vercel failure is not cleared until a future explicitly approved Preview build succeeds.
+
+### Change-control record
+
+- No GitHub PR, merge, or main-branch push.
+- No Production migration, SQL mutation, seed data, or business-record write.
+- No Edge Function deployment, secret change, or Production release.
+- No Vercel application build or Production deployment. One branch deployment record was canceled by the verified ignore command; it still counts toward Vercel deployment quota.
+- No Flutter/Deno/SQL tests, analyzer, or platform build was run.

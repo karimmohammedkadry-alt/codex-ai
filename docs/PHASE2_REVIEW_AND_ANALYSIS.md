@@ -166,3 +166,12 @@ Stage 3 should work from this prioritized register, not start unrelated feature 
 - The IPv6 classifier now requires the omitted hextet to be zero, matching the exact /128 allocations. Added a negative regression vector for a previously over-broad match and explicit positive vectors for all three assigned anycast addresses.
 - Source-only on the development branch. Tests were authored but not executed; no Edge Function deployment or Production change was made.
 - Registry reference: https://www.iana.org/assignments/iana-ipv6-special-registry (last updated 2025-10-09).
+
+
+### 2026-12-25 follow-up hardening
+
+- The open-pipeline summary now excludes terminal opportunities and validates stage values.
+- The pinned HTTPS IPv6 exception matcher now accepts only the exact IANA anycast addresses in the special-purpose block.
+- The AI operations dashboard caps each paged dataset at 5,000 records, probes one additional row, and shows an accurate partial-data warning when capped. The previous implementation could page without a bound while always reporting that results were complete.
+- Production remains unconfigured for AI Agents: read-only inventory found zero Agent profiles, tools, runs, and pending approvals. The new run-rate-limit and memory-cleanup migrations remain source-only.
+- These are source/catalog findings; no tests or deployments were run.
