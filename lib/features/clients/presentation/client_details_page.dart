@@ -135,6 +135,33 @@ final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>
   return timeline;
 });
 
+
+final clientAssignmentHistoryProvider =
+    FutureProvider.family<List<Map<String, dynamic>>, String>((ref, clientId) async {
+  final db = ref.watch(supabaseClientProvider);
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  if (db == null || policy == null ||
+      !policy.allows(CodexPermission.viewClients)) {
+    return const <Map<String, dynamic>>[];
+  }
+
+  const pageSize = 200;
+  final history = <Map<String, dynamic>>[];
+  var offset = 0;
+  while (true) {
+    final page = await db.from('client_assignments')
+        .select('id,employee_uid,assigned_by_uid,assigned_at,unassigned_at,assignment_note')
+        .eq('client_id', clientId)
+        .order('assigned_at', ascending: false)
+        .order('id', ascending: false)
+        .range(offset, offset + pageSize - 1);
+    history.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+    if (page.length < pageSize) break;
+    offset += page.length;
+  }
+  return history;
+});
+
 class ClientDetailsPage extends ConsumerWidget {
   const ClientDetailsPage({super.key, required this.clientId});
   final String clientId;
@@ -241,6 +268,7 @@ class ClientDetailsPage extends ConsumerWidget {
     final clients = ref.watch(clientsProvider);
     final policy = ref.watch(accessPolicyProvider);
     final activities = ref.watch(clientActivitiesProvider(clientId));
+    final assignmentHistory = ref.watch(clientAssignmentHistoryProvider(clientId));
     final assigneeNames = ref.watch(clientAssigneeNamesProvider).valueOrNull ?? const <String, String>{};
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(textDirection: Directionality.of(context), child: Scaffold(appBar: AppBar(title: Text(codexText(context, 'تفاصيل العميل')), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())), body: clients.when(
@@ -287,6 +315,64 @@ class ClientDetailsPage extends ConsumerWidget {
                 : client.assignedToUserId == currentUid
                     ? codexText(context, 'أنت')
                     : assigneeNames[client.assignedToUserId] ?? codexText(context, 'موظف آخر'),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            codexText(context, 'سجل إسناد العميل'),
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 6),
+          assignmentHistory.when(
+            loading: () => const LinearProgressIndicator(),
+            error: (error, _) => Row(children: [
+              Expanded(child: Text(codexText(context, 'تعذر تحميل سجل الإسناد.'))),
+              IconButton(
+                tooltip: codexText(context, 'إعادة المحاولة'),
+                onPressed: () => ref.invalidate(clientAssignmentHistoryProvider(clientId)),
+                icon: const Icon(Icons.refresh),
+              ),
+            ]),
+            data: (history) => history.isEmpty
+                ? Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Text(codexText(context, 'لا يوجد سجل إسناد محفوظ لهذا العميل حتى الآن.')),
+                    ),
+                  )
+                : Column(children: history.map((entry) {
+                    final employeeUid = entry['employee_uid']?.toString() ?? '';
+                    final actorUid = entry['assigned_by_uid']?.toString() ?? '';
+                    final assignedAt = entry['assigned_at']?.toString();
+                    final unassignedAt = entry['unassigned_at']?.toString();
+                    final note = entry['assignment_note']?.toString().trim() ?? '';
+                    final employeeName = employeeUid == currentUid
+                        ? codexText(context, 'أنت')
+                        : assigneeNames[employeeUid] ?? codexText(context, 'موظف آخر');
+                    final actorName = actorUid == currentUid
+                        ? codexText(context, 'أنت')
+                        : assigneeNames[actorUid] ?? codexText(context, 'مسؤول آخر');
+                    return Card(
+                      child: ListTile(
+                        leading: Icon(
+                          unassignedAt == null
+                              ? Icons.person_add_alt_1_rounded
+                              : Icons.person_remove_alt_1_rounded,
+                        ),
+                        title: Text(
+                          codexText(context, 'إسناد إلى: ') + employeeName,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        subtitle: Text([
+                          codexText(context, 'تاريخ الإسناد: ') + _clientDate(assignedAt),
+                          codexText(context, 'بواسطة: ') + actorName,
+                          if (unassignedAt != null)
+                            codexText(context, 'انتهى الإسناد: ') + _clientDate(unassignedAt),
+                          if (note.isNotEmpty) codexText(context, 'ملاحظة: ') + note,
+                        ].join('\\n')),
+                        isThreeLine: unassignedAt != null || note.isNotEmpty,
+                      ),
+                    );
+                  }).toList()),
           ),
           _DetailTile(icon: Icons.email_outlined, label: codexText(context, 'البريد الإلكتروني'), value: client.email),
           _DetailTile(icon: Icons.location_on_outlined, label: codexText(context, 'العنوان'), value: client.address),
