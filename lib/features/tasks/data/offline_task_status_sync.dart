@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -326,8 +327,24 @@ class OfflineTaskStatusSyncService {
 
   final SupabaseClient _client;
   final EncryptedTaskStatusOutbox _outbox;
+  Future<void> _syncTail = Future<void>.value();
 
-  Future<OfflineTaskSyncSummary> syncPending() async {
+  /// Serialize replays within this app instance. The same operation must not
+  /// be submitted concurrently by the workspace-open, timer, and user-action
+  /// paths, or a duplicate request could race its own task-version check.
+  Future<OfflineTaskSyncSummary> syncPending() {
+    final completer = Completer<OfflineTaskSyncSummary>();
+    _syncTail = _syncTail.then((_) async {
+      try {
+        completer.complete(await _syncPendingUnlocked());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
+  }
+
+  Future<OfflineTaskSyncSummary> _syncPendingUnlocked() async {
     final uid = _client.auth.currentUser?.id;
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
 
@@ -336,6 +353,9 @@ class OfflineTaskStatusSyncService {
     final items = await _outbox.read(uid);
 
     for (final operation in items) {
+      if (_client.auth.currentUser?.id != uid) {
+        throw const AuthException('تغير الحساب أثناء المزامنة؛ سجّل الدخول للحساب الأصلي لإكمالها.');
+      }
       if (operation.state == 'conflict') {
         conflicts++;
         continue;
