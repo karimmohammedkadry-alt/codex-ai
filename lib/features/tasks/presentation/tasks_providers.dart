@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/services/supabase_connection_monitor.dart';
 import '../data/tasks_repository.dart';
 import '../data/offline_task_status_sync.dart';
 import '../domain/task_item.dart';
