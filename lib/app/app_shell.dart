@@ -36,7 +36,7 @@ class AppShell extends ConsumerWidget {
         location.startsWith('/reports') || location.startsWith('/erp') ||
         location.startsWith('/notifications') || location.startsWith('/ai') ||
         location.startsWith('/integrations') || location.startsWith('/infrastructure') ||
-        location.startsWith('/audit')) return 5;
+        location.startsWith('/audit') || location.startsWith('/approvals')) return 5;
     return -1;
   }
 
@@ -135,13 +135,14 @@ class AppShell extends ConsumerWidget {
                     if (canOpen('/users')) _MoreItem(icon: Icons.manage_accounts_outlined, title: 'إدارة المستخدمين', selected: current.startsWith('/users'), onTap: () => _navigate(sheetContext, '/users')),
                   ],
                 ),
-                if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/settings/excel-training','/settings','/profile'].any(canOpen))
+                if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/settings','/profile'].any(canOpen))
                   _MoreGroup(
                   title: isArabic ? 'مركز التحكم' : 'Control',
                   icon: Icons.settings_suggest_outlined,
-                  expanded: ['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/settings/excel-training','/settings','/profile'].any(current.startsWith),
+                  expanded: ['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/settings','/profile'].any(current.startsWith),
                   children: [
                     if (canOpen('/erp')) _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية والتشغيل', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
+                    if (canOpen('/approvals')) _MoreItem(icon: Icons.fact_check_outlined, title: 'مركز الموافقات', selected: current.startsWith('/approvals'), onTap: () => _navigate(sheetContext, '/approvals')),
                     if (canOpen('/reports')) _MoreItem(icon: Icons.assessment_outlined, title: 'التقارير والتحليلات', selected: current.startsWith('/reports'), onTap: () => _navigate(sheetContext, '/reports')),
                     if (canOpen('/notifications')) _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _navigate(sheetContext, '/notifications')),
                     if (canOpen('/ai')) _MoreItem(icon: Icons.auto_awesome_outlined, title: 'مساعد CODEX', selected: current.startsWith('/ai'), onTap: () => _navigate(sheetContext, '/ai')),
