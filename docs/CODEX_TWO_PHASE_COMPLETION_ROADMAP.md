@@ -44,7 +44,7 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 
 ### 4. Contracts, documents, invoices, and payments
 1. Keep contract creation, status, value, dates, client/project links, and document attachment.
-2. Add document versioning/replacement history, uploader identity, timestamps, and download audit.
+2. Preserve document version/replacement lineage, uploader identity, timestamps, and signed-URL issuance audit.
 3. Do not add or retain an electronic-signature workflow.
 4. Complete invoice balances, payment receipts, references, attachments, and reversal review.
 5. Prevent duplicate reversals and reversal amounts exceeding eligible paid balances.
@@ -68,7 +68,7 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 - Every visible action has a real outcome and server-side authorization.
 - Client → CRM → sales → contract/document → invoice/payment workflows are traceable.
 - Task dependencies are enforced server-side, not only in Flutter.
-- Contract documents have version and audit history; there is no signing feature.
+- Contract documents preserve version lineage and audit signed-URL issuance; actual file-download completion is not confirmed. There is no signing feature.
 - Core screens pass the agreed visual review matrix.
 - Known security and backup gaps are documented and resolved or explicitly accepted.
 
@@ -122,13 +122,13 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 
 - A read-only Production catalog inspection found no task-status trigger or RPC that checks predecessor completion/start conditions before a task status update. The existing task update trigger protects assignment/creator/client ownership fields only. The dependency-set RPC validates and atomically replaces dependency edges; it does not enforce status transitions. Server-side dependency enforcement remains a release-blocking Phase 1 item.
 - The Production payment reversal RPC definitions were inspected read-only. Reversal requests serialize on a payment advisory lock, reserve pending and completed amounts, and reject requests exceeding the original payment amount. Review is restricted to Finance managers and only pending reversals can be reviewed; invoice balance changes occur in the same transaction as approval. The UI now calls this an **internal payment-ledger reversal**, explicitly stating that approval does not issue an external bank/payment-gateway refund.
-- Contract document rows already record uploader UID and creation time. The contract document list now displays local upload date/time and, only when the viewer has team-directory permission, the uploader's directory name. This is metadata visibility, not true version lineage: there is still no replacement/version relationship or download audit event. Those remain open.
+- Production contract documents now include version groups, version numbers, previous-version links, and a current-version marker. A database trigger enforces same-contract sequential versions and immutable version identity; document history cannot be hard-deleted when a successor exists. The Flutter UI uploads new versions and logs `signed_url_issued` to `audit_logs` before opening the signed URL. This records link issuance, not proof that the recipient downloaded the file.
 - Electronic-signature UI and Dart permissions are absent, but legacy signature tables and related database permission rows remain in Production. Their reviewed schema cleanup is still outstanding.
 - The latest route inventory has not been accepted screen-by-screen across all 33 routes. Role-by-role action acceptance and a verified backup/restore drill also remain outstanding.
 - A fresh Production Supabase Issues read reports 19 authenticated-callable `SECURITY DEFINER` function findings, Leaked Password Protection disabled, and 3 multiple-permissive-SELECT-policy performance findings (all on attendance tables). The health check currently reports no findings. These are review/remediation items, not proof that each function is exploitable; each function needs an authorization-purpose review before changing its execution grants or security mode.
 - No tests, analyzer, build, Production schema change, merge, or deployment was performed during this follow-up.
 
-**Phase 1 status: NOT COMPLETE.** The work above closes some UI clarity and audit-visibility gaps, but the outstanding server-side enforcement, document version/audit schema, signature-schema cleanup, visual/permission acceptance, and security/backup evidence prevent an honest Phase 1 completion sign-off.
+**Phase 1 status: NOT COMPLETE.** The remaining blockers are role-by-role and route-by-route acceptance, legacy signature-schema cleanup review, visual/permission acceptance, and security/backup evidence. Contract document version lineage and signed-URL issuance auditing are now present in Production; actual download completion is not independently verified.
 
 ### Current implementation notes — 25 December 2026
 
@@ -137,10 +137,14 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 - Finance selectors, subscriptions, sales employee lookups, calendar sources, social analytics, AI operations metrics, chat contacts/unread counts, and attendance shift/schedule datasets now load in stable pages instead of silently stopping at fixed row caps.
 - Task dependency checks now use actual task start timestamps through the Production `tasks.started_at` column and its status-transition trigger.
 - Client timeline loading and AI finance insights were also aligned with complete paged data and net-of-approved-reversals calculations.
+- The legacy Admin account's invalid `department='Admin'` value was normalized to null in Production; the existing directory-sync trigger updated `chat_contacts` consistently.
+- Client details now expose permission-scoped assignment history, and assignee directory enrichment is paginated. Production currently has no client-assignment history rows.
+- All 75 database permission keys match the 75 Dart permission keys. The Owner-only permission editor no longer offers an inapplicable override action on Owner cards.
+- Finance reporting currently reads the canonical `client_payments` ledger only; Production currently has no payment rows, so double-counting behavior cannot be validated against live payment examples.
 - PR #38 remains open and draft. No merge, Vercel build/deployment, or Edge Function deployment was performed.
 - Flutter analyzer, tests, and platform builds remain intentionally deferred until the final verification pass.
 
-**Phase 1 remains INCOMPLETE.** The remaining work includes role-by-role acceptance, contract document version lineage/download audit, legacy signature-schema cleanup review, complete backup/restore evidence, and final security/UX acceptance.
+**Phase 1 remains INCOMPLETE.** The remaining work includes role-by-role acceptance, legacy signature-schema cleanup review, complete backup/restore evidence, and final security/UX acceptance. Contract version lineage and signed-URL issuance audit are implemented; actual download completion is not independently verified.
 
 ## Working discipline
 
