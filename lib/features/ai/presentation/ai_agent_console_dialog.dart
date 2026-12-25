@@ -66,7 +66,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     final results = await Future.wait([
       db.from('codex_ai_agents').select().order('created_at', ascending: false),
       db.from('codex_ai_agent_runs')
-          .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,started_at,finished_at,model_provider,model_name,input_tokens,output_tokens,estimated_cost,tool_trace')
+          .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,started_at,finished_at,model_provider,model_name,input_tokens,output_tokens,estimated_cost,execution_attempt,tool_trace')
           .order('created_at', ascending: false)
           .order('id', ascending: false)
           .limit(40),
@@ -113,7 +113,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       final db = ref.read(supabaseClientProvider);
       if (db == null) throw StateError('Supabase غير متصل');
       final rows = await db.from('codex_ai_agent_runs')
-          .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,started_at,finished_at,model_provider,model_name,input_tokens,output_tokens,estimated_cost,tool_trace')
+          .select('id,agent_id,requested_by_uid,status,input_summary,output_summary,error_message,approval_required,approved_by_uid,created_at,started_at,finished_at,model_provider,model_name,input_tokens,output_tokens,estimated_cost,execution_attempt,tool_trace')
           .order('created_at', ascending: false)
           .order('id', ascending: false)
           .range(_runOffset, _runOffset + 39);
@@ -485,6 +485,50 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     }
   }
 
+  Future<void> _retryRun(Map<String, dynamic> run) async {
+    final attempt = (run['execution_attempt'] as num?)?.toInt() ?? 0;
+    final prompt = run['input_summary']?.toString().trim() ?? '';
+    final agentId = run['agent_id']?.toString() ?? '';
+    if (run['status'] != 'failed' || attempt > 0 || prompt.length < 3 || agentId.isEmpty) {
+      _message('لا يمكن إعادة تخطيط هذه المحاولة بأمان. راجع سجل الأدوات أولًا.');
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(codexText(context, 'إعادة إعداد خطة التشغيل')),
+        content: Text(codexText(context,
+          'سيتم إنشاء تشغيل جديد من نفس الطلب، وسيحتاج مراجعة وموافقة جديدة. لن يتم تنفيذ أي إجراء تلقائيًا.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(codexText(context, 'إلغاء')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(codexText(context, 'إنشاء محاولة جديدة')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final response = await ref.read(supabaseClientProvider)!.functions.invoke(
+        'codex-ai-agent-runtime',
+        body: {'action': 'plan', 'agent_id': agentId, 'prompt': prompt},
+      );
+      if (response.status < 200 || response.status >= 300) {
+        throw StateError(response.data.toString());
+      }
+      final data = Map<String, dynamic>.from(response.data as Map);
+      _message(codexText(context, 'تم إنشاء محاولة جديدة للمراجعة: ') +
+          codexText(context, _statusLabel(data['status']?.toString() ?? 'queued')));
+      _refresh();
+    } catch (_) {
+      _message('تعذر إنشاء محاولة جديدة. راجع حالة الوكيل والصلاحيات وحاول مرة أخرى.');
+    }
+  }
+
   Future<void> _cancelRun(Map<String, dynamic> run) async {
     try {
       final response = await ref.read(supabaseClientProvider)!.functions.invoke(
@@ -600,6 +644,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
               final tokenCount = data.runs.fold<int>(0, (sum, run) =>
                   sum + ((run['input_tokens'] as num?)?.toInt() ?? 0) +
                   ((run['output_tokens'] as num?)?.toInt() ?? 0));
+              final knownCostCount = data.runs.where((run) => run['estimated_cost'] != null).length;
               final knownCost = data.runs.fold<double>(0, (sum, run) =>
                   sum + ((run['estimated_cost'] as num?)?.toDouble() ?? 0));
               final pendingApprovals = data.approvalsByRun.values
@@ -655,7 +700,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                   _metricCard(context, codexText(context, 'اكتملت'), succeededCount.toString()),
                   _metricCard(context, codexText(context, 'فشلت'), failedCount.toString()),
                   _metricCard(context, codexText(context, 'Tokens مسجلة'), tokenCount.toString()),
-                  _metricCard(context, codexText(context, 'تكلفة مسجلة'), knownCost.toStringAsFixed(4)),
+                  _metricCard(context, codexText(context, 'تكلفة مسجلة'), knownCostCount == 0 ? codexText(context, 'غير متاح') : knownCost.toStringAsFixed(4)),
                   _metricCard(context, codexText(context, 'متوسط المدة'), _averageDurationLabel(context, data.runs)),
                 ]),
                 const SizedBox(height: 8),
@@ -929,6 +974,20 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                             onPressed: () => _executeRun(run),
                             icon: const Icon(Icons.play_arrow),
                             label: Text(codexText(context, 'تنفيذ')),
+                          ),
+                        if (run['status'] == 'failed' &&
+                            (run['execution_attempt'] as num? ?? 0) == 0 &&
+                            (run['requested_by_uid'] == currentUid || canManage))
+                          TextButton.icon(
+                            onPressed: () => _retryRun(run),
+                            icon: const Icon(Icons.replay_rounded),
+                            label: Text(codexText(context, 'إعادة إعداد الخطة')),
+                          ),
+                        if (run['status'] == 'failed' &&
+                            ((run['execution_attempt'] as num?)?.toInt() ?? 0) > 0)
+                          Text(
+                            codexText(context, 'توقف بعد بدء التنفيذ. راجع سجل الأدوات قبل إعادة المحاولة لتجنب تكرار إجراء ناجح.'),
+                            style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.error),
                           ),
                         if (['queued', 'awaiting_approval', 'running'].contains(run['status']) &&
                             (run['requested_by_uid'] == currentUid || canManage))
