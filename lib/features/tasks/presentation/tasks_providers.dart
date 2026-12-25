@@ -98,16 +98,18 @@ class TasksActions {
       ref.invalidate(tasksProvider);
       ref.invalidate(offlineTaskStatusQueueProvider);
       return summary;
-    } on SocketException catch (error, stackTrace) {
-      return _pendingSummary(outbox, uid, error, stackTrace);
     } on TimeoutException catch (error, stackTrace) {
-      return _pendingSummary(outbox, uid, error, stackTrace);
-    } on HttpException catch (error, stackTrace) {
       return _pendingSummary(outbox, uid, error, stackTrace);
     } on PostgrestException catch (error, stackTrace) {
       // Structured Postgres errors are server rejections, not offline states.
       if (error.code != null && error.code!.isNotEmpty) rethrow;
       return _pendingSummary(outbox, uid, error, stackTrace);
+    } catch (error, stackTrace) {
+      // Keep the client portable to Flutter Web (dart:io is unavailable there).
+      if (_looksLikeNetworkFailure(error)) {
+        return _pendingSummary(outbox, uid, error, stackTrace);
+      }
+      Error.throwWithStackTrace(error, stackTrace);
     }
   }
 
