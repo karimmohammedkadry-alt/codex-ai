@@ -175,22 +175,6 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
                   pendingCount: pending,
                 ),
                 const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(data.opportunity['title'] as String? ?? codexText(context, 'فرصة بيع'),
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                      const SizedBox(height: 6),
-                      Text('${codexText(context, 'المرحلة')}: ${codexText(context, data.opportunity['stage']?.toString() ?? '')}'),
-                      const SizedBox(height: 8),
-                      Wrap(spacing: 8, children: [
-                        Chip(label: Text('${codexText(context, 'إجمالي الأنشطة')}: ${data.activities.length}')),
-                        Chip(label: Text('${codexText(context, 'متابعات معلقة')}: $pending')),
-                      ]),
-                    ]),
-                  ),
-                ),
                 const SizedBox(height: 12),
                 if (data.activities.isEmpty)
                   Padding(
