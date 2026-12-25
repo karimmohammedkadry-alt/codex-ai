@@ -42,7 +42,7 @@ async function isPwnedPassword(password: string): Promise<boolean> {
     });
     if (!response.ok) throw new Error('Password screening service unavailable');
     const ranges = await response.text();
-    return ranges.split(/\\r?\\n/).some((line) => {
+    return ranges.split(/\r?\n/).some((line) => {
       const [candidate, countText] = line.split(':');
       return candidate?.trim().toUpperCase() === suffix && Number(countText) > 0;
     });
