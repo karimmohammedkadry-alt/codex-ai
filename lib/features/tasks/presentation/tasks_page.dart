@@ -1,6 +1,7 @@
 import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
+import '../../../core/widgets/codex_page_header.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:storage_client/storage_client.dart';
@@ -18,73 +19,12 @@ class _TasksHero extends StatelessWidget {
   const _TasksHero();
 
   @override
-  Widget build(BuildContext context) => Container(
-    clipBehavior: Clip.antiAlias,
-    padding: const EdgeInsets.fromLTRB(20, 20, 18, 18),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-      ),
-      borderRadius: BorderRadius.circular(24),
-      boxShadow: [BoxShadow(
-        color: const Color(0xFF2563EB).withOpacity(.16),
-        blurRadius: 26, offset: const Offset(0, 11),
-      )],
-    ),
-    child: Stack(children: [
-      Positioned(
-        left: -30, top: -44,
-        child: Container(
-          width: 145, height: 145,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withOpacity(.10), width: 18),
-          ),
-        ),
-      ),
-      Row(children: [
-        Expanded(child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.task_alt_rounded, color: Color(0xFFBBD7FF), size: 15),
-              SizedBox(width: 7),
-              Text('CODEX WORKFLOW', style: TextStyle(
-                color: Color(0xFFBBD7FF), fontSize: 9,
-                letterSpacing: 1.35, fontWeight: FontWeight.w900,
-              )),
-            ]),
-            SizedBox(height: 10),
-            Text(codexText(context, 'مركز إدارة المهام'), style: TextStyle(
-              color: Colors.white, fontSize: 22,
-              fontWeight: FontWeight.w900, height: 1.2,
-            )),
-            SizedBox(height: 7),
-            Text(codexText(context, 'خطط بوضوح، وزّع المسؤوليات، وتابع الإنجاز.'),
-              style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
-          ],
-        )),
-        const SizedBox(width: 12),
-        Container(
-          width: 68, height: 68,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(21),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft, end: Alignment.bottomRight,
-              colors: [Color(0xFF9ACBFF), Color(0xFF2563EB), Color(0xFF102B65)],
-            ),
-            border: Border.all(color: Colors.white.withOpacity(.55), width: 1.2),
-            boxShadow: [BoxShadow(color: Colors.black.withOpacity(.22), blurRadius: 18, offset: const Offset(0, 8))],
-          ),
-          child: const Icon(Icons.account_tree_rounded, color: Colors.white, size: 31),
-        ),
-      ]),
-    ]),
-  );
+  Widget build(BuildContext context) => CodexPageHeader(
+        icon: Icons.task_alt_rounded,
+        title: codexText(context, 'مركز إدارة المهام'),
+        subtitle: codexText(context, 'خطط بوضوح، وزّع المسؤوليات، وتابع الإنجاز.'),
+      );
 }
-
 String _offlineTaskStatusLabel(BuildContext context, String status) =>
     switch (status) {
       'todo' => codexText(context, 'جديدة'),
