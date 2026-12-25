@@ -115,7 +115,7 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 - **Server-side task dependency enforcement is still outstanding.** Do not treat the Flutter check as sufficient protection against direct API calls or concurrent updates.
 - Electronic-signature UI and signature permissions were removed from the application code. Production still contains empty legacy `contract_signatures` and `contract_signature_events` tables and related permission rows; a reviewed cleanup migration is still required to remove those schema artifacts.
 - Existing atomic sales quote/invoice workflows and payment receipt/reversal foundations are present, but full role-by-role and end-to-end acceptance remains outstanding.
-- Verified on 2026-12-25: 245 source migration files match 245 Production ledger entries by exact version; the migration history is aligned. Recheck both sides before every future schema change.
+- Verified on 2026-12-25: 246 source migration files match 246 Production ledger entries by exact version; the migration history is aligned. Recheck both sides before every future schema change.
 - Flutter tests, analyzer, and builds have not been run in this work session. No Production migration, merge to `main`, or Vercel deployment was performed.
 
 ### Follow-up acceptance audit — 19 December 2026
@@ -133,7 +133,7 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 ### Current implementation notes — 25 December 2026
 
 - Production Supabase has 88 public tables, and all 88 have RLS enabled.
-- The 245 SQL migration files in the branch match all 245 Production migration-ledger versions. The latest applied migration adds server-authored self-service attendance timestamps.
+- The 246 SQL migration files in the branch match all 246 Production migration-ledger versions. The latest applied migration normalizes legacy Owner/Admin department values; the preceding migration adds server-authored self-service attendance timestamps.
 - Finance selectors, subscriptions, sales employee lookups, calendar sources, social analytics, AI operations metrics, chat contacts/unread counts, and attendance shift/schedule datasets now load in stable pages instead of silently stopping at fixed row caps.
 - Task dependency checks now use actual task start timestamps through the Production `tasks.started_at` column and its status-transition trigger.
 - Client timeline loading and AI finance insights were also aligned with complete paged data and net-of-approved-reversals calculations.
@@ -149,6 +149,6 @@ This is the active completion plan. It replaces the former three-stage roadmap. 
 ## Working discipline
 
 For every module: **Inventory → implement evidenced gaps → review → acceptance**.  
-For every schema change: prepare and review a migration on the development branch; Production application requires separate explicit approval.  
+For every schema change: prepare and review a migration on the active branch, then apply it to Production only within the Owner's explicit migration authorization for this completion cycle. This does not authorize Edge Function deployments, application deployments, or PR merges.  
 For every release: Preview validation and Production rollout are separate decisions.  
 Do not claim completion without recorded evidence.
