@@ -38,15 +38,25 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
         .select('id,title,client_id,stage,owner_uid,created_by_uid')
         .eq('id', widget.opportunityId)
         .single();
-    final rows = await db
-        .from('sales_activities')
-        .select('id,opportunity_id,client_id,performed_by_uid,activity_type,title,description,outcome,follow_up_at,follow_up_status,occurred_at,created_at')
-        .eq('opportunity_id', widget.opportunityId)
-        .order('occurred_at', ascending: false)
-        .limit(300);
+    const pageSize = 500;
+    final activities = <Map<String, dynamic>>[];
+    var offset = 0;
+    while (true) {
+      final rows = await db
+          .from('sales_activities')
+          .select('id,opportunity_id,client_id,performed_by_uid,activity_type,title,description,outcome,follow_up_at,follow_up_status,occurred_at,created_at')
+          .eq('opportunity_id', widget.opportunityId)
+          .order('occurred_at', ascending: false)
+          .order('id', ascending: false)
+          .range(offset, offset + pageSize - 1);
+      final page = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+      activities.addAll(page);
+      if (page.length < pageSize) break;
+      offset += page.length;
+    }
     return _SalesActivityData(
       Map<String, dynamic>.from(opportunity),
-      rows.map((e) => Map<String, dynamic>.from(e)).toList(),
+      activities,
     );
   }
 
