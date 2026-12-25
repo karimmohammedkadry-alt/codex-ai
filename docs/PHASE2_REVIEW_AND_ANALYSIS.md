@@ -150,3 +150,11 @@ Stage 3 should work from this prioritized register, not start unrelated feature 
 **Release caveat:** this is source-level implementation only. The migration has NOT been applied to Production, cron has NOT been scheduled in the live database, and no SQL/test/build/deploy/merge action was performed. The automation UI currently shows queued/running states in history but has not yet been updated with clearer asynchronous status guidance or manual retry controls.
 
 **UI follow-up:** the automation run history now labels queued/running/succeeded/failed/skipped/awaiting-approval states in Arabic and uses distinct queue/success/failure icons. This is source-only and has not been runtime-verified.
+
+
+### Stage 3 source remediation — AI sales pipeline accuracy (2026-12-25)
+
+- Source review found that \`sales.pipeline.summary\` returned a value named \`open_pipeline_by_currency\` while including terminal \`won\` and \`lost\` opportunities. This overstated open pipeline exposure and could mislead management reporting.
+- The tool input schema now accepts only non-terminal stages (\`lead\`, \`qualified\`, \`proposal\`, \`negotiation\`). The runtime also applies a server-side exclusion for \`won\` and \`lost\`, so the result remains an open-pipeline summary even if a caller bypasses input validation.
+- Added a regression test for accepted open stages, rejected terminal stages, and unknown fields.
+- Source-only change on the isolated development branch. No tests, analyzer, build, database operation, Edge Function deployment, merge, or production release was run.

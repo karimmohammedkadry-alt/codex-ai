@@ -587,8 +587,12 @@ async function executeTool(
     };
   }
   if (key === "sales.pipeline.summary") {
+    // A pipeline forecast must exclude terminal outcomes. The schema only
+    // accepts open stages; this server-side predicate remains authoritative
+    // even if a future caller bypasses the tool input validator.
     let query = userClient.from("sales_opportunities")
       .select("id,stage,amount,currency,probability,expected_close_date")
+      .not("stage", "in", "(won,lost)")
       .limit(Number(input.limit ?? 50))
       .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS));
     if (typeof input.stage === "string") query = query.eq("stage", input.stage);

@@ -70,7 +70,7 @@ const definitions: Record<string, CodexToolDefinition> = {
       type: "object",
       additionalProperties: false,
       properties: {
-        stage: { type: "string", maxLength: 40 },
+        stage: { type: "string", enum: ["lead", "qualified", "proposal", "negotiation"] },
         limit: { type: "integer", minimum: 1, maximum: 100 },
       },
     },
