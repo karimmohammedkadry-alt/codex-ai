@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
+import '../../../core/widgets/codex_page_header.dart';
 
 enum _CalendarKind { task, project, social }
 
@@ -336,26 +337,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
             children: [
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topRight, end: Alignment.bottomLeft,
-                    colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-                  ),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Row(children: [
-                  const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 34),
-                  const SizedBox(width: 14),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('CODEX CALENDAR', style: TextStyle(color: Color(0xFFBBD7FF), fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w900)),
-                    SizedBox(height: 5),
-                    Text(codexText(context, 'كل مواعيد شغلك في مكان واحد'), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
-                    SizedBox(height: 4),
-                    Text(codexText(context, 'المهام والمشروعات وجدول المحتوى'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
-                  ])),
-                ]),
+              CodexPageHeader(
+                icon: Icons.calendar_month_rounded,
+                title: codexText(context, 'كل مواعيد شغلك في مكان واحد'),
+                subtitle: codexText(context, 'المهام والمشروعات وجدول المحتوى'),
               ),
               const SizedBox(height: 16),
               Wrap(spacing: 8, runSpacing: 8, children: [
