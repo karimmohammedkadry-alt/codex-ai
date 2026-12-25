@@ -146,6 +146,67 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
       _ => false,
     };
     if (!widget.canView || !canChangeStatus) return;
+
+    // CODEX records external publication; it does not dispatch posts to providers.
+    // Require a real public URL as evidence before allowing the local status change.
+    String? publishedUrl;
+    if (status == 'published') {
+      final controller = TextEditingController();
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => Directionality(
+          textDirection: Directionality.of(context),
+          child: AlertDialog(
+            title: Text(codexText(context, 'تأكيد النشر الخارجي')),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(codexText(context, 'CODEX لا ينشر تلقائيًا على المنصة. الصق رابط المنشور المنشور بالفعل لتسجيله كدليل.')),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: controller,
+                  keyboardType: TextInputType.url,
+                  decoration: InputDecoration(
+                    labelText: codexText(context, 'رابط المنشور'),
+                    hintText: 'https://',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(codexText(context, 'إلغاء')),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final uri = Uri.tryParse(controller.text.trim());
+                  if (uri == null ||
+                      (uri.scheme != 'https' && uri.scheme != 'http') ||
+                      uri.host.isEmpty) {
+                    ScaffoldMessenger.of(dialogContext).showSnackBar(
+                      SnackBar(content: Text(codexText(context, 'أدخل رابطًا صحيحًا يبدأ بـ https:// أو http://'))),
+                    );
+                    return;
+                  }
+                  Navigator.pop(dialogContext, true);
+                },
+                child: Text(codexText(context, 'تأكيد التسجيل')),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (confirmed != true || !mounted) {
+        controller.dispose();
+        return;
+      }
+      publishedUrl = controller.text.trim();
+      controller.dispose();
+    }
+
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
@@ -153,10 +214,12 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
         'p_post_id': row['id'],
         'p_status': status,
         'p_scheduled_at': scheduledAt?.toUtc().toIso8601String(),
-        'p_post_url': null,
+        'p_post_url': publishedUrl,
       });
       _refresh();
-      if (status == 'published') _message('تم تسجيل حالة المنشور كمنشور داخل CODEX. لم يتم إرسال منشور إلى المنصة من هذه العملية.');
+      if (status == 'published') {
+        _message('تم تسجيل النشر الخارجي ورابطه داخل CODEX فقط. لم يتم إرسال أي محتوى إلى المنصة من التطبيق.');
+      }
     } catch (e) {
       _message('تعذر تحديث حالة المحتوى. تحقق من الحالة الحالية والصلاحيات.');
     }
