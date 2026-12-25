@@ -22,7 +22,7 @@ enum CodexPermission {
   viewAttendance, viewAllAttendance, manageAttendance, reviewAttendance,
   viewContracts, manageContracts, viewKnowledge, manageKnowledge,
   viewAutomation, manageAutomation, viewAi, manageAi, viewIntegrations, manageIntegrations,
-  viewPhases, managePhases, viewQa, manageQa, viewBugs, createBugs, manageBugs, viewDeployments, manageDeployments, viewSales, manageSales, viewInfrastructure, manageInfrastructure,
+  viewPhases, managePhases, viewQa, manageQa, viewBugs, createBugs, manageBugs, viewDeployments, manageDeployments, viewSales, createOwnSales, manageSales, viewInfrastructure, manageInfrastructure,
   generateWeeklyReports, viewOwnerWeeklyReports, viewTickets, viewAllTickets, createTickets, manageTickets, manageWhatsapp,
 }
 
@@ -93,6 +93,7 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.viewDeployments: return 'deployments.view';
     case CodexPermission.manageDeployments: return 'deployments.manage';
     case CodexPermission.viewSales: return 'sales.view';
+    case CodexPermission.createOwnSales: return 'sales.create_own';
     case CodexPermission.manageSales: return 'sales.manage';
     case CodexPermission.viewInfrastructure: return 'infrastructure.view';
     case CodexPermission.manageInfrastructure: return 'infrastructure.manage';
@@ -154,6 +155,7 @@ class AccessPolicy {
     if (templatePermission != null) return templatePermission;
     final rolePermissions = _rolePermissions;
     if (rolePermissions != null) return rolePermissions[permission] ?? false;
+    if (permission == CodexPermission.createOwnSales) return department == 'sales';
     switch (permission) {
       case CodexPermission.viewHome:
       case CodexPermission.viewClients:
