@@ -200,7 +200,7 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.error_outline_rounded, size: 40),
                 const SizedBox(height: 8),
-                Text('${codexText(context, 'تعذر تحميل التحليلات')}: ${snapshot.error}', textAlign: TextAlign.center),
+                Text(codexText(context, 'تعذر تحميل التحليلات. تحقق من الاتصال وحاول مرة أخرى.'), textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: _refresh,
