@@ -347,8 +347,11 @@ class TasksPage extends ConsumerWidget {
                             ? (checked) async {
                                 try {
                                   final summary = await ref.read(tasksActionsProvider).changeStatus(task, checked == true ? TaskStatus.done : TaskStatus.todo);
-                                  if (context.mounted && summary.pending > 0) {
-                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم حفظ تغيير الحالة مشفّرًا وسيُعاد إرساله عند توفر الاتصال.'))));
+                                  if (context.mounted && (summary.pending > 0 || summary.conflicts > 0)) {
+                                    final message = summary.conflicts > 0
+                                        ? 'فيه تعارض في حالة مهمة؛ محتاج مراجعة قبل إعادة المحاولة.'
+                                        : 'التغيير محفوظ مشفّرًا، ولسه ما اتأكدش وصوله للخادم. هنجرب تاني عند فتح المهام.';
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, message))));
                                   }
                                 } catch (error) {
                                   if (context.mounted) {
@@ -408,8 +411,11 @@ class TasksPage extends ConsumerWidget {
                                   final next = TaskStatus.values[(task.status.index + 1) % TaskStatus.values.length];
                                   try {
                                     final summary = await ref.read(tasksActionsProvider).changeStatus(task, next);
-                                    if (context.mounted && summary.pending > 0) {
-                                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم حفظ تغيير الحالة مشفّرًا وسيُعاد إرساله عند توفر الاتصال.'))));
+                                    if (context.mounted && (summary.pending > 0 || summary.conflicts > 0)) {
+                                      final message = summary.conflicts > 0
+                                          ? 'فيه تعارض في حالة مهمة؛ محتاج مراجعة قبل إعادة المحاولة.'
+                                          : 'التغيير محفوظ مشفّرًا، ولسه ما اتأكدش وصوله للخادم. هنجرب تاني عند فتح المهام.';
+                                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, message))));
                                     }
                                   } catch (error) {
                                     if (context.mounted) {
