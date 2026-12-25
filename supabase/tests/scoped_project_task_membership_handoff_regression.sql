@@ -50,13 +50,13 @@ begin
   end if;
 
   v_definition := pg_catalog.pg_get_functiondef(v_rpc);
-  if pg_catalog.position('private.lock_codex_project_for_task_creation' in v_definition) = 0
-     or pg_catalog.position('private.add_codex_task_assignee_to_project' in v_definition) = 0 then
+  if pg_catalog.strpos(v_definition, 'private.lock_codex_project_for_task_creation') = 0
+     or pg_catalog.strpos(v_definition, 'private.add_codex_task_assignee_to_project') = 0 then
     raise exception 'Public task RPC does not use both scoped helper functions';
   end if;
 
-  if pg_catalog.position('insert into public.tasks' in v_definition)
-       > pg_catalog.position('private.add_codex_task_assignee_to_project' in v_definition) then
+  if pg_catalog.strpos(v_definition, 'insert into public.tasks')
+       > pg_catalog.strpos(v_definition, 'private.add_codex_task_assignee_to_project') then
     raise exception 'Assignee membership handoff must occur after task creation';
   end if;
 end;
