@@ -67,6 +67,7 @@ final attendanceMonthlyRecordsProvider = FutureProvider.autoDispose<List<Map<Str
         .lt('work_date', endKey)
         .order('work_date', ascending: false)
         .order('check_in_at', ascending: false)
+        .order('id', ascending: true)
         .range(offset, offset + 999);
     final page = rows.map((row) => Map<String, dynamic>.from(row)).toList();
     output.addAll(page);
