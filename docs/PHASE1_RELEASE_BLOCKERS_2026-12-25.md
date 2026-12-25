@@ -80,7 +80,7 @@ No offline mutation queue or local business-data cache has been introduced in th
 ## Verification boundaries
 
 - The Flutter analyzer initially caught a malformed conditional widget-list declaration in the Sales UI on commit `bd76a9b`; it was corrected in `a234bec`. On `a234bec`, the automatic Flutter workflow completed successfully, including analyzer and widget/unit tests.
-- On the later HIBP/password code commit `2ed19af`, the latest automatic Flutter analyzer step passed and widget/unit tests were still in progress at the last check. Edge Function type-check passed. Web and Windows builds were still in progress; the Android APK job was cancelled before its build step. This is not a full 4/4 green result.
+- On the later HIBP/password code commit `2ed19af`, automatic Flutter verification passed, including analyzer and widget/unit tests. Edge Function type-check passed. Web and Windows builds were still in progress at the latest check; the Android APK job was cancelled before its build step. This is not a full 4/4 green result.
 - Vercel Preview for the newest branch head is blocked by the Vercel build-rate limit (`build-rate-limit`). The older Preview for `a234bec` reached READY, but it predates the HIBP/password changes. No Vercel plan upgrade or Production deployment was made.
 - No Vercel Production deployment, PR merge, plan upgrade, employee account creation, fake production data, or test environment was performed.
 - Flutter tests/analyzer/build remain deferred until the final test pass as requested.
