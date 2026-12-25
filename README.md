@@ -111,6 +111,8 @@ The following social OAuth/sync functions were deployed to production in Phase 6
 - `social-sync`
 - `social-sync-scheduler`
 
+The latest production inventory confirms **12 deployed Edge Functions**. The deployed `codex-ai-agent-runtime` is active at version 1 but is older than the current branch source; the branch includes runtime lease/heartbeat and CORS-origin hardening that has not been deployed. Do not infer that current branch Edge Function source is live. `codex-automation-engine` remains intentionally retired and returns HTTP 410.
+
 Do not treat Meta/TikTok account authorization or provider synchronization as production-ready until their required server-side secrets are configured and a real account connection/sync is tested. Required secrets include META_APP_ID, META_APP_SECRET, META_GRAPH_API_VERSION, TIKTOK_CLIENT_KEY, and TIKTOK_CLIENT_SECRET.
 
 The AI assistant requires the `GEMINI_API_KEY` Edge Function secret. Never place service-role or secret keys in Flutter, Web assets, GitHub source files, or client build arguments. Only a publishable/legacy anon key belongs in the client.
