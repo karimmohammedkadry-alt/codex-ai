@@ -290,7 +290,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
                             ...pending.map((entry) => _ReviewCard(
                               entry: entry,
                               employeeName: _employeeName(entry['employee_uid'] as String?),
-                              canReview: entry['submitted_by_uid']?.toString() != uid,
+                              canReview: canManage && entry['submitted_by_uid']?.toString() != uid,
                               onApprove: () => _review(entry, true),
                               onReject: () => _review(entry, false),
                             )),
