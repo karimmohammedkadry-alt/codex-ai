@@ -542,9 +542,16 @@ class AppShell extends ConsumerWidget {
     final visibleDestinations = destinations
         .where((destination) => policy?.allowsLocation(destination.location) ?? false)
         .toList();
-    // Keep the shell structurally valid while the permission policy is loading.
+    // If a restricted account can open only a secondary module (for example
+    // Reports or Attendance), never show an inaccessible Home shortcut.
+    final fallbackDestination = _ShellDestination(
+      label: _localizedMenuText('الملف الشخصي', Localizations.localeOf(context).languageCode),
+      icon: Icons.person_outline_rounded,
+      selectedIcon: Icons.person_rounded,
+      location: '/profile',
+    );
     final safeVisibleDestinations = visibleDestinations.isEmpty
-        ? <_ShellDestination>[destinations.first]
+        ? <_ShellDestination>[fallbackDestination]
         : visibleDestinations;
     final selectedPath = selected < 0 ? null : destinations[selected].location;
     final visibleSelected = safeVisibleDestinations.indexWhere((destination) => destination.location == selectedPath);
@@ -552,7 +559,7 @@ class AppShell extends ConsumerWidget {
         .where((destination) => policy?.allowsLocation(destination.location) ?? false)
         .toList();
     final phoneDestinations = allowedPhoneDestinations.isEmpty
-        ? <_ShellDestination>[destinations.first]
+        ? <_ShellDestination>[safeVisibleDestinations.first]
         : allowedPhoneDestinations;
     // The phone bar is a filtered subset, so it needs its own selected index.
     // Reusing visibleSelected can highlight the wrong tab when earlier routes
