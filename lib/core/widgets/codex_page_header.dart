@@ -25,19 +25,19 @@ class CodexPageHeader extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < 560;
+        final compact = constraints.maxWidth < 680;
         final identity = Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              width: compact ? 44 : 50,
-              height: compact ? 44 : 50,
+              width: compact ? 42 : 50,
+              height: compact ? 42 : 50,
               decoration: BoxDecoration(
                 color: color.withOpacity(.09),
                 borderRadius: BorderRadius.circular(CodexColors.radiusMd),
                 border: Border.all(color: color.withOpacity(.13)),
               ),
-              child: Icon(icon, color: color, size: compact ? 22 : 25),
+              child: Icon(icon, color: color, size: compact ? 21 : 25),
             ),
             const SizedBox(width: CodexColors.spacingMd),
             Expanded(
@@ -62,6 +62,7 @@ class CodexPageHeader extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleLarge?.copyWith(
+                      fontSize: compact ? 17 : null,
                       fontWeight: FontWeight.w900,
                       letterSpacing: -.25,
                     ),
@@ -83,7 +84,7 @@ class CodexPageHeader extends StatelessWidget {
         );
 
         return Container(
-          padding: EdgeInsets.all(compact ? 14 : CodexColors.spacingLg),
+          padding: EdgeInsets.all(compact ? 13 : CodexColors.spacingLg),
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(CodexColors.radiusLg),
@@ -102,7 +103,7 @@ class CodexPageHeader extends StatelessWidget {
                   children: [
                     identity,
                     if (action != null) ...[
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: action!,
