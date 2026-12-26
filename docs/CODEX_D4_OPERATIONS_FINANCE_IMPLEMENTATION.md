@@ -1,0 +1,35 @@
+# CODEX D4 — Operations & Finance redesign
+
+Status: implemented on `design/d4-operations-finance-2026-12-26`
+Base: `design/d3-business-hub-2026-12-26`
+
+## Design intent
+
+D4 is a full presentation and information-hierarchy redesign across operational delivery and finance screens. It replaces generic/gradient introductions and dense summary presentation with structured workspace headers, contextual metrics, clearer record cards, and responsive wrapping. The goal is to make delivery status, ownership, deadlines, receivables, payment evidence, and contract state easier to scan.
+
+## Screens updated
+
+- **Projects workspace** — new operations header with live total/active/overdue metrics; project cards now prioritize project identity, status, description, priority, due date, and the action to open the project workspace.
+- **Project lifecycle** — replaced the large blue gradient hero with a compact neutral header aligned to the shared design system. Existing phases, task timeline/dependencies, baseline capture, QA, bugs, deployment records, and permission gates remain.
+- **Tasks workspace** — new task execution header with total/open/overdue summaries integrated into the header. Removed duplicate summary cards below it. Existing search, status/assignment/priority filters, project/client filters, task create/edit/delete, dependencies, attachments, encrypted offline status queue, and conflict resolution remain.
+- **Unified calendar** — new schedule header with all-events/today/selected-day metrics. Existing task/project/content filters, month/week switching, date selection, and event navigation remain.
+- **Invoices and collections** — replaced the gradient billing hero and compact KPI cards with a neutral billing workspace header and structured collection metrics. Existing multi-currency totals, invoice drafting, issue/status workflow, PDF sharing, payment recording, receipt attachments, reversal requests/reviews, and permissions remain.
+- **Client contracts** — replaced the gradient agreements hero, redesigned contract metrics and cards, and clarified contract number/value, client identity, status, documents, and linked project actions. Existing document access, status transitions, and create-project-from-contract action remain.
+- **Finance operations** — redesigned shared finance KPI cards. Existing payment/expense creation and management, payment status actions, financial export permission requirements, project financials, and subscription panels remain.
+- **Localization** — added English translations for the new Operations & Finance page hierarchy and labels.
+
+## Preserved scope
+
+- No Supabase schema, migration, RLS, RPC, provider, repository, or business-rule changes.
+- No role definitions or permission keys changed.
+- No social module, login, or app-shell changes.
+- No data was created, edited, or deleted.
+- No merge, pull request, or Vercel deployment.
+
+## Validation
+
+- Read the current D3 source before editing and created D4 from that exact branch head.
+- Verified source anchors before replacing the targeted presentation widgets.
+- Re-fetched changed files and checked that key task offline/sync behavior, project lifecycle tabs, calendar event navigation, invoice receipt/reversal flows, contract document/status/project actions, and finance actions remain referenced.
+- Targeted source checks are recorded in the D4 implementation review.
+- Flutter analyze, tests, builds, and visual acceptance on desktop/tablet/mobile are deferred to the final verification stage, as requested.
