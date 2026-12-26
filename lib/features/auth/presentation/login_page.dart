@@ -115,11 +115,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final compact = constraints.maxWidth < 420;
+            final shortViewport = constraints.maxHeight < 640;
             return Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 18 : 28,
+                  vertical: shortViewport ? 18 : 32,
+                ),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
+                  constraints: const BoxConstraints(maxWidth: 440),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -128,8 +133,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       children: [
                         Center(
                           child: Container(
-                            width: 76,
-                            height: 76,
+                            width: compact ? 68 : 76,
+                            height: compact ? 68 : 76,
                             decoration: BoxDecoration(
                               color: const Color(0xFFEFF6FF),
                               borderRadius: BorderRadius.circular(22),
@@ -140,14 +145,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               'C',
                               style: TextStyle(
                                 color: Color(0xFF2563EB),
-                                fontSize: 54,
+                                fontSize: compact ? 48 : 54,
                                 height: 1,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 42),
+                        SizedBox(height: shortViewport ? 28 : 42),
                         _FieldLabel(english ? 'Username' : 'اسم المستخدم'),
                         const SizedBox(height: 9),
                         TextFormField(
@@ -164,7 +169,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               ? (english ? 'Enter your username' : 'اكتب اسم المستخدم')
                               : null,
                         ),
-                        const SizedBox(height: 22),
+                        SizedBox(height: shortViewport ? 16 : 22),
                         _FieldLabel(english ? 'Password' : 'كلمة المرور'),
                         const SizedBox(height: 9),
                         TextFormField(
@@ -219,7 +224,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 30),
+                        SizedBox(height: shortViewport ? 22 : 30),
                         SizedBox(
                           height: 54,
                           child: FilledButton(
