@@ -6,9 +6,9 @@ alter table public.app_users
   add column if not exists deleted_at timestamptz,
   add column if not exists deleted_by_uid text;
 
-create index if not exists app_users_active_directory_idx
+create index if not exists app_users_directory_idx
   on public.app_users (full_name, firebase_uid)
-  where is_active = true and deleted_at is null;
+  where deleted_at is null;
 
 create or replace function public.get_codex_effective_permissions()
 returns jsonb
