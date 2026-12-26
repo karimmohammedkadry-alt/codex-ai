@@ -148,7 +148,7 @@ final codexUpdateProvider = FutureProvider<CodexUpdateInfo?>((ref) async {
       downloadUrl ??= decoded['html_url'] as String?;
     }
 
-    final campaignTag = RegExp(r'(?im)^codex-campaign:\s*([a-z_-]+)')
+    final campaignTag = RegExp(r'^codex-campaign:\s*([a-z_-]+)', caseSensitive: false, multiLine: true)
         .firstMatch(releaseBody)
         ?.group(1);
     final bodyNotes = releaseBody
