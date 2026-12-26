@@ -101,17 +101,34 @@ class SupabaseTasksRepository implements TasksRepository {
       'actual_minutes': task.actualMinutes,
     };
     if (task.createdByUid == null) {
-      await _client.from('tasks').insert({
-        'id': task.id,
-        ...values,
-        'created_by_uid': uid,
-      });
+      final inserted = await _client
+          .from('tasks')
+          .insert({
+            'id': task.id,
+            ...values,
+            'created_by_uid': uid,
+          })
+          .select('id')
+          .maybeSingle();
+      if (inserted == null) {
+        throw StateError('لم يتم حفظ المهمة؛ لم يؤكد الخادم إنشاء السجل.');
+      }
     } else {
       // Existing task status changes must use the idempotent status RPC.
       // General edits are deliberately unable to bypass dependency/version guards.
       values.remove('status');
       values.remove('completed_at');
-      await _client.from('tasks').update(values).eq('id', task.id);
+      final updated = await _client
+          .from('tasks')
+          .update(values)
+          .eq('id', task.id)
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError(
+          'لم يتم حفظ التعديلات؛ المهمة غير موجودة أو لا تملك صلاحية تعديلها.',
+        );
+      }
     }
   }
 
