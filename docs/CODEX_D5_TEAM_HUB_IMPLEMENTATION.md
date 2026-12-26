@@ -31,6 +31,9 @@
 - Preserved the existing target creation, own-progress submission, manager review, pending/approved/rejected lifecycle, and permission checks.
 - Progress remains based on approved actual values; pending updates are not treated as approved.
 
+### Attendance
+- Reviewed the attendance landing layout and retained its existing D1 `CodexPageHeader`, server-derived Cairo business date, summary metrics, attendance actions, approval panel, and permission-gated export/shift actions; no duplicate header or behavior change was needed.
+
 ### Personal profile
 - Replaced the gradient account hero with a clean identity summary and neutral role/department tags.
 - Preserved profile name update through the existing RPC and password update through the existing auth service.
