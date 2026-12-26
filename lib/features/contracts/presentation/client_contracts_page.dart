@@ -542,7 +542,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
           const SizedBox(height: 13),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if ((c['contract_number'] as String?)?.isNotEmpty == true) _ContractInfoPill(label: codexText(context, 'رقم العقد'), value: c['contract_number'].toString()),
-            if (value != null) _ContractInfoPill(label: codexText(context, 'قيمة العقد'), value: '$value \${c['currency'] ?? 'EGP'}'),
+            if (value != null) _ContractInfoPill(label: codexText(context, 'قيمة العقد'), value: '$value ${c['currency'] ?? 'EGP'}'),
           ]),
           if ((c['description'] as String?)?.isNotEmpty == true) ...[
             const SizedBox(height: 10),
