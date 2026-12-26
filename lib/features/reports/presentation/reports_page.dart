@@ -222,6 +222,10 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
       final bytes = await client.storage
           .from('owner-weekly-reports')
           .download(path);
+      if (bytes.length < 5 ||
+          String.fromCharCodes(bytes.take(5)) != '%PDF-') {
+        throw const FormatException('The stored report is not a valid PDF file.');
+      }
       final filename = path.split('/').last.isEmpty
           ? 'CODEX-report.pdf'
           : path.split('/').last;
