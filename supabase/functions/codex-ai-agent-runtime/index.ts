@@ -1115,6 +1115,11 @@ async function planAutomationRequest(
     return json({ error: "This request is no longer pending or has reached its retry limit." }, 409, origin);
   }
 
+  const claimedAttempt = Number(request.attempt_count);
+  if (!Number.isInteger(claimedAttempt) || claimedAttempt < 1 || claimedAttempt > 3) {
+    throw new Error("The AI review request claim returned an invalid attempt number.");
+  }
+
   const { data: agent, error: agentError } = await userClient
     .from("codex_ai_agents")
     .select("id")
@@ -1134,11 +1139,6 @@ async function planAutomationRequest(
       .eq("claimed_by_uid", userId)
       .eq("attempt_count", claimedAttempt);
     return json({ error: "The configured CODEX Operations Assistant is unavailable." }, 503, origin);
-  }
-
-  const claimedAttempt = Number(request.attempt_count);
-  if (!Number.isInteger(claimedAttempt) || claimedAttempt < 1 || claimedAttempt > 3) {
-    throw new Error("The AI review request claim returned an invalid attempt number.");
   }
 
   const eventContext = {
