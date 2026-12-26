@@ -578,15 +578,22 @@ class _ContractsData {
   final List<Map<String,dynamic>> contracts,clients;
 }
 class _Metric extends StatelessWidget {
-  const _Metric(this.label,this.value);
-  final String label; final int value;
-  @override Widget build(BuildContext context) => Card(child: Padding(
-    padding: const EdgeInsets.symmetric(vertical:13,horizontal:8),
-    child: Column(children: [
-      Text('$value',style: const TextStyle(fontSize:21,fontWeight:FontWeight.w900)),
-      const SizedBox(height:3), Text(label,textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodySmall),
+  const _Metric(this.label, this.value);
+  final String label;
+  final int value;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(13),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(15), border: Border.all(color: Theme.of(context).dividerColor.withOpacity(.7))),
+    child: Row(children: [
+      Container(width: 36, height: 36, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withOpacity(.09), borderRadius: BorderRadius.circular(11)), child: Icon(Icons.description_outlined, color: Theme.of(context).colorScheme.primary, size: 19)),
+      const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('$value', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+      ])),
     ]),
-  ));
+  );
 }
 
 class _ContractDialog extends StatefulWidget {
@@ -653,78 +660,23 @@ class _ContractDialogState extends State<_ContractDialog> {
 
 class _ContractsHero extends StatelessWidget {
   const _ContractsHero();
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2563EB).withValues(alpha: .14),
-            blurRadius: 22,
-            offset: const Offset(0, 11),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          PositionedDirectional(
-            end: -30,
-            top: -44,
-            child: Transform.rotate(
-              angle: -.18,
-              child: Icon(Icons.description_rounded, size: 190, color: Colors.white.withValues(alpha: .055)),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 43,
-                      height: 43,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .13),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white.withValues(alpha: .12)),
-                      ),
-                      child: const Icon(Icons.verified_user_outlined, color: Colors.white, size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text(
-                        'CODEX CLIENT AGREEMENTS',
-                        style: TextStyle(color: Color(0xFFEAF1FF), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0),
-                      ),
-                    ),
-                    const Text('LEGAL', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-                  ],
-                ),
-                const SizedBox(height: 22),
-                Text(
-                  codexText(context, 'عقود واتفاقيات العملاء'),
-                  style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, height: 1.2),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  codexText(context, 'نظرة منظمة على الاتفاقيات، حالتها، قيمتها والعميل المرتبط بكل عقد؛ من المسودة وحتى الإغلاق.'),
-                  style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 12, height: 1.7),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: theme.dividerColor.withOpacity(.7))),
+      child: Row(children: [
+        Container(width: 48, height: 48, decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.09), borderRadius: BorderRadius.circular(14)), child: Icon(Icons.verified_user_outlined, color: theme.colorScheme.primary, size: 24)),
+        const SizedBox(width: 13),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(codexText(context, 'مركز العمليات / الاتفاقيات'), style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w900, letterSpacing: .5)),
+          const SizedBox(height: 4),
+          Text(codexText(context, 'عقود واتفاقيات العملاء'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(codexText(context, 'تابع حالة الاتفاقيات وقيمتها ومستنداتها، من المسودة والمراجعة وحتى التفعيل والإغلاق.'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5)),
+        ])),
+      ]),
     );
   }
 }
