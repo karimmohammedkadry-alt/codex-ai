@@ -379,7 +379,7 @@ class EncryptedTaskStatusOutbox {
         return replacement;
       });
 
-  /// Deletes this user's encrypted queue, read snapshot and encryption key.
+  /// Deletes this user's encrypted queue, task snapshots and encryption key.
   /// Never call automatically on sign-out: unsynced work must not be discarded.
   /// Use only after explicit confirmation that the user wants to erase local work.
   Future<void> clearUser(String uid) => _serialized(() async {
