@@ -140,7 +140,7 @@ jobs:
               raise SystemExit("Auth user data section missing.")
           print("Archive structure and required backup components validated.")
           PY
-          (cd restore-work/extracted/backup && sha256sum -c SHA256SUMS)
+          (cd restore-work/extracted && sha256sum -c backup/SHA256SUMS)
 
       - name: Emit safe preflight result
         env:
