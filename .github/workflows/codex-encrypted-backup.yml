@@ -2,8 +2,6 @@ name: CODEX Encrypted Production Backup
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17 2 * * *'
 
 permissions:
   contents: read
@@ -133,6 +131,11 @@ jobs:
           aws s3 cp codex-production-backup.tar.gz.age "s3://${R2_BUCKET}/codex/${stamp}/codex-production-backup.tar.gz.age" --endpoint-url "$endpoint" --only-show-errors
           aws s3 cp codex-production-backup.tar.gz.age.sha256 "s3://${R2_BUCKET}/codex/${stamp}/codex-production-backup.tar.gz.age.sha256" --endpoint-url "$endpoint" --only-show-errors
           aws s3 ls "s3://${R2_BUCKET}/codex/${stamp}/" --endpoint-url "$endpoint"
+          aws s3 cp "s3://${R2_BUCKET}/codex/${stamp}/codex-production-backup.tar.gz.age" ./remote-check.age --endpoint-url "$endpoint" --only-show-errors
+          aws s3 cp "s3://${R2_BUCKET}/codex/${stamp}/codex-production-backup.tar.gz.age.sha256" ./remote-check.sha256 --endpoint-url "$endpoint" --only-show-errors
+          cmp codex-production-backup.tar.gz.age remote-check.age
+          cmp codex-production-backup.tar.gz.age.sha256 remote-check.sha256
+          sha256sum -c remote-check.sha256
 
       - name: Remove plaintext backup files
         if: always()
