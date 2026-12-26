@@ -1207,27 +1207,23 @@ class _LifecycleFormState extends State<_LifecycleForm> {
 class _ProjectLifecycleHero extends StatelessWidget {
   const _ProjectLifecycleHero();
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(22),
-      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
-      boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.13), blurRadius: 20, offset: const Offset(0, 8))],
-    ),
-    child: Row(children: [
-      SizedBox(width: 46, height: 46, child: DecoratedBox(
-        decoration: BoxDecoration(color: Color(0x33FFFFFF), borderRadius: BorderRadius.all(Radius.circular(14))),
-        child: Icon(Icons.account_tree_rounded, color: Colors.white, size: 24),
-      )),
-      SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('PROJECT DELIVERY CONTROL', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.25, fontWeight: FontWeight.w900)),
-        SizedBox(height: 4),
-        Text(codexText(context, 'دورة حياة المشروع'), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
-        SizedBox(height: 3),
-        Text(codexText(context, 'تابع المراحل واختبارات الجودة والعيوب وعمليات النشر.'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.35)),
-      ])),
-    ]),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: theme.dividerColor.withOpacity(.7))),
+      child: Row(children: [
+        Container(width: 44, height: 44, decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.09), borderRadius: BorderRadius.circular(13)), child: Icon(Icons.account_tree_rounded, color: theme.colorScheme.primary)),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(codexText(context, 'مركز العمليات / تسليم المشاريع'), style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w900, letterSpacing: .5)),
+          const SizedBox(height: 4),
+          Text(codexText(context, 'دورة حياة المشروع'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 3),
+          Text(codexText(context, 'المراحل والجدول الزمني واختبارات الجودة والعيوب وعمليات النشر.'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.45)),
+        ])),
+      ]),
+    );
+  }
 }
