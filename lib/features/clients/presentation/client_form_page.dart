@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/codex_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/uuid.dart';
@@ -10,76 +11,25 @@ import 'clients_providers.dart';
 
 class _ClientFormHero extends StatelessWidget {
   const _ClientFormHero({required this.isEditing, this.clientName});
-
   final bool isEditing;
   final String? clientName;
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(23),
-        gradient: const LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF2563EB), Color(0xFF1E3A8A), Color(0xFF080A0F)],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2563EB).withValues(alpha: 0.14),
-            blurRadius: 22,
-            offset: const Offset(0, 9),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.13),
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
-            ),
-            child: Icon(
-              isEditing ? Icons.manage_accounts_rounded : Icons.person_add_alt_1_rounded,
-              color: Colors.white,
-              size: 25,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'CODEX CLIENT MANAGEMENT',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.74),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  codexText(context, isEditing ? 'تحديث ملف العميل' : 'إنشاء ملف عميل جديد'),
-                  style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  codexText(context, isEditing ? (clientName ?? 'مراجعة بيانات العميل') : 'أضف بيانات دقيقة لتسهيل إدارة العلاقة التجارية.'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.82), fontSize: 12, height: 1.5),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: CodexColors.border)),
+      child: Row(children: [
+        Container(width: 48, height: 48, decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(14)), child: Icon(isEditing ? Icons.manage_accounts_outlined : Icons.person_add_alt_1_outlined, color: CodexColors.primary, size: 24)),
+        const SizedBox(width: 13),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(codexText(context, 'مركز الأعمال / العملاء'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .5)),
+          const SizedBox(height: 4),
+          Text(codexText(context, isEditing ? 'تحديث ملف العميل' : 'إنشاء ملف عميل جديد'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(codexText(context, isEditing ? (clientName ?? 'مراجعة بيانات العميل') : 'أضف بيانات دقيقة لتسهيل إدارة العلاقة التجارية.'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(height: 1.5)),
+        ])),
+      ]),
     );
   }
 }
