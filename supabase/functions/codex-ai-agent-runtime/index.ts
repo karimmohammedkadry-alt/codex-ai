@@ -430,7 +430,6 @@ async function callGeminiProvider(
 
 async function callAiProvider(
   preferredProvider: string,
-  preferredModel: string,
   instructions: string,
   prompt: string,
   tools: CodexToolDefinition[],
@@ -524,7 +523,6 @@ async function planRun(
   try {
     const plan = await callAiProvider(
       String(agent.model_provider ?? "gemini").trim().toLowerCase(),
-      String(agent.model_name ?? "").trim(),
       String(agent.system_instructions ?? ""),
       prompt,
       definitions,
@@ -1146,7 +1144,9 @@ Deno.serve(async (req: Request) => {
     const message = String(error).slice(0, 1000);
     const status = /Authentication required|Invalid session/i.test(message) ? 401
       : /permission|authorized|approval/i.test(message) ? 403
-      : /not found/i.test(message) ? 404 : 400;
+      : /not found/i.test(message) ? 404
+      : /No confirmed free AI provider|All configured free AI providers|AI provider/i.test(message) ? 503
+      : 400;
     return json({ error: message }, status, origin);
   }
 });
