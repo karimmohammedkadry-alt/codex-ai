@@ -373,7 +373,7 @@ class _CrmHero extends StatelessWidget {
         Container(width: 46, height: 46, decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.hub_outlined, color: CodexColors.primary)),
         const SizedBox(width: 13),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(codexText(context, 'BUSINESS HUB  /  CUSTOMER RELATIONSHIP'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .5)),
+          Text(codexText(context, 'مركز الأعمال / علاقات العملاء'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .5)),
           const SizedBox(height: 4),
           Text(codexText(context, 'مركز متابعة علاقات العملاء'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
           const SizedBox(height: 5),
