@@ -432,8 +432,6 @@ class AppShell extends ConsumerWidget {
                           const Duration(milliseconds: 300),
                           () => searchWorkspaceRecords(value),
                         );
-                      } else {
-                        searchingRecords = false;
                       }
                     },
                     textDirection: Localizations.localeOf(dialogContext).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
