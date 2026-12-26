@@ -255,8 +255,11 @@ class TasksActions {
     } on PostgrestException catch (error, stackTrace) {
       // Structured Postgres errors are server rejections, not offline states.
       if (error.code != null && error.code!.isNotEmpty) {
+        // A structured Postgres rejection is definitive: remove the optimistic
+        // status locally before attempting a background reconciliation.
+        ref.read(tasksProvider.notifier).applyLocalStatus(task.id, task.status);
         ref.invalidate(offlineTaskStatusQueueProvider);
-        await ref.read(tasksProvider.notifier).refreshQuietly();
+        unawaited(ref.read(tasksProvider.notifier).refreshQuietly());
         rethrow;
       }
       return _pendingSummary(outbox, uid, error, stackTrace);
