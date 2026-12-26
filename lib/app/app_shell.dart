@@ -1188,8 +1188,9 @@ class _SidebarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
     return Padding(padding: const EdgeInsets.only(bottom: 4), child: AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
       decoration: BoxDecoration(color: selected ? primary.withOpacity(.10) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
       child: Material(color: Colors.transparent, child: InkWell(
         borderRadius: BorderRadius.circular(12),
