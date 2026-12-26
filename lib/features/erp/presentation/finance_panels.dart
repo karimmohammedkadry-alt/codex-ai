@@ -79,6 +79,8 @@ class FinanceOperationsPanel extends ConsumerStatefulWidget {
 
 class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel> {
   late Future<_FinanceSnapshot> _future;
+  _FinanceSnapshot? _cachedSnapshot;
+  bool _refreshing = false;
   // Retain an idempotency key after uncertain network outcomes. A retry with
   // identical details resolves to the original payment instead of duplicating it.
   final Map<String, String> _pendingProjectPaymentKeys = {};
@@ -125,7 +127,27 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     );
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (_refreshing) return;
+    setState(() {
+      _refreshing = true;
+      _future = _load();
+    });
+    _future.then(
+      (snapshot) {
+        if (mounted) setState(() => _cachedSnapshot = snapshot);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (mounted && _cachedSnapshot != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(codexText(context, 'تعذر تحديث البيانات المالية. البيانات الحالية ما زالت معروضة.'))),
+          );
+        }
+      },
+    ).whenComplete(() {
+      if (mounted) setState(() => _refreshing = false);
+    });
+  }
 
   Future<List<Map<String, dynamic>>> _fetchAllFinanceRows(String table, String orderColumn) async {
     final client = ref.read(supabaseClientProvider);
@@ -329,11 +351,21 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     return FutureBuilder<_FinanceSnapshot>(
       future: _future,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        if (snapshot.hasData) _cachedSnapshot = snapshot.data;
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            snapshot.data == null && _cachedSnapshot == null) {
           return Card(child: Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())));
         }
-        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(codexText(context, 'تعذر تحميل البيانات المالية الآن. حاول مرة أخرى.'))));
-        final data = snapshot.data!;
+        if (snapshot.hasError && _cachedSnapshot == null) {
+          return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(codexText(context, 'تعذر تحميل البيانات المالية الآن. حاول مرة أخرى.')),
+              TextButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: Text(codexText(context, 'إعادة المحاولة'))),
+            ],
+          )));
+        }
+        final data = snapshot.data ?? _cachedSnapshot!;
         final paid = _totalsForMetric(data.summary, 'paid_payments');
         final pending = _totalsForMetric(data.summary, 'pending_payments');
         final expenses = _totalsForMetric(data.summary, 'operational_expenses');
