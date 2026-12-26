@@ -56,11 +56,9 @@ class SupabaseClientsRepository implements ClientsRepository {
 
   @override
   Future<int> getActiveClientCount() async {
-    final response = await _client.from('clients').select(
-      'id',
-      const FetchOptions(count: CountOption.exact, head: true),
-    ).eq('is_archived', false);
-    return response.count;
+    return await _client.from('clients')
+        .count(CountOption.exact)
+        .eq('is_archived', false);
   }
 
   @override
