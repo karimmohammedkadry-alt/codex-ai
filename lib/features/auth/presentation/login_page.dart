@@ -196,6 +196,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             }
                             return null;
                           },
+                        ),
                         const SizedBox(height: 22),
                         _FieldLabel(english ? 'Password' : 'كلمة المرور'),
                         const SizedBox(height: 9),
