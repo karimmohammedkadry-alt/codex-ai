@@ -59,8 +59,10 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
       final usingSnapshot = ref.read(offlineTaskSnapshotUidProvider) == uid;
       if (!queued.any((item) => item.state == 'pending')) {
         // Recheck the database periodically even when Auth health remains online.
-        if (usingSnapshot && retryTicks % 3 == 0) ref.invalidate(tasksProvider);
-    ref.invalidate(tasksDashboardProvider);
+        if (usingSnapshot && retryTicks % 3 == 0) {
+          ref.invalidate(tasksProvider);
+          ref.invalidate(tasksDashboardProvider);
+        }
         return;
       }
       final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
@@ -68,7 +70,7 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
       ref.invalidate(offlineTaskStatusQueueProvider);
       if (summary.applied > 0 || (usingSnapshot && retryTicks % 3 == 0)) {
         ref.invalidate(tasksProvider);
-    ref.invalidate(tasksDashboardProvider);
+        ref.invalidate(tasksDashboardProvider);
       }
     } catch (error, stackTrace) {
       if (!disposed) ref.invalidate(offlineTaskStatusQueueProvider);
