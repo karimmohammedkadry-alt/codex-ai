@@ -1078,6 +1078,7 @@ class _SidebarGroup extends ConsumerWidget {
           splashColor: Theme.of(context).colorScheme.primary.withOpacity(.06),
         ),
         child: ExpansionTile(
+          key: ValueKey('${title}_${hasActiveChild}'),
           initiallyExpanded: hasActiveChild,
           leading: Icon(icon, size: 19),
           title: Text(_localizedMenuText(title, Localizations.localeOf(context).languageCode), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
@@ -1188,6 +1189,18 @@ String _localizedMenuText(String label, String languageCode) {
     'بحث في صفحات النظام' || 'بحث في الصفحات' => 'Search pages',
     'أصوات الواجهة' => 'Interface sounds',
     'منصة إدارة الأعمال' => 'Business management platform',
+    'CRM والمتابعات' => 'CRM & follow-ups',
+    'المبيعات وعروض الأسعار' => 'Sales & quotations',
+    'العقود' => 'Contracts',
+    'المالية والتشغيل' => 'Finance & operations',
+    'التقارير والتحليلات' => 'Reports & analytics',
+    'مراقبة البنية التحتية' => 'Infrastructure monitoring',
+    'سجل المراجعة' => 'Audit log',
+    'التكاملات' => 'Integrations',
+    'الأتمتة' => 'Automation',
+    'قاعدة المعرفة' => 'Knowledge base',
+    'مركز المحادثات' => 'Chat center',
+    'إدارة CODEX / ERP' => 'CODEX / ERP management',
     _ => label,
   };
 }
