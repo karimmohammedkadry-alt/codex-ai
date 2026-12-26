@@ -216,7 +216,20 @@ class HomePage extends ConsumerWidget {
                 Row(children: [Expanded(child: Text(codexText(context, 'أقرب المهام المفتوحة'), style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/tasks'), child: Text(codexText(context, 'عرض الكل')))]),
                 tasks.when(
                   loading: () => const LinearProgressIndicator(),
-                  error: (_,__) => Text(codexText(context, 'تعذر تحميل المهام.')),
+                  error: (_,__) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(codexText(context, 'تعذر تحميل المهام.')),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton.icon(
+                          onPressed: () => ref.read(tasksProvider.notifier).refreshQuietly(),
+                          icon: const Icon(Icons.refresh_rounded, size: 17),
+                          label: Text(codexText(context, 'إعادة المحاولة')),
+                        ),
+                      ),
+                    ],
+                  ),
                   data: (items) {
                     final open = items.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).toList()
                       ..sort((a, b) {
@@ -248,7 +261,20 @@ class HomePage extends ConsumerWidget {
                 Row(children: [Expanded(child: Text(codexText(context, 'آخر نشاطات CRM'), style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/crm'), child: Text(codexText(context, 'عرض الكل')))]),
                 activities.when(
                   loading: () => const LinearProgressIndicator(),
-                  error: (_,__) => Text(codexText(context, 'تعذر تحميل نشاطات CRM.')),
+                  error: (_,__) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(codexText(context, 'تعذر تحميل نشاطات CRM.')),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton.icon(
+                          onPressed: () => ref.read(crmActivitiesProvider.notifier).refreshQuietly(),
+                          icon: const Icon(Icons.refresh_rounded, size: 17),
+                          label: Text(codexText(context, 'إعادة المحاولة')),
+                        ),
+                      ),
+                    ],
+                  ),
                   data: (items) {
                     final recent = items.toList()..sort((a,b) => b.createdAt.compareTo(a.createdAt));
                     if (recent.isEmpty) return Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(codexText(context, 'لا توجد نشاطات مسجلة بعد.')));
