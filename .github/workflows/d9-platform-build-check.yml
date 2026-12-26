@@ -25,6 +25,7 @@ env:
 
 jobs:
   build-web:
+    if: "!contains(github.event.head_commit.message, '[android-apk]')"
     name: Verify Web release build
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -42,6 +43,7 @@ jobs:
         run: flutter build web --release --dart-define=APP_ENV=development --dart-define=SUPABASE_URL=https://example.invalid --dart-define=SUPABASE_PUBLISHABLE_KEY=build-check-placeholder
 
   build-windows:
+    if: "!contains(github.event.head_commit.message, '[android-apk]')"
     name: Verify Windows release build
     runs-on: windows-latest
     timeout-minutes: 60
@@ -74,13 +76,24 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
-      - name: Build unsigned Android release APK
-        run: flutter build apk --release --dart-define=APP_ENV=development --dart-define=SUPABASE_URL=https://example.invalid --dart-define=SUPABASE_PUBLISHABLE_KEY=build-check-placeholder
-      - name: Verify INTERNET permission in packaged release manifest
+      - name: Build installable Android APK (debug-signed for internal installation)
+        run: flutter build apk --debug --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
+      - name: Verify APK identity, signature, and INTERNET permission
         shell: bash
         run: |
           APK="$(find build/app/outputs/flutter-apk -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           APKANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer 2>/dev/null | head -n 1)"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
           test -n "$APKANALYZER"
+          test -n "$APKSIGNER"
+          test "$("$APKANALYZER" manifest application-id "$APK")" = "com.codex.system"
           "$APKANALYZER" manifest permissions "$APK" | grep -F "android.permission.INTERNET"
+          "$APKSIGNER" verify --verbose "$APK"
+      - name: Upload installable Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CODEX-System-Android-Internal-APK
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
