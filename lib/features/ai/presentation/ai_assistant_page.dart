@@ -73,6 +73,7 @@ class AiAssistantPage extends ConsumerStatefulWidget{
 class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
  late Future<_AiSnapshot> _future;
  final _prompt = TextEditingController();
+ String _selectedServiceId = 'task_delays';
  bool _asking = false;
  String? _lastAnswer;
  @override void initState(){super.initState();_future=_load();}
@@ -142,14 +143,30 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    restricted.toSet().toList(growable:false),
   );
  }
- void _refresh()=>setState(()=>_future=_load());
+   List<Map<String,String>> _availableServices(AccessPolicy policy) {
+   final services=<Map<String,String>>[];
+   void add(bool allowed,String id,String label) { if(allowed) services.add({'id':id,'label':label}); }
+   add(policy.allows(CodexPermission.viewTasks)||policy.allows(CodexPermission.manageTasks),'task_delays','تحليل المهام المتأخرة');
+   add(policy.allows(CodexPermission.viewProjects)||policy.allows(CodexPermission.manageProjects),'project_health','صحة المشروعات');
+   add(policy.allows(CodexPermission.viewSales)||policy.allows(CodexPermission.manageSales)||policy.allows(CodexPermission.createOwnSales),'sales_pipeline','مسار المبيعات');
+   add(policy.allows(CodexPermission.viewFinance),'cashflow','التدفقات النقدية');
+   add(policy.allows(CodexPermission.viewTargets)||policy.allows(CodexPermission.manageTargets),'targets','أداء الأهداف');
+   add(policy.allows(CodexPermission.viewSubscriptions)||policy.allows(CodexPermission.manageSubscriptions),'subscriptions','الاشتراكات');
+   return services;
+  }
+  void _refresh()=>setState(()=>_future=_load());
  Future<void> _ask() async{
   final prompt=_prompt.text.trim();
   if(prompt.length<3||_asking)return;
   final db=ref.read(supabaseClientProvider);if(db==null)return;
+  final policy=await ref.read(accessPolicyProvider.future);
+  if(!_availableServices(policy).any((service)=>service['id']==_selectedServiceId)) {
+   if(mounted)setState(()=>_lastAnswer=codexText(context,'لا توجد خدمة تحليل متاحة لحسابك أو أن صلاحياتك لا تسمح بها.'));
+   return;
+  }
   setState(()=>_asking=true);
   try{
-   final result=await db.functions.invoke('codex-ai-assistant',body:{'prompt':prompt});
+   final result=await db.functions.invoke('codex-ai-assistant',body:{'service_id':_selectedServiceId,'prompt':prompt});
    if(result.status<200||result.status>=300)throw StateError('HTTP ${result.status}: ${result.data}');
    final data=Map<String,dynamic>.from(result.data as Map);
    if(mounted){
@@ -191,7 +208,10 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   }
  }
  @override Widget build(BuildContext context){
-  final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi)??false;
+  final currentPolicy=ref.watch(accessPolicyProvider).valueOrNull;
+  final canManage=currentPolicy?.allows(CodexPermission.manageAi)??false;
+  final availableServices=currentPolicy==null?<Map<String,String>>[]:_availableServices(currentPolicy);
+  final selectedServiceId=availableServices.any((service)=>service['id']==_selectedServiceId)?_selectedServiceId:(availableServices.isEmpty?null:availableServices.first['id']);
   return Directionality(textDirection:Directionality.of(context),child:Scaffold(
    appBar:AppBar(title:Text(codexText(context, 'مساعد CODEX والتحليلات الذكية')),actions:[if(canManage) IconButton(onPressed:()=>showDialog<void>(context:context,builder:(_)=>const AiAgentConsoleDialog()),icon:const Icon(Icons.smart_toy_outlined),tooltip:codexText(context, 'إدارة AI Agents')),IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:codexText(context, 'تحديث'))]),
    body:FutureBuilder<_AiSnapshot>(future:_future,builder:(context,snap){
@@ -261,9 +281,16 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Text(codexText(context, 'اسأل مساعد CODEX'),style:const TextStyle(fontWeight:FontWeight.w900)),
       const SizedBox(height:8),
+      if(selectedServiceId!=null) DropdownButtonFormField<String>(
+       value:selectedServiceId,
+       decoration:InputDecoration(labelText:codexText(context,'نوع التحليل'),border:const OutlineInputBorder()),
+       items:availableServices.map((service)=>DropdownMenuItem<String>(value:service['id'],child:Text(codexText(context,service['label']!)))).toList(),
+       onChanged:_asking?null:(value){if(value!=null)setState(()=>_selectedServiceId=value);},
+      ) else Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text(codexText(context,'لا توجد خدمات تحليل متاحة حسب صلاحيات حسابك.'))),
+      const SizedBox(height:8),
       TextField(controller:_prompt,minLines:2,maxLines:5,maxLength:3000,decoration:InputDecoration(hintText:codexText(context, 'مثال: حلل أسباب تأخر المهام واقترح خطوات عملية...'),border:const OutlineInputBorder())),
       const SizedBox(height:8),
-      Align(alignment:AlignmentDirectional.centerEnd,child:FilledButton.icon(onPressed:_asking?null:_ask,icon:_asking?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send),label:Text(codexText(context, _asking?'جاري التحليل':'إرسال السؤال')))),
+      Align(alignment:AlignmentDirectional.centerEnd,child:FilledButton.icon(onPressed:_asking||selectedServiceId==null?null:_ask,icon:_asking?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send),label:Text(codexText(context, _asking?'جاري التحليل':'إرسال السؤال')))),
       if(_lastAnswer!=null)Padding(padding:const EdgeInsets.only(top:12),child:Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(12)),child:SelectableText(_lastAnswer!))),
      ]))),
      const SizedBox(height:10),
