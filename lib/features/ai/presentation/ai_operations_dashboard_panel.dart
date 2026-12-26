@@ -151,15 +151,15 @@ class _AiOperationsDashboardPanelState
                         codexText(context, 'تعذر تحميل مؤشرات الوكلاء الآن. حاول مرة أخرى.'),
                         style: TextStyle(color: colors.error),
                       ),
-                      TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
+                      TextButton(
+                        onPressed: _refresh,
+                        child: Text(codexText(context, 'إعادة المحاولة')),
+                      ),
                     ],
                   );
                 }
                 if (data == null) return const LinearProgressIndicator();
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_refreshing) const LinearProgressIndicator(minHeight: 2),
+
                 final succeeded = data.runs
                     .where((run) => run['status'] == 'succeeded').length;
                 final failed = data.runs
@@ -172,6 +172,7 @@ class _AiOperationsDashboardPanelState
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (_refreshing) const LinearProgressIndicator(minHeight: 2),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -217,7 +218,6 @@ class _AiOperationsDashboardPanelState
                       ),
                     ),
                   ],
-                    ),
                 );
               },
             ),
