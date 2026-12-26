@@ -88,6 +88,7 @@ class ClientsActions {
     try {
       await ref.read(clientsRepositoryProvider).archiveClient(id);
       ref.invalidate(clientsProvider);
+      ref.invalidate(clientsDashboardCountProvider);
     } catch (error, stackTrace) {
       AppLogger.error('Client archive failed', error, stackTrace);
       rethrow;
@@ -98,6 +99,7 @@ class ClientsActions {
     try {
       await ref.read(clientsRepositoryProvider).restoreClient(id);
       ref.invalidate(clientsProvider);
+      ref.invalidate(clientsDashboardCountProvider);
     } catch (error, stackTrace) {
       AppLogger.error('Client restore failed', error, stackTrace);
       rethrow;
