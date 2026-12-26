@@ -203,14 +203,13 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
             const SizedBox(height:10),
             if(rows.isEmpty) Padding(padding:const EdgeInsets.all(30),child:Center(child:Text(codexText(context, 'لا توجد عمليات مسجلة في هذا النطاق.')))),
             for(final row in rows)
-              Card(child:ListTile(
-                leading:CircleAvatar(child:Icon(switch(row['action']){'insert'=>Icons.add,'update'=>Icons.edit_outlined,'delete'=>Icons.delete_outline,_=>Icons.history})),
-                title:Text('${row['entity_type']} • ${row['action']}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w800)),
-                subtitle:Text(codexText(context, 'المنفذ: ${row['actor_uid']??'النظام / عملية آلية'}\n${row['created_at']}'),maxLines:2,overflow:TextOverflow.ellipsis),
-                isThreeLine:true,
-                trailing:const Icon(Icons.chevron_left),
-                onTap:()=>_details(row),
-              )),
+              _AuditLogRow(
+                action: row['action'] as String? ?? '',
+                entityType: row['entity_type'] as String? ?? '',
+                actor: row['actor_uid']?.toString() ?? codexText(context, 'النظام / عملية آلية'),
+                createdAt: row['created_at']?.toString() ?? '',
+                onTap: () => _details(row),
+              ),
             if(_hasMore)Padding(padding:const EdgeInsets.symmetric(vertical:14),child:Center(child:OutlinedButton.icon(onPressed:_loadingMore?null:_loadMore,icon:_loadingMore?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.history),label:Text(codexText(context, _loadingMore?'جاري تحميل السجلات':'تحميل سجلات أقدم'))))),
           ]);
         },
@@ -218,4 +217,93 @@ class _AuditLogsPageState extends ConsumerState<AuditLogsPage> {
     ),
   );
   Widget _chip(String value,String label)=>FilterChip(label:Text(label),selected:_filter==value,onSelected:(_){setState(()=>_filter=value);_refresh();});
+}
+
+
+class _AuditLogRow extends StatelessWidget {
+  const _AuditLogRow({
+    required this.action,
+    required this.entityType,
+    required this.actor,
+    required this.createdAt,
+    required this.onTap,
+  });
+
+  final String action;
+  final String entityType;
+  final String actor;
+  final String createdAt;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final accent = switch (action) {
+      'insert' => colors.primary,
+      'update' => colors.tertiary,
+      'delete' => colors.error,
+      _ => colors.onSurfaceVariant,
+    };
+    final icon = switch (action) {
+      'insert' => Icons.add_rounded,
+      'update' => Icons.edit_outlined,
+      'delete' => Icons.delete_outline_rounded,
+      _ => Icons.history_rounded,
+    };
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(13, 12, 10, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(.09),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: accent, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$entityType • $action',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      codexText(context, 'المنفذ: $actor'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      createdAt,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
