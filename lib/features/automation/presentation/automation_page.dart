@@ -14,6 +14,7 @@ class AutomationPage extends ConsumerStatefulWidget {
 class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTickerProviderStateMixin{
   late final TabController _tabs;
   late Future<_AutomationData> _future;
+  final Set<String> _runningAiRequests = <String>{};
   static const triggers={
     'clients.created':'إضافة عميل جديد',
     'projects.created':'إنشاء مشروع',
@@ -58,7 +59,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     },
   };
   @override
-  void initState(){super.initState();_tabs=TabController(length:2,vsync:this);_future=_load();}
+  void initState(){super.initState();_tabs=TabController(length:3,vsync:this);_future=_load();}
   @override
   void dispose(){_tabs.dispose();super.dispose();}
   Future<_AutomationData> _load() async{
@@ -80,11 +81,22 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
       return output;
     }
 
+    final policy = await ref.read(accessPolicyProvider.future);
     final r=await Future.wait([
       loadAll('automation_rules', 'created_at'),
       loadAll('automation_runs', 'started_at'),
     ]);
-    return _AutomationData(r[0], r[1]);
+    final aiRequests = policy.allows(CodexPermission.viewAi)
+        ? await db.from('codex_ai_automation_requests')
+            .select('id,trigger_event,status,created_at,result_summary,error_message,agent_run_id,attempt_count')
+            .order('created_at', ascending: false)
+            .limit(200)
+        : <dynamic>[];
+    return _AutomationData(
+      r[0],
+      r[1],
+      aiRequests.map((row) => Map<String, dynamic>.from(row)).toList(),
+    );
   }
   String _statusLabel(dynamic status)=>switch(status){
     'queued'=>codexText(context, 'في الانتظار'),
@@ -93,12 +105,56 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     'failed'=>codexText(context, 'فشل التنفيذ'),
     'skipped'=>codexText(context, 'تم التخطي'),
     'awaiting_approval'=>codexText(context, 'بانتظار الموافقة'),
+    'processing'=>codexText(context, 'قيد التحليل'),
+    'completed'=>codexText(context, 'اكتمل التحليل'),
+    'expired'=>codexText(context, 'انتهت المهلة'),
     _=>codexText(context, 'حالة غير معروفة'),
   };
+  bool _canViewAiRequests() =>
+      ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.viewAi) ?? false;
+
   bool _canManageAutomation() =>
       ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAutomation) ?? false;
 
   void _refresh()=>setState(()=>_future=_load());
+
+  Future<void> _analyzeAiRequest(Map<String, dynamic> request) async {
+    if (!_canViewAiRequests()) return;
+    final id = request['id']?.toString();
+    final db = ref.read(supabaseClientProvider);
+    if (db == null || id == null || id.isEmpty || _runningAiRequests.contains(id)) return;
+    setState(() => _runningAiRequests.add(id));
+    try {
+      final result = await db.functions.invoke(
+        'codex-ai-agent-runtime',
+        body: {'action': 'plan_automation_request', 'request_id': id},
+      );
+      if (result.status < 200 || result.status >= 300) {
+        throw StateError('AI review request failed with HTTP ${result.status}.');
+      }
+      final payload = result.data is Map
+          ? Map<String, dynamic>.from(result.data as Map)
+          : <String, dynamic>{};
+      _refresh();
+      if (mounted) {
+        final summary = payload['summary']?.toString().trim();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(summary != null && summary.isNotEmpty
+              ? summary
+              : codexText(context, 'تم إرسال طلب التحليل للمساعد.')),
+        ));
+      }
+    } catch (_) {
+      _refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(codexText(context, 'تعذر تحليل الحدث. تحقق من صلاحيات AI والاتصال ثم حاول مرة أخرى.')),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _runningAiRequests.remove(id));
+    }
+  }
   Future<void> _create() async{
     if (!_canManageAutomation()) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'لا تملك صلاحية إنشاء قواعد الأتمتة.'))));
@@ -165,7 +221,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     final policy=ref.watch(accessPolicyProvider).valueOrNull;
     final canManage=policy?.allows(CodexPermission.manageAutomation)??false;
     return Directionality(textDirection:Directionality.of(context),child:Scaffold(
-      appBar:AppBar(title:Text(codexText(context, 'الأتمتة وقواعد التشغيل')),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:codexText(context, 'تحديث'))],bottom:TabBar(controller:_tabs,tabs:[Tab(text:codexText(context, 'القواعد'),icon:const Icon(Icons.rule_folder_outlined)),Tab(text:codexText(context, 'سجل التنفيذ'),icon:const Icon(Icons.history))])),
+      appBar:AppBar(title:Text(codexText(context, 'الأتمتة وقواعد التشغيل')),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:codexText(context, 'تحديث'))],bottom:TabBar(controller:_tabs,tabs:[Tab(text:codexText(context, 'القواعد'),icon:const Icon(Icons.rule_folder_outlined)),Tab(text:codexText(context, 'سجل التنفيذ'),icon:const Icon(Icons.history)),Tab(text:codexText(context, 'مراجعة AI'),icon:const Icon(Icons.auto_awesome_outlined))])),
       floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:Text(codexText(context, 'قاعدة جديدة'))):null,
       body:FutureBuilder<_AutomationData>(future:_future,builder:(context,snap){
         if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
@@ -219,14 +275,71 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
                 isThreeLine:true,
               )),
           ]),
+          ListView(padding: const EdgeInsets.all(16), children: [
+            _ControlCenterHero(
+              icon: Icons.auto_awesome_rounded,
+              eyebrow: 'HUMAN-REVIEWED AI',
+              title: codexText(context, 'طلبات تحليل AI'),
+              subtitle: codexText(context, 'الأحداث تتجمع تلقائيًا، لكن التحليل لا يبدأ إلا لما موظف عنده صلاحية AI يطلب تشغيله.'),
+            ),
+            const SizedBox(height: 10),
+            if (!policy!.allows(CodexPermission.viewAi))
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Center(child: Text(codexText(context, 'لا تملك صلاحية عرض طلبات AI.'))),
+              )
+            else if (data.aiRequests.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Center(child: Text(codexText(context, 'مفيش أحداث مستنية مراجعة AI حاليًا.'))),
+              )
+            else
+              for (final request in data.aiRequests)
+                Card(
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      child: Icon(switch (request['status']) {
+                        'completed' => Icons.check_circle_outline,
+                        'failed' => Icons.error_outline,
+                        'processing' => Icons.sync,
+                        'awaiting_approval' => Icons.pending_outlined,
+                        'expired' => Icons.timer_off_outlined,
+                        _ => Icons.auto_awesome_outlined,
+                      }),
+                    ),
+                    title: Text(codexText(
+                      context,
+                      _AutomationPageState.triggers[request['trigger_event']] ??
+                          (request['trigger_event'] as String? ?? 'حدث'),
+                    )),
+                    subtitle: Text(
+                      '${_statusLabel(request['status'])} • ${request['created_at']}'
+                      '${request['result_summary'] == null ? '' : '\\n${request['result_summary']}'}'
+                      '${request['error_message'] == null ? '' : '\\n${request['error_message']}'}',
+                    ),
+                    isThreeLine: request['result_summary'] != null || request['error_message'] != null,
+                    trailing: request['status'] == 'pending' || request['status'] == 'failed'
+                        ? FilledButton.tonalIcon(
+                            onPressed: _runningAiRequests.contains(request['id']?.toString())
+                                ? null
+                                : () => _analyzeAiRequest(request),
+                            icon: _runningAiRequests.contains(request['id']?.toString())
+                                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                                : const Icon(Icons.play_arrow_rounded),
+                            label: Text(codexText(context, 'حلّل')),
+                          )
+                        : null,
+                  ),
+                ),
+          ]),
         ]);
       }),
     ));
   }
 }
 class _AutomationData{
-  const _AutomationData(this.rules,this.runs);
-  final List<Map<String,dynamic>> rules,runs;
+  const _AutomationData(this.rules,this.runs,this.aiRequests);
+  final List<Map<String,dynamic>> rules,runs,aiRequests;
 }
 class _AutomationRuleDialog extends StatefulWidget{
   const _AutomationRuleDialog({this.initial});
