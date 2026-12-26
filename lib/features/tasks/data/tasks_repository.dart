@@ -30,34 +30,61 @@ class SupabaseTasksRepository implements TasksRepository {
     // Keep relationship lookups bounded as well; large IN filters can exceed
     // request limits even when the primary task query is paginated.
     const relationBatchSize = 200;
-    final clientIds = rows.map((r) => r['client_id']).whereType<String>().toSet().toList();
-    final names = <String, String>{};
-    for (var i = 0; i < clientIds.length; i += relationBatchSize) {
-      final batch = clientIds.skip(i).take(relationBatchSize).toList();
-      try {
-        final clients = await _client.from('clients').select('id,full_name').inFilter('id', batch);
-        for (final row in clients) {
-          names[row['id'] as String] = row['full_name'] as String? ?? '';
-        }
-      } catch (_) {
-        // Task access does not grant access to the client directory.
-        // Keep the task list available and leave the optional client label blank.
+    const maxConcurrentBatches = 4;
+
+    Future<Map<String, String>> loadNames({
+      required List<String> ids,
+      required String table,
+      required String columns,
+      required String idColumn,
+      required String nameColumn,
+    }) async {
+      final result = <String, String>{};
+      final batches = <List<String>>[];
+      for (var i = 0; i < ids.length; i += relationBatchSize) {
+        batches.add(ids.skip(i).take(relationBatchSize).toList());
       }
+      for (var offset = 0; offset < batches.length; offset += maxConcurrentBatches) {
+        final loaded = await Future.wait(
+          batches.skip(offset).take(maxConcurrentBatches).map((batch) async {
+            try {
+              return await _client.from(table).select(columns).inFilter(idColumn, batch);
+            } catch (_) {
+              // Optional labels must never make the task list unavailable.
+              return const <dynamic>[];
+            }
+          }),
+        );
+        for (final page in loaded) {
+          for (final row in page) {
+            result[row[idColumn] as String] = row[nameColumn] as String? ?? '';
+          }
+        }
+      }
+      return result;
     }
 
+    final clientIds = rows.map((r) => r['client_id']).whereType<String>().toSet().toList();
     final projectIds = rows.map((r) => r['project_id']).whereType<String>().toSet().toList();
-    final projectNames = <String, String>{};
-    for (var i = 0; i < projectIds.length; i += relationBatchSize) {
-      final batch = projectIds.skip(i).take(relationBatchSize).toList();
-      try {
-        final projects = await _client.from('projects').select('id,name').inFilter('id', batch);
-        for (final row in projects) {
-          projectNames[row['id'] as String] = row['name'] as String? ?? '';
-        }
-      } catch (_) {
-        // Task visibility does not imply project-directory visibility.
-      }
-    }
+    final relationResults = await Future.wait([
+      loadNames(
+        ids: clientIds,
+        table: 'clients',
+        columns: 'id,full_name',
+        idColumn: 'id',
+        nameColumn: 'full_name',
+      ),
+      loadNames(
+        ids: projectIds,
+        table: 'projects',
+        columns: 'id,name',
+        idColumn: 'id',
+        nameColumn: 'name',
+      ),
+    ]);
+    final names = relationResults[0];
+    final projectNames = relationResults[1];
+
     return rows.map((row) => TaskItem(
       id: row['id'] as String,
       title: row['title'] as String? ?? '',
