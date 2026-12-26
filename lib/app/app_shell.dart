@@ -594,19 +594,30 @@ class AppShell extends ConsumerWidget {
           // landscape space is available without squeezing the workspace.
           final extendedRail = constraints.maxWidth >= 1000;
           return Scaffold(body: Row(children: [
-            NavigationRail(
-              backgroundColor: Theme.of(context).colorScheme.surface,
-              selectedIndex: visibleSelected < 0 ? null : visibleSelected,
-              onDestinationSelected: (i) {
-                _CodexUiEffects.tap();
-                context.go(safeVisibleDestinations[i].location);
-              },
-              extended: extendedRail,
-              minWidth: 76,
-              minExtendedWidth: 208,
-              labelType: extendedRail ? NavigationRailLabelType.none : NavigationRailLabelType.all,
-              groupAlignment: -.85,
-              destinations: [for (final d in safeVisibleDestinations) NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label))],
+            Material(
+              color: Theme.of(context).colorScheme.surface,
+              child: NavigationRail(
+                backgroundColor: Colors.transparent,
+                selectedIndex: visibleSelected < 0 ? null : visibleSelected,
+                onDestinationSelected: (i) {
+                  _CodexUiEffects.tap();
+                  context.go(safeVisibleDestinations[i].location);
+                },
+                extended: extendedRail,
+                minWidth: CodexColors.desktopSidebarCollapsedWidth,
+                minExtendedWidth: 208,
+                labelType: extendedRail ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+                groupAlignment: -.82,
+                useIndicator: true,
+                destinations: [
+                  for (final d in safeVisibleDestinations)
+                    NavigationRailDestination(
+                      icon: Icon(d.icon),
+                      selectedIcon: Icon(d.selectedIcon),
+                      label: Text(_localizedMenuText(d.label, Localizations.localeOf(context).languageCode)),
+                    ),
+                ],
+              ),
             ),
             const VerticalDivider(width: 1),
             Expanded(child: Column(children: [
@@ -625,7 +636,9 @@ class AppShell extends ConsumerWidget {
                 Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
               ]),
           bottomNavigationBar: NavigationBar(
-            height: 68,
+            height: 74,
+            elevation: 0,
+            labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
             selectedIndex: phoneIndex,
             onDestinationSelected: (i) {
               if (i == phoneDestinations.length) {
@@ -654,56 +667,74 @@ class _WorkspaceTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
     return Material(
       color: theme.colorScheme.surface,
-      child: Container(
-        height: 78,
-        padding: const EdgeInsets.symmetric(horizontal: 28),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: theme.dividerColor.withOpacity(.8))),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(theme.brightness == Brightness.dark ? .08 : .018),
-              blurRadius: 12,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withOpacity(.09),
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: theme.colorScheme.primary.withOpacity(.12)),
-            ),
-            child: Icon(Icons.grid_view_rounded, color: theme.colorScheme.primary, size: 19),
+      child: LayoutBuilder(builder: (context, constraints) {
+        final compact = constraints.maxWidth < 980;
+        return Container(
+          height: CodexColors.topBarHeight,
+          padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 24),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: theme.dividerColor.withOpacity(.85))),
           ),
-          const SizedBox(width: 12),
-          Expanded(child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('CODEX WORKSPACE', style: theme.textTheme.bodySmall?.copyWith(fontSize: 9, letterSpacing: 1.35, fontWeight: FontWeight.w900, color: theme.colorScheme.primary)),
-              const SizedBox(height: 3),
-              Text(_localizedMenuText('منصة إدارة الأعمال', Localizations.localeOf(context).languageCode), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
-            ],
-          )),
-          OutlinedButton.icon(
-            onPressed: onSearch,
-            icon: const Icon(Icons.search_rounded, size: 18),
-            label: Text(_localizedMenuText('بحث في الصفحات', Localizations.localeOf(context).languageCode)),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(190, 44),
-              foregroundColor: theme.colorScheme.onSurface,
-              backgroundColor: theme.colorScheme.surface,
-              side: BorderSide(color: theme.dividerColor),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+          child: Row(children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withOpacity(.09),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: theme.colorScheme.primary.withOpacity(.14)),
+              ),
+              child: Icon(Icons.grid_view_rounded, color: theme.colorScheme.primary, size: 20),
             ),
-          ),
-        ]),
-      ),
+            const SizedBox(width: 12),
+            Expanded(child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'CODEX WORKSPACE',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 9,
+                    letterSpacing: 1.25,
+                    fontWeight: FontWeight.w900,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _localizedMenuText('منصة إدارة الأعمال', languageCode),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                ),
+              ],
+            )),
+            const SizedBox(width: 12),
+            if (compact)
+              IconButton.filledTonal(
+                tooltip: _localizedMenuText('بحث في الصفحات', languageCode),
+                onPressed: onSearch,
+                icon: const Icon(Icons.search_rounded),
+              )
+            else
+              OutlinedButton.icon(
+                onPressed: onSearch,
+                icon: const Icon(Icons.search_rounded, size: 18),
+                label: Text(_localizedMenuText('بحث في الصفحات', languageCode)),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(176, CodexColors.mobileTapTarget),
+                  foregroundColor: theme.colorScheme.onSurface,
+                  backgroundColor: theme.colorScheme.surface,
+                  side: BorderSide(color: theme.dividerColor),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                ),
+              ),
+          ]),
+        );
+      }),
     );
   }
 }
@@ -776,7 +807,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
         iconTheme: const IconThemeData(color: Color(0xFFB7C5D8)),
       ),
       child: AnimatedContainer(
-        width: _collapsed ? 76 : 264,
+        width: _collapsed ? CodexColors.desktopSidebarCollapsedWidth : CodexColors.desktopSidebarWidth,
         duration: MediaQuery.of(context).disableAnimations
             ? Duration.zero
             : const Duration(milliseconds: 260),
