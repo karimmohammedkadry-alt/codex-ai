@@ -80,7 +80,8 @@ class CodexPageHeading extends StatelessWidget {
         );
       },
     );
-  }}
+  }
+}
 
 /// Premium metric tile with a tinted icon well and optional trend indicator.
 class CodexMetricCard extends StatelessWidget {
