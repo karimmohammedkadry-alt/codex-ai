@@ -295,7 +295,6 @@ class _EmployeeWorkspaceHero extends StatelessWidget {
   final String title;
   final String subtitle;
   final String? department;
-
   @override
   Widget build(BuildContext context) {
     final icon = switch (department) {
@@ -304,45 +303,26 @@ class _EmployeeWorkspaceHero extends StatelessWidget {
       'social' => Icons.video_library_rounded,
       _ => Icons.workspaces_rounded,
     };
-    final label = switch (department) {
-      'sales' => 'SALES WORKSPACE',
-      'marketing' => 'MARKETING WORKSPACE',
-      'social' => 'MEDIA WORKSPACE',
-      _ => 'TEAM WORKSPACE',
-    };
+    final theme = Theme.of(context);
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(19),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(23),
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-        ),
-        boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.13), blurRadius: 22, offset: const Offset(0, 9))],
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: theme.dividerColor.withOpacity(.75)),
       ),
       child: Row(children: [
-        Container(
-          width: 48, height: 48,
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(.14),
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: Colors.white.withOpacity(.18)),
-          ),
-          child: Icon(icon, color: Colors.white, size: 25),
-        ),
-        const SizedBox(width: 13),
-        Expanded(child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text(codexText(context, title), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text(subtitle, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.4)),
-          ],
-        )),
+        Container(width: 48, height: 48,
+          decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.09), borderRadius: BorderRadius.circular(15)),
+          child: Icon(icon, color: theme.colorScheme.primary, size: 25)),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('CODEX WORKSPACE', style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 1.1, fontWeight: FontWeight.w900, color: theme.colorScheme.primary)),
+          const SizedBox(height: 5),
+          Text(codexText(context, title), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5)),
+        ])),
       ]),
     );
   }
