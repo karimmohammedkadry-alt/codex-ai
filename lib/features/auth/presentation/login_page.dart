@@ -187,7 +187,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             if (username.isEmpty) {
                               return english ? 'Enter your username' : 'اكتب اسم المستخدم';
                             }
-                            if (!RegExp(r'^[a-z0-9._-]{3,40}
+                            final validUsername =
+                                RegExp(r'[a-z0-9._-]{3,40}').stringMatch(username) == username;
+                            if (!validUsername) {
+                              return english
+                                  ? 'Use 3–40 characters: letters, numbers, dots, underscores, or hyphens.'
+                                  : 'اسم المستخدم لازم يكون من 3 لـ 40 حرف، ويقبل الحروف الإنجليزية والأرقام والنقطة والشرطة فقط.';
+                            }
+                            return null;
+                          },
                         const SizedBox(height: 22),
                         _FieldLabel(english ? 'Password' : 'كلمة المرور'),
                         const SizedBox(height: 9),
