@@ -23,6 +23,7 @@ class UsersPage extends ConsumerStatefulWidget {
 
 class _UsersPageState extends ConsumerState<UsersPage> {
   late Future<List<ManagedUser>> _users;
+  List<ManagedUser>? _cachedUsers;
   String? _error;
   bool _busy = false;
   String _searchQuery = '';
@@ -47,7 +48,9 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     }
     final repository = ref.read(userManagementRepositoryProvider);
     if (repository == null) throw StateError('تعذر تحميل بيانات الموظفين. حاول مرة أخرى.');
-    return repository.listUsers();
+    final users = await repository.listUsers();
+    _cachedUsers = users;
+    return users;
   }
 
   Future<void> _refresh() async {
@@ -733,16 +736,18 @@ class _UsersPageState extends ConsumerState<UsersPage> {
       future: _users,
       builder: (context, snapshot) {
         // Keep the previous directory visible while a mutation refreshes it.
-        if (!snapshot.hasData && snapshot.connectionState != ConnectionState.done) {
+        if (!snapshot.hasData &&
+            _cachedUsers == null &&
+            snapshot.connectionState != ConnectionState.done) {
           return const CodexLoadingSkeleton();
         }
-        if (!snapshot.hasData && snapshot.hasError) {
+        if (!snapshot.hasData && _cachedUsers == null && snapshot.hasError) {
           return _ErrorPanel(
             message: 'تعذر تحميل بيانات الموظفين. حاول مرة أخرى.',
             onRetry: _refresh,
           );
         }
-        final users = snapshot.data ?? const <ManagedUser>[];
+        final users = snapshot.data ?? _cachedUsers ?? const <ManagedUser>[];
         return StatefulBuilder(
           builder: (context, setLocalState) {
             final normalized = _searchQuery.trim().toLowerCase();
