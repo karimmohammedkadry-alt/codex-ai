@@ -60,7 +60,7 @@ class HomePage extends ConsumerWidget {
         ? ref.watch(clientsDashboardCountProvider) : null;
     final canReadTasks = policy?.allows(CodexPermission.viewTasks) == true ||
         policy?.allows(CodexPermission.manageTasks) == true;
-    final tasks = canReadTasks ? ref.watch(tasksProvider) : null;
+    final taskDashboard = canReadTasks ? ref.watch(tasksDashboardProvider) : null;
     final crmSummary = policy?.allows(CodexPermission.viewCrm) == true
         ? ref.watch(crmDashboardSummaryProvider) : null;
     final recentActivities = policy?.allows(CodexPermission.viewCrm) == true
@@ -189,9 +189,9 @@ class HomePage extends ConsumerWidget {
                 if (clientCount != null)
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'العملاء'), icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clientCount.when(data: (v) => '$v', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'إجمالي العملاء المسجلين'))),
                 if (taskDashboard != null) ...[
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'كل المهام'), icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'كل المهام المسندة لفريقك'))),
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام مفتوحة'), icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج متابعة'))),
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام متأخرة'), icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.dueAt?.isBefore(DateTime.now()) == true && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج تدخل'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'كل المهام'), icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: taskDashboard.when(data: (v) => '${v.total}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'كل المهام المسندة لفريقك'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام مفتوحة'), icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: taskDashboard.when(data: (v) => '${v.open}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج متابعة'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام متأخرة'), icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: taskDashboard.when(data: (v) => '${v.overdue}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج تدخل'))),
                 ],
                 if (crmSummary != null) ...[
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'أنشطة CRM'), icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: crmSummary.when(data: (v) => '${v['activities'] ?? 0}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تفاعلات الفريق مع العملاء'))),
@@ -207,23 +207,19 @@ class HomePage extends ConsumerWidget {
               const SizedBox(height: 18),
               const AiOperationsDashboardPanel(),
             ],
-            if (tasks != null) ...[
+            if (taskDashboard != null) ...[
               const SizedBox(height: 22),
               Text(codexText(context, 'المهام التي تحتاج انتباهك'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 10),
               Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [Expanded(child: Text(codexText(context, 'أقرب المهام المفتوحة'), style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/tasks'), child: Text(codexText(context, 'عرض الكل')))]),
-                tasks.when(
+                taskDashboard.when(
                   loading: () => const LinearProgressIndicator(),
                   error: (_,__) => Text(codexText(context, 'تعذر تحميل المهام.')),
-                  data: (items) {
-                    // The repository already orders tasks by due date; filter
-                    // lazily and build only the four rows visible on the dashboard.
-                    final open = items.where((t) =>
-                        t.status != TaskStatus.done && t.status != TaskStatus.cancelled)
-                        .take(4).toList(growable: false);
-                    if (open.isEmpty) return Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(codexText(context, 'لا توجد مهام مفتوحة حاليًا.')));
-                    return Column(children: open.map((task) => ListTile(
+                  data: (dashboard) {
+                    final recent = dashboard.recent;
+                    if (recent.isEmpty) return Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(codexText(context, 'لا توجد مهام مفتوحة حاليًا.')));
+                    return Column(children: recent.map((task) => ListTile(
                       dense: true, contentPadding: EdgeInsets.zero,
                       leading: Icon(task.dueAt?.isBefore(DateTime.now()) == true ? Icons.warning_amber_rounded : Icons.task_alt_rounded,
                         color: task.dueAt?.isBefore(DateTime.now()) == true ? Colors.red : theme.colorScheme.primary),
