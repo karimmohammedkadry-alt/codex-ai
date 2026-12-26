@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:codex_system/core/updates/codex_update_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('compareCodexVersions', () {
     test('compares numeric version segments', () {
       expect(compareCodexVersions('2.1.0', '2.0.9'), greaterThan(0));
