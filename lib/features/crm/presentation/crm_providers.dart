@@ -22,6 +22,22 @@ final crmActivitiesProvider = FutureProvider<List<CrmActivity>>((ref) async {
     rethrow;
   }
 });
+final crmDashboardSummaryProvider = FutureProvider<Map<String, int>>((ref) async {
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  if (policy?.allows(CodexPermission.viewCrm) != true) {
+    return const {'activities': 0, 'pendingFollowUps': 0};
+  }
+  return ref.watch(crmRepositoryProvider).getDashboardSummary();
+});
+
+final crmDashboardRecentActivitiesProvider = FutureProvider<List<CrmActivity>>((ref) async {
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  if (policy?.allows(CodexPermission.viewCrm) != true) {
+    return const <CrmActivity>[];
+  }
+  return ref.watch(crmRepositoryProvider).getRecentActivities(limit: 4);
+});
+
 final crmActionsProvider = Provider<CrmActions>((ref) => CrmActions(ref));
 
 class CrmActions {
@@ -31,6 +47,8 @@ class CrmActions {
     try {
       await ref.read(crmRepositoryProvider).saveActivity(activity);
       ref.invalidate(crmActivitiesProvider);
+      ref.invalidate(crmDashboardSummaryProvider);
+      ref.invalidate(crmDashboardRecentActivitiesProvider);
     } catch (error, stackTrace) {
       AppLogger.error('CRM activity save failed', error, stackTrace);
       rethrow;
