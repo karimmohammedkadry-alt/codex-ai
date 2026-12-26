@@ -161,7 +161,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
   String? _emailValidator(String? value) {
     final email = value?.trim() ?? '';
     if (email.isEmpty) return null;
-    final valid = RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+
+    final valid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+
     setState(() => _saving = true);
     final old = widget.client;
     final client = Client(id: old?.id ?? generateUuidV4(), name: _name.text.trim(), company: _company.text.trim(), phone: _phone.text.trim(), email: _email.text.trim(), address: _address.text.trim(), status: _status, notes: _notes.text.trim(), assignedToUserId: old?.assignedToUserId, createdByUserId: old?.createdByUserId, source: old?.source, customFields: old?.customFields ?? const {}, lastContactedAt: old?.lastContactedAt, nextFollowUpAt: _nextFollowUpAt?.toUtc().toIso8601String(), importBatchId: old?.importBatchId, createdAt: old?.createdAt, updatedAt: old?.updatedAt, isArchived: old?.isArchived ?? false);
