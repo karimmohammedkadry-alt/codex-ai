@@ -48,6 +48,22 @@ jobs:
           fi
           case "$SUPABASE_URL" in https://*) ;; *) echo 'SUPABASE_URL must use HTTPS'; exit 1;; esac
           case "$AGE_RECIPIENT" in age1*) ;; *) echo 'CODEX_BACKUP_AGE_RECIPIENT must be an age public recipient'; exit 1;; esac
+          python3 - <<'PY'
+          import os, urllib.parse
+          project_url = urllib.parse.urlparse(os.environ["SUPABASE_URL"])
+          db_url = urllib.parse.urlparse(os.environ["SUPABASE_DB_URL"])
+          project_ref = project_url.hostname.split(".")[0] if project_url.hostname else ""
+          db_host = db_url.hostname or ""
+          db_user = urllib.parse.unquote(db_url.username or "")
+          host_ref = ""
+          if db_host.startswith("db.") and db_host.endswith(".supabase.co"):
+              host_ref = db_host[3:-len(".supabase.co")]
+          elif ".pooler.supabase.com" in db_host and db_user.startswith("postgres."):
+              host_ref = db_user.split(".", 1)[1]
+          if not project_ref or not host_ref or project_ref != host_ref:
+              raise SystemExit("Supabase URL and database connection do not identify the same project; refusing backup.")
+          print("Supabase project identity check passed.")
+          PY
 
       - name: Export Supabase roles, schema and data
         env:
@@ -83,6 +99,7 @@ jobs:
           - Recreate project-level Auth settings, Edge Functions/secrets, cron jobs, Storage policies/configuration, and integrations separately.
           - Upload Storage object binaries and reconcile bucket/object metadata only after destination buckets and policies are configured.
           - This archive has not been restore-tested. Do not treat checksum verification as proof of restorability.
+          - R2 lifecycle/retention is not configured by this workflow. Configure and verify bucket lifecycle rules separately; no backup objects are automatically deleted by this workflow.
           EOF
           test -s backup/database/roles.sql
           test -s backup/database/schema.sql
