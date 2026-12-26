@@ -521,45 +521,51 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     final status = c['status'] as String? ?? 'draft';
     final color = status == 'active' ? Colors.green : status == 'pending_review' ? Colors.orange :
       (status == 'expired' || status == 'terminated') ? Colors.red : Colors.blueGrey;
-    return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(
-      padding: const EdgeInsets.all(14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: Text(c['title'] as String? ?? codexText(context, 'بدون عنوان'),style: const TextStyle(fontWeight: FontWeight.w900,fontSize: 15))),
-          Container(padding: const EdgeInsets.symmetric(horizontal: 9,vertical: 5),
-            decoration: BoxDecoration(color: color.withValues(alpha:.10),borderRadius: BorderRadius.circular(20)),
-            child: Text(codexText(context, statuses[status] ?? status),style: TextStyle(color: color,fontSize: 10,fontWeight: FontWeight.w800))),
+    final value = c['contract_value'];
+    return Card(
+      margin: const EdgeInsets.only(bottom: 11),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(width: 40, height: 40, decoration: BoxDecoration(color: color.withOpacity(.09), borderRadius: BorderRadius.circular(12)), child: Icon(Icons.description_outlined, color: color)),
+            const SizedBox(width: 11),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(c['title'] as String? ?? codexText(context, 'بدون عنوان'), maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+              const SizedBox(height: 4),
+              Text(_clientName(data,c['client_id'] as String?), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ])),
+            const SizedBox(width: 8),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: color.withOpacity(.09), borderRadius: BorderRadius.circular(20)), child: Text(codexText(context, statuses[status] ?? status), style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900))),
+          ]),
+          const SizedBox(height: 13),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if ((c['contract_number'] as String?)?.isNotEmpty == true) _ContractInfoPill(label: codexText(context, 'رقم العقد'), value: c['contract_number'].toString()),
+            if (value != null) _ContractInfoPill(label: codexText(context, 'قيمة العقد'), value: '$value \${c['currency'] ?? 'EGP'}'),
+          ]),
+          if ((c['description'] as String?)?.isNotEmpty == true) ...[
+            const SizedBox(height: 10),
+            Text(c['description'] as String, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.45)),
+          ],
+          if (canManage || canViewDocuments || canCreateProject || c['project_id'] != null) ...[
+            const SizedBox(height: 12),
+            Divider(height: 1, color: Theme.of(context).dividerColor),
+            const SizedBox(height: 8),
+            Wrap(alignment: WrapAlignment.start, spacing: 7, runSpacing: 6, children: [
+              if (canManage || canViewDocuments)
+                TextButton.icon(onPressed: () => _showDocuments(c, canManage: canManage), icon: const Icon(Icons.folder_open_outlined, size: 18), label: Text(codexText(context, 'المستندات'))),
+              if (canManage)
+                TextButton.icon(onPressed: () => _setStatus(c), icon: const Icon(Icons.sync_alt,size:18), label: Text(codexText(context, 'تغيير الحالة'))),
+              if (canCreateProject && status == 'active' && c['project_id'] == null)
+                FilledButton.tonalIcon(onPressed: () => _createProjectFromContract(c), icon: const Icon(Icons.account_tree_outlined,size:18), label: Text(codexText(context, 'إنشاء مشروع'))),
+              if (c['project_id'] != null)
+                TextButton.icon(onPressed: () => context.go('/projects'), icon: const Icon(Icons.open_in_new,size:18), label: Text(codexText(context, 'عرض المشروع'))),
+            ]),
+          ],
         ]),
-        const SizedBox(height: 8),
-        Text(_clientName(data,c['client_id'] as String?)),
-        if ((c['contract_number'] as String?)?.isNotEmpty == true) Text(codexText(context, 'رقم العقد: ${c['contract_number']}')),
-        if (c['contract_value'] != null) Text(codexText(context, 'القيمة: ${c['contract_value']} ${c['currency'] ?? 'EGP'}'),style: const TextStyle(fontWeight: FontWeight.w800)),
-        if ((c['description'] as String?)?.isNotEmpty == true) Text(c['description'] as String,maxLines: 2,overflow: TextOverflow.ellipsis),
-        if (canManage || canViewDocuments)
-          TextButton.icon(
-            onPressed: () => _showDocuments(c, canManage: canManage),
-            icon: const Icon(Icons.folder_open_outlined, size: 18),
-            label: Text(codexText(context, 'المستندات')),
-          ),
-        if (canManage) Wrap(alignment: WrapAlignment.start, spacing: 8, children: [
-          TextButton.icon(
-            onPressed: () => _setStatus(c), icon: const Icon(Icons.sync_alt,size:18), label: Text(codexText(context, 'تغيير الحالة')),
-          ),
-          if (canCreateProject && status == 'active' && c['project_id'] == null)
-            FilledButton.tonalIcon(
-              onPressed: () => _createProjectFromContract(c),
-              icon: const Icon(Icons.account_tree_outlined,size:18),
-              label: Text(codexText(context, 'إنشاء مشروع')),
-            ),
-          if (c['project_id'] != null)
-            TextButton.icon(
-              onPressed: () => context.go('/projects'),
-              icon: const Icon(Icons.open_in_new,size:18),
-              label: Text(codexText(context, 'عرض المشروع')),
-            ),
-        ]),
-      ]),
-    ));
+      ),
+    );
   }
 }
 
@@ -571,6 +577,18 @@ String _documentTimestampLabel(dynamic value) {
   final hour = date.hour.toString().padLeft(2, '0');
   final minute = date.minute.toString().padLeft(2, '0');
   return 'رُفع $day/$month/${date.year} • $hour:$minute';
+}
+
+
+class _ContractInfoPill extends StatelessWidget {
+  const _ContractInfoPill({required this.label, required this.value});
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(.42), borderRadius: BorderRadius.circular(10)),
+    child: Text('$label: $value', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700)),
+  );
 }
 
 class _ContractsData {
