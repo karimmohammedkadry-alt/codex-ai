@@ -16,6 +16,8 @@ class SalesPipelinePage extends ConsumerStatefulWidget {
 class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with SingleTickerProviderStateMixin {
   late final TabController _tabs;
   late Future<_SalesSnapshot> _future;
+  _SalesSnapshot? _cachedSnapshot;
+  bool _refreshing = false;
   final TextEditingController _opportunitySearch = TextEditingController();
   static const _stages = {
     'lead': 'عميل محتمل', 'qualified': 'مؤهل', 'proposal': 'عرض سعر',
@@ -130,7 +132,23 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     return policy?.allows(permission) == true;
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (_refreshing) return;
+    setState(() {
+      _refreshing = true;
+      _future = _load();
+    });
+    _future.then(
+      (snapshot) {
+        if (mounted) setState(() => _cachedSnapshot = snapshot);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (mounted) _message('تعذر تحديث بيانات المبيعات. البيانات المعروضة لم يتم مسحها.');
+      },
+    ).whenComplete(() {
+      if (mounted) setState(() => _refreshing = false);
+    });
+  }
 
   String _clientName(_SalesSnapshot data, String? id) {
     for (final c in data.clients) {
@@ -364,8 +382,12 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         body: FutureBuilder<_SalesSnapshot>(
           future: _future,
           builder: (context, snap) {
-            if (snap.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
-            if (snap.hasError) return Center(child: Padding(
+            if (snap.hasData) _cachedSnapshot = snap.data;
+            if (snap.connectionState == ConnectionState.waiting &&
+                snap.data == null && _cachedSnapshot == null) {
+              return const CodexLoadingSkeleton();
+            }
+            if (snap.hasError && _cachedSnapshot == null) return Center(child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.point_of_sale_outlined, size: 42),
@@ -374,12 +396,13 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                 TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
               ]),
             ));
-            final data = snap.data!;
+            final data = snap.data ?? _cachedSnapshot!;
             final weighted = data.opportunities.where((e) => !['won','lost'].contains(e['stage'])).fold<double>(
               0, (sum,e) => sum + (((e['amount'] as num?)?.toDouble() ?? 0) * ((e['probability'] as num?)?.toDouble() ?? 0) / 100),
             );
             final won = data.opportunities.where((e) => e['stage'] == 'won').fold<double>(0, (sum,e) => sum + ((e['amount'] as num?)?.toDouble() ?? 0));
             return Column(children: [
+              if (_refreshing) const LinearProgressIndicator(minHeight: 2),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
                 child: Row(children: [
