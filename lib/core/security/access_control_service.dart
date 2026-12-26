@@ -10,58 +10,65 @@ class AccessControlService {
   Future<AccessPolicy> currentPolicy() async {
     final user = _client.auth.currentUser;
     if (user == null) return AccessPolicy(CodexRole.member);
-    final row = await _client.from('app_users').select('role,is_active,department')
-        .eq('firebase_uid', user.id).maybeSingle();
-    if (row == null || row['is_active'] != true) {
+
+    final userRow = await _client.from('app_users')
+        .select('role,is_active,department')
+        .eq('firebase_uid', user.id)
+        .maybeSingle();
+    if (userRow == null || userRow['is_active'] != true) {
       await _client.auth.signOut();
       return AccessPolicy(CodexRole.member);
     }
-    final rawOverrides = await _client.from('user_permission_overrides')
-        .select('permission_key,is_allowed').eq('firebase_uid', user.id);
-    final overrides = <CodexPermission, bool>{};
-    for (final row in rawOverrides) {
-      final key = row['permission_key'] as String?;
-      for (final permission in CodexPermission.values) {
-        if (permissionKey(permission) == key) {
-          overrides[permission] = row['is_allowed'] == true;
-          break;
-        }
-      }
-    }
-    final roleKey = row['role'] as String? ?? 'member';
+
+    final roleKey = userRow['role'] as String? ?? 'member';
     final role = switch (roleKey) {
       'owner' => CodexRole.owner,
       'admin' => CodexRole.admin,
       _ => CodexRole.member,
     };
-    final rawRolePermissions = await _client.from('role_permissions')
-        .select('permission_key,is_allowed').eq('role_key', roleKey);
-    final rolePermissions = <CodexPermission, bool>{};
-    for (final row in rawRolePermissions) {
-      final key = row['permission_key'] as String?;
-      for (final permission in CodexPermission.values) {
-        if (permissionKey(permission) == key) {
-          rolePermissions[permission] = row['is_allowed'] == true;
-          break;
-        }
-      }
-    }
-    final department = row['department'] as String?;
-    if (role == CodexRole.member && department != null && department.isNotEmpty) {
-      final rows = await _client.from('department_permissions')
-          .select('permission_key,is_allowed').eq('department_key', department);
+    final department = userRow['department'] as String?;
+
+    // These reads are independent once the user's role and department are known.
+    // Run them together to avoid serial network round-trips during app startup.
+    final baseResults = await Future.wait<dynamic>([
+      _client.from('user_permission_overrides')
+          .select('permission_key,is_allowed')
+          .eq('firebase_uid', user.id),
+      _client.from('role_permissions')
+          .select('permission_key,is_allowed')
+          .eq('role_key', roleKey),
+      if (role == CodexRole.member && department != null && department.isNotEmpty)
+        _client.from('department_permissions')
+            .select('permission_key,is_allowed')
+            .eq('department_key', department)
+      else
+        Future.value(const <dynamic>[]),
+    ]);
+
+    Map<CodexPermission, bool> parsePermissions(Iterable<dynamic> rows) {
+      final parsed = <CodexPermission, bool>{};
       for (final item in rows) {
         final key = item['permission_key'] as String?;
         for (final permission in CodexPermission.values) {
           if (permissionKey(permission) == key) {
-            rolePermissions[permission] = item['is_allowed'] == true;
+            parsed[permission] = item['is_allowed'] == true;
             break;
           }
         }
       }
+      return parsed;
     }
-    // A template is a separate inherited layer. It must not overwrite
-    // individual overrides, which AccessPolicy evaluates at higher priority.
+
+    final overrides = parsePermissions(baseResults[0] as Iterable<dynamic>);
+    final rolePermissions = parsePermissions(baseResults[1] as Iterable<dynamic>);
+    // Department permissions intentionally override role defaults, matching
+    // the previous evaluation order.
+    rolePermissions.addAll(
+      parsePermissions(baseResults[2] as Iterable<dynamic>),
+    );
+
+    // A template is a separate inherited layer. Its assignment and metadata
+    // are optional during staged rollout, so missing migrations stay non-fatal.
     final templatePermissions = <CodexPermission, bool>{};
     try {
       final assignment = await _client
@@ -87,15 +94,7 @@ class AccessControlService {
               .from('permission_template_items')
               .select('permission_key,is_allowed')
               .eq('template_id', templateId);
-          for (final item in templateRows) {
-            final key = item['permission_key'] as String?;
-            for (final permission in CodexPermission.values) {
-              if (permissionKey(permission) == key) {
-                templatePermissions[permission] = item['is_allowed'] == true;
-                break;
-              }
-            }
-          }
+          templatePermissions.addAll(parsePermissions(templateRows));
         }
       }
     } on PostgrestException catch (error) {
@@ -103,6 +102,7 @@ class AccessControlService {
       // Keep existing role/department/individual access working until rollout.
       if (error.code != '42P01' && error.code != 'PGRST205') rethrow;
     }
+
     return AccessPolicy(
       role,
       overrides: overrides,
