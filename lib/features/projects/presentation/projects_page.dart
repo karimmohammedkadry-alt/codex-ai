@@ -34,6 +34,8 @@ class ProjectsPage extends ConsumerStatefulWidget {
 
 class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   late Future<List<Map<String, dynamic>>> _future;
+  List<Map<String, dynamic>>? _cachedProjects;
+  bool _refreshing = false;
   String _filter = 'all';
   int _visibleCount = 50;
   final _search = TextEditingController();
@@ -67,8 +69,24 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   Future<List<Map<String, dynamic>>> _load() => ref.read(projectsListProvider.future);
 
   void _refresh() {
+    if (_refreshing) return;
     ref.invalidate(projectsListProvider);
-    setState(() => _future = _load());
+    setState(() {
+      _refreshing = true;
+      _future = _load();
+    });
+    _future.then(
+      (projects) {
+        if (mounted) setState(() => _cachedProjects = projects);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (mounted && _cachedProjects != null) {
+          _message(codexText(context, 'تعذر تحديث المشروعات. البيانات الحالية ما زالت معروضة.'));
+        }
+      },
+    ).whenComplete(() {
+      if (mounted) setState(() => _refreshing = false);
+    });
   }
 
   Future<void> _createProject() async {
@@ -136,10 +154,12 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
         body: FutureBuilder<List<Map<String, dynamic>>>(
           future: _future,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
+            if (snapshot.hasData) _cachedProjects = snapshot.data;
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                snapshot.data == null && _cachedProjects == null) {
               return const CodexLoadingSkeleton();
             }
-            if (snapshot.hasError) {
+            if (snapshot.hasError && _cachedProjects == null) {
               return Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
@@ -153,7 +173,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                 ),
               );
             }
-            final projects = snapshot.data ?? [];
+            final projects = snapshot.data ?? _cachedProjects ?? <Map<String, dynamic>>[];
             final query = _search.text.trim().toLowerCase();
             final visible = projects.where((project) {
               final matchesStatus = _filter == 'all' || project['status'] == _filter;
@@ -339,6 +359,8 @@ class _ProjectWorkspace extends ConsumerStatefulWidget {
 
 class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   late Future<_WorkspaceData> _future;
+  _WorkspaceData? _cachedData;
+  bool _refreshing = false;
 
   @override
   void initState() {
@@ -426,7 +448,27 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     return _WorkspaceData(results[0], results[1], results[2], results[3], results[4], dependencies);
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (_refreshing) return;
+    setState(() {
+      _refreshing = true;
+      _future = _load();
+    });
+    _future.then(
+      (data) {
+        if (mounted) setState(() => _cachedData = data);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (mounted && _cachedData != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(codexText(context, 'تعذر تحديث تفاصيل المشروع. البيانات الحالية ما زالت معروضة.'))),
+          );
+        }
+      },
+    ).whenComplete(() {
+      if (mounted) setState(() => _refreshing = false);
+    });
+  }
 
   String _employeeName(_WorkspaceData data, String? uid) {
     for (final employee in data.employees) {
@@ -704,10 +746,12 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           child: FutureBuilder<_WorkspaceData>(
             future: tasks,
             builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
+              if (snapshot.hasData) _cachedData = snapshot.data;
+              if (snapshot.connectionState == ConnectionState.waiting &&
+                  snapshot.data == null && _cachedData == null) {
                 return const Center(child: CircularProgressIndicator());
               }
-              if (snapshot.hasError) {
+              if (snapshot.hasError && _cachedData == null) {
                 return Center(child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -717,11 +761,12 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   ]),
                 ));
               }
-              final data = snapshot.data!;
+              final data = snapshot.data ?? _cachedData!;
               final items = data.tasks;
               final done = items.where((t) => t['status'] == 'done').length;
               final progress = items.isEmpty ? 0.0 : done / items.length;
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (_refreshing) const LinearProgressIndicator(minHeight: 2),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
                   child: Row(children: [
