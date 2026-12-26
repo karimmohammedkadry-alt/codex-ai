@@ -44,13 +44,14 @@ void main() {
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('الأعمال'), findsOneWidget);
     expect(find.text('التشغيل'), findsOneWidget);
-    expect(find.text('السوشيال'), findsOneWidget);
+    expect(find.text('السوشيال'), findsNothing);
     expect(find.text('المزيد'), findsOneWidget);
 
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
 
     expect(find.text('بحث في صفحات النظام'), findsOneWidget);
+    expect(find.text('مركز السوشيال'), findsOneWidget);
     await tester.tap(find.text('مركز الأعمال'));
     await tester.pumpAndSettle();
     for (final label in ['CRM والمتابعات', 'المبيعات وعروض الأسعار', 'العقود', 'فواتير العملاء']) {
@@ -115,8 +116,11 @@ void main() {
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('الأعمال'), findsOneWidget);
     expect(find.text('التشغيل'), findsOneWidget);
-    expect(find.text('السوشيال'), findsOneWidget);
+    expect(find.text('السوشيال'), findsNothing);
     expect(find.text('المزيد'), findsOneWidget);
+    await tester.tap(find.text('المزيد'));
+    await tester.pumpAndSettle();
+    expect(find.text('مركز السوشيال'), findsOneWidget);
     expect(tester.takeException(), isNull);
     router.dispose();
   });
