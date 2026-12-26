@@ -12,6 +12,7 @@ import '../../ai/presentation/ai_operations_dashboard_panel.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../erp/presentation/finance_panels.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/theme/codex_theme.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -53,97 +54,90 @@ class HomePage extends ConsumerWidget {
             Container(
               padding: EdgeInsets.all(wide ? 26 : 20),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-                ),
-                borderRadius: BorderRadius.circular(24),
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: theme.dividerColor.withOpacity(.85)),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF2563EB).withOpacity(.16),
-                    blurRadius: 26,
-                    offset: const Offset(0, 12),
+                    color: Colors.black.withOpacity(theme.brightness == Brightness.dark ? .10 : .025),
+                    blurRadius: 20,
+                    offset: const Offset(0, 6),
                   ),
                 ],
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(.14),
-                          borderRadius: BorderRadius.circular(13),
-                          border: Border.all(color: Colors.white.withOpacity(.18)),
-                        ),
-                        child: const Icon(Icons.grid_view_rounded, color: Colors.white, size: 21),
+              child: LayoutBuilder(builder: (context, headerConstraints) {
+                final compactHeader = headerConstraints.maxWidth < 620;
+                final identity = Row(
+                  children: [
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withOpacity(.09),
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: theme.colorScheme.primary.withOpacity(.12)),
                       ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'CODEX WORKSPACE',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1.2,
-                              ),
+                      child: Icon(Icons.space_dashboard_rounded, color: theme.colorScheme.primary, size: 25),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            codexText(context, 'مساحة عمل CODEX'),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: .35,
                             ),
-                            SizedBox(height: 3),
-                            Text(
-                              'مساحة عملك في مكان واحد',
-                              style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(.12),
-                          borderRadius: BorderRadius.circular(30),
-                          border: Border.all(color: Colors.white.withOpacity(.16)),
-                        ),
-                        child: const Text(
-                          'WORKSPACE',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: .8,
                           ),
-                        ),
+                          const SizedBox(height: 4),
+                          Text(
+                            codexText(context, 'لوحة متابعة أعمالك'),
+                            style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 25),
-                  Text(
-                    greeting,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: wide ? 30 : 25,
-                      height: 1.25,
-                      fontWeight: FontWeight.w900,
                     ),
+                  ],
+                );
+                final dateLabel = '${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}';
+                final dateChip = Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest.withOpacity(.55),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: theme.dividerColor.withOpacity(.7)),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'تابع أعمالك وفريقك ومؤشرات الأداء من لوحة واحدة.',
-                    style: TextStyle(
-                      color: Color(0xFFE2EAFA),
-                      fontSize: 13,
-                      height: 1.6,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.calendar_today_outlined, size: 15, color: theme.colorScheme.onSurfaceVariant),
+                    const SizedBox(width: 8),
+                    Text(dateLabel, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800)),
+                  ]),
+                );
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (compactHeader) ...[
+                      identity,
+                      const SizedBox(height: 16),
+                      dateChip,
+                    ] else
+                      Row(children: [Expanded(child: identity), dateChip]),
+                    const SizedBox(height: 22),
+                    Text(
+                      codexText(context, greeting),
+                      style: theme.textTheme.headlineMedium?.copyWith(fontSize: wide ? 28 : 24),
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(height: 7),
+                    Text(
+                      codexText(context, 'تابع أولوياتك والمهام وحركة العملاء من مكان واحد.'),
+                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                );
+              }),
             ),
             const SizedBox(height: 24),
             Row(children: [
@@ -282,44 +276,84 @@ class _MetricCard extends StatelessWidget {
   final String foot;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: color.withOpacity(.10),
-                borderRadius: BorderRadius.circular(12),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(17),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(.10),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(icon, color: color, size: 20),
               ),
-              child: Icon(icon, color: color, size: 20),
-            ),
-            const Spacer(),
-            Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w900,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            )),
-          ]),
-          const SizedBox(height: 12),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-          const SizedBox(height: 4),
-          Text(foot, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
-        ],
+              const Spacer(),
+              Text(value, style: theme.textTheme.headlineSmall?.copyWith(
+                fontSize: 25,
+                fontWeight: FontWeight.w900,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              )),
+            ]),
+            const SizedBox(height: 15),
+            Text(title, style: theme.textTheme.titleMedium?.copyWith(fontSize: 13, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(foot, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(fontSize: 10, color: theme.colorScheme.onSurfaceVariant)),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _ActionTile extends StatelessWidget {
   const _ActionTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
   final IconData icon; final String title, subtitle; final VoidCallback onTap;
-  @override Widget build(BuildContext context) => Card(child: InkWell(borderRadius: BorderRadius.circular(16), onTap: onTap, child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [
-    Container(width: 44, height: 44, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withOpacity(.08), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: Theme.of(context).colorScheme.primary)),
-    const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)), const SizedBox(height: 4), Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10))])),
-    const Icon(Icons.arrow_back_ios_new_rounded, size: 14),
-  ]))));
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(CodexColors.radiusLg),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Row(children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withOpacity(.08),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(icon, color: theme.colorScheme.primary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.titleMedium?.copyWith(fontSize: 13, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 10)),
+              ],
+            )),
+            const SizedBox(width: 8),
+            Icon(Icons.arrow_forward_ios_rounded, size: 13, color: theme.colorScheme.onSurfaceVariant),
+          ]),
+        ),
+      ),
+    );
+  }
 }
