@@ -101,6 +101,44 @@ jobs:
           magick assets/images/codex-app-icon.svg -background none -define icon:auto-resize=256,128,64,48,32,16 windows/runner/resources/app_icon.ico
       - name: Build Windows release
         run: flutter build windows --release --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
+      - name: Sign Windows application binaries when a trusted certificate is configured
+        shell: pwsh
+        env:
+          CODEX_SIGNING_CERT_BASE64: ${{ secrets.CODEX_SIGNING_CERT_BASE64 }}
+          CODEX_SIGNING_CERT_PASSWORD: ${{ secrets.CODEX_SIGNING_CERT_PASSWORD }}
+        run: |
+          $report = @()
+          if ([string]::IsNullOrWhiteSpace($env:CODEX_SIGNING_CERT_BASE64) -or [string]::IsNullOrWhiteSpace($env:CODEX_SIGNING_CERT_PASSWORD)) {
+            $report += "Application binaries: UNSIGNED"
+            $report += "Reason: No trusted CODEX Code Signing certificate secrets are configured."
+            $report | Set-Content CODEX-Windows-Signing-Report.txt
+            exit 0
+          }
+          $certPath = Join-Path $env:RUNNER_TEMP "codex-signing.pfx"
+          $cert = $null
+          try {
+            [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:CODEX_SIGNING_CERT_BASE64))
+            $password = ConvertTo-SecureString $env:CODEX_SIGNING_CERT_PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $certPath -CertStoreLocation Cert:\CurrentUser\My -Password $password
+            if (-not $cert -or -not $cert.HasPrivateKey) { throw "Signing certificate import failed or private key is missing." }
+            if ("1.3.6.1.5.5.7.3.3" -notin @($cert.EnhancedKeyUsageList | ForEach-Object { $_.ObjectId.Value })) { throw "Certificate does not contain the Code Signing EKU." }
+            if ($cert.Subject -notmatch "CODEX") { throw "Certificate subject must identify CODEX." }
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "\\x64\\signtool.exe$" } | Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $signtool) { throw "Windows SDK signtool.exe was not found." }
+            $binaries = Get-ChildItem "build\windows\x64\runner\Release" -Recurse -File | Where-Object { $_.Extension -in ".exe", ".dll" }
+            foreach ($binary in $binaries) {
+              & $signtool.FullName sign /sha1 $cert.Thumbprint /s My /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $binary.FullName
+              if ($LASTEXITCODE -ne 0) { throw "Signing failed for $($binary.FullName)." }
+              & $signtool.FullName verify /pa /all $binary.FullName
+              if ($LASTEXITCODE -ne 0) { throw "Signature verification failed for $($binary.FullName)." }
+            }
+            @("Application binaries: SIGNED AND VERIFIED", "Certificate subject: $($cert.Subject)", "Certificate thumbprint: $($cert.Thumbprint)", "Timestamp: DigiCert RFC 3161") | Set-Content CODEX-Windows-Signing-Report.txt
+          }
+          finally {
+            if ($cert) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue }
+            Remove-Item $certPath -Force -ErrorAction SilentlyContinue
+          }
+
       - name: Package Windows release
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath CODEX-System-Windows.zip
@@ -141,60 +179,32 @@ jobs:
           Set-Content -Path CODEX-Setup-Windows.iss -Value $iss -Encoding UTF8
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" CODEX-Setup-Windows.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Sign Windows binaries and installer when a trusted certificate is configured
+      - name: Sign Windows installer when a trusted certificate is configured
         shell: pwsh
         env:
           CODEX_SIGNING_CERT_BASE64: ${{ secrets.CODEX_SIGNING_CERT_BASE64 }}
           CODEX_SIGNING_CERT_PASSWORD: ${{ secrets.CODEX_SIGNING_CERT_PASSWORD }}
         run: |
-          $report = @()
           if ([string]::IsNullOrWhiteSpace($env:CODEX_SIGNING_CERT_BASE64) -or [string]::IsNullOrWhiteSpace($env:CODEX_SIGNING_CERT_PASSWORD)) {
-            $report += "Authenticode status: UNSIGNED"
-            $report += "Reason: No CODEX_SIGNING_CERT_BASE64 / CODEX_SIGNING_CERT_PASSWORD repository secrets are configured."
-            $report += "Note: This build is not represented as trusted or Microsoft-certified."
-            $report | Set-Content CODEX-Windows-Signing-Report.txt
-            Write-Host "No signing certificate configured; continuing with an explicitly unsigned build."
+            Add-Content CODEX-Windows-Signing-Report.txt "Installer: UNSIGNED"
             exit 0
           }
-
-          $certPath = Join-Path $env:RUNNER_TEMP "codex-signing.pfx"
+          $certPath = Join-Path $env:RUNNER_TEMP "codex-signing-installer.pfx"
+          $cert = $null
           try {
             [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:CODEX_SIGNING_CERT_BASE64))
             $password = ConvertTo-SecureString $env:CODEX_SIGNING_CERT_PASSWORD -AsPlainText -Force
             $cert = Import-PfxCertificate -FilePath $certPath -CertStoreLocation Cert:\CurrentUser\My -Password $password
             if (-not $cert -or -not $cert.HasPrivateKey) { throw "Signing certificate import failed or private key is missing." }
-            $codeSigningOid = "1.3.6.1.5.5.7.3.3"
-            $eku = @($cert.EnhancedKeyUsageList | ForEach-Object { $_.ObjectId.Value })
-            if ($codeSigningOid -notin $eku) { throw "Certificate does not contain the Code Signing EKU." }
+            if ("1.3.6.1.5.5.7.3.3" -notin @($cert.EnhancedKeyUsageList | ForEach-Object { $_.ObjectId.Value })) { throw "Certificate does not contain the Code Signing EKU." }
             if ($cert.Subject -notmatch "CODEX") { throw "Certificate subject must identify CODEX." }
-
-            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
-              Where-Object { $_.FullName -match "\\x64\\signtool.exe$" } |
-              Sort-Object FullName -Descending | Select-Object -First 1
-            if (-not $signtool) { throw "Windows SDK signtool.exe was not found on the runner." }
-
-            $binaries = Get-ChildItem "build\windows\x64\runner\Release" -Recurse -File |
-              Where-Object { $_.Extension -in ".exe", ".dll" }
-            foreach ($binary in $binaries) {
-              & $signtool.FullName sign /sha1 $cert.Thumbprint /s My /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $binary.FullName
-              if ($LASTEXITCODE -ne 0) { throw "Signing failed for $($binary.FullName)." }
-            }
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "\\x64\\signtool.exe$" } | Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $signtool) { throw "Windows SDK signtool.exe was not found." }
             & $signtool.FullName sign /sha1 $cert.Thumbprint /s My /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 "Output\CODEX-Setup-Windows.exe"
-            if ($LASTEXITCODE -ne 0) { throw "Signing failed for installer." }
-
-            $verifyTargets = @($binaries.FullName) + @((Resolve-Path "Output\CODEX-Setup-Windows.exe").Path)
-            foreach ($target in $verifyTargets) {
-              & $signtool.FullName verify /pa /all $target
-              if ($LASTEXITCODE -ne 0) { throw "Authenticode verification failed for $target." }
-            }
-            # Rebuild the portable ZIP after signing so it contains the signed binaries.
-            Remove-Item "CODEX-System-Windows.zip" -Force -ErrorAction SilentlyContinue
-            Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath CODEX-System-Windows.zip
-            $report += "Authenticode status: SIGNED AND VERIFIED"
-            $report += "Certificate subject: $($cert.Subject)"
-            $report += "Certificate thumbprint: $($cert.Thumbprint)"
-            $report += "Timestamp: DigiCert RFC 3161 timestamp service"
-            $report | Set-Content CODEX-Windows-Signing-Report.txt
+            if ($LASTEXITCODE -ne 0) { throw "Installer signing failed." }
+            & $signtool.FullName verify /pa /all "Output\CODEX-Setup-Windows.exe"
+            if ($LASTEXITCODE -ne 0) { throw "Installer signature verification failed." }
+            Add-Content CODEX-Windows-Signing-Report.txt "Installer: SIGNED AND VERIFIED"
           }
           finally {
             if ($cert) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue }
