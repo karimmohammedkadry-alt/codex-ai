@@ -51,6 +51,7 @@ class _CodexLoadingSkeletonState extends State<CodexLoadingSkeleton>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final base = dark ? const Color(0xFF20344D) : const Color(0xFFE4EAF2);
     final foreground = theme.colorScheme.onSurface;
     return Semantics(
@@ -193,7 +194,7 @@ class _CodexLoadingSkeletonState extends State<CodexLoadingSkeleton>
                         child: OutlinedButton.icon(
                           onPressed: widget.onRetry,
                           icon: const Icon(Icons.refresh_rounded, size: 18),
-                          label: const Text('إعادة المحاولة'),
+                          label: Text(isArabic ? 'إعادة المحاولة' : 'Try again'),
                         ),
                       ),
                     ],
