@@ -258,6 +258,16 @@ set search_path = pg_catalog, public, codex_private
 as $function$
 begin
   update public.codex_ai_automation_requests
+     set status = 'failed',
+         error_message = 'The request exhausted its retry lease.',
+         completed_at = now(),
+         lease_expires_at = null,
+         updated_at = now()
+   where status = 'processing'
+     and lease_expires_at < now()
+     and attempt_count >= 3;
+
+  update public.codex_ai_automation_requests
      set status = 'expired',
          error_message = 'Request expired before an employee reviewed it.',
          completed_at = now(),
