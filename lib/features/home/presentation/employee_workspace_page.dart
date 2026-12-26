@@ -8,6 +8,7 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 import 'home_page.dart';
+import '../../../core/updates/codex_seasonal_banner.dart';
 
 /// Keeps the existing management dashboard for Owner/Admin and gives Members
 /// a focused employee landing page. Every destination is filtered through the
@@ -146,6 +147,8 @@ class EmployeeWorkspacePage extends ConsumerWidget {
                 subtitle: codexText(context, departmentSubtitle),
                 department: department,
               ),
+              const SizedBox(height: 16),
+              const CodexSeasonalBanner(),
               const SizedBox(height: 22),
               Row(
                 children: [

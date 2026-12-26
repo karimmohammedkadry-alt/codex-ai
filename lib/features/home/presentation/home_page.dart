@@ -13,6 +13,7 @@ import '../../tasks/domain/task_item.dart';
 import '../../erp/presentation/finance_panels.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../../core/updates/codex_seasonal_banner.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -139,6 +140,8 @@ class HomePage extends ConsumerWidget {
                 );
               }),
             ),
+            const SizedBox(height: 16),
+            const CodexSeasonalBanner(),
             const SizedBox(height: 24),
             Row(children: [
               Expanded(child: Text(codexText(context, 'نظرة عامة'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
