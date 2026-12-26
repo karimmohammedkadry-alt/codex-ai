@@ -151,32 +151,6 @@ final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>
 });
 
 
-final clientAssignmentHistoryProvider =
-    FutureProvider.family<List<Map<String, dynamic>>, String>((ref, clientId) async {
-  final db = ref.watch(supabaseClientProvider);
-  final policy = ref.watch(accessPolicyProvider).valueOrNull;
-  if (db == null || policy == null ||
-      !policy.allows(CodexPermission.viewClients)) {
-    return const <Map<String, dynamic>>[];
-  }
-
-  const pageSize = 200;
-  final history = <Map<String, dynamic>>[];
-  var offset = 0;
-  while (true) {
-    final page = await db.from('client_assignments')
-        .select('id,employee_uid,assigned_by_uid,assigned_at,unassigned_at,assignment_note')
-        .eq('client_id', clientId)
-        .order('assigned_at', ascending: false)
-        .order('id', ascending: false)
-        .range(offset, offset + pageSize - 1);
-    history.addAll(page.map((row) => Map<String, dynamic>.from(row)));
-    if (page.length < pageSize) break;
-    offset += page.length;
-  }
-  return history;
-});
-
 class ClientDetailsPage extends ConsumerWidget {
   const ClientDetailsPage({super.key, required this.clientId});
   final String clientId;
@@ -285,7 +259,7 @@ class ClientDetailsPage extends ConsumerWidget {
     final policy = ref.watch(accessPolicyProvider);
     final activities = ref.watch(clientActivitiesProvider(clientId));
     final assignmentHistory = ref.watch(clientAssignmentHistoryProvider(clientId));
-    final assigneeNames = ref.watch(clientAssigneeNamesProvider).valueOrNull ?? const <String, String>{};
+    final assigneeNames = ref.watch(clientAssigneeNamesProvider(clientId)).valueOrNull ?? const <String, String>{};
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(textDirection: Directionality.of(context), child: Scaffold(appBar: AppBar(title: Text(codexText(context, 'تفاصيل العميل')), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())), body: clientAsync.when(
       loading: () => const CodexLoadingSkeleton(),

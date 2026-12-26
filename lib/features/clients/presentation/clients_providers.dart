@@ -49,37 +49,103 @@ final clientsDashboardCountProvider = FutureProvider<int>((ref) async {
 
 final clientsActionsProvider = Provider<ClientsActions>((ref) => ClientsActions(ref));
 
-final clientAssigneeNamesProvider = FutureProvider<Map<String, String>>((ref) async {
+final clientAssignmentHistoryProvider =
+    FutureProvider.family<List<Map<String, dynamic>>, String>((ref, clientId) async {
+  final db = ref.watch(supabaseClientProvider);
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  if (db == null || policy == null ||
+      !policy.allows(CodexPermission.viewClients)) {
+    return const <Map<String, dynamic>>[];
+  }
+
+  const pageSize = 200;
+  final history = <Map<String, dynamic>>[];
+  var offset = 0;
+  while (true) {
+    final page = await db.from('client_assignments')
+        .select('id,employee_uid,assigned_by_uid,assigned_at,unassigned_at,assignment_note')
+        .eq('client_id', clientId)
+        .order('assigned_at', ascending: false)
+        .order('id', ascending: false)
+        .range(offset, offset + pageSize - 1);
+    history.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+    if (page.length < pageSize) break;
+    offset += page.length;
+  }
+  return history;
+});
+
+final clientAssigneeNamesProvider =
+    FutureProvider.family<Map<String, String>, String>((ref, clientId) async {
   final db = ref.watch(supabaseClientProvider);
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
   if (db == null || policy == null ||
       (!policy.allows(CodexPermission.viewChat) &&
        !policy.allows(CodexPermission.assignClients))) {
-    return const {};
+    return const <String, String>{};
   }
+
+  // Resolve only people related to this client. Include both the current
+  // assignee and every employee/actor retained in the assignment history.
+  final clientFuture = ref.watch(clientByIdProvider(clientId).future);
+  final historyFuture = ref.watch(clientAssignmentHistoryProvider(clientId).future);
+  final related = await Future.wait<dynamic>([clientFuture, historyFuture]);
+  final client = related[0] as Client?;
+  final history = related[1] as List<Map<String, dynamic>>;
+  final userIds = <String>{};
+  final currentAssignee = client?.assignedToUserId;
+  if (currentAssignee != null && currentAssignee.isNotEmpty) {
+    userIds.add(currentAssignee);
+  }
+  for (final entry in history) {
+    final employeeUid = entry['employee_uid']?.toString();
+    final actorUid = entry['assigned_by_uid']?.toString();
+    if (employeeUid != null && employeeUid.isNotEmpty) userIds.add(employeeUid);
+    if (actorUid != null && actorUid.isNotEmpty) userIds.add(actorUid);
+  }
+  if (userIds.isEmpty) return const <String, String>{};
+
+  final names = <String, String>{};
   try {
-    final rows = <Map<String, dynamic>>[];
-    const pageSize = 500;
-    var offset = 0;
-    while (true) {
-      final page = await db.from('chat_contacts')
-          .select('firebase_uid,full_name,username')
-          .order('firebase_uid')
-          .range(offset, offset + pageSize - 1);
-      rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
-      if (page.length < pageSize) break;
-      offset += page.length;
+    final rows = await db.from('chat_contacts')
+        .select('firebase_uid,full_name,username')
+        .inFilter('firebase_uid', userIds.toList());
+    for (final raw in rows) {
+      final row = Map<String, dynamic>.from(raw);
+      final uid = row['firebase_uid']?.toString();
+      if (uid == null || uid.isEmpty) continue;
+      final fullName = row['full_name']?.toString().trim() ?? '';
+      final username = row['username']?.toString().trim() ?? '';
+      names[uid] = fullName.isNotEmpty
+          ? fullName
+          : (username.isNotEmpty ? username : 'موظف');
     }
-    return {
-      for (final row in rows)
-        row['firebase_uid'] as String:
-            ((row['full_name'] as String?)?.trim().isNotEmpty == true
-                ? (row['full_name'] as String).trim()
-                : (row['username'] as String? ?? 'موظف')),
-    };
   } catch (_) {
-    return const {};
+    // Keep the page usable if the optional directory lookup is unavailable.
   }
+
+  // Inactive employees are removed from chat_contacts. Owners can still read
+  // their retained app_users rows, so recover historical names under the
+  // existing users.manage RLS permission without widening access for others.
+  if (policy.allows(CodexPermission.manageUsers)) {
+    try {
+      final rows = await db.from('app_users')
+          .select('firebase_uid,full_name')
+          .inFilter('firebase_uid', userIds.toList());
+      for (final raw in rows) {
+        final row = Map<String, dynamic>.from(raw);
+        final uid = row['firebase_uid']?.toString();
+        final fullName = row['full_name']?.toString().trim() ?? '';
+        if (uid != null && uid.isNotEmpty && fullName.isNotEmpty) {
+          names[uid] = fullName;
+        }
+      }
+    } catch (_) {
+      // RLS remains authoritative; missing historical names use the UI fallback.
+    }
+  }
+
+  return names;
 });
 
 class ClientsActions {
