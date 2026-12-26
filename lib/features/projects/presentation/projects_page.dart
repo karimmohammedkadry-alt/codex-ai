@@ -163,7 +163,6 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
               return matchesStatus && matchesSearch;
             }).toList();
             final active = projects.where((p) => p['status'] == 'active').length;
-            final completed = projects.where((p) => p['status'] == 'completed').length;
             final overdue = projects.where((p) {
               final due = DateTime.tryParse(p['due_date']?.toString() ?? '');
               return due != null && due.isBefore(DateTime.now()) &&
@@ -173,7 +172,6 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               children: [
                 _ProjectsHero(total: projects.length, active: active, overdue: overdue),
-                const SizedBox(height: 12),
                 const SizedBox(height: 14),
                 TextField(
                   controller: _search,
