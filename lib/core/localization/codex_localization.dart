@@ -1959,7 +1959,7 @@ const Map<String, String> _codexEnglish = {
   "مكتب": "Office",
   "التاريخ YYYY-MM-DD": "Date YYYY-MM-DD",
   "راجع الوصف والمبلغ والتاريخ.": "Review the description, amount, and date.",
-  "قيمة العقد": "Contract value",
+  
   "التكلفة المتوقعة": "Estimated cost",
   "التكلفة الفعلية": "Actual cost",
   "اتفاق التحصيل (مقدم / مراحل / تسليم)": "Collection terms (deposit / milestones / delivery)",
