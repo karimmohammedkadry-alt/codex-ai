@@ -15,6 +15,7 @@ String codexText(BuildContext context, String arabic) {
 }
 
 const Map<String, String> _codexEnglish = {
+  "نسبة المهام المكتملة من المهام غير الملغاة ضمن نطاق صلاحياتك.": "Completed tasks as a share of non-cancelled tasks within your permission scope.",
   "مركز العمليات / المشاريع": "Operations Hub / Projects",
   "مساحة إدارة المشاريع": "Project management workspace",
   "تابع تقدم التنفيذ، مواعيد التسليم، المسؤوليات، والمهام المرتبطة بكل مشروع من لوحة تشغيل واحدة.": "Track delivery progress, deadlines, ownership, and linked tasks for every project from one operational workspace.",
