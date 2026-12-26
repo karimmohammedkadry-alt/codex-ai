@@ -34,7 +34,7 @@ async function matchesCronSecret(value: string): Promise<boolean> {
 }
 
 function ascii(value: unknown, fallback = "-"): string {
-  // Preserve Arabic and other Unicode text; strip only control characters.
+  // Preserve Arabic and Latin text; remove control and unsupported glyphs.
   const raw = String(value ?? "");
   // Noto Naskh covers Arabic plus Latin; discard unsupported symbols so
   // pdf-lib's embedded font never fails on emoji or unrelated scripts.
