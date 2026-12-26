@@ -235,9 +235,32 @@ class _AiOpsMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Chip(
-      avatar: const Icon(Icons.insights_outlined, size: 16),
-      label: Text('${codexText(context, label)}: $value'),
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 132),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest.withOpacity(.42),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: colors.outlineVariant.withOpacity(.55)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            value,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            codexText(context, label),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -246,24 +269,55 @@ class _AiOpsMetric extends StatelessWidget {
 class _AiOperationsHeader extends StatelessWidget {
   const _AiOperationsHeader({required this.onRefresh});
   final VoidCallback onRefresh;
+
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(17),
-      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
-    ),
-    child: Row(children: [
-      Container(width: 38, height: 38, decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.smart_toy_rounded, color: Colors.white)),
-      const SizedBox(width: 10),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('CODEX AI OPERATIONS', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
-        SizedBox(height: 3),
-        Text(codexText(context, 'مؤشرات تشغيل الذكاء الاصطناعي'), style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
-      ])),
-      IconButton(tooltip: codexText(context, 'تحديث'), onPressed: onRefresh, icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
-    ]),
-  );
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.outlineVariant.withOpacity(.65)),
+      ),
+      child: Row(children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: colors.primary.withOpacity(.09),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(Icons.smart_toy_rounded, color: colors.primary),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'CODEX AI OPERATIONS',
+              style: TextStyle(
+                color: colors.primary,
+                fontSize: 9,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              codexText(context, 'مؤشرات تشغيل الذكاء الاصطناعي'),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+            ),
+          ],
+        )),
+        IconButton(
+          tooltip: codexText(context, 'تحديث'),
+          onPressed: onRefresh,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ]),
+    );
+  }
 }
 
 
