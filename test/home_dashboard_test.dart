@@ -32,7 +32,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('مساحة عملك في مكان واحد'), findsOneWidget);
+    expect(find.text('تابع أولوياتك والمهام وحركة العملاء من مكان واحد.'), findsOneWidget);
     expect(find.textContaining('قاعدة بيانات CODEX عبر Supabase'), findsNothing);
     
     expect(find.text('العملاء'), findsWidgets);
