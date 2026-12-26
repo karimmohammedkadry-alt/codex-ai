@@ -55,7 +55,7 @@ async function isPwnedPassword(password: string): Promise<boolean> {
 
 
 async function cleanupFailedCreate(
-  admin: ReturnType<typeof createClient>,
+  admin: any,
   userId: string,
   actorId: string,
   reason: string,
@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
   const { data: { user: caller }, error: authError } = await callerClient.auth.getUser();
   if (authError || !caller) return json({ error: 'Unauthorized' }, 401, origin);
 
-  const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  const admin: any = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data: callerRow, error: callerLookupError } = await admin
     .from('app_users').select('role,is_active').eq('firebase_uid', caller.id).maybeSingle();
   if (callerLookupError || callerRow?.role !== 'owner' || callerRow?.is_active !== true) {
@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
 
   if (!/^[a-z0-9._-]{3,40}$/.test(username)) return json({ error: 'Username must be 3-40 chars: a-z, 0-9, dot, underscore, hyphen' }, 400, origin);
   if (fullName.length < 2 || fullName.length > 100) return json({ error: 'Full name is required' }, 400, origin);
-  if (password.length < 12) return json({ error: 'Password must contain at least 6 characters' }, 400, origin);
+  if (password.length < 12) return json({ error: 'Password must contain at least 12 characters' }, 400, origin);
   try {
     if (await isPwnedPassword(password)) {
       return json({ error: 'This password has appeared in known data breaches. Choose a different password.' }, 400, origin);
