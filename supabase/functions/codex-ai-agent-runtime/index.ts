@@ -246,8 +246,8 @@ class ProviderRequestError extends Error {
 }
 
 const FREE_PROVIDER_MODELS = {
-  groq: "llama-3.3-70b-versatile",
-  cloudflare: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  groq: "openai/gpt-oss-20b",
+  cloudflare: "@cf/zai-org/glm-4.7-flash",
   openrouter: "meta-llama/llama-3.3-70b-instruct:free",
 } as const;
 
@@ -259,15 +259,23 @@ function providerCandidates(preferredProvider: string, preferredModel: string): 
   const cloudflareAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
   const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  // These flags are deliberate operator attestations: only enable providers
+  // when their account is confirmed to remain on a no-billing free tier.
+  const groqFreeTierConfirmed = Deno.env.get("CODEX_GROQ_FREE_TIER_CONFIRMED") === "true";
+  const cloudflareFreeTierConfirmed = Deno.env.get("CODEX_CLOUDFLARE_FREE_TIER_CONFIRMED") === "true";
+  const geminiFreeTierConfirmed = Deno.env.get("CODEX_GEMINI_FREE_TIER_CONFIRMED") === "true";
 
-  if (groqKey) configured.push({ provider: "groq", model: FREE_PROVIDER_MODELS.groq, apiKey: groqKey });
-  if (cloudflareKey && cloudflareAccount) {
+  if (groqKey && groqFreeTierConfirmed) {
+    configured.push({ provider: "groq", model: FREE_PROVIDER_MODELS.groq, apiKey: groqKey });
+  }
+  if (cloudflareKey && cloudflareAccount && cloudflareFreeTierConfirmed) {
     configured.push({ provider: "cloudflare", model: FREE_PROVIDER_MODELS.cloudflare, apiKey: cloudflareKey });
   }
   if (openRouterKey) configured.push({ provider: "openrouter", model: FREE_PROVIDER_MODELS.openrouter, apiKey: openRouterKey });
-  if (geminiKey) {
-    const geminiModel = preferredProvider === "gemini" && preferredModel ? preferredModel : "gemini-3.1-flash-lite";
-    configured.push({ provider: "gemini", model: geminiModel, apiKey: geminiKey });
+  // Gemini is opt-in because linking Google Cloud billing makes API usage billable.
+  // Keep the model fixed; never accept a database-supplied paid model identifier.
+  if (geminiKey && geminiFreeTierConfirmed) {
+    configured.push({ provider: "gemini", model: "gemini-3.1-flash-lite", apiKey: geminiKey });
   }
 
   const preferred = configured.find((candidate) => candidate.provider === preferredProvider);
@@ -429,7 +437,7 @@ async function callAiProvider(
   const candidates = providerCandidates(preferredProvider, preferredModel);
   if (!candidates.length) {
     throw new ProviderRequestError(
-      "No free AI provider is configured. Add GROQ_API_KEY, CLOUDFLARE_AI_TOKEN with CLOUDFLARE_ACCOUNT_ID, OPENROUTER_API_KEY, or GEMINI_API_KEY in Supabase Edge Function Secrets.",
+      "No confirmed free AI provider is configured. Add OPENROUTER_API_KEY for :free models, or add a provider key plus its CODEX_*_FREE_TIER_CONFIRMED=true flag only after confirming the account has no billable plan. Cloudflare also requires CLOUDFLARE_ACCOUNT_ID.",
       false,
     );
   }
@@ -465,7 +473,8 @@ async function callAiProvider(
       failures.push(candidate.provider + ": " + failure.message);
       // Do not retry invalid client requests. Quota, network, timeout and
       // server errors may fall through to another explicitly configured free provider.
-      if (failure.status === 400 || failure.status === 404 || failure.status === 422) break;
+      if (failure.status === 400 || failure.status === 404 || failure.status === 422 ||
+          (!failure.retryable && failure.status !== 401 && failure.status !== 403)) break;
     }
   }
   throw new ProviderRequestError(
