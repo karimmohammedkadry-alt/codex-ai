@@ -231,16 +231,22 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 ),
               ]),
             ],
-            const SizedBox(height: 14),
             const SizedBox(height: 16),
             TextField(controller: _search, onChanged: (_) => setState(() {}), textDirection: Directionality.of(context), decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: codexText(context, 'ابحث بالاسم أو الشركة أو الهاتف'), suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close), tooltip: codexText(context, 'مسح البحث'), onPressed: () { _search.clear(); setState(() {}); }))),
             const SizedBox(height: 10),
-            Wrap(
+            LayoutBuilder(builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 760
+                  ? 3
+                  : constraints.maxWidth >= 420
+                      ? 2
+                      : 1;
+              final filterWidth = (constraints.maxWidth - (columns - 1) * 10) / columns;
+              return Wrap(
               spacing: 10,
               runSpacing: 10,
               children: [
                 SizedBox(
-                  width: 210,
+                  width: filterWidth,
                   child: DropdownButtonFormField<ClientStatus?>(
                     initialValue: _status,
                     isExpanded: true,
@@ -260,7 +266,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 ),
                 if (sectors.isNotEmpty)
                   SizedBox(
-                    width: 210,
+                    width: filterWidth,
                     child: DropdownButtonFormField<String?>(
                       initialValue: _sector,
                       isExpanded: true,
@@ -274,7 +280,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                   ),
                 if (cities.isNotEmpty)
                   SizedBox(
-                    width: 210,
+                    width: filterWidth,
                     child: DropdownButtonFormField<String?>(
                       initialValue: _city,
                       isExpanded: true,
@@ -288,7 +294,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                   ),
                 if (priorities.isNotEmpty)
                   SizedBox(
-                    width: 210,
+                    width: filterWidth,
                     child: DropdownButtonFormField<String?>(
                       initialValue: _priority,
                       isExpanded: true,
@@ -302,7 +308,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                   ),
                 if (sources.isNotEmpty)
                   SizedBox(
-                    width: 210,
+                    width: filterWidth,
                     child: DropdownButtonFormField<String?>(
                       initialValue: _source,
                       isExpanded: true,
@@ -316,7 +322,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                   ),
                 if (channels.isNotEmpty)
                   SizedBox(
-                    width: 210,
+                    width: filterWidth,
                     child: DropdownButtonFormField<String?>(
                       initialValue: _channel,
                       isExpanded: true,
@@ -329,7 +335,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                     ),
                   ),
                 SizedBox(
-                  width: 210,
+                  width: filterWidth,
                   child: DropdownButtonFormField<String?>(
                     initialValue: _assignment,
                     isExpanded: true,
@@ -343,7 +349,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                   ),
                 ),
                 SizedBox(
-                  width: 210,
+                  width: filterWidth,
                   child: DropdownButtonFormField<String?>(
                     initialValue: _phoneFilter,
                     isExpanded: true,
@@ -358,7 +364,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 ),
                 if (assigneeNames.isNotEmpty)
                   SizedBox(
-                    width: 230,
+                    width: filterWidth,
                     child: DropdownButtonFormField<String?>(
                       initialValue: _assignedEmployee,
                       isExpanded: true,
@@ -393,7 +399,8 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                     label: Text(codexText(context, 'مسح الفلاتر')),
                   ),
               ],
-            ),
+            );
+            }),
             const SizedBox(height: 14),
             Row(children: [Text(codexText(context, 'قائمة العملاء'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)), const Spacer(), Text('${filtered.length} ${codexText(context, 'نتيجة')}', style: Theme.of(context).textTheme.bodySmall)]),
             const SizedBox(height: 8),
