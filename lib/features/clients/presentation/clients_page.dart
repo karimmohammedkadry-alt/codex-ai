@@ -46,6 +46,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
       final canExport = policy?.allows(CodexPermission.exportAllClients) ?? false;
       if (!canExport) throw StateError('لا تملك صلاحية تصدير العملاء.');
       final canViewAll = policy?.allows(CodexPermission.viewAllClients) ?? false;
+      final isArchived = ref.read(clientsShowArchivedProvider);
 
       final book = Excel.createExcel();
       final sheet = book['Clients'];
@@ -61,7 +62,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         'p_export_type': canViewAll ? 'all_clients' : 'assigned_clients',
         'p_row_count': clients.length,
         'p_filters': {
-          'is_archived': false,
+          'is_archived': isArchived,
           'scope': canViewAll ? 'all_clients_visible_under_rls' : 'assigned_clients_visible_under_rls',
           'columns_version': 2,
         },
