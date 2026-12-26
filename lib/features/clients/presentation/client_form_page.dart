@@ -148,11 +148,83 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
   }
   String? _required(String? value) => value == null || value.trim().isEmpty ? 'الحقل مطلوب' : null;
   String? _phoneValidator(String? value) {
-    if (widget.client?.source == 'CODEX Sales Contact Pack' && (value == null || value.trim().isEmpty)) return null;
-    return _required(value);
+    if (widget.client?.source == 'CODEX Sales Contact Pack' &&
+        (value == null || value.trim().isEmpty)) return null;
+    final requiredError = _required(value);
+    if (requiredError != null) return codexText(context, requiredError);
+    final digits = value!.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length < 8 || digits.length > 15) {
+      return codexText(context, 'أدخل رقم هاتف صحيحًا من 8 إلى 15 رقمًا.');
+    }
+    return null;
+  }
+  String? _emailValidator(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) return null;
+    final valid = RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+
+    setState(() => _saving = true);
+    final old = widget.client;
+    final client = Client(id: old?.id ?? generateUuidV4(), name: _name.text.trim(), company: _company.text.trim(), phone: _phone.text.trim(), email: _email.text.trim(), address: _address.text.trim(), status: _status, notes: _notes.text.trim(), assignedToUserId: old?.assignedToUserId, createdByUserId: old?.createdByUserId, source: old?.source, customFields: old?.customFields ?? const {}, lastContactedAt: old?.lastContactedAt, nextFollowUpAt: _nextFollowUpAt?.toUtc().toIso8601String(), importBatchId: old?.importBatchId, createdAt: old?.createdAt, updatedAt: old?.updatedAt, isArchived: old?.isArchived ?? false);
+    try {
+      await ref.read(clientsActionsProvider).save(client);
+      if (mounted) context.pop();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر حفظ بيانات العميل. حاول مرة أخرى، وإذا استمرت المشكلة تواصل مع مسؤول النظام.'))));
+    } finally { if (mounted) setState(() => _saving = false); }
+  }
+  @override
+  Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: Scaffold(
+    appBar: AppBar(title: Text(codexText(context, widget.client == null ? 'إضافة عميل' : 'تعديل العميل'))),
+    body: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
+      _ClientFormHero(isEditing: widget.client != null, clientName: widget.client?.name),
+      const SizedBox(height: 16),
+      TextFormField(controller: _name, validator: (value) => _required(value) == null ? null : codexText(context, 'الحقل مطلوب'), decoration: InputDecoration(labelText: codexText(context, 'اسم العميل *'))),
+      const SizedBox(height: 12), TextFormField(controller: _company, decoration: InputDecoration(labelText: codexText(context, 'الشركة'))),
+      const SizedBox(height: 12), TextFormField(controller: _phone, validator: _phoneValidator, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: codexText(context, widget.client?.source == 'CODEX Sales Contact Pack' ? 'رقم الهاتف (يمكن استكماله لاحقًا)' : 'رقم الهاتف *'), helperText: codexText(context, widget.client?.source == 'CODEX Sales Contact Pack' ? 'استكمل الرقم عند التحقق منه من مصدر موثوق' : 'رقم الهاتف إلزامي'))),
+      const SizedBox(height: 12), TextFormField(controller: _email, validator: _emailValidator, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: codexText(context, 'البريد الإلكتروني (اختياري)'))),
+      const SizedBox(height: 12), TextFormField(controller: _address, maxLines: 2, decoration: InputDecoration(labelText: codexText(context, 'العنوان (اختياري)'))),
+      const SizedBox(height: 12), DropdownButtonFormField<ClientStatus>(value: _status, decoration: InputDecoration(labelText: codexText(context, 'حالة العميل')), items: ClientStatus.values.map((s) => DropdownMenuItem(value: s, child: Text(codexText(context, switch(s) { ClientStatus.newLead => 'جديد', ClientStatus.contacted => 'تم التواصل', ClientStatus.interested => 'مهتم', ClientStatus.notInterested => 'غير مهتم', ClientStatus.qualified => 'مؤهل', ClientStatus.converted => 'تم التحويل', ClientStatus.inactive => 'غير نشط' })))).toList(), onChanged: (v) { if (v != null) setState(() => _status = v); }),
+      const SizedBox(height: 12), TextFormField(controller: _notes, maxLines: 4, decoration: InputDecoration(labelText: codexText(context, 'ملاحظات'))),
+      const SizedBox(height: 12),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.event_available_outlined),
+          title: Text(codexText(context, 'موعد المتابعة القادم')),
+          subtitle: Text(_nextFollowUpAt == null
+              ? codexText(context, 'لم يتم تحديد موعد')
+              : '${_nextFollowUpAt!.day.toString().padLeft(2, '0')}/${_nextFollowUpAt!.month.toString().padLeft(2, '0')}/${_nextFollowUpAt!.year}'),
+          trailing: Wrap(children: [
+            IconButton(
+              tooltip: codexText(context, 'تحديد الموعد'),
+              onPressed: () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: _nextFollowUpAt ?? DateTime.now().add(const Duration(days: 1)),
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime(2100),
+                );
+                if (picked != null) setState(() => _nextFollowUpAt = picked);
+              },
+              icon: const Icon(Icons.calendar_month_outlined),
+            ),
+            if (_nextFollowUpAt != null)
+              IconButton(
+                tooltip: codexText(context, 'مسح الموعد'),
+                onPressed: () => setState(() => _nextFollowUpAt = null),
+                icon: const Icon(Icons.close),
+              ),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 24), FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save_outlined), label: Text(codexText(context, _saving ? 'جارٍ الحفظ...' : 'حفظ العميل'))),
+    ])),
+  ));
+}
+).hasMatch(email);
+    return valid ? null : codexText(context, 'أدخل بريدًا إلكترونيًا صحيحًا.');
   }
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_saving || !_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     final old = widget.client;
     final client = Client(id: old?.id ?? generateUuidV4(), name: _name.text.trim(), company: _company.text.trim(), phone: _phone.text.trim(), email: _email.text.trim(), address: _address.text.trim(), status: _status, notes: _notes.text.trim(), assignedToUserId: old?.assignedToUserId, createdByUserId: old?.createdByUserId, source: old?.source, customFields: old?.customFields ?? const {}, lastContactedAt: old?.lastContactedAt, nextFollowUpAt: _nextFollowUpAt?.toUtc().toIso8601String(), importBatchId: old?.importBatchId, createdAt: old?.createdAt, updatedAt: old?.updatedAt, isArchived: old?.isArchived ?? false);
