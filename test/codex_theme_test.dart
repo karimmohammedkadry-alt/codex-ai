@@ -16,9 +16,11 @@ void main() {
         );
 
     await tester.pumpWidget(themedApp(ThemeMode.light));
+    await tester.pumpAndSettle();
     expect(find.text('light'), findsOneWidget);
 
     await tester.pumpWidget(themedApp(ThemeMode.dark));
+    await tester.pumpAndSettle();
     expect(find.text('dark'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
