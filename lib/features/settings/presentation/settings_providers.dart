@@ -32,7 +32,6 @@ final userPreferencesProvider = FutureProvider<UserPreferences>((ref) async {
     final locale = row['locale'] == 'en' ? 'en' : 'ar';
     final theme = switch (row['theme_mode']) {
       'dark' => 'dark',
-      'system' => 'system',
       _ => 'light',
     };
     return UserPreferences(
