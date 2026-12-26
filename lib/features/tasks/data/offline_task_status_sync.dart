@@ -99,6 +99,15 @@ class OfflineTaskStatusOperation {
   }
 }
 
+class OfflineTaskDashboardSnapshot {
+  const OfflineTaskDashboardSnapshot({
+    required this.summary,
+    required this.tasks,
+  });
+  final Map<String, int> summary;
+  final List<TaskItem> tasks;
+}
+
 /// A bounded encrypted per-user store. Mutation outbox records contain only
 /// task IDs, status changes and version metadata. A separate bounded encrypted
 /// snapshot stores task display fields for read-only offline viewing. Neither
@@ -121,9 +130,11 @@ class EncryptedTaskStatusOutbox {
 
   String _queueKey(String uid) => 'codex.task.outbox.v1.$uid';
   String _snapshotKey(String uid) => 'codex.task.snapshot.v1.$uid';
+  String _dashboardSnapshotKey(String uid) => 'codex.task.dashboard.v1.$uid';
   String _secretKey(String uid) => 'codex.task.outbox.key.v1.$uid';
   List<int> _aad(String uid) => utf8.encode('codex-task-outbox:$uid:v1');
   List<int> _snapshotAad(String uid) => utf8.encode('codex-task-snapshot:$uid:v1');
+  List<int> _dashboardSnapshotAad(String uid) => utf8.encode('codex-task-dashboard:$uid:v1');
 
   Future<T> _serialized<T>(Future<T> Function() action) {
     final completer = Completer<T>();
@@ -172,6 +183,83 @@ class EncryptedTaskStatusOutbox {
             'mac': base64Encode(encrypted.mac.bytes),
           }),
         );
+      });
+
+  /// Stores a bounded encrypted dashboard cache without replacing the
+  /// richer task-workspace snapshot used by the full Tasks page.
+  Future<void> writeDashboardSnapshot(
+    String uid,
+    Map<String, int> summary,
+    List<TaskItem> recentTasks,
+  ) => _serialized(() async {
+        if (uid.isEmpty) throw ArgumentError.value(uid, 'uid');
+        final payload = utf8.encode(jsonEncode({
+          'version': 1,
+          'summary': summary,
+          'tasks': recentTasks.take(maxSnapshotTasks)
+              .map(_taskSnapshotToJson).toList(growable: false),
+        }));
+        if (payload.length > maxSnapshotBytes) {
+          throw StateError('Offline task dashboard snapshot exceeds its safe size limit.');
+        }
+        final keyBytes = await _loadOrCreateKey(uid);
+        final encrypted = await _cipher.encrypt(
+          payload,
+          secretKey: SecretKey(keyBytes),
+          aad: _dashboardSnapshotAad(uid),
+        );
+        await _storage.write(
+          key: _dashboardSnapshotKey(uid),
+          value: jsonEncode({
+            'version': 1,
+            'nonce': base64Encode(encrypted.nonce),
+            'cipher_text': base64Encode(encrypted.cipherText),
+            'mac': base64Encode(encrypted.mac.bytes),
+          }),
+        );
+      });
+
+  Future<OfflineTaskDashboardSnapshot?> readDashboardSnapshot(String uid) =>
+      _serialized(() async {
+        if (uid.isEmpty) throw ArgumentError.value(uid, 'uid');
+        final raw = await _storage.read(key: _dashboardSnapshotKey(uid));
+        if (raw == null) return null;
+        final storedKey = await _storage.read(key: _secretKey(uid));
+        if (storedKey == null) {
+          throw StateError('مفتاح تشفير ملخص المهام غير موجود؛ تم إيقاف القراءة لحماية البيانات.');
+        }
+        final envelope = jsonDecode(raw);
+        if (envelope is! Map<String, dynamic> || envelope['version'] != 1) {
+          throw const FormatException('Unsupported encrypted task dashboard format.');
+        }
+        final box = SecretBox(
+          base64Decode(envelope['cipher_text'] as String),
+          nonce: base64Decode(envelope['nonce'] as String),
+          mac: Mac(base64Decode(envelope['mac'] as String)),
+        );
+        final plaintext = await _cipher.decrypt(
+          box,
+          secretKey: SecretKey(base64Decode(storedKey)),
+          aad: _dashboardSnapshotAad(uid),
+        );
+        final decoded = jsonDecode(utf8.decode(plaintext));
+        if (decoded is! Map<String, dynamic> || decoded['version'] != 1 ||
+            decoded['summary'] is! Map || decoded['tasks'] is! List) {
+          throw const FormatException('Invalid encrypted task dashboard payload.');
+        }
+        final rawSummary = Map<String, dynamic>.from(decoded['summary'] as Map);
+        final summary = <String, int>{};
+        for (final key in ['total', 'open', 'overdue']) {
+          final value = rawSummary[key];
+          if (value is! int || value < 0) {
+            throw const FormatException('Invalid task dashboard summary value.');
+          }
+          summary[key] = value;
+        }
+        final tasks = (decoded['tasks'] as List)
+            .map((item) => _taskSnapshotFromJson(Map<String, dynamic>.from(item as Map)))
+            .toList(growable: false);
+        return OfflineTaskDashboardSnapshot(summary: summary, tasks: tasks);
       });
 
   /// Returns the last encrypted task snapshot for this account, if available.
@@ -292,6 +380,7 @@ class EncryptedTaskStatusOutbox {
   Future<void> clearUser(String uid) => _serialized(() async {
         await _storage.delete(key: _queueKey(uid));
         await _storage.delete(key: _snapshotKey(uid));
+        await _storage.delete(key: _dashboardSnapshotKey(uid));
         await _storage.delete(key: _secretKey(uid));
       });
 
@@ -317,7 +406,8 @@ class EncryptedTaskStatusOutbox {
     // would make the previous queue/snapshot permanently unreadable.
     final existingQueue = await _storage.read(key: _queueKey(uid));
     final existingSnapshot = await _storage.read(key: _snapshotKey(uid));
-    if (existingQueue != null || existingSnapshot != null) {
+    final existingDashboardSnapshot = await _storage.read(key: _dashboardSnapshotKey(uid));
+    if (existingQueue != null || existingSnapshot != null || existingDashboardSnapshot != null) {
       throw StateError('مفتاح تشفير بيانات المهام مفقود؛ لن يتم إنشاء مفتاح بديل فوق بيانات موجودة.');
     }
 
