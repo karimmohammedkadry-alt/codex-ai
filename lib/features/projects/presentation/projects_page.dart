@@ -172,11 +172,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               children: [
-                CodexPageHeader(
-                  icon: Icons.account_tree_outlined,
-                  title: codexText(context, 'مركز تنفيذ المشروعات'),
-                  subtitle: codexText(context, 'تابع حالة كل مشروع، المسؤولين، المهام ومواعيد التسليم من مساحة واحدة.'),
-                ),
+                _ProjectsHero(total: projects.length, active: active, overdue: overdue),
                 const SizedBox(height: 12),
                 LayoutBuilder(builder: (context, constraints) {
                   final columns = constraints.maxWidth >= 900 ? 4 : constraints.maxWidth >= 560 ? 2 : 1;
@@ -255,68 +251,57 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
 }
 
 class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({
-    required this.project,
-    required this.statuses,
-    required this.priorities,
-    required this.onTap,
-  });
+  const _ProjectCard({required this.project, required this.statuses, required this.priorities, required this.onTap});
   final Map<String, dynamic> project;
   final Map<String, String> statuses;
   final Map<String, String> priorities;
   final VoidCallback onTap;
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final status = project['status']?.toString() ?? 'planned';
     final color = switch (status) {
       'active' => CodexColors.primary,
       'completed' => CodexColors.success,
       'on_hold' => CodexColors.warning,
       'cancelled' => CodexColors.danger,
-      _ => Colors.blueGrey,
+      _ => CodexColors.secondary,
     };
     final due = project['due_date']?.toString();
+    final priority = priorities[project['priority']] ?? 'متوسط';
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(15),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(child: Text(
-                project['name']?.toString() ?? codexText(context, 'مشروع بدون اسم'),
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
-              )),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                decoration: BoxDecoration(color: color.withValues(alpha: .10), borderRadius: BorderRadius.circular(20)),
-                child: Text(codexText(context, statuses[status] ?? status), style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800)),
-              ),
-            ]),
-            if ((project['description']?.toString() ?? '').isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(project['description'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
-            ],
-            const SizedBox(height: 10),
-            Wrap(spacing: 7, runSpacing: 7, children: [
-              _Tag(codexText(context, 'الأولوية: ${priorities[project['priority']] ?? 'متوسط'}')),
-              if (due != null) _Tag(codexText(context, 'التسليم: $due')),
-            ]),
-            const SizedBox(height: 7),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(codexText(context, 'فتح مساحة المشروع'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-                SizedBox(width: 4),
-                Icon(Icons.arrow_back_ios_new, size: 11),
-              ]),
-            ),
+      margin: const EdgeInsets.only(bottom: 11),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: onTap, child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(width: 40, height: 40, decoration: BoxDecoration(color: color.withOpacity(.09), borderRadius: BorderRadius.circular(12)), child: Icon(Icons.folder_open_rounded, color: color)),
+            const SizedBox(width: 11),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(project['name']?.toString() ?? codexText(context, 'مشروع بدون اسم'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+              if ((project['description']?.toString() ?? '').isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(project['description'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: CodexColors.secondary, height: 1.45)),
+              ],
+            ])),
+            const SizedBox(width: 8),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: color.withOpacity(.09), borderRadius: BorderRadius.circular(20)), child: Text(codexText(context, statuses[status] ?? status), style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900))),
           ]),
-        ),
-      ),
+          const SizedBox(height: 13),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            _Tag(codexText(context, 'الأولوية: $priority')),
+            if (due != null) _Tag(codexText(context, 'التسليم: $due')),
+          ]),
+          const SizedBox(height: 12),
+          Divider(height: 1, color: CodexColors.border),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: Text(codexText(context, 'فتح مساحة المشروع'), style: theme.textTheme.labelMedium?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900))),
+            const Icon(Icons.arrow_forward_rounded, size: 18, color: CodexColors.primary),
+          ]),
+        ]),
+      )),
     );
   }
 }
@@ -1335,35 +1320,59 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
   );
 }
 
+class _ProjectsHero extends StatelessWidget {
+  const _ProjectsHero({required this.total, required this.active, required this.overdue});
+  final int total, active, overdue;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: CodexColors.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 46, height: 46, decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.account_tree_outlined, color: CodexColors.primary)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(codexText(context, 'مركز العمليات / المشاريع'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .5)),
+            const SizedBox(height: 4),
+            Text(codexText(context, 'مساحة إدارة المشاريع'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          ])),
+        ]),
+        const SizedBox(height: 9),
+        Text(codexText(context, 'تابع تقدم التنفيذ، مواعيد التسليم، المسؤوليات، والمهام المرتبطة بكل مشروع من لوحة تشغيل واحدة.'), style: theme.textTheme.bodyMedium?.copyWith(color: CodexColors.secondary, height: 1.5)),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: _ProjectMetric(codexText(context, 'كل المشاريع'), total, Icons.folder_copy_outlined)),
+          const SizedBox(width: 8),
+          Expanded(child: _ProjectMetric(codexText(context, 'قيد التنفيذ'), active, Icons.play_circle_outline_rounded)),
+          const SizedBox(width: 8),
+          Expanded(child: _ProjectMetric(codexText(context, 'متأخرة'), overdue, Icons.warning_amber_rounded, danger: overdue > 0)),
+        ]),
+      ]),
+    );
+  }
+}
 class _ProjectMetric extends StatelessWidget {
-  const _ProjectMetric(this.label, this.value);
+  const _ProjectMetric(this.label, this.value, this.icon, {this.danger = false});
   final String label;
   final int value;
+  final IconData icon;
+  final bool danger;
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$value',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w900,
-              color: CodexColors.primary,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10),
-          ),
-        ],
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final color = danger ? CodexColors.danger : CodexColors.primary;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: CodexColors.surfaceMuted, borderRadius: BorderRadius.circular(13), border: Border.all(color: CodexColors.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, color: color, size: 18),
+        const SizedBox(height: 7),
+        Text('$value', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, color: danger ? color : null)),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+      ]),
+    );
+  }
 }
 
 class _Tag extends StatelessWidget {
