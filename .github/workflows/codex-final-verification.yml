@@ -40,14 +40,15 @@ jobs:
       - name: Analyze (errors fail; warnings remain visible)
         shell: bash
         run: |
+          export NO_COLOR=1
           set +e
           flutter analyze --no-pub 2>&1 | tee /tmp/flutter-analyze.log
           analyze_status=${PIPESTATUS[0]}
           set -e
-          if grep -E ' error •' /tmp/flutter-analyze.log; then
+          if grep -E 'error •' /tmp/flutter-analyze.log; then
             exit 1
           fi
-          warning_count=$(grep -c ' warning •' /tmp/flutter-analyze.log || true)
+          warning_count=$(grep -c 'warning •' /tmp/flutter-analyze.log || true)
           echo "::notice::Flutter analyzer reported ${warning_count} warnings; no errors were found."
           if [ "$analyze_status" -ne 0 ] && [ "$warning_count" -eq 0 ]; then
             exit "$analyze_status"
