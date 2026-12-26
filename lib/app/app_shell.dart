@@ -15,7 +15,8 @@ class AppShell extends ConsumerWidget {
 
   static const destinations = <_ShellDestination>[
     _ShellDestination(label: 'الرئيسية', icon: Icons.space_dashboard_outlined, selectedIcon: Icons.space_dashboard_rounded, location: '/home'),
-    _ShellDestination(label: 'الأعمال', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/clients'),
+    _ShellDestination(label: 'العملاء', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/clients'),
+    _ShellDestination(label: 'المبيعات', icon: Icons.point_of_sale_outlined, selectedIcon: Icons.point_of_sale_rounded, location: '/sales'),
     _ShellDestination(label: 'التشغيل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/tasks'),
     _ShellDestination(label: 'السوشيال', icon: Icons.campaign_outlined, selectedIcon: Icons.campaign_rounded, location: '/social'),
     _ShellDestination(label: 'الفريق', icon: Icons.groups_2_outlined, selectedIcon: Icons.groups_2_rounded, location: '/chat'),
@@ -24,19 +25,20 @@ class AppShell extends ConsumerWidget {
 
   int _selectedIndex(String location) {
     if (location == '/home' || location == '/') return 0;
-    if (location.startsWith('/clients') || location.startsWith('/crm') ||
-        location.startsWith('/sales') || location.startsWith('/contracts') ||
-        location.startsWith('/invoices')) return 1;
-    if (location.startsWith('/tasks') || location.startsWith('/calendar') || location.startsWith('/projects') ||
-        location.startsWith('/knowledge') || location.startsWith('/automation')) return 2;
-    if (location.startsWith('/social')) return 3;
+    if (location.startsWith('/clients') || location.startsWith('/crm')) return 1;
+    if (location.startsWith('/sales') || location.startsWith('/contracts') ||
+        location.startsWith('/invoices')) return 2;
+    if (location.startsWith('/tasks') || location.startsWith('/calendar') ||
+        location.startsWith('/projects') || location.startsWith('/knowledge') ||
+        location.startsWith('/automation')) return 3;
+    if (location.startsWith('/social')) return 4;
     if (location.startsWith('/chat') || location.startsWith('/attendance') ||
-        location.startsWith('/targets') || location.startsWith('/users')) return 4;
+        location.startsWith('/targets') || location.startsWith('/users')) return 5;
     if (location.startsWith('/settings') || location.startsWith('/profile') ||
         location.startsWith('/reports') || location.startsWith('/erp') ||
         location.startsWith('/notifications') || location.startsWith('/ai') ||
         location.startsWith('/integrations') || location.startsWith('/infrastructure') ||
-        location.startsWith('/audit') || location.startsWith('/approvals')) return 5;
+        location.startsWith('/audit') || location.startsWith('/approvals')) return 6;
     return -1;
   }
 
@@ -577,14 +579,8 @@ class AppShell extends ConsumerWidget {
     final phoneDestinations = <_ShellDestination>[
       if (policy?.allowsLocation('/home') ?? false) destinations[0],
       if (policy?.allowsLocation('/clients') ?? false) destinations[1],
-      if (policy?.allowsLocation('/sales') ?? false)
-        const _ShellDestination(
-          label: 'المبيعات',
-          icon: Icons.point_of_sale_outlined,
-          selectedIcon: Icons.point_of_sale_rounded,
-          location: '/sales',
-        ),
-      if (policy?.allowsLocation('/tasks') ?? false) destinations[2],
+      if (policy?.allowsLocation('/sales') ?? false) destinations[2],
+      if (policy?.allowsLocation('/tasks') ?? false) destinations[3],
     ];
     if (phoneDestinations.isEmpty) {
       phoneDestinations.addAll(safeVisibleDestinations.take(4));
