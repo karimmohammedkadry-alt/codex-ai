@@ -1205,217 +1205,28 @@ class _ErrorPanel extends StatelessWidget {
 
 
 
-class _TeamManagementHero extends StatefulWidget {
+class _TeamManagementHero extends StatelessWidget {
   const _TeamManagementHero();
-
-  @override
-  State<_TeamManagementHero> createState() => _TeamManagementHeroState();
-}
-
-class _TeamManagementHeroState extends State<_TeamManagementHero>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _orbit = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 22),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _orbit.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final theme = Theme.of(context);
     return Container(
-    clipBehavior: Clip.antiAlias,
-    padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-        stops: [0, .56, 1],
-      ),
-      borderRadius: BorderRadius.circular(26),
-      boxShadow: [
-        BoxShadow(
-          color: const Color(0xFF2563EB).withOpacity(.19),
-          blurRadius: 34,
-          offset: const Offset(0, 16),
-        ),
-      ],
-    ),
-    child: Stack(
-      children: [
-        Positioned(
-          top: -95,
-          left: -55,
-          child: Container(
-            width: 230,
-            height: 230,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withOpacity(.07), width: 1.2),
-            ),
-          ),
-        ),
-        Positioned(
-          top: -52,
-          left: 8,
-          child: Container(
-            width: 145,
-            height: 145,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withOpacity(.06), width: 1),
-            ),
-          ),
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              flex: 6,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(.12),
-                          borderRadius: BorderRadius.circular(30),
-                          border: Border.all(color: Colors.white.withOpacity(.16)),
-                        ),
-                        child: const Text(
-                          'CODEX  /  PEOPLE OPERATIONS',
-                          style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.1),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 17),
-                  Text(codexText(context, 'إدارة المستخدمين'),
-                    style: TextStyle(color: Colors.white, fontSize: 26, height: 1.2, fontWeight: FontWeight.w900),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'مركز موحّد لإدارة الحسابات والأدوار والفرق والصلاحيات، بتجربة واضحة تمنحك تحكمًا كاملًا.',
-                    style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 12, height: 1.7),
-                  ),
-                  const SizedBox(height: 17),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: const [
-                      _HeroCapability(icon: Icons.shield_outlined, label: 'تحكم بالصلاحيات'),
-                      _HeroCapability(icon: Icons.hub_outlined, label: 'إدارة الأدوار'),
-                      _HeroCapability(icon: Icons.bolt_rounded, label: 'إدارة سريعة'),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              flex: 4,
-              child: SizedBox(
-                height: 150,
-                child: TickerMode(
-                  enabled: !reduceMotion,
-                  child: AnimatedBuilder(
-                  animation: _orbit,
-                  builder: (context, child) {
-                    final angle = _orbit.value * math.pi * 2;
-                    return Transform(
-                      alignment: Alignment.center,
-                      transform: Matrix4.identity()
-                        ..setEntry(3, 2, .0018)
-                        ..rotateY(math.sin(angle) * .16)
-                        ..rotateX(math.cos(angle) * .10)
-                        ..rotateZ(math.sin(angle * .5) * .035),
-                      child: child,
-                    );
-                  },
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Container(
-                        width: 126,
-                        height: 126,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white.withOpacity(.20), width: 1.2),
-                          boxShadow: [
-                            BoxShadow(color: const Color(0xFF55A5FF).withOpacity(.20), blurRadius: 35, spreadRadius: 4),
-                          ],
-                        ),
-                      ),
-                      Transform.rotate(
-                        angle: -.45,
-                        child: Container(
-                          width: 112,
-                          height: 45,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(100),
-                            border: Border.all(color: const Color(0xFFB7D5FF).withOpacity(.60), width: 1.2),
-                          ),
-                        ),
-                      ),
-                      Transform.rotate(
-                        angle: .75,
-                        child: Container(
-                          width: 112,
-                          height: 45,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(100),
-                            border: Border.all(color: Colors.white.withOpacity(.28), width: 1),
-                          ),
-                        ),
-                      ),
-                      Container(
-                        width: 76,
-                        height: 76,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF83B8FF), Color(0xFF2563EB), Color(0xFF102B65)],
-                          ),
-                          border: Border.all(color: Colors.white.withOpacity(.65), width: 1.5),
-                          boxShadow: [
-                            BoxShadow(color: const Color(0xFF64A9FF).withOpacity(.48), blurRadius: 24, spreadRadius: 1),
-                            const BoxShadow(color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 12)),
-                          ],
-                        ),
-                        child: const Icon(Icons.groups_rounded, color: Colors.white, size: 34),
-                      ),
-                      const Positioned(
-                        top: 8,
-                        right: 14,
-                        child: _OrbitNode(icon: Icons.shield_rounded),
-                      ),
-                      const Positioned(
-                        bottom: 12,
-                        left: 13,
-                        child: _OrbitNode(icon: Icons.person_rounded),
-                      ),
-                    ],
-                  ),
-                  ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ],
-    ),
-  );
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: theme.dividerColor.withOpacity(.8))),
+      child: Row(children: [
+        Container(width: 52, height: 52,
+          decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.09), borderRadius: BorderRadius.circular(16)),
+          child: Icon(Icons.groups_2_rounded, color: theme.colorScheme.primary, size: 28)),
+        const SizedBox(width: 15),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('CODEX / PEOPLE OPERATIONS', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+          const SizedBox(height: 6),
+          Text(codexText(context, 'إدارة المستخدمين'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 5),
+          Text(codexText(context, 'إدارة الحسابات والأدوار والأقسام والصلاحيات من مساحة واحدة.'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5)),
+        ])),
+      ]),
+    );
   }
 }
 
