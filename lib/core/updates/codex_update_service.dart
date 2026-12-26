@@ -69,6 +69,7 @@ class CodexUpdateInfo {
       compareCodexVersions(version, AppConfig.appVersion) > 0 ||
       (minimumVersion.isNotEmpty &&
           compareCodexVersions(AppConfig.appVersion, minimumVersion) < 0);
+
   bool get isMandatory =>
       downloadUrl != null &&
       downloadUrl!.startsWith('https://') &&
@@ -78,11 +79,11 @@ class CodexUpdateInfo {
 }
 
 final codexUpdateProvider = FutureProvider<CodexUpdateInfo?>((ref) async {
-  final manifestUrl = AppConfig.updateManifestUrl.trim();
-  if (manifestUrl.isEmpty) return null;
+  final endpoint = AppConfig.updateManifestUrl.trim();
+  if (endpoint.isEmpty) return null;
 
   try {
-    final uri = Uri.parse(manifestUrl);
+    final uri = Uri.parse(endpoint);
     if (uri.scheme != 'https') return null;
     final response = await http.get(uri, headers: const {
       'Accept': 'application/json',
@@ -93,12 +94,13 @@ final codexUpdateProvider = FutureProvider<CodexUpdateInfo?>((ref) async {
 
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
     if (decoded is! Map<String, dynamic>) return null;
+
     final platforms = decoded['platforms'];
-    final platformMap = platforms is Map<String, dynamic>
+    final platformValue = platforms is Map<String, dynamic>
         ? platforms[updatePlatformKey]
         : null;
-    final platformInfo = platformMap is Map<String, dynamic>
-        ? platformMap
+    final platformInfo = platformValue is Map<String, dynamic>
+        ? platformValue
         : const <String, dynamic>{};
 
     List<String> notes(String key) {
@@ -117,174 +119,21 @@ final codexUpdateProvider = FutureProvider<CodexUpdateInfo?>((ref) async {
     final version = rawVersion.replaceFirst(RegExp(r'^[vV]'), '');
     if (version.isEmpty) return null;
 
-    final releaseBody = decoded['body'] is String ? decoded['body'] as String : '';
-    final releaseAssets = decoded['assets'] is List
-        ? (decoded['assets'] as List).whereType<Map<String, dynamic>>().toList()
-        : <Map<String, dynamic>>[];
-    String? releaseUrl = decoded['html_url'] as String?;
+    final releaseBody = decoded['body'] is String
+        ? decoded['body'] as String
+        : '';
+    final rawAssets = decoded['assets'];
+    final releaseAssets = rawAssets is List
+        ? rawAssets.whereType<Map<String, dynamic>>().toList(growable: false)
+        : const <Map<String, dynamic>>[];
+
     String? downloadUrl = platformInfo['url'] as String?;
     if (downloadUrl == null && isGitHubRelease) {
       final assetPattern = switch (updatePlatformKey) {
-        'windows' => RegExp(r'\.(exe|msi|zip)
-  } catch (_) {
-    // An unavailable update service must never block access to the workspace.
-    return null;
-  }
-});
-
-String get updatePlatformKey {
-  if (kIsWeb) return 'web';
-  return switch (defaultTargetPlatform) {
-    TargetPlatform.android => 'android',
-    TargetPlatform.iOS => 'ios',
-    TargetPlatform.windows => 'windows',
-    TargetPlatform.macOS => 'macos',
-    TargetPlatform.linux => 'linux',
-    TargetPlatform.fuchsia => 'android',
-  };
-}
-
-/// Compares numeric dotted versions while ignoring build metadata.
-int compareCodexVersions(String left, String right) {
-  List<int> parts(String value) {
-    final normalized = value.split('+').first.split('-').first;
-    return normalized
-        .split('.')
-        .map((part) => int.tryParse(part.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0)
-        .toList();
-  }
-
-  final a = parts(left);
-  final b = parts(right);
-  final length = a.length > b.length ? a.length : b.length;
-  for (var i = 0; i < length; i++) {
-    final av = i < a.length ? a[i] : 0;
-    final bv = i < b.length ? b[i] : 0;
-    if (av != bv) return av.compareTo(bv);
-  }
-  return 0;
-}
-, caseSensitive: false),
-        'android' => RegExp(r'\.apk
-  } catch (_) {
-    // An unavailable update service must never block access to the workspace.
-    return null;
-  }
-});
-
-String get updatePlatformKey {
-  if (kIsWeb) return 'web';
-  return switch (defaultTargetPlatform) {
-    TargetPlatform.android => 'android',
-    TargetPlatform.iOS => 'ios',
-    TargetPlatform.windows => 'windows',
-    TargetPlatform.macOS => 'macos',
-    TargetPlatform.linux => 'linux',
-    TargetPlatform.fuchsia => 'android',
-  };
-}
-
-/// Compares numeric dotted versions while ignoring build metadata.
-int compareCodexVersions(String left, String right) {
-  List<int> parts(String value) {
-    final normalized = value.split('+').first.split('-').first;
-    return normalized
-        .split('.')
-        .map((part) => int.tryParse(part.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0)
-        .toList();
-  }
-
-  final a = parts(left);
-  final b = parts(right);
-  final length = a.length > b.length ? a.length : b.length;
-  for (var i = 0; i < length; i++) {
-    final av = i < a.length ? a[i] : 0;
-    final bv = i < b.length ? b[i] : 0;
-    if (av != bv) return av.compareTo(bv);
-  }
-  return 0;
-}
-, caseSensitive: false),
-        'macos' => RegExp(r'\.(dmg|pkg)
-  } catch (_) {
-    // An unavailable update service must never block access to the workspace.
-    return null;
-  }
-});
-
-String get updatePlatformKey {
-  if (kIsWeb) return 'web';
-  return switch (defaultTargetPlatform) {
-    TargetPlatform.android => 'android',
-    TargetPlatform.iOS => 'ios',
-    TargetPlatform.windows => 'windows',
-    TargetPlatform.macOS => 'macos',
-    TargetPlatform.linux => 'linux',
-    TargetPlatform.fuchsia => 'android',
-  };
-}
-
-/// Compares numeric dotted versions while ignoring build metadata.
-int compareCodexVersions(String left, String right) {
-  List<int> parts(String value) {
-    final normalized = value.split('+').first.split('-').first;
-    return normalized
-        .split('.')
-        .map((part) => int.tryParse(part.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0)
-        .toList();
-  }
-
-  final a = parts(left);
-  final b = parts(right);
-  final length = a.length > b.length ? a.length : b.length;
-  for (var i = 0; i < length; i++) {
-    final av = i < a.length ? a[i] : 0;
-    final bv = i < b.length ? b[i] : 0;
-    if (av != bv) return av.compareTo(bv);
-  }
-  return 0;
-}
-, caseSensitive: false),
-        'linux' => RegExp(r'\.(AppImage|deb|rpm|tar\.gz)
-  } catch (_) {
-    // An unavailable update service must never block access to the workspace.
-    return null;
-  }
-});
-
-String get updatePlatformKey {
-  if (kIsWeb) return 'web';
-  return switch (defaultTargetPlatform) {
-    TargetPlatform.android => 'android',
-    TargetPlatform.iOS => 'ios',
-    TargetPlatform.windows => 'windows',
-    TargetPlatform.macOS => 'macos',
-    TargetPlatform.linux => 'linux',
-    TargetPlatform.fuchsia => 'android',
-  };
-}
-
-/// Compares numeric dotted versions while ignoring build metadata.
-int compareCodexVersions(String left, String right) {
-  List<int> parts(String value) {
-    final normalized = value.split('+').first.split('-').first;
-    return normalized
-        .split('.')
-        .map((part) => int.tryParse(part.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0)
-        .toList();
-  }
-
-  final a = parts(left);
-  final b = parts(right);
-  final length = a.length > b.length ? a.length : b.length;
-  for (var i = 0; i < length; i++) {
-    final av = i < a.length ? a[i] : 0;
-    final bv = i < b.length ? b[i] : 0;
-    if (av != bv) return av.compareTo(bv);
-  }
-  return 0;
-}
-, caseSensitive: false),
+        'windows' => RegExp(r'\.(exe|msi|zip)$', caseSensitive: false),
+        'android' => RegExp(r'\.apk$', caseSensitive: false),
+        'macos' => RegExp(r'\.(dmg|pkg)$', caseSensitive: false),
+        'linux' => RegExp(r'\.(AppImage|deb|rpm|tar\.gz)$', caseSensitive: false),
         _ => null,
       };
       if (assetPattern != null) {
@@ -296,17 +145,21 @@ int compareCodexVersions(String left, String right) {
           }
         }
       }
-      downloadUrl ??= releaseUrl;
+      downloadUrl ??= decoded['html_url'] as String?;
     }
-    final campaignTag = RegExp(r'(?im)^codex-campaign:\\s*([a-z_-]+)')
+
+    final campaignTag = RegExp(r'(?im)^codex-campaign:\s*([a-z_-]+)')
         .firstMatch(releaseBody)
         ?.group(1);
     final bodyNotes = releaseBody
-        .split(RegExp(r'\\r?\\n'))
-        .map((line) => line.replaceFirst(RegExp(r'^[-*#\\s]+'), '').trim())
+        .split(RegExp(r'\r?\n'))
+        .map((line) => line.replaceFirst(RegExp(r'^[-*#\s]+'), '').trim())
         .where((line) => line.isNotEmpty)
         .take(5)
         .toList(growable: false);
+    final arabicNotes = notes('release_notes_ar');
+    final englishNotes = notes('release_notes_en');
+
     return CodexUpdateInfo(
       version: version,
       minimumVersion: decoded['minimum_supported_version'] is String
@@ -318,12 +171,8 @@ int compareCodexVersions(String left, String right) {
       ),
       titleArabic: decoded['title_ar'] as String? ?? 'تحديث جديد متاح',
       titleEnglish: decoded['title_en'] as String? ?? 'A new update is available',
-      notesArabic: notes('release_notes_ar').isNotEmpty
-          ? notes('release_notes_ar')
-          : bodyNotes,
-      notesEnglish: notes('release_notes_en').isNotEmpty
-          ? notes('release_notes_en')
-          : bodyNotes,
+      notesArabic: arabicNotes.isNotEmpty ? arabicNotes : bodyNotes,
+      notesEnglish: englishNotes.isNotEmpty ? englishNotes : bodyNotes,
       downloadUrl: downloadUrl,
     );
   } catch (_) {
