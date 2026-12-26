@@ -18,6 +18,39 @@ import '../../../core/updates/codex_seasonal_banner.dart';
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
+  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+    final shouldSignOut = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.logout_rounded),
+        title: Text(codexText(context, 'تسجيل الخروج')),
+        content: Text(codexText(context, 'هل أنت متأكد أنك تريد تسجيل الخروج من مساحة عمل CODEX؟')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(codexText(context, 'إلغاء')),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            icon: const Icon(Icons.logout_rounded, size: 18),
+            label: Text(codexText(context, 'تسجيل الخروج')),
+          ),
+        ],
+      ),
+    );
+    if (shouldSignOut != true || !context.mounted) return;
+    try {
+      await ref.read(sessionRepositoryProvider).signOut();
+      if (context.mounted) context.go('/login');
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, 'تعذر تسجيل الخروج، حاول مرة أخرى'))),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hour = DateTime.now().hour;
@@ -39,10 +72,11 @@ class HomePage extends ConsumerWidget {
         actions: [
           if (policy?.allows(CodexPermission.viewNotifications) == true)
             IconButton(onPressed: () => context.push('/notifications'), tooltip: codexText(context, 'الإشعارات'), icon: const Icon(Icons.notifications_none_rounded)),
-          IconButton(tooltip: codexText(context, 'تسجيل الخروج'), icon: const Icon(Icons.logout_rounded), onPressed: () async {
-            try { await ref.read(sessionRepositoryProvider).signOut(); if (context.mounted) context.go('/login'); }
-            catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تسجيل الخروج، حاول مرة أخرى')))); }
-          }),
+          IconButton(
+            tooltip: codexText(context, 'تسجيل الخروج'),
+            icon: const Icon(Icons.logout_rounded),
+            onPressed: () => _confirmSignOut(context, ref),
+          ),
           const SizedBox(width: 8),
         ],
       ) : null,
