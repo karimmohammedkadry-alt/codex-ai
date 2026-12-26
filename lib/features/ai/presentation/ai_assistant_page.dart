@@ -163,12 +163,12 @@ class AiAssistantPage extends ConsumerStatefulWidget{
 }
 class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
  late Future<_AiSnapshot> _future;
- final _prompt = TextEditingController();
  bool _asking = false;
  String _selectedServiceId='task_delays';
  String? _lastAnswer;
+ List<Map<String,dynamic>>? _actionOverrides;
  @override void initState(){super.initState();_future=_load();}
- @override void dispose(){_prompt.dispose();super.dispose();}
+ @override void dispose(){super.dispose();}
  Future<_PagedAiRows> _loadPagedRows(String table,String columns)async{
   final db=ref.read(supabaseClientProvider);
   if(db==null)throw StateError('تعذر الاتصال بالخدمة');
@@ -234,23 +234,43 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    restricted.toSet().toList(growable:false),
   );
  }
- void _refresh()=>setState(()=>_future=_load());
- Future<void> _ask() async{
-  final prompt=_prompt.text.trim();
-  if(prompt.length<3||_asking)return;
+ void _refresh()=>setState(() {
+  _future=_load();
+  _actionOverrides=null;
+ });
+ Future<void> _refreshActions() async {
+  final db=ref.read(supabaseClientProvider);
+  if(db==null)return;
+  try{
+   final rows=await db.from('ai_action_logs').select().order('created_at',ascending:false).limit(100);
+   if(mounted)setState(()=>_actionOverrides=rows.map((row)=>Map<String,dynamic>.from(row)).toList());
+  }catch(_){
+   // Analytics remain available even if the optional action feed cannot refresh.
+  }
+ }
+ Future<void> _ask(String serviceId) async{
+  final matches=_aiServiceOptions.where((item)=>item.id==serviceId).toList();
+  if(matches.isEmpty||_asking)return;
+  final service=matches.first;
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   setState(()=>_asking=true);
   try{
-   final result=await db.functions.invoke('codex-ai-assistant',body:{'prompt':prompt});
+   final policy=await ref.read(accessPolicyProvider.future);
+   if(!policy.allows(CodexPermission.viewAi)&&!policy.allows(CodexPermission.manageAi)){
+    throw StateError('لا تملك صلاحية استخدام مساعد CODEX.');
+   }
+   if(!service.permissions.any(policy.allows)){
+    throw StateError('الخدمة المحددة غير متاحة حسب صلاحيات حسابك.');
+   }
+   final result=await db.functions.invoke('codex-ai-assistant',body:{'prompt':service.prompt});
    if(result.status<200||result.status>=300)throw StateError('HTTP ${result.status}: ${result.data}');
    final data=Map<String,dynamic>.from(result.data as Map);
    if(mounted){
     setState(()=>_lastAnswer=data['response'] as String? ?? codexText(context, 'لم يصل رد من المساعد.'));
-    _prompt.clear();
-    _refresh();
+    await _refreshActions();
    }
   }catch(e){
-   if(mounted)setState(()=>_lastAnswer=codexText(context, 'تعذر تشغيل المساعد. تحقق من الاتصال والإعدادات ثم حاول مرة أخرى.'));
+   if(mounted)setState(()=>_lastAnswer=e is StateError?e.message.toString():codexText(context, 'تعذر تشغيل المساعد. تحقق من الاتصال والإعدادات ثم حاول مرة أخرى.'));
   }finally{
    if(mounted)setState(()=>_asking=false);
   }
@@ -259,7 +279,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   try{
    await db.rpc('execute_codex_ai_actions',params:{'p_log_id':item['id']});
-   _refresh();
+   await _refreshActions();
    if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'تم تنفيذ الإجراء المعتمد.'))));
   }catch(e){
    if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'تعذر تنفيذ الإجراء. تحقق من الموافقة والصلاحيات ثم حاول مرة أخرى.'))));
@@ -274,7 +294,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     'p_log_id':item['id'],
     'p_decision':status,
    });
-   _refresh();
+   await _refreshActions();
    if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     content:Text(codexText(context, status=='approved'?'تم اعتماد الإجراء المقترح.':'تم رفض الإجراء المقترح.')),
    ));
@@ -283,7 +303,11 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   }
  }
  @override Widget build(BuildContext context){
-  final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi)??false;
+  final policy=ref.watch(accessPolicyProvider).valueOrNull;
+  final canManage=policy?.allows(CodexPermission.manageAi)??false;
+  final availableServices=_aiServiceOptions.where((service)=>service.permissions.any((permission)=>policy?.allows(permission)==true)).toList();
+  final selectedMatches=availableServices.where((service)=>service.id==_selectedServiceId).toList();
+  final selectedService=selectedMatches.isNotEmpty?selectedMatches.first:(availableServices.isEmpty?null:availableServices.first);
   return Directionality(textDirection:Directionality.of(context),child:Scaffold(
    appBar:AppBar(title:Text(codexText(context, 'مساعد CODEX والتحليلات الذكية')),actions:[if(canManage) IconButton(onPressed:()=>showDialog<void>(context:context,builder:(_)=>const AiAgentConsoleDialog()),icon:const Icon(Icons.smart_toy_outlined),tooltip:codexText(context, 'إدارة AI Agents')),IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:codexText(context, 'تحديث'))]),
    body:FutureBuilder<_AiSnapshot>(future:_future,builder:(context,snap){
@@ -331,7 +355,8 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
       final goal=(t['target_value'] as num?)?.toDouble()??0;final actual=(t['actual_value'] as num?)?.toDouble()??0;
       return goal<=0?0.0:(actual/goal*100).clamp(0.0,100.0);
     }).fold<double>(0,(sum,v)=>sum+v)/currentTargets.length;
-    final pending=d.actions.where((a)=>a['approval_status']=='pending' || (a['approval_status']=='approved' && (a['proposed_actions'] as List? ?? []).isNotEmpty)).toList();
+    final actionRows=_actionOverrides ?? d.actions;
+    final pending=actionRows.where((a)=>a['approval_status']=='pending' || (a['approval_status']=='approved' && (a['proposed_actions'] as List? ?? []).isNotEmpty)).toList();
     return ListView(padding:const EdgeInsets.all(16),children:[
      const _AiCommandHero(),
      if(d.truncatedDatasets.isNotEmpty)Card(child:Padding(padding:const EdgeInsets.all(14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -353,9 +378,22 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Text(codexText(context, 'اسأل مساعد CODEX'),style:const TextStyle(fontWeight:FontWeight.w900)),
       const SizedBox(height:8),
-      TextField(controller:_prompt,minLines:2,maxLines:5,maxLength:3000,decoration:InputDecoration(hintText:codexText(context, 'مثال: حلل أسباب تأخر المهام واقترح خطوات عملية...'),border:const OutlineInputBorder())),
+      if(availableServices.isEmpty)
+       Text(codexText(context, 'لا توجد خدمات تحليل متاحة لحسابك حسب الصلاحيات الحالية.')),
+      if(availableServices.isNotEmpty)
+       DropdownButtonFormField<String>(
+        initialValue:selectedService!.id,
+        isExpanded:true,
+        decoration:InputDecoration(labelText:codexText(context, 'اختار خدمة محددة'),border:const OutlineInputBorder(),prefixIcon:const Icon(Icons.tune_rounded)),
+        items:availableServices.map((service)=>DropdownMenuItem<String>(value:service.id,child:Text(codexText(context, service.label)))).toList(),
+        onChanged:_asking?null:(value){if(value!=null)setState(()=>_selectedServiceId=value);},
+       ),
       const SizedBox(height:8),
-      Align(alignment:AlignmentDirectional.centerEnd,child:FilledButton.icon(onPressed:_asking?null:_ask,icon:_asking?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send),label:Text(codexText(context, _asking?'جاري التحليل':'إرسال السؤال')))),
+      Align(alignment:AlignmentDirectional.centerEnd,child:FilledButton.icon(
+       onPressed:_asking||selectedService==null?null:()=>_ask(selectedService.id),
+       icon:_asking?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.play_arrow_rounded),
+       label:Text(codexText(context, _asking?'جاري التحليل':'تشغيل الخدمة')),
+      )),
       if(_lastAnswer!=null)Padding(padding:const EdgeInsets.only(top:12),child:Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(12)),child:SelectableText(_lastAnswer!))),
      ]))),
      const SizedBox(height:10),
@@ -415,12 +453,28 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
       Text(codexText(context, 'الحالة: ${codexText(context, item['approval_status']?.toString() ?? 'غير معروفة')}'),style:Theme.of(context).textTheme.bodySmall),
      ]))),
      const SizedBox(height:20),
-     Text(codexText(context, 'سجل الإجراءات: ${d.actions.length}'),style:Theme.of(context).textTheme.bodySmall),
+     Text(codexText(context, 'سجل الإجراءات: ${actionRows.length}'),style:Theme.of(context).textTheme.bodySmall),
     ]);
    }),
   ));
  }
 }
+class _AiServiceOption{
+ const _AiServiceOption({required this.id,required this.label,required this.prompt,required this.permissions});
+ final String id;
+ final String label;
+ final String prompt;
+ final List<CodexPermission> permissions;
+}
+const _aiServiceOptions=<_AiServiceOption>[
+ _AiServiceOption(id:'task_delays',label:'تحليل تأخر المهام',prompt:'حلل المهام المتأخرة والمتوقفة المتاحة لحسابي، وحدد الأنماط والأسباب المحتملة، ثم اقترح خطوات متابعة عملية بدون تنفيذ أي تغيير.',permissions:[CodexPermission.viewTasks,CodexPermission.manageTasks]),
+ _AiServiceOption(id:'project_health',label:'تقييم حالة المشروعات',prompt:'قيّم حالة المشروعات المتاحة لحسابي، وحدد مؤشرات التأخير والمخاطر وأولويات المتابعة، بدون تعديل أي بيانات.',permissions:[CodexPermission.viewProjects,CodexPermission.manageProjects]),
+ _AiServiceOption(id:'sales_pipeline',label:'تحليل فرص البيع',prompt:'حلل فرص البيع المتاحة لحسابي حسب المرحلة والقيمة واحتمالية الإغلاق، وحدد فرص المتابعة ذات الأولوية، بدون تحديث السجلات.',permissions:[CodexPermission.viewSales,CodexPermission.manageSales]),
+ _AiServiceOption(id:'cashflow',label:'مراجعة التحصيلات والمصروفات',prompt:'حلل التحصيلات والعكوسات والمصروفات المتاحة لحسابي، وافصل كل عملة عن الأخرى، واعرض ملاحظات تشغيلية بدون اعتبار صافي الحركة النقدية ربحًا محاسبيًا.',permissions:[CodexPermission.viewFinance,CodexPermission.manageFinance]),
+ _AiServiceOption(id:'targets',label:'متابعة الأهداف',prompt:'حلل الأهداف المتاحة لحسابي، وقارن المستهدف بالمحقق، وحدد فجوات الأداء وخطوات تحسين قابلة للقياس.',permissions:[CodexPermission.viewTargets,CodexPermission.manageTargets]),
+ _AiServiceOption(id:'subscriptions',label:'مراجعة الاشتراكات',prompt:'راجع الاشتراكات المتاحة لحسابي، وحدد الحالات المتعثرة أو غير النشطة ومؤشرات الإيراد المتكرر، بدون تعديل أي اشتراك.',permissions:[CodexPermission.viewSubscriptions,CodexPermission.manageSubscriptions]),
+];
+
 class _PagedAiRows{
  const _PagedAiRows(this.rows,this.truncated);
  final List<Map<String,dynamic>> rows;
