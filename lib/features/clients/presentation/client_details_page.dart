@@ -552,77 +552,26 @@ class _DetailTile extends StatelessWidget {
 
 class _ClientDetailsHero extends StatelessWidget {
   const _ClientDetailsHero({required this.name, required this.company, required this.status});
-
-  final String name;
-  final String company;
-  final String status;
-
+  final String name, company, status;
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final initial = name.trim().isEmpty ? 'C' : name.trim().substring(0, 1).toUpperCase();
     return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .14), blurRadius: 22, offset: const Offset(0, 11)),
-        ],
-      ),
-      child: Stack(
-        children: [
-          PositionedDirectional(
-            end: -34,
-            top: -46,
-            child: Container(
-              width: 170,
-              height: 170,
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .09), width: 1.2)),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(
-              children: [
-                Container(
-                  width: 62,
-                  height: 62,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .14),
-                    borderRadius: BorderRadius.circular(19),
-                    border: Border.all(color: Colors.white.withValues(alpha: .18)),
-                  ),
-                  child: const Icon(Icons.person_rounded, color: Colors.white, size: 34),
-                ),
-                const SizedBox(width: 15),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('CLIENT PROFILE', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-                      const SizedBox(height: 7),
-                      Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, height: 1.2)),
-                      if (company.trim().isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(company, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
-                      ],
-                      const SizedBox(height: 9),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .13), borderRadius: BorderRadius.circular(20)),
-                        child: Text(status, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: CodexColors.border)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        CircleAvatar(radius: 31, backgroundColor: CodexColors.blueTint, child: Text(initial, style: const TextStyle(color: CodexColors.primary, fontWeight: FontWeight.w900, fontSize: 23))),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(codexText(context, 'CLIENT PROFILE'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .7)),
+          const SizedBox(height: 5),
+          Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          if (company.trim().isNotEmpty) ...[const SizedBox(height: 3), Text(company, style: theme.textTheme.bodyMedium?.copyWith(color: CodexColors.secondary))],
+          const SizedBox(height: 9),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(20)), child: Text(status, style: const TextStyle(color: CodexColors.primary, fontSize: 11, fontWeight: FontWeight.w800))),
+        ])),
+      ]),
     );
   }
 }
