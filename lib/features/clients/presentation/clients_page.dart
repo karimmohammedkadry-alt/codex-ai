@@ -182,38 +182,76 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           final query = _search.text.trim().toLowerCase();
           String field(Client client, String key) =>
               client.customFields[key]?.toString().trim() ?? '';
-          final sectors = clients.map((c) => field(c, 'sector'))
-              .where((v) => v.isNotEmpty).toSet().toList()..sort();
-          final cities = clients.map((c) => field(c, 'city'))
-              .where((v) => v.isNotEmpty).toSet().toList()..sort();
-          final priorities = clients.map((c) => field(c, 'initial_priority'))
-              .where((v) => v.isNotEmpty).toSet().toList()..sort();
-          final sources = clients.map((c) => (c.source ?? '').trim())
-              .where((v) => v.isNotEmpty).toSet().toList()..sort();
-          final channels = clients.map((c) => field(c, 'channel').isNotEmpty
-                  ? field(c, 'channel')
-                  : field(c, 'lead_channel'))
-              .where((v) => v.isNotEmpty).toSet().toList()..sort();
-          final filtered = clients.where((c) {
-            final customSearch = c.customFields.values.any((value) =>
-                value.toString().toLowerCase().contains(query));
-            final matchesSearch = query.isEmpty || c.name.toLowerCase().contains(query) ||
-                c.company.toLowerCase().contains(query) || c.phone.contains(query) ||
-                c.email.toLowerCase().contains(query) || c.address.toLowerCase().contains(query) ||
-                customSearch;
-            return matchesSearch &&
-                (_status == null || c.status == _status) &&
-                (_sector == null || field(c, 'sector') == _sector) &&
-                (_city == null || field(c, 'city') == _city) &&
-                (_priority == null || field(c, 'initial_priority') == _priority) &&
-                (_source == null || (c.source ?? '').trim() == _source) &&
-                (_channel == null || (field(c, 'channel').isNotEmpty ? field(c, 'channel') : field(c, 'lead_channel')) == _channel) &&
-                (_assignment == null || (_assignment == 'assigned' ? c.assignedToUserId != null : c.assignedToUserId == null)) &&
-                (_assignedEmployee == null || c.assignedToUserId == _assignedEmployee) &&
-                (_phoneFilter == null || (_phoneFilter == 'with_phone' ? c.hasUsablePhone : !c.hasUsablePhone));
-          }).toList();
-          final activeCount = clients.where((c) => c.status != ClientStatus.inactive && c.status != ClientStatus.notInterested).length;
-          final convertedCount = clients.where((c) => c.status == ClientStatus.converted).length;
+
+          // Build filter options, summary counters, and filtered results in one
+          // pass. Avoid scanning custom fields when there is no search query.
+          final sectorOptions = <String>{};
+          final cityOptions = <String>{};
+          final priorityOptions = <String>{};
+          final sourceOptions = <String>{};
+          final channelOptions = <String>{};
+          final filtered = <Client>[];
+          var activeCount = 0;
+          var convertedCount = 0;
+
+          for (final client in clients) {
+            final sector = field(client, 'sector');
+            final city = field(client, 'city');
+            final priority = field(client, 'initial_priority');
+            final source = (client.source ?? '').trim();
+            final channelValue = field(client, 'channel');
+            final channel = channelValue.isNotEmpty
+                ? channelValue
+                : field(client, 'lead_channel');
+
+            if (sector.isNotEmpty) sectorOptions.add(sector);
+            if (city.isNotEmpty) cityOptions.add(city);
+            if (priority.isNotEmpty) priorityOptions.add(priority);
+            if (source.isNotEmpty) sourceOptions.add(source);
+            if (channel.isNotEmpty) channelOptions.add(channel);
+
+            if (client.status != ClientStatus.inactive &&
+                client.status != ClientStatus.notInterested) {
+              activeCount++;
+            }
+            if (client.status == ClientStatus.converted) convertedCount++;
+
+            var matchesSearch = query.isEmpty ||
+                client.name.toLowerCase().contains(query) ||
+                client.company.toLowerCase().contains(query) ||
+                client.phone.contains(query) ||
+                client.email.toLowerCase().contains(query) ||
+                client.address.toLowerCase().contains(query);
+            if (!matchesSearch && query.isNotEmpty) {
+              matchesSearch = client.customFields.values.any((value) =>
+                  value.toString().toLowerCase().contains(query));
+            }
+
+            final matches = matchesSearch &&
+                (_status == null || client.status == _status) &&
+                (_sector == null || sector == _sector) &&
+                (_city == null || city == _city) &&
+                (_priority == null || priority == _priority) &&
+                (_source == null || source == _source) &&
+                (_channel == null || channel == _channel) &&
+                (_assignment == null ||
+                    (_assignment == 'assigned'
+                        ? client.assignedToUserId != null
+                        : client.assignedToUserId == null)) &&
+                (_assignedEmployee == null ||
+                    client.assignedToUserId == _assignedEmployee) &&
+                (_phoneFilter == null ||
+                    (_phoneFilter == 'with_phone'
+                        ? client.hasUsablePhone
+                        : !client.hasUsablePhone));
+            if (matches) filtered.add(client);
+          }
+
+          final sectors = sectorOptions.toList()..sort();
+          final cities = cityOptions.toList()..sort();
+          final priorities = priorityOptions.toList()..sort();
+          final sources = sourceOptions.toList()..sort();
+          final channels = channelOptions.toList()..sort();
           return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 100), children: [
             _ClientsWorkspaceHeader(archived: showArchived, total: clients.length, active: activeCount, converted: convertedCount),
             if (canManageArchive) ...[
