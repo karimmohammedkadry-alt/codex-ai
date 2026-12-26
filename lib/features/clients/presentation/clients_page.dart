@@ -441,6 +441,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 if (_status != null || _sector != null || _city != null || _priority != null || _source != null || _channel != null || _assignment != null || _assignedEmployee != null || _phoneFilter != null || query.isNotEmpty)
                   TextButton.icon(
                     onPressed: () {
+                      _searchDebounce?.cancel();
                       _search.clear();
                       setState(() {
                         _status = null;
@@ -468,6 +469,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
               }
               if (filtered.isEmpty) {
                 return Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(children: [const Icon(Icons.search_off, size: 36, color: CodexColors.secondary), const SizedBox(height: 8), Text(codexText(context, 'لا توجد نتائج مطابقة')), TextButton(onPressed: () {
+              _searchDebounce?.cancel();
               _search.clear();
               setState(() {
                 _status = null;
