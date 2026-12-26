@@ -2317,5 +2317,6 @@ const Map<String, String> _codexPrefixes = {
   "حفظ تقرير CODEX": "Save CODEX report",
   "تم تجهيز التقرير للحفظ بنجاح.": "The report is ready and was handed off for saving.",
   "جاري الإرسال...": "Sending...",
-  "تعذر تحديث قائمة المستخدمين. القائمة السابقة ما زالت ظاهرة.": "Could not refresh the user directory. The previous list is still visible.",
+  "تعذر تحديث قائمة المستخدمين. القائمة السابقة ما زالت ظاهرة.": "Could not refresh the user directory. The previous list is still visible.",  "إجراءات المساعد": "Assistant actions",
+
 };
