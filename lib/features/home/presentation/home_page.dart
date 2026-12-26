@@ -8,7 +8,6 @@ import '../../clients/presentation/clients_providers.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
 import '../../ai/presentation/ai_operations_dashboard_panel.dart';
-import '../../tasks/domain/task_item.dart';
 import '../../erp/presentation/finance_panels.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
@@ -189,7 +188,7 @@ class HomePage extends ConsumerWidget {
               return Wrap(spacing: 12, runSpacing: 12, children: [
                 if (clientCount != null)
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'العملاء'), icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clientCount.when(data: (v) => '$v', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'إجمالي العملاء المسجلين'))),
-                if (tasks != null) ...[
+                if (taskDashboard != null) ...[
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'كل المهام'), icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'كل المهام المسندة لفريقك'))),
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام مفتوحة'), icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج متابعة'))),
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام متأخرة'), icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.dueAt?.isBefore(DateTime.now()) == true && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج تدخل'))),
