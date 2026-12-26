@@ -733,6 +733,17 @@ class _WorkspaceTopBar extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
                 ),
               ),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: _localizedMenuText('الإشعارات', languageCode),
+              onPressed: () => context.go('/notifications'),
+              icon: const Icon(Icons.notifications_none_rounded),
+            ),
+            IconButton(
+              tooltip: _localizedMenuText('الملف الشخصي', languageCode),
+              onPressed: () => context.go('/profile'),
+              icon: const Icon(Icons.account_circle_outlined),
+            ),
           ]),
         );
       }),
