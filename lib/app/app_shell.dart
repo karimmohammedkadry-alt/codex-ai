@@ -584,11 +584,11 @@ class AppShell extends ConsumerWidget {
     if (phoneDestinations.isEmpty) {
       phoneDestinations.addAll(safeVisibleDestinations.take(4));
     }
-    final phoneSelected = selectedPath == null
-        ? -1
-        : phoneDestinations.indexWhere((destination) =>
-            selectedPath == destination.location ||
-            selectedPath.startsWith('${destination.location}/'));
+    // Match the actual route, not the broader desktop navigation group.
+    // This keeps /sales on Sales instead of accidentally highlighting Clients.
+    final phoneSelected = phoneDestinations.indexWhere((destination) =>
+        location == destination.location ||
+        location.startsWith('${destination.location}/'));
     final rtl = Localizations.localeOf(context).languageCode == 'ar';
     return Directionality(
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
