@@ -142,12 +142,26 @@ final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>
   }
 
   await Future.wait(loaders.map((load) => load()));
-  timeline.sort((a, b) {
-    final first = DateTime.tryParse(a['occurred_at']?.toString() ?? '') ?? DateTime(1970);
-    final second = DateTime.tryParse(b['occurred_at']?.toString() ?? '') ?? DateTime(1970);
-    return second.compareTo(first);
+  // Parse each timestamp once instead of reparsing both sides of every
+  // comparison during an O(n log n) sort. Keep insertion order for ties.
+  final datedTimeline = <({Map<String, dynamic> activity, DateTime occurredAt, int order})>[];
+  for (var index = 0; index < timeline.length; index++) {
+    final activity = timeline[index];
+    final occurredAt = DateTime.tryParse(
+          activity['occurred_at']?.toString() ?? '',
+        ) ??
+        DateTime(1970);
+    datedTimeline.add((
+      activity: activity,
+      occurredAt: occurredAt,
+      order: index,
+    ));
+  }
+  datedTimeline.sort((a, b) {
+    final byDate = b.occurredAt.compareTo(a.occurredAt);
+    return byDate != 0 ? byDate : a.order.compareTo(b.order);
   });
-  return timeline;
+  return datedTimeline.map((entry) => entry.activity).toList(growable: false);
 });
 
 
