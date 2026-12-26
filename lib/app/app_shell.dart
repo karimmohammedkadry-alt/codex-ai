@@ -616,8 +616,12 @@ class AppShell extends ConsumerWidget {
           return Scaffold(body: Row(children: [
             NavigationRail(
               backgroundColor: Theme.of(context).colorScheme.surface,
-              selectedIndex: visibleSelected < 0 ? null : visibleSelected,
+              selectedIndex: visibleSelected < 0 ? safeVisibleDestinations.length : visibleSelected,
               onDestinationSelected: (i) {
+                if (i == safeVisibleDestinations.length) {
+                  _openMore(context, ref);
+                  return;
+                }
                 _CodexUiEffects.tap();
                 context.go(safeVisibleDestinations[i].location);
               },
@@ -626,7 +630,15 @@ class AppShell extends ConsumerWidget {
               minExtendedWidth: 208,
               labelType: extendedRail ? NavigationRailLabelType.none : NavigationRailLabelType.all,
               groupAlignment: -.85,
-              destinations: [for (final d in safeVisibleDestinations) NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label))],
+              destinations: [
+                for (final d in safeVisibleDestinations)
+                  NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label)),
+                NavigationRailDestination(
+                  icon: const Icon(Icons.grid_view_rounded),
+                  selectedIcon: const Icon(Icons.apps_rounded),
+                  label: Text(_localizedMenuText('الأقسام', Localizations.localeOf(context).languageCode)),
+                ),
+              ],
             ),
             const VerticalDivider(width: 1),
             Expanded(child: Column(children: [
