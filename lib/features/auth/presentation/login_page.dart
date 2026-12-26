@@ -149,7 +149,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 42),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'CODEX SYSTEM',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Color(0xFF111827),
+                            fontSize: 18,
+                            letterSpacing: 2.2,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 30),
                         _FieldLabel(english ? 'Username' : 'اسم المستخدم'),
                         const SizedBox(height: 9),
                         TextFormField(
