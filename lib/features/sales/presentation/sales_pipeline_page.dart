@@ -539,61 +539,57 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
             )),
           for (final row in visibleRows)
             Card(
-              margin: const EdgeInsets.only(bottom: 10),
+              margin: const EdgeInsets.only(bottom: 12),
+              clipBehavior: Clip.antiAlias,
               child: Padding(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Expanded(child: Text(row['title'] as String? ?? codexText(context, 'فرصة بيع'), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900))),
-                    Chip(label: Text(codexText(context, _stages[row['stage']] ?? 'غير محدد'))),
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(row['title'] as String? ?? codexText(context, 'فرصة بيع'), maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 5),
+                      Text(_clientName(data, row['client_id'] as String?), style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: CodexColors.secondary)),
+                    ])),
+                    const SizedBox(width: 8),
+                    Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(20)), child: Text(codexText(context, _stages[row['stage']] ?? 'غير محدد'), style: const TextStyle(color: CodexColors.primary, fontSize: 10, fontWeight: FontWeight.w900))),
                   ]),
-                  Text(_clientName(data, row['client_id'] as String?)),
-                  Text('${codexText(context, 'المسؤول')}: ${_employeeName(data, row['owner_uid'] as String?)}',
-                    style: Theme.of(context).textTheme.bodySmall),
-                  if ((row['source']?.toString() ?? '').isNotEmpty)
-                    Text('${codexText(context, 'المصدر')}: ${row['source']}', style: Theme.of(context).textTheme.bodySmall),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 13),
                   Wrap(spacing: 8, runSpacing: 8, children: [
-                    _InfoPill('القيمة', '${_money((row['amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
-                    _InfoPill('احتمال الإغلاق', '${row['probability']}%'),
+                    _InfoPill('القيمة', '\${_money((row['amount'] as num?)?.toDouble() ?? 0)} \${row['currency']}'),
+                    _InfoPill('المسؤول', _employeeName(data, row['owner_uid'] as String?)),
+                    if ((row['source']?.toString() ?? '').isNotEmpty) _InfoPill('المصدر', row['source'].toString()),
                     if (row['expected_close_date'] != null) _InfoPill('الإغلاق المتوقع', row['expected_close_date'].toString()),
                   ]),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => SalesActivityPage(opportunityId: row['id'] as String),
-                      )),
-                      icon: const Icon(Icons.history),
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (((row['probability'] as num?)?.toDouble() ?? 0) / 100).clamp(0.0, 1.0), minHeight: 7, backgroundColor: CodexColors.surfaceSoft))),
+                    const SizedBox(width: 10),
+                    Text('\${row['probability'] ?? 0}%', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w900)),
+                  ]),
+                  const SizedBox(height: 13),
+                  Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SalesActivityPage(opportunityId: row['id'] as String))),
+                      icon: const Icon(Icons.timeline_rounded, size: 17),
                       label: Text(codexText(context, 'سجل المتابعة')),
                     ),
-                  ),
-                  if (canManage ||
-                      (canCreateOwnSales && row['owner_uid'] == currentUid)) Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: 10,
-                    runSpacing: 6,
-                    children: [
-                      DropdownButton<String>(
-                        value: _stages.containsKey(row['stage']) ? row['stage'] as String : 'lead',
-                        underline: const SizedBox.shrink(),
-                        items: _stages.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
-                        onChanged: (v) { if (v != null) _changeStage(row, v); },
-                      ),
-                      if (canManage) DropdownButton<String>(
-                        value: data.employees.any((e) => e['firebase_uid'] == row['owner_uid'])
-                            ? row['owner_uid'] as String
-                            : null,
-                        hint: Text(codexText(context, 'تعيين المسؤول')),
-                        underline: const SizedBox.shrink(),
-                        items: data.employees.map((e) => DropdownMenuItem(
-                          value: e['firebase_uid'] as String,
-                          child: Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? codexText(context, 'موظف')),
-                        )).toList(),
-                        onChanged: (v) { if (v != null) _changeOwner(row, v); },
-                      ),
-                    ],
-                  ),
+                    if (canManage || (canCreateOwnSales && row['owner_uid'] == currentUid))
+                      Wrap(spacing: 6, runSpacing: 6, children: [
+                        DropdownButton<String>(
+                          value: _stages.containsKey(row['stage']) ? row['stage'] as String : 'lead',
+                          underline: const SizedBox.shrink(),
+                          items: _stages.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+                          onChanged: (v) { if (v != null) _changeStage(row, v); },
+                        ),
+                        if (canManage) DropdownButton<String>(
+                          value: data.employees.any((e) => e['firebase_uid'] == row['owner_uid']) ? row['owner_uid'] as String : null,
+                          hint: Text(codexText(context, 'تعيين المسؤول')),
+                          underline: const SizedBox.shrink(),
+                          items: data.employees.map((e) => DropdownMenuItem(value: e['firebase_uid'] as String, child: Text((e['full_name'] as String?) ?? (e['username'] as String?) ?? codexText(context, 'موظف')))).toList(),
+                          onChanged: (v) { if (v != null) _changeOwner(row, v); },
+                        ),
+                      ]),
+                  ]),
                 ]),
               ),
             ),
