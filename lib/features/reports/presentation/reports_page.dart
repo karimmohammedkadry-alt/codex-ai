@@ -1,8 +1,10 @@
 import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:file_picker/file_picker.dart';
+import 'package:printing/printing.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
@@ -215,12 +217,39 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
     final client = ref.read(supabaseClientProvider);
     if (client == null || path.isEmpty) return;
     try {
-      final signedUrl = await client.storage
+      // Download the private object bytes instead of opening the Supabase
+      // signed URL in an external browser or dashboard.
+      final bytes = await client.storage
           .from('owner-weekly-reports')
-          .createSignedUrl(path, 3600);
-      final uri = Uri.tryParse(signedUrl);
-      if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        throw StateError('تعذر فتح رابط التقرير');
+          .download(path);
+      final filename = path.split('/').last.isEmpty
+          ? 'CODEX-report.pdf'
+          : path.split('/').last;
+      final isDesktop = {
+        TargetPlatform.windows,
+        TargetPlatform.macOS,
+        TargetPlatform.linux,
+      }.contains(defaultTargetPlatform);
+
+      if (kIsWeb || isDesktop) {
+        final savedPath = await FilePicker.platform.saveFile(
+          dialogTitle: codexText(context, 'حفظ تقرير CODEX'),
+          fileName: filename,
+          type: FileType.custom,
+          allowedExtensions: const ['pdf'],
+          bytes: bytes,
+        );
+        if (savedPath == null) return;
+      } else {
+        // Mobile platforms present the native share sheet so the user can
+        // save the PDF to Files/Downloads or send it to an installed app.
+        await Printing.sharePdf(bytes: bytes, filename: filename);
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, 'تم تجهيز التقرير للحفظ بنجاح.'))),
+        );
       }
     } catch (error) {
       if (mounted) {
