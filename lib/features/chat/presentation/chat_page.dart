@@ -111,8 +111,14 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     }
     try {
       _channel ??= client.channel('codex-internal-chat-$uid')
-          .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'internal_messages', callback: (_) { if (mounted) _load(showLoading: false); })
-          .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'internal_messages', callback: (_) { if (mounted) _load(showLoading: false); })
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'internal_messages',
+            callback: (_) {
+              if (mounted) _refreshConversation();
+            },
+          )
           .subscribe();
       final rawContacts = <Map<String, dynamic>>[];
       const contactPageSize = 500;
@@ -224,6 +230,86 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     }
   }
 
+  /// Refreshes only the active conversation. It deliberately avoids reloading
+  /// the contacts directory and every unread message after a single realtime event.
+  Future<void> _refreshConversation() async {
+    final client = ref.read(supabaseClientProvider);
+    final uid = client?.auth.currentUser?.id;
+    if (client == null || uid == null || !mounted) return;
+    final recipient = _recipient;
+    final teamMode = _teamMode;
+    try {
+      final rows = await _fetchMessagePage(client, uid, recipient, offset: 0);
+      final messages = rows
+          .take(_messagePageSize)
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList();
+      final messageIds = messages.map((message) => message['id'] as String).toList();
+      final attachmentRows = <dynamic>[];
+      if (messageIds.isNotEmpty) {
+        try {
+          attachmentRows.addAll(await client
+              .from('chat_message_attachments')
+              .select('id,message_id,file_name,storage_path,content_type,file_size,created_at')
+              .inFilter('message_id', messageIds));
+        } on PostgrestException catch (error) {
+          if (error.code != '42P01') rethrow;
+        }
+      }
+      final grouped = <String, List<Map<String, dynamic>>>{};
+      for (final row in attachmentRows) {
+        final attachment = Map<String, dynamic>.from(row);
+        final messageId = attachment['message_id'] as String;
+        (grouped[messageId] ??= <Map<String, dynamic>>[]).add(attachment);
+      }
+
+      if (recipient != null && !teamMode) {
+        final readAt = DateTime.now().toUtc().toIso8601String();
+        try {
+          await client
+              .from('internal_messages')
+              .update({'read_at': readAt})
+              .eq('recipient_uid', uid)
+              .eq('sender_uid', recipient)
+              .eq('team_wide', false)
+              .isFilter('read_at', null);
+          for (final message in messages) {
+            if (message['sender_uid'] == recipient &&
+                message['recipient_uid'] == uid &&
+                message['read_at'] == null) {
+              message['read_at'] = readAt;
+            }
+          }
+        } catch (_) {
+          // The conversation remains readable even if read receipts fail.
+        }
+      }
+
+      if (!mounted ||
+          _uid != uid ||
+          _recipient != recipient ||
+          _teamMode != teamMode) {
+        return;
+      }
+      setState(() {
+        final merged = <String, Map<String, dynamic>>{
+          for (final message in _messages)
+            message['id'] as String: message,
+          for (final message in messages)
+            message['id'] as String: message,
+        };
+        _messages = merged.values.toList()
+          ..sort((a, b) => DateTime.parse(b['created_at'] as String)
+              .compareTo(DateTime.parse(a['created_at'] as String)));
+        _attachmentsByMessage.addAll(grouped);
+      });
+    } catch (error) {
+      if (mounted && _messages.isEmpty) {
+        setState(() => _error = _chatError(error));
+      }
+    }
+  }
+
   Future<void> _loadOlderMessages() async {
     if(_loadingOlderMessages||!_hasOlderMessages||_uid==null)return;
     final client=ref.read(supabaseClientProvider);
@@ -273,7 +359,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
   Future<void> _selectRecipient(String? value) async {
     setState(() { _recipient = value; _selectedAttachment = null; _selectedAttachmentSize = null; _messages.clear(); _attachmentsByMessage.clear(); _hasOlderMessages=false; _messageOffset=0; });
-    await _load(showLoading: false);
+    await _refreshConversation();
   }
 
   String _senderName(String? uid) {
@@ -366,7 +452,25 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     if (!_teamMode && _recipient == null) return;
     final client = ref.read(supabaseClientProvider);
     if (client == null || _uid == null) return;
-    setState(() => _sending = true);
+    final pendingId = 'pending-${DateTime.now().microsecondsSinceEpoch}';
+    final pendingCreatedAt = DateTime.now().toUtc().toIso8601String();
+    final messageBody = typedBody.isEmpty && file != null
+        ? '📎 ${file.name}'
+        : typedBody;
+    setState(() {
+      _sending = true;
+      _composer.clear();
+      _messages.add({
+        'id': pendingId,
+        'sender_uid': _uid,
+        'recipient_uid': _teamMode ? null : _recipient,
+        'team_wide': _teamMode,
+        'body': messageBody,
+        'created_at': pendingCreatedAt,
+        'read_at': null,
+        'pending': true,
+      });
+    });
     try {
       if (file != null) {
         try {
@@ -383,15 +487,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           (fileBytes == null || fileBytes.isEmpty || fileBytes.length > 20 * 1024 * 1024)) {
         throw StateError('حجم الملف غير صالح أو يتجاوز 20 ميجابايت.');
       }
-      final messageBody = typedBody.isEmpty && file != null
-          ? '📎 ${file.name}'
-          : typedBody;
       final message = await client.from('internal_messages').insert({
         'sender_uid': _uid,
         'recipient_uid': _teamMode ? null : _recipient,
         'team_wide': _teamMode,
         'body': messageBody,
-      }).select('id').single();
+      }).select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at').single();
       if (file != null && fileBytes != null) {
         final safeName = file.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
         final storagePath = '$_uid/${message['id']}/$safeName';
@@ -402,14 +503,22 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             fileBytes,
             fileOptions: FileOptions(contentType: mime, upsert: false),
           );
-          await client.from('chat_message_attachments').insert({
-            'message_id': message['id'],
-            'sender_uid': _uid,
-            'file_name': file.name,
-            'storage_path': storagePath,
-            'content_type': mime,
-            'file_size': fileBytes.length,
-          });
+          final savedAttachment = await client
+              .from('chat_message_attachments')
+              .insert({
+                'message_id': message['id'],
+                'sender_uid': _uid,
+                'file_name': file.name,
+                'storage_path': storagePath,
+                'content_type': mime,
+                'file_size': fileBytes.length,
+              })
+              .select('id,message_id,file_name,storage_path,content_type,file_size,created_at')
+              .single();
+          _attachmentsByMessage[message['id'] as String] = [
+            ...?_attachmentsByMessage[message['id'] as String],
+            Map<String, dynamic>.from(savedAttachment),
+          ];
         } catch (attachmentError) {
           var storageCleaned = true;
           try {
@@ -440,13 +549,24 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           throw StateError('لم يتم إرسال الرسالة لأن رفع المرفق فشل. الملف والرسالة المؤقتة تم تنظيفهما؛ جرّب الإرسال مرة أخرى.');
         }
       }
-      _composer.clear();
-      if (mounted) setState(() { _selectedAttachment = null; _selectedAttachmentSize = null; });
-      await _load();
+      if (mounted) {
+        setState(() {
+          _messages.removeWhere((item) => item['id'] == pendingId || item['id'] == message['id']);
+          _messages.add(Map<String, dynamic>.from(message));
+          _selectedAttachment = null;
+          _selectedAttachmentSize = null;
+        });
+      }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_chatError(error))),
-      );
+      if (mounted) {
+        setState(() {
+          _messages.removeWhere((item) => item['id'] == pendingId);
+          if (_composer.text.isEmpty) _composer.text = typedBody;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_chatError(error))),
+        );
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -509,7 +629,18 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       if (canAnnounce)
                         SwitchListTile(
                           value: _teamMode,
-                          onChanged: (v) async { setState(() { _teamMode = v; _selectedAttachment = null; _selectedAttachmentSize = null; _messages.clear(); _attachmentsByMessage.clear(); _hasOlderMessages=false; }); await _load(showLoading:false); },
+                          onChanged: (v) async {
+                            setState(() {
+                              _teamMode = v;
+                              _selectedAttachment = null;
+                              _selectedAttachmentSize = null;
+                              _messages.clear();
+                              _attachmentsByMessage.clear();
+                              _hasOlderMessages = false;
+                              _messageOffset = 0;
+                            });
+                            await _refreshConversation();
+                          },
                           title: Text(codexText(context, 'إعلان للفريق كله'), style: TextStyle(fontWeight: FontWeight.w800)),
                           subtitle: Text(codexText(context, 'متاح لأصحاب صلاحية الإعلان')),
                           secondary: const Icon(Icons.campaign_outlined),

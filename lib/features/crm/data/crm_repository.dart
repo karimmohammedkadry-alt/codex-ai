@@ -134,12 +134,15 @@ class SupabaseCrmRepository implements CrmRepository {
       'follow_up_at': activity.followUpAt?.toUtc().toIso8601String(),
     };
     if (activity.performedByUid == null) {
-      await _client.from('client_activities').insert({
+      final inserted = await _client.from('client_activities').insert({
         'id': activity.id,
         'client_id': activity.clientId,
         ...values,
         'performed_by_uid': uid,
-      });
+      }).select('id').maybeSingle();
+      if (inserted == null) {
+        throw StateError('لم يتم حفظ النشاط؛ لم يؤكد الخادم إنشاء السجل.');
+      }
     } else {
       final updated = await _client.from('client_activities').update(values)
           .eq('id', activity.id).select('id').maybeSingle();
