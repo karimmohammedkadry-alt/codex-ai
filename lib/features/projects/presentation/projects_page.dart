@@ -36,6 +36,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   late Future<List<Map<String, dynamic>>> _future;
   List<Map<String, dynamic>>? _cachedProjects;
   bool _refreshing = false;
+  bool _refreshRequested = false;
   String _filter = 'all';
   int _visibleCount = 50;
   final _search = TextEditingController();
@@ -69,7 +70,10 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   Future<List<Map<String, dynamic>>> _load() => ref.read(projectsListProvider.future);
 
   void _refresh() {
-    if (_refreshing) return;
+    if (_refreshing) {
+      _refreshRequested = true;
+      return;
+    }
     ref.invalidate(projectsListProvider);
     setState(() {
       _refreshing = true;
@@ -85,7 +89,12 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
         }
       },
     ).whenComplete(() {
-      if (mounted) setState(() => _refreshing = false);
+      if (mounted) {
+        final refreshAgain = _refreshRequested;
+        _refreshRequested = false;
+        setState(() => _refreshing = false);
+        if (refreshAgain) _refresh();
+      }
     });
   }
 
@@ -361,6 +370,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   late Future<_WorkspaceData> _future;
   _WorkspaceData? _cachedData;
   bool _refreshing = false;
+  bool _refreshRequested = false;
 
   @override
   void initState() {
@@ -449,7 +459,10 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   }
 
   void _refresh() {
-    if (_refreshing) return;
+    if (_refreshing) {
+      _refreshRequested = true;
+      return;
+    }
     setState(() {
       _refreshing = true;
       _future = _load();
@@ -466,7 +479,12 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         }
       },
     ).whenComplete(() {
-      if (mounted) setState(() => _refreshing = false);
+      if (mounted) {
+        final refreshAgain = _refreshRequested;
+        _refreshRequested = false;
+        setState(() => _refreshing = false);
+        if (refreshAgain) _refresh();
+      }
     });
   }
 
