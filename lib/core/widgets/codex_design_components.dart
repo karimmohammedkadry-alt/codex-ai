@@ -121,7 +121,7 @@ class CodexMetricCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(CodexColors.radiusLg),
             border: Border.all(color: theme.dividerColor),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
                 color: isDark ? Colors.black.withOpacity(.20) : const Color(0x080D2740),
                 blurRadius: 22,
