@@ -627,8 +627,8 @@ class _TargetsHero extends StatelessWidget {
         ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 7, backgroundColor: theme.colorScheme.surfaceContainerHighest)),
         const SizedBox(height: 9),
         Row(children: [
-          Expanded(child: Text('\${(progress * 100).round()}%\${codexText(context, ' من الأهداف محقق')}', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800))),
-          if (pending != null) Text('\${pending!}\${codexText(context, ' إنجاز للمراجعة')}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Expanded(child: Text('${(progress * 100).round()}%${codexText(context, ' من الأهداف محقق')}', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800))),
+          if (pending != null) Text('${pending!}${codexText(context, ' إنجاز للمراجعة')}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ]),
       ]),
     );
