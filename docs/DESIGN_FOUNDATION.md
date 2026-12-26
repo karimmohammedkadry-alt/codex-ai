@@ -60,6 +60,17 @@ Use the reusable components in `lib/core/widgets/codex_design_components.dart` w
 
 Use `CodexPageHeader` for icon-led page introductions, `ConnectionStatusBanner` for offline/connection warnings, and `CodexLoadingSkeleton` for loading and retry states.
 
+## Verification matrix
+
+Before calling a visual review complete, inspect representative widths at 360, 390, 768, 1024, 1280, and 1440 px. Check both locales (Arabic RTL and English LTR), both themes, and reduced-motion enabled/disabled. Verify that:
+
+- The mobile dock has no clipped labels or horizontal overflow and More exposes every permitted secondary destination.
+- Tablet rail and desktop sidebar retain readable labels and a clear active route.
+- Page headings, panel headers, action groups, metric values, and connection banners wrap without overflow.
+- Search remains usable at narrow widths and does not show records from inaccessible modules.
+- Loading and error states remain legible, scrollable, and retryable.
+- Focus, semantic labels, and selected states remain available to assistive technology.
+
 ## Change discipline
 
 When adding a shared component or changing a breakpoint, update this document and check mobile, tablet, desktop, Arabic, English, light, dark, and reduced-motion behavior. Visual verification and Flutter analysis/build remain required before release approval.
