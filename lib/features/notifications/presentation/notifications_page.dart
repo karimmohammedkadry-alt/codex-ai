@@ -32,11 +32,12 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   Future<void> _loadOlder(List<CodexNotification> currentItems) async {
     if (_loadingOlder || !_hasMore) return;
     setState(() => _loadingOlder = true);
+    final requestedUid = _activeUid;
     try {
       final page = await ref.read(notificationsRepositoryProvider).fetchNotifications(
         offset: currentItems.length + _olderNotifications.length,
       );
-      if (!mounted) return;
+      if (!mounted || requestedUid != _activeUid) return;
       setState(() {
         _olderNotifications.addAll(page);
         _hasMore = page.length == 100;
