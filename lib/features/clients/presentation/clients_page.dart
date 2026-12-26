@@ -291,7 +291,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
               ]),
             ],
             const SizedBox(height: 16),
-            TextField(controller: _search, onChanged: _onSearchChanged, textDirection: Directionality.of(context), decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: codexText(context, 'ابحث بالاسم أو الشركة أو الهاتف'), suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close), tooltip: codexText(context, 'مسح البحث'), onPressed: () { _search.clear(); setState(() {}); }))),
+            TextField(controller: _search, onChanged: _onSearchChanged, textDirection: Directionality.of(context), decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: codexText(context, 'ابحث بالاسم أو الشركة أو الهاتف'), suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close), tooltip: codexText(context, 'مسح البحث'), onPressed: () { _searchDebounce?.cancel(); _search.clear(); setState(() {}); }))),
             const SizedBox(height: 10),
             LayoutBuilder(builder: (context, constraints) {
               final columns = constraints.maxWidth >= 760
