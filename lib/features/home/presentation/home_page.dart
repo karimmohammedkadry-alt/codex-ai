@@ -88,7 +88,7 @@ class HomePage extends ConsumerWidget {
                         child: const Icon(Icons.grid_view_rounded, color: Colors.white, size: 21),
                       ),
                       const SizedBox(width: 12),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -139,7 +139,7 @@ class HomePage extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     codexText(context, 'تابع أعمالك وفريقك ومؤشرات الأداء من لوحة واحدة.'),
                     style: TextStyle(
                       color: Color(0xFFE2EAFA),
