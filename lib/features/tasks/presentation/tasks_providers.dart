@@ -103,7 +103,11 @@ class TasksNotifier extends AsyncNotifier<List<TaskItem>> {
     // Reconcile once so the just-created/edited task is not lost from the view.
     if (_refreshRequested) {
       _refreshRequested = false;
-      tasks = await _loadTasks(ref);
+      try {
+        tasks = await _loadTasks(ref);
+      } catch (error, stackTrace) {
+        AppLogger.warning('Post-write task reconciliation failed; keeping first successful load', error, stackTrace);
+      }
     }
     return tasks;
   }

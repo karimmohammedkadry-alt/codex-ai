@@ -29,7 +29,11 @@ class CrmActivitiesNotifier extends AsyncNotifier<List<CrmActivity>> {
     // Do not lose an activity saved while the first list query was in flight.
     if (_refreshRequested) {
       _refreshRequested = false;
-      activities = await _loadCrmActivities(ref);
+      try {
+        activities = await _loadCrmActivities(ref);
+      } catch (error, stackTrace) {
+        AppLogger.warning('Post-write CRM reconciliation failed; keeping first successful load', error, stackTrace);
+      }
     }
     return activities;
   }
