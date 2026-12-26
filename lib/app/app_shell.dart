@@ -1306,6 +1306,7 @@ String _localizedMenuText(String label, String languageCode) {
     'مركز التشغيل' => 'Operations center',
     'مركز الفريق' => 'Team center',
     'مركز التحكم' => 'Control center',
+    'مركز الموافقات' => 'Approvals center',
     'العملاء' => 'Clients',
     'CRM والمتابعات' => 'CRM & follow-ups',
     'المبيعات وعروض الأسعار' || 'المبيعات والعروض' => 'Sales & quotations',
