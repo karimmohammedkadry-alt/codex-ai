@@ -361,7 +361,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     }).toList(),(o)=>((o['amount'] as num?)?.toDouble()??0)*((o['probability'] as num?)?.toDouble()??0)/100);
     final since30=now.subtract(const Duration(days:30));
     final grossCashReceived=_sumByCurrency(d.payments.where((p)=>p['status']=='paid'&&(DateTime.tryParse(p['paid_at']?.toString()??'')?.isAfter(since30)??false)).toList(),(p)=>(p['amount'] as num?)?.toDouble()??0);
-    final reversedCash=_sumByCurrency(d.reversals.where((r)=>r['status']=='completed'&&(DateTime.tryParse(r['created_at']?.toString()??'')?.isAfter(since30)??false)).toList(),(r)=>(r['amount'] as num?)?.toDouble()??0);
+    final reversedCash=_sumByCurrency(d.reversals.where((r)=>r['status']=='completed'&&(DateTime.tryParse(r['reviewed_at']?.toString()??'')?.isAfter(since30)??false)).toList(),(r)=>(r['amount'] as num?)?.toDouble()??0);
     final cashReceived=<String,double>{};
     for(final currency in {...grossCashReceived.keys,...reversedCash.keys}) {
       cashReceived[currency]=(grossCashReceived[currency]??0)-(reversedCash[currency]??0);
