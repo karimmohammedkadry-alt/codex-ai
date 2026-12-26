@@ -26,10 +26,59 @@ class RoleBasedHomePage extends ConsumerWidget {
       error: (_, __) => Scaffold(
         appBar: AppBar(title: const Text('CODEX SYSTEM')),
         body: Center(
-          child: FilledButton.icon(
-            onPressed: () => ref.invalidate(accessPolicyProvider),
-            icon: const Icon(Icons.refresh),
-            label: Text(codexText(context, 'إعادة المحاولة')),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary.withOpacity(.09),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Icon(
+                          Icons.cloud_sync_outlined,
+                          size: 29,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        codexText(context, 'تعذر تحميل صلاحيات الحساب'),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        codexText(context, 'مشكلة اتصال مؤقتة منعت تجهيز مساحة العمل. بياناتك لم تتغير.'),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: () => ref.invalidate(accessPolicyProvider),
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: Text(codexText(context, 'إعادة المحاولة')),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
