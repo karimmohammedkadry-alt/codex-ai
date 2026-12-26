@@ -61,9 +61,10 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
  }
  void _refresh(){
   if(_refreshing){_refreshRequested=true;return;}
-  setState(()=>_refreshing=true);
-  _future=_loadAndCache();
-  setState((){});
+  setState(() {
+   _refreshing=true;
+   _future=_loadAndCache();
+  });
   _future.then((_) {},onError:(Object error,StackTrace stackTrace){
    if(mounted&&_cachedData!=null){
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'تعذر تحديث المراقبة. البيانات الحالية ما زالت معروضة.'))));
