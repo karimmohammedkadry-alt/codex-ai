@@ -34,8 +34,8 @@ class HomePage extends ConsumerWidget {
         ? ref.watch(crmActivitiesProvider) : null;
     final theme = Theme.of(context);
     return Directionality(textDirection: Directionality.of(context), child: Scaffold(
-      appBar: AppBar(
-        title: const Text('CODEX SYSTEM', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+      appBar: MediaQuery.sizeOf(context).width < 850 ? AppBar(
+        title: const Text('CODEX', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1)),
         actions: [
           if (policy?.allows(CodexPermission.viewNotifications) == true)
             IconButton(onPressed: () => context.push('/notifications'), tooltip: codexText(context, 'الإشعارات'), icon: const Icon(Icons.notifications_none_rounded)),
@@ -45,7 +45,7 @@ class HomePage extends ConsumerWidget {
           }),
           const SizedBox(width: 8),
         ],
-      ),
+      ) : null,
       body: LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth >= 1050;
         final pageWidth = constraints.maxWidth > 1500 ? 1450.0 : constraints.maxWidth;
@@ -241,6 +241,12 @@ class HomePage extends ConsumerWidget {
                   SizedBox(width: width, child: _ActionTile(icon: Icons.people_alt_outlined, title: codexText(context, 'إدارة العملاء'), subtitle: codexText(context, 'ملفات العملاء وبيانات التواصل'), onTap: () => context.go('/clients'))),
                 if (policy?.allowsLocation('/crm') ?? false)
                   SizedBox(width: width, child: _ActionTile(icon: Icons.hub_outlined, title: codexText(context, 'CRM والمتابعات'), subtitle: codexText(context, 'سجل التواصل ومواعيد المتابعة'), onTap: () => context.go('/crm'))),
+                if (policy?.allowsLocation('/sales') ?? false)
+                  SizedBox(width: width, child: _ActionTile(icon: Icons.point_of_sale_outlined, title: codexText(context, 'المبيعات والعروض'), subtitle: codexText(context, 'فرص البيع وعروض الأسعار'), onTap: () => context.go('/sales'))),
+                if (policy?.allowsLocation('/projects') ?? false)
+                  SizedBox(width: width, child: _ActionTile(icon: Icons.account_tree_outlined, title: codexText(context, 'المشروعات'), subtitle: codexText(context, 'متابعة تقدم المشروعات'), onTap: () => context.go('/projects'))),
+                if (policy?.allowsLocation('/invoices') ?? false)
+                  SizedBox(width: width, child: _ActionTile(icon: Icons.receipt_long_outlined, title: codexText(context, 'الفواتير'), subtitle: codexText(context, 'الفواتير والتحصيلات'), onTap: () => context.go('/invoices'))),
                 if (policy?.allowsLocation('/tasks') ?? false)
                   SizedBox(width: width, child: _ActionTile(icon: Icons.task_alt_outlined, title: codexText(context, 'إدارة المهام'), subtitle: codexText(context, 'تنظيم ومتابعة تنفيذ العمل'), onTap: () => context.go('/tasks'))),
                 if (policy?.allowsLocation('/chat') ?? false)
