@@ -5,9 +5,9 @@ class CodexColors {
   CodexColors._();
 
   // Brand
-  static const primary = Color(0xFF159CEB);
-  static const primaryDark = Color(0xFF0878C4);
-  static const primarySoft = Color(0xFFE8F5FF);
+  static const primary = Color(0xFF2563EB);
+  static const primaryDark = Color(0xFF1D4ED8);
+  static const primarySoft = Color(0xFFEFF6FF);
   static const navy = Color(0xFF080D16);
   static const black = Color(0xFF101722);
 
@@ -26,7 +26,7 @@ class CodexColors {
   static const sidebarBorder = Color(0xFF1D2938);
   static const sidebarText = Color(0xFFB8C5D5);
   static const sidebarSelected = Color(0xFF142D43);
-  static const sidebarAccent = Color(0xFF54BDFF);
+  static const sidebarAccent = Color(0xFF60A5FA);
 
   // Semantic states
   static const success = Color(0xFF159B72);
@@ -35,8 +35,8 @@ class CodexColors {
   static const warningSoft = Color(0xFFFFF5E5);
   static const danger = Color(0xFFE05252);
   static const dangerSoft = Color(0xFFFFEEEE);
-  static const info = Color(0xFF159CEB);
-  static const infoSoft = Color(0xFFE8F5FF);
+  static const info = Color(0xFF2563EB);
+  static const infoSoft = Color(0xFFEFF6FF);
 
   // Layout tokens
   static const spacingXs = 4.0;
@@ -61,7 +61,7 @@ class CodexTheme {
       brightness: Brightness.light,
       primary: CodexColors.primary,
       onPrimary: Colors.white,
-      secondary: Color(0xFF39B8F5),
+      secondary: Color(0xFF60A5FA),
       onSecondary: Color(0xFF06243A),
       error: CodexColors.danger,
       onError: Colors.white,
@@ -69,7 +69,7 @@ class CodexTheme {
       onSurface: CodexColors.text,
       primaryContainer: CodexColors.primarySoft,
       onPrimaryContainer: Color(0xFF07558C),
-      secondaryContainer: Color(0xFFEAF8FF),
+      secondaryContainer: Color(0xFFEFF6FF),
       onSecondaryContainer: Color(0xFF075078),
       errorContainer: CodexColors.dangerSoft,
       onErrorContainer: Color(0xFF8E2525),
