@@ -215,13 +215,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           final activeCount = clients.where((c) => c.status != ClientStatus.inactive && c.status != ClientStatus.notInterested).length;
           final convertedCount = clients.where((c) => c.status == ClientStatus.converted).length;
           return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 100), children: [
-            CodexPageHeader(
-              icon: showArchived ? Icons.archive_outlined : Icons.people_alt_outlined,
-              title: codexText(context, showArchived ? 'أرشيف العملاء' : 'إدارة العملاء'),
-              subtitle: codexText(context, showArchived
-                  ? 'السجلات المؤرشفة محفوظة ويمكن استعادتها دون فقدان تاريخ العميل.'
-                  : 'كل بيانات العملاء وفرص البيع في مكان واحد.'),
-            ),
+            _ClientsWorkspaceHeader(archived: showArchived, total: clients.length, active: activeCount, converted: convertedCount),
             if (canManageArchive) ...[
               const SizedBox(height: 12),
               Wrap(spacing: 8, children: [
@@ -447,170 +441,149 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
 }
 
 
+class _ClientsWorkspaceHeader extends StatelessWidget {
+  const _ClientsWorkspaceHeader({required this.archived, required this.total, required this.active, required this.converted});
+  final bool archived;
+  final int total, active, converted;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: CodexColors.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 46, height: 46, decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(14)), child: Icon(archived ? Icons.archive_outlined : Icons.groups_2_outlined, color: CodexColors.primary)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(codexText(context, 'BUSINESS HUB  /  CLIENTS'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .7)),
+            const SizedBox(height: 3),
+            Text(codexText(context, archived ? 'أرشيف العملاء' : 'قاعدة علاقات العملاء'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          ])),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: CodexColors.surfaceSoft, borderRadius: BorderRadius.circular(30)), child: Text('$total سجل', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800))),
+        ]),
+        const SizedBox(height: 12),
+        Text(codexText(context, archived ? 'السجلات المؤرشفة تفضل محفوظة بتاريخها الكامل، ويمكن استعادتها حسب الصلاحيات.' : 'نظرة تشغيلية على قاعدة العملاء، حالة التواصل، وفرص التحويل. افتح أي سجل لمتابعة العلاقة من مكان واحد.'), style: theme.textTheme.bodyMedium?.copyWith(color: CodexColors.secondary, height: 1.55)),
+        if (!archived) ...[
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(child: _ClientStat(label: codexText(context, 'نشطون'), value: '$active', icon: Icons.trending_up_rounded)),
+            const SizedBox(width: 8),
+            Expanded(child: _ClientStat(label: codexText(context, 'تم تحويلهم'), value: '$converted', icon: Icons.verified_outlined)),
+          ]),
+        ],
+      ]),
+    );
+  }
+}
 class _ClientStat extends StatelessWidget {
   const _ClientStat({required this.label, required this.value, required this.icon});
-  final String label, value; final IconData icon;
-  @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Icon(icon, color: CodexColors.primary, size: 19), const SizedBox(height: 8),
-    Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
-  ])));
+  final String label, value;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(color: CodexColors.surfaceMuted, borderRadius: BorderRadius.circular(14), border: Border.all(color: CodexColors.border)),
+    child: Row(children: [
+      Icon(icon, color: CodexColors.primary, size: 20), const SizedBox(width: 9),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+      ])),
+    ]),
+  );
 }
-
 class _ClientCard extends StatelessWidget {
   const _ClientCard({required this.client, required this.assignedToLabel, required this.onTap, this.onAssign});
   final Client client;
   final String assignedToLabel;
   final VoidCallback onTap;
   final VoidCallback? onAssign;
-
   String get _phone => client.phone.trim();
-
   String get _whatsAppNumber {
     var digits = _phone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.startsWith('00')) digits = digits.substring(2);
-    if (digits.startsWith('0')) digits = '20${digits.substring(1)}';
+    if (digits.startsWith('0')) digits = '20\${digits.substring(1)}';
     return digits;
   }
-
   Future<void> _launchContact(BuildContext context, Uri uri, String label) async {
     try {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!opened && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${codexText(context, 'تعذر فتح تطبيق')} $label ${codexText(context, 'على هذا الجهاز')}.')),
-        );
-      }
+      if (!opened && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر فتح $label.')));
     } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${codexText(context, 'تعذر فتح')} $label. ${codexText(context, 'تأكد من وجود التطبيق أو إعداد البريد')}.')),
-        );
-      }
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر فتح $label.')));
     }
   }
-
   @override
   Widget build(BuildContext context) {
-    final leadSector = client.customFields['sector']?.toString() ?? '';
-    final leadCity = client.customFields['city']?.toString() ?? '';
-    final subtitle = [
-      client.company,
-      leadSector,
-      leadCity,
-      if ((client.source ?? '').trim().isNotEmpty) 'المصدر: ${client.source}',
-      'المسؤول: $assignedToLabel',
-    ].where((value) => value.trim().isNotEmpty).join(' • ');
+    final theme = Theme.of(context);
+    final sector = client.customFields['sector']?.toString().trim() ?? '';
+    final city = client.customFields['city']?.toString().trim() ?? '';
     final hasPhone = client.hasUsablePhone && _whatsAppNumber.isNotEmpty;
-    final canUseWhatsApp = client.canUseWhatsApp;
     final hasEmail = client.email.trim().isNotEmpty;
-
+    final statusColor = switch (client.status) {
+      ClientStatus.converted => CodexColors.success,
+      ClientStatus.notInterested || ClientStatus.inactive => CodexColors.secondary,
+      ClientStatus.qualified || ClientStatus.interested => CodexColors.primary,
+      _ => CodexColors.warning,
+    };
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ListTile(
-              onTap: onTap,
-              leading: CircleAvatar(
-                backgroundColor: CodexColors.primary.withOpacity(.10),
-                child: const Icon(Icons.person_outline, color: CodexColors.primary),
-              ),
-              title: Text(client.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-              isThreeLine: true,
-              trailing: onAssign == null
-                  ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(client.statusLabel, style: const TextStyle(fontSize: 11, color: CodexColors.secondary)),
-                      const Icon(Icons.chevron_left),
-                    ])
-                  : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(client.statusLabel, style: const TextStyle(fontSize: 10, color: CodexColors.secondary)),
-                      SizedBox(height: 30, child: IconButton(
-                        padding: EdgeInsets.zero,
-                        tooltip: codexText(context, 'تعيين المسؤول'),
-                        onPressed: onAssign,
-                        icon: const Icon(Icons.assignment_ind_outlined, size: 19),
-                      )),
-                    ]),
-            ),
-            if (_phone.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                child: Row(
-                  children: [
-                    const Icon(Icons.phone_outlined, size: 18, color: CodexColors.secondary),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: SelectableText(
-                        _phone,
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: codexText(context, 'نسخ رقم الهاتف'),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () async {
-                        await Clipboard.setData(ClipboardData(text: _phone));
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(codexText(context, 'تم نسخ رقم الهاتف.'))),
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.copy_outlined, size: 18),
-                    ),
-                  ],
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  if (hasPhone)
-                    OutlinedButton.icon(
-                      onPressed: canUseWhatsApp
-                          ? () => _launchContact(context, Uri.https('wa.me', '/$_whatsAppNumber'), 'واتساب')
-                          : null,
-                      icon: const Icon(Icons.chat_outlined, size: 17),
-                      label: Text(client.isImportedLead && !client.isPhoneManuallyVerified
-                          ? 'تحقق من الرقم أولًا'
-                          : client.hasUsablePhone ? 'واتساب' : 'رقم غير صالح'),
-                      style: OutlinedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        foregroundColor: const Color(0xFF168A55),
-                      ),
-                    ),
-                  if (hasPhone)
-                    OutlinedButton.icon(
-                      onPressed: () => _launchContact(
-                        context,
-                        Uri(scheme: 'tel', path: _phone.replaceAll(RegExp(r'[^0-9+]'), '')),
-                        'الاتصال',
-                      ),
-                      icon: const Icon(Icons.call_outlined, size: 17),
-                      label: Text(codexText(context, 'اتصال')),
-                    ),
-                  if (hasEmail)
-                    OutlinedButton.icon(
-                      onPressed: () => _launchContact(
-                        context,
-                        Uri(scheme: 'mailto', path: client.email.trim(),
-                          queryParameters: {'subject': 'تواصل من CODEX'}),
-                        'البريد الإلكتروني',
-                      ),
-                      icon: const Icon(Icons.email_outlined, size: 17),
-                      label: Text(codexText(context, 'إيميل')),
-                    ),
-                ],
-              ),
-            ),
+      margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: onTap, child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            CircleAvatar(radius: 23, backgroundColor: CodexColors.blueTint, child: Text(client.name.trim().isEmpty ? 'C' : client.name.trim().substring(0, 1).toUpperCase(), style: const TextStyle(color: CodexColors.primary, fontWeight: FontWeight.w900, fontSize: 17))),
+            const SizedBox(width: 11),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(client.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+              if (client.company.trim().isNotEmpty) ...[const SizedBox(height: 2), Text(client.company, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall)],
+              if (sector.isNotEmpty || city.isNotEmpty) ...[const SizedBox(height: 5), Text([sector, city].where((v) => v.isNotEmpty).join(' • '), style: theme.textTheme.bodySmall?.copyWith(color: CodexColors.secondary))],
+            ])),
+            const SizedBox(width: 8),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: statusColor.withOpacity(.09), borderRadius: BorderRadius.circular(20)), child: Text(codexText(context, client.statusLabel), style: TextStyle(color: statusColor, fontSize: 10, fontWeight: FontWeight.w800))),
+              if (onAssign != null) IconButton(visualDensity: VisualDensity.compact, tooltip: codexText(context, 'تعيين المسؤول'), onPressed: onAssign, icon: const Icon(Icons.person_add_alt_1_outlined, size: 19)),
+            ]),
+          ]),
+          const SizedBox(height: 13),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9), decoration: BoxDecoration(color: CodexColors.surfaceMuted, borderRadius: BorderRadius.circular(11)), child: Row(children: [
+            const Icon(Icons.badge_outlined, size: 17, color: CodexColors.secondary), const SizedBox(width: 7),
+            Expanded(child: Text('المسؤول: $assignedToLabel', maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall)),
+            if (client.source?.trim().isNotEmpty == true) Flexible(child: Text(client.source!, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall)),
+          ])),
+          if (_phone.isNotEmpty || hasEmail) ...[
+            const SizedBox(height: 10),
+            Wrap(spacing: 7, runSpacing: 7, children: [
+              if (_phone.isNotEmpty) _ContactDatum(icon: Icons.phone_outlined, value: _phone),
+              if (hasEmail) _ContactDatum(icon: Icons.mail_outline_rounded, value: client.email),
+            ]),
           ],
-        ),
-      ),
+          const SizedBox(height: 12),
+          Wrap(spacing: 7, runSpacing: 7, children: [
+            if (hasPhone) OutlinedButton.icon(onPressed: client.canUseWhatsApp ? () => _launchContact(context, Uri.https('wa.me', '/\$_whatsAppNumber'), 'واتساب') : null, icon: const Icon(Icons.chat_outlined, size: 17), label: Text(client.isImportedLead && !client.isPhoneManuallyVerified ? 'تحقق من الرقم أولًا' : 'واتساب')),
+            if (hasPhone) OutlinedButton.icon(onPressed: () => _launchContact(context, Uri(scheme: 'tel', path: _phone.replaceAll(RegExp(r'[^0-9+]'), '')), 'الاتصال'), icon: const Icon(Icons.call_outlined, size: 17), label: Text(codexText(context, 'اتصال'))),
+            if (hasEmail) OutlinedButton.icon(onPressed: () => _launchContact(context, Uri(scheme: 'mailto', path: client.email.trim(), queryParameters: {'subject': 'تواصل من CODEX'}), 'البريد الإلكتروني'), icon: const Icon(Icons.email_outlined, size: 17), label: Text(codexText(context, 'إيميل'))),
+            TextButton.icon(onPressed: onTap, icon: const Icon(Icons.arrow_forward_rounded, size: 17), label: Text(codexText(context, 'فتح الملف'))),
+          ]),
+        ]),
+      )),
     );
   }
+}
+class _ContactDatum extends StatelessWidget {
+  const _ContactDatum({required this.icon, required this.value});
+  final IconData icon;
+  final String value;
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(maxWidth: 280),
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+    decoration: BoxDecoration(border: Border.all(color: CodexColors.border), borderRadius: BorderRadius.circular(9)),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 14, color: CodexColors.secondary), const SizedBox(width: 6),
+      Flexible(child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall)),
+    ]),
+  );
 }
