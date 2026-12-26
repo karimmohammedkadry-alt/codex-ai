@@ -250,9 +250,9 @@ class EmployeeWorkspacePage extends ConsumerWidget {
                   );
                 }),
               const SizedBox(height: 16),
-              const Text(
-                'تظهر هنا الأقسام والأدوات المتاحة حسب دورك في الشركة.',
-                style: TextStyle(fontSize: 11, color: Colors.grey, height: 1.5),
+              Text(
+                codexText(context, 'تظهر هنا الأقسام والأدوات المتاحة حسب دورك في الشركة.'),
+                style: const TextStyle(fontSize: 11, color: Colors.grey, height: 1.5),
               ),
             ],
           ),
