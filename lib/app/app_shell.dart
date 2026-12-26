@@ -558,18 +558,23 @@ class AppShell extends ConsumerWidget {
         : visibleDestinations;
     final selectedPath = selected < 0 ? null : destinations[selected].location;
     final visibleSelected = safeVisibleDestinations.indexWhere((destination) => destination.location == selectedPath);
-    final allowedPhoneDestinations = destinations.take(4)
-        .where((destination) => policy?.allowsLocation(destination.location) ?? false)
-        .toList();
-    final phoneDestinations = allowedPhoneDestinations.isEmpty
-        ? <_ShellDestination>[safeVisibleDestinations.first]
-        : allowedPhoneDestinations;
-    // The phone bar is a filtered subset, so it needs its own selected index.
-    // Reusing visibleSelected can highlight the wrong tab when earlier routes
-    // are hidden by the user's permission policy.
+    // Mobile prioritizes the four daily destinations. Less-frequent modules
+    // stay in the permission-aware "More" sheet instead of crowding the dock.
+    const phonePriority = ['/home', '/clients', '/tasks', '/chat'];
+    final phoneDestinations = <_ShellDestination>[
+      for (final path in phonePriority)
+        ...destinations.where((destination) =>
+            destination.location == path &&
+            (policy?.allowsLocation(destination.location) ?? false)),
+    ];
+    if (phoneDestinations.isEmpty) {
+      phoneDestinations.addAll(safeVisibleDestinations.take(4));
+    }
     final phoneSelected = selectedPath == null
         ? -1
-        : phoneDestinations.indexWhere((destination) => destination.location == selectedPath);
+        : phoneDestinations.indexWhere((destination) =>
+            selectedPath == destination.location ||
+            selectedPath.startsWith('${destination.location}/'));
     final rtl = Localizations.localeOf(context).languageCode == 'ar';
     return Directionality(
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
@@ -618,31 +623,211 @@ class AppShell extends ConsumerWidget {
             ])),
           ]));
         }
-        final phoneIndex = phoneSelected >= 0 ? phoneSelected : phoneDestinations.length;
         return Scaffold(
           body: Column(children: [
-                const ConnectionStatusBanner(),
-                Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
-              ]),
-          bottomNavigationBar: NavigationBar(
-            height: 68,
-            selectedIndex: phoneIndex,
-            onDestinationSelected: (i) {
-              if (i == phoneDestinations.length) {
-                _openMore(context, ref);
-                return;
-              }
+            const ConnectionStatusBanner(),
+            Expanded(child: CodexWorkspaceBackground(
+              child: _pageTransition(context, pageChild, location),
+            )),
+          ]),
+          bottomNavigationBar: _MobileNavigationDock(
+            destinations: phoneDestinations,
+            selectedIndex: phoneSelected,
+            onSelect: (destination) {
               _CodexUiEffects.tap();
-              context.go(phoneDestinations[i].location);
+              context.go(destination.location);
             },
-            destinations: [
-              for (final d in phoneDestinations)
-                NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: _localizedMenuText(d.label, Localizations.localeOf(context).languageCode)),
-              NavigationDestination(icon: const Icon(Icons.grid_view_rounded), label: _localizedMenuText('المزيد', Localizations.localeOf(context).languageCode)),
-            ],
+            onMore: () => _openMore(context, ref),
+            moreSelected: phoneSelected < 0,
           ),
         );
       }),
+    );
+  }
+}
+
+class _MobileNavigationDock extends StatelessWidget {
+  const _MobileNavigationDock({
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onSelect,
+    required this.onMore,
+    required this.moreSelected,
+  });
+
+  final List<_ShellDestination> destinations;
+  final int selectedIndex;
+  final ValueChanged<_ShellDestination> onSelect;
+  final VoidCallback onMore;
+  final bool moreSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0B1422),
+          borderRadius: BorderRadius.circular(23),
+          border: Border.all(color: const Color(0xFF24364D)),
+          boxShadow: const [
+            BoxShadow(color: Color(0x26071325), blurRadius: 24, offset: Offset(0, 9)),
+          ],
+        ),
+        child: Row(
+          children: [
+            for (var index = 0; index < destinations.length; index++)
+              Expanded(
+                child: _MobileDockItem(
+                  destination: destinations[index],
+                  selected: selectedIndex == index,
+                  isArabic: isArabic,
+                  reduceMotion: reduceMotion,
+                  onTap: () => onSelect(destinations[index]),
+                ),
+              ),
+            Expanded(
+              child: _MobileDockMore(
+                selected: moreSelected,
+                isArabic: isArabic,
+                reduceMotion: reduceMotion,
+                onTap: onMore,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MobileDockItem extends StatelessWidget {
+  const _MobileDockItem({
+    required this.destination,
+    required this.selected,
+    required this.isArabic,
+    required this.reduceMotion,
+    required this.onTap,
+  });
+
+  final _ShellDestination destination;
+  final bool selected;
+  final bool isArabic;
+  final bool reduceMotion;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = _localizedMenuText(destination.label, isArabic ? 'ar' : 'en');
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(17),
+            child: AnimatedContainer(
+              duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 190),
+              curve: Curves.easeOutCubic,
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+              decoration: BoxDecoration(
+                color: selected ? const Color(0xFF1D4ED8) : Colors.transparent,
+                borderRadius: BorderRadius.circular(17),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    selected ? destination.selectedIcon : destination.icon,
+                    color: selected ? Colors.white : const Color(0xFFA8B7CA),
+                    size: 21,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected ? Colors.white : const Color(0xFFA8B7CA),
+                      fontSize: 9,
+                      height: 1.2,
+                      fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MobileDockMore extends StatelessWidget {
+  const _MobileDockMore({
+    required this.selected,
+    required this.isArabic,
+    required this.reduceMotion,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final bool isArabic;
+  final bool reduceMotion;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = isArabic ? 'الأقسام' : 'More';
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(17),
+          child: AnimatedContainer(
+            duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 190),
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            decoration: BoxDecoration(
+              color: selected ? const Color(0xFF1D4ED8) : Colors.transparent,
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  selected ? Icons.apps_rounded : Icons.grid_view_rounded,
+                  color: selected ? Colors.white : const Color(0xFFA8B7CA),
+                  size: 21,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: selected ? Colors.white : const Color(0xFFA8B7CA),
+                    fontSize: 9,
+                    fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
