@@ -326,7 +326,12 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
  @override Widget build(BuildContext context){
   final policy=ref.watch(accessPolicyProvider).valueOrNull;
   final canManage=policy?.allows(CodexPermission.manageAi)??false;
-  final availableServices=_aiServiceOptions.where((service)=>service.permissions.any((permission)=>policy?.allows(permission)==true)).toList();
+  // The Edge Function independently requires ai.view; do not display service
+  // choices that the backend will reject even if their data permission exists.
+  final canUseAssistant=policy?.allows(CodexPermission.viewAi)==true || canManage;
+  final availableServices=canUseAssistant
+      ? _aiServiceOptions.where((service)=>service.permissions.any((permission)=>policy?.allows(permission)==true)).toList()
+      : <_AiServiceOption>[];
   final selectedMatches=availableServices.where((service)=>service.id==_selectedServiceId).toList();
   final selectedService=selectedMatches.isNotEmpty?selectedMatches.first:(availableServices.isEmpty?null:availableServices.first);
   return Directionality(textDirection:Directionality.of(context),child:Scaffold(
