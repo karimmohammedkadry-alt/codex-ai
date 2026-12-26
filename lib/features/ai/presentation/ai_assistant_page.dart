@@ -9,152 +9,62 @@ import 'ai_agent_console_dialog.dart';
 
 
 class _AiCommandHero extends StatelessWidget {
- const _AiCommandHero();
+  const _AiCommandHero();
 
- @override
- Widget build(BuildContext context) {
-  final reduceMotion = MediaQuery.of(context).disableAnimations;
-  return Container(
-   clipBehavior: Clip.antiAlias,
-   padding: const EdgeInsets.fromLTRB(20, 20, 18, 18),
-   decoration: BoxDecoration(
-    gradient: const LinearGradient(
-     begin: Alignment.topRight,
-     end: Alignment.bottomLeft,
-     colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-    ),
-    borderRadius: BorderRadius.circular(26),
-    boxShadow: [BoxShadow(
-     color: const Color(0xFF2563EB).withOpacity(.18),
-     blurRadius: 30, offset: const Offset(0, 13),
-    )],
-   ),
-   child: Stack(
-    children: [
-     Positioned(
-      left: -34, top: -48,
-      child: Container(
-       width: 164, height: 164,
-       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(.10), width: 20),
-       ),
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant.withOpacity(.65)),
       ),
-     ),
-     Row(
-      children: [
-       Expanded(
-        child: Column(
-         crossAxisAlignment: CrossAxisAlignment.start,
-         children: [
-          Row(mainAxisSize: MainAxisSize.min, children: [
-           Icon(Icons.auto_awesome_rounded, color: Color(0xFFBBD7FF), size: 15),
-           SizedBox(width: 7),
-           Text('CODEX AI INTELLIGENCE', style: TextStyle(
-            color: Color(0xFFBBD7FF), fontSize: 9,
-            letterSpacing: 1.35, fontWeight: FontWeight.w900,
-           )),
-          ]),
-          SizedBox(height: 10),
-          Text(codexText(context, 'مركز الذكاء والقرارات'), style: const TextStyle(
-           color: Colors.white, fontSize: 22,
-           fontWeight: FontWeight.w900, height: 1.2,
-          )),
-          SizedBox(height: 7),
-          Text(codexText(context, 'حوّل بيانات العمل إلى رؤى واضحة وخطوات أكثر ذكاءً.'),
-           style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
-         ],
-        ),
-       ),
-       const SizedBox(width: 12),
-       SizedBox(
-        width: 78, height: 78,
-        child: TickerMode(
-         enabled: !reduceMotion,
-         child: _AiOrbitalMark(reduceMotion: reduceMotion),
-        ),
-       ),
-      ],
-     ),
-    ],
-   ),
-  );
- }
-}
-
-class _AiOrbitalMark extends StatefulWidget {
- const _AiOrbitalMark({required this.reduceMotion});
- final bool reduceMotion;
- @override
- State<_AiOrbitalMark> createState() => _AiOrbitalMarkState();
-}
-
-class _AiOrbitalMarkState extends State<_AiOrbitalMark>
- with SingleTickerProviderStateMixin {
- late final AnimationController _controller = AnimationController(
-  vsync: this, duration: const Duration(seconds: 9),
- )..repeat();
-
- @override
- void dispose() { _controller.dispose(); super.dispose(); }
-
- @override
- Widget build(BuildContext context) {
-  if (widget.reduceMotion) {
-   return const _AiOrbitalCore(angle: 0);
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: colors.primary.withOpacity(.09),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Icon(Icons.auto_awesome_rounded, color: colors.primary, size: 25),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'CODEX INTELLIGENCE',
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontSize: 9,
+                    letterSpacing: 1.15,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  codexText(context, 'مركز الذكاء والقرارات'),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  codexText(context, 'حوّل بيانات العمل إلى رؤى واضحة وخطوات أكثر ذكاءً.'),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
-  return AnimatedBuilder(
-   animation: _controller,
-   builder: (context, child) => _AiOrbitalCore(angle: _controller.value * math.pi * 2),
-  );
- }
-}
-
-class _AiOrbitalCore extends StatelessWidget {
- const _AiOrbitalCore({required this.angle});
- final double angle;
-
- @override
- Widget build(BuildContext context) => Transform(
-  alignment: Alignment.center,
-  transform: Matrix4.identity()
-   ..setEntry(3, 2, .002)
-   ..rotateY(math.sin(angle) * .18)
-   ..rotateX(math.cos(angle) * .12),
-  child: Stack(alignment: Alignment.center, children: [
-   Container(
-    width: 70, height: 70,
-    decoration: BoxDecoration(
-     shape: BoxShape.circle,
-     border: Border.all(color: Colors.white.withOpacity(.22), width: 1.2),
-     boxShadow: [BoxShadow(color: const Color(0xFF8BC2FF).withOpacity(.22), blurRadius: 22, spreadRadius: 2)],
-    ),
-   ),
-   Transform.rotate(
-    angle: angle,
-    child: Container(
-     width: 66, height: 25,
-     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(30),
-      border: Border.all(color: const Color(0xFFBBD7FF).withOpacity(.75), width: 1.2),
-     ),
-    ),
-   ),
-   Container(
-    width: 43, height: 43,
-    decoration: BoxDecoration(
-     shape: BoxShape.circle,
-     gradient: const LinearGradient(
-      begin: Alignment.topLeft, end: Alignment.bottomRight,
-      colors: [Color(0xFF9ACBFF), Color(0xFF2563EB), Color(0xFF102B65)],
-     ),
-     border: Border.all(color: Colors.white.withOpacity(.65), width: 1.2),
-     boxShadow: [BoxShadow(color: Colors.black.withOpacity(.24), blurRadius: 15, offset: const Offset(0, 7))],
-    ),
-    child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 22),
-   ),
-  ]),
- );
 }
 
 class AiAssistantPage extends ConsumerStatefulWidget{
