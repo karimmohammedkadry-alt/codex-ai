@@ -128,23 +128,68 @@ final tasksDashboardProvider = FutureProvider<TasksDashboardData>((ref) async {
   try {
     final results = await Future.wait([
       repository.getDashboardSummary(pendingStatuses: pendingStatuses),
-      repository.getDashboardRecentTasks(pendingStatuses: pendingStatuses, limit: 4),
+      repository.getDashboardRecentTasks(pendingStatuses: pendingStatuses, limit: 100),
     ]);
     final summary = results[0] as Map<String, int>;
-    final recent = results[1] as List<TaskItem>;
+    final recentTasks = results[1] as List<TaskItem>;
+    if (uid != null) {
+      try {
+        await outbox.writeDashboardSnapshot(uid, summary, recentTasks);
+      } catch (cacheError, cacheStackTrace) {
+        AppLogger.warning('Encrypted dashboard task snapshot write skipped', cacheError, cacheStackTrace);
+      }
+    }
     return TasksDashboardData(
       total: summary['total'] ?? 0,
       open: summary['open'] ?? 0,
       overdue: summary['overdue'] ?? 0,
-      recent: recent,
+      recent: recentTasks.take(4).toList(growable: false),
     );
   } catch (error, stackTrace) {
     if (uid != null && _looksLikeNetworkFailure(error)) {
       try {
-        final cached = await outbox.readTaskSnapshot(uid);
-        if (cached != null) {
-          final visible = await _overlayPendingTaskStatuses(outbox, uid, cached);
-          final now = DateTime.now();
+        final dashboardCache = await outbox.readDashboardSnapshot(uid);
+        if (dashboardCache != null) {
+          final visible = await _overlayPendingTaskStatuses(outbox, uid, dashboardCache.tasks);
+          final summary = Map<String, int>.from(dashboardCache.summary);
+          for (final task in dashboardCache.tasks) {
+            final nextValue = pendingStatuses[task.id];
+            if (nextValue == null) continue;
+            final nextStatus = TaskStatus.values.firstWhere(
+              (status) => status.databaseValue == nextValue,
+            );
+            final wasOpen = task.status != TaskStatus.done && task.status != TaskStatus.cancelled;
+            final willBeOpen = nextStatus != TaskStatus.done && nextStatus != TaskStatus.cancelled;
+            final isOverdue = task.dueAt?.isBefore(DateTime.now()) == true;
+            if (wasOpen != willBeOpen) {
+              summary['open'] = (summary['open'] ?? 0) + (willBeOpen ? 1 : -1);
+              if (isOverdue) {
+                summary['overdue'] = (summary['overdue'] ?? 0) + (willBeOpen ? 1 : -1);
+              }
+            }
+          }
+          final open = visible.where((task) =>
+            task.status != TaskStatus.done && task.status != TaskStatus.cancelled
+          ).toList(growable: false);
+          final recent = [...open]..sort((a, b) {
+            if (a.dueAt == null && b.dueAt == null) return a.id.compareTo(b.id);
+            if (a.dueAt == null) return 1;
+            if (b.dueAt == null) return -1;
+            final dueOrder = a.dueAt!.compareTo(b.dueAt!);
+            return dueOrder != 0 ? dueOrder : a.id.compareTo(b.id);
+          });
+          return TasksDashboardData(
+            total: summary['total'] ?? visible.length,
+            open: (summary['open'] ?? open.length).clamp(0, summary['total'] ?? open.length).toInt(),
+            overdue: (summary['overdue'] ?? 0).clamp(0, summary['total'] ?? 0).toInt(),
+            recent: recent.take(4).toList(growable: false),
+          );
+        }
+        // Read snapshots written by earlier versions when no dashboard cache
+        // exists yet, preserving the existing offline fallback during upgrade.
+        final legacyCache = await outbox.readTaskSnapshot(uid);
+        if (legacyCache != null) {
+          final visible = await _overlayPendingTaskStatuses(outbox, uid, legacyCache);
           final open = visible.where((task) =>
             task.status != TaskStatus.done && task.status != TaskStatus.cancelled
           ).toList(growable: false);
@@ -158,7 +203,7 @@ final tasksDashboardProvider = FutureProvider<TasksDashboardData>((ref) async {
           return TasksDashboardData(
             total: visible.length,
             open: open.length,
-            overdue: open.where((task) => task.dueAt?.isBefore(now) == true).length,
+            overdue: open.where((task) => task.dueAt?.isBefore(DateTime.now()) == true).length,
             recent: recent.take(4).toList(growable: false),
           );
         }
