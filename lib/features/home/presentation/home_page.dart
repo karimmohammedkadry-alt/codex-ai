@@ -126,7 +126,7 @@ class HomePage extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(30),
                           border: Border.all(color: Colors.white.withOpacity(.16)),
                         ),
-                        child: const Text(
+                        child: Text(
                           roleBadge,
                           style: TextStyle(
                             color: Colors.white,
