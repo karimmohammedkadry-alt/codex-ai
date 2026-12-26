@@ -574,12 +574,17 @@ class AppShell extends ConsumerWidget {
     final visibleSelected = safeVisibleDestinations.indexWhere((destination) => destination.location == selectedPath);
     // Mobile prioritizes the four daily destinations. Less-frequent modules
     // stay in the permission-aware "More" sheet instead of crowding the dock.
-    const phonePriority = ['/home', '/clients', '/sales', '/tasks'];
     final phoneDestinations = <_ShellDestination>[
-      for (final path in phonePriority)
-        ...destinations.where((destination) =>
-            destination.location == path &&
-            (policy?.allowsLocation(destination.location) ?? false)),
+      if (policy?.allowsLocation('/home') ?? false) destinations[0],
+      if (policy?.allowsLocation('/clients') ?? false) destinations[1],
+      if (policy?.allowsLocation('/sales') ?? false)
+        const _ShellDestination(
+          label: 'المبيعات',
+          icon: Icons.point_of_sale_outlined,
+          selectedIcon: Icons.point_of_sale_rounded,
+          location: '/sales',
+        ),
+      if (policy?.allowsLocation('/tasks') ?? false) destinations[2],
     ];
     if (phoneDestinations.isEmpty) {
       phoneDestinations.addAll(safeVisibleDestinations.take(4));
