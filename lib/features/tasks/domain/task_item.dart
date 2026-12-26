@@ -14,8 +14,11 @@ class TaskItem {
     this.assignedToUid,
     this.createdByUid,
     this.projectId,
+    this.projectName = '',
+    this.startAt,
     this.estimatedMinutes,
     this.actualMinutes,
+    this.updatedAt,
   });
 
   final String id;
@@ -23,14 +26,36 @@ class TaskItem {
   final String description;
   final TaskStatus status;
   final TaskPriority priority;
-  final DateTime dueAt;
+  final DateTime? dueAt;
   final String clientId;
   final String clientName;
   final String? assignedToUid;
   final String? createdByUid;
   final String? projectId;
+  final String projectName;
+  final DateTime? startAt;
   final int? estimatedMinutes;
   final int? actualMinutes;
+  final DateTime? updatedAt;
+
+  TaskItem withStatus(TaskStatus value) => TaskItem(
+        id: id,
+        title: title,
+        description: description,
+        status: value,
+        priority: priority,
+        dueAt: dueAt,
+        clientId: clientId,
+        clientName: clientName,
+        assignedToUid: assignedToUid,
+        createdByUid: createdByUid,
+        projectId: projectId,
+        projectName: projectName,
+        startAt: startAt,
+        estimatedMinutes: estimatedMinutes,
+        actualMinutes: actualMinutes,
+        updatedAt: updatedAt,
+      );
 
   String get statusLabel => switch (status) {
     TaskStatus.todo => 'جديدة',

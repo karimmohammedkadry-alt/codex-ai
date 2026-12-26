@@ -9,7 +9,7 @@ const financePaymentExcelColumns = <String, String>{
 
 const financeExpenseExcelColumns = <String, String>{
   'ID':'id','Title':'title','Category':'category','Amount':'amount','Currency':'currency',
-  'Expense Date':'expense_date','Payment Method':'payment_method','Reference':'reference',
+  'Expense Date':'expense_date','Project ID':'project_id','Payment Method':'payment_method','Reference':'reference',
   'Notes':'notes','Created By UID':'created_by_uid','Created At':'created_at',
 };
 

@@ -9,7 +9,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 import '../../../core/utils/uuid.dart';
 import '../../clients/data/client_excel_codec.dart';
 
@@ -20,7 +22,8 @@ class ExcelImportTrainingPage extends ConsumerStatefulWidget {
 }
 class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPage> {
   static const fields = <String,String>{'full_name':'اسم العميل','phone':'رقم الهاتف','company_name':'الشركة','email':'البريد الإلكتروني','address':'العنوان','status':'الحالة','notes':'ملاحظات'};
-  final name = TextEditingController(text:'قالب العملاء');
+  final name = TextEditingController();
+  bool _nameInitialized = false;
   final mapping = <String,String?>{};
   List<String> headers = [];
   List<Map<String,dynamic>> templates = [];
@@ -33,6 +36,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
     return client;
   }
   @override void initState(){super.initState(); for(final k in fields.keys){mapping[k]=null;} Future.microtask(loadTemplates);}
+  @override void didChangeDependencies(){super.didChangeDependencies();if(!_nameInitialized){name.text=codexText(context, 'قالب العملاء');_nameInitialized=true;}}
   @override void dispose(){name.dispose();super.dispose();}
   String normalizePhone(String raw) => normalizeExcelPhone(raw);
   String norm(String s)=>s.trim().toLowerCase().replaceAll(RegExp(r'[\s_\-]+'),'').replaceAll('أ','ا').replaceAll('إ','ا').replaceAll('آ','ا').replaceAll('ة','ه');
@@ -45,21 +49,31 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       'address':['address','location','العنوان'],'status':['status','stage','الحالة','حالة العميل'],'notes':['notes','note','comments','ملاحظات']};
     for(final e in aliases.entries){if(e.value.any((a)=>norm(a)==norm(h)))return e.key;} return null;
   }
-  void notify(String s,{bool error=false}){if(!mounted)return;setState((){message=s;failed=error;});}
+  void notify(String s,{bool error=false}){if(!mounted)return;setState((){message=codexText(context,s);failed=error;});}
   Future<void> loadTemplates() async {
     setState(()=>loading=true);
     try{
+      final policy = await ref.read(accessPolicyProvider.future);
+      final canImport = policy?.allows(CodexPermission.importClients) == true;
+      final canManageTemplates = policy?.allows(CodexPermission.manageSettings) == true;
+      if (!canImport && !canManageTemplates) {
+        throw StateError('لا تملك صلاحية استخدام استيراد Excel.');
+      }
       final rows=await db.from('excel_import_templates').select('id,name,column_mapping').eq('entity_type','clients').order('created_at',ascending:false);
-      final history=await db.from('client_import_batches')
-          .select('id,file_name,status,total_rows,imported_rows,skipped_rows,error_rows,created_at,summary')
-          .order('created_at',ascending:false).limit(10);
+      // Import history is protected by clients.import; template management may
+      // be available to Settings managers who do not have permission to import.
+      final history = canImport
+          ? await db.from('client_import_batches')
+              .select('id,file_name,status,total_rows,imported_rows,skipped_rows,error_rows,created_at,summary')
+              .order('created_at',ascending:false).limit(10)
+          : <dynamic>[];
       if(!mounted)return;
       setState((){
         templates=rows.map((e)=>Map<String,dynamic>.from(e)).toList();
         importHistory=history.map((e)=>Map<String,dynamic>.from(e)).toList();
       });
     }
-    catch(e){notify('تعذر تحميل القوالب: $e',error:true);} finally{if(mounted)setState(()=>loading=false);}
+    catch(e){notify('تعذر تحميل قوالب الاستيراد. تحقق من الاتصال والصلاحيات.',error:true);} finally{if(mounted)setState(()=>loading=false);}
   }
   Future<void> chooseSample() async {
     try{
@@ -85,7 +99,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       setState(() { headers = h; sampleName = f.name; });
       for(final k in fields.keys){mapping[k]=h.cast<String?>().firstWhere((v)=>v!=null&&guess(v)==k,orElse:()=>null);}
       setState((){});notify('تمت قراءة الأعمدة. راجع المطابقة قبل الحفظ.');
-    }catch(e){notify('تعذر قراءة الملف: $e',error:true);}
+    }catch(e){notify('تعذر قراءة ملف Excel. تأكد من سلامة الملف ووجود عناوين أعمدة صحيحة.',error:true);}
   }
   Future<void> saveTemplate() async {
     if(headers.isEmpty)return notify('ارفع ملفًا نموذجيًا أولًا.',error:true);
@@ -95,7 +109,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       final map=<String,String>{};mapping.forEach((k,v){if(v!=null&&v.isNotEmpty)map[k]=v;});
       await db.from('excel_import_templates').upsert({'name':name.text.trim(),'entity_type':'clients','column_mapping':map,'source_headers':headers,'created_by_uid':uid,'updated_at':DateTime.now().toUtc().toIso8601String()},onConflict:'created_by_uid,name');
       await loadTemplates();notify('تم حفظ القالب. سيستخدمه CODEX لمطابقة أعمدة ملفات العملاء القادمة.');
-    }catch(e){notify('فشل حفظ القالب: $e',error:true);}finally{if(mounted)setState(()=>busy=false);}
+    }catch(e){notify('تعذر حفظ قالب الاستيراد. تحقق من البيانات والصلاحيات.',error:true);}finally{if(mounted)setState(()=>busy=false);}
   }
   String statusValue(String raw){switch(norm(raw)){
     case 'contacted':case 'تمالتواصل':return 'contacted';case 'interested':case 'مهتم':return 'interested';
@@ -115,9 +129,9 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
     return showDialog<String>(
       context: context,
       builder: (dialogContext) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(dialogContext),
         child: AlertDialog(
-          title: const Text('اختر ورقة Excel'),
+          title: Text(codexText(context, 'اختر ورقة Excel')),
           content: SizedBox(
             width: 420,
             child: ListView(
@@ -132,7 +146,7 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('إلغاء'),
+              child: Text(codexText(context, 'إلغاء')),
             ),
           ],
         ),
@@ -198,10 +212,10 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         fileNameOverrides: const ['CODEX_Import_Errors.xlsx'],
       ));
       notify(auditWarning == null
-          ? 'تم تجهيز تقرير الأخطاء: ' + rows.length.toString() + ' صف.'
-          : 'تم تجهيز التقرير، لكن تعذر تسجيل عملية التصدير في سجل التدقيق.');
+          ? codexText(context, 'تم تجهيز تقرير الأخطاء: ') + rows.length.toString() + codexText(context, ' صف.')
+          : codexText(context, 'تم تجهيز التقرير، لكن تعذر تسجيل عملية التصدير في سجل التدقيق.'));
     } catch (error) {
-      notify('تعذر تنزيل تقرير الأخطاء: $error', error: true);
+      notify('تعذر تنزيل تقرير الأخطاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', error: true);
     }
   }
 
@@ -432,9 +446,9 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       final approved = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: AlertDialog(
-            title: const Text('معاينة الاستيراد قبل التنفيذ'),
+            title: Text(codexText(context, 'معاينة الاستيراد قبل التنفيذ')),
             content: SizedBox(
               width: 620,
               child: SingleChildScrollView(
@@ -442,26 +456,26 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('الملف: ' + f.name),
-                    Text('الورقة المختارة: ' + sheetName),
-                    Text('إجمالي الصفوف: ' + (rows.length - 1).toString()),
-                    Text('صفوف صالحة مبدئيًا: ' + validRows.toString()),
-                    Text('مكرر داخل الملف: ' + duplicateInFile.toString()),
-                    Text('أسماء ناقصة: ' + invalidNames.toString()),
-                    Text('بدون هاتف: ' + missingPhones.toString()),
-                    Text('أرقام غير صالحة: ' + invalidPhones.toString()),
-                    Text('أرقام مخزنة كقيم رقمية وتحتاج مراجعة: ' + numericPhones.toString()),
+                    Text(codexText(context, 'الملف: ') + f.name),
+                    Text(codexText(context, 'الورقة المختارة: ') + sheetName),
+                    Text(codexText(context, 'إجمالي الصفوف: ') + (rows.length - 1).toString()),
+                    Text(codexText(context, 'صفوف صالحة مبدئيًا: ') + validRows.toString()),
+                    Text(codexText(context, 'مكرر داخل الملف: ') + duplicateInFile.toString()),
+                    Text(codexText(context, 'أسماء ناقصة: ') + invalidNames.toString()),
+                    Text(codexText(context, 'بدون هاتف: ') + missingPhones.toString()),
+                    Text(codexText(context, 'أرقام غير صالحة: ') + invalidPhones.toString()),
+                    Text(codexText(context, 'أرقام مخزنة كقيم رقمية وتحتاج مراجعة: ') + numericPhones.toString()),
                     const SizedBox(height: 12),
-                    const Text('معاينة أول 15 صفًا مع حالة التحقق', style: TextStyle(fontWeight: FontWeight.w800)),
+                    Text(codexText(context, 'معاينة أول 15 صفًا مع حالة التحقق'), style: const TextStyle(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 6),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: DataTable(
-                        columns: const [
-                          DataColumn(label: Text('الاسم')),
-                          DataColumn(label: Text('الهاتف')),
-                          DataColumn(label: Text('الشركة')),
-                          DataColumn(label: Text('الحالة / الأخطاء')),
+                        columns: [
+                          DataColumn(label: Text(codexText(context, 'الاسم'))),
+                          DataColumn(label: Text(codexText(context, 'الهاتف'))),
+                          DataColumn(label: Text(codexText(context, 'الشركة'))),
+                          DataColumn(label: Text(codexText(context, 'الحالة / الأخطاء'))),
                         ],
                         rows: preview.map((values) => DataRow(
                           cells: values.map((value) => DataCell(
@@ -475,8 +489,8 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
                     ),
                     if (isCodexSalesPack) ...[
                       const SizedBox(height: 10),
-                      const Text(
-                        'تنبيه: الفرص التي ينقصها الهاتف أو تحتاج تحققًا ستظل محفوظة كفرص جديدة، مع إظهارها في تقرير الأخطاء للمراجعة.',
+                      Text(
+                        codexText(context, 'تنبيه: الفرص التي ينقصها الهاتف أو تحتاج تحققًا ستظل محفوظة كفرص جديدة، مع إظهارها في تقرير الأخطاء للمراجعة.'),
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ],
@@ -487,11 +501,11 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('إلغاء'),
+                child: Text(codexText(context, 'إلغاء')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('تأكيد الاستيراد'),
+                child: Text(codexText(context, 'تأكيد الاستيراد')),
               ),
             ],
           ),
@@ -515,14 +529,16 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       final errors = summary['error_rows'] ?? 0;
       final skipped = summary['skipped_rows'] ?? 0;
       notify(
-        'انتهى الاستيراد الذري من ورقة "' + sheetName + '". تمت إضافة ' +
-        imported.toString() + ' سجل، وتخطي ' + skipped.toString() +
-        '، ومكررات ' + duplicates.toString() + '، وأخطاء ' + errors.toString() +
-        '. يمكنك تنزيل تقرير الصفوف المكررة والأخطاء من سجل الاستيراد.',
+        codexText(context, 'انتهى الاستيراد الذري من ورقة "') + sheetName +
+        codexText(context, '". تمت إضافة ') + imported.toString() +
+        codexText(context, ' سجل، وتخطي ') + skipped.toString() +
+        codexText(context, '، ومكررات ') + duplicates.toString() +
+        codexText(context, '، وأخطاء ') + errors.toString() +
+        codexText(context, '. يمكنك تنزيل تقرير الصفوف المكررة والأخطاء من سجل الاستيراد.'),
         error: summary['status'] == 'failed',
       );
     } catch (error) {
-      notify('فشل الاستيراد: ' + error.toString(), error: true);
+      notify('تعذر إتمام الاستيراد. راجع ملف البيانات والصلاحيات ثم حاول مرة أخرى.', error: true);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -530,50 +546,56 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
 
   @override Widget build(BuildContext context){
     final policy=ref.watch(accessPolicyProvider);
-    return Directionality(textDirection:TextDirection.rtl,child:Scaffold(appBar:AppBar(title:const Text('تدريب استيراد Excel')),body:policy.when(
-      loading:()=>const CodexLoadingSkeleton(),error:(e,_)=>Center(child:Text('تعذر التحقق من الصلاحيات: $e')),
-      data:(p)=>(!p.allows(CodexPermission.manageSettings)&&!p.allows(CodexPermission.importClients))?const Center(child:Text('لا تملك صلاحية استخدام استيراد Excel.')):ListView(padding:const EdgeInsets.all(18),children:[
+    return Directionality(textDirection:Directionality.of(context),child:Scaffold(appBar:AppBar(title:Text(codexText(context, 'تدريب استيراد Excel'))),body:policy.when(
+      loading:()=>const CodexLoadingSkeleton(),error:(e,_)=>Center(child:Text(codexText(context, 'تعذر التحقق من الصلاحيات. حاول تحديث الصفحة.'))),
+      data:(p)=>(!p.allows(CodexPermission.manageSettings)&&!p.allows(CodexPermission.importClients))?Center(child:Text(codexText(context, 'لا تملك صلاحية استخدام استيراد Excel.'))):ListView(padding:const EdgeInsets.all(18),children:[
+         CodexPageHeader(
+           icon: Icons.table_view_outlined,
+           title: codexText(context, 'تدريب استيراد Excel'),
+           subtitle: codexText(context, 'جهّز قوالب مطابقة الأعمدة واستورد بيانات العملاء بطريقة منظمة.'),
+         ),
+         const SizedBox(height: 14),
         if(p.allows(CodexPermission.manageSettings)) Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('درّب CODEX على شكل ملف Excel',style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),const SizedBox(height:8),
-          const Text('ارفع نموذجًا مرة واحدة، وطابق عناوين أعمدته مع حقول العملاء، ثم احفظ القالب. النظام يحفظ قواعد المطابقة وليس محتوى الملف؛ هذا إعداد للاستيراد وليس تدريبًا لنموذج ذكاء اصطناعي.'),
-          const SizedBox(height:14),TextField(controller:name,decoration:const InputDecoration(labelText:'اسم القالب')),const SizedBox(height:10),
-          OutlinedButton.icon(onPressed:busy?null:chooseSample,icon:const Icon(Icons.upload_file),label:Text(sampleName??'رفع ملف Excel نموذجي (.xlsx)')),
-          if(headers.isNotEmpty)...[const SizedBox(height:12),const Text('راجع مطابقة الأعمدة',style:TextStyle(fontWeight:FontWeight.w800)),
-            ...fields.entries.map((e)=>Padding(padding:const EdgeInsets.only(top:8),child:DropdownButtonFormField<String?>(initialValue:mapping[e.key],decoration:InputDecoration(labelText:e.value),items:[const DropdownMenuItem<String?>(value:null,child:Text('غير محدد')),...headers.map((h)=>DropdownMenuItem<String?>(value:h,child:Text(h.isEmpty?'(بدون عنوان)':h)))],onChanged:busy?null:(v)=>setState(()=>mapping[e.key]=v)))),
-            const SizedBox(height:12),FilledButton.icon(onPressed:busy?null:saveTemplate,icon:const Icon(Icons.save),label:const Text('حفظ قالب التدريب'))]
+          Text(codexText(context, 'درّب CODEX على شكل ملف Excel'),style:const TextStyle(fontWeight:FontWeight.w900,fontSize:18)),const SizedBox(height:8),
+          Text(codexText(context, 'ارفع نموذجًا مرة واحدة، وطابق عناوين أعمدته مع حقول العملاء، ثم احفظ القالب. النظام يحفظ قواعد المطابقة وليس محتوى الملف؛ هذا إعداد للاستيراد وليس تدريبًا لنموذج ذكاء اصطناعي.')), 
+          const SizedBox(height:14),TextField(controller:name,decoration:InputDecoration(labelText:codexText(context, 'اسم القالب'))),const SizedBox(height:10),
+          OutlinedButton.icon(onPressed:busy?null:chooseSample,icon:const Icon(Icons.upload_file),label:Text(sampleName??codexText(context, 'رفع ملف Excel نموذجي (.xlsx)'))),
+          if(headers.isNotEmpty)...[const SizedBox(height:12),Text(codexText(context, 'راجع مطابقة الأعمدة'),style:const TextStyle(fontWeight:FontWeight.w800)),
+            ...fields.entries.map((e)=>Padding(padding:const EdgeInsets.only(top:8),child:DropdownButtonFormField<String?>(initialValue:mapping[e.key],decoration:InputDecoration(labelText:codexText(context, e.value)),items:[DropdownMenuItem<String?>(value:null,child:Text(codexText(context, 'غير محدد'))),...headers.map((h)=>DropdownMenuItem<String?>(value:h,child:Text(h.isEmpty?codexText(context, '(بدون عنوان)'):h)))],onChanged:busy?null:(v)=>setState(()=>mapping[e.key]=v)))),
+            const SizedBox(height:12),FilledButton.icon(onPressed:busy?null:saveTemplate,icon:const Icon(Icons.save),label:Text(codexText(context, 'حفظ قالب التدريب')))]
         ]))),
         if(p.allows(CodexPermission.importClients)) ...[
           const SizedBox(height:14),
           Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            const Text('استيراد ملف العملاء',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+            Text(codexText(context, 'استيراد ملف العملاء'),style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
             const SizedBox(height:8),
-            const Text('يمكنك استيراد ملف CODEX Sales Contact Pack مباشرة دون إنشاء قالب مسبق. سيختار النظام ورقة «قاعدة البيانات الكاملة» تلقائيًا إن وُجدت.'),
+            Text(codexText(context, 'يمكنك استيراد ملف CODEX Sales Contact Pack مباشرة دون إنشاء قالب مسبق. سيختار النظام ورقة «قاعدة البيانات الكاملة» تلقائيًا إن وُجدت.')), 
             const SizedBox(height:10),
             FilledButton.icon(
               onPressed: busy ? null : () => importUsing(),
               icon: const Icon(Icons.file_upload_outlined),
-              label: const Text('استيراد ملف Excel مباشرة'),
+              label: Text(codexText(context, 'استيراد ملف Excel مباشرة')),
             ),
             const Divider(height:28),
-            const Text('القوالب المحفوظة',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),const SizedBox(height:8),
-            if(loading)const LinearProgressIndicator()else if(templates.isEmpty)const Text('لا توجد قوالب محفوظة بعد.')
-            else ...templates.map((t)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.table_chart_outlined),title:Text(t['name']?.toString()??'قالب'),subtitle:Text('مطابقة ${(t['column_mapping'] as Map?)?.length ?? 0} أعمدة'),trailing:IconButton(onPressed:busy?null:()=>importUsing(t),tooltip:'استيراد بهذا القالب',icon:const Icon(Icons.file_upload_outlined))))
+            Text(codexText(context, 'القوالب المحفوظة'),style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16)),const SizedBox(height:8),
+            if(loading)const LinearProgressIndicator()else if(templates.isEmpty)Text(codexText(context, 'لا توجد قوالب محفوظة بعد.'))
+            else ...templates.map((t)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.table_chart_outlined),title:Text(t['name']?.toString()??codexText(context, 'قالب')),subtitle:Text(codexText(context, 'مطابقة ${(t['column_mapping'] as Map?)?.length ?? 0} أعمدة')),trailing:IconButton(onPressed:busy?null:()=>importUsing(t),tooltip:codexText(context, 'استيراد بهذا القالب'),icon:const Icon(Icons.file_upload_outlined))))
           ]))),
           const SizedBox(height:14),
           Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            const Text('سجل عمليات الاستيراد',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
-            if(importHistory.isEmpty)const Padding(padding:EdgeInsets.only(top:8),child:Text('لا توجد عمليات استيراد مسجلة بعد.'))
+            Text(codexText(context, 'سجل عمليات الاستيراد'),style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+            if(importHistory.isEmpty)Padding(padding:const EdgeInsets.only(top:8),child:Text(codexText(context, 'لا توجد عمليات استيراد مسجلة بعد.')))
             else ...importHistory.map((b)=>ListTile(
               contentPadding:EdgeInsets.zero,
               leading:Icon(b['status']=='completed'?Icons.check_circle_outline:Icons.error_outline,color:b['status']=='completed'?Colors.green:Theme.of(context).colorScheme.error),
-              title:Text(b['file_name']?.toString()??'ملف Excel'),
-              subtitle:Text('تم استيراد ${b['imported_rows']??0} من ${b['total_rows']??0} صف • تم تخطي ${b['skipped_rows']??0} • أخطاء ${b['error_rows']??0}'),
+              title:Text(b['file_name']?.toString()??codexText(context, 'ملف Excel')),
+              subtitle:Text(codexText(context, 'تم استيراد ${b['imported_rows']??0} من ${b['total_rows']??0} صف • تم تخطي ${b['skipped_rows']??0} • أخطاء ${b['error_rows']??0}')),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(b['status']=='completed'?'مكتمل':b['status']=='processing'?'جارٍ':'فشل',style:const TextStyle(fontSize:11)),
+                  Text(codexText(context, b['status']=='completed'?'مكتمل':b['status']=='processing'?'جارٍ':'فشل'),style:const TextStyle(fontSize:11)),
                   IconButton(
-                    tooltip: 'تنزيل تقرير الأخطاء',
+                    tooltip: codexText(context, 'تنزيل تقرير الأخطاء'),
                     onPressed: busy || b['id'] == null ? null : () => _downloadImportErrors(b['id'].toString()),
                     icon: const Icon(Icons.download_for_offline_outlined),
                   ),

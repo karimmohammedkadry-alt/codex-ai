@@ -13,11 +13,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('مرحبًا بعودتك!'), findsOneWidget);
-    expect(find.text('اسم المستخدم'), findsOneWidget);
-    expect(find.text('كلمة المرور'), findsOneWidget);
+    expect(find.text('C'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(2));
+    expect(find.text('اسم المستخدم'), findsNWidgets(2));
+    expect(find.text('كلمة المرور'), findsNWidgets(2));
     expect(find.text('تسجيل الدخول'), findsOneWidget);
     expect(find.text('Forgot Password?'), findsNothing);
     expect(find.text('Create Account'), findsNothing);
+    expect(find.text('مرحبًا بعودتك!'), findsNothing);
   });
 }

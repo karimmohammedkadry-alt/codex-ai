@@ -1,7 +1,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const allowedOrigins = new Set([
+  // Preserve the exact Production allowlist currently deployed (v4).
   'https://codex-system-three.vercel.app',
+  'https://codex-system-codex-7d26.vercel.app',
+  'https://codex-system-git-main-codex-7d26.vercel.app',
+  // Include the current reviewed Preview origin without removing Production.
+  'https://codex-system-git-codex-phase1-core-redesign-a-8301ec-codex-7d26.vercel.app',
 ]);
 const corsHeaders = (origin: string | null) => {
   const headers = new Headers({
@@ -20,12 +25,40 @@ const json = (body: unknown, status = 200, origin: string | null = null) => {
   return new Response(JSON.stringify(body), { status, headers });
 };
 
+async function isPwnedPassword(password: string): Promise<boolean> {
+  const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(password));
+  const fullHash = Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase();
+  const prefix = fullHash.slice(0, 5);
+  const suffix = fullHash.slice(5);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 6000);
+  try {
+    const response = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
+      headers: { 'Add-Padding': 'true' },
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error('Password screening service unavailable');
+    const ranges = await response.text();
+    return ranges.split(/\r?\n/).some((line) => {
+      const [candidate, countText] = line.split(':');
+      return candidate?.trim().toUpperCase() === suffix && Number(countText) > 0;
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin');
   if (origin && !allowedOrigins.has(origin)) {
     return json({ error: 'Origin not allowed' }, 403, null);
   }
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(origin) });
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders(origin) });
+  }
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405, origin);
 
   const url = Deno.env.get('SUPABASE_URL')!;
@@ -56,8 +89,21 @@ Deno.serve(async (req) => {
 
   if (!/^[a-z0-9._-]{3,40}$/.test(username)) return json({ error: 'Username must be 3-40 chars: a-z, 0-9, dot, underscore, hyphen' }, 400, origin);
   if (fullName.length < 2 || fullName.length > 100) return json({ error: 'Full name is required' }, 400, origin);
-  if (password.length < 10) return json({ error: 'Password must contain at least 10 characters' }, 400, origin);
+  if (password.length < 12) return json({ error: 'Password must contain at least 12 characters' }, 400, origin);
+  try {
+    if (await isPwnedPassword(password)) {
+      return json({ error: 'This password has appeared in known data breaches. Choose a different password.' }, 400, origin);
+    }
+  } catch {
+    return json({ error: 'Password safety screening is temporarily unavailable. Try again shortly.' }, 503, origin);
+  }
   if (!['admin', 'member'].includes(role)) return json({ error: 'Only Admin or Member can be created; Owners are provisioned separately' }, 400, origin);
+  if (role === 'member' && !['sales', 'marketing', 'social'].includes(department ?? '')) {
+    return json({ error: 'Member department must be sales, marketing, or social' }, 400, origin);
+  }
+  if (role === 'admin' && department !== null) {
+    return json({ error: 'Admin accounts do not use employee department profiles' }, 400, origin);
+  }
 
   const identityEmail = `${username}@codex.invalid`;
   const { data: created, error: createError } = await admin.auth.admin.createUser({

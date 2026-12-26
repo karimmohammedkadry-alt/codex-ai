@@ -3,7 +3,7 @@ enum CrmFollowUpStatus { pending, completed, cancelled }
 enum CrmPriority { low, medium, high }
 
 class CrmActivity {
-  const CrmActivity({required this.id, required this.clientId, required this.clientName, required this.title, required this.description, required this.type, required this.createdAt, this.followUpAt, this.status = CrmFollowUpStatus.pending, this.priority = CrmPriority.medium, this.performedByUid, this.outcome});
+  const CrmActivity({required this.id, required this.clientId, required this.clientName, required this.title, required this.description, required this.type, required this.createdAt, this.followUpAt, this.status = CrmFollowUpStatus.pending, this.priority = CrmPriority.medium, this.performedByUid, this.outcome, this.clientPhone = '', this.isSalesActivity = false});
   final String id;
   final String clientId;
   final String clientName;
@@ -16,7 +16,9 @@ class CrmActivity {
   final CrmPriority priority;
   final String? performedByUid;
   final String? outcome;
-  bool get isFollowUp => type == CrmActivityType.followUp;
+  final String clientPhone;
+  final bool isSalesActivity;
+  bool get isFollowUp => type == CrmActivityType.followUp || followUpAt != null;
   String get typeLabel => switch (type) { CrmActivityType.call => 'مكالمة', CrmActivityType.whatsapp => 'واتساب', CrmActivityType.email => 'بريد إلكتروني', CrmActivityType.meeting => 'اجتماع', CrmActivityType.note => 'ملاحظة', CrmActivityType.followUp => 'متابعة' };
   String get statusLabel => switch (status) { CrmFollowUpStatus.pending => 'معلقة', CrmFollowUpStatus.completed => 'مكتملة', CrmFollowUpStatus.cancelled => 'ملغاة' };
   String get priorityLabel => switch (priority) { CrmPriority.low => 'منخفضة', CrmPriority.medium => 'متوسطة', CrmPriority.high => 'عالية' };

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/widgets/codex_page_header.dart';
 
 
 class IntegrationsPage extends ConsumerStatefulWidget {
@@ -20,7 +20,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
 
   Future<List<Map<String, dynamic>>> _load() async {
     final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('Supabase غير متصل');
+    if (db == null) throw StateError(codexText(context, 'تعذر الاتصال بالخدمة'));
     final rows = await db.from('api_integrations')
       .select('id,provider_key,display_name,connection_status,secret_reference,public_config,last_checked_at,last_error,last_response_ms,last_status_code,last_result_details,updated_at')
       .order('display_name');
@@ -47,13 +47,13 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       final authMode = (draft['public_config'] as Map)['auth_mode'] as String? ?? 'none';
       if (authMode != 'none' && (secret == null || secret.isEmpty)) {
         _refresh();
-        _message('تم حفظ التكامل. أدخل بيانات المصادقة عند الضغط على اختبار الاتصال.');
+        _message(codexText(context, 'تم حفظ التكامل. أدخل بيانات المصادقة عند الضغط على اختبار الاتصال.'));
         return;
       }
       await _invokeCheck(integrationId, secret: secret);
       _refresh();
     } catch (e) {
-      _message('تعذر حفظ أو اختبار التكامل: $e');
+      _message(codexText(context, 'تعذر حفظ التكامل أو التحقق من الاتصال. راجع الإعدادات وحاول مرة أخرى.'));
       _refresh();
     }
   }
@@ -87,12 +87,12 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         throw StateError(data['message'] ?? data['error'] ?? 'HTTP ${response.status}');
       }
       if (data['connected'] == true) {
-        _message('الاتصال ناجح • HTTP ${data['http_status']} • ${data['response_ms']} ms');
+        _message(codexText(context, 'الاتصال ناجح • HTTP ${data['http_status']} • ${data['response_ms']} ms'));
       } else {
-        _message('لم ينجح الاتصال: ${data['message'] ?? data['status'] ?? 'راجع إعدادات التكامل'}');
+        _message(codexText(context, 'لم ينجح الاتصال: ${data['message'] ?? data['status'] ?? 'راجع إعدادات التكامل'}'));
       }
     } catch (e) {
-      _message('تعذر اختبار الاتصال: $e');
+      _message(codexText(context, 'تعذر اختبار الاتصال الآن. حاول مرة أخرى.'));
     }
   }
 
@@ -109,13 +109,13 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       await showDialog<void>(
         context: context,
         builder: (_) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: AlertDialog(
-            title: Text('سجل اختبارات ${row['display_name']}'),
+            title: Text(codexText(context, 'سجل اختبارات ${row['display_name']}')),
             content: SizedBox(
-              width: 440,
+              width: MediaQuery.sizeOf(context).width < 520 ? MediaQuery.sizeOf(context).width * .88 : 440,
               child: records.isEmpty
-                ? const Text('لا توجد اختبارات مسجلة.')
+                ? Text(codexText(context, 'لا توجد اختبارات مسجلة.'))
                 : ListView(shrinkWrap: true, children: records.map((record) => ListTile(
                     dense: true,
                     leading: Icon(record['status'] == 'connected' ? Icons.check_circle_outline : Icons.error_outline),
@@ -123,12 +123,12 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                     subtitle: Text('${record['checked_at']} • ${record['response_ms'] ?? '—'} ms${record['error_message'] == null ? '' : '\\n${record['error_message']}'}'),
                   )).toList()),
             ),
-            actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
+            actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إغلاق')))],
           ),
         ),
       );
     } catch (e) {
-      _message('تعذر تحميل سجل الاختبارات: $e');
+      _message(codexText(context, 'تعذر تحميل سجل الاختبارات. حاول مرة أخرى.'));
     }
   }
 
@@ -143,7 +143,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       }).eq('id', row['id']);
       _refresh();
     } catch (e) {
-      _message('تعذر تحديث التكامل: $e');
+      _message(codexText(context, 'تعذر تحديث إعدادات التكامل. حاول مرة أخرى.'));
     }
   }
 
@@ -152,63 +152,58 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
   }
 
   String _status(dynamic status) => switch (status) {
-    'connected' => 'متصل بعد اختبار ناجح',
-    'pending' => 'قيد الإعداد',
-    'error' => 'فشل الاتصال',
-    'disabled' => 'معطل',
-    _ => 'غير مُهيأ',
+    'connected' => codexText(context, 'متصل بعد اختبار ناجح'),
+    'pending' => codexText(context, 'قيد الإعداد'),
+    'error' => codexText(context, 'فشل الاتصال'),
+    'disabled' => codexText(context, 'معطل'),
+    _ => codexText(context, 'غير مُهيأ'),
   };
 
   @override
   Widget build(BuildContext context) {
     final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageIntegrations) ?? false;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('تكاملات API والخدمات'),
-          actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh), tooltip: 'تحديث')],
+          title: Text(codexText(context, 'تكاملات API والخدمات')),
+          actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh), tooltip: codexText(context, 'تحديث'))],
         ),
         floatingActionButton: canManage
-          ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: const Text('إضافة تكامل'))
+          ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: Text(codexText(context, 'إضافة تكامل')))
           : null,
         body: FutureBuilder<List<Map<String, dynamic>>>(
           future: _future,
           builder: (context, snap) {
             if (snap.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
-            if (snap.hasError) return Center(child: Text('تعذر تحميل التكاملات: ${snap.error}'));
+            if (snap.hasError) return Center(child: Text(codexText(context, 'تعذر تحميل التكاملات الآن. حاول مرة أخرى.')));
             final rows = snap.data ?? [];
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const CodexPageHeader(
-                  icon: Icons.hub_outlined,
-                  title: 'تكاملات API والخدمات',
-                  subtitle: 'إدارة اتصالات الخدمات الخارجية وفحوصات الاتصال وسجل الاختبارات.',
-                ),
+                _IntegrationsHero(count: rows.length),
                 const SizedBox(height:12),
                 Card(child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('سجل الخدمات الخارجية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    Text(codexText(context, 'سجل الخدمات الخارجية'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                     const SizedBox(height: 6),
-                    const Text('أضف رابط HTTPS عامًّا لاختبار Health Check أو Webhook تجريبي. مفاتيح API وكلمات المرور تُحفظ في Supabase Vault ولا تُعرض مرة أخرى. اختبار Webhook يرسل حدثًا تجريبيًا فقط؛ لا توجد بعد عمليات إرسال تلقائية لأحداث العمل.'),
+                    Text(codexText(context, 'أضف الخدمات التي يعتمد عليها فريقك، وتحقق من إعداداتها وحالة الاتصال قبل استخدامها.')),
                     const SizedBox(height: 8),
-                    Text('عدد التكاملات: ${rows.length}', style: Theme.of(context).textTheme.bodySmall),
+                    Text(codexText(context, 'عدد التكاملات: ${rows.length}'), style: Theme.of(context).textTheme.bodySmall),
                   ]),
                 )),
-                if (rows.isEmpty) const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: Text('لم تتم إضافة تكاملات بعد.')),
+                if (rows.isEmpty) Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(child: Text(codexText(context, 'لم تتم إضافة تكاملات بعد.'))),
                 ),
                 for (final row in rows)
                   Card(child: ListTile(
                     leading: const CircleAvatar(child: Icon(Icons.api_outlined)),
                     title: Text(row['display_name'] as String? ?? row['provider_key'], style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(
-                      'المعرف: ${row['provider_key']}\nالحالة: ${_status(row['connection_status'])}\nHealth Check: ${(row['public_config'] as Map?)?['health_url'] ?? 'غير محدد'}\nالسر: ${(row['secret_reference'] as String?)?.startsWith('vault:') == true ? 'محفوظ في Vault' : 'غير محفوظ في Vault'}'
-                      '${row['last_checked_at'] == null ? '' : '\nآخر اختبار: ${row['last_checked_at']}'}'
-                      '${row['last_error'] == null ? '' : '\nالخطأ: ${row['last_error']}'}',
+                      codexText(context, 'الحالة: ${_status(row['connection_status'])}') +
+                      codexText(context, '${row['last_checked_at'] == null ? '' : '\nآخر فحص: ${row['last_checked_at']}'}'),
                     ),
                     isThreeLine: true,
                     trailing: canManage ? Wrap(
@@ -216,27 +211,27 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                       spacing: 0,
                       children: [
                         IconButton(
-                          tooltip: 'اختبار الاتصال',
+                          tooltip: codexText(context, 'اختبار الاتصال'),
                           onPressed: () => _testIntegration(row),
                           icon: const Icon(Icons.play_circle_outline),
                         ),
                         IconButton(
-                          tooltip: 'سجل الاختبارات',
+                          tooltip: codexText(context, 'سجل الاختبارات'),
                           onPressed: () => _showHistory(row),
                           icon: const Icon(Icons.history),
                         ),
                         if (((row['public_config'] as Map?)?['auth_mode'] as String? ?? 'none') != 'none')
                           IconButton(
-                            tooltip: 'تحديث المفتاح',
+                            tooltip: codexText(context, 'تحديث المفتاح'),
                             onPressed: () => _testIntegration(row, rotateSecret: true),
                             icon: const Icon(Icons.key_outlined),
                           ),
                         PopupMenuButton<String>(
                           onSelected: (v) => _setStatus(row, v),
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(value: 'not_configured', child: Text('غير مُهيأ')),
-                            PopupMenuItem(value: 'pending', child: Text('قيد الإعداد')),
-                            PopupMenuItem(value: 'disabled', child: Text('معطل')),
+                          itemBuilder: (_) => [
+                            PopupMenuItem(value: 'not_configured', child: Text(codexText(context, 'غير مُهيأ'))),
+                            PopupMenuItem(value: 'pending', child: Text(codexText(context, 'قيد الإعداد'))),
+                            PopupMenuItem(value: 'disabled', child: Text(codexText(context, 'معطل'))),
                           ],
                         ),
                       ],
@@ -275,21 +270,21 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: const Text('إضافة تكامل API'),
+      title: Text(codexText(context, 'إضافة تكامل API')),
       content: SizedBox(
-        width: 460,
+        width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .88 : 460,
         child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: _key, decoration: const InputDecoration(labelText: 'معرف المزود (provider_key)')),
+          TextField(controller: _key, decoration: InputDecoration(labelText: codexText(context, 'معرف المزود (provider_key)'))),
           const SizedBox(height: 8),
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'اسم الخدمة')),
+          TextField(controller: _name, decoration: InputDecoration(labelText: codexText(context, 'اسم الخدمة'))),
           const SizedBox(height: 8),
-          TextField(controller: _url, decoration: const InputDecoration(labelText: 'رابط Health Check (HTTPS)')),
+          TextField(controller: _url, decoration: InputDecoration(labelText: codexText(context, 'رابط Health Check (HTTPS)'))),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             value: _checkMode,
-            decoration: const InputDecoration(labelText: 'نوع الاختبار'),
+            decoration: InputDecoration(labelText: codexText(context, 'نوع الاختبار')),
             items: const [
               DropdownMenuItem(value: 'health', child: Text('Health Check (HEAD/GET)')),
               DropdownMenuItem(value: 'webhook', child: Text('Webhook Test (POST)')),
@@ -299,31 +294,31 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             value: _authMode,
-            decoration: const InputDecoration(labelText: 'طريقة المصادقة'),
-            items: const [
-              DropdownMenuItem(value: 'none', child: Text('بدون مفتاح')),
-              DropdownMenuItem(value: 'bearer', child: Text('Bearer Token')),
-              DropdownMenuItem(value: 'api_key_header', child: Text('API Key Header')),
-              DropdownMenuItem(value: 'basic', child: Text('Basic Auth (username:password)')),
+            decoration: InputDecoration(labelText: codexText(context, 'طريقة المصادقة')),
+            items: [
+              DropdownMenuItem(value: 'none', child: Text(codexText(context, 'بدون مفتاح'))),
+              const DropdownMenuItem(value: 'bearer', child: Text('Bearer Token')),
+              const DropdownMenuItem(value: 'api_key_header', child: Text('API Key Header')),
+              const DropdownMenuItem(value: 'basic', child: Text('Basic Auth (username:password)')),
             ],
             onChanged: (v) => setState(() => _authMode = v ?? _authMode),
           ),
           if (_authMode == 'api_key_header') ...[
             const SizedBox(height: 8),
-            TextField(controller: _header, decoration: const InputDecoration(labelText: 'اسم Header')),
+            TextField(controller: _header, decoration: InputDecoration(labelText: codexText(context, 'اسم Header'))),
           ],
           const SizedBox(height: 8),
           TextField(controller: _expected, keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'HTTP Status المتوقع (اختياري)')),
+            decoration: InputDecoration(labelText: codexText(context, 'HTTP Status المتوقع (اختياري)'))),
           if (_authMode != 'none') ...[
             const SizedBox(height: 8),
             TextField(controller: _secret, obscureText: true, enableSuggestions: false, autocorrect: false,
-              decoration: const InputDecoration(labelText: 'مفتاح API / كلمة المرور', helperText: 'يُرسل مباشرة إلى الخادم ليُحفظ في Vault؛ لا يُحفظ داخل جدول التكاملات.')),
+              decoration: InputDecoration(labelText: codexText(context, 'مفتاح API / كلمة المرور'), helperText: codexText(context, 'يُرسل مباشرة إلى الخادم ليُحفظ في Vault؛ لا يُحفظ داخل جدول التكاملات.'))),
           ],
         ])),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(onPressed: () {
           final key = _key.text.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9_-]'), '_');
           final uri = Uri.tryParse(_url.text.trim());
@@ -345,7 +340,7 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
             },
             'secret_value': _secret.text,
           });
-        }, child: const Text('حفظ واختبار')),
+        }, child: Text(codexText(context, 'حفظ واختبار'))),
       ],
     ),
   );
@@ -362,14 +357,77 @@ class _SecretDialogState extends State<_SecretDialog> {
   void dispose() { _secret.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: const Text('إدخال بيانات المصادقة'),
+      title: Text(codexText(context, 'إدخال بيانات المصادقة')),
       content: TextField(controller: _secret, obscureText: true, enableSuggestions: false, autocorrect: false,
-        decoration: const InputDecoration(labelText: 'مفتاح API أو بيانات Basic Auth')),
+        decoration: InputDecoration(labelText: codexText(context, 'مفتاح API أو بيانات Basic Auth'))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-        FilledButton(onPressed: () => Navigator.pop(context, _secret.text), child: const Text('حفظ واختبار')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
+        FilledButton(onPressed: () => Navigator.pop(context, _secret.text), child: Text(codexText(context, 'حفظ واختبار'))),
+      ],
+    ),
+  );
+}
+
+
+class _IntegrationsHero extends StatelessWidget {
+  const _IntegrationsHero({required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+      ),
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .14), blurRadius: 22, offset: const Offset(0, 10)),
+      ],
+    ),
+    child: Stack(
+      children: [
+        PositionedDirectional(
+          end: -34,
+          top: -50,
+          child: Icon(Icons.hub_rounded, size: 190, color: Colors.white.withValues(alpha: .055)),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .13), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: .14))),
+                child: const Icon(Icons.hub_outlined, color: Colors.white, size: 25),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('CODEX INTEGRATION CONTROL', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                    const SizedBox(height: 7),
+                    Text(codexText(context, 'تكاملات API والخدمات'), style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 5),
+                    Text(codexText(context, 'إدارة الخدمات المتصلة ومراجعة إعداداتها وحالة الاتصال بها.'), style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
+                      child: Text(codexText(context, 'عدد التكاملات: $count'), style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     ),
   );

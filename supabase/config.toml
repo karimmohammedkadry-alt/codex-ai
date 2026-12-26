@@ -8,3 +8,16 @@ verify_jwt = false
 # service-role-only RPC; it does not accept anonymous or user JWT requests.
 [functions.social-sync-scheduler]
 verify_jwt = false
+
+# Username/password sign-in is a public entry point; the function validates credentials
+# and rate limits attempts before issuing a session.
+[functions.codex-username-login]
+verify_jwt = false
+
+# This function performs its own active-owner authorization before returning diagnostics.
+[functions.check-infrastructure]
+verify_jwt = false
+
+# The report generator validates the caller's active Owner session internally.
+[functions.generate-owner-weekly-pdf]
+verify_jwt = false

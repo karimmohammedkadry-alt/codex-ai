@@ -35,22 +35,24 @@ class CodexApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: CodexTheme.light,
       darkTheme: CodexTheme.dark,
-      themeMode: themePreference == 'dark'
-          ? ThemeMode.dark
-          : themePreference == 'system'
-              ? ThemeMode.system
-              : ThemeMode.light,
+      themeMode: switch (themePreference) {
+        'dark' => ThemeMode.dark,
+        'system' => ThemeMode.system,
+        _ => ThemeMode.light,
+      },
       routerConfig: ref.watch(appRouterProvider),
-      builder: (context, child) => AppLockGuard(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
+      builder: (context, child) {
+        final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+        return AppLockGuard(
+          child: AnimatedSwitcher(
+          duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
           switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
           transitionBuilder: (child, animation) => FadeTransition(
             opacity: animation,
             child: SlideTransition(
               position: Tween<Offset>(
-                begin: const Offset(0, .012),
+                begin: reduceMotion ? Offset.zero : const Offset(0, .012),
                 end: Offset.zero,
               ).animate(animation),
               child: child,
@@ -62,8 +64,9 @@ class CodexApp extends ConsumerWidget {
                 title: 'CODEX SYSTEM',
                 subtitle: 'جارٍ تجهيز الصفحة…',
               ),
-        ),
-      ),
+          ),
+        );
+      },
       locale: Locale(localePreference),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [

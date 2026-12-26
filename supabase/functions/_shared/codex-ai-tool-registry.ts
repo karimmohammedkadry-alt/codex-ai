@@ -1,0 +1,178 @@
+/**
+ * Code-owned allowlist for CODEX AI Agent tools.
+ *
+ * Database tool rows may enable/disable these keys and narrow their approval
+ * policy, but they can never introduce executable code or SQL.
+ */
+export type CodexToolRisk = "low" | "medium" | "high" | "critical";
+export type CodexToolDefinition = {
+  key: string;
+  description: string;
+  permissionKey: string;
+  risk: CodexToolRisk;
+  approvalRequired: boolean;
+  inputSchema: Record<string, unknown>;
+};
+
+const definitions: Record<string, CodexToolDefinition> = {
+  "tasks.summary": {
+    key: "tasks.summary",
+    description: "Summarize up to the requested number of tasks visible to the signed-in employee. The result reports its row limit and whether it may be truncated.",
+    permissionKey: "tasks.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        status: { type: "string", enum: ["todo", "in_progress", "blocked", "done", "cancelled"] },
+        limit: { type: "integer", minimum: 1, maximum: 100 },
+      },
+    },
+  },
+  "projects.summary": {
+    key: "projects.summary",
+    description: "Summarize up to the requested number of projects visible to the signed-in employee. The result reports its row limit and whether it may be truncated.",
+    permissionKey: "projects.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        status: { type: "string", enum: ["planned", "active", "on_hold", "completed", "cancelled"] },
+        limit: { type: "integer", minimum: 1, maximum: 100 },
+      },
+    },
+  },
+  "clients.summary": {
+    key: "clients.summary",
+    description: "Summarize clients visible to the signed-in employee by status and source, including overdue and upcoming follow-ups. Never returns client names, phone numbers, emails, addresses, or notes.",
+    permissionKey: "clients.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        days: { type: "integer", minimum: 1, maximum: 90 },
+        limit: { type: "integer", minimum: 1, maximum: 1000 },
+      },
+    },
+  },
+  "sales.pipeline.summary": {
+    key: "sales.pipeline.summary",
+    description: "Summarize up to the requested number of sales opportunities visible to the signed-in employee, grouped by currency. The result flags possible truncation.",
+    permissionKey: "sales.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        stage: { type: "string", maxLength: 40 },
+        limit: { type: "integer", minimum: 1, maximum: 100 },
+      },
+    },
+  },
+  "finance.cash.summary": {
+    key: "finance.cash.summary",
+    description: "Summarize up to 1,000 visible payment rows and 1,000 expense rows from the requested period, grouped by currency. The result flags possible truncation. This is not accounting profit.",
+    permissionKey: "finance.view",
+    risk: "medium",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        days: { type: "integer", minimum: 1, maximum: 90 },
+      },
+    },
+  },
+  "tasks.create": {
+    key: "tasks.create",
+    description: "Create one task assigned to the requesting employee.",
+    permissionKey: "tasks.manage",
+    risk: "high",
+    approvalRequired: true,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["title"],
+      properties: {
+        title: { type: "string", minLength: 2, maxLength: 180 },
+        description: { type: "string", maxLength: 1000 },
+        priority: { type: "string", enum: ["low", "medium", "high", "urgent"] },
+        due_at: { type: "string", format: "date-time" },
+      },
+    },
+  },
+};
+
+export function getCodexToolDefinition(key: string): CodexToolDefinition | null {
+  return definitions[key] ?? null;
+}
+
+export function listCodexToolDefinitions(): CodexToolDefinition[] {
+  return Object.values(definitions);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Strict validation for the initial supported JSON Schema subset. */
+export function validateCodexToolInput(
+  definition: CodexToolDefinition,
+  value: unknown,
+): { ok: true; value: Record<string, unknown> } | { ok: false; error: string } {
+  if (!isRecord(value)) return { ok: false, error: "Tool input must be a JSON object." };
+  const schema = definition.inputSchema;
+  const properties = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
+  const required = (schema.required ?? []) as string[];
+
+  if (schema.additionalProperties === false) {
+    const unknown = Object.keys(value).find((key) =>
+      !Object.prototype.hasOwnProperty.call(properties, key));
+    if (unknown) return { ok: false, error: `Unsupported input field: ${unknown}` };
+  }
+  for (const key of required) {
+    if (!Object.prototype.hasOwnProperty.call(value, key)) {
+      return { ok: false, error: `Missing required input: ${key}` };
+    }
+  }
+  for (const [key, item] of Object.entries(value)) {
+    if (!Object.prototype.hasOwnProperty.call(properties, key)) continue;
+    const rule = properties[key];
+    if (rule.type === "string") {
+      if (typeof item !== "string") return { ok: false, error: `${key} must be a string.` };
+      if (typeof rule.minLength === "number" && item.length < rule.minLength) {
+        return { ok: false, error: `${key} is too short.` };
+      }
+      if (typeof rule.maxLength === "number" && item.length > rule.maxLength) {
+        return { ok: false, error: `${key} is too long.` };
+      }
+      if (Array.isArray(rule.enum) && !rule.enum.includes(item)) {
+        return { ok: false, error: `${key} has an unsupported value.` };
+      }
+      if (rule.format === "date-time") {
+        const isRfc3339DateTime =
+          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(item);
+        if (!isRfc3339DateTime || Number.isNaN(Date.parse(item))) {
+          return { ok: false, error: `${key} must be an ISO date-time with an explicit timezone.` };
+        }
+      }
+    } else if (rule.type === "integer") {
+      if (typeof item !== "number" || !Number.isInteger(item)) {
+        return { ok: false, error: `${key} must be an integer.` };
+      }
+      if (typeof rule.minimum === "number" && item < rule.minimum) {
+        return { ok: false, error: `${key} is below its minimum.` };
+      }
+      if (typeof rule.maximum === "number" && item > rule.maximum) {
+        return { ok: false, error: `${key} exceeds its maximum.` };
+      }
+    }
+  }
+  return { ok: true, value };
+}

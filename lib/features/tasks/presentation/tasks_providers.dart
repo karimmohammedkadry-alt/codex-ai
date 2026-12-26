@@ -1,6 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
+import '../../../core/services/supabase_connection_monitor.dart';
 import '../data/tasks_repository.dart';
+import '../data/offline_task_status_sync.dart';
 import '../domain/task_item.dart';
 
 final tasksRepositoryProvider = Provider<TasksRepository>((ref) {
@@ -8,18 +15,261 @@ final tasksRepositoryProvider = Provider<TasksRepository>((ref) {
   if (client == null) throw StateError('Supabase is not configured; demo data is disabled.');
   return SupabaseTasksRepository(client);
 });
-final tasksProvider = FutureProvider<List<TaskItem>>((ref) => ref.watch(tasksRepositoryProvider).getTasks());
+final encryptedTaskStatusOutboxProvider = Provider<EncryptedTaskStatusOutbox>((ref) => EncryptedTaskStatusOutbox());
+final offlineTaskStatusSyncProvider = Provider<OfflineTaskStatusSyncService>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) throw StateError('Supabase is not configured.');
+  return OfflineTaskStatusSyncService(client, ref.watch(encryptedTaskStatusOutboxProvider));
+});
+
+final offlineTaskStatusQueueProvider =
+    FutureProvider<List<OfflineTaskStatusOperation>>((ref) async {
+  // Recompute on sign-in, sign-out, and account switch; never show another
+  // session's queue merely because the SupabaseClient instance is unchanged.
+  final user = ref.watch(sessionUserProvider).valueOrNull;
+  final uid = user?.id;
+  if (uid == null) return const <OfflineTaskStatusOperation>[];
+  return ref.watch(encryptedTaskStatusOutboxProvider).read(uid);
+});
+
+/// Retries queued task-status operations while the task workspace is open
+/// and the Auth health probe reports reachability. This is foreground retry,
+/// not an OS background worker or a guarantee that Postgres is reachable.
+final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
+  final uid = ref.watch(sessionUserProvider).valueOrNull?.id;
+  final connection = ref.watch(supabaseConnectionStatusProvider).valueOrNull;
+  if (uid == null || connection != SupabaseConnectionStatus.online) return;
+
+  // Refresh a cached snapshot when Auth reachability returns.
+  if (ref.read(offlineTaskSnapshotUidProvider) == uid) {
+    ref.invalidate(tasksProvider);
+  }
+
+  var syncing = false;
+  var retryTicks = 0;
+  var disposed = false;
+  final timer = Timer.periodic(const Duration(seconds: 30), (_) async {
+    if (disposed || syncing || ref.read(sessionUserProvider).valueOrNull?.id != uid) return;
+    syncing = true;
+    try {
+      final queued = await ref.read(offlineTaskStatusQueueProvider.future);
+      if (disposed || ref.read(sessionUserProvider).valueOrNull?.id != uid) return;
+      retryTicks++;
+      final usingSnapshot = ref.read(offlineTaskSnapshotUidProvider) == uid;
+      if (!queued.any((item) => item.state == 'pending')) {
+        // Recheck the database periodically even when Auth health remains online.
+        if (usingSnapshot && retryTicks % 3 == 0) ref.invalidate(tasksProvider);
+        return;
+      }
+      final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
+      if (disposed || ref.read(sessionUserProvider).valueOrNull?.id != uid) return;
+      ref.invalidate(offlineTaskStatusQueueProvider);
+      if (summary.applied > 0 || (usingSnapshot && retryTicks % 3 == 0)) {
+        ref.invalidate(tasksProvider);
+      }
+    } catch (error, stackTrace) {
+      if (!disposed) ref.invalidate(offlineTaskStatusQueueProvider);
+      AppLogger.warning('Foreground offline task retry deferred', error, stackTrace);
+    } finally {
+      syncing = false;
+    }
+  });
+  ref.onDispose(() {
+    disposed = true;
+    timer.cancel();
+  });
+});
+
+final offlineTaskSnapshotUidProvider = StateProvider<String?>((ref) => null);
+
+final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  final client = ref.watch(supabaseClientProvider);
+  final sessionUid = ref.watch(sessionUserProvider).valueOrNull?.id;
+  final uid = sessionUid ?? client?.auth.currentUser?.id;
+  final outbox = ref.watch(encryptedTaskStatusOutboxProvider);
+  final canViewTasks = policy != null &&
+      (policy.allows(CodexPermission.viewTasks) ||
+          policy.allows(CodexPermission.manageTasks));
+  if (!canViewTasks) {
+    ref.read(offlineTaskSnapshotUidProvider.notifier).state = null;
+    return const <TaskItem>[];
+  }
+
+  try {
+    // Replay queued status changes before loading the authoritative task list.
+    try {
+      await ref.read(offlineTaskStatusSyncProvider).syncPending();
+    } catch (error, stackTrace) {
+      AppLogger.warning('Offline task status replay deferred', error, stackTrace);
+    } finally {
+      ref.invalidate(offlineTaskStatusQueueProvider);
+    }
+
+    final tasks = await ref.watch(tasksRepositoryProvider).getTasks();
+    if (uid != null && client?.auth.currentUser?.id == uid) {
+      try {
+        await outbox.writeTaskSnapshot(uid, tasks);
+      } catch (error, stackTrace) {
+        // A cache write must never make an online task list unavailable.
+        AppLogger.warning('Encrypted task snapshot write skipped', error, stackTrace);
+      }
+    }
+    ref.read(offlineTaskSnapshotUidProvider.notifier).state = null;
+    return await _overlayPendingTaskStatuses(outbox, uid, tasks);
+  } catch (error, stackTrace) {
+    if (uid != null && _looksLikeNetworkFailure(error)) {
+      try {
+        final cached = await outbox.readTaskSnapshot(uid);
+        if (cached != null) {
+          ref.read(offlineTaskSnapshotUidProvider.notifier).state = uid;
+          return await _overlayPendingTaskStatuses(outbox, uid, cached);
+        }
+      } catch (cacheError, cacheStackTrace) {
+        AppLogger.warning('Encrypted offline task snapshot unavailable', cacheError, cacheStackTrace);
+      }
+    }
+    ref.read(offlineTaskSnapshotUidProvider.notifier).state = null;
+    AppLogger.error('Tasks list loading failed', error, stackTrace);
+    Error.throwWithStackTrace(error, stackTrace);
+  }
+});
+
+Future<List<TaskItem>> _overlayPendingTaskStatuses(
+  EncryptedTaskStatusOutbox outbox,
+  String? uid,
+  List<TaskItem> tasks,
+) async {
+  if (uid == null) return tasks;
+  try {
+    final queued = await outbox.read(uid);
+    final pendingStatuses = <String, TaskStatus>{};
+    for (final operation in queued.where((item) => item.state == 'pending')) {
+      pendingStatuses[operation.taskId] = TaskStatus.values.firstWhere(
+        (status) => status.databaseValue == operation.newStatus,
+      );
+    }
+    if (pendingStatuses.isEmpty) return tasks;
+    return tasks.map((task) {
+      final status = pendingStatuses[task.id];
+      return status == null ? task : task.withStatus(status);
+    }).toList(growable: false);
+  } catch (error, stackTrace) {
+    AppLogger.warning('Pending task status overlay unavailable', error, stackTrace);
+    return tasks;
+  }
+}
+
 final tasksActionsProvider = Provider<TasksActions>((ref) => TasksActions(ref));
+
+bool _looksLikeNetworkFailure(Object error) {
+  final message = error.toString().toLowerCase();
+  return message.contains('socketexception') ||
+      message.contains('connection refused') ||
+      message.contains('connection reset') ||
+      message.contains('failed host lookup') ||
+      message.contains('network is unreachable') ||
+      message.contains('clientexception');
+}
 
 class TasksActions {
   TasksActions(this.ref);
   final Ref ref;
   Future<void> save(TaskItem task) async {
-    await ref.read(tasksRepositoryProvider).saveTask(task);
-    ref.invalidate(tasksProvider);
+    try {
+      await ref.read(tasksRepositoryProvider).saveTask(task);
+      ref.invalidate(tasksProvider);
+    } catch (error, stackTrace) {
+      AppLogger.error('Task save failed', error, stackTrace);
+      rethrow;
+    }
   }
-  Future<void> delete(String id) async {
-    await ref.read(tasksRepositoryProvider).deleteTask(id);
+  Future<OfflineTaskSyncSummary> changeStatus(TaskItem task, TaskStatus status) async {
+    final client = ref.read(supabaseClientProvider);
+    final uid = client?.auth.currentUser?.id;
+    final updatedAt = task.updatedAt;
+    if (uid == null) throw StateError('يجب تسجيل الدخول أولاً.');
+    if (updatedAt == null) {
+      throw StateError('تعذر قراءة إصدار المهمة الحالي. حدّث قائمة المهام ثم حاول مرة أخرى.');
+    }
+    final outbox = ref.read(encryptedTaskStatusOutboxProvider);
+    final operation = OfflineTaskStatusOperation.create(
+      ownerUid: uid,
+      taskId: task.id,
+      expectedUpdatedAt: updatedAt,
+      newStatus: status,
+    );
+    await outbox.enqueue(operation);
+    try {
+      final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
+      ref.invalidate(tasksProvider);
+      ref.invalidate(offlineTaskStatusQueueProvider);
+      return summary;
+    } on TimeoutException catch (error, stackTrace) {
+      return _pendingSummary(outbox, uid, error, stackTrace);
+    } on PostgrestException catch (error, stackTrace) {
+      // Structured Postgres errors are server rejections, not offline states.
+      if (error.code != null && error.code!.isNotEmpty) {
+        ref.invalidate(offlineTaskStatusQueueProvider);
+        ref.invalidate(tasksProvider);
+        rethrow;
+      }
+      return _pendingSummary(outbox, uid, error, stackTrace);
+    } catch (error, stackTrace) {
+      // Keep the client portable to Flutter Web (dart:io is unavailable there).
+      if (_looksLikeNetworkFailure(error)) {
+        return _pendingSummary(outbox, uid, error, stackTrace);
+      }
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+  }
+
+  Future<OfflineTaskSyncSummary> reapplyConflict(String operationId) async {
+    final client = ref.read(supabaseClientProvider);
+    final uid = client?.auth.currentUser?.id;
+    if (uid == null) throw StateError('يجب تسجيل الدخول أولاً.');
+    final outbox = ref.read(encryptedTaskStatusOutboxProvider);
+    await outbox.rebaseConflict(uid, operationId);
+    try {
+      final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
+      ref.invalidate(tasksProvider);
+      ref.invalidate(offlineTaskStatusQueueProvider);
+      return summary;
+    } catch (error, stackTrace) {
+      ref.invalidate(offlineTaskStatusQueueProvider);
+      if (error is TimeoutException || _looksLikeNetworkFailure(error)) {
+        return _pendingSummary(outbox, uid, error, stackTrace);
+      }
+      rethrow;
+    }
+  }
+
+  Future<OfflineTaskSyncSummary> _pendingSummary(
+    EncryptedTaskStatusOutbox outbox,
+    String uid,
+    Object error,
+    StackTrace stackTrace,
+  ) async {
+    // The server may have applied an operation before the connection failed;
+    // its stable operation ID makes the next replay idempotent.
+    AppLogger.warning('Task status queued for retry', error, stackTrace);
+    ref.invalidate(offlineTaskStatusQueueProvider);
     ref.invalidate(tasksProvider);
+    final remaining = await outbox.read(uid);
+    return OfflineTaskSyncSummary(
+      applied: 0,
+      conflicts: remaining.where((item) => item.state == 'conflict').length,
+      pending: remaining.where((item) => item.state == 'pending').length,
+    );
+  }
+
+  Future<void> delete(String id) async {
+    try {
+      await ref.read(tasksRepositoryProvider).deleteTask(id);
+      ref.invalidate(tasksProvider);
+    } catch (error, stackTrace) {
+      AppLogger.error('Task deletion failed', error, stackTrace);
+      rethrow;
+    }
   }
 }

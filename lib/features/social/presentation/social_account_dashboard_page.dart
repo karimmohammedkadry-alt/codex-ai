@@ -1,10 +1,31 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+
+String _platform(String? value) => switch (value) {
+  'facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok',
+  'linkedin' => 'LinkedIn', 'youtube' => 'YouTube', _ => 'منصة أخرى',
+};
+
+String _connectionLabel(String? value) => switch (value) {
+  'oauth_connected' => 'متصل رسميًا',
+  'needs_attention' => 'يحتاج مراجعة',
+  'disconnected' => 'غير متصل',
+  'authorization_required' => 'بانتظار التفويض',
+  _ => 'رابط فقط',
+};
+
+IconData _platformIcon(String? value) => switch (value) {
+  'facebook' => Icons.facebook, 'instagram' => Icons.camera_alt_outlined,
+  'tiktok' => Icons.music_note_rounded, 'youtube' => Icons.play_circle_outline,
+  'linkedin' => Icons.work_outline, _ => Icons.public,
+};
+
 
 class SocialAccountDashboardPage extends ConsumerStatefulWidget {
   const SocialAccountDashboardPage({required this.accountId, super.key});
@@ -24,6 +45,10 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
   }
 
   Future<_AccountDashboardData> _load() async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (!policy.allows(CodexPermission.viewSocial)) {
+      throw StateError('ليس لديك صلاحية عرض بيانات الحساب الاجتماعي.');
+    }
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
     final values = await Future.wait([
@@ -47,29 +72,9 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     return n.toString();
   }
 
-  String _platform(String? value) => switch (value) {
-    'facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok',
-    'linkedin' => 'LinkedIn', 'youtube' => 'YouTube', _ => 'منصة أخرى',
-  };
-
   String _status(String? value) => switch (value) {
     'idea' => 'فكرة', 'draft' => 'مسودة', 'approved' => 'معتمد',
     'scheduled' => 'مجدول', 'published' => 'منشور', 'cancelled' => 'ملغي', _ => 'غير محدد',
-  };
-
-  String _connectionLabel(String? value) => switch (value) {
-    'oauth_connected' => 'متصل رسميًا',
-    'needs_attention' => 'يحتاج مراجعة',
-    'disconnected' => 'غير متصل',
-    'authorization_required' => 'بانتظار التفويض',
-    _ => 'رابط فقط',
-  };
-
-  Color _connectionColor(String? value) => switch (value) {
-    'oauth_connected' => Colors.green,
-    'needs_attention' => Colors.deepOrange,
-    'disconnected' => Colors.blueGrey,
-    _ => Colors.orange,
   };
 
   Future<void> _openProfile(String value) async {
@@ -80,6 +85,8 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
   }
 
   Future<void> _addMetric(Map<String, dynamic> account) async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (!policy.allows(CodexPermission.manageSocial)) return;
     final values = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (_) => const _AccountMetricDialog(),
@@ -96,13 +103,15 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
         'source': 'manual',
       });
       _refresh();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ القياس وتحديث لوحة الأداء.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم حفظ القياس وتحديث لوحة الأداء.'))));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ القياس: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر حفظ القياس. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
   Future<void> _connectAccount() async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (!policy.allows(CodexPermission.manageSocial)) return;
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
@@ -130,13 +139,15 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر ربط الحساب: $error')),
+          SnackBar(content: Text(codexText(context, 'تعذر ربط الحساب. تحقق من بيانات الربط والصلاحيات.'))),
         );
       }
     }
   }
 
   Future<void> _syncAccount() async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (!policy.allows(CodexPermission.manageSocial)) return;
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
@@ -160,21 +171,23 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذرت مزامنة الحساب: $error')),
+          SnackBar(content: Text(codexText(context, 'تعذرت مزامنة الحساب. تحقق من الاتصال وإعدادات الربط.'))),
         );
       }
     }
   }
 
   Future<void> _deactivate() async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (!policy.allows(CodexPermission.manageSocial)) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('إيقاف الحساب؟'),
-        content: const Text('سيختفي الحساب من القائمة النشطة، ولن تُحذف قياساته أو منشوراته السابقة.'),
+        title: Text(codexText(context, 'إيقاف الحساب؟')),
+        content: Text(codexText(context, 'سيختفي الحساب من القائمة النشطة، ولن تُحذف قياساته أو منشوراته السابقة.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('إيقاف الحساب')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'إلغاء'))),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(codexText(context, 'إيقاف الحساب'))),
         ],
       ),
     );
@@ -185,7 +198,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
       await db.from('social_accounts').update({'is_active': false, 'updated_at': DateTime.now().toUtc().toIso8601String()}).eq('id', widget.accountId);
       if (mounted) context.pop();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إيقاف الحساب: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر إيقاف الحساب. تحقق من الصلاحيات وحالة الربط.'))));
     }
   }
 
@@ -196,11 +209,11 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
       orElse: () => false,
     );
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('لوحة أداء الصفحة'),
-          actions: [IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh_rounded))],
+          title: Text(codexText(context, 'لوحة أداء الصفحة')),
+          actions: [IconButton(onPressed: _refresh, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh_rounded))],
         ),
         body: FutureBuilder<_AccountDashboardData>(
           future: _future,
@@ -211,9 +224,9 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.error_outline_rounded, size: 42),
                 const SizedBox(height: 10),
-                Text('تعذر تحميل لوحة الصفحة: ${snapshot.error}', textAlign: TextAlign.center),
+                Text('${codexText(context, 'تعذر تحميل لوحة الصفحة')}: ${snapshot.error}', textAlign: TextAlign.center),
                 const SizedBox(height: 12),
-                FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
+                FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: Text(codexText(context, 'إعادة المحاولة'))),
               ]),
             ));
             final data = snapshot.data!;
@@ -228,110 +241,66 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        CircleAvatar(radius: 25, child: Icon(_platformIcon(account['platform'] as String?))),
-                        const SizedBox(width: 12),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(account['display_name'] as String? ?? 'حساب سوشيال', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                          Text('${_platform(account['platform'] as String?)}  •  ${account['handle'] ?? 'اسم المستخدم غير معروف'}', style: Theme.of(context).textTheme.bodySmall),
-                        ])),
-                        IconButton(tooltip: 'فتح الصفحة الأصلية', onPressed: account['profile_url'] is String && (account['profile_url'] as String).isNotEmpty
-                            ? () => _openProfile(account['profile_url'] as String)
-                            : null, icon: const Icon(Icons.open_in_new_rounded)),
-                      ]),
-                      const SizedBox(height: 12),
-                      Wrap(spacing: 8, runSpacing: 8, children: [
-                        _StatusChip(label: _connectionLabel(account['connection_status'] as String?), color: _connectionColor(account['connection_status'] as String?)),
-                        _StatusChip(label: latest == null ? 'لا توجد قياسات' : 'آخر قياس: ${latest['metric_date']}', color: Colors.blueGrey),
-                      ]),
-                      const SizedBox(height: 10),
-                      const Text('اسم الحساب المستخرج من الرابط قد يكون مبدئيًا. التحقق من الاسم والبيانات المباشرة يحتاج ربطًا رسميًا من المنصة.', style: TextStyle(fontSize: 11, color: Colors.grey, height: 1.5)),
-                      if (canManage) ...[
-                        const SizedBox(height: 12),
-                        Wrap(
-                          alignment: WrapAlignment.end,
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            if (['facebook', 'instagram', 'tiktok'].contains(account['platform'])) ...[
-                              if (account['connection_status'] == 'oauth_connected')
-                                FilledButton.icon(
-                                  onPressed: _syncAccount,
-                                  icon: const Icon(Icons.sync_rounded),
-                                  label: const Text('مزامنة الآن'),
-                                ),
-                              OutlinedButton.icon(
-                                onPressed: _connectAccount,
-                                icon: const Icon(Icons.link_rounded),
-                                label: Text(account['connection_status'] == 'oauth_connected'
-                                    ? 'إعادة الربط'
-                                    : 'ربط رسمي بالحساب'),
-                              ),
-                            ],
-                            OutlinedButton.icon(
-                              onPressed: _deactivate,
-                              icon: const Icon(Icons.pause_circle_outline_rounded),
-                              label: const Text('إيقاف الحساب'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ]),
-                  ),
+                _SocialAccountHero(
+                  account: account,
+                  latest: latest,
+                  canManage: canManage,
+                  onOpenProfile: account['profile_url'] is String && (account['profile_url'] as String).isNotEmpty
+                      ? () => _openProfile(account['profile_url'] as String)
+                      : null,
+                  onSync: _syncAccount,
+                  onConnect: _connectAccount,
+                  onDeactivate: _deactivate,
                 ),
                 const SizedBox(height: 14),
                 Row(children: [
-                  Expanded(child: Text('الأداء المسجل', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
-                  if (canManage) FilledButton.tonalIcon(onPressed: () => _addMetric(account), icon: const Icon(Icons.add_chart_rounded), label: const Text('إضافة قياس')),
+                  Expanded(child: Text(codexText(context, 'الأداء المسجل'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
+                  if (canManage) FilledButton.tonalIcon(onPressed: () => _addMetric(account), icon: const Icon(Icons.add_chart_rounded), label: Text(codexText(context, 'إضافة قياس'))),
                 ]),
                 const SizedBox(height: 10),
                 if (latest == null)
-                  const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('لا توجد قياسات بعد. أضف أول قياس لبدء متابعة الأداء.')))
+                  Card(child: Padding(padding: EdgeInsets.all(18), child: Text(codexText(context, 'لا توجد قياسات بعد. أضف أول قياس لبدء متابعة الأداء.'))))
                 else
                   LayoutBuilder(builder: (context, constraints) {
                     final columns = constraints.maxWidth >= 700 ? 4 : 2;
                     final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
                     return Wrap(spacing: 10, runSpacing: 10, children: [
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'المتابعون', value: _number(_value(latest, 'followers')), icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'الوصول', value: _number(reach), icon: Icons.visibility_outlined, color: const Color(0xFF0D9488))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'التفاعلات', value: _number(engagement), icon: Icons.favorite_border_rounded, color: const Color(0xFFDB2777))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'معدل التفاعل', value: '${engagementRate.toStringAsFixed(2)}%', icon: Icons.trending_up_rounded, color: const Color(0xFF7C3AED))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'مرات الظهور', value: _number(_value(latest, 'impressions')), icon: Icons.bar_chart_rounded, color: const Color(0xFFD97706))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'زيارات الصفحة', value: _number(_value(latest, 'profile_visits')), icon: Icons.person_search_outlined, color: const Color(0xFF0891B2))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'عملاء محتملون', value: _number(_value(latest, 'leads_generated')), icon: Icons.group_add_outlined, color: const Color(0xFF4F46E5))),
-                      SizedBox(width: width, child: _AnimatedMetric(title: 'تغير المتابعين', value: '${followerChange >= 0 ? '+' : ''}${_number(followerChange.abs())}', icon: Icons.show_chart_rounded, color: followerChange >= 0 ? Colors.green : Colors.red)),
+                      SizedBox(width: width, child: _AnimatedMetric(title: codexText(context, 'المتابعون'), value: _number(_value(latest, 'followers')), icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: codexText(context, 'الوصول'), value: _number(reach), icon: Icons.visibility_outlined, color: const Color(0xFF0D9488))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: codexText(context, 'التفاعلات'), value: _number(engagement), icon: Icons.favorite_border_rounded, color: const Color(0xFFDB2777))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: codexText(context, 'معدل التفاعل'), value: '${engagementRate.toStringAsFixed(2)}%', icon: Icons.trending_up_rounded, color: const Color(0xFF7C3AED))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: codexText(context, 'مرات الظهور'), value: _number(_value(latest, 'impressions')), icon: Icons.bar_chart_rounded, color: const Color(0xFFD97706))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: codexText(context, 'زيارات الصفحة'), value: _number(_value(latest, 'profile_visits')), icon: Icons.person_search_outlined, color: const Color(0xFF0891B2))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: codexText(context, 'عملاء محتملون'), value: _number(_value(latest, 'leads_generated')), icon: Icons.group_add_outlined, color: const Color(0xFF4F46E5))),
+                      SizedBox(width: width, child: _AnimatedMetric(title: codexText(context, 'تغير المتابعين'), value: '${followerChange >= 0 ? '+' : ''}${_number(followerChange.abs())}', icon: Icons.show_chart_rounded, color: followerChange >= 0 ? Colors.green : Colors.red)),
                     ]);
                   }),
                 const SizedBox(height: 18),
-                Text('إدارة المحتوى المرتبط', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                Text(codexText(context, 'إدارة المحتوى المرتبط'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
                 if (posts.isEmpty)
-                  const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد منشورات مرتبطة بهذه الصفحة حتى الآن. يمكنك إضافتها من تبويب المحتوى.')))
+                  Card(child: Padding(padding: EdgeInsets.all(16), child: Text(codexText(context, 'لا توجد منشورات مرتبطة بهذه الصفحة حتى الآن. يمكنك إضافتها من تبويب المحتوى.'))))
                 else
                   for (final post in posts.take(12))
                     Card(
                       child: ListTile(
                         leading: CircleAvatar(child: Icon(post['status'] == 'published' ? Icons.check_rounded : Icons.edit_calendar_outlined)),
-                        title: Text(post['title'] as String? ?? 'محتوى بدون عنوان', style: const TextStyle(fontWeight: FontWeight.w800)),
-                        subtitle: Text('${post['content_type'] ?? 'محتوى'} • ${_status(post['status'] as String?)}\n${post['scheduled_at'] ?? post['published_at'] ?? 'بدون موعد مسجل'}'),
+                        title: Text(post['title'] as String? ?? codexText(context, 'محتوى بدون عنوان'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                        subtitle: Text('${post['content_type'] ?? 'محتوى'} • ${codexText(context, _status(post['status'] as String?))}\n${post['scheduled_at'] ?? post['published_at'] ?? 'بدون موعد مسجل'}'),
                         isThreeLine: true,
                       ),
                     ),
                 const SizedBox(height: 18),
-                Text('سجل القياسات', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                Text(codexText(context, 'سجل القياسات'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
                 if (data.metrics.isEmpty)
-                  const Text('سيظهر سجل القياسات هنا بعد تسجيل البيانات.')
+                  Text(codexText(context, 'سيظهر سجل القياسات هنا بعد تسجيل البيانات.'))
                 else
                   for (final metric in data.metrics)
                     Card(child: ListTile(
                       leading: const Icon(Icons.insights_outlined),
-                      title: Text('${metric['metric_date']}  •  ${_number(_value(metric, 'followers'))} متابع'),
-                      subtitle: Text('وصول ${_number(_value(metric, 'reach'))}  •  تفاعل ${_number(_value(metric, 'engagements'))}  •  ${metric['source'] == 'manual' ? 'إدخال يدوي' : 'مصدر متصل'}'),
+                      title: Text('${metric['metric_date']}  •  ${_number(_value(metric, 'followers'))} ${codexText(context, 'متابع')}'),
+                      subtitle: Text('${codexText(context, 'الوصول')}: ${_number(_value(metric, 'reach'))}  •  ${codexText(context, 'التفاعلات')}: ${_number(_value(metric, 'engagements'))}  •  ${metric['source'] == 'manual' ? codexText(context, 'إدخال يدوي') : codexText(context, 'مصدر متصل')}'),
                     )),
               ],
             );
@@ -341,11 +310,6 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     );
   }
 
-  IconData _platformIcon(String? value) => switch (value) {
-    'facebook' => Icons.facebook, 'instagram' => Icons.camera_alt_outlined,
-    'tiktok' => Icons.music_note_rounded, 'youtube' => Icons.play_circle_outline,
-    'linkedin' => Icons.work_outline, _ => Icons.public,
-  };
 }
 
 class _AccountDashboardData {
@@ -353,18 +317,6 @@ class _AccountDashboardData {
   final Map<String, dynamic> account;
   final List<Map<String, dynamic>> metrics;
   final List<Map<String, dynamic>> posts;
-}
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.label, required this.color});
-  final String label;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(30)),
-    child: Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800)),
-  );
 }
 
 class _AnimatedMetric extends StatelessWidget {
@@ -422,16 +374,16 @@ class _AccountMetricDialogState extends State<_AccountMetricDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: const Text('تسجيل قياس أداء'),
-      content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ListTile(contentPadding: EdgeInsets.zero, title: const Text('تاريخ القياس'), subtitle: Text('${_date.day}/${_date.month}/${_date.year}'), trailing: TextButton(
+      title: Text(codexText(context, 'تسجيل قياس أداء')),
+      content: SizedBox(width: (MediaQuery.sizeOf(context).width - 64).clamp(0.0, 440.0).toDouble(), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(contentPadding: EdgeInsets.zero, title: Text(codexText(context, 'تاريخ القياس')), subtitle: Text('${_date.day}/${_date.month}/${_date.year}'), trailing: TextButton(
           onPressed: () async {
             final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 1)));
             if (picked != null) setState(() => _date = picked);
           },
-          child: const Text('تغيير'),
+          child: Text(codexText(context, 'تغيير')),
         )),
         _field(_followers, 'عدد المتابعين'),
         _field(_reach, 'الوصول'),
@@ -442,11 +394,11 @@ class _AccountMetricDialogState extends State<_AccountMetricDialog> {
         _field(_leads, 'العملاء المحتملون'),
       ]))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(onPressed: () {
           final controllers = [_followers, _reach, _impressions, _visits, _engagements, _posts, _leads];
           if (controllers.any((c) => c.text.trim().isNotEmpty && (int.tryParse(c.text.trim()) == null || int.parse(c.text.trim()) < 0))) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب أرقامًا صحيحة غير سالبة.')));
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'اكتب أرقامًا صحيحة غير سالبة.'))));
             return;
           }
           Navigator.pop(context, {
@@ -456,8 +408,131 @@ class _AccountMetricDialogState extends State<_AccountMetricDialog> {
             'engagements': _value(_engagements), 'posts_published': _value(_posts),
             'leads_generated': _value(_leads),
           });
-        }, child: const Text('حفظ القياس')),
+        }, child: Text(codexText(context, 'حفظ القياس'))),
       ],
     ),
+  );
+}
+
+
+class _SocialAccountHero extends StatelessWidget {
+  const _SocialAccountHero({
+    required this.account,
+    required this.latest,
+    required this.canManage,
+    required this.onOpenProfile,
+    required this.onSync,
+    required this.onConnect,
+    required this.onDeactivate,
+  });
+
+  final Map<String, dynamic> account;
+  final Map<String, dynamic>? latest;
+  final bool canManage;
+  final VoidCallback? onOpenProfile;
+  final VoidCallback onSync;
+  final VoidCallback onConnect;
+  final VoidCallback onDeactivate;
+
+  @override
+  Widget build(BuildContext context) {
+    final platform = account['platform'] as String?;
+    final connected = account['connection_status'] == 'oauth_connected';
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .14), blurRadius: 22, offset: const Offset(0, 10)),
+        ],
+      ),
+      child: Stack(
+        children: [
+          PositionedDirectional(end: -36, top: -48, child: Icon(_platformIcon(platform), size: 190, color: Colors.white.withValues(alpha: .055))),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: Colors.white.withValues(alpha: .14),
+                    child: Icon(_platformIcon(platform), color: Colors.white, size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('CODEX SOCIAL ACCOUNT', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                    const SizedBox(height: 5),
+                    Text(account['display_name'] as String? ?? codexText(context, 'حساب سوشيال'), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                    Text('${_platform(platform)} • ${account['handle'] ?? codexText(context, 'اسم المستخدم غير معروف')}', style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
+                  ])),
+                  IconButton(
+                    tooltip: codexText(context, 'فتح الصفحة الأصلية'),
+                    onPressed: onOpenProfile,
+                    icon: const Icon(Icons.open_in_new_rounded, color: Colors.white),
+                  ),
+                ]),
+                const SizedBox(height: 14),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  _AccountHeroTag(label: codexText(context, _connectionLabel(account['connection_status'] as String?)), icon: connected ? Icons.link_rounded : Icons.link_off_rounded),
+                  _AccountHeroTag(label: latest == null ? 'لا توجد قياسات' : 'آخر قياس: ${latest?['metric_date']}', icon: Icons.insights_outlined),
+                ]),
+                const SizedBox(height: 11),
+                Text(codexText(context, 'اسم الحساب المستخرج من الرابط قد يكون مبدئيًا. التحقق من الاسم والبيانات المباشرة يحتاج ربطًا رسميًا من المنصة.'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.5)),
+                if (canManage) ...[
+                  const SizedBox(height: 14),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    if (['facebook', 'instagram', 'tiktok'].contains(platform)) ...[
+                      if (connected)
+                        FilledButton.icon(
+                          onPressed: onSync,
+                          style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF173B86)),
+                          icon: const Icon(Icons.sync_rounded),
+                          label: Text(codexText(context, 'مزامنة الآن')),
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: onConnect,
+                        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: .55))),
+                        icon: const Icon(Icons.link_rounded),
+                        label: Text(connected ? codexText(context, 'إعادة الربط') : codexText(context, 'ربط رسمي بالحساب')),
+                      ),
+                    ],
+                    OutlinedButton.icon(
+                      onPressed: onDeactivate,
+                      style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: .35))),
+                      icon: const Icon(Icons.pause_circle_outline_rounded),
+                      label: Text(codexText(context, 'إيقاف الحساب')),
+                    ),
+                  ]),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountHeroTag extends StatelessWidget {
+  const _AccountHeroTag({required this.label, required this.icon});
+  final String label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withValues(alpha: .10))),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 14, color: const Color(0xFFBFD4FF)),
+      const SizedBox(width: 6),
+      Text(label, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+    ]),
   );
 }
