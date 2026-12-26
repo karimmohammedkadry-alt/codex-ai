@@ -20,7 +20,7 @@ class PasswordSecurityService {
   PasswordSecurityService({http.Client? client}) : _client = client;
 
   final http.Client? _client;
-  static const int minimumLength = 4;
+  static const int minimumLength = 6;
   static const Duration _requestTimeout = Duration(seconds: 6);
 
   static bool meetsMinimumStrength(String password) =>
@@ -29,7 +29,7 @@ class PasswordSecurityService {
   Future<void> validate(String password) async {
     if (!meetsMinimumStrength(password)) {
       throw const PasswordSecurityException(
-        'كلمة المرور لازم تكون 4 أحرف على الأقل.',
+        'كلمة المرور لازم تكون 6 أحرف على الأقل.',
       );
     }
 

@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
 
   if (!/^[a-z0-9._-]{3,40}$/.test(username)) return json({ error: 'Username must be 3-40 chars: a-z, 0-9, dot, underscore, hyphen' }, 400, origin);
   if (fullName.length < 2 || fullName.length > 100) return json({ error: 'Full name is required' }, 400, origin);
-  if (password.length < 4) return json({ error: 'Password must contain at least 4 characters' }, 400, origin);
+  if (password.length < 6) return json({ error: 'Password must contain at least 6 characters' }, 400, origin);
   try {
     if (await isPwnedPassword(password)) {
       return json({ error: 'This password has appeared in known data breaches. Choose a different password.' }, 400, origin);

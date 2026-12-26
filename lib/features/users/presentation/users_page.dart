@@ -219,7 +219,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             textInputAction: TextInputAction.next,
                             onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 2),
                             decoration: InputDecoration(
-                              labelText: codexText(context, 'كلمة المرور (4 أحرف على الأقل)'),
+                              labelText: codexText(context, 'كلمة المرور (6 أحرف على الأقل)'),
                               prefixIcon: const Icon(Icons.lock_outline_rounded),
                               suffixIcon: IconButton(
                                 onPressed: () => setDialogState(() => passwordVisible = !passwordVisible),
@@ -227,7 +227,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                 tooltip: passwordVisible ? codexText(context, 'إخفاء كلمة المرور') : codexText(context, 'إظهار كلمة المرور'),
                               ),
                             ),
-                            validator: (v) => v == null || !PasswordSecurityService.meetsMinimumStrength(v) ? 'استخدم 4 أحرف على الأقل' : null,
+                            validator: (v) => v == null || !PasswordSecurityService.meetsMinimumStrength(v) ? 'استخدم 6 أحرف على الأقل' : null,
                           ),
                           const SizedBox(height: 20),
                           _FormGroupLabel(title: codexText(context, 'الدور والتخصص'), subtitle: codexText(context, 'الدور يحدد مستوى الوصول، والقسم يحدد طبيعة العمل.')),
