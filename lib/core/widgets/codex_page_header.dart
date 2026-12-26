@@ -19,75 +19,84 @@ class CodexPageHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primary = theme.colorScheme.primary;
-    return Container(
-      padding: const EdgeInsets.all(CodexColors.spacingLg),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(CodexColors.radiusLg),
-        border: Border.all(color: theme.dividerColor.withOpacity(.8)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDark ? .10 : .025),
-            blurRadius: 20,
-            offset: const Offset(0, 7),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 380;
+        final iconSize = compact ? 42.0 : 50.0;
+        return Container(
+          padding: EdgeInsets.all(
+            compact ? CodexColors.spacingMd : CodexColors.spacingLg,
           ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [primary.withOpacity(.16), primary.withOpacity(.055)],
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(CodexColors.radiusLg),
+            border: Border.all(color: theme.dividerColor.withOpacity(.8)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(isDark ? .10 : .025),
+                blurRadius: 20,
+                offset: const Offset(0, 7),
               ),
-              borderRadius: BorderRadius.circular(CodexColors.radiusMd),
-              border: Border.all(color: primary.withOpacity(.13)),
-            ),
-            child: Icon(icon, color: primary, size: 25),
+            ],
           ),
-          const SizedBox(width: CodexColors.spacingMd),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -.2,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: iconSize,
+                height: iconSize,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: [primary.withOpacity(.16), primary.withOpacity(.055)],
                   ),
+                  borderRadius: BorderRadius.circular(CodexColors.radiusMd),
+                  border: Border.all(color: primary.withOpacity(.13)),
                 ),
-                const SizedBox(height: CodexColors.spacingXs),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    height: 1.55,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                child: Icon(icon, color: primary, size: compact ? 21 : 25),
+              ),
+              SizedBox(width: compact ? 10 : CodexColors.spacingMd),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontSize: compact ? 16 : null,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -.2,
+                      ),
+                    ),
+                    const SizedBox(height: CodexColors.spacingXs),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.55,
+                      ),
+                      maxLines: compact ? 3 : 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 3,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: primary.withOpacity(.7),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Container(
-            width: 3,
-            height: 42,
-            decoration: BoxDecoration(
-              color: primary.withOpacity(.7),
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
