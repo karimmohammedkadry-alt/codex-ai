@@ -492,7 +492,6 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                 Expanded(child: _Metric(codexText(context, 'كل العقود'),all.length)),
                 const SizedBox(width: 8),
                 Expanded(child: _Metric(codexText(context, 'نشطة'),active)),
-                const SizedBox(width: 8),
                 ]),
               const SizedBox(height: 14),
               SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
