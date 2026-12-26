@@ -36,13 +36,21 @@ class _TasksHero extends StatelessWidget {
         const SizedBox(height: 8),
         Text(codexText(context, 'رتّب الأولويات، راقب مواعيد التسليم، واعرف مسؤول كل مهمة وما يحتاج تدخل منك.'), style: theme.textTheme.bodyMedium?.copyWith(color: CodexColors.secondary, height: 1.5)),
         const SizedBox(height: 14),
-        Row(children: [
-          Expanded(child: _SummaryCard(label: codexText(context, 'كل المهام'), value: '$total', icon: Icons.checklist_rounded)),
-          const SizedBox(width: 8),
-          Expanded(child: _SummaryCard(label: codexText(context, 'مفتوحة'), value: '$open', icon: Icons.pending_actions_rounded)),
-          const SizedBox(width: 8),
-          Expanded(child: _SummaryCard(label: codexText(context, 'متأخرة'), value: '$overdue', icon: Icons.warning_amber_rounded, danger: overdue > 0)),
-        ]),
+        LayoutBuilder(builder: (context, constraints) {
+          final columns = constraints.maxWidth < 420 ? 2 : 3;
+          const gap = 8.0;
+          final itemWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
+          final metrics = <Widget>[
+            _SummaryCard(label: codexText(context, 'كل المهام'), value: '$total', icon: Icons.checklist_rounded),
+            _SummaryCard(label: codexText(context, 'مفتوحة'), value: '$open', icon: Icons.pending_actions_rounded),
+            _SummaryCard(label: codexText(context, 'متأخرة'), value: '$overdue', icon: Icons.warning_amber_rounded, danger: overdue > 0),
+          ];
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [for (final metric in metrics) SizedBox(width: itemWidth, child: metric)],
+          );
+        }),
       ]),
     );
   }
