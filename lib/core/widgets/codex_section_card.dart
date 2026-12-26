@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+import '../theme/codex_theme.dart';
+
+/// Consistent surface container for grouped page content.
+class CodexSectionCard extends StatelessWidget {
+  const CodexSectionCard({
+    required this.child,
+    this.title,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.padding = const EdgeInsets.all(18),
+    this.margin = EdgeInsets.zero,
+    super.key,
+  });
+
+  final Widget child;
+  final String? title;
+  final String? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry margin;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasHeading = title != null || subtitle != null || leading != null || trailing != null;
+    return Container(
+      margin: margin,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(CodexColors.radiusLg),
+        border: Border.all(color: theme.dividerColor.withOpacity(.8)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(theme.brightness == Brightness.dark ? .08 : .018),
+            blurRadius: 18,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (hasHeading) ...[
+              Row(
+                children: [
+                  if (leading != null) ...[
+                    leading!,
+                    const SizedBox(width: 10),
+                  ],
+                  if (title != null || subtitle != null)
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (title != null)
+                            Text(title!, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: 3),
+                            Text(subtitle!, style: theme.textTheme.bodySmall),
+                          ],
+                        ],
+                      ),
+                    ),
+                  if (trailing != null) trailing!,
+                ],
+              ),
+              const SizedBox(height: 16),
+              Divider(height: 1, color: theme.dividerColor.withOpacity(.75)),
+              const SizedBox(height: 16),
+            ],
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
