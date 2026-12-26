@@ -2,7 +2,10 @@ name: CODEX Edge Function Verification
 
 on:
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - codex/phase2-ai-operations-completion
+      - design/d9-visual-update-center-2026-12-26
     paths:
       - 'supabase/functions/**'
       - 'supabase/migrations/**'
@@ -11,14 +14,19 @@ on:
     branches:
       - main
       - codex/phase2-ai-operations-completion
+      - design/d9-visual-update-center-2026-12-26
     paths:
       - 'supabase/functions/**'
       - 'supabase/migrations/**'
       - '.github/workflows/edge-functions-verify.yml'
 
+permissions:
+  contents: read
+
 jobs:
   edge-function-typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
