@@ -561,17 +561,10 @@ class AppShell extends ConsumerWidget {
     final visibleDestinations = destinations
         .where((destination) => policy?.allowsLocation(destination.location) ?? false)
         .toList();
-    // If a restricted account can open only a secondary module (for example
-    // Reports or Attendance), never show an inaccessible Home shortcut.
-    final fallbackDestination = _ShellDestination(
-      label: _localizedMenuText('الملف الشخصي', Localizations.localeOf(context).languageCode),
-      icon: Icons.person_outline_rounded,
-      selectedIcon: Icons.person_rounded,
-      location: '/profile',
-    );
-    final safeVisibleDestinations = visibleDestinations.isEmpty
-        ? <_ShellDestination>[fallbackDestination]
-        : visibleDestinations;
+    // Keep the navigation permission-aware. Accounts without a primary
+    // destination use the More/Sections entry to reach only allowed modules;
+    // never inject a Profile shortcut that may itself be restricted.
+    final safeVisibleDestinations = visibleDestinations;
     final selectedPath = selected < 0 ? null : destinations[selected].location;
     final visibleSelected = safeVisibleDestinations.indexWhere((destination) => destination.location == selectedPath);
     // Mobile prioritizes the four daily destinations. Less-frequent modules
