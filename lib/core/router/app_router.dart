@@ -96,7 +96,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             child: Padding(
               padding: EdgeInsets.all(24),
               child: Text(
-                'ليس لديك صلاحية لفتح هذه الصفحة. تواصل مع مسؤول النظام إذا كنت تحتاج إلى الوصول.',
+                codexText(context, 'ليس لديك صلاحية لفتح هذه الصفحة. تواصل مع مسؤول النظام إذا كنت تحتاج إلى الوصول.'),
                 textAlign: TextAlign.center,
               ),
             ),
