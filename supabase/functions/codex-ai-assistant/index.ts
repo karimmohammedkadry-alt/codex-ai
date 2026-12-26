@@ -243,7 +243,7 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
         ? fetchVisibleAnalyticsRows(userClient, "employee_targets", "id,target_value,actual_value,period_start,period_end")
         : Promise.resolve(emptyAnalyticsRows()),
       canViewFinance && service.datasets.includes("reversals")
-        ? fetchVisibleAnalyticsRows(userClient, "client_payment_reversals", "id,amount,currency,status,created_at")
+        ? fetchVisibleAnalyticsRows(userClient, "client_payment_reversals", "id,amount,currency,status,reviewed_at")
         : Promise.resolve(emptyAnalyticsRows()),
     ]);
 
@@ -293,7 +293,7 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
       p.status === "paid" && p.paid_at && new Date(p.paid_at).getTime() >= since30Ms),
       (p: any) => Number(p.amount ?? 0));
     const reversals30d = sumByCurrency(reversals.filter((r: any) =>
-      r.status === "completed" && r.created_at && new Date(r.created_at).getTime() >= since30Ms),
+      r.status === "completed" && r.reviewed_at && new Date(r.reviewed_at).getTime() >= since30Ms),
       (r: any) => Number(r.amount ?? 0));
     const expenses30d = sumByCurrency(expenses.filter((e: any) =>
       e.expense_date && new Date(e.expense_date).getTime() >= since30Ms),
