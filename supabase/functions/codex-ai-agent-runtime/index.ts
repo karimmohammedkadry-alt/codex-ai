@@ -1218,7 +1218,7 @@ Deno.serve(async (req: Request) => {
     }
     if (!isObject(parsedBody)) return json({ error: "Invalid request body." }, 400, origin);
     const body = parsedBody;
-    const action = boundedText(body.action, 20);
+    const action = boundedText(body.action, 40);
 
     if (action === "registry") {
       await requirePermission(userClient, "ai.manage");
