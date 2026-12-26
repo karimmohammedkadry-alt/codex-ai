@@ -162,11 +162,16 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   setState(()=>_asking=true);
   try{
    final policy=await ref.read(accessPolicyProvider.future);
-   if(!_availableServices(policy).any((service)=>service['id']==_selectedServiceId)) {
+   final services=_availableServices(policy);
+   final serviceId=services.any((service)=>service['id']==_selectedServiceId)
+    ?_selectedServiceId
+    :(services.isEmpty?null:services.first['id']);
+   if(serviceId==null) {
     if(mounted)setState(()=>_lastAnswer=codexText(context,'لا توجد خدمة تحليل متاحة لحسابك أو أن صلاحياتك لا تسمح بها.'));
     return;
    }
-   final result=await db.functions.invoke('codex-ai-assistant',body:{'service_id':_selectedServiceId,'prompt':prompt});
+   if(mounted&&_selectedServiceId!=serviceId)setState(()=>_selectedServiceId=serviceId);
+   final result=await db.functions.invoke('codex-ai-assistant',body:{'service_id':serviceId,'prompt':prompt});
    if(result.status<200||result.status>=300)throw StateError('HTTP ${result.status}: ${result.data}');
    final data=Map<String,dynamic>.from(result.data as Map);
    if(mounted){
