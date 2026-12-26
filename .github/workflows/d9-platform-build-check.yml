@@ -8,6 +8,7 @@ on:
       - 'lib/**'
       - 'assets/**'
       - 'android/**'
+      - '.github/workflows/d9-platform-build-check.yml'
       - 'windows/**'
       - 'web/**'
       - 'pubspec.yaml'
@@ -58,7 +59,7 @@ jobs:
         run: flutter build windows --release --dart-define=APP_ENV=development --dart-define=SUPABASE_URL=https://example.invalid --dart-define=SUPABASE_PUBLISHABLE_KEY=build-check-placeholder
 
   build-android:
-    name: Verify Android debug build
+    name: Verify Android release APK and manifest permissions
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -73,5 +74,20 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
-      - name: Build Android APK
-        run: flutter build apk --debug --dart-define=APP_ENV=development --dart-define=SUPABASE_URL=https://example.invalid --dart-define=SUPABASE_PUBLISHABLE_KEY=build-check-placeholder
+      - name: Build unsigned Android release APK
+        run: flutter build apk --release --dart-define=APP_ENV=development --dart-define=SUPABASE_URL=https://example.invalid --dart-define=SUPABASE_PUBLISHABLE_KEY=build-check-placeholder
+      - name: Verify INTERNET permission in packaged release manifest
+        shell: bash
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release-unsigned.apk"
+          test -f "$APK"
+          APKANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer 2>/dev/null | head -n 1)"
+          test -n "$APKANALYZER"
+          "$APKANALYZER" manifest permissions "$APK" | grep -F "android.permission.INTERNET"
+      - name: Upload unsigned release verification artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CODEX-Android-Release-Unsigned-Verification
+          path: build/app/outputs/flutter-apk/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
