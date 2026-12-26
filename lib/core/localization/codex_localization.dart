@@ -21,6 +21,8 @@ const Map<String, String> _codexEnglish = {
   "مركز تحكم المالك": "Owner control center",
   "مساحة الإدارة": "Management workspace",
   "مساحة العمل": "Workspace",
+  "تعذر تحميل صلاحيات الحساب": "Could not load account permissions",
+  "مشكلة اتصال مؤقتة منعت تجهيز مساحة العمل. بياناتك لم تتغير.": "A temporary connection issue prevented your workspace from loading. Your data has not changed.",
   "مساحة عملك في مكان واحد": "Your workspace, all in one place",
   "تابع أعمالك وفريقك ومؤشرات الأداء من لوحة واحدة.": "Track your work, team, and performance from one dashboard.",
   "مسار المبيعات": "Sales pipeline",
