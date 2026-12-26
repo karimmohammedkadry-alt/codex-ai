@@ -229,10 +229,8 @@ class AppShell extends ConsumerWidget {
                 (policy?.allows(CodexPermission.manageTasks) ?? false);
             final canSearchProjects = (policy?.allows(CodexPermission.viewProjects) ?? false) ||
                 (policy?.allows(CodexPermission.manageProjects) ?? false);
-            final canSearchSales = (policy?.allows(CodexPermission.viewSales) ?? false) ||
-                (policy?.allows(CodexPermission.manageSales) ?? false);
-            final canSearchContracts = (policy?.allows(CodexPermission.viewContracts) ?? false) ||
-                (policy?.allows(CodexPermission.manageContracts) ?? false);
+            final canSearchSales = policy?.allowsLocation('/sales') ?? false;
+            final canSearchContracts = policy?.allowsLocation('/contracts') ?? false;
             // Invoice SELECT is granted by finance.view; manage-only is not a read grant.
             final canSearchInvoices = policy?.allows(CodexPermission.viewFinance) ?? false;
             if (term.length < 2 ||
