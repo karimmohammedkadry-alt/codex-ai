@@ -19,6 +19,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
   late Future<_LifecycleData> _future;
   _LifecycleData? _cachedData;
   bool _refreshing = false;
+  bool _refreshRequested = false;
 
   static const _phaseLabels = {
     'planning': 'التخطيط',
@@ -115,7 +116,10 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
   }
 
   void _refresh() {
-    if (_refreshing) return;
+    if (_refreshing) {
+      _refreshRequested = true;
+      return;
+    }
     setState(() {
       _refreshing = true;
       _future = _load();
@@ -130,7 +134,12 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
         }
       },
     ).whenComplete(() {
-      if (mounted) setState(() => _refreshing = false);
+      if (mounted) {
+        final refreshAgain = _refreshRequested;
+        _refreshRequested = false;
+        setState(() => _refreshing = false);
+        if (refreshAgain) _refresh();
+      }
     });
   }
 
