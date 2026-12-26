@@ -486,7 +486,9 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         child: AlertDialog(
           title: Text(codexText(context, 'إضافة عضو للمشروع')),
           content: SizedBox(
-            width: 380,
+            width: MediaQuery.sizeOf(ctx).width < 600
+                ? MediaQuery.sizeOf(ctx).width * .70
+                : 380,
             child: DropdownButtonFormField<String>(
               isExpanded: true,
               items: available.map((e) => DropdownMenuItem(
