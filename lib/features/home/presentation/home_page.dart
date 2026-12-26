@@ -7,7 +7,6 @@ import '../../../core/providers/core_providers.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
-import '../../crm/domain/crm_activity.dart';
 import '../../ai/presentation/ai_operations_dashboard_panel.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../erp/presentation/finance_panels.dart';
