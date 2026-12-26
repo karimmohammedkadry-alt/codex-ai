@@ -40,7 +40,8 @@ class AppShell extends ConsumerWidget {
         location.startsWith('/reports') || location.startsWith('/erp') ||
         location.startsWith('/notifications') || location.startsWith('/ai') ||
         location.startsWith('/integrations') || location.startsWith('/infrastructure') ||
-        location.startsWith('/audit') || location.startsWith('/approvals')) return 6;
+        location.startsWith('/audit') || location.startsWith('/approvals') ||
+        location.startsWith('/help') || location.startsWith('/about')) return 6;
     return -1;
   }
 
@@ -153,11 +154,11 @@ class AppShell extends ConsumerWidget {
                     if (canOpen('/users')) _MoreItem(icon: Icons.manage_accounts_outlined, title: 'إدارة المستخدمين', selected: current.startsWith('/users'), onTap: () => _navigate(sheetContext, '/users')),
                   ],
                 ),
-                if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/settings','/profile'].any(canOpen))
+                if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/settings','/profile','/help','/about'].any(canOpen))
                   _MoreGroup(
                   title: isArabic ? 'مركز التحكم' : 'Control',
                   icon: Icons.settings_suggest_outlined,
-                  expanded: ['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/settings','/profile'].any(current.startsWith),
+                  expanded: ['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/settings','/profile','/help','/about'].any(current.startsWith),
                   children: [
                     if (canOpen('/erp')) _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية والتشغيل', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
                     if (canOpen('/approvals')) _MoreItem(icon: Icons.fact_check_outlined, title: 'مركز الموافقات', selected: current.startsWith('/approvals'), onTap: () => _navigate(sheetContext, '/approvals')),
@@ -168,6 +169,8 @@ class AppShell extends ConsumerWidget {
                     if (canOpen('/infrastructure')) _MoreItem(icon: Icons.monitor_heart_outlined, title: 'مراقبة البنية التحتية', selected: current.startsWith('/infrastructure'), onTap: () => _navigate(sheetContext, '/infrastructure')),
                     if (canOpen('/audit')) _MoreItem(icon: Icons.security_outlined, title: 'سجل المراجعة', selected: current.startsWith('/audit'), onTap: () => _navigate(sheetContext, '/audit')),
                     if (canOpen('/profile')) _MoreItem(icon: Icons.person_outline_rounded, title: 'الملف الشخصي', selected: current.startsWith('/profile'), onTap: () => _navigate(sheetContext, '/profile')),
+                    if (canOpen('/help')) _MoreItem(icon: Icons.support_agent_rounded, title: 'مركز المساعدة', selected: current.startsWith('/help'), onTap: () => _navigate(sheetContext, '/help')),
+                    if (canOpen('/about')) _MoreItem(icon: Icons.info_outline_rounded, title: 'عن CODEX', selected: current.startsWith('/about'), onTap: () => _navigate(sheetContext, '/about')),
                     if (canOpen('/settings')) _MoreItem(icon: Icons.settings_outlined, title: 'الإعدادات', selected: current == '/settings', onTap: () => _navigate(sheetContext, '/settings')),
                     if (canOpen('/settings/excel-training')) _MoreItem(icon: Icons.upload_file_outlined, title: 'استيراد العملاء Excel', selected: current.startsWith('/settings/excel-training'), onTap: () => _navigate(sheetContext, '/settings/excel-training')),
                   ],
@@ -975,6 +978,8 @@ const _workspaceSearchItems = <_WorkspaceSearchItem>[
   _WorkspaceSearchItem('الإعدادات', '/settings', Icons.settings_outlined, 'settings'),
   _WorkspaceSearchItem('استيراد العملاء Excel', '/settings/excel-training', Icons.upload_file_outlined, 'excel import clients'),
   _WorkspaceSearchItem('الملف الشخصي', '/profile', Icons.person_outline_rounded, 'profile account'),
+  _WorkspaceSearchItem('مركز المساعدة', '/help', Icons.support_agent_rounded, 'help center support'),
+  _WorkspaceSearchItem('عن CODEX', '/about', Icons.info_outline_rounded, 'about codex version'),
   _WorkspaceSearchItem('مركز السوشيال', '/social', Icons.campaign_outlined, 'social media marketing'),
 ];
 
@@ -1143,7 +1148,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                           if (canOpen('/social')) _SidebarGroup(title: 'مركز السوشيال', icon: Icons.campaign_outlined, children: [
                             _SidebarUtility(icon: Icons.campaign_outlined, label: 'مركز السوشيال', onTap: () => widget.onSelect('/social')),
                           ]),
-                          if (['/erp','/approvals','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/settings/excel-training','/profile','/settings'].any(canOpen)) _SidebarGroup(title: 'مركز التحكم', icon: Icons.admin_panel_settings_outlined, children: [
+                          if (['/erp','/approvals','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/settings/excel-training','/profile','/settings','/help','/about'].any(canOpen)) _SidebarGroup(title: 'مركز التحكم', icon: Icons.admin_panel_settings_outlined, children: [
                             if (canOpen('/erp')) _SidebarUtility(icon: Icons.account_balance_wallet_outlined, label: 'المالية والتشغيل', onTap: () => widget.onSelect('/erp')),
                             if (canOpen('/approvals')) _SidebarUtility(icon: Icons.fact_check_outlined, label: 'مركز الموافقات', onTap: () => widget.onSelect('/approvals')),
                             if (canOpen('/reports')) _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => widget.onSelect('/reports')),
@@ -1153,6 +1158,8 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                             if (canOpen('/infrastructure')) _SidebarUtility(icon: Icons.monitor_heart_outlined, label: 'مراقبة البنية التحتية', onTap: () => widget.onSelect('/infrastructure')),
                             if (canOpen('/audit')) _SidebarUtility(icon: Icons.security_outlined, label: 'سجل المراجعة', onTap: () => widget.onSelect('/audit')),
                             if (canOpen('/profile')) _SidebarUtility(icon: Icons.person_outline_rounded, label: 'الملف الشخصي', onTap: () => widget.onSelect('/profile')),
+                            if (canOpen('/help')) _SidebarUtility(icon: Icons.support_agent_rounded, label: 'مركز المساعدة', onTap: () => widget.onSelect('/help')),
+                            if (canOpen('/about')) _SidebarUtility(icon: Icons.info_outline_rounded, label: 'عن CODEX', onTap: () => widget.onSelect('/about')),
                             if (canOpen('/settings')) _SidebarUtility(icon: Icons.settings_outlined, label: 'الإعدادات', onTap: () => widget.onSelect('/settings')),
                             if (canOpen('/settings/excel-training')) _SidebarUtility(icon: Icons.upload_file_outlined, label: 'استيراد العملاء Excel', onTap: () => widget.onSelect('/settings/excel-training')),
                           ]),
