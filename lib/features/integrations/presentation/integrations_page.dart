@@ -391,59 +391,67 @@ class _IntegrationsHero extends StatelessWidget {
   final int count;
 
   @override
-  Widget build(BuildContext context) => Container(
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(19),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant.withOpacity(.7)),
       ),
-      borderRadius: BorderRadius.circular(24),
-      boxShadow: [
-        BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .14), blurRadius: 22, offset: const Offset(0, 10)),
-      ],
-    ),
-    child: Stack(
-      children: [
-        PositionedDirectional(
-          end: -34,
-          top: -50,
-          child: Icon(Icons.hub_rounded, size: 190, color: Colors.white.withValues(alpha: .055)),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Container(
-                width: 50,
-                height: 50,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .13), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: .14))),
-                child: const Icon(Icons.hub_outlined, color: Colors.white, size: 25),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('CODEX INTEGRATION CONTROL', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
-                    const SizedBox(height: 7),
-                    Text(codexText(context, 'تكاملات API والخدمات'), style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 5),
-                    Text(codexText(context, 'إدارة الخدمات المتصلة ومراجعة إعداداتها وحالة الاتصال بها.'), style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-                      child: Text(codexText(context, 'عدد التكاملات: $count'), style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: colors.primary.withOpacity(.09),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Icon(Icons.hub_outlined, color: colors.primary, size: 25),
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'CONNECTED SERVICES',
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  codexText(context, 'تكاملات API والخدمات'),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  codexText(context, 'إدارة الخدمات المتصلة ومراجعة إعداداتها وحالة الاتصال بها.'),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerHighest.withOpacity(.55),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    codexText(context, 'عدد التكاملات: $count'),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
