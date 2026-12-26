@@ -38,6 +38,7 @@ import '../../features/integrations/presentation/integrations_page.dart';
 import '../../features/infrastructure/presentation/infrastructure_page.dart';
 import '../../features/invoices/presentation/client_invoices_page.dart';
 import '../logging/app_logger.dart';
+import '../localization/codex_localization.dart';
 import '../providers/core_providers.dart';
 import '../session/session_refresh_listenable.dart';
 
@@ -90,7 +91,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/access-denied',
         name: 'access-denied',
         builder: (context, state) => Scaffold(
-          appBar: AppBar(title: const Text('صلاحية الوصول')),
+          appBar: AppBar(title: Text(codexText(context, 'صلاحية الوصول'))),
           body: const Center(
             child: Padding(
               padding: EdgeInsets.all(24),
@@ -192,7 +193,7 @@ class _AccessUnavailablePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('تعذر التحقق من الصلاحيات')),
+      appBar: AppBar(title: Text(codexText(context, 'تعذر التحقق من الصلاحيات'))),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -203,8 +204,8 @@ class _AccessUnavailablePage extends ConsumerWidget {
               children: [
                 const Icon(Icons.cloud_off_outlined, size: 46),
                 const SizedBox(height: 16),
-                const Text(
-                  'مش قادرين نتحقق من صلاحيات حسابك بسبب مشكلة اتصال مؤقتة. ده مش معناه إن وصولك مرفوض.',
+                Text(
+                  codexText(context, 'مش قادرين نتحقق من صلاحيات حسابك بسبب مشكلة اتصال مؤقتة. ده مش معناه إن وصولك مرفوض.'),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 18),
@@ -214,7 +215,7 @@ class _AccessUnavailablePage extends ConsumerWidget {
                     context.go(returnTo);
                   },
                   icon: const Icon(Icons.refresh),
-                  label: const Text('إعادة المحاولة'),
+                  label: Text(codexText(context, 'إعادة المحاولة')),
                 ),
               ],
             ),
