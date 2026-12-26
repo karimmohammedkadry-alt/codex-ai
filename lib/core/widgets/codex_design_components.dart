@@ -163,7 +163,7 @@ class CodexMetricCard extends StatelessWidget {
                 style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 5),
               Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium?.copyWith(color: CodexColors.secondary, fontWeight: FontWeight.w700)),
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w700)),
               if (caption != null) ...[
                 const SizedBox(height: 8),
                 Text(caption!, maxLines: 2, overflow: TextOverflow.ellipsis,
