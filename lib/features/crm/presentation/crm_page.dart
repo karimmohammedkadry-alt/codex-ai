@@ -135,7 +135,7 @@ class CrmPage extends ConsumerWidget {
                         ('follow_up', 'متابعات'),
                       ])
                         ChoiceChip(
-                          label: Text(option.$2),
+                          label: Text(codexText(context, option.$2)),
                           selected: typeFilter == option.$1,
                           onSelected: (_) => setLocalState(() => typeFilter = option.$1),
                         ),
