@@ -249,6 +249,12 @@ class HomePage extends ConsumerWidget {
                   SizedBox(width: width, child: _ActionTile(icon: Icons.people_alt_outlined, title: codexText(context, 'إدارة العملاء'), subtitle: codexText(context, 'ملفات العملاء وبيانات التواصل'), onTap: () => context.go('/clients'))),
                 if (policy?.allowsLocation('/crm') ?? false)
                   SizedBox(width: width, child: _ActionTile(icon: Icons.hub_outlined, title: codexText(context, 'CRM والمتابعات'), subtitle: codexText(context, 'سجل التواصل ومواعيد المتابعة'), onTap: () => context.go('/crm'))),
+                if (policy?.allowsLocation('/sales') ?? false)
+                  SizedBox(width: width, child: _ActionTile(icon: Icons.trending_up_rounded, title: codexText(context, 'مسار المبيعات'), subtitle: codexText(context, 'الفرص ومراحل إغلاق الصفقات'), onTap: () => context.go('/sales'))),
+                if (policy?.allowsLocation('/projects') ?? false)
+                  SizedBox(width: width, child: _ActionTile(icon: Icons.account_tree_outlined, title: codexText(context, 'المشروعات'), subtitle: codexText(context, 'متابعة التنفيذ والتسليمات'), onTap: () => context.go('/projects'))),
+                if (policy?.allowsLocation('/calendar') ?? false)
+                  SizedBox(width: width, child: _ActionTile(icon: Icons.calendar_month_outlined, title: codexText(context, 'التقويم'), subtitle: codexText(context, 'المواعيد والجدول اليومي'), onTap: () => context.go('/calendar'))),
                 if (policy?.allowsLocation('/tasks') ?? false)
                   SizedBox(width: width, child: _ActionTile(icon: Icons.task_alt_outlined, title: codexText(context, 'إدارة المهام'), subtitle: codexText(context, 'تنظيم ومتابعة تنفيذ العمل'), onTap: () => context.go('/tasks'))),
                 if (policy?.allowsLocation('/chat') ?? false)
