@@ -120,106 +120,54 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
 
 class _ProfileHero extends StatelessWidget {
-  const _ProfileHero({
-    required this.name,
-    required this.username,
-    required this.role,
-    required this.jobTitle,
-    required this.department,
-  });
-
+  const _ProfileHero({required this.name, required this.username, required this.role, required this.jobTitle, required this.department});
   final String name;
   final String username;
   final String role;
   final String jobTitle;
   final String department;
-
   @override
-  Widget build(BuildContext context) => Container(
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-      ),
-      borderRadius: BorderRadius.circular(24),
-      boxShadow: [
-        BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .14), blurRadius: 22, offset: const Offset(0, 11)),
-      ],
-    ),
-    child: Stack(
-      children: [
-        PositionedDirectional(
-          end: -34,
-          top: -48,
-          child: Container(
-            width: 170,
-            height: 170,
-            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .09), width: 1.2)),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(19),
-                  border: Border.all(color: Colors.white.withValues(alpha: .17)),
-                ),
-                child: const Icon(Icons.manage_accounts_rounded, color: Colors.white, size: 34),
-              ),
-              const SizedBox(width: 15),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('CODEX ACCOUNT', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.15)),
-                    const SizedBox(height: 7),
-                    Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, height: 1.2)),
-                    const SizedBox(height: 4),
-                    Text('@$username', textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 9),
-                    Wrap(
-                      spacing: 7,
-                      runSpacing: 6,
-                      children: [
-                        _ProfileTag(label: role, icon: Icons.shield_outlined),
-                        if (jobTitle.isNotEmpty) _ProfileTag(label: jobTitle, icon: Icons.work_outline_rounded),
-                        if (department.isNotEmpty) _ProfileTag(label: department, icon: Icons.apartment_rounded),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: theme.dividerColor.withOpacity(.8))),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CircleAvatar(radius: 27, backgroundColor: theme.colorScheme.primary.withOpacity(.10),
+          child: Icon(Icons.person_outline_rounded, size: 29, color: theme.colorScheme.primary)),
+        const SizedBox(width: 15),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('CODEX ACCOUNT', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.primary, letterSpacing: 1.1, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 6),
+          Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 3),
+          Text('@$username', textDirection: TextDirection.ltr, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 11),
+          Wrap(spacing: 7, runSpacing: 7, children: [
+            _ProfileTag(label: role, icon: Icons.shield_outlined),
+            if (jobTitle.isNotEmpty) _ProfileTag(label: jobTitle, icon: Icons.work_outline_rounded),
+            if (department.isNotEmpty) _ProfileTag(label: department, icon: Icons.apartment_rounded),
+          ]),
+        ])),
+      ]),
+    );
+  }
 }
-
 class _ProfileTag extends StatelessWidget {
   const _ProfileTag({required this.label, required this.icon});
   final String label;
   final IconData icon;
-
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withValues(alpha: .12))),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: const Color(0xFFBFD4FF), size: 12),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest.withOpacity(.55), borderRadius: BorderRadius.circular(30)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 13, color: theme.colorScheme.primary),
         const SizedBox(width: 5),
-        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800))),
-      ],
-    ),
-  );
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w800)),
+      ]),
+    );
+  }
 }
