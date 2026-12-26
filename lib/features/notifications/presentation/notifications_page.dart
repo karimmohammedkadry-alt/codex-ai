@@ -136,44 +136,74 @@ class _NotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final overdue = item.category == 'task_overdue';
-    final color = overdue ? Colors.red : Colors.orange;
+    final color = overdue ? colors.error : colors.primary;
     final date = item.createdAt.toLocal();
     final dateText = date.day.toString() + '/' +
         date.month.toString() + '/' + date.year.toString() +
         ' • ' + date.hour.toString().padLeft(2, '0') +
         ':' + date.minute.toString().padLeft(2, '0');
     return Card(
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: color.withOpacity(.12),
-          child: Icon(overdue ? Icons.warning_amber_rounded : Icons.schedule, color: color),
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        decoration: BoxDecoration(
+          border: BorderDirectional(
+            start: BorderSide(
+              color: item.isRead ? colors.outlineVariant : color,
+              width: item.isRead ? 2 : 4,
+            ),
+          ),
         ),
-        title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: Text(item.body + '\n' + dateText),
-        isThreeLine: true,
-        trailing: item.isRead
-            ? const Icon(Icons.done_all, color: Colors.green)
-            : IconButton(
-                tooltip: codexText(context, 'تمييز كمقروء'),
-                icon: const Icon(Icons.done),
-                onPressed: () async {
-                  try {
-                    await ref.read(notificationsRepositoryProvider).markRead(item.id);
-                    if (context.mounted) onRead();
-                    ref.invalidate(notificationsProvider);
-                  } catch (error, stackTrace) {
-                    AppLogger.error('Mark notification as read failed', error, stackTrace);
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(codexText(context, 'تعذر حفظ حالة القراءة.'))),
-                    );
-                  }
-                },
-              ),
-        onTap: () {
-          final destination = notificationRouteFor(item);
-          if (destination != null) context.push(destination);
-        },
+        child: ListTile(
+          contentPadding: const EdgeInsetsDirectional.fromSTEB(14, 10, 10, 10),
+          leading: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: color.withOpacity(.09),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(
+              overdue ? Icons.warning_amber_rounded : Icons.notifications_none_rounded,
+              color: color,
+            ),
+          ),
+          title: Text(
+            item.title,
+            style: TextStyle(
+              fontWeight: item.isRead ? FontWeight.w600 : FontWeight.w900,
+            ),
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Text(item.body + '\\n' + dateText),
+          ),
+          isThreeLine: true,
+          trailing: item.isRead
+              ? Icon(Icons.done_all_rounded, color: colors.tertiary)
+              : IconButton(
+                  tooltip: codexText(context, 'تمييز كمقروء'),
+                  icon: const Icon(Icons.check_circle_outline_rounded),
+                  onPressed: () async {
+                    try {
+                      await ref.read(notificationsRepositoryProvider).markRead(item.id);
+                      if (context.mounted) onRead();
+                      ref.invalidate(notificationsProvider);
+                    } catch (error, stackTrace) {
+                      AppLogger.error('Mark notification as read failed', error, stackTrace);
+                      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(codexText(context, 'تعذر حفظ حالة القراءة.'))),
+                      );
+                    }
+                  },
+                ),
+          onTap: () {
+            final destination = notificationRouteFor(item);
+            if (destination != null) context.push(destination);
+          },
+        ),
       ),
     );
   }
@@ -202,57 +232,55 @@ class _NotificationsHero extends StatelessWidget {
   const _NotificationsHero();
 
   @override
-  Widget build(BuildContext context) => Container(
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant.withOpacity(.65)),
       ),
-      borderRadius: BorderRadius.circular(24),
-      boxShadow: [
-        BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .13), blurRadius: 22, offset: const Offset(0, 10)),
-      ],
-    ),
-    child: Stack(
-      children: [
-        PositionedDirectional(
-          end: -28,
-          top: -45,
-          child: Container(
-            width: 160,
-            height: 160,
-            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .09), width: 1.2)),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: colors.primary.withOpacity(.09),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Icon(Icons.notifications_active_outlined, color: colors.primary, size: 24),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .13), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withValues(alpha: .14))),
-                child: const Icon(Icons.notifications_active_outlined, color: Colors.white, size: 24),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('CODEX NOTIFICATION CENTER', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
-                    SizedBox(height: 7),
-                    Text(codexText(context, 'مركز الإشعارات'), style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
-                    SizedBox(height: 5),
-                    Text(codexText(context, 'تنبيهات المهام والمتابعات ومواعيد التسليم في مكان واحد.'), style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, height: 1.6)),
-                  ],
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'WORKSPACE UPDATES',
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.0,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 6),
+                Text(
+                  codexText(context, 'مركز الإشعارات'),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  codexText(context, 'تنبيهات المهام والمتابعات ومواعيد التسليم في مكان واحد.'),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
