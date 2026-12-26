@@ -1,5 +1,5 @@
 -- Queue business events for an authenticated employee to explicitly request AI analysis.
--- This migration is source-only on D9 until separately approved for Production.
+-- Applied to Production as migration version 20261226231435; filename mirrors the Production ledger.
 
 create table if not exists public.codex_ai_automation_requests (
   id uuid primary key default gen_random_uuid(),
