@@ -141,7 +141,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               border: Border.all(color: const Color(0xFFDBEAFE)),
                             ),
                             alignment: Alignment.center,
-                            child: const Text(
+                            child: Text(
                               'C',
                               style: TextStyle(
                                 color: Color(0xFF2563EB),
