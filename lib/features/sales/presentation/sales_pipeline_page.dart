@@ -374,9 +374,9 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         appBar: AppBar(
           title: Text(codexText(context, 'المبيعات وعروض الأسعار')),
           actions: [IconButton(onPressed: _refresh, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh))],
-          bottom: TabBar(controller: _tabs, tabs: const [
-            Tab(icon: Icon(Icons.filter_alt_outlined), text: 'فرص البيع'),
-            Tab(icon: Icon(Icons.request_quote_outlined), text: 'عروض الأسعار'),
+          bottom: TabBar(controller: _tabs, tabs: [
+            Tab(icon: const Icon(Icons.filter_alt_outlined), text: codexText(context, 'فرص البيع')),
+            Tab(icon: const Icon(Icons.request_quote_outlined), text: codexText(context, 'عروض الأسعار')),
           ]),
         ),
         body: FutureBuilder<_SalesSnapshot>(
@@ -406,11 +406,11 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
                 child: Row(children: [
-                  Expanded(child: _SalesMetric(label: 'الفرص المفتوحة', value: '${data.opportunities.where((e) => !['won','lost'].contains(e['stage'])).length}', icon: Icons.track_changes)),
+                  Expanded(child: _SalesMetric(label: codexText(context, 'الفرص المفتوحة'), value: '${data.opportunities.where((e) => !['won','lost'].contains(e['stage'])).length}', icon: Icons.track_changes)),
                   const SizedBox(width: 8),
-                  Expanded(child: _SalesMetric(label: 'القيمة المرجحة', value: _money(weighted), icon: Icons.insights_outlined)),
+                  Expanded(child: _SalesMetric(label: codexText(context, 'القيمة المرجحة'), value: _money(weighted), icon: Icons.insights_outlined)),
                   const SizedBox(width: 8),
-                  Expanded(child: _SalesMetric(label: 'مبيعات ناجحة', value: _money(won), icon: Icons.check_circle_outline)),
+                  Expanded(child: _SalesMetric(label: codexText(context, 'مبيعات ناجحة'), value: _money(won), icon: Icons.check_circle_outline)),
                 ]),
               ),
               Expanded(child: TabBarView(controller: _tabs, children: [
@@ -422,10 +422,21 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         ),
         floatingActionButton: (canManage || canCreateOwnSales) ? FloatingActionButton.extended(
           onPressed: () async {
-            final data = await _future;
-            if (!mounted) return;
+            _SalesSnapshot? data = _cachedSnapshot;
+            if (data == null) {
+              try {
+                data = await _future;
+              } catch (_) {
+                if (mounted) _message(codexText(context, 'تعذر تحميل بيانات المبيعات. حدّث الصفحة وحاول مرة أخرى.'));
+                return;
+              }
+            }
+            if (!mounted || data == null) return;
+            if (data.clients.isEmpty) {
+              _message(codexText(context, 'لا توجد قائمة عملاء متاحة. تأكد من صلاحية عرض العملاء أو أضف عميلًا أولًا.'));
+              return;
+            }
             if (_tabs.index == 0) {
-              if (data.clients.isEmpty) { _message('أضف عميلًا أولًا قبل إنشاء فرصة بيع.'); return; }
               _addOpportunity(data);
             } else {
               _addQuotation(data);
@@ -491,7 +502,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
               ),
               for (final entry in _stages.entries)
                 ChoiceChip(
-                  label: Text(entry.value),
+                  label: Text(codexText(context, entry.value)),
                   selected: stageFilter == entry.key,
                   onSelected: (_) => setLocalState(() => stageFilter = entry.key),
                 ),
@@ -576,9 +587,9 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                     Text('${codexText(context, 'المصدر')}: ${row['source']}', style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, runSpacing: 8, children: [
-                    _InfoPill('القيمة', '${_money((row['amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
-                    _InfoPill('احتمال الإغلاق', '${row['probability']}%'),
-                    if (row['expected_close_date'] != null) _InfoPill('الإغلاق المتوقع', row['expected_close_date'].toString()),
+                    _InfoPill(codexText(context, 'القيمة'), '${_money((row['amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
+                    _InfoPill(codexText(context, 'احتمال الإغلاق'), '${row['probability']}%'),
+                    if (row['expected_close_date'] != null) _InfoPill(codexText(context, 'الإغلاق المتوقع'), row['expected_close_date'].toString()),
                   ]),
                   Align(
                     alignment: AlignmentDirectional.centerEnd,
@@ -599,7 +610,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                       DropdownButton<String>(
                         value: _stages.containsKey(row['stage']) ? row['stage'] as String : 'lead',
                         underline: const SizedBox.shrink(),
-                        items: _stages.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+                        items: _stages.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(codexText(context, e.value)))).toList(),
                         onChanged: (v) { if (v != null) _changeStage(row, v); },
                       ),
                       if (canManage) DropdownButton<String>(
@@ -635,12 +646,12 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
             child: ListTile(
               leading: const CircleAvatar(child: Icon(Icons.request_quote_outlined)),
               title: Text(row['quote_number'] as String? ?? codexText(context, 'عرض سعر'), style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text('${_clientName(data,row['client_id'] as String?)} • ${_quoteStatuses[row['status']] ?? row['status']}'),
+              subtitle: Text('${_clientName(data,row['client_id'] as String?)} • ${codexText(context, _quoteStatuses[row['status']] ?? row['status']?.toString() ?? 'غير محدد')}'),
               trailing: (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid) || canCreateInvoice || canManageContracts) ? PopupMenuButton<String>(
                 onSelected: (v) {
                   if(v=='create_contract') {
                     if(row['status']=='accepted') _createContractFromQuote(row);
-                    else _message('يجب قبول عرض السعر قبل إنشاء العقد.');
+                    else _message(codexText(context, 'يجب قبول عرض السعر قبل إنشاء العقد.'));
                   } else if(v=='create_invoice') {
                     if(row['status']=='accepted' && canCreateInvoice) _createInvoiceFromQuote(row);
                   } else if (_quoteStatuses.containsKey(v) &&
@@ -650,7 +661,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                 },
                 itemBuilder: (_) => [
                   if (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid))
-                    ..._quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))),
+                    ..._quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(codexText(context, e.value)))),
                   if(row['status']=='accepted' && canManageContracts) PopupMenuItem(value:'create_contract',child:Text(codexText(context, 'إنشاء مسودة عقد'))),
                   if(row['status']=='accepted' && canCreateInvoice) PopupMenuItem(value:'create_invoice',child:Text(codexText(context, 'إنشاء مسودة فاتورة'))),
                 ],
