@@ -122,6 +122,20 @@ class AppShell extends ConsumerWidget {
                     if (canOpen('/automation')) _MoreItem(icon: Icons.bolt_outlined, title: 'الأتمتة', selected: current.startsWith('/automation'), onTap: () => _navigate(sheetContext, '/automation')),
                   ],
                 ),
+                if (canOpen('/social'))
+                  _MoreGroup(
+                    title: isArabic ? 'مركز السوشيال' : 'Social',
+                    icon: Icons.campaign_outlined,
+                    expanded: current.startsWith('/social'),
+                    children: [
+                      _MoreItem(
+                        icon: Icons.campaign_outlined,
+                        title: 'مركز السوشيال',
+                        selected: current.startsWith('/social'),
+                        onTap: () => _navigate(sheetContext, '/social'),
+                      ),
+                    ],
+                  ),
                 if (['/chat','/attendance','/targets','/users'].any(canOpen))
                   _MoreGroup(
                   title: isArabic ? 'مركز الفريق' : 'Team',
@@ -560,7 +574,7 @@ class AppShell extends ConsumerWidget {
     final visibleSelected = safeVisibleDestinations.indexWhere((destination) => destination.location == selectedPath);
     // Mobile prioritizes the four daily destinations. Less-frequent modules
     // stay in the permission-aware "More" sheet instead of crowding the dock.
-    const phonePriority = ['/home', '/clients', '/tasks', '/chat'];
+    const phonePriority = ['/home', '/clients', '/sales', '/tasks'];
     final phoneDestinations = <_ShellDestination>[
       for (final path in phonePriority)
         ...destinations.where((destination) =>
