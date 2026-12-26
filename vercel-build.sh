@@ -18,7 +18,8 @@ fi
 : "${SUPABASE_PUBLISHABLE_KEY:?SUPABASE_PUBLISHABLE_KEY is required for this deployment}"
 APP_ENV="${APP_ENV:-development}"
 
-flutter pub get
+# Fail instead of silently rewriting pubspec.lock when dependency resolution drifts.
+flutter pub get --enforce-lockfile
 git diff --exit-code -- pubspec.lock
 # Tests run in the dedicated final verification phase, not during deployment.
 flutter build web --release \
