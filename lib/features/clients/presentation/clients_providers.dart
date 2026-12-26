@@ -30,6 +30,12 @@ final clientsProvider = FutureProvider<List<Client>>((ref) async {
     rethrow;
   }
 });
+final clientsDashboardCountProvider = FutureProvider<int>((ref) async {
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  if (policy?.allows(CodexPermission.viewClients) != true) return 0;
+  return ref.watch(clientsRepositoryProvider).getActiveClientCount();
+});
+
 final clientsActionsProvider = Provider<ClientsActions>((ref) => ClientsActions(ref));
 
 final clientAssigneeNamesProvider = FutureProvider<Map<String, String>>((ref) async {
