@@ -53,7 +53,7 @@ async function isPwnedPassword(password: string): Promise<boolean> {
 
 
 async function cleanupFailedCreate(
-  admin: ReturnType<typeof createClient>,
+  admin: any,
   userId: string,
   actorId: string,
   reason: string,
