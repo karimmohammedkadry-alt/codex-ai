@@ -66,5 +66,5 @@ jobs:
             exit "$analyze_status"
           fi
       - name: Run widget and unit tests
-        if: ${{ steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: flutter test --no-pub --reporter expanded
