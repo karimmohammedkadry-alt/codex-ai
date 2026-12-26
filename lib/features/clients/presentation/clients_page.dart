@@ -8,6 +8,7 @@ import 'package:excel_plus/excel_plus.dart' hide Border;
 import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'dart:async';
 import 'dart:typed_data';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/providers/core_providers.dart';
@@ -34,8 +35,21 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
   String? _assignment;
   String? _assignedEmployee;
   String? _phoneFilter;
+  Timer? _searchDebounce;
+
+  void _onSearchChanged(String _) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) setState(() {});
+    });
+  }
+
   @override
-  void dispose() { _search.dispose(); super.dispose(); }
+  void dispose() {
+    _searchDebounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
 
 
   Future<void> _exportClients(List<Client> clients) async {
@@ -277,7 +291,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
               ]),
             ],
             const SizedBox(height: 16),
-            TextField(controller: _search, onChanged: (_) => setState(() {}), textDirection: Directionality.of(context), decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: codexText(context, 'ابحث بالاسم أو الشركة أو الهاتف'), suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close), tooltip: codexText(context, 'مسح البحث'), onPressed: () { _search.clear(); setState(() {}); }))),
+            TextField(controller: _search, onChanged: _onSearchChanged, textDirection: Directionality.of(context), decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: codexText(context, 'ابحث بالاسم أو الشركة أو الهاتف'), suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close), tooltip: codexText(context, 'مسح البحث'), onPressed: () { _search.clear(); setState(() {}); }))),
             const SizedBox(height: 10),
             LayoutBuilder(builder: (context, constraints) {
               final columns = constraints.maxWidth >= 760
