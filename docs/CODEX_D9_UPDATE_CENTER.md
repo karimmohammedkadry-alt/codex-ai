@@ -2,9 +2,12 @@
 
 ## Update manifest contract
 
-The client checks for updates only when built with
-`--dart-define=CODEX_UPDATE_MANIFEST_URL=https://...`.
-The endpoint must be HTTPS and return JSON with this shape:
+The client checks GitHub Releases by default at the repository's latest-release
+endpoint. Publish a tagged GitHub Release with a version tag such as `v2.1.0`
+and attach platform installers (`.exe`/`.msi`, `.apk`, `.dmg`, or `.AppImage`).
+The app opens the matching installer when available, or the release page if no
+matching installer is attached. A custom HTTPS JSON manifest can override the
+default using `--dart-define=CODEX_UPDATE_MANIFEST_URL=https://...` and this shape:
 
 ```json
 {
@@ -44,5 +47,7 @@ except for its built-in New Year window.
 5. Supply the manifest URL at build time. Without it, update checking remains
    disabled and cannot block sign-in or workspace access.
 
-Current app version remains 2.0.0 until a real release is prepared. No release,
-deployment, or production setting is changed by this stage.
+Current app version remains 2.0.0+1 until a real release is prepared. No release,
+deployment, or production setting is changed by this stage. For a GitHub Release,
+add a line such as `codex-campaign: ramadan` to the release body to select one of
+the seasonal artwork themes.

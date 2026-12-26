@@ -8,7 +8,7 @@ class AppConfig {
   static const defaultLocale = 'ar';
   static const supportEnglish = true;
   static const environment = String.fromEnvironment('APP_ENV', defaultValue: 'development');
-  static const updateManifestUrl = String.fromEnvironment('CODEX_UPDATE_MANIFEST_URL');
+  static const updateManifestUrl = String.fromEnvironment('CODEX_UPDATE_MANIFEST_URL', defaultValue: 'https://api.github.com/repos/karimmohammedkadry-alt/codex-ai/releases/latest');
   static const campaignOverride = String.fromEnvironment('CODEX_CAMPAIGN', defaultValue: 'auto');
   static bool get isProduction => environment.toLowerCase() == 'production';
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
