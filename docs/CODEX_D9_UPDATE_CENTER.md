@@ -40,12 +40,13 @@ except for its built-in New Year window.
 ## Safe rollout
 
 1. Publish and verify platform installers/store releases first.
-2. Publish the manifest only after every listed URL is live and verified.
-3. Increase `version` and, when needed, `minimum_supported_version`.
+2. Create a GitHub Release with a semantic version tag after the installers are live.
+3. The app checks the latest release automatically; use a custom manifest only
+   when you need per-platform URLs, localized notes, or a minimum supported version.
 4. Keep `force_update` false for normal releases. Mandatory updates cannot be
-   deferred in the app.
-5. Supply the manifest URL at build time. Without it, update checking remains
-   disabled and cannot block sign-in or workspace access.
+   deferred when a valid HTTPS update destination is available.
+5. If GitHub Releases are unavailable in a deployment, configure a custom HTTPS
+   manifest with `CODEX_UPDATE_MANIFEST_URL`. A failed check never blocks sign-in.
 
 Current app version remains 2.0.0+1 until a real release is prepared. No release,
 deployment, or production setting is changed by this stage. For a GitHub Release,
