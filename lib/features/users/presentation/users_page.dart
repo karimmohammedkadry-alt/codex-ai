@@ -1230,48 +1230,6 @@ class _TeamManagementHero extends StatelessWidget {
   }
 }
 
-class _HeroCapability extends StatelessWidget {
-  const _HeroCapability({required this.icon, required this.label});
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-    decoration: BoxDecoration(
-      color: Colors.white.withOpacity(.10),
-      borderRadius: BorderRadius.circular(30),
-      border: Border.all(color: Colors.white.withOpacity(.13)),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: const Color(0xFFBBD7FF), size: 13),
-        const SizedBox(width: 5),
-        Text(label, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700)),
-      ],
-    ),
-  );
-}
-
-class _OrbitNode extends StatelessWidget {
-  const _OrbitNode({required this.icon});
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 30,
-    height: 30,
-    decoration: BoxDecoration(
-      color: const Color(0xFF17458F),
-      shape: BoxShape.circle,
-      border: Border.all(color: Colors.white.withOpacity(.65)),
-      boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 12, offset: Offset(0, 5))],
-    ),
-    child: Icon(icon, color: Colors.white, size: 15),
-  );
-}
-
 class _TeamMetric extends StatelessWidget {
   const _TeamMetric({
     required this.label,
