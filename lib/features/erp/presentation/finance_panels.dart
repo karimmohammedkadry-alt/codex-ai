@@ -1127,7 +1127,6 @@ class _FinanceMetric extends StatelessWidget {
   const _FinanceMetric({required this.label, required this.value, required this.icon});
   final String label, value;
   final IconData icon;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1135,85 +1134,14 @@ class _FinanceMetric extends StatelessWidget {
     return Container(
       width: 176,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: theme.dividerColor.withOpacity(.62)),
-        boxShadow: [
-          BoxShadow(
-            color: color.withOpacity(.045),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: color.withOpacity(.10),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(icon, color: color, size: 19),
-              ),
-              const Spacer(),
-              Icon(Icons.trending_up_rounded,
-                  size: 16, color: theme.colorScheme.onSurfaceVariant.withOpacity(.55)),
-            ],
-          ),
-          const SizedBox(height: 13),
-          Text(
-            value,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-              height: 1.25,
-              fontFeatures: const [],
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            codexText(context, label),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              height: 1.4,
-            ),
-          ),
-        ],
-      ),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(15), border: Border.all(color: theme.dividerColor.withOpacity(.7))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: 36, height: 36, decoration: BoxDecoration(color: color.withOpacity(.09), borderRadius: BorderRadius.circular(11)), child: Icon(icon, color: color, size: 19)),
+        const SizedBox(height: 11),
+        Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900, height: 1.25)),
+        const SizedBox(height: 5),
+        Text(codexText(context, label), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.35)),
+      ]),
     );
   }
 }
-
-String _paymentType(dynamic value) => switch (value) {
-  'deposit' => 'مقدم',
-  'milestone' => 'دفعة مرحلة',
-  'final' => 'دفعة تسليم',
-  'subscription' => 'اشتراك',
-  _ => 'أخرى',
-};
-
-String _expenseCategory(dynamic value) => switch (value) {
-  'software' => 'برامج وأدوات',
-  'hosting' => 'استضافة ودومينات',
-  'marketing' => 'تسويق',
-  'equipment' => 'معدات',
-  'transport' => 'انتقالات',
-  'office' => 'مكتب',
-  _ => 'أخرى',
-};
-
-String _interval(dynamic value) => switch (value) {
-  'monthly' => 'شهري',
-  'quarterly' => 'ربع سنوي',
-  'yearly' => 'سنوي',
-  _ => 'غير محدد',
-};
