@@ -2318,5 +2318,9 @@ const Map<String, String> _codexPrefixes = {
   "تم تجهيز التقرير للحفظ بنجاح.": "The report is ready and was handed off for saving.",
   "جاري الإرسال...": "Sending...",
   "تعذر تحديث قائمة المستخدمين. القائمة السابقة ما زالت ظاهرة.": "Could not refresh the user directory. The previous list is still visible.",  "إجراءات المساعد": "Assistant actions",
+  "كلمة المرور لازم تكون 6 أحرف على الأقل.": "Password must be at least 6 characters.",
+  "كلمة المرور الجديدة (6 أحرف على الأقل)": "New password (at least 6 characters)",
+  "كلمة المرور (6 أحرف على الأقل)": "Password (at least 6 characters)",
+  "استخدم 6 أحرف على الأقل": "Use at least 6 characters.",
 
 };
