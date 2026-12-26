@@ -35,5 +35,5 @@ The following functions are active in the live `CODEX SYSTEM` Supabase project, 
 - Source review and read-only deployed-function comparisons were performed.
 - No AI provider request was sent as a test, so live Gemini response behavior was not exercised.
 - Flutter format/analyze, automated tests, app builds, and visual QA remain deferred to Stage 8.
-- No Vercel build or deployment was run.
+- No manual Vercel deployment was initiated. The branch's automatic Vercel integration checks reported `Deployment rate limited — retry in 24 hours` for `codex-ai` and `codex-system`; no successful deployment was recorded.
 - No merge to the default branch was performed.

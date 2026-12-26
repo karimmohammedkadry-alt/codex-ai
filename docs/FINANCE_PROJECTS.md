@@ -30,5 +30,5 @@ This document records the current source-level review and changes for invoices, 
 ## Validation limits
 - This remains a source-level review. Flutter format/analyze, automated tests, database integration checks, and visual QA are deferred to Stage 8.
 - No test environment was created.
-- No Vercel build or deployment was run.
+- No manual Vercel deployment was initiated. The branch's automatic Vercel integration checks reported `Deployment rate limited — retry in 24 hours` for `codex-ai` and `codex-system`; no successful deployment was recorded.
 - No merge to the default branch was performed.

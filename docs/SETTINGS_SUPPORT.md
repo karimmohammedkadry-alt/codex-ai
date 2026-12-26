@@ -32,5 +32,5 @@ This document records the source-level review of the authenticated settings and 
 ## Validation limits
 - Source review and read-only deployed Edge Function comparison were performed.
 - No Flutter format/analyze, automated tests, app builds, or visual QA were run; these remain deferred to Stage 8.
-- No Vercel build or deployment was run.
+- No manual Vercel deployment was initiated. The branch's automatic Vercel integration checks reported `Deployment rate limited — retry in 24 hours` for `codex-ai` and `codex-system`; no successful deployment was recorded.
 - No merge to the default branch was performed.

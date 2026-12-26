@@ -44,4 +44,4 @@ This stage establishes the signed-out entry experience, branded loading state, r
 ## Validation status
 - Source-level inspections and targeted source assertions were performed during implementation.
 - Flutter formatting, analyzer, builds, emulator/device checks, visual comparison, and automated tests have **not** been run in this stage. They remain scheduled for the final QA stage.
-- No Vercel build or deployment was run.
+- No manual Vercel deployment was initiated. The branch's automatic Vercel integration checks reported `Deployment rate limited — retry in 24 hours` for `codex-ai` and `codex-system`; no successful deployment was recorded.
