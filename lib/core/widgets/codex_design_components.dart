@@ -206,8 +206,14 @@ class CodexPanel extends StatelessWidget {
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(CodexColors.radiusLg),
         border: Border.all(color: theme.dividerColor),
-        boxShadow: const [
-          BoxShadow(color: Color(0x070D2740), blurRadius: 20, offset: Offset(0, 6)),
+        boxShadow: [
+          BoxShadow(
+            color: theme.brightness == Brightness.dark
+                ? Colors.black.withOpacity(.18)
+                : const Color(0x070D2740),
+            blurRadius: theme.brightness == Brightness.dark ? 16 : 20,
+            offset: const Offset(0, 6),
+          ),
         ],
       ),
       child: Column(
