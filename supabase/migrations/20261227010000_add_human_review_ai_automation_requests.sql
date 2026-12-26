@@ -172,7 +172,7 @@ begin
   end if;
 
   v_actor_uid := coalesce(
-    public.current_firebase_uid(),
+    private.current_firebase_uid(),
     to_jsonb(new)->>'created_by_uid',
     to_jsonb(new)->>'owner_uid'
   );
