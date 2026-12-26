@@ -267,16 +267,6 @@ class TasksPage extends ConsumerWidget {
                     ),
                   ),
                 const SizedBox(height: 14),
-                LayoutBuilder(builder: (context, box) {
-                  final columns = box.maxWidth >= 760 ? 3 : box.maxWidth >= 420 ? 3 : 1;
-                  final gap = 10.0;
-                  final width = (box.maxWidth - gap * (columns - 1)) / columns;
-                  return Wrap(spacing: gap, runSpacing: gap, children: [
-                    SizedBox(width: width, child: _SummaryCard(label: 'كل المهام', value: '${items.length}', icon: Icons.checklist)),
-                    SizedBox(width: width, child: _SummaryCard(label: 'مفتوحة', value: '$open', icon: Icons.pending_actions)),
-                    SizedBox(width: width, child: _SummaryCard(label: 'متأخرة', value: '$overdue', icon: Icons.warning_amber_rounded)),
-                  ]);
-                }),
                 const SizedBox(height: 16),
                 TextField(
                   onChanged: (value) => setLocalState(() { searchQuery = value; visibleCount = 50; }),
