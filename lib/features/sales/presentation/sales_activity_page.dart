@@ -39,7 +39,9 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
 
   Future<_SalesActivityData> _load() async {
     final policy = await ref.read(accessPolicyProvider.future);
-    if (policy?.allows(CodexPermission.viewSales) != true) {
+    if (policy?.allows(CodexPermission.viewSales) != true &&
+        policy?.allows(CodexPermission.manageSales) != true &&
+        policy?.allows(CodexPermission.createOwnSales) != true) {
       throw StateError('لا تملك صلاحية عرض سجل المبيعات.');
     }
     final db = ref.read(supabaseClientProvider);
@@ -95,8 +97,10 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
     final canManage = policy?.allows(CodexPermission.manageSales) ?? false;
     final isOpportunityMember = opportunity['owner_uid']?.toString() == currentUid ||
         opportunity['created_by_uid']?.toString() == currentUid;
-    if (policy == null || !policy.allows(CodexPermission.viewSales) ||
-        (!canManage && !isOpportunityMember)) {
+    final canAccessSales = policy?.allows(CodexPermission.viewSales) == true ||
+        policy?.allows(CodexPermission.manageSales) == true ||
+        policy?.allows(CodexPermission.createOwnSales) == true;
+    if (!canAccessSales || (!canManage && !isOpportunityMember)) {
       _message('تسجيل نشاط يتطلب صلاحية إدارة المبيعات أو أن تكون مسؤولًا عن الفرصة.');
       return;
     }
@@ -132,8 +136,10 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
     final isOpportunityMember = opportunity['owner_uid']?.toString() == uid ||
         opportunity['created_by_uid']?.toString() == uid;
     final isPerformer = activity['performed_by_uid']?.toString() == uid;
-    if (policy == null || !policy.allows(CodexPermission.viewSales) ||
-        (!canManage && (!isPerformer || !isOpportunityMember))) {
+    final canAccessSales = policy?.allows(CodexPermission.viewSales) == true ||
+        policy?.allows(CodexPermission.manageSales) == true ||
+        policy?.allows(CodexPermission.createOwnSales) == true;
+    if (!canAccessSales || (!canManage && (!isPerformer || !isOpportunityMember))) {
       _message('إكمال المتابعة متاح لمنفّذ النشاط أو مدير المبيعات ضمن صلاحيات الفرصة.');
       return;
     }
@@ -159,7 +165,9 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
   @override
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
-    final canView = policy?.allows(CodexPermission.viewSales) ?? false;
+    final canView = policy?.allows(CodexPermission.viewSales) == true ||
+        policy?.allows(CodexPermission.manageSales) == true ||
+        policy?.allows(CodexPermission.createOwnSales) == true;
     final canManageSales = policy?.allows(CodexPermission.manageSales) ?? false;
     final uid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(
