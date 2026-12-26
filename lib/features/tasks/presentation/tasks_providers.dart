@@ -324,7 +324,7 @@ class TasksActions {
     try {
       await ref.read(tasksRepositoryProvider).saveTask(task);
       ref.invalidate(tasksProvider);
-    ref.invalidate(tasksDashboardProvider);
+      ref.invalidate(tasksDashboardProvider);
     } catch (error, stackTrace) {
       AppLogger.error('Task save failed', error, stackTrace);
       rethrow;
@@ -349,7 +349,7 @@ class TasksActions {
     try {
       final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
       ref.invalidate(tasksProvider);
-    ref.invalidate(tasksDashboardProvider);
+      ref.invalidate(tasksDashboardProvider);
       ref.invalidate(offlineTaskStatusQueueProvider);
       return summary;
     } on TimeoutException catch (error, stackTrace) {
@@ -359,7 +359,7 @@ class TasksActions {
       if (error.code != null && error.code!.isNotEmpty) {
         ref.invalidate(offlineTaskStatusQueueProvider);
         ref.invalidate(tasksProvider);
-    ref.invalidate(tasksDashboardProvider);
+        ref.invalidate(tasksDashboardProvider);
         rethrow;
       }
       return _pendingSummary(outbox, uid, error, stackTrace);
@@ -417,7 +417,7 @@ class TasksActions {
     try {
       await ref.read(tasksRepositoryProvider).deleteTask(id);
       ref.invalidate(tasksProvider);
-    ref.invalidate(tasksDashboardProvider);
+      ref.invalidate(tasksDashboardProvider);
     } catch (error, stackTrace) {
       AppLogger.error('Task deletion failed', error, stackTrace);
       rethrow;
