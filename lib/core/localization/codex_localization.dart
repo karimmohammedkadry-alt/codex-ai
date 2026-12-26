@@ -15,6 +15,11 @@ String codexText(BuildContext context, String arabic) {
 }
 
 const Map<String, String> _codexEnglish = {
+  "صباح الخير": "Good morning",
+  "نهارك سعيد": "Good afternoon",
+  "مساء الخير": "Good evening",
+  "مساحة عملك في مكان واحد": "Your workspace, all in one place",
+  "تابع أعمالك وفريقك ومؤشرات الأداء من لوحة واحدة.": "Track your work, team, and performance from one dashboard.",
   "إغلاق": "Close",
   "تأكيد النشر الخارجي": "Confirm external publication",
   "CODEX لا ينشر تلقائيًا على المنصة. الصق رابط المنشور المنشور بالفعل لتسجيله كدليل.": "CODEX does not publish to platforms automatically. Paste the URL of the post that is already live as evidence.",
