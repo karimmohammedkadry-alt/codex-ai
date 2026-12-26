@@ -105,7 +105,8 @@ class UserManagementRepository {
     while (true) {
       final rows = await _client
           .from('app_users')
-          .select('firebase_uid,username,full_name,email,role,is_active,department,job_title')
+          .select('firebase_uid,username,full_name,email,role,is_active,department,job_title,deleted_at')
+          .isFilter('deleted_at', null)
           .order('full_name')
           .order('firebase_uid')
           .range(offset, offset + pageSize - 1);
@@ -172,6 +173,10 @@ class UserManagementRepository {
       if (department?.trim().isNotEmpty == true) 'department': department!.trim(),
       if (jobTitle?.trim().isNotEmpty == true) 'job_title': jobTitle!.trim(),
     });
+  }
+
+  Future<void> deleteUser(String uid) async {
+    await _client.rpc('delete_codex_user', params: {'p_target_uid': uid});
   }
 
   Future<void> setRole(String uid, String role) async {

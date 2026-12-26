@@ -203,7 +203,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             textInputAction: TextInputAction.next,
                             onFieldSubmitted: (_) => advanceEmployeeForm(dialogContext, 2),
                             decoration: InputDecoration(
-                              labelText: codexText(context, 'كلمة المرور (12 حرف على الأقل)'),
+                              labelText: codexText(context, 'كلمة المرور (4 أحرف على الأقل)'),
                               prefixIcon: const Icon(Icons.lock_outline_rounded),
                               suffixIcon: IconButton(
                                 onPressed: () => setDialogState(() => passwordVisible = !passwordVisible),
@@ -211,7 +211,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                 tooltip: passwordVisible ? codexText(context, 'إخفاء كلمة المرور') : codexText(context, 'إظهار كلمة المرور'),
                               ),
                             ),
-                            validator: (v) => v == null || !PasswordSecurityService.meetsMinimumStrength(v) ? 'استخدم 12 حرفًا على الأقل' : null,
+                            validator: (v) => v == null || !PasswordSecurityService.meetsMinimumStrength(v) ? 'استخدم 4 أحرف على الأقل' : null,
                           ),
                           const SizedBox(height: 20),
                           _FormGroupLabel(title: codexText(context, 'الدور والتخصص'), subtitle: codexText(context, 'الدور يحدد مستوى الوصول، والقسم يحدد طبيعة العمل.')),
@@ -1014,6 +1014,14 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                             () => _run(() => ref.read(userManagementRepositoryProvider)!.setActive(visibleUsers[i].uid, active)),
                                           );
                                         },
+                                        onDelete: () {
+                                          _uiFeedback();
+                                          _confirm(
+                                            'حذف الحساب',
+                                            'سيتم إخفاء حساب ${visibleUsers[i].fullName} وإيقافه وإلغاء جلساته. سجلاته المرتبطة بالمهام والعملاء والفواتير ستظل محفوظة.',
+                                            () => _run(() => ref.read(userManagementRepositoryProvider)!.deleteUser(visibleUsers[i].uid)),
+                                          );
+                                        },
                                         onPermissions: () {
                                           _uiFeedback();
                                           _managePermissions(visibleUsers[i]);
@@ -1592,6 +1600,7 @@ class _ManagedUserCard extends StatefulWidget {
     required this.onDepartmentChanged,
     required this.onRoleChanged,
     required this.onActiveChanged,
+    required this.onDelete,
     required this.onPermissions,
     required this.onTemplates,
   });
@@ -1602,6 +1611,7 @@ class _ManagedUserCard extends StatefulWidget {
   final ValueChanged<String?> onDepartmentChanged;
   final ValueChanged<String?> onRoleChanged;
   final ValueChanged<bool> onActiveChanged;
+  final VoidCallback onDelete;
   final VoidCallback onPermissions;
   final VoidCallback onTemplates;
 
@@ -1845,6 +1855,16 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                                 minimumSize: const Size(0, 38),
                                 padding: const EdgeInsets.symmetric(horizontal: 10),
                                 foregroundColor: user.isActive ? const Color(0xFFB45309) : const Color(0xFF12805B),
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: widget.busy ? null : widget.onDelete,
+                              icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                              label: Text(codexText(context, 'حذف')),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 38),
+                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                foregroundColor: const Color(0xFFB42318),
                               ),
                             ),
                           ],
