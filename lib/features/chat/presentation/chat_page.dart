@@ -315,8 +315,19 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           _teamMode != teamMode) {
         return;
       }
+      final loadedIds = _messages.map((message) => message['id']).toSet();
+      final newlyLoadedCount = messages
+          .where((message) => !loadedIds.contains(message['id']))
+          .length;
+      final hadNoMessages = _messages.isEmpty;
       setState(() {
         _unreadCounts = unreadCounts;
+        if (hadNoMessages) {
+          _hasOlderMessages = rows.length > _messagePageSize;
+          _messageOffset = messages.length;
+        } else if (newlyLoadedCount > 0) {
+          _messageOffset += newlyLoadedCount;
+        }
         final merged = <String, Map<String, dynamic>>{
           for (final message in _messages)
             message['id'] as String: message,
