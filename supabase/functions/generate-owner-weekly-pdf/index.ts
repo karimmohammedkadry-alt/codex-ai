@@ -5,12 +5,7 @@ import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
 import { drawArabicText, shapeArabicText } from "npm:naqqash@0.2.0/pdf-lib";
 
-const arabicRegularBytes = await Deno.readFile(
-  new URL("./fonts/NotoNaskhArabic-Regular.ttf", import.meta.url),
-);
-const arabicBoldBytes = await Deno.readFile(
-  new URL("./fonts/NotoNaskhArabic-Bold.ttf", import.meta.url),
-);
+import { arabicRegularBytes, arabicBoldBytes } from "./fonts_base64.ts";
 
 const corsHeaders = {  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-cron-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
