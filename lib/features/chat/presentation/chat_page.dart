@@ -285,6 +285,30 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         }
       }
 
+      final unreadRows = <Map<String, dynamic>>[];
+      var unreadOffset = 0;
+      const unreadPageSize = 1000;
+      while (true) {
+        final page = await client
+            .from('internal_messages')
+            .select('id,sender_uid')
+            .eq('recipient_uid', uid)
+            .eq('team_wide', false)
+            .isFilter('read_at', null)
+            .order('id')
+            .range(unreadOffset, unreadOffset + unreadPageSize - 1);
+        unreadRows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < unreadPageSize) break;
+        unreadOffset += page.length;
+      }
+      final unreadCounts = <String, int>{};
+      for (final row in unreadRows) {
+        final sender = row['sender_uid'] as String?;
+        if (sender != null) {
+          unreadCounts[sender] = (unreadCounts[sender] ?? 0) + 1;
+        }
+      }
+
       if (!mounted ||
           _uid != uid ||
           _recipient != recipient ||
@@ -292,6 +316,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         return;
       }
       setState(() {
+        _unreadCounts = unreadCounts;
         final merged = <String, Map<String, dynamic>>{
           for (final message in _messages)
             message['id'] as String: message,
@@ -452,6 +477,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     if (!_teamMode && _recipient == null) return;
     final client = ref.read(supabaseClientProvider);
     if (client == null || _uid == null) return;
+    final sendRecipient = _recipient;
+    final sendTeamMode = _teamMode;
+    final sendUid = _uid!;
     final pendingId = 'pending-${DateTime.now().microsecondsSinceEpoch}';
     final pendingCreatedAt = DateTime.now().toUtc().toIso8601String();
     final messageBody = typedBody.isEmpty && file != null
@@ -488,9 +516,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         throw StateError('حجم الملف غير صالح أو يتجاوز 20 ميجابايت.');
       }
       final message = await client.from('internal_messages').insert({
-        'sender_uid': _uid,
-        'recipient_uid': _teamMode ? null : _recipient,
-        'team_wide': _teamMode,
+        'sender_uid': sendUid,
+        'recipient_uid': sendTeamMode ? null : sendRecipient,
+        'team_wide': sendTeamMode,
         'body': messageBody,
       }).select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at').single();
       if (file != null && fileBytes != null) {
@@ -552,7 +580,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       if (mounted) {
         setState(() {
           _messages.removeWhere((item) => item['id'] == pendingId || item['id'] == message['id']);
-          _messages.add(Map<String, dynamic>.from(message));
+          if (_uid == sendUid && _recipient == sendRecipient && _teamMode == sendTeamMode) {
+            _messages.add(Map<String, dynamic>.from(message));
+          }
           _selectedAttachment = null;
           _selectedAttachmentSize = null;
         });
@@ -561,7 +591,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       if (mounted) {
         setState(() {
           _messages.removeWhere((item) => item['id'] == pendingId);
-          if (_composer.text.isEmpty) _composer.text = typedBody;
+          if (_uid == sendUid &&
+              _recipient == sendRecipient &&
+              _teamMode == sendTeamMode &&
+              _composer.text.isEmpty) {
+            _composer.text = typedBody;
+          }
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(_chatError(error))),
