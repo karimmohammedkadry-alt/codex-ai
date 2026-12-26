@@ -163,13 +163,13 @@ class HomePage extends ConsumerWidget {
                 if (clients != null)
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'العملاء'), icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clients.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'إجمالي العملاء المسجلين'))),
                 if (tasks != null) ...[
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'كل المهام'), icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'كل المهام المسندة لفريقك'))),
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام مفتوحة'), icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج متابعة'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'كل المهام'), icon: Icons.task_alt_outlined, color: const Color(0xFF2563EB), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'كل المهام المسندة لفريقك'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام مفتوحة'), icon: Icons.pending_actions_outlined, color: const Color(0xFF60A5FA), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج متابعة'))),
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام متأخرة'), icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.dueAt?.isBefore(DateTime.now()) == true && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج تدخل'))),
                 ],
                 if (activities != null) ...[
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'أنشطة CRM'), icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تفاعلات الفريق مع العملاء'))),
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'متابعات معلقة'), icon: Icons.event_repeat_outlined, color: const Color(0xFF0891B2), value: activities.when(data: (v) => '${v.where((a) => a.isFollowUp && a.status == CrmFollowUpStatus.pending).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'فرص لا تفقدها'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'أنشطة CRM'), icon: Icons.hub_outlined, color: const Color(0xFF2563EB), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تفاعلات الفريق مع العملاء'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'متابعات معلقة'), icon: Icons.event_repeat_outlined, color: const Color(0xFF60A5FA), value: activities.when(data: (v) => '${v.where((a) => a.isFollowUp && a.status == CrmFollowUpStatus.pending).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'فرص لا تفقدها'))),
                 ],
               ]);
             }),
@@ -341,14 +341,70 @@ class _MetricCard extends StatelessWidget {
 class _ActionTile extends StatelessWidget {
   const _ActionTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
   final IconData icon; final String title, subtitle; final VoidCallback onTap;
-  @override Widget build(BuildContext context) => Card(child: InkWell(borderRadius: BorderRadius.circular(16), onTap: onTap, child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [
-    Container(width: 44, height: 44, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withOpacity(.08), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: Theme.of(context).colorScheme.primary)),
-    const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)), const SizedBox(height: 4), Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10))])),
-    Icon(
-      Directionality.of(context) == TextDirection.rtl
-          ? Icons.arrow_back_ios_new_rounded
-          : Icons.arrow_forward_ios_rounded,
-      size: 14,
-    ),
-  ]))));
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outlineVariant.withOpacity(.75)),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colors.primary.withOpacity(.09),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: colors.primary),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontSize: 10,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? Icons.arrow_back_ios_new_rounded
+                    : Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: colors.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
