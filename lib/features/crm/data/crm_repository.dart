@@ -88,12 +88,10 @@ class SupabaseCrmRepository implements CrmRepository {
     }
 
     Future<int> countPendingFollowUps(String table) async {
-      final response = await _client.from(table).select(
-        'id',
-        const FetchOptions(count: CountOption.exact, head: true),
-      ).eq('follow_up_status', 'pending')
+      return await _client.from(table)
+          .count(CountOption.exact)
+          .eq('follow_up_status', 'pending')
           .or('activity_type.eq.follow_up,follow_up_at.not.is.null');
-      return response.count;
     }
 
     final results = await Future.wait([
