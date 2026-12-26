@@ -18,6 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - name: Install backup tooling
+        run: |
+          set -euo pipefail
+
       - name: Validate required backup configuration
         env:
           SUPABASE_DB_URL: ${{ secrets.CODEX_BACKUP_DB_URL }}
@@ -110,13 +114,9 @@ jobs:
           AGE_RECIPIENT: ${{ vars.CODEX_BACKUP_AGE_RECIPIENT }}
         run: |
           set -euo pipefail
-          find backup -type f -print0 | sort -z | xargs -0 sha256sum > backup/SHA256SUMS
+          find backup -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > backup/SHA256SUMS
           tar -czf codex-production-backup.tar.gz backup
           age -r "$AGE_RECIPIENT" -o codex-production-backup.tar.gz.age codex-production-backup.tar.gz
-          age -d -i <(printf '%s' "$AGE_RECIPIENT") codex-production-backup.tar.gz.age >/dev/null 2>&1 && {
-            echo 'Unexpected decrypt success using public recipient; aborting.'
-            exit 1
-          } || true
           test -s codex-production-backup.tar.gz.age
           sha256sum codex-production-backup.tar.gz.age > codex-production-backup.tar.gz.age.sha256
 
