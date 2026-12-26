@@ -3,6 +3,7 @@ import '../domain/client.dart';
 
 abstract interface class ClientsRepository {
   Future<List<Client>> getClients({bool includeArchived = false});
+  Future<int> getActiveClientCount();
   Future<void> saveClient(Client client);
   Future<void> archiveClient(String id);
   Future<void> restoreClient(String id);
@@ -51,6 +52,15 @@ class SupabaseClientsRepository implements ClientsRepository {
       offset += pageSize;
     }
     return clients;
+  }
+
+  @override
+  Future<int> getActiveClientCount() async {
+    final response = await _client.from('clients')
+        .select('id')
+        .eq('is_archived', false)
+        .count(CountOption.exact);
+    return response.count;
   }
 
   @override
@@ -115,6 +125,10 @@ class DemoClientsRepository implements ClientsRepository {
   @override
   Future<List<Client>> getClients({bool includeArchived = false}) async =>
       List.unmodifiable(_clients.where((client) => client.isArchived == includeArchived));
+  @override
+  Future<int> getActiveClientCount() async =>
+      _clients.where((client) => !client.isArchived).length;
+
   @override
   Future<void> saveClient(Client client) async {
     final index = _clients.indexWhere((c) => c.id == client.id);
