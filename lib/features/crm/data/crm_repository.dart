@@ -71,24 +71,26 @@ class SupabaseCrmRepository implements CrmRepository {
     for (var offset = 0; offset < clientIds.length; offset += 100) {
       batches.add(clientIds.skip(offset).take(100).toList(growable: false));
     }
-    final clientResults = await Future.wait(
-      batches.map((batch) async {
-        try {
-          return await _client
-              .from('clients')
-              .select('id,full_name,phone')
-              .inFilter('id', batch);
-        } catch (_) {
-          // Timeline records can still be displayed without client directory fields.
-          return const <dynamic>[];
+    for (var offset = 0; offset < batches.length; offset += 4) {
+      final clientResults = await Future.wait(
+        batches.skip(offset).take(4).map((batch) async {
+          try {
+            return await _client
+                .from('clients')
+                .select('id,full_name,phone')
+                .inFilter('id', batch);
+          } catch (_) {
+            // Timeline records can still be displayed without client directory fields.
+            return const <dynamic>[];
+          }
+        }),
+      );
+      for (final clients in clientResults) {
+        for (final row in clients) {
+          final id = row['id'] as String;
+          names[id] = row['full_name'] as String? ?? '';
+          phones[id] = row['phone'] as String? ?? '';
         }
-      }),
-    );
-    for (final clients in clientResults) {
-      for (final row in clients) {
-        final id = row['id'] as String;
-        names[id] = row['full_name'] as String? ?? '';
-        phones[id] = row['phone'] as String? ?? '';
       }
     }
 
