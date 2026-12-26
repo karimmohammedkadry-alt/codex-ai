@@ -36,7 +36,13 @@ async function matchesCronSecret(value: string): Promise<boolean> {
 function ascii(value: unknown, fallback = "-"): string {
   // Preserve Arabic and other Unicode text; strip only control characters.
   const raw = String(value ?? "");
-  const cleaned = raw.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim();
+  // Noto Naskh covers Arabic plus Latin; discard unsupported symbols so
+  // pdf-lib's embedded font never fails on emoji or unrelated scripts.
+  const cleaned = raw
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/[^\x20-\x7E\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   return cleaned || fallback;
 }
 
