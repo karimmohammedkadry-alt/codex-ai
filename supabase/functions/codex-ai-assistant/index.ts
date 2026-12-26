@@ -167,6 +167,11 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
 
   try {
     const body = await req.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return new Response(JSON.stringify({ error: "بيانات طلب الخدمة غير صالحة." }), {
+        status: 400, headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
     const serviceId = typeof body.service_id === "string" ? body.service_id.trim() : "";
     const service = AI_SERVICES[serviceId];
     if (!service) {
