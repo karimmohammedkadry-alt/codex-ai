@@ -665,6 +665,45 @@ class _WorkspaceTopBar extends ConsumerWidget {
   const _WorkspaceTopBar({required this.onSearch});
   final VoidCallback onSearch;
 
+  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final english = languageCode == 'en';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.logout_rounded),
+        title: Text(english ? 'Sign out' : 'تسجيل الخروج'),
+        content: Text(english
+            ? 'Are you sure you want to sign out of your CODEX workspace?'
+            : 'هل أنت متأكد أنك تريد تسجيل الخروج من مساحة عمل CODEX؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(english ? 'Cancel' : 'إلغاء'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            icon: const Icon(Icons.logout_rounded, size: 18),
+            label: Text(english ? 'Sign out' : 'تسجيل الخروج'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await ref.read(sessionRepositoryProvider).signOut();
+      if (context.mounted) context.go('/login');
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(english
+              ? 'Could not sign out. Please try again.'
+              : 'تعذر تسجيل الخروج، حاول مرة أخرى.')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -749,6 +788,11 @@ class _WorkspaceTopBar extends ConsumerWidget {
                 onPressed: () => context.go('/profile'),
                 icon: const Icon(Icons.account_circle_outlined),
               ),
+            IconButton(
+              tooltip: _localizedMenuText('تسجيل الخروج', languageCode),
+              onPressed: () => _confirmSignOut(context, ref),
+              icon: const Icon(Icons.logout_rounded),
+            ),
           ]),
         );
       }),
