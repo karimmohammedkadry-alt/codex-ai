@@ -193,14 +193,19 @@ class EncryptedTaskStatusOutbox {
     List<TaskItem> recentTasks,
   ) => _serialized(() async {
         if (uid.isEmpty) throw ArgumentError.value(uid, 'uid');
-        final payload = utf8.encode(jsonEncode({
-          'version': 1,
-          'summary': summary,
-          'tasks': recentTasks.take(maxSnapshotTasks)
-              .map(_taskSnapshotToJson).toList(growable: false),
-        }));
-        if (payload.length > maxSnapshotBytes) {
-          throw StateError('Offline task dashboard snapshot exceeds its safe size limit.');
+        var selected = recentTasks.take(maxSnapshotTasks).toList(growable: false);
+        late List<int> payload;
+        while (true) {
+          payload = utf8.encode(jsonEncode({
+            'version': 1,
+            'summary': summary,
+            'tasks': selected.map(_taskSnapshotToJson).toList(growable: false),
+          }));
+          if (payload.length <= maxSnapshotBytes) break;
+          if (selected.length <= 1) {
+            throw StateError('Offline task dashboard snapshot exceeds its safe size limit.');
+          }
+          selected = selected.take((selected.length / 2).floor()).toList(growable: false);
         }
         final keyBytes = await _loadOrCreateKey(uid);
         final encrypted = await _cipher.encrypt(
