@@ -16,14 +16,37 @@ import '../domain/task_item.dart';
 import 'tasks_providers.dart';
 
 class _TasksHero extends StatelessWidget {
-  const _TasksHero();
-
+  const _TasksHero({required this.total, required this.open, required this.overdue});
+  final int total, open, overdue;
   @override
-  Widget build(BuildContext context) => CodexPageHeader(
-        icon: Icons.task_alt_rounded,
-        title: codexText(context, 'مركز إدارة المهام'),
-        subtitle: codexText(context, 'خطط بوضوح، وزّع المسؤوليات، وتابع الإنجاز.'),
-      );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: CodexColors.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 46, height: 46, decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.task_alt_rounded, color: CodexColors.primary)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(codexText(context, 'مركز العمليات / المهام'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .5)),
+            const SizedBox(height: 4),
+            Text(codexText(context, 'لوحة تنفيذ المهام'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          ])),
+        ]),
+        const SizedBox(height: 8),
+        Text(codexText(context, 'رتّب الأولويات، راقب مواعيد التسليم، واعرف مسؤول كل مهمة وما يحتاج تدخل منك.'), style: theme.textTheme.bodyMedium?.copyWith(color: CodexColors.secondary, height: 1.5)),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: _SummaryCard(label: codexText(context, 'كل المهام'), value: '$total', icon: Icons.checklist_rounded)),
+          const SizedBox(width: 8),
+          Expanded(child: _SummaryCard(label: codexText(context, 'مفتوحة'), value: '$open', icon: Icons.pending_actions_rounded)),
+          const SizedBox(width: 8),
+          Expanded(child: _SummaryCard(label: codexText(context, 'متأخرة'), value: '$overdue', icon: Icons.warning_amber_rounded, danger: overdue > 0)),
+        ]),
+      ]),
+    );
+  }
 }
 String _offlineTaskStatusLabel(BuildContext context, String status) =>
     switch (status) {
@@ -129,7 +152,7 @@ class TasksPage extends ConsumerWidget {
               return ListView(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
               children: [
-                const _TasksHero(),
+                _TasksHero(total: items.length, open: open, overdue: overdue),
                 if (initialTaskId != null) ...[
                   const SizedBox(height: 12),
                   Container(
@@ -1280,22 +1303,25 @@ TaskItem _copyTask(TaskItem task, {TaskStatus? status}) => TaskItem(
 String _date(DateTime date) => '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.label, required this.value, required this.icon});
+  const _SummaryCard({required this.label, required this.value, required this.icon, this.danger = false});
   final String label;
   final String value;
   final IconData icon;
+  final bool danger;
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(children: [
-        Icon(icon, color: CodexColors.primary),
-        const SizedBox(height: 5),
-        Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        Text(label, style: const TextStyle(fontSize: 11, color: CodexColors.secondary)),
+  Widget build(BuildContext context) {
+    final color = danger ? CodexColors.danger : CodexColors.primary;
+    return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(color: CodexColors.surfaceMuted, borderRadius: BorderRadius.circular(13), border: Border.all(color: CodexColors.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, color: color, size: 18),
+        const SizedBox(height: 6),
+        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, color: danger ? color : null)),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
       ]),
-    ),
-  );
+    );
+  }
 }
 
 
