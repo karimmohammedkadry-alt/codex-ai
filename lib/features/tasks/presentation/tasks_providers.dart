@@ -87,21 +87,34 @@ final tasksProvider = AsyncNotifierProvider<TasksNotifier, List<TaskItem>>(
 );
 
 class TasksNotifier extends AsyncNotifier<List<TaskItem>> {
+  bool _refreshRequested = false;
+  bool _refreshing = false;
+
   @override
-  Future<List<TaskItem>> build() {
+  Future<List<TaskItem>> build() async {
     // Keep these dependencies reactive while allowing quiet refreshes to use
     // read() outside build without putting the page back into a loading state.
     ref.watch(accessPolicyProvider);
     ref.watch(sessionUserProvider);
     ref.watch(supabaseClientProvider);
     ref.watch(encryptedTaskStatusOutboxProvider);
-    return _loadTasks(ref);
+    var tasks = await _loadTasks(ref);
+    // A write can finish while the first list request is still in flight.
+    // Reconcile once so the just-created/edited task is not lost from the view.
+    if (_refreshRequested) {
+      _refreshRequested = false;
+      tasks = await _loadTasks(ref);
+    }
+    return tasks;
   }
 
   Future<void> refreshQuietly() async {
-    if (state.isLoading || ref.read(accessPolicyProvider).valueOrNull == null) {
+    if (ref.read(accessPolicyProvider).valueOrNull == null) return;
+    if (state.isLoading || _refreshing) {
+      _refreshRequested = true;
       return;
     }
+    _refreshing = true;
     final previous = state.valueOrNull;
     try {
       final fresh = await _loadTasks(ref);
@@ -110,6 +123,12 @@ class TasksNotifier extends AsyncNotifier<List<TaskItem>> {
       // Preserve the last visible list on a transient refresh failure.
       if (previous == null) state = AsyncError(error, stackTrace);
       AppLogger.warning('Quiet task refresh deferred; keeping current list', error, stackTrace);
+    } finally {
+      _refreshing = false;
+      if (_refreshRequested && !state.isLoading) {
+        _refreshRequested = false;
+        unawaited(refreshQuietly());
+      }
     }
   }
 
