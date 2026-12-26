@@ -291,9 +291,27 @@ class CrmPage extends ConsumerWidget {
 
 class _Metric extends StatelessWidget {
   const _Metric({required this.title, required this.value, required this.icon, this.danger = false});
-  final String title, value; final IconData icon; final bool danger;
-  @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: danger ? Colors.red : Theme.of(context).colorScheme.primary), const SizedBox(height: 8), Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold, color: danger ? Colors.red : null)), Text(title, maxLines: 2, style: Theme.of(context).textTheme.bodySmall)])));
+  final String title, value;
+  final IconData icon;
+  final bool danger;
+  @override
+  Widget build(BuildContext context) {
+    final color = danger ? CodexColors.danger : CodexColors.primary;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: CodexColors.border)),
+      child: Row(children: [
+        Container(width: 38, height: 38, decoration: BoxDecoration(color: color.withOpacity(.09), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 20)),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, color: danger ? color : null)),
+          Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+        ])),
+      ]),
+    );
+  }
 }
+
 class _ActivityCard extends StatelessWidget {
   const _ActivityCard({required this.item, required this.onComplete, required this.onDelete, required this.canDelete, required this.canComplete});
   final CrmActivity item; final VoidCallback onComplete, onDelete; final bool canDelete, canComplete;
@@ -344,11 +362,23 @@ class _EmptyState extends StatelessWidget { _EmptyState(); @override Widget buil
 
 class _CrmHero extends StatelessWidget {
   const _CrmHero();
-
   @override
-  Widget build(BuildContext context) => CodexPageHeader(
-        icon: Icons.hub_outlined,
-        title: codexText(context, 'إدارة علاقات العملاء'),
-        subtitle: codexText(context, 'كل تواصل له سياق، وكل متابعة لها موعد. راقب العلاقة مع العميل من أول تواصل وحتى إتمام الصفقة.'),
-      );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: CodexColors.border)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: 46, height: 46, decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.hub_outlined, color: CodexColors.primary)),
+        const SizedBox(width: 13),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(codexText(context, 'BUSINESS HUB  /  CUSTOMER RELATIONSHIP'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .5)),
+          const SizedBox(height: 4),
+          Text(codexText(context, 'مركز متابعة علاقات العملاء'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 5),
+          Text(codexText(context, 'كل مكالمة ورسالة واجتماع وموعد متابعة في سجل واحد؛ اعرف المطلوب الآن، والمتأخر، وآخر تواصل مع كل عميل.'), style: theme.textTheme.bodyMedium?.copyWith(color: CodexColors.secondary, height: 1.55)),
+        ])),
+      ]),
+    );
+  }
 }
