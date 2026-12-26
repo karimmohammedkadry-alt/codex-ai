@@ -109,7 +109,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final configured = ref.watch(supabaseReadyProvider);
-    final english = _english;
+    final english = ref.watch(preferredLocaleProvider) == 'en';
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -165,6 +165,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         const SizedBox(height: 9),
                         TextFormField(
                           controller: _usernameController,
+                          onChanged: (_) {
+                            if (_errorMessage != null) {
+                              setState(() => _errorMessage = null);
+                            }
+                          },
                           textDirection: TextDirection.ltr,
                           textAlign: TextAlign.left,
                           textInputAction: TextInputAction.next,
@@ -182,6 +187,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         const SizedBox(height: 9),
                         TextFormField(
                           controller: _passwordController,
+                          onChanged: (_) {
+                            if (_errorMessage != null) {
+                              setState(() => _errorMessage = null);
+                            }
+                          },
                           obscureText: _hidePassword,
                           textDirection: TextDirection.ltr,
                           textAlign: TextAlign.left,
