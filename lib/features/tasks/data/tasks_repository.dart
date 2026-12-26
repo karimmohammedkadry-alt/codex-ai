@@ -168,7 +168,7 @@ class SupabaseTasksRepository implements TasksRepository {
         .inFilter('status', const ['todo', 'in_progress', 'blocked'])
         .order('due_at', ascending: true, nullsFirst: false)
         .order('id', ascending: true)
-        .limit(100);
+        .limit(200);
     final rowsById = <String, Map<String, dynamic>>{
       for (final row in activeRows)
         row['id'] as String: Map<String, dynamic>.from(row),
