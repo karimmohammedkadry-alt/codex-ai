@@ -383,13 +383,21 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
             return Column(children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-                child: Row(children: [
-                  Expanded(child: _SalesMetric(label: 'الفرص المفتوحة', value: '${data.opportunities.where((e) => !['won','lost'].contains(e['stage'])).length}', icon: Icons.track_changes)),
-                  const SizedBox(width: 8),
-                  Expanded(child: _SalesMetric(label: 'القيمة المرجحة', value: _money(weighted), icon: Icons.insights_outlined)),
-                  const SizedBox(width: 8),
-                  Expanded(child: _SalesMetric(label: 'مبيعات ناجحة', value: _money(won), icon: Icons.check_circle_outline)),
-                ]),
+                child: LayoutBuilder(builder: (context, constraints) {
+                  final columns = constraints.maxWidth < 420 ? 2 : 3;
+                  const gap = 8.0;
+                  final itemWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
+                  final metrics = <Widget>[
+                    _SalesMetric(label: 'الفرص المفتوحة', value: '${data.opportunities.where((e) => !['won','lost'].contains(e['stage'])).length}', icon: Icons.track_changes),
+                    _SalesMetric(label: 'القيمة المرجحة', value: _money(weighted), icon: Icons.insights_outlined),
+                    _SalesMetric(label: 'مبيعات ناجحة', value: _money(won), icon: Icons.check_circle_outline),
+                  ];
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [for (final metric in metrics) SizedBox(width: itemWidth, child: metric)],
+                  );
+                }),
               ),
               Expanded(child: TabBarView(controller: _tabs, children: [
                 _opportunities(data, canManage, canCreateOwnSales, currentUid),
@@ -1031,8 +1039,7 @@ class _SalesMetric extends StatelessWidget {
   final String label, value;
   final IconData icon;
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: Container(
+  Widget build(BuildContext context) => Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(15), border: Border.all(color: CodexColors.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1042,7 +1049,6 @@ class _SalesMetric extends StatelessWidget {
         const SizedBox(height: 2),
         Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
       ]),
-    ),
   );
 }
 class _InfoPill extends StatelessWidget {
