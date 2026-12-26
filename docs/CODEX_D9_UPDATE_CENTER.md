@@ -29,7 +29,9 @@ Use a real HTTPS release/download URL for each supported platform. The app does
 not install packages silently: it opens the official platform download or store
 page. Web releases should point to the deployed web app or release page.
 The manifest can select `standard`, `new_year`, `ramadan`, or `eid` for
-seasonal workspace artwork. If omitted, the app uses the standard theme,
+seasonal workspace artwork. A build-time `--dart-define=CODEX_CAMPAIGN=...`
+can also pin a campaign for previewing; valid values are `auto`, `standard`,
+`new_year`, `ramadan`, and `eid`. If omitted, the app uses the standard theme,
 except for its built-in New Year window.
 
 ## Safe rollout

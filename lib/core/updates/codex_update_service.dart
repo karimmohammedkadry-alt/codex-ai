@@ -9,7 +9,8 @@ import '../config/app_config.dart';
 enum CodexCampaign { standard, newYear, ramadan, eid }
 
 CodexCampaign parseCodexCampaign(String? value) {
-  switch (value?.toLowerCase()) {
+  final requested = value?.toLowerCase();
+  switch (requested) {
     case 'new_year':
     case 'new-year':
       return CodexCampaign.newYear;
@@ -19,16 +20,25 @@ CodexCampaign parseCodexCampaign(String? value) {
       return CodexCampaign.eid;
     case 'standard':
       return CodexCampaign.standard;
-    default:
-      if (AppConfig.campaignOverride != 'auto') {
-        return parseCodexCampaign(AppConfig.campaignOverride);
-      }
-      final now = DateTime.now();
-      if ((now.month == 12 && now.day >= 25) || (now.month == 1 && now.day <= 7)) {
-        return CodexCampaign.newYear;
-      }
-      return CodexCampaign.standard;
   }
+  if (requested == null || requested == 'auto') {
+    switch (AppConfig.campaignOverride.toLowerCase()) {
+      case 'new_year':
+      case 'new-year':
+        return CodexCampaign.newYear;
+      case 'ramadan':
+        return CodexCampaign.ramadan;
+      case 'eid':
+        return CodexCampaign.eid;
+      case 'standard':
+        return CodexCampaign.standard;
+    }
+  }
+  final now = DateTime.now();
+  if ((now.month == 12 && now.day >= 25) || (now.month == 1 && now.day <= 7)) {
+    return CodexCampaign.newYear;
+  }
+  return CodexCampaign.standard;
 }
 
 class CodexUpdateInfo {

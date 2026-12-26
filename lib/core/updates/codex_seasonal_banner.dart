@@ -176,12 +176,16 @@ class _CampaignArtworkPainter extends CustomPainter {
     switch (campaign) {
       case CodexCampaign.newYear:
         _fireworks(canvas, size);
+        break;
       case CodexCampaign.ramadan:
         _ramadan(canvas, size);
+        break;
       case CodexCampaign.eid:
         _eid(canvas, size);
+        break;
       case CodexCampaign.standard:
         _workspace(canvas, size);
+        break;
     }
   }
 
