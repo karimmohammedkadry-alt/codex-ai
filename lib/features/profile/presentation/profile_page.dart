@@ -97,21 +97,89 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       appBar: AppBar(title: Text(codexText(context, 'الملف الشخصي'))),
       body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920), child: ListView(padding: const EdgeInsets.fromLTRB(18, 18, 18, 36), children: [
         _ProfileHero(name: fullName, username: username, role: role, jobTitle: jobTitle, department: department),
-        const SizedBox(height: 28),
-        Text(codexText(context, 'الاسم الظاهر'), style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        TextField(controller: _displayName, maxLength: 100, decoration: InputDecoration(labelText: codexText(context, 'اسم العرض'), border: OutlineInputBorder(), prefixIcon: Icon(Icons.badge_outlined))),
-        const SizedBox(height: 8),
-        FilledButton.icon(
-          onPressed: _savingName ? null : _saveDisplayName,
-          icon: const Icon(Icons.save_outlined),
-          label: Text(_savingName ? codexText(context, 'جارٍ الحفظ...') : codexText(context, 'حفظ الاسم')),
+        const SizedBox(height: 14),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Icon(Icons.badge_outlined, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 9),
+                  Text(
+                    codexText(context, 'الاسم الظاهر'),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+                  ),
+                ]),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _displayName,
+                  maxLength: 100,
+                  decoration: InputDecoration(
+                    labelText: codexText(context, 'اسم العرض'),
+                    border: const OutlineInputBorder(),
+                    prefixIcon: const Icon(Icons.person_outline_rounded),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: FilledButton.icon(
+                    onPressed: _savingName ? null : _saveDisplayName,
+                    icon: const Icon(Icons.save_outlined),
+                    label: Text(_savingName ? codexText(context, 'جارٍ الحفظ...') : codexText(context, 'حفظ الاسم')),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: 24), Text(codexText(context, 'تغيير كلمة المرور'), style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        TextField(controller: _newPassword, obscureText: true, decoration: InputDecoration(labelText: codexText(context, 'كلمة المرور الجديدة (12 حرف على الأقل)'), border: OutlineInputBorder(), prefixIcon: Icon(Icons.lock_reset))),
-        const SizedBox(height: 10), FilledButton(onPressed: _changing ? null : _changePassword, child: Text(_changing ? codexText(context, 'جارٍ التغيير...') : codexText(context, 'تحديث كلمة المرور'))),
-        SizedBox(height: 24), Card(child: ListTile(leading: Icon(Icons.shield_outlined), title: Text(codexText(context, 'حساب مُدار مركزيًا')), subtitle: Text(codexText(context, 'لا يوجد تسجيل ذاتي. المدير الرئيسي هو المسؤول عن إنشاء الحسابات وإيقافها وتحديد صلاحياتها.')))),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Icon(Icons.lock_reset_rounded, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 9),
+                  Text(
+                    codexText(context, 'تغيير كلمة المرور'),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+                  ),
+                ]),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _newPassword,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: codexText(context, 'كلمة المرور الجديدة (12 حرف على الأقل)'),
+                    border: const OutlineInputBorder(),
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: FilledButton(
+                    onPressed: _changing ? null : _changePassword,
+                    child: Text(_changing ? codexText(context, 'جارٍ التغيير...') : codexText(context, 'تحديث كلمة المرور')),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.shield_outlined),
+            title: Text(codexText(context, 'حساب مُدار مركزيًا')),
+            subtitle: Text(codexText(context, 'لا يوجد تسجيل ذاتي. المدير الرئيسي هو المسؤول عن إنشاء الحسابات وإيقافها وتحديد صلاحياتها.')),
+          ),
+        ),
         const SizedBox(height: 8), TextButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(codexText(context, 'رجوع'))),
       ]))),
     ));
