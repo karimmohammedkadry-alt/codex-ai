@@ -119,7 +119,16 @@ final tasksDashboardProvider = FutureProvider<TasksDashboardData>((ref) async {
     }
   }
 
-  final queued = uid == null ? const <OfflineTaskStatusOperation>[] : await outbox.read(uid);
+  List<OfflineTaskStatusOperation> queued = const <OfflineTaskStatusOperation>[];
+  if (uid != null) {
+    try {
+      queued = await outbox.read(uid);
+    } catch (error, stackTrace) {
+      // A damaged local queue must not prevent the server-backed dashboard
+      // from loading; the queue remains untouched for explicit recovery.
+      AppLogger.warning('Dashboard offline queue read skipped', error, stackTrace);
+    }
+  }
   final pendingStatuses = <String, String>{
     for (final item in queued.where((item) => item.state == 'pending'))
       item.taskId: item.newStatus,
