@@ -27,6 +27,16 @@ class HomePage extends ConsumerWidget {
     );
     final access = ref.watch(accessPolicyProvider);
     final policy = access.valueOrNull;
+    final workspaceLabel = switch (policy?.role) {
+      CodexRole.owner => 'مركز تحكم المالك',
+      CodexRole.admin => 'مساحة الإدارة',
+      _ => 'مساحة العمل',
+    };
+    final roleBadge = switch (policy?.role) {
+      CodexRole.owner => 'OWNER',
+      CodexRole.admin => 'MANAGER',
+      _ => 'TEAM',
+    };
     // Do not issue dashboard data requests for modules the current user cannot view.
     final clients = policy?.allows(CodexPermission.viewClients) == true
         ? ref.watch(clientsProvider) : null;
@@ -93,7 +103,7 @@ class HomePage extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'CODEX WORKSPACE',
+                              'CODEX · ${codexText(context, workspaceLabel)}',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
@@ -117,7 +127,7 @@ class HomePage extends ConsumerWidget {
                           border: Border.all(color: Colors.white.withOpacity(.16)),
                         ),
                         child: const Text(
-                          'WORKSPACE',
+                          roleBadge,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 9,
