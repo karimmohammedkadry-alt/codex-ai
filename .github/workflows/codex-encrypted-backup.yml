@@ -109,7 +109,7 @@ jobs:
                           raise RuntimeError("Storage object path escaped backup directory")
                       target.parent.mkdir(parents=True, exist_ok=True)
                       with inventory.open("a", encoding="utf-8") as out:
-                          out.write(json.dumps({"bucket": bucket, "path": path, "listed_metadata": item}, ensure_ascii=False) + "\\n")
+                          out.write(json.dumps({"bucket": bucket, "path": path, "listed_metadata": item}, ensure_ascii=False) + "\n")
                       encoded = "/".join(urllib.parse.quote(part, safe="") for part in path.split("/"))
                       payload = request(base + "/storage/v1/object/" + urllib.parse.quote(bucket, safe="") + "/" + encoded)
                       target.write_bytes(payload)
