@@ -162,7 +162,7 @@ class SupabaseTasksRepository implements TasksRepository {
     Map<String, String> pendingStatuses = const {},
     int limit = 4,
   }) async {
-    final boundedLimit = limit.clamp(1, 20).toInt();
+    final boundedLimit = limit.clamp(1, 100).toInt();
     const columns = 'id,title,description,status,priority,assigned_to_uid,created_by_uid,project_id,client_id,start_at,due_at,estimated_minutes,actual_minutes,updated_at';
     final activeRows = await _client.from('tasks').select(columns)
         .inFilter('status', const ['todo', 'in_progress', 'blocked'])
@@ -407,7 +407,7 @@ class DemoTasksRepository implements TasksRepository {
         if (b.dueAt == null) return -1;
         return a.dueAt!.compareTo(b.dueAt!);
       });
-    return tasks.take(limit.clamp(1, 20).toInt()).toList(growable: false);
+    return tasks.take(limit.clamp(1, 100).toInt()).toList(growable: false);
   }
   @override
   Future<void> saveTask(TaskItem task) async {
