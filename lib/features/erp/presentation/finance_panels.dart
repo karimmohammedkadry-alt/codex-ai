@@ -376,6 +376,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (_refreshing) const LinearProgressIndicator(minHeight: 2),
               Row(children: [
                 Expanded(child: Text(codexText(context, 'المدفوعات والمصروفات'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
                 if (canExport) IconButton(onPressed: _exportFinanceReports, tooltip: codexText(context, 'تصدير التقارير المالية Excel'), icon: const Icon(Icons.file_download_outlined)),
