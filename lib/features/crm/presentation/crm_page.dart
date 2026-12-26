@@ -1,5 +1,6 @@
 import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
+import '../../../core/theme/codex_theme.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../../../core/widgets/codex_page_header.dart';
