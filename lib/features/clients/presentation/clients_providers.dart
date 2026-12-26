@@ -170,9 +170,10 @@ final clientAssigneeNamesProvider =
     // Keep the page usable if the optional directory lookup is unavailable.
   }
 
-  // Inactive employees are removed from chat_contacts. Owners can still read
-  // their retained app_users rows, so recover historical names under the
-  // existing users.manage RLS permission without widening access for others.
+  // Inactive employees are removed from chat_contacts. Owners can read
+  // retained app_users rows directly; team viewers can use the existing
+  // permission-checked directory RPC. Both paths are narrowed to this client's
+  // historical IDs in memory, without exposing additional data to other roles.
   if (policy.allows(CodexPermission.manageUsers)) {
     try {
       final rows = await db.from('app_users')
@@ -188,6 +189,20 @@ final clientAssigneeNamesProvider =
       }
     } catch (_) {
       // RLS remains authoritative; missing historical names use the UI fallback.
+    }
+  } else if (policy.allows(CodexPermission.viewTeam)) {
+    try {
+      final rows = await db.rpc('get_codex_employee_directory');
+      for (final raw in rows) {
+        final row = Map<String, dynamic>.from(raw);
+        final uid = row['firebase_uid']?.toString();
+        final fullName = row['full_name']?.toString().trim() ?? '';
+        if (uid != null && userIds.contains(uid) && fullName.isNotEmpty) {
+          names[uid] = fullName;
+        }
+      }
+    } catch (_) {
+      // Directory RPC is optional; preserve active directory labels.
     }
   }
 
