@@ -82,6 +82,92 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
 
 final offlineTaskSnapshotUidProvider = StateProvider<String?>((ref) => null);
 
+class TasksDashboardData {
+  const TasksDashboardData({
+    required this.total,
+    required this.open,
+    required this.overdue,
+    required this.recent,
+  });
+  final int total;
+  final int open;
+  final int overdue;
+  final List<TaskItem> recent;
+}
+
+final tasksDashboardProvider = FutureProvider<TasksDashboardData>((ref) async {
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  final canViewTasks = policy != null &&
+      (policy.allows(CodexPermission.viewTasks) ||
+          policy.allows(CodexPermission.manageTasks));
+  if (!canViewTasks) {
+    return const TasksDashboardData(total: 0, open: 0, overdue: 0, recent: []);
+  }
+
+  final uid = ref.watch(sessionUserProvider).valueOrNull?.id;
+  final outbox = ref.watch(encryptedTaskStatusOutboxProvider);
+  if (uid != null) {
+    try {
+      await ref.read(offlineTaskStatusSyncProvider).syncPending();
+    } catch (error, stackTrace) {
+      AppLogger.warning('Dashboard task sync deferred', error, stackTrace);
+    } finally {
+      ref.invalidate(offlineTaskStatusQueueProvider);
+    }
+  }
+
+  final queued = uid == null ? const <OfflineTaskStatusOperation>[] : await outbox.read(uid);
+  final pendingStatuses = <String, String>{
+    for (final item in queued.where((item) => item.state == 'pending'))
+      item.taskId: item.newStatus,
+  };
+  final repository = ref.watch(tasksRepositoryProvider);
+  try {
+    final results = await Future.wait([
+      repository.getDashboardSummary(pendingStatuses: pendingStatuses),
+      repository.getDashboardRecentTasks(pendingStatuses: pendingStatuses, limit: 4),
+    ]);
+    final summary = results[0] as Map<String, int>;
+    final recent = results[1] as List<TaskItem>;
+    return TasksDashboardData(
+      total: summary['total'] ?? 0,
+      open: summary['open'] ?? 0,
+      overdue: summary['overdue'] ?? 0,
+      recent: recent,
+    );
+  } catch (error, stackTrace) {
+    if (uid != null && _looksLikeNetworkFailure(error)) {
+      try {
+        final cached = await outbox.readTaskSnapshot(uid);
+        if (cached != null) {
+          final visible = await _overlayPendingTaskStatuses(outbox, uid, cached);
+          final now = DateTime.now();
+          final open = visible.where((task) =>
+            task.status != TaskStatus.done && task.status != TaskStatus.cancelled
+          ).toList(growable: false);
+          final recent = [...open]..sort((a, b) {
+            if (a.dueAt == null && b.dueAt == null) return a.id.compareTo(b.id);
+            if (a.dueAt == null) return 1;
+            if (b.dueAt == null) return -1;
+            final dueOrder = a.dueAt!.compareTo(b.dueAt!);
+            return dueOrder != 0 ? dueOrder : a.id.compareTo(b.id);
+          });
+          return TasksDashboardData(
+            total: visible.length,
+            open: open.length,
+            overdue: open.where((task) => task.dueAt?.isBefore(now) == true).length,
+            recent: recent.take(4).toList(growable: false),
+          );
+        }
+      } catch (cacheError, cacheStackTrace) {
+        AppLogger.warning('Dashboard task snapshot unavailable', cacheError, cacheStackTrace);
+      }
+    }
+    AppLogger.error('Dashboard task summary failed', error, stackTrace);
+    Error.throwWithStackTrace(error, stackTrace);
+  }
+});
+
 final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
   final client = ref.watch(supabaseClientProvider);
