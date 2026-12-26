@@ -136,6 +136,20 @@ class AppShell extends ConsumerWidget {
                     if (canOpen('/users')) _MoreItem(icon: Icons.manage_accounts_outlined, title: 'إدارة المستخدمين', selected: current.startsWith('/users'), onTap: () => _navigate(sheetContext, '/users')),
                   ],
                 ),
+                if (canOpen('/social'))
+                  _MoreGroup(
+                    title: isArabic ? 'مركز السوشيال' : 'Social',
+                    icon: Icons.campaign_outlined,
+                    expanded: current.startsWith('/social'),
+                    children: [
+                      _MoreItem(
+                        icon: Icons.campaign_outlined,
+                        title: 'مركز السوشيال',
+                        selected: current.startsWith('/social'),
+                        onTap: () => _navigate(sheetContext, '/social'),
+                      ),
+                    ],
+                  ),
                 if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/settings','/profile'].any(canOpen))
                   _MoreGroup(
                   title: isArabic ? 'مركز التحكم' : 'Control',
