@@ -90,11 +90,65 @@ class SupabaseCrmRepository implements CrmRepository {
     };
   }
 
-  List<CrmActivity> _mapActivityRows(
+  Future<List<CrmActivity>> _mapActivityRows(
     List<Map<String, dynamic>> crmRows,
     List<Map<String, dynamic>> salesRows,
-  ) {
-    return _mapActivityRows(crmRows, salesRows);
+  ) async {
+    final clientIds = <String>{
+      ...crmRows.map((r) => r['client_id'] as String),
+      ...salesRows.map((r) => r['client_id'] as String),
+    }.toList();
+    final names = <String, String>{};
+    final phones = <String, String>{};
+    if (clientIds.isNotEmpty) {
+      try {
+        final clients = await _client.from('clients')
+            .select('id,full_name,phone')
+            .inFilter('id', clientIds);
+        for (final row in clients) {
+          final id = row['id'] as String;
+          names[id] = row['full_name'] as String? ?? '';
+          phones[id] = row['phone'] as String? ?? '';
+        }
+      } catch (_) {
+        // Timeline rows remain useful when optional client labels are hidden.
+      }
+    }
+    final activities = <CrmActivity>[
+      ...crmRows.map((row) => CrmActivity(
+        id: row['id'] as String,
+        clientId: row['client_id'] as String,
+        clientName: names[row['client_id']] ?? '',
+        clientPhone: phones[row['client_id']] ?? '',
+        title: row['title'] as String? ?? '',
+        description: row['description'] as String? ?? '',
+        outcome: row['outcome'] as String?,
+        type: _activityType(row['activity_type'] as String?),
+        createdAt: DateTime.tryParse(row['occurred_at'] as String? ?? '') ?? DateTime.now(),
+        followUpAt: DateTime.tryParse(row['follow_up_at'] as String? ?? ''),
+        status: _followUpStatus(row['follow_up_status'] as String?),
+        priority: _crmPriority(row['priority'] as String?),
+        performedByUid: row['performed_by_uid'] as String?,
+      )),
+      ...salesRows.map((row) => CrmActivity(
+        id: row['id'] as String,
+        clientId: row['client_id'] as String,
+        clientName: names[row['client_id']] ?? '',
+        clientPhone: phones[row['client_id']] ?? '',
+        title: row['title'] as String? ?? '',
+        description: row['description'] as String? ?? '',
+        outcome: row['outcome'] as String?,
+        type: _activityType(row['activity_type'] as String?),
+        createdAt: DateTime.tryParse(row['occurred_at'] as String? ?? '') ?? DateTime.now(),
+        followUpAt: DateTime.tryParse(row['follow_up_at'] as String? ?? ''),
+        status: _followUpStatus(row['follow_up_status'] as String?),
+        priority: CrmPriority.medium,
+        performedByUid: row['performed_by_uid'] as String?,
+        isSalesActivity: true,
+      )),
+    ];
+    activities.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return activities;
   }
 
   @override
