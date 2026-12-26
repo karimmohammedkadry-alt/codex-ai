@@ -484,7 +484,12 @@ class AppShell extends ConsumerWidget {
                                   subtitle: subtitle.isEmpty ? null : Text(
                                     _localizedMenuText(subtitle, Localizations.localeOf(dialogContext).languageCode), maxLines: 1, overflow: TextOverflow.ellipsis,
                                   ),
-                                  trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                                  trailing: Icon(
+                                    Localizations.localeOf(dialogContext).languageCode == 'ar'
+                                        ? Icons.arrow_back_ios_rounded
+                                        : Icons.arrow_forward_ios_rounded,
+                                    size: 14,
+                                  ),
                                   onTap: () {
                                     Navigator.of(dialogContext).pop();
                                     _CodexUiEffects.tap();
@@ -512,7 +517,12 @@ class AppShell extends ConsumerWidget {
                               return ListTile(
                                 leading: Icon(item.icon),
                                 title: Text(_localizedMenuText(item.label, Localizations.localeOf(dialogContext).languageCode)),
-                                trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                                trailing: Icon(
+                                    Localizations.localeOf(dialogContext).languageCode == 'ar'
+                                        ? Icons.arrow_back_ios_rounded
+                                        : Icons.arrow_forward_ios_rounded,
+                                    size: 14,
+                                  ),
                                 onTap: () {
                                   Navigator.of(dialogContext).pop();
                                   _CodexUiEffects.tap();
@@ -1414,7 +1424,11 @@ class _MoreItem extends ConsumerWidget {
     selected: selected,
     leading: Icon(icon, size: 20),
     title: Text(_localizedMenuText(title, Localizations.localeOf(context).languageCode), style: const TextStyle(fontSize: 13)),
-    trailing: const Icon(Icons.chevron_left),
+    trailing: Icon(
+      Localizations.localeOf(context).languageCode == 'ar'
+          ? Icons.chevron_left
+          : Icons.chevron_right,
+    ),
     onTap: onTap,
     );
   }
