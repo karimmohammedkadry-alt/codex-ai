@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'codex_update_service.dart';
 
@@ -105,8 +106,10 @@ class CodexSeasonalBanner extends ConsumerWidget {
                       flex: compact ? 4 : 5,
                       child: SizedBox(
                         height: compact ? 108 : 124,
-                        child: CustomPaint(
-                          painter: _CampaignArtworkPainter(colors: colors, campaign: campaign),
+                        child: SvgPicture.asset(
+                          _campaignArtworkAsset(campaign),
+                          fit: BoxFit.contain,
+                          semanticsLabel: _campaignArtworkLabel(campaign, english),
                         ),
                       ),
                     ),
