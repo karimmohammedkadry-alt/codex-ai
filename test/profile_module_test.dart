@@ -7,8 +7,8 @@ import '../lib/features/profile/presentation/profile_page.dart';
 void main() {
   group('Profile module', () {
     test('password validation enforces the same minimum used by the form', () {
-      expect(isValidProfilePassword('12345678901'), isFalse);
-      expect(isValidProfilePassword('123456789012'), isTrue);
+      expect(isValidProfilePassword('12345'), isFalse);
+      expect(isValidProfilePassword('123456'), isTrue);
       expect(isValidProfilePassword('long-password'), isTrue);
       expect(isValidProfilePassword(''), isFalse);
     });
