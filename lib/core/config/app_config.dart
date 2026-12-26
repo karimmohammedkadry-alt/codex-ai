@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// Only public Supabase client configuration belongs in the application.
+/// Public application configuration. Never place private credentials here.
 class AppConfig {
   AppConfig._();
   static const appName = 'C O ᗪ Ξ X System';
@@ -8,6 +8,8 @@ class AppConfig {
   static const defaultLocale = 'ar';
   static const supportEnglish = true;
   static const environment = String.fromEnvironment('APP_ENV', defaultValue: 'development');
+  static const updateManifestUrl = String.fromEnvironment('CODEX_UPDATE_MANIFEST_URL');
+  static const campaignOverride = String.fromEnvironment('CODEX_CAMPAIGN', defaultValue: 'auto');
   static bool get isProduction => environment.toLowerCase() == 'production';
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY', defaultValue: String.fromEnvironment('SUPABASE_ANON_KEY'));
