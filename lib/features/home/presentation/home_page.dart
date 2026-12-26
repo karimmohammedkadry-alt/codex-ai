@@ -57,8 +57,8 @@ class HomePage extends ConsumerWidget {
     final access = ref.watch(accessPolicyProvider);
     final policy = access.valueOrNull;
     // Do not issue dashboard data requests for modules the current user cannot view.
-    final clients = policy?.allows(CodexPermission.viewClients) == true
-        ? ref.watch(clientsProvider) : null;
+    final clientCount = policy?.allows(CodexPermission.viewClients) == true
+        ? ref.watch(clientsDashboardCountProvider) : null;
     final canReadTasks = policy?.allows(CodexPermission.viewTasks) == true ||
         policy?.allows(CodexPermission.manageTasks) == true;
     final tasks = canReadTasks ? ref.watch(tasksProvider) : null;
@@ -187,8 +187,8 @@ class HomePage extends ConsumerWidget {
               final cols = c.maxWidth >= 900 ? 4 : c.maxWidth >= 560 ? 2 : 1;
               final width = (c.maxWidth - (cols - 1) * 12) / cols;
               return Wrap(spacing: 12, runSpacing: 12, children: [
-                if (clients != null)
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'العملاء'), icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clients.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'إجمالي العملاء المسجلين'))),
+                if (clientCount != null)
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'العملاء'), icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clientCount.when(data: (v) => '$v', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'إجمالي العملاء المسجلين'))),
                 if (tasks != null) ...[
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'كل المهام'), icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'كل المهام المسندة لفريقك'))),
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام مفتوحة'), icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج متابعة'))),
