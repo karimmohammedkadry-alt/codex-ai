@@ -188,7 +188,7 @@ class HomePage extends ConsumerWidget {
               final width = (c.maxWidth - (cols - 1) * 12) / cols;
               return Wrap(spacing: 12, runSpacing: 12, children: [
                 if (clients != null)
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'العملاء'), icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clients.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'إجمالي العملاء المسجلين'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'العملاء'), icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clients.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'إجمالي العملاء المسجلين'), onRetry: clients.hasError ? () => ref.invalidate(clientsProvider) : null)),
                 if (tasks != null) ...[
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'كل المهام'), icon: Icons.task_alt_outlined, color: const Color(0xFF2563EB), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'كل المهام المسندة لفريقك'))),
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام مفتوحة'), icon: Icons.pending_actions_outlined, color: const Color(0xFF60A5FA), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج متابعة'))),
@@ -338,6 +338,7 @@ class _MetricCard extends StatelessWidget {
     required this.color,
     required this.value,
     required this.foot,
+    this.onRetry,
   });
 
   final String title;
@@ -345,6 +346,7 @@ class _MetricCard extends StatelessWidget {
   final Color color;
   final String value;
   final String foot;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -384,6 +386,22 @@ class _MetricCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(foot, maxLines: 2, overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: compact ? 9 : 10)),
+              if (onRetry != null) ...[
+                const SizedBox(height: 6),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh_rounded, size: 15),
+                    label: Text(codexText(context, 'إعادة المحاولة')),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
