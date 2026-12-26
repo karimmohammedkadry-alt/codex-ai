@@ -1,0 +1,162 @@
+name: CODEX Encrypted Production Backup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codex-production-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Export, encrypt, verify and upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout D9 source
+        uses: actions/checkout@v4
+
+      - name: Install backup tooling
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y awscli age
+
+      - name: Validate required backup configuration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.CODEX_BACKUP_DB_URL }}
+          SUPABASE_URL: ${{ secrets.CODEX_BACKUP_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CODEX_BACKUP_SERVICE_ROLE_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.CODEX_BACKUP_R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.CODEX_BACKUP_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.CODEX_BACKUP_R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.CODEX_BACKUP_R2_BUCKET }}
+          AGE_RECIPIENT: ${{ vars.CODEX_BACKUP_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET AGE_RECIPIENT; do
+            if [ -z "${!name:-}" ]; then missing+=("$name"); fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            printf 'Missing GitHub configuration: %s\n' "${missing[*]}"
+            echo 'No export or upload was attempted.'
+            exit 1
+          fi
+          case "$SUPABASE_URL" in https://*) ;; *) echo 'SUPABASE_URL must use HTTPS'; exit 1;; esac
+          case "$AGE_RECIPIENT" in age1*) ;; *) echo 'CODEX_BACKUP_AGE_RECIPIENT must be an age public recipient'; exit 1;; esac
+
+      - name: Export Supabase roles, schema and data
+        env:
+          SUPABASE_DB_URL: ${{ secrets.CODEX_BACKUP_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p backup/database backup/source
+          npx --yes supabase@3 db dump --remote="$SUPABASE_DB_URL" -f backup/database/roles.sql --role-only
+          npx --yes supabase@3 db dump --remote="$SUPABASE_DB_URL" -f backup/database/schema.sql
+          npx --yes supabase@3 db dump --remote="$SUPABASE_DB_URL" -f backup/database/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          cp -a supabase/migrations backup/source/migrations
+          cp supabase/config.toml backup/source/config.toml
+          printf '%s\n' "$GITHUB_SHA" > backup/source/source-commit.txt
+          test -s backup/database/roles.sql
+          test -s backup/database/schema.sql
+          test -s backup/database/data.sql
+
+      - name: Export all Storage buckets and objects
+        env:
+          SUPABASE_URL: ${{ secrets.CODEX_BACKUP_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CODEX_BACKUP_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib, urllib.parse, urllib.request, urllib.error
+          base = os.environ["SUPABASE_URL"].rstrip("/")
+          key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+          root = pathlib.Path("backup/storage").resolve()
+          inventory = root / "object-inventory.jsonl"
+          inventory.parent.mkdir(parents=True, exist_ok=True)
+          headers = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+
+          def request(url, data=None):
+              req = urllib.request.Request(url, data=data, headers=headers, method="POST" if data is not None else "GET")
+              with urllib.request.urlopen(req, timeout=90) as response:
+                  return response.read()
+
+          buckets = json.loads(request(base + "/storage/v1/bucket"))
+          (root / "bucket-inventory.json").parent.mkdir(parents=True, exist_ok=True)
+          (root / "bucket-inventory.json").write_text(json.dumps(buckets, indent=2), encoding="utf-8")
+
+          def walk(bucket, prefix=""):
+              offset = 0
+              while True:
+                  body = json.dumps({"prefix": prefix, "limit": 100, "offset": offset, "sortBy": {"column": "name", "order": "asc"}}).encode()
+                  items = json.loads(request(base + "/storage/v1/object/list/" + urllib.parse.quote(bucket, safe=""), body))
+                  if not items:
+                      break
+                  for item in items:
+                      name = item.get("name")
+                      if not name:
+                          continue
+                      path = f"{prefix}/{name}" if prefix else name
+                      if item.get("id") is None and item.get("metadata") is None:
+                          walk(bucket, path)
+                          continue
+                      target = (root / bucket / pathlib.PurePosixPath(path)).resolve()
+                      if target != root and root not in target.parents:
+                          raise RuntimeError("Storage object path escaped backup directory")
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      with inventory.open("a", encoding="utf-8") as out:
+                          out.write(json.dumps({"bucket": bucket, "path": path, "listed_metadata": item}, ensure_ascii=False) + "\n")
+                      encoded = "/".join(urllib.parse.quote(part, safe="") for part in path.split("/"))
+                      payload = request(base + "/storage/v1/object/" + urllib.parse.quote(bucket, safe="") + "/" + encoded)
+                      target.write_bytes(payload)
+                  offset += len(items)
+                  if len(items) < 100:
+                      break
+
+          for bucket in buckets:
+              name = bucket.get("name")
+              if name:
+                  walk(name)
+          print("Storage export completed.")
+          PY
+
+      - name: Create manifest, archive and encrypt
+        env:
+          AGE_RECIPIENT: ${{ vars.CODEX_BACKUP_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          find backup -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > backup/SHA256SUMS
+          tar -czf codex-production-backup.tar.gz backup
+          age -r "$AGE_RECIPIENT" -o codex-production-backup.tar.gz.age codex-production-backup.tar.gz
+          test -s codex-production-backup.tar.gz.age
+          sha256sum codex-production-backup.tar.gz.age > codex-production-backup.tar.gz.age.sha256
+
+      - name: Upload encrypted backup to Cloudflare R2
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.CODEX_BACKUP_R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CODEX_BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CODEX_BACKUP_R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.CODEX_BACKUP_R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          stamp="$(date -u +%Y/%m/%d)/run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          aws s3 cp codex-production-backup.tar.gz.age "s3://${R2_BUCKET}/codex/${stamp}/codex-production-backup.tar.gz.age" --endpoint-url "$endpoint" --only-show-errors
+          aws s3 cp codex-production-backup.tar.gz.age.sha256 "s3://${R2_BUCKET}/codex/${stamp}/codex-production-backup.tar.gz.age.sha256" --endpoint-url "$endpoint" --only-show-errors
+          aws s3 ls "s3://${R2_BUCKET}/codex/${stamp}/" --endpoint-url "$endpoint"
+          aws s3 cp "s3://${R2_BUCKET}/codex/${stamp}/codex-production-backup.tar.gz.age" ./remote-check.age --endpoint-url "$endpoint" --only-show-errors
+          aws s3 cp "s3://${R2_BUCKET}/codex/${stamp}/codex-production-backup.tar.gz.age.sha256" ./remote-check.sha256 --endpoint-url "$endpoint" --only-show-errors
+          cmp codex-production-backup.tar.gz.age remote-check.age
+          cmp codex-production-backup.tar.gz.age.sha256 remote-check.sha256
+          expected="$(awk '{print $1}' remote-check.sha256)"
+          actual="$(sha256sum remote-check.age | awk '{print $1}')"
+          test "$expected" = "$actual"
+
+      - name: Remove plaintext backup files
+        if: always()
+        run: |
+          rm -rf backup codex-production-backup.tar.gz codex-production-backup.tar.gz.age codex-production-backup.tar.gz.age.sha256
