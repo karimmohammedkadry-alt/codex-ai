@@ -80,7 +80,10 @@ class SupabaseTasksRepository implements TasksRepository {
 
   @override
   Future<TaskItem> saveTask(TaskItem task) async {
-    if (task.createdByUid == null &&
+    // Imported/legacy tasks may have no creator UID. Use the server timestamp
+    // as a second persisted-record signal so editing them never becomes an INSERT.
+    final isNewTask = task.createdByUid == null && task.updatedAt == null;
+    if (isNewTask &&
         (task.status == TaskStatus.inProgress || task.status == TaskStatus.done)) {
       await _validateTaskDependencies(task);
     }
@@ -100,7 +103,7 @@ class SupabaseTasksRepository implements TasksRepository {
       'estimated_minutes': task.estimatedMinutes,
       'actual_minutes': task.actualMinutes,
     };
-    if (task.createdByUid == null) {
+    if (isNewTask) {
       final inserted = await _client
           .from('tasks')
           .insert({
