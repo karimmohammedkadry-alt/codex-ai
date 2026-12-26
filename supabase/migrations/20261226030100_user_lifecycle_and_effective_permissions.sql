@@ -56,7 +56,7 @@ declare
   v_deleted_at timestamptz;
   v_sessions_revoked integer := 0;
 begin
-  if v_actor_uid is null or private.current_codex_role_key() <> 'owner' then
+  if v_actor_uid is null or private.current_codex_role_key() is distinct from 'owner' then
     raise exception 'Only an active Owner can delete user accounts' using errcode = '42501';
   end if;
 
@@ -131,18 +131,23 @@ declare
   v_old_active boolean;
   v_deleted_at timestamptz;
   v_sessions_revoked integer := 0;
+  v_actor_uid text := private.current_firebase_uid();
 begin
+  if p_is_active is null then
+    raise exception 'Active status is required' using errcode = '22023';
+  end if;
+
   if not p_is_active then
     perform pg_catalog.pg_advisory_xact_lock(
       pg_catalog.hashtextextended('codex_active_owner_guard', 0)
     );
   end if;
 
-  if private.current_codex_role_key() <> 'owner' then
-    raise exception 'Only Owner can activate or deactivate users' using errcode = '42501';
+  if v_actor_uid is null or private.current_codex_role_key() is distinct from 'owner' then
+    raise exception 'Only an active Owner can activate or deactivate users' using errcode = '42501';
   end if;
 
-  if p_target_uid is null or p_target_uid = private.current_firebase_uid() then
+  if p_target_uid is null or p_target_uid = v_actor_uid then
     raise exception 'Owner cannot change their own active status';
   end if;
 
@@ -190,7 +195,7 @@ begin
     actor_uid, action, entity_type, entity_id, before_data, after_data
   )
   values (
-    private.current_firebase_uid(),
+    v_actor_uid,
     'user.active.changed',
     'app_user',
     p_target_uid,
