@@ -1068,7 +1068,7 @@ class _SalesPipelineHero extends StatelessWidget {
           Container(width: 44, height: 44, decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.track_changes_rounded, color: CodexColors.primary)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(codexText(context, 'BUSINESS HUB  /  SALES'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .6)),
+            Text(codexText(context, 'مركز الأعمال / المبيعات'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .6)),
             const SizedBox(height: 3),
             Text(codexText(context, 'إدارة فرص البيع'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
           ])),
