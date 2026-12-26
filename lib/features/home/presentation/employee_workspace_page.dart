@@ -310,40 +310,94 @@ class _EmployeeWorkspaceHero extends StatelessWidget {
       'social' => 'MEDIA WORKSPACE',
       _ => 'TEAM WORKSPACE',
     };
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(19),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(23),
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-        ),
-        boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.13), blurRadius: 22, offset: const Offset(0, 9))],
-      ),
-      child: Row(children: [
-        Container(
-          width: 48, height: 48,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 430;
+        final iconTile = Container(
+          width: compact ? 44 : 50,
+          height: compact ? 44 : 50,
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(.14),
             borderRadius: BorderRadius.circular(15),
             border: Border.all(color: Colors.white.withOpacity(.18)),
           ),
-          child: Icon(icon, color: Colors.white, size: 25),
-        ),
-        const SizedBox(width: 13),
-        Expanded(child: Column(
+          child: Icon(icon, color: Colors.white, size: compact ? 23 : 26),
+        );
+        final copy = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text(codexText(context, title), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text(subtitle, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.4)),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFFDCE8FF),
+                fontSize: 9,
+                letterSpacing: 1.2,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              codexText(context, title),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: compact ? 18 : 20,
+                height: 1.2,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFFDCE8FF),
+                fontSize: 11,
+                height: 1.45,
+              ),
+            ),
           ],
-        )),
-      ]),
+        );
+        return Container(
+          width: double.infinity,
+          padding: EdgeInsets.all(compact ? 17 : 22),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [
+                Color(0xFF2563EB),
+                Color(0xFF173B86),
+                Color(0xFF080A0F),
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF2563EB).withOpacity(.15),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: compact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [iconTile, const SizedBox(height: 14), copy],
+                )
+              : Row(
+                  children: [
+                    iconTile,
+                    const SizedBox(width: 14),
+                    Expanded(child: copy),
+                  ],
+                ),
+        );
+      },
     );
   }
 }
