@@ -112,17 +112,15 @@ class SupabaseTasksRepository implements TasksRepository {
     Map<String, String> pendingStatuses = const {},
   }) async {
     final now = DateTime.now().toUtc();
-    Future<int> countOpen() async => (await _client.from('tasks')
-        .select('id')
-        .neq('status', 'done')
-        .neq('status', 'cancelled')
-        .count(CountOption.exact)).count;
-    Future<int> countOverdue() async => (await _client.from('tasks')
-        .select('id')
-        .lt('due_at', now.toIso8601String())
-        .neq('status', 'done')
-        .neq('status', 'cancelled')
-        .count(CountOption.exact)).count;
+    Future<int> countOpen() async => (await _client.from('tasks').select(
+        'id',
+        const FetchOptions(count: CountOption.exact, head: true),
+      ).neq('status', 'done').neq('status', 'cancelled')).count;
+    Future<int> countOverdue() async => (await _client.from('tasks').select(
+        'id',
+        const FetchOptions(count: CountOption.exact, head: true),
+      ).lt('due_at', now.toIso8601String())
+          .neq('status', 'done').neq('status', 'cancelled')).count;
 
     final summaryResults = await Future.wait([
       _client.from('tasks').count(CountOption.exact).then((r) => r.count),
