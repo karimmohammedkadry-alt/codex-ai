@@ -1129,8 +1129,16 @@ async function planAutomationRequest(
       completed_at: new Date().toISOString(),
       lease_expires_at: null,
       updated_at: new Date().toISOString(),
-    }).eq("id", requestId).eq("status", "processing");
+    }).eq("id", requestId)
+      .eq("status", "processing")
+      .eq("claimed_by_uid", userId)
+      .eq("attempt_count", claimedAttempt);
     return json({ error: "The configured CODEX Operations Assistant is unavailable." }, 503, origin);
+  }
+
+  const claimedAttempt = Number(request.attempt_count);
+  if (!Number.isInteger(claimedAttempt) || claimedAttempt < 1 || claimedAttempt > 3) {
+    throw new Error("The AI review request claim returned an invalid attempt number.");
   }
 
   const eventContext = {
@@ -1158,7 +1166,10 @@ async function planAutomationRequest(
       completed_at: new Date().toISOString(),
       lease_expires_at: null,
       updated_at: new Date().toISOString(),
-    }).eq("id", requestId).eq("status", "processing");
+    }).eq("id", requestId)
+      .eq("status", "processing")
+      .eq("claimed_by_uid", userId)
+      .eq("attempt_count", claimedAttempt);
     throw error;
   }
 
@@ -1183,7 +1194,9 @@ async function planAutomationRequest(
     .from("codex_ai_automation_requests")
     .update(update)
     .eq("id", requestId)
-    .eq("status", "processing");
+    .eq("status", "processing")
+    .eq("claimed_by_uid", userId)
+    .eq("attempt_count", claimedAttempt);
   if (updateError) {
     throw new Error("AI analysis finished, but its request status could not be saved.");
   }
