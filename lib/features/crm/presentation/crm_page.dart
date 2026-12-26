@@ -40,7 +40,7 @@ class CrmPage extends ConsumerWidget {
             Text(codexText(context, 'تعذر تحميل سجل العملاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'), textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton.icon(
-              onPressed: () => ref.invalidate(crmActivitiesProvider),
+              onPressed: () => ref.read(crmActivitiesProvider.notifier).refreshQuietly(),
               icon: const Icon(Icons.refresh),
               label: Text(codexText(context, 'إعادة المحاولة')),
             ),
@@ -73,7 +73,7 @@ class CrmPage extends ConsumerWidget {
               return matchesSearch && matchesPending && matchesOverdue && matchesMine && matchesType;
             }).toList();
             return RefreshIndicator(
-              onRefresh: () async => ref.invalidate(crmActivitiesProvider),
+              onRefresh: () => ref.read(crmActivitiesProvider.notifier).refreshQuietly(),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
                 children: [
