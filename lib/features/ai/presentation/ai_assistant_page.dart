@@ -206,7 +206,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   }
   Future<List<Map<String,dynamic>>> loadActionsWhenAllowed() async {
    final displayLabel=codexText(context,'إجراءات المساعد');
-   if(!policy.allows(CodexPermission.viewAi)&&!policy.allows(CodexPermission.manageAi)){
+   if(!policy.allows(CodexPermission.viewAi)){
     if(!restricted.contains(displayLabel))restricted.add(displayLabel);
     return const <Map<String,dynamic>>[];
    }
@@ -328,7 +328,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   final canManage=policy?.allows(CodexPermission.manageAi)??false;
   // The Edge Function independently requires ai.view; do not display service
   // choices that the backend will reject even if their data permission exists.
-  final canUseAssistant=policy?.allows(CodexPermission.viewAi)==true || canManage;
+  final canUseAssistant=policy?.allows(CodexPermission.viewAi)==true;
   final availableServices=canUseAssistant
       ? _aiServiceOptions.where((service)=>service.permissions.any((permission)=>policy?.allows(permission)==true)).toList()
       : <_AiServiceOption>[];
