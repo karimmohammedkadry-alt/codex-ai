@@ -2,6 +2,15 @@ import { withCodexCors } from "../_shared/cors.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.58.0";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
+import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
+import { drawArabicText, shapeArabicText } from "npm:naqqash@0.2.0/pdf-lib";
+
+const arabicRegularBytes = await Deno.readFile(
+  new URL("./fonts/NotoNaskhArabic-Regular.ttf", import.meta.url),
+);
+const arabicBoldBytes = await Deno.readFile(
+  new URL("./fonts/NotoNaskhArabic-Bold.ttf", import.meta.url),
+);
 
 const corsHeaders = {  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-cron-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -25,9 +34,14 @@ async function matchesCronSecret(value: string): Promise<boolean> {
 }
 
 function ascii(value: unknown, fallback = "-"): string {
+  // Preserve Arabic and other Unicode text; strip only control characters.
   const raw = String(value ?? "");
-  const cleaned = raw.replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim();
+  const cleaned = raw.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim();
   return cleaned || fallback;
+}
+
+function containsArabic(value: string): boolean {
+  return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(value);
 }
 
 function secretKey(): string {
@@ -47,8 +61,11 @@ async function createPdf(report: Record<string, any>, employeeOnly?: Record<stri
   pdf.setTitle(employeeOnly ? "CODEX Employee Performance Report" : "CODEX Owner Weekly Summary");
   pdf.setAuthor("CODEX System");
   pdf.setSubject(employeeOnly ? "Confidential employee performance details for Owner" : "Confidential owner-only team performance report");
+  pdf.registerFontkit(fontkit);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const arabicRegular = await pdf.embedFont(arabicRegularBytes, { subset: false });
+  const arabicBold = await pdf.embedFont(arabicBoldBytes, { subset: false });
   const navy = rgb(0.04, 0.10, 0.20);
   const blue = rgb(0.10, 0.36, 0.75);
   const muted = rgb(0.36, 0.41, 0.48);
@@ -60,6 +77,24 @@ async function createPdf(report: Record<string, any>, employeeOnly?: Record<stri
   const text = (value: unknown, x = 48, size = 10, font = regular, color = navy) => {
     const safe = ascii(value);
     if (y < 62) newPage();
+    if (containsArabic(safe)) {
+      const selectedFont = font === bold ? arabicBold : arabicRegular;
+      const shaped = shapeArabicText(safe);
+      const estimatedLines = Math.max(
+        1,
+        Math.ceil(selectedFont.widthOfTextAtSize(shaped, size) / 500),
+      );
+      drawArabicText(page, safe, x + 500, y, {
+        font: selectedFont,
+        size,
+        color,
+        maxWidth: 500,
+        lineHeight: 1.4,
+        align: "right",
+      });
+      y -= size * 1.65 * estimatedLines;
+      return;
+    }
     page.drawText(safe, { x, y, size, font, color, maxWidth: 500, lineHeight: size * 1.4 });
     y -= size * 1.65;
   };
@@ -105,7 +140,9 @@ async function createPdf(report: Record<string, any>, employeeOnly?: Record<stri
     if (y < 150) newPage();
     const uid = String(employee.employee_uid ?? "");
     const displayName = ascii(employee.employee_name, "Employee " + uid.slice(0, 8));
-    text(displayName + "  |  " + ascii(employee.role) + "  |  " + ascii(employee.job_title, "Role not set"), 48, 11, bold, navy);
+    text(displayName, 48, 11, bold, navy);
+    text(ascii(employee.role), 48, 8, regular, muted);
+    text(ascii(employee.job_title, "Role not set"), 48, 8, regular, muted);
     metric("Clients added", employee.clients_added ?? 0);
     metric("CRM activities", employee.client_activities ?? 0);
     metric("Tasks assigned", employee.tasks_assigned ?? 0);
