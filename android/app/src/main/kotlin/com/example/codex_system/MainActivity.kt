@@ -1,4 +1,4 @@
-package com.example.codex_system
+package com.codex.system
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 
