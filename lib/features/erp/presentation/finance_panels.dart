@@ -817,7 +817,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
     title: Text(codexText(context, 'تسجيل دفعة عميل')),
-    content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+    content: SizedBox(width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .70 : 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: codexText(context, 'المبلغ'))),
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(value: _currency, decoration: InputDecoration(labelText: codexText(context, 'العملة')), items: [
@@ -931,7 +931,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
     title: Text(codexText(context, widget.initial == null ? 'تسجيل مصروف تشغيلي' : 'تعديل مصروف تشغيلي')),
-    content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+    content: SizedBox(width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .70 : 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _title, decoration: InputDecoration(labelText: codexText(context, 'وصف المصروف'))),
       const SizedBox(height: 10),
       TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: codexText(context, 'المبلغ'))),
@@ -1025,7 +1025,7 @@ class _ProjectFinancialDialogState extends State<_ProjectFinancialDialog> {
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
     title: Text(codexText(context, 'تكلفة وربحية ${widget.project['name']}')),
-    content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+    content: SizedBox(width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .70 : 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _contract, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: codexText(context, 'قيمة العقد'))),
       const SizedBox(height: 10),
       TextField(controller: _estimated, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: codexText(context, 'التكلفة المتوقعة'))),
@@ -1102,7 +1102,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Directionality.of(context), child: AlertDialog(
     title: Text(codexText(context, widget.initial == null ? 'إضافة اشتراك خدمة' : 'تعديل اشتراك خدمة')),
-    content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+    content: SizedBox(width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .70 : 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       DropdownButtonFormField<String?>(value: _clientId, decoration: InputDecoration(labelText: codexText(context, 'العميل')), items: [
         for (final c in widget.clients) DropdownMenuItem<String?>(value: c['id'] as String, child: Text(c['full_name'] as String? ?? codexText(context, 'عميل'))),
       ], onChanged: (v) => setState(() => _clientId = v)),
