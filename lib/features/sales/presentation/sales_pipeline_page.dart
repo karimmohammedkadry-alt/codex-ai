@@ -555,7 +555,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                   ]),
                   const SizedBox(height: 13),
                   Wrap(spacing: 8, runSpacing: 8, children: [
-                    _InfoPill('القيمة', '\${_money((row['amount'] as num?)?.toDouble() ?? 0)} \${row['currency']}'),
+                    _InfoPill('القيمة', '${_money((row['amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
                     _InfoPill('المسؤول', _employeeName(data, row['owner_uid'] as String?)),
                     if ((row['source']?.toString() ?? '').isNotEmpty) _InfoPill('المصدر', row['source'].toString()),
                     if (row['expected_close_date'] != null) _InfoPill('الإغلاق المتوقع', row['expected_close_date'].toString()),
@@ -564,7 +564,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                   Row(children: [
                     Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (((row['probability'] as num?)?.toDouble() ?? 0) / 100).clamp(0.0, 1.0), minHeight: 7, backgroundColor: CodexColors.surfaceSoft))),
                     const SizedBox(width: 10),
-                    Text('\${row['probability'] ?? 0}%', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w900)),
+                    Text('${row['probability'] ?? 0}%', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w900)),
                   ]),
                   const SizedBox(height: 13),
                   Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
