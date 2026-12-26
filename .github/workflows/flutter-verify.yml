@@ -43,6 +43,7 @@ jobs:
           flutter-version: '3.50.3'
           cache: true
       - name: Install dependencies
+        id: deps
         run: flutter pub get
       - name: Export resolved dependency lockfile
         uses: actions/upload-artifact@v4
@@ -65,4 +66,5 @@ jobs:
             exit "$analyze_status"
           fi
       - name: Run widget and unit tests
+        if: ${{ steps.deps.outcome == 'success' }}
         run: flutter test --no-pub --reporter expanded
