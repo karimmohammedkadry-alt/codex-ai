@@ -454,7 +454,7 @@ class _ClientStat extends StatelessWidget {
   @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Icon(icon, color: CodexColors.primary, size: 19), const SizedBox(height: 8),
     Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
+    Text(codexText(context, label), maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
   ])));
 }
 
@@ -499,8 +499,8 @@ class _ClientCard extends StatelessWidget {
       client.company,
       leadSector,
       leadCity,
-      if ((client.source ?? '').trim().isNotEmpty) 'المصدر: ${client.source}',
-      'المسؤول: $assignedToLabel',
+      if ((client.source ?? '').trim().isNotEmpty) '${codexText(context, 'المصدر')}: ${client.source}',
+      '${codexText(context, 'المسؤول')}: ${codexText(context, assignedToLabel)}',
     ].where((value) => value.trim().isNotEmpty).join(' • ');
     final hasPhone = client.hasUsablePhone && _whatsAppNumber.isNotEmpty;
     final canUseWhatsApp = client.canUseWhatsApp;
@@ -523,11 +523,11 @@ class _ClientCard extends StatelessWidget {
               isThreeLine: true,
               trailing: onAssign == null
                   ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(client.statusLabel, style: const TextStyle(fontSize: 11, color: CodexColors.secondary)),
+                      Text(codexText(context, client.statusLabel), style: const TextStyle(fontSize: 11, color: CodexColors.secondary)),
                       const Icon(Icons.chevron_left),
                     ])
                   : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(client.statusLabel, style: const TextStyle(fontSize: 10, color: CodexColors.secondary)),
+                      Text(codexText(context, client.statusLabel), style: const TextStyle(fontSize: 10, color: CodexColors.secondary)),
                       SizedBox(height: 30, child: IconButton(
                         padding: EdgeInsets.zero,
                         tooltip: codexText(context, 'تعيين المسؤول'),
@@ -574,12 +574,12 @@ class _ClientCard extends StatelessWidget {
                   if (hasPhone)
                     OutlinedButton.icon(
                       onPressed: canUseWhatsApp
-                          ? () => _launchContact(context, Uri.https('wa.me', '/$_whatsAppNumber'), 'واتساب')
+                          ? () => _launchContact(context, Uri.https('wa.me', '/$_whatsAppNumber'), codexText(context, 'واتساب'))
                           : null,
                       icon: const Icon(Icons.chat_outlined, size: 17),
                       label: Text(client.isImportedLead && !client.isPhoneManuallyVerified
-                          ? 'تحقق من الرقم أولًا'
-                          : client.hasUsablePhone ? 'واتساب' : 'رقم غير صالح'),
+                          ? codexText(context, 'تحقق من الرقم أولًا')
+                          : client.hasUsablePhone ? codexText(context, 'واتساب') : codexText(context, 'رقم غير صالح')),
                       style: OutlinedButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         foregroundColor: const Color(0xFF168A55),
@@ -590,7 +590,7 @@ class _ClientCard extends StatelessWidget {
                       onPressed: () => _launchContact(
                         context,
                         Uri(scheme: 'tel', path: _phone.replaceAll(RegExp(r'[^0-9+]'), '')),
-                        'الاتصال',
+                        codexText(context, 'الاتصال'),
                       ),
                       icon: const Icon(Icons.call_outlined, size: 17),
                       label: Text(codexText(context, 'اتصال')),
@@ -601,7 +601,7 @@ class _ClientCard extends StatelessWidget {
                         context,
                         Uri(scheme: 'mailto', path: client.email.trim(),
                           queryParameters: {'subject': 'تواصل من CODEX'}),
-                        'البريد الإلكتروني',
+                        codexText(context, 'البريد الإلكتروني'),
                       ),
                       icon: const Icon(Icons.email_outlined, size: 17),
                       label: Text(codexText(context, 'إيميل')),
