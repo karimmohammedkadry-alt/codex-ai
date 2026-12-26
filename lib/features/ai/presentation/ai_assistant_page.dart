@@ -163,12 +163,20 @@ class AiAssistantPage extends ConsumerStatefulWidget{
 }
 class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
  late Future<_AiSnapshot> _future;
+ _AiSnapshot? _cachedSnapshot;
+ bool _refreshing = false;
+ bool _refreshRequested = false;
  bool _asking = false;
  String _selectedServiceId='task_delays';
  String? _lastAnswer;
  List<Map<String,dynamic>>? _actionOverrides;
- @override void initState(){super.initState();_future=_load();}
+ @override void initState(){super.initState();_future=_loadAndCache();}
  @override void dispose(){super.dispose();}
+ Future<_AiSnapshot> _loadAndCache() async {
+  final snapshot = await _load();
+  _cachedSnapshot = snapshot;
+  return snapshot;
+ }
  Future<_PagedAiRows> _loadPagedRows(String table,String columns)async{
   final db=ref.read(supabaseClientProvider);
   if(db==null)throw StateError('تعذر الاتصال بالخدمة');
@@ -255,10 +263,25 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    restricted.toSet().toList(growable:false),
   );
  }
- void _refresh()=>setState(() {
-  _future=_load();
-  _actionOverrides=null;
- });
+ void _refresh(){
+  if(_refreshing){_refreshRequested=true;return;}
+  setState(() {
+   _refreshing=true;
+   _future=_loadAndCache();
+   _actionOverrides=null;
+  });
+  _future.then((_) {},onError:(Object error,StackTrace stackTrace){
+   if(mounted&&_cachedSnapshot!=null){
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'تعذر تحديث التحليلات. البيانات الحالية ما زالت معروضة.'))));
+   }
+  }).whenComplete((){
+   if(!mounted)return;
+   final refreshAgain=_refreshRequested;
+   _refreshRequested=false;
+   setState(()=>_refreshing=false);
+   if(refreshAgain)_refresh();
+  });
+ }
  Future<void> _refreshActions() async {
   final db=ref.read(supabaseClientProvider);
   if(db==null)return;
@@ -337,8 +360,9 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   return Directionality(textDirection:Directionality.of(context),child:Scaffold(
    appBar:AppBar(title:Text(codexText(context, 'مساعد CODEX والتحليلات الذكية')),actions:[if(canManage) IconButton(onPressed:()=>showDialog<void>(context:context,builder:(_)=>const AiAgentConsoleDialog()),icon:const Icon(Icons.smart_toy_outlined),tooltip:codexText(context, 'إدارة AI Agents')),IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:codexText(context, 'تحديث'))]),
    body:FutureBuilder<_AiSnapshot>(future:_future,builder:(context,snap){
-    if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return Center(child:Padding(
+    final d=snap.data??_cachedSnapshot;
+    if(d==null&&snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
+    if(d==null&&snap.hasError)return Center(child:Padding(
       padding:const EdgeInsets.all(24),
       child:Column(mainAxisSize:MainAxisSize.min,children:[
        const Icon(Icons.cloud_off_rounded,size:40),
@@ -348,7 +372,8 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
        FilledButton.icon(onPressed:_refresh,icon:const Icon(Icons.refresh),label:Text(codexText(context, 'إعادة المحاولة'))),
       ]),
      ));
-    final d=snap.data!;final now=DateTime.now();
+    if(d==null)return const CodexLoadingSkeleton();
+    final now=DateTime.now();
     final overdue=d.tasks.where((t)=>!['done','cancelled'].contains(t['status'])&&(DateTime.tryParse(t['due_at']?.toString()??'')?.isBefore(now)??false)).length;
     final blocked=d.tasks.where((t)=>t['status']=='blocked').length;
     final activeProjects=d.projects.where((p)=>p['status']=='active').length;
@@ -384,6 +409,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     final actionRows=_actionOverrides ?? d.actions;
     final pending=actionRows.where((a)=>a['approval_status']=='pending' || (a['approval_status']=='approved' && (a['proposed_actions'] as List? ?? []).isNotEmpty)).toList();
     return ListView(padding:const EdgeInsets.all(16),children:[
+     if(_refreshing)const LinearProgressIndicator(minHeight:2),
      const _AiCommandHero(),
      if(d.truncatedDatasets.isNotEmpty)Card(child:Padding(padding:const EdgeInsets.all(14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Icon(Icons.warning_amber_rounded,color:Colors.orange),const SizedBox(width:10),
