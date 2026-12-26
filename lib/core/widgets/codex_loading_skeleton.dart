@@ -97,8 +97,16 @@ class _CodexLoadingSkeletonState extends State<CodexLoadingSkeleton>
                               color: theme.colorScheme.primary.withOpacity(.14),
                               borderRadius: BorderRadius.circular(13),
                             ),
-                            child: Icon(Icons.code_rounded,
-                                color: theme.colorScheme.primary, size: 25),
+                            alignment: Alignment.center,
+                            child: Text(
+                              'C',
+                              style: TextStyle(
+                                color: theme.colorScheme.primary,
+                                fontSize: 29,
+                                height: 1,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(child: Column(
