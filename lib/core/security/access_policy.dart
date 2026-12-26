@@ -242,6 +242,9 @@ class AccessPolicy {
   }
 
   bool allowsLocation(String location) {
+    // Help and product information are available to every authenticated account.
+    if (location == '/help' || location.startsWith('/help/')) return true;
+    if (location == '/about' || location.startsWith('/about/')) return true;
     if (location == '/' || location == '/home') return allows(CodexPermission.viewHome);
     final isClientEdit = location.startsWith('/clients/') &&
         location.endsWith('/edit') &&
