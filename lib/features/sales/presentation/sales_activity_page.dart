@@ -14,6 +14,13 @@ class SalesActivityPage extends ConsumerStatefulWidget {
 
 class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
   late Future<_SalesActivityData> _future;
+  _SalesActivityData? _cachedData;
+  bool _refreshing = false;
+
+  static const _stages = {
+    'lead': 'عميل محتمل', 'qualified': 'مؤهل', 'proposal': 'عرض سعر',
+    'negotiation': 'تفاوض', 'won': 'تم البيع', 'lost': 'خسارة',
+  };
 
   static const _types = {
     'call': 'مكالمة',
@@ -31,6 +38,10 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
   }
 
   Future<_SalesActivityData> _load() async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (policy?.allows(CodexPermission.viewSales) != true) {
+      throw StateError('لا تملك صلاحية عرض سجل المبيعات.');
+    }
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('تعذر الاتصال بالخدمة');
     final opportunity = await db
@@ -60,7 +71,23 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
     );
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (_refreshing) return;
+    setState(() {
+      _refreshing = true;
+      _future = _load();
+    });
+    _future.then(
+      (data) {
+        if (mounted) setState(() => _cachedData = data);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (mounted) _message('تعذر تحديث سجل المتابعة. البيانات المعروضة لم يتم مسحها.');
+      },
+    ).whenComplete(() {
+      if (mounted) setState(() => _refreshing = false);
+    });
+  }
 
   Future<void> _add(Map<String, dynamic> opportunity) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
@@ -145,10 +172,12 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
         body: FutureBuilder<_SalesActivityData>(
           future: _future,
           builder: (context, snap) {
-            if (snap.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+            if (snap.hasData) _cachedData = snap.data;
+            if (snap.connectionState == ConnectionState.waiting &&
+                snap.data == null && _cachedData == null) {
+              return const CodexLoadingSkeleton();
             }
-            if (snap.hasError) {
+            if (snap.hasError && _cachedData == null) {
               return Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
@@ -161,16 +190,17 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
                 ),
               );
             }
-            final data = snap.data!;
+            final data = snap.data ?? _cachedData!;
             final pending = data.activities.where((e) => e['follow_up_status'] == 'pending').length;
             final isOpportunityMember = data.opportunity['owner_uid']?.toString() == uid ||
                 data.opportunity['created_by_uid']?.toString() == uid;
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                if (_refreshing) const LinearProgressIndicator(minHeight: 2),
                 _SalesActivityHero(
                   opportunityTitle: data.opportunity['title'] as String? ?? 'فرصة بيع',
-                  stage: data.opportunity['stage'] as String? ?? 'غير محدد',
+                  stage: codexText(context, _stages[data.opportunity['stage']] ?? 'غير محدد'),
                   activityCount: data.activities.length,
                   pendingCount: pending,
                 ),
@@ -232,15 +262,24 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
             ? FutureBuilder<_SalesActivityData>(
                 future: _future,
                 builder: (context, snapshot) {
-                  final opportunity = snapshot.data?.opportunity;
+                  final opportunity = snapshot.data?.opportunity ?? _cachedData?.opportunity;
                   final canAdd = opportunity != null &&
                       (canManageSales || opportunity['owner_uid']?.toString() == uid ||
                           opportunity['created_by_uid']?.toString() == uid);
                   if (!canAdd) return const SizedBox.shrink();
                   return FloatingActionButton.extended(
                 onPressed: () async {
-                  final data = await _future;
-                  if (mounted) _add(data.opportunity);
+                  final data = _cachedData;
+                  if (data != null) {
+                    _add(data.opportunity);
+                    return;
+                  }
+                  try {
+                    final loaded = await _future;
+                    if (mounted) _add(loaded.opportunity);
+                  } catch (_) {
+                    if (mounted) _message(codexText(context, 'تعذر تحميل سجل المتابعة. حدّث الصفحة وحاول مرة أخرى.'));
+                  }
                 },
                 icon: const Icon(Icons.add),
                 label: Text(codexText(context, 'تسجيل نشاط')),
@@ -332,9 +371,9 @@ class _SalesActivityHero extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _SalesHeroMetric(label: 'الأنشطة المسجلة', value: '$activityCount'),
-              _SalesHeroMetric(label: 'متابعات معلقة', value: '$pendingCount'),
-              _SalesHeroMetric(label: 'مرحلة الفرصة', value: stage),
+              _SalesHeroMetric(label: codexText(context, 'الأنشطة المسجلة'), value: '$activityCount'),
+              _SalesHeroMetric(label: codexText(context, 'متابعات معلقة'), value: '$pendingCount'),
+              _SalesHeroMetric(label: codexText(context, 'مرحلة الفرصة'), value: stage),
             ],
           ),
         ],
