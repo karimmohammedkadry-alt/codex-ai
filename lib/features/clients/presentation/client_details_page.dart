@@ -452,8 +452,13 @@ class ClientDetailsPage extends ConsumerWidget {
             ]),
             data: (rows) => rows.isEmpty
                 ? Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(codexText(context, 'لا توجد أنشطة تواصل مسجلة لهذا العميل حتى الآن.'))))
-                : Column(children: rows.map((activity) {
-                    final occurred = DateTime.tryParse(activity['occurred_at']?.toString() ?? '')?.toLocal();
+                 : ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: rows.length,
+                    itemBuilder: (context, index) {
+                    final activity = rows[index];
+                      final occurred = DateTime.tryParse(activity['occurred_at']?.toString() ?? '')?.toLocal();
                     final date = occurred == null ? '—' : '${occurred.day}/${occurred.month}/${occurred.year} • ${occurred.hour.toString().padLeft(2, '0')}:${occurred.minute.toString().padLeft(2, '0')}';
                     final details = (activity['description']?.toString() ?? '').trim();
                     final outcome = (activity['outcome']?.toString() ?? '').trim();
@@ -467,7 +472,8 @@ class ClientDetailsPage extends ConsumerWidget {
                       subtitle: Text([date, details, if (outcome.isNotEmpty) codexText(context, 'النتيجة: ') + outcome].where((v) => v.isNotEmpty).join('\n')),
                       isThreeLine: details.isNotEmpty || outcome.isNotEmpty,
                     ));
-                  }).toList()),
+                    },
+                  ),
           ),
           const SizedBox(height: 8),
           if (policy.valueOrNull?.allows(CodexPermission.manageClients) == true)
