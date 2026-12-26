@@ -111,24 +111,31 @@ final tasksDashboardProvider = FutureProvider<TasksDashboardData>((ref) async {
 
   final uid = ref.watch(sessionUserProvider).valueOrNull?.id;
   final outbox = ref.watch(encryptedTaskStatusOutboxProvider);
-  if (uid != null) {
-    try {
-      await ref.read(offlineTaskStatusSyncProvider).syncPending();
-    } catch (error, stackTrace) {
-      AppLogger.warning('Dashboard task sync deferred', error, stackTrace);
-    } finally {
-      ref.invalidate(offlineTaskStatusQueueProvider);
-    }
-  }
 
+  // Avoid replaying an empty outbox on every dashboard load. The sync service
+  // reads the queue again internally, so only invoke it when work is pending.
   List<OfflineTaskStatusOperation> queued = const <OfflineTaskStatusOperation>[];
   if (uid != null) {
     try {
       queued = await outbox.read(uid);
+      final hasPendingOperations = queued.any((item) => item.state == 'pending');
+      if (hasPendingOperations) {
+        try {
+          await ref.read(offlineTaskStatusSyncProvider).syncPending();
+        } catch (error, stackTrace) {
+          AppLogger.warning('Dashboard task sync deferred', error, stackTrace);
+        } finally {
+          ref.invalidate(offlineTaskStatusQueueProvider);
+        }
+        // Refresh the local view after successful or partial replay so the
+        // dashboard overlays only operations that remain pending.
+        queued = await outbox.read(uid);
+      }
     } catch (error, stackTrace) {
       // A damaged local queue must not prevent the server-backed dashboard
       // from loading; the queue remains untouched for explicit recovery.
       AppLogger.warning('Dashboard offline queue read skipped', error, stackTrace);
+      queued = const <OfflineTaskStatusOperation>[];
     }
   }
   final pendingStatuses = <String, String>{
