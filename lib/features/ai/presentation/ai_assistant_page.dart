@@ -486,19 +486,18 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
  }
 }
 class _AiServiceOption{
- const _AiServiceOption({required this.id,required this.label,required this.prompt,required this.permissions});
+ const _AiServiceOption({required this.id,required this.label,required this.permissions});
  final String id;
  final String label;
- final String prompt;
  final List<CodexPermission> permissions;
 }
 const _aiServiceOptions=<_AiServiceOption>[
- _AiServiceOption(id:'task_delays',label:'تحليل تأخر المهام',prompt:'حلل المهام المتأخرة والمتوقفة المتاحة لحسابي، وحدد الأنماط والأسباب المحتملة، ثم اقترح خطوات متابعة عملية بدون تنفيذ أي تغيير.',permissions:[CodexPermission.viewTasks,CodexPermission.manageTasks]),
- _AiServiceOption(id:'project_health',label:'تقييم حالة المشروعات',prompt:'قيّم حالة المشروعات المتاحة لحسابي، وحدد مؤشرات التأخير والمخاطر وأولويات المتابعة، بدون تعديل أي بيانات.',permissions:[CodexPermission.viewProjects,CodexPermission.manageProjects]),
- _AiServiceOption(id:'sales_pipeline',label:'تحليل فرص البيع',prompt:'حلل فرص البيع المتاحة لحسابي حسب المرحلة والقيمة واحتمالية الإغلاق، وحدد فرص المتابعة ذات الأولوية، بدون تحديث السجلات.',permissions:[CodexPermission.viewSales,CodexPermission.manageSales]),
- _AiServiceOption(id:'cashflow',label:'مراجعة التحصيلات والمصروفات',prompt:'حلل التحصيلات والعكوسات والمصروفات المتاحة لحسابي، وافصل كل عملة عن الأخرى، واعرض ملاحظات تشغيلية بدون اعتبار صافي الحركة النقدية ربحًا محاسبيًا.',permissions:[CodexPermission.viewFinance,CodexPermission.manageFinance]),
- _AiServiceOption(id:'targets',label:'متابعة الأهداف',prompt:'حلل الأهداف المتاحة لحسابي، وقارن المستهدف بالمحقق، وحدد فجوات الأداء وخطوات تحسين قابلة للقياس.',permissions:[CodexPermission.viewTargets,CodexPermission.manageTargets]),
- _AiServiceOption(id:'subscriptions',label:'مراجعة الاشتراكات',prompt:'راجع الاشتراكات المتاحة لحسابي، وحدد الحالات المتعثرة أو غير النشطة ومؤشرات الإيراد المتكرر، بدون تعديل أي اشتراك.',permissions:[CodexPermission.viewSubscriptions,CodexPermission.manageSubscriptions]),
+ _AiServiceOption(id:'task_delays',label:'تحليل تأخر المهام',permissions:[CodexPermission.viewTasks,CodexPermission.manageTasks]),
+ _AiServiceOption(id:'project_health',label:'تقييم حالة المشروعات',permissions:[CodexPermission.viewProjects,CodexPermission.manageProjects]),
+ _AiServiceOption(id:'sales_pipeline',label:'تحليل فرص البيع',permissions:[CodexPermission.viewSales,CodexPermission.manageSales]),
+ _AiServiceOption(id:'cashflow',label:'مراجعة التحصيلات والمصروفات',permissions:[CodexPermission.viewFinance,CodexPermission.manageFinance]),
+ _AiServiceOption(id:'targets',label:'متابعة الأهداف',permissions:[CodexPermission.viewTargets,CodexPermission.manageTargets]),
+ _AiServiceOption(id:'subscriptions',label:'مراجعة الاشتراكات',permissions:[CodexPermission.viewSubscriptions,CodexPermission.manageSubscriptions]),
 ];
 
 class _PagedAiRows{
