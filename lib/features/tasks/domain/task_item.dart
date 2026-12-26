@@ -38,6 +38,25 @@ class TaskItem {
   final int? actualMinutes;
   final DateTime? updatedAt;
 
+  TaskItem withCreator(String uid) => TaskItem(
+        id: id,
+        title: title,
+        description: description,
+        status: status,
+        priority: priority,
+        dueAt: dueAt,
+        clientId: clientId,
+        clientName: clientName,
+        assignedToUid: assignedToUid,
+        createdByUid: uid,
+        projectId: projectId,
+        projectName: projectName,
+        startAt: startAt,
+        estimatedMinutes: estimatedMinutes,
+        actualMinutes: actualMinutes,
+        updatedAt: updatedAt,
+      );
+
   TaskItem withStatus(TaskStatus value) => TaskItem(
         id: id,
         title: title,

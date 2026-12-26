@@ -136,6 +136,26 @@ class TasksNotifier extends AsyncNotifier<List<TaskItem>> {
     }
   }
 
+  void upsertLocal(TaskItem task) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final next = List<TaskItem>.of(current);
+    final index = next.indexWhere((item) => item.id == task.id);
+    if (index < 0) {
+      next.add(task);
+    } else {
+      next[index] = task;
+    }
+    next.sort((a, b) {
+      if (a.dueAt == null && b.dueAt == null) return a.id.compareTo(b.id);
+      if (a.dueAt == null) return 1;
+      if (b.dueAt == null) return -1;
+      final byDueDate = a.dueAt!.compareTo(b.dueAt!);
+      return byDueDate != 0 ? byDueDate : a.id.compareTo(b.id);
+    });
+    state = AsyncData(next);
+  }
+
   void applyLocalStatus(String taskId, TaskStatus status) {
     final current = state.valueOrNull;
     if (current == null) return;
@@ -245,6 +265,11 @@ class TasksActions {
   Future<void> save(TaskItem task) async {
     try {
       await ref.read(tasksRepositoryProvider).saveTask(task);
+      final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+      final savedTask = task.createdByUid == null && uid != null
+          ? task.withCreator(uid)
+          : task;
+      ref.read(tasksProvider.notifier).upsertLocal(savedTask);
       unawaited(ref.read(tasksProvider.notifier).refreshQuietly());
     } catch (error, stackTrace) {
       AppLogger.error('Task save failed', error, stackTrace);
