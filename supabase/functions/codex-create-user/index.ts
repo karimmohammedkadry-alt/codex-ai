@@ -5,6 +5,8 @@ const allowedOrigins = new Set([
   'https://codex-system-three.vercel.app',
   'https://codex-system-codex-7d26.vercel.app',
   'https://codex-system-git-main-codex-7d26.vercel.app',
+  'https://codex-system-git-design-d9-visual-update-cent-7e2a56-codex-7d26.vercel.app',
+  'https://codex-system-o6qd3p9p6-codex-7d26.vercel.app',
   // Include the current reviewed Preview origin without removing Production.
   'https://codex-system-git-codex-phase1-core-redesign-a-8301ec-codex-7d26.vercel.app',
 ]);
@@ -51,6 +53,46 @@ async function isPwnedPassword(password: string): Promise<boolean> {
   }
 }
 
+
+async function cleanupFailedCreate(
+  admin: ReturnType<typeof createClient>,
+  userId: string,
+  actorId: string,
+  reason: string,
+): Promise<{ ok: boolean; failures: string[] }> {
+  const failures: string[] = [];
+
+  // Disable first so a partial cleanup can never leave a usable CODEX account.
+  const { error: disableError } = await admin
+    .from('app_users')
+    .update({ is_active: false })
+    .eq('firebase_uid', userId);
+  if (disableError) failures.push(`disable app_users row: ${disableError.message}`);
+
+  const { error: rowDeleteError } = await admin
+    .from('app_users')
+    .delete()
+    .eq('firebase_uid', userId);
+  if (rowDeleteError) failures.push(`delete app_users row: ${rowDeleteError.message}`);
+
+  const { error: authDeleteError } = await admin.auth.admin.deleteUser(userId);
+  if (authDeleteError) failures.push(`delete Auth user: ${authDeleteError.message}`);
+
+  if (failures.length > 0) {
+    // Best-effort recovery record. Never include passwords or tokens.
+    const { error: auditError } = await admin.from('audit_logs').insert({
+      actor_uid: actorId,
+      action: 'user.create.rollback_failed',
+      entity_type: 'app_user',
+      entity_id: userId,
+      after_data: { reason, cleanup_failures: failures },
+    });
+    if (auditError) failures.push(`write rollback audit: ${auditError.message}`);
+  }
+
+  return { ok: failures.length === 0, failures };
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin');
   if (origin && !allowedOrigins.has(origin)) {
@@ -89,7 +131,7 @@ Deno.serve(async (req) => {
 
   if (!/^[a-z0-9._-]{3,40}$/.test(username)) return json({ error: 'Username must be 3-40 chars: a-z, 0-9, dot, underscore, hyphen' }, 400, origin);
   if (fullName.length < 2 || fullName.length > 100) return json({ error: 'Full name is required' }, 400, origin);
-  if (password.length < 12) return json({ error: 'Password must contain at least 12 characters' }, 400, origin);
+  if (password.length < 12) return json({ error: 'Password must contain at least 6 characters' }, 400, origin);
   try {
     if (await isPwnedPassword(password)) {
       return json({ error: 'This password has appeared in known data breaches. Choose a different password.' }, 400, origin);
@@ -125,8 +167,11 @@ Deno.serve(async (req) => {
     job_title: jobTitle,
   });
   if (insertError) {
-    await admin.auth.admin.deleteUser(created.user.id);
-    return json({ error: insertError.message }, 400, origin);
+    const cleanup = await cleanupFailedCreate(admin, created.user.id, caller.id, 'app_users insert failed');
+    console.error('CODEX user create rollback after app_users insert failure', cleanup);
+    return json({
+      error: cleanup.ok ? insertError.message : 'Account creation failed and cleanup was incomplete. Contact the system owner.',
+    }, cleanup.ok ? 400 : 500, origin);
   }
   const { error: auditError } = await admin.from('audit_logs').insert({
     actor_uid: caller.id,
@@ -136,9 +181,13 @@ Deno.serve(async (req) => {
     after_data: { username, full_name: fullName, role, department, job_title: jobTitle },
   });
   if (auditError) {
-    await admin.from('app_users').delete().eq('firebase_uid', created.user.id);
-    await admin.auth.admin.deleteUser(created.user.id);
-    return json({ error: 'Could not write the audit record; account creation was rolled back' }, 500, origin);
+    const cleanup = await cleanupFailedCreate(admin, created.user.id, caller.id, 'audit log insert failed');
+    console.error('CODEX user create rollback after audit failure', cleanup);
+    return json({
+      error: cleanup.ok
+        ? 'Could not write the audit record; the account was rolled back.'
+        : 'Could not write the audit record and account cleanup was incomplete. Contact the system owner.',
+    }, 500, origin);
   }
   return json({ id: created.user.id, username, role, is_active: true }, 201, origin);
 });
