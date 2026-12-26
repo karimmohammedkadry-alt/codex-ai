@@ -10,18 +10,62 @@ final crmRepositoryProvider = Provider<CrmRepository>((ref) {
   if (client == null) throw StateError('Supabase is not configured; demo data is disabled.');
   return SupabaseCrmRepository(client);
 });
-final crmActivitiesProvider = FutureProvider<List<CrmActivity>>((ref) async {
-  final policy = ref.watch(accessPolicyProvider).valueOrNull;
-  final canViewCrm = policy?.allows(CodexPermission.viewCrm) == true;
-  if (!canViewCrm) return const <CrmActivity>[];
+final crmActivitiesProvider =
+    AsyncNotifierProvider<CrmActivitiesNotifier, List<CrmActivity>>(
+  CrmActivitiesNotifier.new,
+);
 
+class CrmActivitiesNotifier extends AsyncNotifier<List<CrmActivity>> {
+  @override
+  Future<List<CrmActivity>> build() {
+    ref.watch(accessPolicyProvider);
+    ref.watch(crmRepositoryProvider);
+    return _loadCrmActivities(ref);
+  }
+
+  Future<void> refreshQuietly() async {
+    if (state.isLoading || ref.read(accessPolicyProvider).valueOrNull == null) return;
+    final previous = state.valueOrNull;
+    try {
+      state = AsyncData(await _loadCrmActivities(ref));
+    } catch (error, stackTrace) {
+      if (previous == null) state = AsyncError(error, stackTrace);
+      AppLogger.warning('Quiet CRM refresh deferred; keeping current activity list', error, stackTrace);
+    }
+  }
+
+  void upsertLocal(CrmActivity activity) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final next = List<CrmActivity>.of(current);
+    final index = next.indexWhere((item) => item.id == activity.id);
+    if (index < 0) {
+      next.insert(0, activity);
+    } else {
+      next[index] = activity;
+    }
+    next.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    state = AsyncData(next);
+  }
+
+  void removeLocal(String id) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current.where((item) => item.id != id).toList(growable: false));
+  }
+}
+
+Future<List<CrmActivity>> _loadCrmActivities(Ref ref) async {
+  final policy = ref.read(accessPolicyProvider).valueOrNull;
+  final canViewCrm = policy?.allows(CodexPermission.viewCrm) == true;
+  if (policy == null || !canViewCrm) return const <CrmActivity>[];
   try {
-    return await ref.watch(crmRepositoryProvider).getActivities();
+    return await ref.read(crmRepositoryProvider).getActivities();
   } catch (error, stackTrace) {
     AppLogger.error('CRM activity loading failed', error, stackTrace);
     rethrow;
   }
-});
+}
 final crmActionsProvider = Provider<CrmActions>((ref) => CrmActions(ref));
 
 class CrmActions {
@@ -30,7 +74,8 @@ class CrmActions {
   Future<void> save(CrmActivity activity) async {
     try {
       await ref.read(crmRepositoryProvider).saveActivity(activity);
-      ref.invalidate(crmActivitiesProvider);
+      ref.read(crmActivitiesProvider.notifier).upsertLocal(activity);
+      unawaited(ref.read(crmActivitiesProvider.notifier).refreshQuietly());
     } catch (error, stackTrace) {
       AppLogger.error('CRM activity save failed', error, stackTrace);
       rethrow;
@@ -39,7 +84,7 @@ class CrmActions {
   Future<void> delete(String id) async {
     try {
       await ref.read(crmRepositoryProvider).deleteActivity(id);
-      ref.invalidate(crmActivitiesProvider);
+      ref.read(crmActivitiesProvider.notifier).removeLocal(id);
     } catch (error, stackTrace) {
       AppLogger.error('CRM activity deletion failed', error, stackTrace);
       rethrow;
