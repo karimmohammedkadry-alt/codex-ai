@@ -340,8 +340,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           ],
         ),
           content: SizedBox(
-            width: MediaQuery.sizeOf(context).width < 580 ? MediaQuery.sizeOf(context).width * .82 : 520,
-            height: MediaQuery.sizeOf(context).height * .62,
+            width: MediaQuery.sizeOf(context).width < 580 ? MediaQuery.sizeOf(context).width * .70 : 520,
+            height: MediaQuery.sizeOf(context).height * .56,
             child: ListView(
               children: [
                 Container(
@@ -405,8 +405,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           builder: (context, setEditor) => AlertDialog(
             title: Text(existing == null ? codexText(context, 'قالب صلاحيات جديد') : codexText(context, 'تعديل القالب')),
             content: SizedBox(
-              width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .82 : 540,
-              height: MediaQuery.sizeOf(context).height * .68,
+              width: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * .70 : 540,
+              height: MediaQuery.sizeOf(context).height * .58,
               child: Form(
                 key: formKey,
                 child: Column(
@@ -536,7 +536,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
               ],
             ),
             content: SizedBox(
-              width: MediaQuery.sizeOf(context).width < 620 ? MediaQuery.sizeOf(context).width * .82 : 560,
+              width: MediaQuery.sizeOf(context).width < 620 ? MediaQuery.sizeOf(context).width * .70 : 560,
               height: MediaQuery.sizeOf(context).height * .62,
               child: Column(
                 children: [
