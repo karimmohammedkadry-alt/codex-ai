@@ -283,7 +283,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    if(!service.permissions.any(policy.allows)){
     throw StateError('الخدمة المحددة غير متاحة حسب صلاحيات حسابك.');
    }
-   final result=await db.functions.invoke('codex-ai-assistant',body:{'prompt':service.prompt});
+   final result=await db.functions.invoke('codex-ai-assistant',body:{'service_id':service.id});
    if(result.status<200||result.status>=300)throw StateError('HTTP ${result.status}: ${result.data}');
    final data=Map<String,dynamic>.from(result.data as Map);
    if(mounted){
