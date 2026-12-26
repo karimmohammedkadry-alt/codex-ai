@@ -771,6 +771,7 @@ String _workspaceTitleForLocation(String location) {
   if (location.startsWith('/attendance')) return 'الحضور والانصراف';
   if (location.startsWith('/targets')) return 'الأهداف والأداء';
   if (location.startsWith('/reports')) return 'التقارير والتحليلات';
+  if (location.startsWith('/approvals')) return 'مركز الموافقات';
   if (location.startsWith('/notifications')) return 'الإشعارات';
   if (location.startsWith('/profile')) return 'الملف الشخصي';
   if (location.startsWith('/settings')) return 'الإعدادات';
@@ -975,8 +976,9 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                           if (canOpen('/social')) _SidebarGroup(title: 'مركز السوشيال', icon: Icons.campaign_outlined, children: [
                             _SidebarUtility(icon: Icons.campaign_outlined, label: 'مركز السوشيال', onTap: () => widget.onSelect('/social')),
                           ]),
-                          if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/settings/excel-training','/profile','/settings'].any(canOpen)) _SidebarGroup(title: 'مركز التحكم', icon: Icons.admin_panel_settings_outlined, children: [
+                          if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/profile','/settings'].any(canOpen)) _SidebarGroup(title: 'مركز التحكم', icon: Icons.admin_panel_settings_outlined, children: [
                             if (canOpen('/erp')) _SidebarUtility(icon: Icons.account_balance_wallet_outlined, label: 'المالية والتشغيل', onTap: () => widget.onSelect('/erp')),
+                            if (canOpen('/approvals')) _SidebarUtility(icon: Icons.fact_check_outlined, label: 'مركز الموافقات', onTap: () => widget.onSelect('/approvals')),
                             if (canOpen('/reports')) _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => widget.onSelect('/reports')),
                             if (canOpen('/notifications')) _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => widget.onSelect('/notifications')),
                             if (canOpen('/ai')) _SidebarUtility(icon: Icons.auto_awesome_outlined, label: 'مساعد CODEX', onTap: () => widget.onSelect('/ai')),
@@ -1178,6 +1180,7 @@ String _localizedMenuText(String label, String languageCode) {
     'إدارة المستخدمين' || 'المستخدمون' => 'User management',
     'المالية والتشغيل' || 'إدارة CODEX / ERP' => 'Finance & operations',
     'التقارير والتحليلات' => 'Reports & analytics',
+    'مركز الموافقات' => 'Approvals center',
     'الإشعارات' => 'Notifications',
     'مساعد CODEX' => 'CODEX assistant',
     'تكاملات API' => 'API integrations',
@@ -1222,6 +1225,7 @@ String _menuRoute(String label) => switch (label) {
   'إدارة المستخدمين' || 'المستخدمون' => '/users',
   'إدارة CODEX / ERP' || 'المالية والتشغيل' => '/erp',
   'التقارير والتحليلات' => '/reports',
+  'مركز الموافقات' => '/approvals',
   'الإشعارات' => '/notifications',
   'مساعد CODEX' => '/ai',
   'تكاملات API' => '/integrations',
