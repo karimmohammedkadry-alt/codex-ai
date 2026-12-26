@@ -57,13 +57,37 @@ jobs:
           mkdir -p backup/database backup/source
           npx --yes supabase@3 db dump --remote="$SUPABASE_DB_URL" -f backup/database/roles.sql --role-only
           npx --yes supabase@3 db dump --remote="$SUPABASE_DB_URL" -f backup/database/schema.sql
-          npx --yes supabase@3 db dump --remote="$SUPABASE_DB_URL" -f backup/database/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          npx --yes supabase@3 db dump --remote="$SUPABASE_DB_URL" -f backup/database/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics"
           cp -a supabase/migrations backup/source/migrations
           cp supabase/config.toml backup/source/config.toml
           printf '%s\n' "$GITHUB_SHA" > backup/source/source-commit.txt
+          cat > backup/RESTORE-NOTES.md <<'EOF'
+          # CODEX backup and recovery notes
+
+          ## Included in this encrypted archive
+          - PostgreSQL roles, schema definitions, and table data from the Supabase CLI dumps.
+          - The data dump includes Auth and Storage table data, including auth.users (password hashes, MFA factor secrets, and active refresh tokens) and Storage metadata.
+          - Storage bucket inventory and downloaded object binaries are exported separately under backup/storage/.
+          - Repository migrations and Supabase config.toml are included as source references.
+
+          ## Not automatically recreated by the database dump
+          - Supabase-managed schema definitions and platform-managed internals.
+          - Project API keys, JWT signing configuration, OAuth provider credentials/settings, SMTP settings, Auth hooks, and other Dashboard-level Auth configuration.
+          - Edge Function deployment state and secrets, Vault secrets, cron jobs, project-level integrations, and other platform settings.
+          - Custom policies/triggers or other customizations inside managed auth/storage schemas may require separate migration/configuration review.
+
+          ## Restore safety
+          - Treat data.sql as highly sensitive: it contains authentication material. Keep the age private key offline and restrict archive access.
+          - Restore only into a newly provisioned, isolated destination project after reviewing the Supabase restore guide and target compatibility.
+          - Restore roles, schema, and data in the documented order; use a single transaction and ON_ERROR_STOP where supported.
+          - Recreate project-level Auth settings, Edge Functions/secrets, cron jobs, Storage policies/configuration, and integrations separately.
+          - Upload Storage object binaries and reconcile bucket/object metadata only after destination buckets and policies are configured.
+          - This archive has not been restore-tested. Do not treat checksum verification as proof of restorability.
+          EOF
           test -s backup/database/roles.sql
           test -s backup/database/schema.sql
           test -s backup/database/data.sql
+          grep -Eq '^COPY auth[.]users ' backup/database/data.sql || { echo 'Auth user data section missing from dump'; exit 1; }
 
       - name: Export all Storage buckets and objects
         env:
