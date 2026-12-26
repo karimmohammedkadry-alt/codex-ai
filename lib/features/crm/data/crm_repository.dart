@@ -83,8 +83,7 @@ class SupabaseCrmRepository implements CrmRepository {
   @override
   Future<Map<String, int>> getDashboardSummary() async {
     Future<int> countRows(String table) async {
-      final response = await _client.from(table).count(CountOption.exact);
-      return response.count;
+      return await _client.from(table).count(CountOption.exact);
     }
 
     Future<int> countPendingFollowUps(String table) async {

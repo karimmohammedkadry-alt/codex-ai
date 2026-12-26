@@ -123,7 +123,7 @@ class SupabaseTasksRepository implements TasksRepository {
         .neq('status', 'cancelled');
 
     final summaryResults = await Future.wait([
-      _client.from('tasks').count(CountOption.exact).then((r) => r.count),
+      _client.from('tasks').count(CountOption.exact),
       countOpen(),
       countOverdue(),
       pendingStatuses.isEmpty
