@@ -65,13 +65,16 @@ class CodexUpdateInfo {
   final String? downloadUrl;
 
   bool get updateAvailable =>
+      forceUpdate ||
       compareCodexVersions(version, AppConfig.appVersion) > 0 ||
       (minimumVersion.isNotEmpty &&
           compareCodexVersions(AppConfig.appVersion, minimumVersion) < 0);
   bool get isMandatory =>
-      forceUpdate ||
-      (minimumVersion.isNotEmpty &&
-          compareCodexVersions(AppConfig.appVersion, minimumVersion) < 0);
+      downloadUrl != null &&
+      downloadUrl!.startsWith('https://') &&
+      (forceUpdate ||
+          (minimumVersion.isNotEmpty &&
+              compareCodexVersions(AppConfig.appVersion, minimumVersion) < 0));
 }
 
 final codexUpdateProvider = FutureProvider<CodexUpdateInfo?>((ref) async {

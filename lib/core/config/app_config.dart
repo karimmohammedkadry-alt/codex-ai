@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 class AppConfig {
   AppConfig._();
   static const appName = 'C O ᗪ Ξ X System';
-  static const appVersion = '2.0.0';
+  static const appVersion = '2.0.0+1';
   static const defaultLocale = 'ar';
   static const supportEnglish = true;
   static const environment = String.fromEnvironment('APP_ENV', defaultValue: 'development');
