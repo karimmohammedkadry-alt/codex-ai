@@ -1218,6 +1218,9 @@ class _SidebarGroup extends ConsumerWidget {
           splashColor: Theme.of(context).colorScheme.primary.withOpacity(.06),
         ),
         child: ExpansionTile(
+          // Recreate the tile when navigation enters/leaves this group so
+          // the active section is revealed even after a previous collapse.
+          key: ValueKey('$title-$hasActiveChild'),
           initiallyExpanded: hasActiveChild,
           leading: Icon(icon, size: 19),
           title: Text(_localizedMenuText(title, Localizations.localeOf(context).languageCode), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
