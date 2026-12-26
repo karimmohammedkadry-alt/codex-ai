@@ -217,16 +217,13 @@ class HomePage extends ConsumerWidget {
                   loading: () => const LinearProgressIndicator(),
                   error: (_,__) => Text(codexText(context, 'تعذر تحميل المهام.')),
                   data: (items) {
-                    final open = items.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).toList()
-                      ..sort((a, b) {
-                        final aDue = a.dueAt;
-                        final bDue = b.dueAt;
-                        if (aDue == null) return bDue == null ? 0 : 1;
-                        if (bDue == null) return -1;
-                        return aDue.compareTo(bDue);
-                      });
+                    // The repository already orders tasks by due date; filter
+                    // lazily and build only the four rows visible on the dashboard.
+                    final open = items.where((t) =>
+                        t.status != TaskStatus.done && t.status != TaskStatus.cancelled)
+                        .take(4).toList(growable: false);
                     if (open.isEmpty) return Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(codexText(context, 'لا توجد مهام مفتوحة حاليًا.')));
-                    return Column(children: open.take(4).map((task) => ListTile(
+                    return Column(children: open.map((task) => ListTile(
                       dense: true, contentPadding: EdgeInsets.zero,
                       leading: Icon(task.dueAt?.isBefore(DateTime.now()) == true ? Icons.warning_amber_rounded : Icons.task_alt_rounded,
                         color: task.dueAt?.isBefore(DateTime.now()) == true ? Colors.red : theme.colorScheme.primary),
@@ -249,9 +246,11 @@ class HomePage extends ConsumerWidget {
                   loading: () => const LinearProgressIndicator(),
                   error: (_,__) => Text(codexText(context, 'تعذر تحميل نشاطات CRM.')),
                   data: (items) {
-                    final recent = items.toList()..sort((a,b) => b.createdAt.compareTo(a.createdAt));
+                    // CRM repository returns the merged timeline newest-first.
+                    // Avoid copying and sorting the complete activity history here.
+                    final recent = items.take(4).toList(growable: false);
                     if (recent.isEmpty) return Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(codexText(context, 'لا توجد نشاطات مسجلة بعد.')));
-                    return Column(children: recent.take(4).map((activity) => ListTile(
+                    return Column(children: recent.map((activity) => ListTile(
                       dense: true, contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.history_rounded),
                       title: Text(activity.title, maxLines: 1, overflow: TextOverflow.ellipsis),
