@@ -2302,7 +2302,7 @@ const Map<String, String> _codexPrefixes = {
   "المسار الحرج التقديري": "Estimated critical path",
   "مهمة على المسار الحرج": "tasks on the critical path",
   "الجدول الزمني واعتماد المهام": "Schedule and task dependencies",
-  "تم إنشاء محاولة جديدة لهذا التشغيل بالفعل.": "A new attempt has already been created for this run.",,
+  "تم إنشاء محاولة جديدة لهذا التشغيل بالفعل.": "A new attempt has already been created for this run.",
   "لا توجد خدمات تحليل متاحة لحسابك حسب الصلاحيات الحالية.": "No analysis services are available for your current permissions.",
   "اختار خدمة محددة": "Choose a specific service",
   "تشغيل الخدمة": "Run service",
