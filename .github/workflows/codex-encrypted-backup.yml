@@ -52,9 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p backup
-          docker run --rm -e PGPASSWORD -v "$PWD/backup:/backup" postgres:17             sh -ceu 'pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-acl --file=/backup/codex-production.dump'             2>/dev/null
-        env:
-          SUPABASE_DB_URL: ${{ secrets.CODEX_BACKUP_DB_URL }}
+          docker run --rm -e SUPABASE_DB_URL="$SUPABASE_DB_URL" -v "$PWD/backup:/backup" postgres:17 sh -ceu 'pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-acl --file=/backup/codex-production.dump'
 
       - name: Export all Storage buckets and objects
         env:
