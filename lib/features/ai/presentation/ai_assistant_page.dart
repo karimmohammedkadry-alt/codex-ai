@@ -191,27 +191,48 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   final policy=await ref.read(accessPolicyProvider.future);
   final restricted=<String>[];
   Future<_PagedAiRows> loadWhenAllowed({required bool allowed,required String label,required String table,required String columns})async{
+   final displayLabel=codexText(context,label);
    if(!allowed){
-    final displayLabel=codexText(context,label);
     if(!restricted.contains(displayLabel))restricted.add(displayLabel);
     return const _PagedAiRows([],false);
    }
-   return _loadPagedRows(table,columns);
+   try {
+    return await _loadPagedRows(table,columns);
+   } catch (_) {
+    // One optional dataset must not blank the entire assistant page.
+    if(!restricted.contains(displayLabel))restricted.add(displayLabel);
+    return const _PagedAiRows([],false);
+   }
+  }
+  Future<List<Map<String,dynamic>>> loadActionsWhenAllowed() async {
+   final displayLabel=codexText(context,'إجراءات المساعد');
+   if(!policy.allows(CodexPermission.viewAi)&&!policy.allows(CodexPermission.manageAi)){
+    if(!restricted.contains(displayLabel))restricted.add(displayLabel);
+    return const <Map<String,dynamic>>[];
+   }
+   try {
+    final rows=await db.from('ai_action_logs').select().order('created_at',ascending:false).limit(100);
+    return rows.map((row)=>Map<String,dynamic>.from(row)).toList(growable:false);
+   } catch (_) {
+    if(!restricted.contains(displayLabel))restricted.add(displayLabel);
+    return const <Map<String,dynamic>>[];
+   }
   }
   final canReadTasks=policy.allows(CodexPermission.viewTasks)||policy.allows(CodexPermission.manageTasks);
   final canReadProjects=policy.allows(CodexPermission.viewProjects)||policy.allows(CodexPermission.manageProjects);
   final canReadSales=policy.allows(CodexPermission.viewSales)||policy.allows(CodexPermission.manageSales);
   final canReadFinance=policy.allows(CodexPermission.viewFinance);
   final canReadSubscriptions=policy.allows(CodexPermission.viewSubscriptions)||policy.allows(CodexPermission.manageSubscriptions);
+  final canReadTargets=policy.allows(CodexPermission.viewTargets)||policy.allows(CodexPermission.manageTargets);
   final r=await Future.wait<dynamic>(<Future<dynamic>>[
    loadWhenAllowed(allowed:canReadTasks,label:'المهام',table:'tasks',columns:'id,status,due_at,priority'),
    loadWhenAllowed(allowed:canReadProjects,label:'المشروعات',table:'projects',columns:'id,status,due_date'),
    loadWhenAllowed(allowed:canReadSales,label:'فرص البيع',table:'sales_opportunities',columns:'id,stage,amount,currency,probability,expected_close_date'),
-   db.from('ai_action_logs').select().order('created_at',ascending:false).limit(100),
+   loadActionsWhenAllowed(),
    loadWhenAllowed(allowed:canReadFinance,label:'المؤشرات المالية',table:'client_payments',columns:'id,amount,currency,status,paid_at,due_date'),
    loadWhenAllowed(allowed:canReadFinance,label:'المؤشرات المالية',table:'operational_expenses',columns:'id,amount,currency,expense_date'),
    loadWhenAllowed(allowed:canReadSubscriptions,label:'الاشتراكات',table:'client_subscriptions',columns:'id,amount,currency,billing_interval,status,next_billing_date'),
-   _loadPagedRows('employee_targets','id,metric_label,target_value,actual_value,period_start,period_end,department_key'),
+   loadWhenAllowed(allowed:canReadTargets,label:'الأهداف المتاحة',table:'employee_targets',columns:'id,metric_label,target_value,actual_value,period_start,period_end,department_key'),
    loadWhenAllowed(allowed:canReadFinance,label:'المؤشرات المالية',table:'client_payment_reversals',columns:'id,amount,currency,status,created_at'),
   ]);
   final pages=[r[0] as _PagedAiRows,r[1] as _PagedAiRows,r[2] as _PagedAiRows,
@@ -219,7 +240,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    r[8] as _PagedAiRows];
   return _AiSnapshot(
    pages[0].rows,pages[1].rows,pages[2].rows,
-   (r[3] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
+   r[3] as List<Map<String,dynamic>>,
    pages[3].rows,pages[4].rows,pages[5].rows,pages[6].rows,pages[7].rows,
    {
     codexText(context, 'المهام'):pages[0].truncated,
