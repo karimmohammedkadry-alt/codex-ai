@@ -121,13 +121,49 @@ class ReportsPage extends ConsumerWidget {
               }),
               const SizedBox(height: 16),
               if (data.canViewTasks) ...[
-                Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(codexText(context, 'معدل إنجاز المهام (باستثناء الملغاة)'), style: TextStyle(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 12),
-                  LinearProgressIndicator(value: completion, minHeight: 9, borderRadius: BorderRadius.circular(9)),
-                  const SizedBox(height: 8),
-                  Text('${(completion * 100).toStringAsFixed(0)}%'),
-                ]))),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                codexText(context, 'معدل إنجاز المهام (باستثناء الملغاة)'),
+                                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${(completion * 100).toStringAsFixed(0)}%',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: CodexColors.primary,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 13),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: LinearProgressIndicator(
+                            value: completion,
+                            minHeight: 10,
+                            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                          ),
+                        ),
+                        const SizedBox(height: 9),
+                        Text(
+                          codexText(context, 'نسبة المهام المكتملة من المهام غير الملغاة ضمن نطاق صلاحياتك.'),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 18),
               ],
               if (data.canViewOwnerWeeklyReports) const OwnerWeeklyReportsPanel(),
