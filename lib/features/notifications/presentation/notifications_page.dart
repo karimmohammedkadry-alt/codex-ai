@@ -178,7 +178,7 @@ class _NotificationTile extends StatelessWidget {
           ),
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 5),
-            child: Text(item.body + '\\n' + dateText),
+            child: Text(item.body + '\n' + dateText),
           ),
           isThreeLine: true,
           trailing: item.isRead
