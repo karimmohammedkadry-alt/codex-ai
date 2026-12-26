@@ -3,6 +3,8 @@ import '../domain/task_item.dart';
 
 abstract interface class TasksRepository {
   Future<List<TaskItem>> getTasks();
+  Future<Map<String, int>> getDashboardSummary({Map<String, String> pendingStatuses = const {}});
+  Future<List<TaskItem>> getDashboardRecentTasks({Map<String, String> pendingStatuses = const {}, int limit = 4});
   Future<void> saveTask(TaskItem task);
   Future<void> deleteTask(String id);
 }
@@ -103,6 +105,131 @@ class SupabaseTasksRepository implements TasksRepository {
       actualMinutes: row['actual_minutes'] as int?,
       updatedAt: DateTime.tryParse(row['updated_at'] as String? ?? '')?.toUtc(),
     )).toList();
+  }
+
+  @override
+  Future<Map<String, int>> getDashboardSummary({
+    Map<String, String> pendingStatuses = const {},
+  }) async {
+    final now = DateTime.now().toUtc();
+    Future<int> countOpen() async => (await _client.from('tasks')
+        .select('id')
+        .neq('status', 'done')
+        .neq('status', 'cancelled')
+        .count(CountOption.exact)).count;
+    Future<int> countOverdue() async => (await _client.from('tasks')
+        .select('id')
+        .lt('due_at', now.toIso8601String())
+        .neq('status', 'done')
+        .neq('status', 'cancelled')
+        .count(CountOption.exact)).count;
+
+    final counts = await Future.wait([
+      _client.from('tasks').count(CountOption.exact).then((r) => r.count),
+      countOpen(),
+      countOverdue(),
+    ]);
+    var openCount = counts[1];
+    var overdueCount = counts[2];
+
+    if (pendingStatuses.isNotEmpty) {
+      final currentRows = await _client.from('tasks')
+          .select('id,status,due_at')
+          .inFilter('id', pendingStatuses.keys.toList(growable: false));
+      for (final row in currentRows) {
+        final currentStatus = row['status'] as String? ?? 'todo';
+        final nextStatus = pendingStatuses[row['id'] as String];
+        if (nextStatus == null) continue;
+        final wasOpen = currentStatus != 'done' && currentStatus != 'cancelled';
+        final willBeOpen = nextStatus != 'done' && nextStatus != 'cancelled';
+        final dueAt = DateTime.tryParse(row['due_at'] as String? ?? '')?.toUtc();
+        final isOverdue = dueAt != null && dueAt.isBefore(now);
+        if (wasOpen != willBeOpen) {
+          openCount += willBeOpen ? 1 : -1;
+          if (isOverdue) overdueCount += willBeOpen ? 1 : -1;
+        }
+      }
+    }
+    return {
+      'total': counts[0],
+      'open': openCount.clamp(0, counts[0]).toInt(),
+      'overdue': overdueCount.clamp(0, counts[0]).toInt(),
+    };
+  }
+
+  @override
+  Future<List<TaskItem>> getDashboardRecentTasks({
+    Map<String, String> pendingStatuses = const {},
+    int limit = 4,
+  }) async {
+    final boundedLimit = limit.clamp(1, 20).toInt();
+    const columns = 'id,title,description,status,priority,assigned_to_uid,created_by_uid,project_id,client_id,start_at,due_at,estimated_minutes,actual_minutes,updated_at';
+    final activeRows = await _client.from('tasks').select(columns)
+        .inFilter('status', const ['todo', 'in_progress', 'blocked'])
+        .order('due_at', ascending: true, nullsFirst: false)
+        .order('id', ascending: true)
+        .limit(100);
+    final rowsById = <String, Map<String, dynamic>>{
+      for (final row in activeRows)
+        row['id'] as String: Map<String, dynamic>.from(row),
+    };
+    if (pendingStatuses.isNotEmpty) {
+      final pendingRows = await _client.from('tasks').select(columns)
+          .inFilter('id', pendingStatuses.keys.toList(growable: false));
+      for (final row in pendingRows) {
+        rowsById[row['id'] as String] = Map<String, dynamic>.from(row);
+      }
+    }
+    final rows = rowsById.values.toList(growable: false);
+    final clientIds = rows.map((r) => r['client_id']).whereType<String>().toSet().toList();
+    final projectIds = rows.map((r) => r['project_id']).whereType<String>().toSet().toList();
+    final relationResults = await Future.wait([
+      clientIds.isEmpty
+          ? Future.value(const <dynamic>[])
+          : _client.from('clients').select('id,full_name').inFilter('id', clientIds),
+      projectIds.isEmpty
+          ? Future.value(const <dynamic>[])
+          : _client.from('projects').select('id,name').inFilter('id', projectIds),
+    ]);
+    final names = <String, String>{
+      for (final row in relationResults[0])
+        row['id'] as String: row['full_name'] as String? ?? '',
+    };
+    final projectNames = <String, String>{
+      for (final row in relationResults[1])
+        row['id'] as String: row['name'] as String? ?? '',
+    };
+    final tasks = rows.map((row) {
+      final statusValue = pendingStatuses[row['id'] as String] ?? row['status'] as String?;
+      return TaskItem(
+        id: row['id'] as String,
+        title: row['title'] as String? ?? '',
+        description: row['description'] as String? ?? '',
+        status: _taskStatus(statusValue),
+        priority: _taskPriority(row['priority'] as String?),
+        startAt: DateTime.tryParse(row['start_at'] as String? ?? ''),
+        dueAt: DateTime.tryParse(row['due_at'] as String? ?? ''),
+        clientId: row['client_id'] as String? ?? '',
+        clientName: names[row['client_id']] ?? '',
+        assignedToUid: row['assigned_to_uid'] as String?,
+        createdByUid: row['created_by_uid'] as String?,
+        projectId: row['project_id'] as String?,
+        projectName: projectNames[row['project_id']] ?? '',
+        estimatedMinutes: row['estimated_minutes'] as int?,
+        actualMinutes: row['actual_minutes'] as int?,
+        updatedAt: DateTime.tryParse(row['updated_at'] as String? ?? '')?.toUtc(),
+      );
+    }).where((task) =>
+      task.status != TaskStatus.done && task.status != TaskStatus.cancelled
+    ).toList()
+      ..sort((a, b) {
+        if (a.dueAt == null && b.dueAt == null) return a.id.compareTo(b.id);
+        if (a.dueAt == null) return 1;
+        if (b.dueAt == null) return -1;
+        final dueOrder = a.dueAt!.compareTo(b.dueAt!);
+        return dueOrder != 0 ? dueOrder : a.id.compareTo(b.id);
+      });
+    return tasks.take(boundedLimit).toList(growable: false);
   }
 
   @override
@@ -240,6 +367,48 @@ class DemoTasksRepository implements TasksRepository {
   final List<TaskItem> _items = [];
   @override
   Future<List<TaskItem>> getTasks() async => List.unmodifiable(_items);
+  @override
+  Future<Map<String, int>> getDashboardSummary({
+    Map<String, String> pendingStatuses = const {},
+  }) async {
+    final now = DateTime.now();
+    final tasks = _items.map((task) {
+      final value = pendingStatuses[task.id];
+      if (value == null) return task;
+      return task.withStatus(TaskStatus.values.firstWhere(
+        (status) => status.databaseValue == value,
+      ));
+    }).toList(growable: false);
+    final open = tasks.where((t) =>
+      t.status != TaskStatus.done && t.status != TaskStatus.cancelled
+    ).toList(growable: false);
+    return {
+      'total': tasks.length,
+      'open': open.length,
+      'overdue': open.where((t) => t.dueAt?.isBefore(now) == true).length,
+    };
+  }
+  @override
+  Future<List<TaskItem>> getDashboardRecentTasks({
+    Map<String, String> pendingStatuses = const {},
+    int limit = 4,
+  }) async {
+    final tasks = _items.map((task) {
+      final value = pendingStatuses[task.id];
+      return value == null ? task : task.withStatus(TaskStatus.values.firstWhere(
+        (status) => status.databaseValue == value,
+      ));
+    }).where((task) =>
+      task.status != TaskStatus.done && task.status != TaskStatus.cancelled
+    ).toList()
+      ..sort((a, b) {
+        if (a.dueAt == null && b.dueAt == null) return a.id.compareTo(b.id);
+        if (a.dueAt == null) return 1;
+        if (b.dueAt == null) return -1;
+        return a.dueAt!.compareTo(b.dueAt!);
+      });
+    return tasks.take(limit.clamp(1, 20).toInt()).toList(growable: false);
+  }
   @override
   Future<void> saveTask(TaskItem task) async {
     final i = _items.indexWhere((x) => x.id == task.id);
