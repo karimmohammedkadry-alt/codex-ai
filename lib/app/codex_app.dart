@@ -60,7 +60,7 @@ class CodexApp extends ConsumerWidget {
             ),
           ),
           child: child ??
-              const CodexLoadingSkeleton(
+              CodexLoadingSkeleton(
                 key: ValueKey('codex-router-loading'),
                 title: 'CODEX SYSTEM',
                 subtitle: isArabic ? 'جارٍ تجهيز الصفحة…' : 'Preparing your workspace…',
