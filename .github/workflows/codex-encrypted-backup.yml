@@ -55,9 +55,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p backup/database backup/source
-          npx --yes supabase@latest db dump --remote="$SUPABASE_DB_URL" -f backup/database/roles.sql --role-only
-          npx --yes supabase@latest db dump --remote="$SUPABASE_DB_URL" -f backup/database/schema.sql
-          npx --yes supabase@latest db dump --remote="$SUPABASE_DB_URL" -f backup/database/data.sql --use-copy --data-only
+          npx --yes supabase@3 db dump --remote="$SUPABASE_DB_URL" -f backup/database/roles.sql --role-only
+          npx --yes supabase@3 db dump --remote="$SUPABASE_DB_URL" -f backup/database/schema.sql
+          npx --yes supabase@3 db dump --remote="$SUPABASE_DB_URL" -f backup/database/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
           cp -a supabase/migrations backup/source/migrations
           cp supabase/config.toml backup/source/config.toml
           printf '%s\n' "$GITHUB_SHA" > backup/source/source-commit.txt
@@ -75,7 +75,9 @@ jobs:
           import json, os, pathlib, urllib.parse, urllib.request, urllib.error
           base = os.environ["SUPABASE_URL"].rstrip("/")
           key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-          root = pathlib.Path("backup/storage")
+          root = pathlib.Path("backup/storage").resolve()
+          inventory = root / "object-inventory.jsonl"
+          inventory.parent.mkdir(parents=True, exist_ok=True)
           headers = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
 
           def request(url, data=None):
@@ -102,8 +104,12 @@ jobs:
                       if item.get("id") is None and item.get("metadata") is None:
                           walk(bucket, path)
                           continue
-                      target = root / bucket / pathlib.PurePosixPath(path)
+                      target = (root / bucket / pathlib.PurePosixPath(path)).resolve()
+                      if target != root and root not in target.parents:
+                          raise RuntimeError("Storage object path escaped backup directory")
                       target.parent.mkdir(parents=True, exist_ok=True)
+                      with inventory.open("a", encoding="utf-8") as out:
+                          out.write(json.dumps({"bucket": bucket, "path": path, "listed_metadata": item}, ensure_ascii=False) + "\\n")
                       encoded = "/".join(urllib.parse.quote(part, safe="") for part in path.split("/"))
                       payload = request(base + "/storage/v1/object/" + urllib.parse.quote(bucket, safe="") + "/" + encoded)
                       target.write_bytes(payload)
