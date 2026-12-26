@@ -246,9 +246,9 @@ class HomePage extends ConsumerWidget {
                         color: task.dueAt?.isBefore(DateTime.now()) == true ? Colors.red : theme.colorScheme.primary),
                       title: Text(task.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text(task.dueAt == null
-                          ? '${task.statusLabel} • ${codexText(context, 'بدون موعد')}'
-                          : '${task.statusLabel} • ${task.dueAt!.toLocal().toString().substring(0,16)}'),
-                      trailing: Text(task.priorityLabel, style: const TextStyle(fontSize: 10)),
+                          ? '${codexText(context, task.statusLabel)} • ${codexText(context, 'بدون موعد')}'
+                          : '${codexText(context, task.statusLabel)} • ${task.dueAt!.toLocal().toString().substring(0,16)}'),
+                      trailing: Text(codexText(context, task.priorityLabel), style: const TextStyle(fontSize: 10)),
                       onTap: () => context.go('/tasks'),
                     )).toList());
                   },
@@ -282,7 +282,7 @@ class HomePage extends ConsumerWidget {
                       dense: true, contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.history_rounded),
                       title: Text(activity.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('${activity.clientName} • ${activity.typeLabel}'),
+                      subtitle: Text('${activity.clientName} • ${codexText(context, activity.typeLabel)}'),
                       trailing: Text(activity.createdAt.toLocal().toString().substring(0,10), style: const TextStyle(fontSize: 10)),
                       onTap: () => context.go('/crm'),
                     )).toList());
