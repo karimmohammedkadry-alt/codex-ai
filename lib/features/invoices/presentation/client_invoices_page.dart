@@ -310,8 +310,10 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      'mime_type':mime,'file_size_bytes':bytes.length,'uploaded_by_uid':uid,
     });
    }catch(_){
-    await db.storage.from('codex-payment-receipts').remove([path]);
-    rethrow;
+    // Receipt evidence is intentionally immutable for authenticated users.
+    // Do not attempt Storage DELETE here: the database policy revokes it.
+    _message(codexText(context, 'تم رفع الملف لكن تعذر ربطه بسجل الدفعة. تواصل مع مسؤول النظام لتنظيف الملف غير المرتبط قبل إعادة المحاولة.'));
+    return;
    }
    _refresh();_message(codexText(context, 'تم حفظ الإيصال وربطه بالدفعة.'));
   }catch(_){_message(codexText(context, 'تعذر رفع الإيصال. تأكد من نوع الملف وحجمه والصلاحيات ثم حاول مرة أخرى.'));}
