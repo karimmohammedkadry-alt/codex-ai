@@ -227,25 +227,59 @@ class _EmployeeActionCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(destination.icon, size: 26, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 13),
-            Text(codexText(context, destination.title), style: const TextStyle(fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text(codexText(context, destination.subtitle), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          ],
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outlineVariant.withOpacity(.75)),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: colors.primary.withOpacity(.09),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  destination.icon,
+                  size: 23,
+                  color: colors.primary,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                codexText(context, destination.title),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                codexText(context, destination.subtitle),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _EmployeeTaskCard extends StatelessWidget {
@@ -264,7 +298,11 @@ class _EmployeeTaskCard extends StatelessWidget {
       subtitle: Text(task.dueAt == null
           ? '${codexText(context, task.statusLabel)} · ${codexText(context, 'بدون موعد')}'
           : '${codexText(context, task.statusLabel)} · ${codexText(context, 'الاستحقاق ')}${task.dueAt!.toLocal().day}/${task.dueAt!.toLocal().month}'),
-      trailing: const Icon(Icons.chevron_left_rounded),
+      trailing: Icon(
+        Directionality.of(context) == TextDirection.rtl
+            ? Icons.chevron_left_rounded
+            : Icons.chevron_right_rounded,
+      ),
       onTap: () => context.push('/tasks'),
     ),
   );
