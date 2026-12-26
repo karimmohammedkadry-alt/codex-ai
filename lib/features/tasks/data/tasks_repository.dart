@@ -164,21 +164,23 @@ class SupabaseTasksRepository implements TasksRepository {
   }) async {
     final boundedLimit = limit.clamp(1, 100).toInt();
     const columns = 'id,title,description,status,priority,assigned_to_uid,created_by_uid,project_id,client_id,start_at,due_at,estimated_minutes,actual_minutes,updated_at';
-    final activeRows = await _client.from('tasks').select(columns)
-        .inFilter('status', const ['todo', 'in_progress', 'blocked'])
-        .order('due_at', ascending: true, nullsFirst: false)
-        .order('id', ascending: true)
-        .limit(200);
+    final rowResults = await Future.wait<List<dynamic>>([
+      _client.from('tasks').select(columns)
+          .inFilter('status', const ['todo', 'in_progress', 'blocked'])
+          .order('due_at', ascending: true, nullsFirst: false)
+          .order('id', ascending: true)
+          .limit(200),
+      pendingStatuses.isEmpty
+          ? Future.value(const <dynamic>[])
+          : _client.from('tasks').select(columns)
+              .inFilter('id', pendingStatuses.keys.toList(growable: false)),
+    ]);
     final rowsById = <String, Map<String, dynamic>>{
-      for (final row in activeRows)
+      for (final row in rowResults[0])
         row['id'] as String: Map<String, dynamic>.from(row),
     };
-    if (pendingStatuses.isNotEmpty) {
-      final pendingRows = await _client.from('tasks').select(columns)
-          .inFilter('id', pendingStatuses.keys.toList(growable: false));
-      for (final row in pendingRows) {
-        rowsById[row['id'] as String] = Map<String, dynamic>.from(row);
-      }
+    for (final row in rowResults[1]) {
+      rowsById[row['id'] as String] = Map<String, dynamic>.from(row);
     }
     final rows = rowsById.values.toList(growable: false);
     final clientIds = rows.map((r) => r['client_id']).whereType<String>().toSet().toList();
