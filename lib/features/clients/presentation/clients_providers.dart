@@ -78,6 +78,7 @@ class ClientsActions {
     try {
       await ref.read(clientsRepositoryProvider).saveClient(client);
       ref.invalidate(clientsProvider);
+      ref.invalidate(clientsDashboardCountProvider);
     } catch (error, stackTrace) {
       AppLogger.error('Client save failed', error, stackTrace);
       rethrow;
