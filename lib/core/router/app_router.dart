@@ -16,6 +16,8 @@ import '../../features/settings/presentation/settings_page.dart';
 import '../../features/settings/presentation/system_logs_page.dart';
 import '../../features/settings/presentation/excel_import_training_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
+import '../../features/help/presentation/help_center_page.dart';
+import '../../features/about/presentation/about_page.dart';
 import '../../features/crm/presentation/crm_page.dart';
 import '../../features/users/presentation/users_page.dart';
 import '../../features/chat/presentation/chat_page.dart';
@@ -137,6 +139,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/settings/system-logs', name: 'system-logs', builder: (context, state) => const SystemLogsPage()),
         GoRoute(path: '/settings', name: 'settings', builder: (context, state) => const SettingsPage()),
         GoRoute(path: '/profile', name: 'profile', builder: (context, state) => const ProfilePage()),
+        GoRoute(path: '/help', name: 'help', builder: (context, state) => const HelpCenterPage()),
+        GoRoute(path: '/about', name: 'about', builder: (context, state) => const AboutPage()),
         GoRoute(
           path: '/users',
           name: 'users',
