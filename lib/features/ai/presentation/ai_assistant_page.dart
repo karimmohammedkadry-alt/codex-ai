@@ -159,13 +159,13 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   final prompt=_prompt.text.trim();
   if(prompt.length<3||_asking)return;
   final db=ref.read(supabaseClientProvider);if(db==null)return;
-  final policy=await ref.read(accessPolicyProvider.future);
-  if(!_availableServices(policy).any((service)=>service['id']==_selectedServiceId)) {
-   if(mounted)setState(()=>_lastAnswer=codexText(context,'لا توجد خدمة تحليل متاحة لحسابك أو أن صلاحياتك لا تسمح بها.'));
-   return;
-  }
   setState(()=>_asking=true);
   try{
+   final policy=await ref.read(accessPolicyProvider.future);
+   if(!_availableServices(policy).any((service)=>service['id']==_selectedServiceId)) {
+    if(mounted)setState(()=>_lastAnswer=codexText(context,'لا توجد خدمة تحليل متاحة لحسابك أو أن صلاحياتك لا تسمح بها.'));
+    return;
+   }
    final result=await db.functions.invoke('codex-ai-assistant',body:{'service_id':_selectedServiceId,'prompt':prompt});
    if(result.status<200||result.status>=300)throw StateError('HTTP ${result.status}: ${result.data}');
    final data=Map<String,dynamic>.from(result.data as Map);
