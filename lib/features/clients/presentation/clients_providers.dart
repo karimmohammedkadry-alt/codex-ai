@@ -75,6 +75,52 @@ final clientAssignmentHistoryProvider =
   return history;
 });
 
+final clientsAssigneeNamesProvider = FutureProvider<Map<String, String>>((ref) async {
+  final db = ref.watch(supabaseClientProvider);
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  if (db == null || policy == null ||
+      (!policy.allows(CodexPermission.viewChat) &&
+       !policy.allows(CodexPermission.assignClients))) {
+    return const <String, String>{};
+  }
+
+  final clients = await ref.watch(clientsProvider.future);
+  final userIds = clients
+      .map((client) => client.assignedToUserId)
+      .whereType<String>()
+      .where((uid) => uid.isNotEmpty)
+      .toSet()
+      .toList();
+  if (userIds.isEmpty) return const <String, String>{};
+
+  final names = <String, String>{};
+  const batchSize = 100;
+  const maxConcurrentBatches = 4;
+  final batches = <List<String>>[
+    for (var start = 0; start < userIds.length; start += batchSize)
+      userIds.skip(start).take(batchSize).toList(),
+  ];
+  for (var start = 0; start < batches.length; start += maxConcurrentBatches) {
+    final group = batches.skip(start).take(maxConcurrentBatches);
+    final results = await Future.wait(group.map((ids) => db.from('chat_contacts')
+        .select('firebase_uid,full_name,username')
+        .inFilter('firebase_uid', ids)));
+    for (final rows in results) {
+      for (final raw in rows) {
+        final row = Map<String, dynamic>.from(raw);
+        final uid = row['firebase_uid']?.toString();
+        if (uid == null || uid.isEmpty) continue;
+        final fullName = row['full_name']?.toString().trim() ?? '';
+        final username = row['username']?.toString().trim() ?? '';
+        names[uid] = fullName.isNotEmpty
+            ? fullName
+            : (username.isNotEmpty ? username : 'موظف');
+      }
+    }
+  }
+  return names;
+});
+
 final clientAssigneeNamesProvider =
     FutureProvider.family<Map<String, String>, String>((ref, clientId) async {
   final db = ref.watch(supabaseClientProvider);
