@@ -200,7 +200,6 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
         status: 400, headers: { ...cors, "Content-Type": "application/json" },
       });
     }
-    const prompt = service.prompt;
 
     // AI access does not implicitly grant access to every business dataset.
     // The server accepts only a fixed service ID and loads only that service's
