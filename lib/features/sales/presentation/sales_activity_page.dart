@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 
 class SalesActivityPage extends ConsumerStatefulWidget {
   const SalesActivityPage({required this.opportunityId, super.key});
@@ -126,6 +127,12 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                const CodexPageHeader(
+                  icon: Icons.timeline_outlined,
+                  title: 'سجل متابعة فرصة البيع',
+                  subtitle: 'سجل التواصل والنتائج ومواعيد المتابعة المرتبطة بالفرصة.',
+                ),
+                const SizedBox(height: 12),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),

@@ -32,10 +32,30 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
   Future<List<Map<String, dynamic>>> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
-    final rows = await db.from('knowledge_articles')
-        .select('id,title,slug,summary,content,category,visibility,status,author_uid,created_at,updated_at,published_at,article_type,tags,related_entity_type,related_entity_id,review_due_at,version')
-        .order('updated_at', ascending: false).limit(300);
-    return rows.map((e) => Map<String, dynamic>.from(e)).toList();
+
+    // Fetch in stable, bounded pages so the knowledge base is not silently
+    // truncated at the previous 300-article limit. The ID tie-breaker keeps
+    // pagination deterministic when multiple articles share updated_at.
+    const pageSize = 300;
+    var offset = 0;
+    final articles = <Map<String, dynamic>>[];
+
+    while (true) {
+      final rows = await db
+          .from('knowledge_articles')
+          .select(
+            'id,title,slug,summary,content,category,visibility,status,author_uid,created_at,updated_at,published_at,article_type,tags,related_entity_type,related_entity_id,review_due_at,version',
+          )
+          .order('updated_at', ascending: false)
+          .order('id', ascending: true)
+          .range(offset, offset + pageSize - 1);
+
+      articles.addAll(rows.map((row) => Map<String, dynamic>.from(row)));
+      if (rows.length < pageSize) break;
+      offset += pageSize;
+    }
+
+    return articles;
   }
 
   void _refresh() => setState(() => _future = _load());

@@ -473,10 +473,46 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                 borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
                               ),
                               child: Row(children: [
-                                Icon(_teamMode ? Icons.groups_rounded : Icons.person_rounded, color: theme.colorScheme.primary),
-                                const SizedBox(width: 9),
-                                Expanded(child: Text(_conversationName, style: const TextStyle(fontWeight: FontWeight.w900))),
-                                Text(messages.length.toString() + ' رسالة', style: theme.textTheme.bodySmall),
+                                Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primary.withOpacity(.10),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    _teamMode ? Icons.groups_rounded : Icons.person_rounded,
+                                    color: theme.colorScheme.primary,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 11),
+                                Expanded(child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(_conversationName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                                    Text(
+                                      _teamMode ? 'محادثة جماعية للفريق' : 'محادثة مباشرة',
+                                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
+                                    ),
+                                  ],
+                                )),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primary.withOpacity(.08),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    messages.length.toString() + ' رسالة',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.primary,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 10,
+                                    ),
+                                  ),
+                                ),
                               ]),
                             ),
                             Padding(

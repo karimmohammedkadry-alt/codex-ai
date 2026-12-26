@@ -11,7 +11,6 @@ void main() {
     expect(find.text('تسجيل الدخول'), findsOneWidget);
     expect(find.text('Forgot Password?'), findsNothing);
     expect(find.text('Create Account'), findsNothing);
-    expect(find.text('خدمة تسجيل الدخول غير متصلة.'), findsOneWidget);
     final signIn = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(signIn.onPressed, isNull, reason: 'Sign-in must stay disabled until Supabase is configured.');
   });

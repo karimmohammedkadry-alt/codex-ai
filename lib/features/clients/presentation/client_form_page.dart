@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/uuid.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
+import '../../../core/widgets/codex_page_header.dart';
 import '../domain/client.dart';
 import 'clients_providers.dart';
 
@@ -75,6 +76,12 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
     appBar: AppBar(title: Text(widget.client == null ? 'إضافة عميل' : 'تعديل العميل')),
     body: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
+      CodexPageHeader(
+        icon: widget.client == null ? Icons.person_add_alt_1_outlined : Icons.manage_accounts_outlined,
+        title: widget.client == null ? 'إضافة عميل' : 'تعديل بيانات العميل',
+        subtitle: 'أدخل بيانات العميل الأساسية ووسائل التواصل.',
+      ),
+      const SizedBox(height: 16),
       TextFormField(controller: _name, validator: _required, decoration: const InputDecoration(labelText: 'اسم العميل *')),
       const SizedBox(height: 12), TextFormField(controller: _company, decoration: const InputDecoration(labelText: 'الشركة')),
       const SizedBox(height: 12), TextFormField(controller: _phone, validator: _phoneValidator, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: widget.client?.source == 'CODEX Sales Contact Pack' ? 'رقم الهاتف (يمكن استكماله لاحقًا)' : 'رقم الهاتف *', helperText: widget.client?.source == 'CODEX Sales Contact Pack' ? 'استكمل الرقم عند التحقق منه من مصدر موثوق' : 'رقم الهاتف إلزامي')),

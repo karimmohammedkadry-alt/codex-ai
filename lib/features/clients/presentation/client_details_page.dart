@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_page_header.dart';
 import 'clients_providers.dart';
 import '../domain/client.dart';
 
@@ -196,6 +197,12 @@ class ClientDetailsPage extends ConsumerWidget {
         final phoneVerified = client.isPhoneManuallyVerified;
         final canUseWhatsApp = client.canUseWhatsApp;
         return ListView(padding: const EdgeInsets.all(16), children: [
+          const CodexPageHeader(
+            icon: Icons.person_search_outlined,
+            title: 'تفاصيل العميل',
+            subtitle: 'بيانات التواصل وسجل التعاملات والفرص المرتبطة بالعميل.',
+          ),
+          const SizedBox(height: 12),
           Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [CircleAvatar(radius: 32, backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, size: 34, color: CodexColors.primary)), const SizedBox(height: 12), Text(client.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)), Text(client.company, style: const TextStyle(color: CodexColors.secondary)), const SizedBox(height: 8), Chip(label: Text(client.statusLabel))]))),
           const SizedBox(height: 12),
           _DetailTile(icon: Icons.phone_outlined, label: 'رقم الهاتف', value: client.phone),
