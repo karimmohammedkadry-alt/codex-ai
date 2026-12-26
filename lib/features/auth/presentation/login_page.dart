@@ -33,6 +33,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Future<void> _signIn() async {
+    if (_submitting) return;
+
     if (!ref.read(supabaseReadyProvider)) {
       setState(() {
         _errorMessage = _english
@@ -91,6 +93,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (value.contains('500') ||
         value.contains('502') ||
         value.contains('503') ||
+        value.contains('504') ||
         value.contains('غير متاحة')) {
       return _english
           ? 'Sign-in is temporarily unavailable. Please try again shortly.'
