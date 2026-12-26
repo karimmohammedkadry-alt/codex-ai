@@ -18,21 +18,41 @@ final crmActivitiesProvider =
 );
 
 class CrmActivitiesNotifier extends AsyncNotifier<List<CrmActivity>> {
+  bool _refreshRequested = false;
+  bool _refreshing = false;
+
   @override
-  Future<List<CrmActivity>> build() {
+  Future<List<CrmActivity>> build() async {
     ref.watch(accessPolicyProvider);
     ref.watch(crmRepositoryProvider);
-    return _loadCrmActivities(ref);
+    var activities = await _loadCrmActivities(ref);
+    // Do not lose an activity saved while the first list query was in flight.
+    if (_refreshRequested) {
+      _refreshRequested = false;
+      activities = await _loadCrmActivities(ref);
+    }
+    return activities;
   }
 
   Future<void> refreshQuietly() async {
-    if (state.isLoading || ref.read(accessPolicyProvider).valueOrNull == null) return;
+    if (ref.read(accessPolicyProvider).valueOrNull == null) return;
+    if (state.isLoading || _refreshing) {
+      _refreshRequested = true;
+      return;
+    }
+    _refreshing = true;
     final previous = state.valueOrNull;
     try {
       state = AsyncData(await _loadCrmActivities(ref));
     } catch (error, stackTrace) {
       if (previous == null) state = AsyncError(error, stackTrace);
       AppLogger.warning('Quiet CRM refresh deferred; keeping current activity list', error, stackTrace);
+    } finally {
+      _refreshing = false;
+      if (_refreshRequested && !state.isLoading) {
+        _refreshRequested = false;
+        unawaited(refreshQuietly());
+      }
     }
   }
 
