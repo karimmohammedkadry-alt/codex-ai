@@ -14,9 +14,18 @@ class IntegrationsPage extends ConsumerStatefulWidget {
 
 class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
   late Future<List<Map<String, dynamic>>> _future;
+  List<Map<String, dynamic>>? _cachedRows;
+  bool _refreshing = false;
+  bool _refreshRequested = false;
 
   @override
-  void initState() { super.initState(); _future = _load(); }
+  void initState() { super.initState(); _future = _loadAndCache(); }
+
+  Future<List<Map<String, dynamic>>> _loadAndCache() async {
+    final rows = await _load();
+    _cachedRows = rows;
+    return rows;
+  }
 
   Future<List<Map<String, dynamic>>> _load() async {
     final db = ref.read(supabaseClientProvider);
@@ -27,7 +36,21 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (_refreshing) { _refreshRequested = true; return; }
+    setState(() { _refreshing = true; _future = _loadAndCache(); });
+    _future.then((_) {}, onError: (Object error, StackTrace stackTrace) {
+      if (mounted && _cachedRows != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث التكاملات. البيانات الحالية ما زالت معروضة.'))));
+      }
+    }).whenComplete(() {
+      if (!mounted) return;
+      final refreshAgain = _refreshRequested;
+      _refreshRequested = false;
+      setState(() => _refreshing = false);
+      if (refreshAgain) _refresh();
+    });
+  }
 
   Future<void> _add() async {
     final db = ref.read(supabaseClientProvider);
@@ -175,8 +198,9 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         body: FutureBuilder<List<Map<String, dynamic>>>(
           future: _future,
           builder: (context, snap) {
-            if (snap.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
-            if (snap.hasError) return Center(
+            final rows = snap.data ?? _cachedRows;
+            if (rows == null && snap.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
+            if (rows == null && snap.hasError) return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -192,10 +216,11 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                 ]),
               ),
             );
-            final rows = snap.data ?? [];
+            if (rows == null) return const CodexLoadingSkeleton();
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                if (_refreshing) const LinearProgressIndicator(minHeight: 2),
                 _IntegrationsHero(count: rows.length),
                 const SizedBox(height:12),
                 Card(child: Padding(
