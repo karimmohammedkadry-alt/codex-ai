@@ -44,7 +44,6 @@ import '../session/session_refresh_listenable.dart';
 final appRouterProvider = Provider<GoRouter>((ref) {
   final client = ref.watch(supabaseClientProvider);
   final sessionRepository = client == null ? null : ref.watch(sessionRepositoryProvider);
-  final accessControl = client == null ? null : ref.watch(accessControlServiceProvider);
   final refreshListenable = sessionRepository == null ? null : SessionRefreshListenable(sessionRepository.watchAuth());
   if (refreshListenable != null) ref.onDispose(refreshListenable.dispose);
   final router = GoRouter(
@@ -57,10 +56,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (sessionRepository == null) return goingToLogin ? null : '/login';
       if (!signedIn && !goingToLogin) return '/login';
       if (signedIn && goingToLogin) return '/home';
-      if (signedIn && accessControl != null &&
+      if (signedIn &&
           location != '/access-denied' && location != '/access-unavailable') {
         try {
-          final policy = await accessControl.currentPolicy().timeout(const Duration(seconds: 8));
+          // Reuse the same cached policy provider watched by pages and menus;
+          // avoid a second independent permission query on every navigation.
+          final policy = await ref.read(accessPolicyProvider.future)
+              .timeout(const Duration(seconds: 8));
           if (!policy.allowsLocation(state.matchedLocation)) {
             return policy.firstAllowedLocation(excluding: state.matchedLocation) ??
                 '/access-denied';
@@ -172,13 +174,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-class _AccessUnavailablePage extends StatelessWidget {
+class _AccessUnavailablePage extends ConsumerWidget {
   const _AccessUnavailablePage({required this.returnTo});
 
   final String returnTo;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(title: const Text('تعذر التحقق من الصلاحيات')),
       body: Center(
@@ -197,7 +199,10 @@ class _AccessUnavailablePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 FilledButton.icon(
-                  onPressed: () => context.go(returnTo),
+                  onPressed: () {
+                    ref.invalidate(accessPolicyProvider);
+                    context.go(returnTo);
+                  },
                   icon: const Icon(Icons.refresh),
                   label: const Text('إعادة المحاولة'),
                 ),
