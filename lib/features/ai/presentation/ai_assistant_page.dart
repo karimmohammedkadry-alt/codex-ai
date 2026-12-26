@@ -494,8 +494,8 @@ class _AiServiceOption{
 const _aiServiceOptions=<_AiServiceOption>[
  _AiServiceOption(id:'task_delays',label:'تحليل تأخر المهام',permissions:[CodexPermission.viewTasks,CodexPermission.manageTasks]),
  _AiServiceOption(id:'project_health',label:'تقييم حالة المشروعات',permissions:[CodexPermission.viewProjects,CodexPermission.manageProjects]),
- _AiServiceOption(id:'sales_pipeline',label:'تحليل فرص البيع',permissions:[CodexPermission.viewSales,CodexPermission.manageSales]),
- _AiServiceOption(id:'cashflow',label:'مراجعة التحصيلات والمصروفات',permissions:[CodexPermission.viewFinance,CodexPermission.manageFinance]),
+ _AiServiceOption(id:'sales_pipeline',label:'تحليل فرص البيع',permissions:[CodexPermission.viewSales,CodexPermission.manageSales,CodexPermission.createOwnSales]),
+ _AiServiceOption(id:'cashflow',label:'مراجعة التحصيلات والمصروفات',permissions:[CodexPermission.viewFinance]),
  _AiServiceOption(id:'targets',label:'متابعة الأهداف',permissions:[CodexPermission.viewTargets,CodexPermission.manageTargets]),
  _AiServiceOption(id:'subscriptions',label:'مراجعة الاشتراكات',permissions:[CodexPermission.viewSubscriptions,CodexPermission.manageSubscriptions]),
 ];
