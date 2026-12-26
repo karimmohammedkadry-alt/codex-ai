@@ -54,6 +54,8 @@ class ClientInvoicesPage extends ConsumerStatefulWidget{
 }
 class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  late Future<_InvoiceData> _future;
+ _InvoiceData? _cachedData;
+ bool _refreshing = false;
  // Keep uncertain payment keys if the retry prompt is dismissed and reopened.
  final Map<String, String> _pendingPaymentKeys = {};
  final Map<String, String> _pendingPaymentFingerprints = {};
@@ -169,7 +171,23 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   }
   return _InvoiceData(invoices,clients,itemsByInvoice,paymentsByInvoice,receiptsByPayment,reversalsByPayment);
  }
- void _refresh()=>setState(()=>_future=_load());
+ void _refresh() {
+  if (_refreshing) return;
+  setState(() {
+   _refreshing = true;
+   _future = _load();
+  });
+  _future.then(
+   (data) {
+    if (mounted) setState(() => _cachedData = data);
+   },
+   onError: (Object error, StackTrace stackTrace) {
+    if (mounted) _message(codexText(context, 'تعذر تحديث الفواتير. البيانات المعروضة لم يتم مسحها.'));
+   },
+  ).whenComplete(() {
+   if (mounted) setState(() => _refreshing = false);
+  });
+ }
  String _clientName(_InvoiceData d,String? id){
   for(final c in d.clients){if(c['id']==id){final company=(c['company_name'] as String?)?.trim();return company?.isNotEmpty==true?company!:c['full_name'] as String? ?? codexText(context, 'عميل');}}
   return codexText(context, 'عميل غير معروف');
@@ -484,19 +502,24 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    appBar:AppBar(title:Text(codexText(context, 'فواتير العملاء')),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:codexText(context, 'تحديث'))]),
    floatingActionButton:canManage?FloatingActionButton.extended(
     onPressed:()async{
-     try{
-      final d=await _future;
-      if(mounted)_create(d);
-     }catch(_){
-      if(mounted)_message(codexText(context, 'تعذر تحميل بيانات الفواتير اللازمة لإنشاء فاتورة. أعد تحميل الصفحة وحاول مرة أخرى.'));
+     _InvoiceData? data = _cachedData;
+     if (data == null) {
+      try {
+       data = await _future;
+      } catch (_) {
+       if(mounted)_message(codexText(context, 'تعذر تحميل بيانات الفواتير اللازمة لإنشاء فاتورة. أعد تحميل الصفحة وحاول مرة أخرى.'));
+       return;
+      }
      }
+     if (mounted && data != null) _create(data);
     },
     icon:const Icon(Icons.add),
     label:Text(codexText(context, 'فاتورة جديدة')),
    ):null,
    body:FutureBuilder<_InvoiceData>(future:_future,builder:(context,snap){
-    if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return Center(
+    if (snap.hasData) _cachedData = snap.data;
+    if(snap.connectionState==ConnectionState.waiting && snap.data == null && _cachedData == null)return const CodexLoadingSkeleton();
+    if(snap.hasError && _cachedData == null)return Center(
      child: Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -515,7 +538,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
       ),
      ),
     );
-    final d=snap.data!;
+    final d=snap.data ?? _cachedData!;
     // Drafts are not issued receivables; cancelled invoices are excluded
     // from collection KPIs and remain visible in the invoice register.
     final issuedInvoices = d.invoices.where(_isIssuedInvoice).toList();
@@ -538,6 +561,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
       return matchesSearch && (statusFilter == 'all' || status == statusFilter);
      }).toList();
      return ListView(padding:const EdgeInsets.all(16),children:[
+     if (_refreshing) const LinearProgressIndicator(minHeight: 2),
      const _InvoicesHero(),
      const SizedBox(height:12),
      LayoutBuilder(builder:(context,constraints){
