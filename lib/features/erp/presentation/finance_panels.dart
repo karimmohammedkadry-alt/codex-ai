@@ -554,6 +554,32 @@ class _ProjectFinancialsPanelState extends ConsumerState<ProjectFinancialsPanel>
   }
 }
 
+String _paymentType(dynamic value) => switch (value?.toString()) {
+  'deposit' => 'مقدم',
+  'milestone' => 'دفعة مرحلة',
+  'delivery' || 'final' => 'دفعة تسليم',
+  'subscription' => 'اشتراك',
+  _ => value?.toString() ?? 'غير محدد',
+};
+
+String _expenseCategory(dynamic value) => switch (value?.toString()) {
+  'software' => 'برامج وأدوات',
+  'hosting' => 'استضافة ودومينات',
+  'marketing' => 'تسويق',
+  'equipment' => 'معدات',
+  'transport' => 'انتقالات',
+  'office' => 'مكتب',
+  'other' => 'أخرى',
+  _ => value?.toString() ?? 'غير محدد',
+};
+
+String _interval(dynamic value) => switch (value?.toString()) {
+  'monthly' => 'شهري',
+  'quarterly' => 'ربع سنوي',
+  'yearly' => 'سنوي',
+  _ => value?.toString() ?? 'غير محدد',
+};
+
 String _subscriptionStatus(dynamic status) => switch (status?.toString()) {
   'active' => 'نشط',
   'paused' => 'متوقف مؤقتًا',
