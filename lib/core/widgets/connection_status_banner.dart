@@ -20,30 +20,55 @@ class ConnectionStatusBanner extends ConsumerWidget {
     final theme = Theme.of(context);
     return Material(
       color: theme.colorScheme.errorContainer,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 9, 12, 9),
-        child: Row(
-          children: [
-            Icon(Icons.cloud_off_rounded,
-                size: 19, color: theme.colorScheme.onErrorContainer),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                isArabic
-                    ? 'الاتصال بخدمة CODEX غير متاح؛ بعض عمليات الحفظ والمزامنة ممكن تفشل.'
-                    : 'CODEX service is unreachable; some save and sync actions may fail.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onErrorContainer,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 460;
+          final message = Text(
+            isArabic
+                ? 'الاتصال بخدمة CODEX غير متاح؛ بعض عمليات الحفظ والمزامنة ممكن تفشل.'
+                : 'CODEX service is unreachable; some save and sync actions may fail.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onErrorContainer,
+              fontWeight: FontWeight.w700,
             ),
-            TextButton(
-              onPressed: () => ref.invalidate(supabaseConnectionStatusProvider),
-              child: Text(isArabic ? 'إعادة المحاولة' : 'Retry'),
-            ),
-          ],
-        ),
+          );
+          final retry = TextButton(
+            onPressed: () => ref.invalidate(supabaseConnectionStatusProvider),
+            child: Text(isArabic ? 'إعادة المحاولة' : 'Retry'),
+          );
+
+          return Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 9, 12, 9),
+            child: compact
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.cloud_off_rounded,
+                              size: 19, color: theme.colorScheme.onErrorContainer),
+                          const SizedBox(width: 10),
+                          Expanded(child: message),
+                        ],
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: retry,
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Icon(Icons.cloud_off_rounded,
+                          size: 19, color: theme.colorScheme.onErrorContainer),
+                      const SizedBox(width: 10),
+                      Expanded(child: message),
+                      retry,
+                    ],
+                  ),
+          );
+        },
       ),
     );
   }
