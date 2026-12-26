@@ -65,7 +65,6 @@ class CodexUpdateInfo {
   final String? downloadUrl;
 
   bool get updateAvailable =>
-      forceUpdate ||
       compareCodexVersions(version, AppConfig.appVersion) > 0 ||
       (minimumVersion.isNotEmpty &&
           compareCodexVersions(AppConfig.appVersion, minimumVersion) < 0);
@@ -73,6 +72,7 @@ class CodexUpdateInfo {
   bool get isMandatory =>
       downloadUrl != null &&
       downloadUrl!.startsWith('https://') &&
+      updateAvailable &&
       (forceUpdate ||
           (minimumVersion.isNotEmpty &&
               compareCodexVersions(AppConfig.appVersion, minimumVersion) < 0));

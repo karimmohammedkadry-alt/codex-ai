@@ -34,14 +34,20 @@ class _CodexUpdatePromptState extends ConsumerState<CodexUpdatePrompt> {
 
   Future<void> _showUpdateDialog(CodexUpdateInfo info) async {
     if (_dialogVisible || !mounted) return;
+    _dialogVisible = true;
     String? deferredVersion;
     try {
       deferredVersion = await _storage.read(key: _deferredKey);
     } catch (_) {}
-    if (!mounted) return;
-    if (!info.isMandatory && deferredVersion == info.version) return;
+    if (!mounted) {
+      _dialogVisible = false;
+      return;
+    }
+    if (!info.isMandatory && deferredVersion == info.version) {
+      _dialogVisible = false;
+      return;
+    }
 
-    _dialogVisible = true;
     final english = Localizations.localeOf(context).languageCode == 'en';
     await showDialog<void>(
       context: context,

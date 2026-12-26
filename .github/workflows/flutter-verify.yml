@@ -17,6 +17,7 @@ on:
     branches:
       - main
       - codex/phase2-ai-operations-completion
+      - design/d9-visual-update-center-2026-12-26
     paths:
       - 'lib/**'
       - 'test/**'
