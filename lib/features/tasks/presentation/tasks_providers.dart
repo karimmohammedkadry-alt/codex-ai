@@ -99,7 +99,9 @@ class TasksNotifier extends AsyncNotifier<List<TaskItem>> {
   }
 
   Future<void> refreshQuietly() async {
-    if (state.isLoading) return;
+    if (state.isLoading || ref.read(accessPolicyProvider).valueOrNull == null) {
+      return;
+    }
     final previous = state.valueOrNull;
     try {
       final fresh = await _loadTasks(ref);
