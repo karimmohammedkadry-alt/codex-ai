@@ -130,13 +130,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
-                    ),
-                  ),
+                  decoration: const BoxDecoration(color: Color(0xFF173B86)),
                   child: Row(
                     children: [
                       Container(
@@ -1449,14 +1443,7 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  height: 4,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [ _roleColor.withOpacity(.45), _roleColor, const Color(0xFF7CB8FF) ],
-                    ),
-                  ),
-                ),
+                Container(height: 4, color: _roleColor),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
                   child: Column(
@@ -1469,13 +1456,9 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [_roleColor.withOpacity(.95), _roleColor.withOpacity(.58)],
-                              ),
+                              color: _roleColor,
                               borderRadius: BorderRadius.circular(16),
-                              boxShadow: [BoxShadow(color: _roleColor.withOpacity(.22), blurRadius: 14, offset: const Offset(0, 6))],
+                              boxShadow: [BoxShadow(color: _roleColor.withOpacity(.16), blurRadius: 10, offset: const Offset(0, 4))],
                             ),
                             child: Center(
                               child: Text(initials, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
