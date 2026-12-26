@@ -1328,13 +1328,21 @@ class _ProjectsHero extends StatelessWidget {
         const SizedBox(height: 9),
         Text(codexText(context, 'تابع تقدم التنفيذ، مواعيد التسليم، المسؤوليات، والمهام المرتبطة بكل مشروع من لوحة تشغيل واحدة.'), style: theme.textTheme.bodyMedium?.copyWith(color: CodexColors.secondary, height: 1.5)),
         const SizedBox(height: 14),
-        Row(children: [
-          Expanded(child: _ProjectMetric(codexText(context, 'كل المشاريع'), total, Icons.folder_copy_outlined)),
-          const SizedBox(width: 8),
-          Expanded(child: _ProjectMetric(codexText(context, 'قيد التنفيذ'), active, Icons.play_circle_outline_rounded)),
-          const SizedBox(width: 8),
-          Expanded(child: _ProjectMetric(codexText(context, 'متأخرة'), overdue, Icons.warning_amber_rounded, danger: overdue > 0)),
-        ]),
+        LayoutBuilder(builder: (context, constraints) {
+          final columns = constraints.maxWidth < 420 ? 2 : 3;
+          const gap = 8.0;
+          final itemWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
+          final metrics = <Widget>[
+            _ProjectMetric(codexText(context, 'كل المشاريع'), total, Icons.folder_copy_outlined),
+            _ProjectMetric(codexText(context, 'قيد التنفيذ'), active, Icons.play_circle_outline_rounded),
+            _ProjectMetric(codexText(context, 'متأخرة'), overdue, Icons.warning_amber_rounded, danger: overdue > 0),
+          ];
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [for (final metric in metrics) SizedBox(width: itemWidth, child: metric)],
+          );
+        }),
       ]),
     );
   }
