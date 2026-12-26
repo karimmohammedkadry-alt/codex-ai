@@ -3,6 +3,8 @@ import '../domain/crm_activity.dart';
 
 abstract interface class CrmRepository {
   Future<List<CrmActivity>> getActivities({String? clientId});
+  Future<List<CrmActivity>> getRecentActivities({int limit = 4});
+  Future<Map<String, int>> getDashboardSummary();
   Future<void> saveActivity(CrmActivity activity);
   Future<void> deleteActivity(String id);
 }
@@ -17,118 +19,82 @@ class SupabaseCrmRepository implements CrmRepository {
     required String table,
     required String columns,
     String? clientId,
+    int? limit,
   }) async {
     final output = <Map<String, dynamic>>[];
     var offset = 0;
     while (true) {
       var query = _client.from(table).select(columns);
       if (clientId != null) query = query.eq('client_id', clientId);
-      final response = await query
-          .order('occurred_at', ascending: false)
-          .order('id', ascending: false)
-          .range(offset, offset + _pageSize - 1);
+      final response = limit == null
+          ? await query
+              .order('occurred_at', ascending: false)
+              .order('id', ascending: false)
+              .range(offset, offset + _pageSize - 1)
+          : await query
+              .order('occurred_at', ascending: false)
+              .order('id', ascending: false)
+              .limit(limit);
       final page = response
           .map((row) => Map<String, dynamic>.from(row))
           .toList(growable: false);
       output.addAll(page);
-      if (page.length < _pageSize) break;
+      if (limit != null || page.length < _pageSize) break;
       offset += page.length;
     }
     return output;
   }
 
   @override
-  Future<List<CrmActivity>> getActivities({String? clientId}) async {
-    // CRM and Sales timelines are independent reads. Fetch them together so
-    // the dashboard/timeline does not wait for two sequential network trips.
+  Future<List<CrmActivity>> getRecentActivities({int limit = 4}) async {
+    final boundedLimit = limit.clamp(1, 20);
     final timelineResults = await Future.wait<List<Map<String, dynamic>>>([
       _fetchActivityRows(
         table: 'client_activities',
         columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,priority,occurred_at,follow_up_at,performed_by_uid',
-        clientId: clientId,
+        limit: boundedLimit,
       ),
       _fetchActivityRows(
         table: 'sales_activities',
         columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,occurred_at,follow_up_at,performed_by_uid',
-        clientId: clientId,
+        limit: boundedLimit,
       ).catchError((_) => <Map<String, dynamic>>[]),
     ]);
-    final crmRows = timelineResults[0];
-    // Sales history is supplementary: a CRM-only user may not have access
-    // to the Sales module's table. Keep CRM history available in that case.
-    final salesRows = timelineResults[1];
+    return _mapActivityRows(timelineResults[0], timelineResults[1]);
+  }
 
-    final clientIds = <String>{
-      ...crmRows.map((r) => r['client_id'] as String),
-      ...salesRows.map((r) => r['client_id'] as String),
-    }.toList();
-    final names = <String, String>{};
-    final phones = <String, String>{};
-
-    // Resolve independent client batches concurrently while keeping each IN
-    // filter bounded to 100 IDs as before.
-    final batches = <List<String>>[];
-    for (var offset = 0; offset < clientIds.length; offset += 100) {
-      batches.add(clientIds.skip(offset).take(100).toList(growable: false));
-    }
-    for (var offset = 0; offset < batches.length; offset += 4) {
-      final clientResults = await Future.wait(
-        batches.skip(offset).take(4).map((batch) async {
-          try {
-            return await _client
-                .from('clients')
-                .select('id,full_name,phone')
-                .inFilter('id', batch);
-          } catch (_) {
-            // Timeline records can still be displayed without client directory fields.
-            return const <dynamic>[];
-          }
-        }),
-      );
-      for (final clients in clientResults) {
-        for (final row in clients) {
-          final id = row['id'] as String;
-          names[id] = row['full_name'] as String? ?? '';
-          phones[id] = row['phone'] as String? ?? '';
-        }
-      }
+  @override
+  Future<Map<String, int>> getDashboardSummary() async {
+    Future<int> countRows(String table) async {
+      final response = await _client.from(table).count(CountOption.exact);
+      return response.count;
     }
 
-    final activities = <CrmActivity>[
-      ...crmRows.map((row) => CrmActivity(
-        id: row['id'] as String,
-        clientId: row['client_id'] as String,
-        clientName: names[row['client_id']] ?? '',
-        clientPhone: phones[row['client_id']] ?? '',
-        title: row['title'] as String? ?? '',
-        description: row['description'] as String? ?? '',
-        outcome: row['outcome'] as String?,
-        type: _activityType(row['activity_type'] as String?),
-        createdAt: DateTime.tryParse(row['occurred_at'] as String? ?? '') ?? DateTime.now(),
-        followUpAt: DateTime.tryParse(row['follow_up_at'] as String? ?? ''),
-        status: _followUpStatus(row['follow_up_status'] as String?),
-        priority: _crmPriority(row['priority'] as String?),
-        performedByUid: row['performed_by_uid'] as String?,
-      )),
-      ...salesRows.map((row) => CrmActivity(
-        id: row['id'] as String,
-        clientId: row['client_id'] as String,
-        clientName: names[row['client_id']] ?? '',
-        clientPhone: phones[row['client_id']] ?? '',
-        title: row['title'] as String? ?? '',
-        description: row['description'] as String? ?? '',
-        outcome: row['outcome'] as String?,
-        type: _activityType(row['activity_type'] as String?),
-        createdAt: DateTime.tryParse(row['occurred_at'] as String? ?? '') ?? DateTime.now(),
-        followUpAt: DateTime.tryParse(row['follow_up_at'] as String? ?? ''),
-        status: _followUpStatus(row['follow_up_status'] as String?),
-        priority: CrmPriority.medium,
-        performedByUid: row['performed_by_uid'] as String?,
-        isSalesActivity: true,
-      )),
-    ];
-    activities.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return activities;
+    Future<int> countPendingFollowUps(String table) async {
+      final rows = await _client.from(table)
+          .select('id')
+          .eq('follow_up_status', 'pending')
+          .or('activity_type.eq.follow_up,follow_up_at.not.is.null');
+      return rows.length;
+    }
+
+    final results = await Future.wait([
+      countRows('client_activities'),
+      countRows('sales_activities').catchError((_) => 0),
+      countPendingFollowUps('client_activities'),
+      countPendingFollowUps('sales_activities').catchError((_) => 0),
+    ]);
+    return {
+      'activities': results[0] + results[1],
+      'pendingFollowUps': results[2] + results[3],
+    };
+  }
+
+  List<CrmActivity> _mapActivityRows(
+    List<Map<String, dynamic>> crmRows,
+    List<Map<String, dynamic>> salesRows,
+  ) {
+    return _mapActivityRows(crmRows, salesRows);
   }
 
   @override
@@ -179,6 +145,14 @@ class DemoCrmRepository implements CrmRepository {
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return List.unmodifiable(values);
   }
+  @override
+  Future<List<CrmActivity>> getRecentActivities({int limit = 4}) async =>
+      (await getActivities()).take(limit.clamp(1, 20)).toList(growable: false);
+  @override
+  Future<Map<String, int>> getDashboardSummary() async => {
+    'activities': _items.length,
+    'pendingFollowUps': _items.where((a) => a.isFollowUp && a.status == CrmFollowUpStatus.pending).length,
+  };
   @override
   Future<void> saveActivity(CrmActivity activity) async {
     final index = _items.indexWhere((e) => e.id == activity.id);
