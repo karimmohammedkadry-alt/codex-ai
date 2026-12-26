@@ -772,6 +772,7 @@ const Map<String, String> _codexEnglish = {
   "إزالة القالب": "Remove template",
   "قالب جديد": "New template",
   "إدارة المستخدمين": "User Management",
+  "إدارة الحسابات والأدوار والأقسام والصلاحيات من مساحة واحدة.": "Manage accounts, roles, departments, and permissions in one workspace.",
   "قوالب الصلاحيات": "Permission templates",
   "إضافة مستخدم": "Add user",
   "ابحث بالاسم أو البريد أو اسم المستخدم أو الوظيفة...": "Search by name, email, username, or job title...",
