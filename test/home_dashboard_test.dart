@@ -15,9 +15,18 @@ void main() {
       ProviderScope(
         overrides: [
           accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
-          clientsProvider.overrideWith((ref) async => []),
-          tasksProvider.overrideWith((ref) async => []),
-          crmActivitiesProvider.overrideWith((ref) async => []),
+          clientsDashboardCountProvider.overrideWith((ref) async => 0),
+          tasksDashboardProvider.overrideWith((ref) async => const TasksDashboardData(
+            total: 0,
+            open: 0,
+            overdue: 0,
+            recent: [],
+          )),
+          crmDashboardSummaryProvider.overrideWith((ref) async => const {
+            'activities': 0,
+            'pendingFollowUps': 0,
+          }),
+          crmDashboardRecentActivitiesProvider.overrideWith((ref) async => []),
         ],
         child: const MaterialApp(
           locale: Locale('ar'),
