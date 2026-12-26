@@ -699,7 +699,22 @@ class _InvoiceData {
   final List<Map<String, dynamic>> invoices, clients;
   final Map<String, List<Map<String, dynamic>>> itemsByInvoice, paymentsByInvoice, receiptsByPayment, reversalsByPayment;
 }
-class _InvoiceMetric extends StatelessWidget{const _InvoiceMetric(this.label,this.value);final String label,value;@override Widget build(BuildContext context)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontWeight:FontWeight.w900)),Text(label,style:Theme.of(context).textTheme.bodySmall)])));}
+class _InvoiceMetric extends StatelessWidget {
+  const _InvoiceMetric(this.label, this.value);
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(15), border: Border.all(color: Theme.of(context).dividerColor.withOpacity(.7))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(Icons.payments_outlined, color: Theme.of(context).colorScheme.primary, size: 19),
+      const SizedBox(height: 9),
+      Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+      const SizedBox(height: 3),
+      Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+    ]),
+  );
+}
 class _InvoiceLineDraft {
   _InvoiceLineDraft() {
     quantity.text = '1';
@@ -976,34 +991,23 @@ class _PaymentDialogState extends State<_PaymentDialog>{
 class _InvoicesHero extends StatelessWidget {
   const _InvoicesHero();
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(19),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(23),
-      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
-      boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.13), blurRadius: 22, offset: const Offset(0, 9))],
-    ),
-    child: Row(children: [
-      _InvoicesHeroMark(),
-      SizedBox(width: 13),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('CODEX BILLING', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
-        SizedBox(height: 4),
-        Text(codexText(context, 'فواتير العملاء'), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-        SizedBox(height: 4),
-        Text(codexText(context, 'إنشاء الفواتير ومتابعة التحصيل والأرصدة المستحقة لكل عميل.'), style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, height: 1.4)),
-      ])),
-    ]),
-  );
-}
-
-class _InvoicesHeroMark extends StatelessWidget {
-  const _InvoicesHeroMark();
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 48, height: 48,
-    decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withOpacity(.18))),
-    child: const Icon(Icons.receipt_long_rounded, color: Colors.white, size: 25),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: theme.dividerColor.withOpacity(.7))),
+      child: Row(children: [
+        Container(width: 48, height: 48, decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.09), borderRadius: BorderRadius.circular(14)), child: Icon(Icons.receipt_long_rounded, color: theme.colorScheme.primary, size: 25)),
+        const SizedBox(width: 13),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(codexText(context, 'مركز العمليات / الحسابات'), style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w900, letterSpacing: .5)),
+          const SizedBox(height: 4),
+          Text(codexText(context, 'إدارة الفواتير والتحصيل'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(codexText(context, 'تابع المستحقات والمدفوعات والإيصالات وحالة كل فاتورة، مع فصل الإجماليات حسب العملة.'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5)),
+        ])),
+      ]),
+    );
+  }
 }
