@@ -1,7 +1,6 @@
 import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
-import '../../../core/widgets/codex_page_header.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:storage_client/storage_client.dart';
@@ -266,7 +265,6 @@ class TasksPage extends ConsumerWidget {
                       ),
                     ),
                   ),
-                const SizedBox(height: 14),
                 const SizedBox(height: 16),
                 TextField(
                   onChanged: (value) => setLocalState(() { searchQuery = value; visibleCount = 50; }),
