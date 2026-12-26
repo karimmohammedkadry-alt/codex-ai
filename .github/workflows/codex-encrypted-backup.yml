@@ -99,7 +99,7 @@ jobs:
           - Recreate project-level Auth settings, Edge Functions/secrets, cron jobs, Storage policies/configuration, and integrations separately.
           - Upload Storage object binaries and reconcile bucket/object metadata only after destination buckets and policies are configured.
           - This archive has not been restore-tested. Do not treat checksum verification as proof of restorability.
-          - R2 lifecycle/retention is not configured by this workflow. Configure and verify bucket lifecycle rules separately; no backup objects are automatically deleted by this workflow.
+          - Permanent retention is required: do not configure R2 lifecycle, expiration, or deletion rules for this backup bucket/prefix. Keep every encrypted backup object indefinitely; monitor storage usage and expand capacity instead of deleting old backups.
           EOF
           test -s backup/database/roles.sql
           test -s backup/database/schema.sql
