@@ -283,7 +283,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
               subtitle: codexText(context, 'الأحداث تتجمع تلقائيًا، لكن التحليل لا يبدأ إلا لما موظف عنده صلاحية AI يطلب تشغيله.'),
             ),
             const SizedBox(height: 10),
-            if (!policy!.allows(CodexPermission.viewAi))
+            if (policy?.allows(CodexPermission.viewAi) != true)
               Padding(
                 padding: const EdgeInsets.all(24),
                 child: Center(child: Text(codexText(context, 'لا تملك صلاحية عرض طلبات AI.'))),
@@ -314,11 +314,11 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
                     )),
                     subtitle: Text(
                       '${_statusLabel(request['status'])} • ${request['created_at']}'
-                      '${request['result_summary'] == null ? '' : '\\n${request['result_summary']}'}'
-                      '${request['error_message'] == null ? '' : '\\n${request['error_message']}'}',
+                      '${request['result_summary'] == null ? '' : '\n${request['result_summary']}'}'
+                      '${request['error_message'] == null ? '' : '\n${request['error_message']}'}',
                     ),
                     isThreeLine: request['result_summary'] != null || request['error_message'] != null,
-                    trailing: request['status'] == 'pending' || request['status'] == 'failed'
+                    trailing: (request['status'] == 'pending' || request['status'] == 'failed') && (request['attempt_count'] as int? ?? 0) < 3
                         ? FilledButton.tonalIcon(
                             onPressed: _runningAiRequests.contains(request['id']?.toString())
                                 ? null
