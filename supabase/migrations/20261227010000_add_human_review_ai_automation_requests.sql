@@ -177,42 +177,27 @@ begin
     to_jsonb(new)->>'owner_uid'
   );
 
+  -- Send only event category and low-sensitivity context to the model.
+  -- Record identifiers and employee UIDs stay in database columns, not prompt payloads.
   v_payload := jsonb_build_object(
     'entity_type', v_entity_type,
-    'entity_id', new.id,
-    'actor_uid', v_actor_uid
+    'occurred_at', now()
   );
 
   if tg_table_name = 'clients' then
     v_payload := v_payload || jsonb_build_object(
-      'client_id', new.id,
       'source', to_jsonb(new)->'source'
     );
-  elsif tg_table_name = 'projects' then
-    v_payload := v_payload || jsonb_build_object('project_id', new.id);
   elsif tg_table_name = 'tasks' then
     v_payload := v_payload || jsonb_build_object(
-      'task_id', new.id,
-      'project_id', to_jsonb(new)->'project_id',
-      'client_id', to_jsonb(new)->'client_id',
       'status', to_jsonb(new)->'status',
-      'priority', to_jsonb(new)->'priority',
-      'assigned_to_uid', to_jsonb(new)->'assigned_to_uid',
-      'due_at', to_jsonb(new)->'due_at'
+      'priority', to_jsonb(new)->'priority'
     );
   elsif tg_table_name = 'client_payments' then
     v_payload := v_payload || jsonb_build_object(
-      'client_id', to_jsonb(new)->'client_id',
-      'project_id', to_jsonb(new)->'project_id',
       'amount', to_jsonb(new)->'amount',
       'currency', to_jsonb(new)->'currency',
       'status', to_jsonb(new)->'status'
-    );
-  elsif tg_table_name = 'client_contracts' then
-    v_payload := v_payload || jsonb_build_object(
-      'client_id', to_jsonb(new)->'client_id',
-      'project_id', to_jsonb(new)->'project_id',
-      'contract_number', to_jsonb(new)->'contract_number'
     );
   end if;
 
