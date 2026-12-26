@@ -184,13 +184,23 @@ class SupabaseTasksRepository implements TasksRepository {
     final rows = rowsById.values.toList(growable: false);
     final clientIds = rows.map((r) => r['client_id']).whereType<String>().toSet().toList();
     final projectIds = rows.map((r) => r['project_id']).whereType<String>().toSet().toList();
-    final relationResults = await Future.wait([
-      clientIds.isEmpty
-          ? Future.value(const <dynamic>[])
-          : _client.from('clients').select('id,full_name').inFilter('id', clientIds),
-      projectIds.isEmpty
-          ? Future.value(const <dynamic>[])
-          : _client.from('projects').select('id,name').inFilter('id', projectIds),
+    Future<List<dynamic>> loadOptionalRelations({
+      required String table,
+      required String columns,
+      required List<String> ids,
+    }) async {
+      if (ids.isEmpty) return const <dynamic>[];
+      try {
+        return await _client.from(table).select(columns).inFilter('id', ids);
+      } catch (_) {
+        // As in the full task workspace, optional labels never block task rows.
+        return const <dynamic>[];
+      }
+    }
+
+    final relationResults = await Future.wait<List<dynamic>>([
+      loadOptionalRelations(table: 'clients', columns: 'id,full_name', ids: clientIds),
+      loadOptionalRelations(table: 'projects', columns: 'id,name', ids: projectIds),
     ]);
     final names = <String, String>{
       for (final row in relationResults[0])
