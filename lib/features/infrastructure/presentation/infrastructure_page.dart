@@ -13,8 +13,16 @@ class InfrastructurePage extends ConsumerStatefulWidget{
 }
 class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
  late Future<_InfraData> _future;
+ _InfraData? _cachedData;
+ bool _refreshing=false;
+ bool _refreshRequested=false;
  static const types={'website':'موقع ويب','api':'واجهة API','database':'قاعدة بيانات','domain':'دومين','ssl':'شهادة SSL'};
- @override void initState(){super.initState();_future=_load();}
+ @override void initState(){super.initState();_future=_loadAndCache();}
+ Future<_InfraData> _loadAndCache()async{
+  final data=await _load();
+  _cachedData=data;
+  return data;
+ }
  Future<_InfraData> _load()async{
   final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('Supabase غير متصل');
   final r=await Future.wait([
@@ -51,7 +59,23 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
   if(details['check_error']==true)lines.add(codexText(context, 'آخر فحص واجه خطأ'));
   return lines.join('\n');
  }
- void _refresh()=>setState(()=>_future=_load());
+ void _refresh(){
+  if(_refreshing){_refreshRequested=true;return;}
+  setState(()=>_refreshing=true);
+  _future=_loadAndCache();
+  setState((){});
+  _future.then((_) {},onError:(Object error,StackTrace stackTrace){
+   if(mounted&&_cachedData!=null){
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'تعذر تحديث المراقبة. البيانات الحالية ما زالت معروضة.'))));
+   }
+  }).whenComplete((){
+   if(!mounted)return;
+   final refreshAgain=_refreshRequested;
+   _refreshRequested=false;
+   setState(()=>_refreshing=false);
+   if(refreshAgain)_refresh();
+  });
+ }
  Future<void> _runCheck(Map<String,dynamic> monitor) async{
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   try{
@@ -82,8 +106,9 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
    appBar:AppBar(title:Text(codexText(context, 'مراقبة البنية التحتية')),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:codexText(context, 'تحديث'))]),
    floatingActionButton:canManage?FloatingActionButton.extended(onPressed:_add,icon:const Icon(Icons.add),label:Text(codexText(context, 'إضافة نقطة مراقبة'))):null,
    body:FutureBuilder<_InfraData>(future:_future,builder:(context,snap){
-    if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return Center(
+    final data=snap.data??_cachedData;
+    if(data==null&&snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
+    if(data==null&&snap.hasError)return Center(
      child:Padding(
       padding:const EdgeInsets.all(24),
       child:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -95,8 +120,9 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
       ]),
      ),
     );
-    final data=snap.data!;
+    if(data==null)return const CodexLoadingSkeleton();
     return ListView(padding:const EdgeInsets.all(16),children:[
+     if(_refreshing)const LinearProgressIndicator(minHeight:2),
      _InfrastructureHero(monitorCount:data.monitors.length,checkCount:data.checks.length),
      const SizedBox(height:12),
      Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
