@@ -233,7 +233,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             ],
             const SizedBox(height: 14),
             const SizedBox(height: 16),
-            TextField(controller: _search, onChanged: (_) => setState(() {}), textDirection: Directionality.of(context), decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: codexText(context, 'ابحث بالاسم أو الشركة أو الهاتف'), suffixIcon: Icon(Icons.tune))),
+            TextField(controller: _search, onChanged: (_) => setState(() {}), textDirection: Directionality.of(context), decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: codexText(context, 'ابحث بالاسم أو الشركة أو الهاتف'), suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close), tooltip: codexText(context, 'مسح البحث'), onPressed: () { _search.clear(); setState(() {}); }))),
             const SizedBox(height: 10),
             Wrap(
               spacing: 10,
