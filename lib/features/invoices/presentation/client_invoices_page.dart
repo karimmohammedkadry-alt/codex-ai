@@ -310,9 +310,19 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      'mime_type':mime,'file_size_bytes':bytes.length,'uploaded_by_uid':uid,
     });
    }catch(_){
-    // Receipt evidence is intentionally immutable for authenticated users.
-    // Do not attempt Storage DELETE here: the database policy revokes it.
-    _message(codexText(context, 'تم رفع الملف لكن تعذر ربطه بسجل الدفعة. تواصل مع مسؤول النظام لتنظيف الملف غير المرتبط قبل إعادة المحاولة.'));
+    // Storage DELETE is restricted to objects that do not yet have receipt
+    // metadata, so clean up this failed, unattached upload without touching
+    // any posted payment evidence.
+    var cleanedUp = false;
+    try {
+     await db.storage.from('codex-payment-receipts').remove([path]);
+     cleanedUp = true;
+    } catch (_) {
+     // Keep the original error path visible if orphan cleanup is unavailable.
+    }
+    _message(codexText(context, cleanedUp
+        ? 'تعذر ربط الإيصال بسجل الدفعة، وتم تنظيف الملف غير المرتبط. حاول مرة أخرى.'
+        : 'تم رفع الملف لكن تعذر ربطه أو تنظيفه تلقائيًا. تواصل مع مسؤول النظام قبل إعادة المحاولة.'));
     return;
    }
    _refresh();_message(codexText(context, 'تم حفظ الإيصال وربطه بالدفعة.'));
