@@ -3,7 +3,7 @@ import '../domain/task_item.dart';
 
 abstract interface class TasksRepository {
   Future<List<TaskItem>> getTasks();
-  Future<void> saveTask(TaskItem task);
+  Future<TaskItem> saveTask(TaskItem task);
   Future<void> deleteTask(String id);
 }
 
@@ -79,7 +79,7 @@ class SupabaseTasksRepository implements TasksRepository {
   }
 
   @override
-  Future<void> saveTask(TaskItem task) async {
+  Future<TaskItem> saveTask(TaskItem task) async {
     if (task.createdByUid == null &&
         (task.status == TaskStatus.inProgress || task.status == TaskStatus.done)) {
       await _validateTaskDependencies(task);
@@ -108,11 +108,15 @@ class SupabaseTasksRepository implements TasksRepository {
             ...values,
             'created_by_uid': uid,
           })
-          .select('id')
+          .select('id,created_by_uid,updated_at')
           .maybeSingle();
       if (inserted == null) {
         throw StateError('لم يتم حفظ المهمة؛ لم يؤكد الخادم إنشاء السجل.');
       }
+      return task.withServerMetadata(
+        creatorUid: inserted['created_by_uid'] as String? ?? uid,
+        serverUpdatedAt: DateTime.tryParse(inserted['updated_at'] as String? ?? '')?.toUtc(),
+      );
     } else {
       // Existing task status changes must use the idempotent status RPC.
       // General edits are deliberately unable to bypass dependency/version guards.
@@ -122,13 +126,16 @@ class SupabaseTasksRepository implements TasksRepository {
           .from('tasks')
           .update(values)
           .eq('id', task.id)
-          .select('id')
+          .select('id,updated_at')
           .maybeSingle();
       if (updated == null) {
         throw StateError(
           'لم يتم حفظ التعديلات؛ المهمة غير موجودة أو لا تملك صلاحية تعديلها.',
         );
       }
+      return task.withServerMetadata(
+        serverUpdatedAt: DateTime.tryParse(updated['updated_at'] as String? ?? '')?.toUtc(),
+      );
     }
   }
 

@@ -264,11 +264,7 @@ class TasksActions {
   final Ref ref;
   Future<void> save(TaskItem task) async {
     try {
-      await ref.read(tasksRepositoryProvider).saveTask(task);
-      final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
-      final savedTask = task.createdByUid == null && uid != null
-          ? task.withCreator(uid)
-          : task;
+      final savedTask = await ref.read(tasksRepositoryProvider).saveTask(task);
       ref.read(tasksProvider.notifier).upsertLocal(savedTask);
       unawaited(ref.read(tasksProvider.notifier).refreshQuietly());
     } catch (error, stackTrace) {

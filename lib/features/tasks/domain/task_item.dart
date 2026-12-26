@@ -38,7 +38,7 @@ class TaskItem {
   final int? actualMinutes;
   final DateTime? updatedAt;
 
-  TaskItem withCreator(String uid) => TaskItem(
+  TaskItem withServerMetadata({String? creatorUid, DateTime? serverUpdatedAt}) => TaskItem(
         id: id,
         title: title,
         description: description,
@@ -48,13 +48,13 @@ class TaskItem {
         clientId: clientId,
         clientName: clientName,
         assignedToUid: assignedToUid,
-        createdByUid: uid,
+        createdByUid: creatorUid ?? createdByUid,
         projectId: projectId,
         projectName: projectName,
         startAt: startAt,
         estimatedMinutes: estimatedMinutes,
         actualMinutes: actualMinutes,
-        updatedAt: updatedAt,
+        updatedAt: serverUpdatedAt ?? updatedAt,
       );
 
   TaskItem withStatus(TaskStatus value) => TaskItem(
