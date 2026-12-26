@@ -355,20 +355,41 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(children: [
-                    Row(children: [
-                      IconButton(onPressed: () => _moveMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
-                      Expanded(child: Center(child: Text(_monthName(_month), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)))),
-                      IconButton(onPressed: () => _moveMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
-                      IconButton(
-                        tooltip: _weekView ? codexText(context, 'عرض الشهر') : codexText(context, 'عرض الأسبوع'),
-                        onPressed: () => setState(() => _weekView = !_weekView),
-                        icon: Icon(_weekView ? Icons.calendar_view_month_rounded : Icons.view_week_rounded),
-                      ),
-                      TextButton(onPressed: () => setState(() {
-                        _month = DateTime(DateTime.now().year, DateTime.now().month);
-                        _selected = DateUtils.dateOnly(DateTime.now());
-                      }), child: Text(codexText(context, 'اليوم'))),
-                    ]),
+                    LayoutBuilder(builder: (context, constraints) {
+                      final compact = constraints.maxWidth < 430;
+                      final monthControls = Row(children: [
+                        IconButton(onPressed: () => _moveMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
+                        Expanded(child: Center(child: Text(_monthName(_month), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)))),
+                        IconButton(onPressed: () => _moveMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
+                      ]);
+                      final viewControls = Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                        IconButton(
+                          tooltip: _weekView ? codexText(context, 'عرض الشهر') : codexText(context, 'عرض الأسبوع'),
+                          onPressed: () => setState(() => _weekView = !_weekView),
+                          icon: Icon(_weekView ? Icons.calendar_view_month_rounded : Icons.view_week_rounded),
+                        ),
+                        TextButton(onPressed: () => setState(() {
+                          _month = DateTime(DateTime.now().year, DateTime.now().month);
+                          _selected = DateUtils.dateOnly(DateTime.now());
+                        }), child: Text(codexText(context, 'اليوم'))),
+                      ]);
+                      return compact
+                          ? Column(children: [monthControls, viewControls])
+                          : Row(children: [
+                              IconButton(onPressed: () => _moveMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
+                              Expanded(child: Center(child: Text(_monthName(_month), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)))),
+                              IconButton(onPressed: () => _moveMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
+                              IconButton(
+                                tooltip: _weekView ? codexText(context, 'عرض الشهر') : codexText(context, 'عرض الأسبوع'),
+                                onPressed: () => setState(() => _weekView = !_weekView),
+                                icon: Icon(_weekView ? Icons.calendar_view_month_rounded : Icons.view_week_rounded),
+                              ),
+                              TextButton(onPressed: () => setState(() {
+                                _month = DateTime(DateTime.now().year, DateTime.now().month);
+                                _selected = DateUtils.dateOnly(DateTime.now());
+                              }), child: Text(codexText(context, 'اليوم'))),
+                            ]);
+                    }),
                     const SizedBox(height: 8),
                     const Row(children: [
                       _Weekday('اثن'), _Weekday('ثلا'), _Weekday('أرب'), _Weekday('خمي'), _Weekday('جمع'), _Weekday('سبت'), _Weekday('أحد'),
@@ -472,13 +493,21 @@ class _CalendarHero extends StatelessWidget {
         const SizedBox(height: 8),
         Text(codexText(context, 'شوف المهام ومواعيد تسليم المشاريع وأحداث المحتوى في جدول واحد، وحدد اليوم لمراجعة تفاصيله.'), style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5)),
         const SizedBox(height: 13),
-        Row(children: [
-          Expanded(child: _CalendarMetric(label: codexText(context, 'كل الأحداث'), value: total, icon: Icons.event_note_rounded)),
-          const SizedBox(width: 8),
-          Expanded(child: _CalendarMetric(label: codexText(context, 'أحداث اليوم'), value: today, icon: Icons.today_rounded)),
-          const SizedBox(width: 8),
-          Expanded(child: _CalendarMetric(label: codexText(context, 'اليوم المحدد'), value: selected, icon: Icons.event_available_outlined)),
-        ]),
+        LayoutBuilder(builder: (context, constraints) {
+          final columns = constraints.maxWidth < 420 ? 2 : 3;
+          const gap = 8.0;
+          final itemWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
+          final metrics = <Widget>[
+            _CalendarMetric(label: codexText(context, 'كل الأحداث'), value: total, icon: Icons.event_note_rounded),
+            _CalendarMetric(label: codexText(context, 'أحداث اليوم'), value: today, icon: Icons.today_rounded),
+            _CalendarMetric(label: codexText(context, 'اليوم المحدد'), value: selected, icon: Icons.event_available_outlined),
+          ];
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [for (final metric in metrics) SizedBox(width: itemWidth, child: metric)],
+          );
+        }),
       ]),
     );
   }
