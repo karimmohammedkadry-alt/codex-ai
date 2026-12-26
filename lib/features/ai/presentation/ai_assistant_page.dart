@@ -277,7 +277,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   setState(()=>_asking=true);
   try{
    final policy=await ref.read(accessPolicyProvider.future);
-   if(!policy.allows(CodexPermission.viewAi)&&!policy.allows(CodexPermission.manageAi)){
+   if(!policy.allows(CodexPermission.viewAi)){
     throw StateError('لا تملك صلاحية استخدام مساعد CODEX.');
    }
    if(!service.permissions.any(policy.allows)){
