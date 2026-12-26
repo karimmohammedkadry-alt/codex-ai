@@ -81,6 +81,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
   late Future<_FinanceSnapshot> _future;
   _FinanceSnapshot? _cachedSnapshot;
   bool _refreshing = false;
+  bool _refreshRequested = false;
   // Retain an idempotency key after uncertain network outcomes. A retry with
   // identical details resolves to the original payment instead of duplicating it.
   final Map<String, String> _pendingProjectPaymentKeys = {};
@@ -128,7 +129,10 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
   }
 
   void _refresh() {
-    if (_refreshing) return;
+    if (_refreshing) {
+      _refreshRequested = true;
+      return;
+    }
     setState(() {
       _refreshing = true;
       _future = _load();
@@ -145,7 +149,12 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
         }
       },
     ).whenComplete(() {
-      if (mounted) setState(() => _refreshing = false);
+      if (mounted) {
+        final refreshAgain = _refreshRequested;
+        _refreshRequested = false;
+        setState(() => _refreshing = false);
+        if (refreshAgain) _refresh();
+      }
     });
   }
 
