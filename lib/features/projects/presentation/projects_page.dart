@@ -6,7 +6,6 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/localization/codex_localization.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
-import '../../../core/widgets/codex_page_header.dart';
 
 final projectsListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final db = ref.watch(supabaseClientProvider);
