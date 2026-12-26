@@ -252,7 +252,14 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           final priorities = priorityOptions.toList()..sort();
           final sources = sourceOptions.toList()..sort();
           final channels = channelOptions.toList()..sort();
-          return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 100), children: [
+          return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
+            itemCount: filtered.isEmpty ? 2 : filtered.length + 1,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
             _ClientsWorkspaceHeader(archived: showArchived, total: clients.length, active: activeCount, converted: convertedCount),
             if (canManageArchive) ...[
               const SizedBox(height: 12),
@@ -442,7 +449,11 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             const SizedBox(height: 14),
             Row(children: [Text(codexText(context, 'قائمة العملاء'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)), const Spacer(), Text('${filtered.length} ${codexText(context, 'نتيجة')}', style: Theme.of(context).textTheme.bodySmall)]),
             const SizedBox(height: 8),
-            if (filtered.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(children: [const Icon(Icons.search_off, size: 36, color: CodexColors.secondary), const SizedBox(height: 8), Text(codexText(context, 'لا توجد نتائج مطابقة')), TextButton(onPressed: () {
+                  ],
+                );
+              }
+              if (filtered.isEmpty) {
+                return Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(children: [const Icon(Icons.search_off, size: 36, color: CodexColors.secondary), const SizedBox(height: 8), Text(codexText(context, 'لا توجد نتائج مطابقة')), TextButton(onPressed: () {
               _search.clear();
               setState(() {
                 _status = null;
@@ -455,20 +466,24 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 _assignedEmployee = null;
                 _phoneFilter = null;
               });
-            }, child: Text(codexText(context, 'مسح البحث والفلاتر')))])))
-            else ...filtered.map((client) => _ClientCard(
-              client: client,
-              assignedToLabel: client.assignedToUserId == null
-                  ? 'غير مسند'
-                  : client.assignedToUserId == currentUid
-                      ? 'أنت'
-                      : assigneeNames[client.assignedToUserId] ?? 'موظف آخر',
-              onTap: () => context.push('/clients/${client.id}'),
-              onAssign: policy.maybeWhen(data: (p) => p.allows(CodexPermission.assignClients), orElse: () => false)
-                  ? () => _assignClient(client)
-                  : null,
-            )),
-          ]);
+            }, child: Text(codexText(context, 'مسح البحث والفلاتر')))])));
+              }
+              final client = filtered[index - 1];
+              return _ClientCard(
+                client: client,
+                assignedToLabel: client.assignedToUserId == null
+                    ? 'غير مسند'
+                    : client.assignedToUserId == currentUid
+                        ? 'أنت'
+                        : assigneeNames[client.assignedToUserId] ?? 'موظف آخر',
+                onTap: () => context.push('/clients/${client.id}'),
+                onAssign: policy.maybeWhen(
+                  data: (p) => p.allows(CodexPermission.assignClients),
+                  orElse: () => false,
+                ) ? () => _assignClient(client) : null,
+              );
+            },
+          );
         },
       ),
       floatingActionButton: policy.maybeWhen(data: (p) => p.allows(CodexPermission.manageClients) ? FloatingActionButton.extended(onPressed: () => context.push('/clients/new'), icon: const Icon(Icons.person_add_alt_1), label: Text(codexText(context, 'إضافة عميل'))) : null, orElse: () => null),
