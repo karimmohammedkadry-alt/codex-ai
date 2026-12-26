@@ -107,6 +107,9 @@ class CodexMetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final positiveBackground = isDark ? const Color(0xFF12372F) : CodexColors.successSoft;
+    final positiveForeground = isDark ? const Color(0xFF6EE7B7) : CodexColors.success;
     return Material(
       color: theme.colorScheme.surface,
       borderRadius: BorderRadius.circular(CodexColors.radiusLg),
@@ -119,7 +122,11 @@ class CodexMetricCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(CodexColors.radiusLg),
             border: Border.all(color: theme.dividerColor),
             boxShadow: const [
-              BoxShadow(color: Color(0x080D2740), blurRadius: 22, offset: Offset(0, 7)),
+              BoxShadow(
+                color: isDark ? Colors.black.withOpacity(.20) : const Color(0x080D2740),
+                blurRadius: 22,
+                offset: const Offset(0, 7),
+              ),
             ],
           ),
           child: Column(
@@ -141,12 +148,12 @@ class CodexMetricCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                       decoration: BoxDecoration(
-                        color: CodexColors.successSoft,
+                        color: positiveBackground,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         trend!,
-                        style: const TextStyle(color: CodexColors.success, fontSize: 10, fontWeight: FontWeight.w900),
+                        style: TextStyle(color: positiveForeground, fontSize: 10, fontWeight: FontWeight.w900),
                       ),
                     ),
                 ],
@@ -282,12 +289,23 @@ class CodexStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final (background, foreground) = switch (tone) {
-      CodexStatusTone.success => (CodexColors.successSoft, CodexColors.success),
-      CodexStatusTone.warning => (CodexColors.warningSoft, CodexColors.warning),
-      CodexStatusTone.danger => (CodexColors.dangerSoft, CodexColors.danger),
-      CodexStatusTone.info => (CodexColors.infoSoft, CodexColors.primaryDark),
-      CodexStatusTone.neutral => (CodexColors.surfaceSoft, CodexColors.secondary),
+      CodexStatusTone.success => isDark
+          ? (const Color(0xFF12372F), const Color(0xFF6EE7B7))
+          : (CodexColors.successSoft, CodexColors.success),
+      CodexStatusTone.warning => isDark
+          ? (const Color(0xFF3D2D14), const Color(0xFFFBBF64))
+          : (CodexColors.warningSoft, CodexColors.warning),
+      CodexStatusTone.danger => isDark
+          ? (const Color(0xFF421F27), const Color(0xFFFF929C))
+          : (CodexColors.dangerSoft, CodexColors.danger),
+      CodexStatusTone.info => isDark
+          ? (const Color(0xFF15334D), const Color(0xFF8BD3FF))
+          : (CodexColors.infoSoft, CodexColors.primaryDark),
+      CodexStatusTone.neutral => isDark
+          ? (const Color(0xFF26364D), const Color(0xFFB7C6D9))
+          : (CodexColors.surfaceSoft, CodexColors.secondary),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
