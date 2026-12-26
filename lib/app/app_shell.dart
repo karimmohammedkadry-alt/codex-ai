@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -208,6 +210,7 @@ class AppShell extends ConsumerWidget {
     var searchingRecords = false;
     var recordSearchFailed = false;
     var dialogOpen = true;
+    Timer? searchDebounce;
     try {
       await showDialog<void>(
       context: context,
@@ -417,8 +420,21 @@ class AppShell extends ConsumerWidget {
                   TextField(
                     autofocus: true,
                     onChanged: (value) {
-                      setDialogState(() => query = value);
-                      searchWorkspaceRecords(value);
+                      searchDebounce?.cancel();
+                      setDialogState(() {
+                        query = value;
+                        recordMatches = [];
+                        recordSearchFailed = false;
+                        searchingRecords = value.trim().length >= 2;
+                      });
+                      if (value.trim().length >= 2) {
+                        searchDebounce = Timer(
+                          const Duration(milliseconds: 300),
+                          () => searchWorkspaceRecords(value),
+                        );
+                      } else {
+                        searchingRecords = false;
+                      }
                     },
                     textDirection: Localizations.localeOf(dialogContext).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                     decoration: InputDecoration(
@@ -547,6 +563,7 @@ class AppShell extends ConsumerWidget {
       );
     } finally {
       dialogOpen = false;
+      searchDebounce?.cancel();
     }
   }
 
