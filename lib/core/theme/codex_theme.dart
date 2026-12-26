@@ -138,6 +138,36 @@ class CodexTheme {
         labelMedium: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
       ),
       iconTheme: const IconThemeData(color: CodexColors.secondary, size: 21),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: CodexColors.secondary,
+          minimumSize: const Size(40, 40),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CodexColors.radiusSm)),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: CodexColors.secondary,
+        textColor: CodexColors.text,
+        selectedColor: CodexColors.primaryDark,
+        selectedTileColor: CodexColors.primarySoft,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CodexColors.radiusSm)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+      ),
+      expansionTileTheme: const ExpansionTileThemeData(
+        iconColor: CodexColors.secondary,
+        collapsedIconColor: CodexColors.secondary,
+        textColor: CodexColors.text,
+        collapsedTextColor: CodexColors.text,
+        tilePadding: EdgeInsets.symmetric(horizontal: 16),
+        childrenPadding: EdgeInsetsDirectional.only(start: 16, end: 16, bottom: 10),
+      ),
+      dropdownMenuTheme: const DropdownMenuThemeData(
+        textStyle: TextStyle(color: CodexColors.text, fontSize: 13),
+        menuStyle: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(Colors.white),
+          elevation: WidgetStatePropertyAll(8),
+        ),
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 48),
@@ -319,6 +349,36 @@ class CodexTheme {
         labelMedium: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: secondaryText),
       ),
       iconTheme: const IconThemeData(color: secondaryText, size: 21),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: secondaryText,
+          minimumSize: const Size(40, 40),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CodexColors.radiusSm)),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: secondaryText,
+        textColor: foreground,
+        selectedColor: accent,
+        selectedTileColor: const Color(0xFF19364B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CodexColors.radiusSm)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+      ),
+      expansionTileTheme: const ExpansionTileThemeData(
+        iconColor: secondaryText,
+        collapsedIconColor: secondaryText,
+        textColor: foreground,
+        collapsedTextColor: foreground,
+        tilePadding: EdgeInsets.symmetric(horizontal: 16),
+        childrenPadding: EdgeInsetsDirectional.only(start: 16, end: 16, bottom: 10),
+      ),
+      dropdownMenuTheme: const DropdownMenuThemeData(
+        textStyle: TextStyle(color: foreground, fontSize: 13),
+        menuStyle: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(surface),
+          elevation: WidgetStatePropertyAll(8),
+        ),
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 48),
