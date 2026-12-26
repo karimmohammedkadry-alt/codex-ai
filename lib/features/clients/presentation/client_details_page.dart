@@ -7,70 +7,124 @@ import '../../../core/theme/codex_theme.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import 'clients_providers.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../domain/client.dart';
 
 final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, clientId) async {
   final db = ref.watch(supabaseClientProvider);
-  if (db == null) throw StateError('Supabase is not configured.');
+  if (db == null) throw StateError('تعذر الاتصال بالخدمة.');
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
   if (policy == null) throw StateError('تعذر التحقق من صلاحيات سجل العميل.');
 
   final timeline = <Map<String, dynamic>>[];
   if (policy.allows(CodexPermission.viewCrm)) {
-    final rows = await db.from('client_activities')
-        .select('id,activity_type,title,description,outcome,occurred_at,follow_up_status,follow_up_at')
-        .eq('client_id', clientId)
-        .order('occurred_at', ascending: false)
-        .limit(50);
-    for (final row in rows) {
-      timeline.add({...Map<String, dynamic>.from(row), 'origin': 'crm'});
+    try {
+      const pageSize = 200;
+      final rows = <Map<String, dynamic>>[];
+      var offset = 0;
+      while (true) {
+        final page = await db.from('client_activities')
+            .select('id,activity_type,title,description,outcome,occurred_at,follow_up_status,follow_up_at')
+            .eq('client_id', clientId)
+            .order('occurred_at', ascending: false)
+            .order('id', ascending: false)
+            .range(offset, offset + pageSize - 1);
+        rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
+      for (final row in rows) {
+        timeline.add({...Map<String, dynamic>.from(row), 'origin': 'crm'});
+      }
+    } catch (_) {
+      // CRM history is supplementary; keep other permitted client history visible.
     }
   }
   if (policy.allows(CodexPermission.viewSales)) {
-    final activityRows = await db.from('sales_activities')
-        .select('id,opportunity_id,activity_type,title,description,outcome,occurred_at,follow_up_at,follow_up_status')
-        .eq('client_id', clientId)
-        .order('occurred_at', ascending: false)
-        .limit(50);
-    for (final row in activityRows) {
-      timeline.add({...Map<String, dynamic>.from(row), 'origin': 'sales'});
+    try {
+      const pageSize = 200;
+      final activityRows = <Map<String, dynamic>>[];
+      var offset = 0;
+      while (true) {
+        final page = await db.from('sales_activities')
+            .select('id,opportunity_id,activity_type,title,description,outcome,occurred_at,follow_up_at,follow_up_status')
+            .eq('client_id', clientId)
+            .order('occurred_at', ascending: false)
+            .order('id', ascending: false)
+            .range(offset, offset + pageSize - 1);
+        activityRows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
+      for (final row in activityRows) {
+        timeline.add({...Map<String, dynamic>.from(row), 'origin': 'sales'});
+      }
+    } catch (_) {
+      // Sales activities are optional and must not hide other timeline entries.
     }
-    final opportunities = await db.from('sales_opportunities')
-        .select('id,title,stage,amount,currency,expected_close_date,updated_at')
-        .eq('client_id', clientId)
-        .order('updated_at', ascending: false)
-        .limit(30);
-    for (final row in opportunities) {
-      final item = Map<String, dynamic>.from(row);
-      timeline.add({
-        'id': 'opportunity-${item['id']}',
-        'origin': 'opportunity',
-        'activity_type': 'opportunity',
-        'title': 'فرصة بيع: ${item['title']}',
-        'description': 'المرحلة: ${item['stage']} • القيمة: ${item['amount']} ${item['currency']}',
-        'outcome': item['expected_close_date'] == null ? null : 'الإغلاق المتوقع: ${item['expected_close_date']}',
-        'occurred_at': item['updated_at'],
-      });
+    try {
+      const pageSize = 200;
+      final opportunities = <Map<String, dynamic>>[];
+      var offset = 0;
+      while (true) {
+        final page = await db.from('sales_opportunities')
+            .select('id,title,stage,amount,currency,expected_close_date,updated_at')
+            .eq('client_id', clientId)
+            .order('updated_at', ascending: false)
+            .order('id', ascending: false)
+            .range(offset, offset + pageSize - 1);
+        opportunities.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
+      for (final row in opportunities) {
+        final item = Map<String, dynamic>.from(row);
+        timeline.add({
+          'id': 'opportunity-${item['id']}',
+          'origin': 'opportunity',
+          'activity_type': 'opportunity',
+          'title': 'فرصة بيع: ${item['title']}',
+          'description': 'المرحلة: ${item['stage']} • القيمة: ${item['amount']} ${item['currency']}',
+          'outcome': item['expected_close_date'] == null ? null : 'الإغلاق المتوقع: ${item['expected_close_date']}',
+          'occurred_at': item['updated_at'],
+        });
+      }
+    } catch (_) {
+      // Opportunities are optional enrichment for the client timeline.
     }
   }
-  if (policy.allows(CodexPermission.viewTasks)) {
-    final tasks = await db.from('tasks')
-        .select('id,title,description,status,priority,due_at,created_at')
-        .eq('client_id', clientId)
-        .order('created_at', ascending: false)
-        .limit(50);
-    for (final row in tasks) {
-      final item = Map<String, dynamic>.from(row);
-      timeline.add({
-        'id': 'task-${item['id']}',
-        'origin': 'task',
-        'activity_type': 'task',
-        'title': 'مهمة: ${item['title']}',
-        'description': item['description'],
-        'outcome': 'الحالة: ${item['status']} • الأولوية: ${item['priority']}',
-        'occurred_at': item['created_at'],
-        'follow_up_at': item['due_at'],
-      });
+  if (policy.allows(CodexPermission.viewTasks) ||
+      policy.allows(CodexPermission.manageTasks)) {
+    try {
+      const pageSize = 200;
+      final tasks = <Map<String, dynamic>>[];
+      var offset = 0;
+      while (true) {
+        final page = await db.from('tasks')
+            .select('id,title,description,status,priority,due_at,created_at')
+            .eq('client_id', clientId)
+            .order('created_at', ascending: false)
+            .order('id', ascending: false)
+            .range(offset, offset + pageSize - 1);
+        tasks.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
+      for (final row in tasks) {
+        final item = Map<String, dynamic>.from(row);
+        timeline.add({
+          'id': 'task-${item['id']}',
+          'origin': 'task',
+          'activity_type': 'task',
+          'title': 'مهمة: ${item['title']}',
+          'description': item['description'],
+          'outcome': 'الحالة: ${item['status']} • الأولوية: ${item['priority']}',
+          'occurred_at': item['created_at'],
+          'follow_up_at': item['due_at'],
+        });
+      }
+    } catch (_) {
+      // Task history is optional and must not block CRM or sales history.
     }
   }
   timeline.sort((a, b) {
@@ -78,7 +132,34 @@ final clientActivitiesProvider = FutureProvider.family<List<Map<String, dynamic>
     final second = DateTime.tryParse(b['occurred_at']?.toString() ?? '') ?? DateTime(1970);
     return second.compareTo(first);
   });
-  return timeline.take(100).toList();
+  return timeline;
+});
+
+
+final clientAssignmentHistoryProvider =
+    FutureProvider.family<List<Map<String, dynamic>>, String>((ref, clientId) async {
+  final db = ref.watch(supabaseClientProvider);
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  if (db == null || policy == null ||
+      !policy.allows(CodexPermission.viewClients)) {
+    return const <Map<String, dynamic>>[];
+  }
+
+  const pageSize = 200;
+  final history = <Map<String, dynamic>>[];
+  var offset = 0;
+  while (true) {
+    final page = await db.from('client_assignments')
+        .select('id,employee_uid,assigned_by_uid,assigned_at,unassigned_at,assignment_note')
+        .eq('client_id', clientId)
+        .order('assigned_at', ascending: false)
+        .order('id', ascending: false)
+        .range(offset, offset + pageSize - 1);
+    history.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+    if (page.length < pageSize) break;
+    offset += page.length;
+  }
+  return history;
 });
 
 class ClientDetailsPage extends ConsumerWidget {
@@ -90,7 +171,7 @@ class ClientDetailsPage extends ConsumerWidget {
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
     try {
-      await db.from('clients').update({
+      final updated = await db.from('clients').update({
         'custom_fields': {
           ...client.customFields,
           'phone_status': 'تم التحقق يدويًا',
@@ -98,17 +179,20 @@ class ClientDetailsPage extends ConsumerWidget {
           'phone_verified_by_uid': uid,
         },
         'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', client.id);
+      }).eq('id', client.id).select('id').maybeSingle();
+      if (updated == null) {
+        throw StateError(codexText(context, 'لم يتم تسجيل التحقق؛ ربما لم يعد العميل متاحًا أو لا تملك الصلاحية.'));
+      }
       ref.invalidate(clientsProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم تسجيل التحقق اليدوي من رقم الهاتف.')),
+          SnackBar(content: Text(codexText(context, 'تم تسجيل التحقق اليدوي من رقم الهاتف.'))),
         );
       }
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تسجيل التحقق: $error')),
+          SnackBar(content: Text(codexText(context, 'تعذر تسجيل التحقق. تحقق من صلاحية تحديث العميل وحاول مرة أخرى.'))),
         );
       }
     }
@@ -118,7 +202,7 @@ class ClientDetailsPage extends ConsumerWidget {
     final phoneStatus = client.customFields['phone_status']?.toString() ?? '';
     if (client.source == 'CODEX Sales Contact Pack' && phoneStatus != 'تم التحقق يدويًا') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('رقم الهاتف منقول من دليل ولم يتم التحقق منه بعد. تحقّق منه يدويًا أولًا.')),
+        SnackBar(content: Text(codexText(context, 'رقم الهاتف منقول من دليل ولم يتم التحقق منه بعد. تحقّق منه يدويًا أولًا.'))),
       );
       return;
     }
@@ -127,10 +211,10 @@ class ClientDetailsPage extends ConsumerWidget {
     if (phone.startsWith('00')) phone = phone.substring(2);
     if (phone.startsWith('0')) phone = '20${phone.substring(1)}';
     if (phone.length < 10) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('رقم العميل غير صالح لفتح واتساب.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'رقم العميل غير صالح لفتح واتساب.'))));
       return;
     }
-    var message = 'أهلاً ${client.name}، معك فريق CODEX. يسعدنا نتابع مع حضرتك بخصوص خدماتنا البرمجية.';
+    var message = codexText(context, 'أهلاً ${client.name}، معك فريق CODEX. يسعدنا نتابع مع حضرتك بخصوص خدماتنا البرمجية.');
     final supabase = ref.read(supabaseClientProvider);
     if (supabase != null) {
       try {
@@ -143,7 +227,7 @@ class ClientDetailsPage extends ConsumerWidget {
               shrinkWrap: true,
               padding: const EdgeInsets.all(16),
               children: [
-                const Text('اختيار قالب الرسالة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+                Text(codexText(context, 'اختيار قالب الرسالة'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
                 const SizedBox(height: 10),
                 ...rows.map((row) {
                   final item = Map<String,dynamic>.from(row);
@@ -156,7 +240,7 @@ class ClientDetailsPage extends ConsumerWidget {
                 }),
                 ListTile(
                   leading: const Icon(Icons.edit_note),
-                  title: const Text('رسالة ترحيب افتراضية'),
+                  title: Text(codexText(context, 'رسالة ترحيب افتراضية')),
                   onTap: () => Navigator.pop(sheetContext, {'body': message}),
                 ),
               ],
@@ -175,7 +259,7 @@ class ClientDetailsPage extends ConsumerWidget {
     final uri = Uri.https('wa.me', '/$phone', {'text': message});
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح واتساب على هذا الجهاز.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر فتح واتساب على هذا الجهاز.'))));
     }
   }
 
@@ -184,24 +268,122 @@ class ClientDetailsPage extends ConsumerWidget {
     final clients = ref.watch(clientsProvider);
     final policy = ref.watch(accessPolicyProvider);
     final activities = ref.watch(clientActivitiesProvider(clientId));
-    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(appBar: AppBar(title: const Text('تفاصيل العميل'), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())), body: clients.when(
+    final assignmentHistory = ref.watch(clientAssignmentHistoryProvider(clientId));
+    final assigneeNames = ref.watch(clientAssigneeNamesProvider).valueOrNull ?? const <String, String>{};
+    final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
+    return Directionality(textDirection: Directionality.of(context), child: Scaffold(appBar: AppBar(title: Text(codexText(context, 'تفاصيل العميل')), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())), body: clients.when(
       loading: () => const CodexLoadingSkeleton(),
-      error: (_, __) => const Center(child: Text('تعذر تحميل البيانات')),
+      error: (error, _) => Center(child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(codexText(context, 'تعذر تحميل بيانات العميل. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.'), textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => ref.invalidate(clientsProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(codexText(context, 'إعادة المحاولة')),
+          ),
+        ]),
+      )),
       data: (items) {
         final matches = items.where((item) => item.id == clientId);
-        if (matches.isEmpty) return const Center(child: Text('العميل غير موجود'));
+        if (matches.isEmpty) return Center(child: Text(codexText(context, 'العميل غير موجود')));
         final client = matches.first;
         final phoneCanBeVerified = client.hasUsablePhone;
         final importedLead = client.isImportedLead;
         final phoneVerified = client.isPhoneManuallyVerified;
         final canUseWhatsApp = client.canUseWhatsApp;
         return ListView(padding: const EdgeInsets.all(16), children: [
-          Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [CircleAvatar(radius: 32, backgroundColor: CodexColors.primary.withOpacity(.10), child: const Icon(Icons.person_outline, size: 34, color: CodexColors.primary)), const SizedBox(height: 12), Text(client.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)), Text(client.company, style: const TextStyle(color: CodexColors.secondary)), const SizedBox(height: 8), Chip(label: Text(client.statusLabel))]))),
+          _ClientDetailsHero(name: client.name, company: client.company, status: client.statusLabel),
+          if (client.isArchived)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Chip(
+                avatar: const Icon(Icons.archive_outlined, size: 18),
+                label: Text(codexText(context, 'عميل مؤرشف')),
+              ),
+            ),
           const SizedBox(height: 12),
-          _DetailTile(icon: Icons.phone_outlined, label: 'رقم الهاتف', value: client.phone),
-          _DetailTile(icon: Icons.email_outlined, label: 'البريد الإلكتروني', value: client.email),
-          _DetailTile(icon: Icons.location_on_outlined, label: 'العنوان', value: client.address),
-          _DetailTile(icon: Icons.notes_outlined, label: 'ملاحظات', value: client.notes),
+          _DetailTile(icon: Icons.phone_outlined, label: codexText(context, 'رقم الهاتف'), value: client.phone),
+          _DetailTile(
+            icon: Icons.assignment_ind_outlined,
+            label: codexText(context, 'الموظف المسؤول'),
+            value: client.assignedToUserId == null
+                ? codexText(context, 'غير مسند')
+                : client.assignedToUserId == currentUid
+                    ? codexText(context, 'أنت')
+                    : assigneeNames[client.assignedToUserId] ?? codexText(context, 'موظف آخر'),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            codexText(context, 'سجل إسناد العميل'),
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            codexText(context, 'يظهر السجل المتاح لحسابك حسب صلاحيات الوصول.'),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 6),
+          assignmentHistory.when(
+            loading: () => const LinearProgressIndicator(),
+            error: (error, _) => Row(children: [
+              Expanded(child: Text(codexText(context, 'تعذر تحميل سجل الإسناد.'))),
+              IconButton(
+                tooltip: codexText(context, 'إعادة المحاولة'),
+                onPressed: () => ref.invalidate(clientAssignmentHistoryProvider(clientId)),
+                icon: const Icon(Icons.refresh),
+              ),
+            ]),
+            data: (history) => history.isEmpty
+                ? Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Text(codexText(context, 'لا يوجد سجل إسناد محفوظ لهذا العميل حتى الآن.')),
+                    ),
+                  )
+                : Column(children: history.map((entry) {
+                    final employeeUid = entry['employee_uid']?.toString() ?? '';
+                    final actorUid = entry['assigned_by_uid']?.toString() ?? '';
+                    final assignedAt = entry['assigned_at']?.toString();
+                    final unassignedAt = entry['unassigned_at']?.toString();
+                    final note = entry['assignment_note']?.toString().trim() ?? '';
+                    final employeeName = employeeUid == currentUid
+                        ? codexText(context, 'أنت')
+                        : assigneeNames[employeeUid] ?? codexText(context, 'موظف آخر');
+                    final actorName = actorUid == currentUid
+                        ? codexText(context, 'أنت')
+                        : assigneeNames[actorUid] ?? codexText(context, 'مسؤول آخر');
+                    return Card(
+                      child: ListTile(
+                        leading: Icon(
+                          unassignedAt == null
+                              ? Icons.person_add_alt_1_rounded
+                              : Icons.person_remove_alt_1_rounded,
+                        ),
+                        title: Text(
+                          codexText(context, 'إسناد إلى: ') + employeeName,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        subtitle: Text([
+                          codexText(context, 'تاريخ الإسناد: ') + _clientDate(assignedAt),
+                          codexText(context, 'بواسطة: ') + actorName,
+                          if (unassignedAt != null)
+                            codexText(context, 'انتهى الإسناد: ') + _clientDate(unassignedAt),
+                          if (note.isNotEmpty) codexText(context, 'ملاحظة: ') + note,
+                        ].join('\n')),
+                        isThreeLine: unassignedAt != null || note.isNotEmpty,
+                      ),
+                    );
+                  }).toList()),
+          ),
+          _DetailTile(icon: Icons.email_outlined, label: codexText(context, 'البريد الإلكتروني'), value: client.email),
+          _DetailTile(icon: Icons.location_on_outlined, label: codexText(context, 'العنوان'), value: client.address),
+          if (client.lastContactedAt != null)
+            _DetailTile(icon: Icons.history_outlined, label: codexText(context, 'آخر تواصل'), value: _clientDate(client.lastContactedAt)),
+          if (client.nextFollowUpAt != null)
+            _DetailTile(icon: Icons.event_available_outlined, label: codexText(context, 'المتابعة القادمة'), value: _clientDate(client.nextFollowUpAt)),
+          _DetailTile(icon: Icons.notes_outlined, label: codexText(context, 'ملاحظات'), value: client.notes),
           if (client.source == 'CODEX Sales Contact Pack')
             Card(
               child: Padding(
@@ -209,60 +391,79 @@ class ClientDetailsPage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('بيانات فرصة البيع المستوردة', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                    Text(codexText(context, 'بيانات فرصة البيع المستوردة'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
                     const SizedBox(height: 8),
-                    _DetailTile(icon: Icons.confirmation_number_outlined, label: 'معرّف السجل الأصلي', value: client.customFields['lead_id']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.category_outlined, label: 'القطاع', value: client.customFields['sector']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.location_city_outlined, label: 'المدينة', value: client.customFields['city']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.verified_user_outlined, label: 'حالة الهاتف', value: client.customFields['phone_status']?.toString() ?? 'يحتاج تحققًا يدويًا'),
-                    _DetailTile(icon: Icons.chat_outlined, label: 'حالة WhatsApp', value: client.customFields['whatsapp_status']?.toString() ?? 'غير متحقق'),
-                    _DetailTile(icon: Icons.language_outlined, label: 'الموقع الإلكتروني', value: client.customFields['website']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.link_outlined, label: 'روابط السوشيال', value: client.customFields['social_links']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.info_outline, label: 'حالة الموقع', value: client.customFields['website_status']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.info_outline, label: 'سبب التواصل', value: client.customFields['contact_reason']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.lightbulb_outline, label: 'الاحتياج / المشكلة', value: client.customFields['problem_or_need']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.code_outlined, label: 'خدمة CODEX المقترحة', value: client.customFields['codex_service']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.payments_outlined, label: 'السعر المرجعي', value: client.customFields['reference_price']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.campaign_outlined, label: 'العرض المبدئي', value: client.customFields['proposed_offer']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.priority_high_rounded, label: 'الأولوية الأولية', value: client.customFields['initial_priority']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.check_circle_outline, label: 'حالة التواصل في المصدر', value: client.customFields['contact_status']?.toString() ?? 'لم يتم التواصل'),
-                    _DetailTile(icon: Icons.arrow_forward_rounded, label: 'الخطوة التالية', value: client.customFields['next_step']?.toString() ?? ''),
-                    _DetailTile(icon: Icons.link_outlined, label: 'رابط دليل النشاط', value: client.customFields['directory_url']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.confirmation_number_outlined, label: codexText(context, 'معرّف السجل الأصلي'), value: client.customFields['lead_id']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.category_outlined, label: codexText(context, 'القطاع'), value: client.customFields['sector']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.location_city_outlined, label: codexText(context, 'المدينة'), value: client.customFields['city']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.verified_user_outlined, label: codexText(context, 'حالة الهاتف'), value: codexText(context, client.customFields['phone_status']?.toString() ?? 'يحتاج تحققًا يدويًا')),
+                    _DetailTile(icon: Icons.chat_outlined, label: codexText(context, 'حالة WhatsApp'), value: codexText(context, client.customFields['whatsapp_status']?.toString() ?? 'غير متحقق')),
+                    _DetailTile(icon: Icons.language_outlined, label: codexText(context, 'الموقع الإلكتروني'), value: client.customFields['website']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.link_outlined, label: codexText(context, 'روابط السوشيال'), value: client.customFields['social_links']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.info_outline, label: codexText(context, 'حالة الموقع'), value: client.customFields['website_status']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.info_outline, label: codexText(context, 'سبب التواصل'), value: client.customFields['contact_reason']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.lightbulb_outline, label: codexText(context, 'الاحتياج / المشكلة'), value: client.customFields['problem_or_need']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.code_outlined, label: codexText(context, 'خدمة CODEX المقترحة'), value: client.customFields['codex_service']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.payments_outlined, label: codexText(context, 'السعر المرجعي'), value: client.customFields['reference_price']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.campaign_outlined, label: codexText(context, 'العرض المبدئي'), value: client.customFields['proposed_offer']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.priority_high_rounded, label: codexText(context, 'الأولوية الأولية'), value: client.customFields['initial_priority']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.check_circle_outline, label: codexText(context, 'حالة التواصل في المصدر'), value: client.customFields['contact_status']?.toString() ?? codexText(context, 'لم يتم التواصل')),
+                    _DetailTile(icon: Icons.arrow_forward_rounded, label: codexText(context, 'الخطوة التالية'), value: client.customFields['next_step']?.toString() ?? ''),
+                    _DetailTile(icon: Icons.link_outlined, label: codexText(context, 'رابط دليل النشاط'), value: client.customFields['directory_url']?.toString() ?? ''),
                   ],
                 ),
               ),
             ),
           const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: !client.isArchived && client.hasUsablePhone ? () async {
+              final phone = client.phone.replaceAll(RegExp(r'[^0-9+]'), '');
+              final opened = await launchUrl(Uri(scheme: 'tel', path: phone), mode: LaunchMode.externalApplication);
+              if (!opened && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر فتح تطبيق الاتصال.'))));
+              }
+            } : null,
+            icon: const Icon(Icons.call_outlined),
+            label: Text(codexText(context, 'اتصال بالعميل')),
+          ),
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16845B)),
-            onPressed: canUseWhatsApp ? () => _openWhatsApp(context, ref, client) : null,
+            onPressed: !client.isArchived && canUseWhatsApp ? () => _openWhatsApp(context, ref, client) : null,
             icon: const Icon(Icons.chat),
             label: Text(!phoneCanBeVerified
-                ? 'أضف رقمًا صالحًا أولًا'
+                ? codexText(context, 'أضف رقمًا صالحًا أولًا')
                 : importedLead && !phoneVerified
-                    ? 'تحقق من الرقم أولًا'
-                    : 'فتح محادثة واتساب'),
+                    ? codexText(context, 'تحقق من الرقم أولًا')
+                    : codexText(context, 'فتح محادثة واتساب')),
           ),
-          if (importedLead && !phoneVerified && phoneCanBeVerified &&
+          if (!client.isArchived && importedLead && !phoneVerified && phoneCanBeVerified &&
               (policy.valueOrNull?.allows(CodexPermission.manageClients) == true ||
                policy.valueOrNull?.allows(CodexPermission.updateAssignedClients) == true))
             OutlinedButton.icon(
               onPressed: () => _verifyLeadPhone(context, ref, client),
               icon: const Icon(Icons.verified_user_outlined),
-              label: const Text('تأكيد التحقق اليدوي من الرقم'),
+              label: Text(codexText(context, 'تأكيد التحقق اليدوي من الرقم')),
             ),
           const SizedBox(height: 8),
-          if (policy.valueOrNull?.allows(CodexPermission.manageClients) == true ||
-              policy.valueOrNull?.allows(CodexPermission.updateAssignedClients) == true)
-            FilledButton.icon(onPressed: () => context.push('/clients/${client.id}/edit', extra: client), icon: const Icon(Icons.edit_outlined), label: const Text('تعديل بيانات العميل')),
+          if (!client.isArchived &&
+              (policy.valueOrNull?.allows(CodexPermission.manageClients) == true ||
+               policy.valueOrNull?.allows(CodexPermission.updateAssignedClients) == true))
+            FilledButton.icon(onPressed: () => context.push('/clients/${client.id}/edit', extra: client), icon: const Icon(Icons.edit_outlined), label: Text(codexText(context, 'تعديل بيانات العميل'))),
           const SizedBox(height: 18),
-          Text('سجل التواصل والمتابعة', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+          Text(codexText(context, 'سجل التواصل والمتابعة'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
           activities.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => const Text('تعذر تحميل سجل العميل. تحقق من صلاحيات CRM والمبيعات والمهام.'),
+            error: (error, _) => Row(children: [
+              Expanded(child: Text(codexText(context, 'تعذر تحميل سجل العميل. حاول تحديث الصفحة.'))),
+              IconButton(
+                tooltip: codexText(context, 'إعادة المحاولة'),
+                onPressed: () => ref.invalidate(clientActivitiesProvider(clientId)),
+                icon: const Icon(Icons.refresh),
+              ),
+            ]),
             data: (rows) => rows.isEmpty
-                ? const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد أنشطة تواصل مسجلة لهذا العميل حتى الآن.')))
+                ? Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(codexText(context, 'لا توجد أنشطة تواصل مسجلة لهذا العميل حتى الآن.'))))
                 : Column(children: rows.map((activity) {
                     final occurred = DateTime.tryParse(activity['occurred_at']?.toString() ?? '')?.toLocal();
                     final date = occurred == null ? '—' : '${occurred.day}/${occurred.month}/${occurred.year} • ${occurred.hour.toString().padLeft(2, '0')}:${occurred.minute.toString().padLeft(2, '0')}';
@@ -274,22 +475,154 @@ class ClientDetailsPage extends ConsumerWidget {
                           : activity['origin'] == 'sales' || activity['origin'] == 'opportunity'
                             ? Icons.trending_up_rounded : Icons.history_rounded,
                       ),
-                      title: Text(activity['title']?.toString() ?? 'نشاط تواصل', style: const TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: Text([date, details, if (outcome.isNotEmpty) 'النتيجة: ' + outcome].where((v) => v.isNotEmpty).join('\n')),
+                      title: Text(activity['title']?.toString() ?? codexText(context, 'نشاط تواصل'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text([date, details, if (outcome.isNotEmpty) codexText(context, 'النتيجة: ') + outcome].where((v) => v.isNotEmpty).join('\n')),
                       isThreeLine: details.isNotEmpty || outcome.isNotEmpty,
                     ));
                   }).toList()),
           ),
           const SizedBox(height: 8),
-          if (policy.valueOrNull?.allows(CodexPermission.deleteClients) == true) OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.red), onPressed: () async { final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('حذف العميل؟'), content: const Text('لن تتمكن من استرجاع البيانات بعد الحذف.'), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف'))])); if (confirmed == true && context.mounted) { try { await ref.read(clientsActionsProvider).delete(client.id); if (context.mounted) context.go('/clients'); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر الحذف: $e'))); } } }, icon: const Icon(Icons.delete_outline), label: const Text('حذف العميل')),
+          if (policy.valueOrNull?.allows(CodexPermission.manageClients) == true)
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: client.isArchived ? CodexColors.primary : Colors.red,
+              ),
+              onPressed: () async {
+                final restoring = client.isArchived;
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: Text(codexText(context, restoring ? 'استعادة العميل؟' : 'أرشفة العميل؟')),
+                    content: Text(codexText(context, restoring
+                        ? 'سيعود العميل إلى قائمة العملاء النشطين مع الاحتفاظ بكل سجلاته.'
+                        : 'سيختفي العميل من القائمة النشطة، مع الاحتفاظ بالأنشطة والعقود والفواتير والدفعات وسجل التواصل.')),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                        child: Text(codexText(context, 'إلغاء')),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(dialogContext, true),
+                        child: Text(codexText(context, restoring ? 'استعادة' : 'أرشفة')),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed != true || !context.mounted) return;
+                try {
+                  final actions = ref.read(clientsActionsProvider);
+                  if (restoring) {
+                    await actions.restore(client.id);
+                    ref.read(clientsShowArchivedProvider.notifier).state = false;
+                  } else {
+                    await actions.archive(client.id);
+                  }
+                  if (context.mounted) context.go('/clients');
+                } catch (error) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(codexText(context, restoring
+                          ? 'تعذر استعادة العميل. تحقق من الصلاحيات وحاول مرة أخرى.'
+                          : 'تعذرت أرشفة العميل. تحقق من الصلاحيات وحاول مرة أخرى.')),
+                    ));
+                  }
+                }
+              },
+              icon: Icon(client.isArchived ? Icons.unarchive_outlined : Icons.archive_outlined),
+              label: Text(codexText(context, client.isArchived ? 'استعادة العميل' : 'أرشفة العميل')),
+            ),
         ]);
       },
     )));
   }
 }
+String _clientDate(String? value) {
+  final date = DateTime.tryParse(value ?? '')?.toLocal();
+  if (date == null) return '—';
+  return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} • ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+}
+
 class _DetailTile extends StatelessWidget {
   const _DetailTile({required this.icon, required this.label, required this.value});
   final IconData icon; final String label; final String value;
   @override
-  Widget build(BuildContext context) => Card(child: ListTile(leading: Icon(icon, color: CodexColors.primary), title: Text(label, style: const TextStyle(fontSize: 12, color: CodexColors.secondary)), subtitle: Text(value, style: const TextStyle(fontWeight: FontWeight.w600))));
+  Widget build(BuildContext context) => Card(child: ListTile(leading: Icon(icon, color: CodexColors.primary), title: Text(label, style: const TextStyle(fontSize: 12, color: CodexColors.secondary)), subtitle: SelectableText(value, style: const TextStyle(fontWeight: FontWeight.w600))));
+}
+
+
+class _ClientDetailsHero extends StatelessWidget {
+  const _ClientDetailsHero({required this.name, required this.company, required this.status});
+
+  final String name;
+  final String company;
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: .14), blurRadius: 22, offset: const Offset(0, 11)),
+        ],
+      ),
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            end: -34,
+            top: -46,
+            child: Container(
+              width: 170,
+              height: 170,
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .09), width: 1.2)),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Container(
+                  width: 62,
+                  height: 62,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .14),
+                    borderRadius: BorderRadius.circular(19),
+                    border: Border.all(color: Colors.white.withValues(alpha: .18)),
+                  ),
+                  child: const Icon(Icons.person_rounded, color: Colors.white, size: 34),
+                ),
+                const SizedBox(width: 15),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('CLIENT PROFILE', style: TextStyle(color: Color(0xFFBFD4FF), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+                      const SizedBox(height: 7),
+                      Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, height: 1.2)),
+                      if (company.trim().isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(company, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11)),
+                      ],
+                      const SizedBox(height: 9),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .13), borderRadius: BorderRadius.circular(20)),
+                        child: Text(status, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

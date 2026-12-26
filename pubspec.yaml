@@ -34,9 +34,14 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoNaskhArabic-Bold.ttf
+          weight: 700
   assets:
     - assets/images/codex-login-hero.jpg
     - assets/images/codex-login-hero-vertical.jpg
-    - assets/fonts/NotoNaskhArabic-Regular.ttf
-    - assets/fonts/NotoNaskhArabic-Bold.ttf
     - android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png

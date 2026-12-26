@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../core/widgets/codex_workspace_background.dart';
 import '../core/providers/core_providers.dart';
+import '../core/security/access_policy.dart';
 import '../core/theme/codex_theme.dart';
 import '../core/widgets/codex_loading_skeleton.dart';
+import '../core/widgets/connection_status_banner.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({required this.child, super.key});
@@ -13,11 +15,11 @@ class AppShell extends ConsumerWidget {
 
   static const destinations = <_ShellDestination>[
     _ShellDestination(label: 'الرئيسية', icon: Icons.space_dashboard_outlined, selectedIcon: Icons.space_dashboard_rounded, location: '/home'),
-    _ShellDestination(label: 'العملاء وCRM', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/clients'),
-    _ShellDestination(label: 'إدارة العمل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/tasks'),
+    _ShellDestination(label: 'الأعمال', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/clients'),
+    _ShellDestination(label: 'التشغيل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/tasks'),
     _ShellDestination(label: 'السوشيال', icon: Icons.campaign_outlined, selectedIcon: Icons.campaign_rounded, location: '/social'),
     _ShellDestination(label: 'الفريق', icon: Icons.groups_2_outlined, selectedIcon: Icons.groups_2_rounded, location: '/chat'),
-    _ShellDestination(label: 'الإدارة', icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings_rounded, location: '/settings'),
+    _ShellDestination(label: 'التحكم', icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings_rounded, location: '/settings'),
   ];
 
   int _selectedIndex(String location) {
@@ -25,7 +27,7 @@ class AppShell extends ConsumerWidget {
     if (location.startsWith('/clients') || location.startsWith('/crm') ||
         location.startsWith('/sales') || location.startsWith('/contracts') ||
         location.startsWith('/invoices')) return 1;
-    if (location.startsWith('/tasks') || location.startsWith('/projects') ||
+    if (location.startsWith('/tasks') || location.startsWith('/calendar') || location.startsWith('/projects') ||
         location.startsWith('/knowledge') || location.startsWith('/automation')) return 2;
     if (location.startsWith('/social')) return 3;
     if (location.startsWith('/chat') || location.startsWith('/attendance') ||
@@ -34,86 +36,122 @@ class AppShell extends ConsumerWidget {
         location.startsWith('/reports') || location.startsWith('/erp') ||
         location.startsWith('/notifications') || location.startsWith('/ai') ||
         location.startsWith('/integrations') || location.startsWith('/infrastructure') ||
-        location.startsWith('/audit')) return 5;
+        location.startsWith('/audit') || location.startsWith('/approvals')) return 5;
     return -1;
+  }
+
+  Widget _pageTransition(BuildContext context, Widget child, String location) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(location),
+      tween: Tween<double>(begin: reduceMotion ? 1 : 0, end: 1),
+      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (context, value, page) {
+        final progress = value.clamp(0.0, 1.0).toDouble();
+        return Opacity(
+          opacity: progress,
+          child: Transform.translate(
+            offset: reduceMotion ? Offset.zero : Offset(0, (1 - progress) * 10),
+            child: Transform.scale(
+              scale: reduceMotion ? 1 : .992 + (.008 * progress),
+              child: page,
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _openMore(BuildContext context, WidgetRef ref) {
     final current = GoRouterState.of(context).matchedLocation;
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    bool canOpen(String path) => policy?.allowsLocation(path) ?? false;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
+      builder: (sheetContext) {
+        final isArabic = Localizations.localeOf(sheetContext).languageCode == 'ar';
+        return SafeArea(
         child: Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Localizations.localeOf(sheetContext).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * .86),
             child: ListView(
               shrinkWrap: true,
               padding: const EdgeInsets.only(bottom: 12),
               children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(20, 8, 20, 12),
-                  child: Text('مساحة العمل', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  child: Text(isArabic ? 'مساحة العمل' : 'Workspace', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                 ),
                 ListTile(
                   leading: const Icon(Icons.search_rounded),
-                  title: const Text('بحث في صفحات النظام'),
-                  subtitle: const Text('ابحث عن أي قسم متاح لحسابك'),
+                  title: Text(isArabic ? 'بحث في صفحات النظام' : 'Search workspace'),
+                  subtitle: Text(isArabic ? 'ابحث عن أي قسم متاح لحسابك' : 'Find a section available to your account'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _openWorkspaceSearch(context, ref);
                   },
                 ),
-                _MoreGroup(
-                  title: 'العملاء والمبيعات',
+                if (['/clients','/crm','/sales','/contracts','/invoices'].any(canOpen))
+                  _MoreGroup(
+                  title: isArabic ? 'مركز الأعمال' : 'Business',
                   icon: Icons.handshake_outlined,
                   expanded: ['/clients','/crm','/sales','/contracts','/invoices'].any(current.startsWith),
                   children: [
-                    _MoreItem(icon: Icons.people_alt_outlined, title: 'العملاء', selected: current.startsWith('/clients'), onTap: () => _navigate(sheetContext, '/clients')),
-                    _MoreItem(icon: Icons.hub_outlined, title: 'CRM والمتابعات', selected: current.startsWith('/crm'), onTap: () => _navigate(sheetContext, '/crm')),
-                    _MoreItem(icon: Icons.point_of_sale_outlined, title: 'المبيعات وعروض الأسعار', selected: current.startsWith('/sales'), onTap: () => _navigate(sheetContext, '/sales')),
-                    _MoreItem(icon: Icons.description_outlined, title: 'العقود', selected: current.startsWith('/contracts'), onTap: () => _navigate(sheetContext, '/contracts')),
-                    _MoreItem(icon: Icons.receipt_long_outlined, title: 'فواتير العملاء', selected: current.startsWith('/invoices'), onTap: () => _navigate(sheetContext, '/invoices')),
+                    if (canOpen('/clients')) _MoreItem(icon: Icons.people_alt_outlined, title: 'العملاء', selected: current.startsWith('/clients'), onTap: () => _navigate(sheetContext, '/clients')),
+                    if (canOpen('/crm')) _MoreItem(icon: Icons.hub_outlined, title: 'CRM والمتابعات', selected: current.startsWith('/crm'), onTap: () => _navigate(sheetContext, '/crm')),
+                    if (canOpen('/sales')) _MoreItem(icon: Icons.point_of_sale_outlined, title: 'المبيعات وعروض الأسعار', selected: current.startsWith('/sales'), onTap: () => _navigate(sheetContext, '/sales')),
+                    if (canOpen('/contracts')) _MoreItem(icon: Icons.description_outlined, title: 'العقود', selected: current.startsWith('/contracts'), onTap: () => _navigate(sheetContext, '/contracts')),
+                    if (canOpen('/invoices')) _MoreItem(icon: Icons.receipt_long_outlined, title: 'فواتير العملاء', selected: current.startsWith('/invoices'), onTap: () => _navigate(sheetContext, '/invoices')),
                   ],
                 ),
-                _MoreGroup(
-                  title: 'إدارة العمل والتنفيذ',
+                if (['/tasks','/calendar','/projects','/knowledge','/automation'].any(canOpen))
+                  _MoreGroup(
+                  title: isArabic ? 'مركز التشغيل' : 'Operations',
                   icon: Icons.work_outline_rounded,
-                  expanded: ['/tasks','/projects','/knowledge','/automation'].any(current.startsWith),
+                  expanded: ['/tasks','/calendar','/projects','/knowledge','/automation'].any(current.startsWith),
                   children: [
-                    _MoreItem(icon: Icons.task_alt_outlined, title: 'المهام', selected: current.startsWith('/tasks'), onTap: () => _navigate(sheetContext, '/tasks')),
-                    _MoreItem(icon: Icons.account_tree_outlined, title: 'المشروعات', selected: current.startsWith('/projects'), onTap: () => _navigate(sheetContext, '/projects')),
-                    _MoreItem(icon: Icons.menu_book_outlined, title: 'قاعدة المعرفة', selected: current.startsWith('/knowledge'), onTap: () => _navigate(sheetContext, '/knowledge')),
-                    _MoreItem(icon: Icons.bolt_outlined, title: 'الأتمتة', selected: current.startsWith('/automation'), onTap: () => _navigate(sheetContext, '/automation')),
+                    if (canOpen('/tasks')) _MoreItem(icon: Icons.task_alt_outlined, title: 'المهام', selected: current.startsWith('/tasks'), onTap: () => _navigate(sheetContext, '/tasks')),
+                    if (canOpen('/calendar')) _MoreItem(icon: Icons.calendar_month_outlined, title: 'التقويم الموحد', selected: current.startsWith('/calendar'), onTap: () => _navigate(sheetContext, '/calendar')),
+                    if (canOpen('/projects')) _MoreItem(icon: Icons.account_tree_outlined, title: 'المشروعات', selected: current.startsWith('/projects'), onTap: () => _navigate(sheetContext, '/projects')),
+                    if (canOpen('/knowledge')) _MoreItem(icon: Icons.menu_book_outlined, title: 'قاعدة المعرفة', selected: current.startsWith('/knowledge'), onTap: () => _navigate(sheetContext, '/knowledge')),
+                    if (canOpen('/automation')) _MoreItem(icon: Icons.bolt_outlined, title: 'الأتمتة', selected: current.startsWith('/automation'), onTap: () => _navigate(sheetContext, '/automation')),
                   ],
                 ),
-                _MoreGroup(
-                  title: 'الفريق والموظفون',
+                if (['/chat','/attendance','/targets','/users'].any(canOpen))
+                  _MoreGroup(
+                  title: isArabic ? 'مركز الفريق' : 'Team',
                   icon: Icons.groups_2_outlined,
                   expanded: ['/chat','/attendance','/targets','/users'].any(current.startsWith),
                   children: [
-                    _MoreItem(icon: Icons.forum_outlined, title: 'مركز المحادثات', selected: current.startsWith('/chat'), onTap: () => _navigate(sheetContext, '/chat')),
-                    _MoreItem(icon: Icons.track_changes_outlined, title: 'الأهداف والأداء', selected: current.startsWith('/targets'), onTap: () => _navigate(sheetContext, '/targets')),
-                    _MoreItem(icon: Icons.access_time_rounded, title: 'الحضور والانصراف', selected: current.startsWith('/attendance'), onTap: () => _navigate(sheetContext, '/attendance')),
-                    _MoreItem(icon: Icons.manage_accounts_outlined, title: 'إدارة المستخدمين', selected: current.startsWith('/users'), onTap: () => _navigate(sheetContext, '/users')),
+                    if (canOpen('/chat')) _MoreItem(icon: Icons.forum_outlined, title: 'مركز المحادثات', selected: current.startsWith('/chat'), onTap: () => _navigate(sheetContext, '/chat')),
+                    if (canOpen('/targets')) _MoreItem(icon: Icons.track_changes_outlined, title: 'الأهداف والأداء', selected: current.startsWith('/targets'), onTap: () => _navigate(sheetContext, '/targets')),
+                    if (canOpen('/attendance')) _MoreItem(icon: Icons.access_time_rounded, title: 'الحضور والانصراف', selected: current == '/attendance', onTap: () => _navigate(sheetContext, '/attendance')),
+                    if (canOpen('/attendance/shifts')) _MoreItem(icon: Icons.calendar_month_outlined, title: 'الشيفتات وجداول الدوام', selected: current.startsWith('/attendance/shifts'), onTap: () => _navigate(sheetContext, '/attendance/shifts')),
+                    if (canOpen('/users')) _MoreItem(icon: Icons.manage_accounts_outlined, title: 'إدارة المستخدمين', selected: current.startsWith('/users'), onTap: () => _navigate(sheetContext, '/users')),
                   ],
                 ),
-                _MoreGroup(
-                  title: 'الإدارة والتقارير',
+                if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/settings','/profile'].any(canOpen))
+                  _MoreGroup(
+                  title: isArabic ? 'مركز التحكم' : 'Control',
                   icon: Icons.settings_suggest_outlined,
-                  expanded: ['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/settings','/profile'].any(current.startsWith),
+                  expanded: ['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/settings','/profile'].any(current.startsWith),
                   children: [
-                    _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية والتشغيل', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
-                    _MoreItem(icon: Icons.assessment_outlined, title: 'التقارير والتحليلات', selected: current.startsWith('/reports'), onTap: () => _navigate(sheetContext, '/reports')),
-                    _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _navigate(sheetContext, '/notifications')),
-                    _MoreItem(icon: Icons.auto_awesome_outlined, title: 'مساعد CODEX', selected: current.startsWith('/ai'), onTap: () => _navigate(sheetContext, '/ai')),
-                    _MoreItem(icon: Icons.api_outlined, title: 'تكاملات API', selected: current.startsWith('/integrations'), onTap: () => _navigate(sheetContext, '/integrations')),
-                    _MoreItem(icon: Icons.monitor_heart_outlined, title: 'مراقبة البنية التحتية', selected: current.startsWith('/infrastructure'), onTap: () => _navigate(sheetContext, '/infrastructure')),
-                    _MoreItem(icon: Icons.security_outlined, title: 'سجل المراجعة', selected: current.startsWith('/audit'), onTap: () => _navigate(sheetContext, '/audit')),
-                    _MoreItem(icon: Icons.person_outline_rounded, title: 'الملف الشخصي', selected: current.startsWith('/profile'), onTap: () => _navigate(sheetContext, '/profile')),
-                    _MoreItem(icon: Icons.settings_outlined, title: 'الإعدادات', selected: current.startsWith('/settings'), onTap: () => _navigate(sheetContext, '/settings')),
+                    if (canOpen('/erp')) _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية والتشغيل', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
+                    if (canOpen('/approvals')) _MoreItem(icon: Icons.fact_check_outlined, title: 'مركز الموافقات', selected: current.startsWith('/approvals'), onTap: () => _navigate(sheetContext, '/approvals')),
+                    if (canOpen('/reports')) _MoreItem(icon: Icons.assessment_outlined, title: 'التقارير والتحليلات', selected: current.startsWith('/reports'), onTap: () => _navigate(sheetContext, '/reports')),
+                    if (canOpen('/notifications')) _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _navigate(sheetContext, '/notifications')),
+                    if (canOpen('/ai')) _MoreItem(icon: Icons.auto_awesome_outlined, title: 'مساعد CODEX', selected: current.startsWith('/ai'), onTap: () => _navigate(sheetContext, '/ai')),
+                    if (canOpen('/integrations')) _MoreItem(icon: Icons.api_outlined, title: 'تكاملات API', selected: current.startsWith('/integrations'), onTap: () => _navigate(sheetContext, '/integrations')),
+                    if (canOpen('/infrastructure')) _MoreItem(icon: Icons.monitor_heart_outlined, title: 'مراقبة البنية التحتية', selected: current.startsWith('/infrastructure'), onTap: () => _navigate(sheetContext, '/infrastructure')),
+                    if (canOpen('/audit')) _MoreItem(icon: Icons.security_outlined, title: 'سجل المراجعة', selected: current.startsWith('/audit'), onTap: () => _navigate(sheetContext, '/audit')),
+                    if (canOpen('/profile')) _MoreItem(icon: Icons.person_outline_rounded, title: 'الملف الشخصي', selected: current.startsWith('/profile'), onTap: () => _navigate(sheetContext, '/profile')),
+                    if (canOpen('/settings')) _MoreItem(icon: Icons.settings_outlined, title: 'الإعدادات', selected: current == '/settings', onTap: () => _navigate(sheetContext, '/settings')),
+                    if (canOpen('/settings/excel-training')) _MoreItem(icon: Icons.upload_file_outlined, title: 'استيراد العملاء Excel', selected: current.startsWith('/settings/excel-training'), onTap: () => _navigate(sheetContext, '/settings/excel-training')),
                   ],
                 ),
                 const Divider(height: 20),
@@ -125,14 +163,15 @@ class AppShell extends ConsumerWidget {
                     if (value) _CodexUiEffects.tap();
                   },
                   secondary: const Icon(Icons.volume_up_outlined),
-                  title: const Text('أصوات الواجهة'),
-                  subtitle: const Text('مؤثر نقر خفيف — مغلق افتراضيًا'),
+                  title: Text(isArabic ? 'أصوات الواجهة' : 'Interface sounds'),
+                  subtitle: Text(isArabic ? 'مؤثر نقر خفيف — مغلق افتراضيًا' : 'Subtle click sound — off by default'),
                 )),
               ],
             ),
           ),
         ),
-      ),
+      );
+      },
     );
   }
 
@@ -149,42 +188,314 @@ class AppShell extends ConsumerWidget {
         .where((item) => policy?.allowsLocation(item.location) ?? false)
         .toList();
     var query = '';
-    await showDialog<void>(
+    var recordMatches = <Map<String, dynamic>>[];
+    var searchingRecords = false;
+    var recordSearchFailed = false;
+    var dialogOpen = true;
+    try {
+      await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
           final normalized = query.trim().toLowerCase();
           final matches = entries.where((item) =>
+              normalized.isEmpty ||
               item.label.toLowerCase().contains(normalized) ||
               item.keywords.toLowerCase().contains(normalized)).toList();
+
+          Future<void> searchWorkspaceRecords(String value) async {
+            final term = value.trim().replaceAll(RegExp(r'[%_,()]'), '');
+            final canSearchClients = policy?.allowsLocation('/clients') ?? false;
+            final canSearchTasks = (policy?.allows(CodexPermission.viewTasks) ?? false) ||
+                (policy?.allows(CodexPermission.manageTasks) ?? false);
+            final canSearchProjects = (policy?.allows(CodexPermission.viewProjects) ?? false) ||
+                (policy?.allows(CodexPermission.manageProjects) ?? false);
+            final canSearchSales = (policy?.allows(CodexPermission.viewSales) ?? false) ||
+                (policy?.allows(CodexPermission.manageSales) ?? false);
+            final canSearchContracts = (policy?.allows(CodexPermission.viewContracts) ?? false) ||
+                (policy?.allows(CodexPermission.manageContracts) ?? false);
+            // Invoice SELECT is granted by finance.view; manage-only is not a read grant.
+            final canSearchInvoices = policy?.allows(CodexPermission.viewFinance) ?? false;
+            if (term.length < 2 ||
+                (!canSearchClients && !canSearchTasks && !canSearchProjects &&
+                 !canSearchSales && !canSearchContracts && !canSearchInvoices)) {
+              setDialogState(() {
+                recordMatches = [];
+                searchingRecords = false;
+                recordSearchFailed = false;
+              });
+              return;
+            }
+            setDialogState(() {
+              searchingRecords = true;
+              recordSearchFailed = false;
+            });
+            try {
+              final db = ref.read(supabaseClientProvider);
+              if (db == null) {
+                if (dialogOpen && query.trim() == value.trim()) {
+                  setDialogState(() {
+                    recordMatches = [];
+                    recordSearchFailed = true;
+                  });
+                }
+                return;
+              }
+              final pattern = '%$term%';
+              final queries = <Future<List<dynamic>>>[];
+              if (canSearchClients) {
+                queries.addAll([
+                  db.from('clients')
+                      .select('id,full_name,company_name,phone')
+                      .eq('is_archived', false)
+                      .ilike('full_name', pattern)
+                      .order('created_at', ascending: false)
+                      .limit(5),
+                  db.from('clients')
+                      .select('id,full_name,company_name,phone')
+                      .eq('is_archived', false)
+                      .ilike('company_name', pattern)
+                      .order('created_at', ascending: false)
+                      .limit(5),
+                  db.from('clients')
+                      .select('id,full_name,company_name,phone')
+                      .eq('is_archived', false)
+                      .ilike('phone', pattern)
+                      .order('created_at', ascending: false)
+                      .limit(5),
+                ]);
+              }
+              if (canSearchTasks) {
+                queries.addAll([
+                  db.from('tasks')
+                      .select('id,title,description,project_id,client_id')
+                      .ilike('title', pattern)
+                      .order('due_at', ascending: true)
+                      .limit(5),
+                  db.from('tasks')
+                      .select('id,title,description,project_id,client_id')
+                      .ilike('description', pattern)
+                      .order('due_at', ascending: true)
+                      .limit(5),
+                ]);
+              }
+              if (canSearchProjects) {
+                queries.addAll([
+                  db.from('projects')
+                      .select('id,name,description,status')
+                      .ilike('name', pattern)
+                      .order('created_at', ascending: false)
+                      .limit(5),
+                  db.from('projects')
+                      .select('id,name,description,status')
+                      .ilike('description', pattern)
+                      .order('created_at', ascending: false)
+                      .limit(5),
+                ]);
+              }
+              if (canSearchSales) {
+                queries.add(db.from('sales_opportunities')
+                    .select('id,title,client_id')
+                    .ilike('title', pattern)
+                    .order('updated_at', ascending: false)
+                    .limit(10));
+                queries.add(db.from('sales_quotations')
+                    .select('id,quote_number,client_id,status')
+                    .ilike('quote_number', pattern)
+                    .order('created_at', ascending: false)
+                    .limit(10));
+              }
+              if (canSearchContracts) {
+                queries.add(db.from('client_contracts')
+                    .select('id,title,contract_number,client_id')
+                    .ilike('title', pattern)
+                    .order('created_at', ascending: false)
+                    .limit(10));
+                queries.add(db.from('client_contracts')
+                    .select('id,title,contract_number,client_id')
+                    .ilike('contract_number', pattern)
+                    .order('created_at', ascending: false)
+                    .limit(10));
+              }
+              if (canSearchInvoices) {
+                queries.add(db.from('client_invoices')
+                    .select('id,invoice_number,client_id,status')
+                    .ilike('invoice_number', pattern)
+                    .order('created_at', ascending: false)
+                    .limit(10));
+              }
+              final results = await Future.wait(queries);
+              if (!dialogOpen || query.trim() != value.trim()) return;
+              final unique = <String, Map<String, dynamic>>{};
+              var resultIndex = 0;
+              if (canSearchClients) {
+                for (var i = 0; i < 3; i++) {
+                  for (final row in results[resultIndex++]) {
+                    final item = Map<String, dynamic>.from(row)..['_kind'] = 'client';
+                    unique['client:${item['id']}'] = item;
+                  }
+                }
+              }
+              if (canSearchTasks) {
+                for (var i = 0; i < 2; i++) {
+                  for (final row in results[resultIndex++]) {
+                    final item = Map<String, dynamic>.from(row)..['_kind'] = 'task';
+                    unique['task:${item['id']}'] = item;
+                  }
+                }
+              }
+              if (canSearchProjects) {
+                for (var i = 0; i < 2; i++) {
+                  for (final row in results[resultIndex++]) {
+                    final item = Map<String, dynamic>.from(row)..['_kind'] = 'project';
+                    unique['project:${item['id']}'] = item;
+                  }
+                }
+              }
+              if (canSearchSales) {
+                for (final row in results[resultIndex++]) {
+                  final item = Map<String, dynamic>.from(row)..['_kind'] = 'sale';
+                  unique['sale:${item['id']}'] = item;
+                }
+                for (final row in results[resultIndex++]) {
+                  final item = Map<String, dynamic>.from(row)..['_kind'] = 'quotation';
+                  unique['quotation:${item['id']}'] = item;
+                }
+              }
+              if (canSearchContracts) {
+                for (var i = 0; i < 2; i++) {
+                  for (final row in results[resultIndex++]) {
+                    final item = Map<String, dynamic>.from(row)..['_kind'] = 'contract';
+                    unique['contract:${item['id']}'] = item;
+                  }
+                }
+              }
+              if (canSearchInvoices) {
+                for (final row in results[resultIndex++]) {
+                  final item = Map<String, dynamic>.from(row)..['_kind'] = 'invoice';
+                  unique['invoice:${item['id']}'] = item;
+                }
+              }
+              setDialogState(() => recordMatches = unique.values.toList());
+            } catch (_) {
+              if (dialogOpen && query.trim() == value.trim()) {
+                setDialogState(() {
+                  recordMatches = [];
+                  recordSearchFailed = true;
+                });
+              }
+            } finally {
+              if (dialogOpen && query.trim() == value.trim()) {
+                setDialogState(() => searchingRecords = false);
+              }
+            }
+          }
+
           return AlertDialog(
-            title: const Text('بحث في صفحات النظام'),
+            title: Text(_localizedMenuText('بحث في صفحات النظام', Localizations.localeOf(dialogContext).languageCode)),
             content: SizedBox(
-              width: 480,
+              width: (MediaQuery.sizeOf(dialogContext).width - 64).clamp(0.0, 480.0),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
                     autofocus: true,
-                    onChanged: (value) => setDialogState(() => query = value),
-                    textDirection: TextDirection.rtl,
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.search_rounded),
-                      hintText: 'ابحث عن صفحة أو قسم...',
+                    onChanged: (value) {
+                      setDialogState(() => query = value);
+                      searchWorkspaceRecords(value);
+                    },
+                    textDirection: Localizations.localeOf(dialogContext).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      hintText: _localizedMenuText('ابحث عن صفحة أو قسم...', Localizations.localeOf(dialogContext).languageCode),
                     ),
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
-                    height: 320,
-                    child: matches.isEmpty
-                        ? const Center(child: Text('لا توجد صفحات مطابقة.'))
+                    height: (MediaQuery.sizeOf(dialogContext).height * .42).clamp(160.0, 320.0),
+                    child: matches.isEmpty && recordMatches.isEmpty && !searchingRecords
+                        ? Center(child: Text(recordSearchFailed
+                            ? _localizedMenuText('تعذر البحث في السجلات الآن. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', Localizations.localeOf(dialogContext).languageCode)
+                            : _localizedMenuText('لا توجد نتائج مطابقة.', Localizations.localeOf(dialogContext).languageCode)))
                         : ListView.builder(
-                            itemCount: matches.length,
+                            itemCount: recordMatches.length +
+                                matches.length + (searchingRecords ? 1 : 0),
                             itemBuilder: (itemContext, index) {
-                              final item = matches[index];
+                              if (index < recordMatches.length) {
+                                final record = recordMatches[index];
+                                final kind = record['_kind'] as String;
+                                final title = switch (kind) {
+                                  'client' => (record['full_name'] as String?)?.trim().isNotEmpty == true
+                                      ? (record['full_name'] as String).trim()
+                                      : _localizedMenuText('عميل بدون اسم', Localizations.localeOf(dialogContext).languageCode),
+                                  'task' => record['title']?.toString() ?? _localizedMenuText('مهمة بدون عنوان', Localizations.localeOf(dialogContext).languageCode),
+                                  'sale' => record['title']?.toString() ?? _localizedMenuText('فرصة بيع', Localizations.localeOf(dialogContext).languageCode),
+                                  'quotation' => record['quote_number']?.toString() ?? _localizedMenuText('عرض سعر', Localizations.localeOf(dialogContext).languageCode),
+                                  'contract' => record['title']?.toString() ?? _localizedMenuText('عقد بدون عنوان', Localizations.localeOf(dialogContext).languageCode),
+                                  'invoice' => record['invoice_number']?.toString() ?? _localizedMenuText('فاتورة', Localizations.localeOf(dialogContext).languageCode),
+                                  _ => record['name']?.toString() ?? _localizedMenuText('مشروع بدون اسم', Localizations.localeOf(dialogContext).languageCode),
+                                };
+                                final subtitle = switch (kind) {
+                                  'client' => [
+                                      if ((record['company_name'] as String?)?.trim().isNotEmpty == true)
+                                        (record['company_name'] as String).trim(),
+                                      if ((record['phone'] as String?)?.trim().isNotEmpty == true)
+                                        (record['phone'] as String).trim(),
+                                    ].join(' • '),
+                                  'task' => (record['description']?.toString() ?? '').trim(),
+                                  'sale' => _localizedMenuText('فرصة في مسار المبيعات', Localizations.localeOf(dialogContext).languageCode),
+                                  'quotation' => (record['status']?.toString() ?? '').trim(),
+                                  'contract' => (record['contract_number']?.toString() ?? '').trim(),
+                                  'invoice' => (record['status']?.toString() ?? '').trim(),
+                                  _ => [
+                                      if ((record['status']?.toString() ?? '').isNotEmpty)
+                                        record['status'].toString(),
+                                      if ((record['description']?.toString() ?? '').trim().isNotEmpty)
+                                        record['description'].toString().trim(),
+                                    ].join(' • '),
+                                };
+                                final icon = switch (kind) {
+                                  'client' => Icons.person_search_outlined,
+                                  'task' => Icons.task_alt_outlined,
+                                  'sale' || 'quotation' => Icons.trending_up_rounded,
+                                  'contract' => Icons.description_outlined,
+                                  'invoice' => Icons.receipt_long_outlined,
+                                  _ => Icons.account_tree_outlined,
+                                };
+                                return ListTile(
+                                  leading: Icon(icon),
+                                  title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  subtitle: subtitle.isEmpty ? null : Text(
+                                    _localizedMenuText(subtitle, Localizations.localeOf(dialogContext).languageCode), maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  ),
+                                  trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                                  onTap: () {
+                                    Navigator.of(dialogContext).pop();
+                                    _CodexUiEffects.tap();
+                                    final id = Uri.encodeComponent(record['id'] as String);
+                                    final destination = switch (kind) {
+                                      'client' => '/clients/$id',
+                                      'task' => '/tasks?taskId=$id',
+                                      'sale' || 'quotation' => '/sales',
+                                      'contract' => '/contracts',
+                                      'invoice' => '/invoices',
+                                      _ => '/projects/$id/lifecycle',
+                                    };
+                                    context.go(destination);
+                                  },
+                                );
+                              }
+                              if (searchingRecords && index == recordMatches.length) {
+                                return const Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: Center(child: CircularProgressIndicator()),
+                                );
+                              }
+                              final item = matches[index - recordMatches.length -
+                                  (searchingRecords ? 1 : 0)];
                               return ListTile(
                                 leading: Icon(item.icon),
-                                title: Text(item.label),
+                                title: Text(_localizedMenuText(item.label, Localizations.localeOf(dialogContext).languageCode)),
                                 trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                                 onTap: () {
                                   Navigator.of(dialogContext).pop();
@@ -201,13 +512,16 @@ class AppShell extends ConsumerWidget {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('إغلاق'),
+                child: Text(Localizations.localeOf(dialogContext).languageCode == 'ar' ? 'إغلاق' : 'Close'),
               ),
             ],
           );
         },
       ),
-    );
+      );
+    } finally {
+      dialogOpen = false;
+    }
   }
 
   @override
@@ -215,14 +529,14 @@ class AppShell extends ConsumerWidget {
     final accessPolicyState = ref.watch(accessPolicyProvider);
     final policy = accessPolicyState.valueOrNull;
     final pageChild = accessPolicyState.isLoading
-        ? const CodexLoadingSkeleton(
+        ? CodexLoadingSkeleton(
             title: 'CODEX WORKSPACE',
-            subtitle: 'جارٍ تحميل صلاحيات الحساب وتجهيز مساحة العمل…',
+            subtitle: _localizedMenuText('جارٍ تحميل صلاحيات الحساب وتجهيز مساحة العمل…', Localizations.localeOf(context).languageCode),
           )
         : accessPolicyState.hasError
             ? CodexLoadingSkeleton(
-                title: 'تعذر تحميل مساحة العمل',
-                subtitle: 'الاتصال بالخادم ضعيف أو غير متاح. أعد المحاولة عند استقرار الإنترنت.',
+                title: _localizedMenuText('تعذر تحميل مساحة العمل', Localizations.localeOf(context).languageCode),
+                subtitle: _localizedMenuText('الاتصال بالخادم ضعيف أو غير متاح. أعد المحاولة عند استقرار الإنترنت.', Localizations.localeOf(context).languageCode),
                 onRetry: () => ref.invalidate(accessPolicyProvider),
               )
             : child;
@@ -231,9 +545,16 @@ class AppShell extends ConsumerWidget {
     final visibleDestinations = destinations
         .where((destination) => policy?.allowsLocation(destination.location) ?? false)
         .toList();
-    // Keep the shell structurally valid while the permission policy is loading.
+    // If a restricted account can open only a secondary module (for example
+    // Reports or Attendance), never show an inaccessible Home shortcut.
+    final fallbackDestination = _ShellDestination(
+      label: _localizedMenuText('الملف الشخصي', Localizations.localeOf(context).languageCode),
+      icon: Icons.person_outline_rounded,
+      selectedIcon: Icons.person_rounded,
+      location: '/profile',
+    );
     final safeVisibleDestinations = visibleDestinations.isEmpty
-        ? <_ShellDestination>[destinations.first]
+        ? <_ShellDestination>[fallbackDestination]
         : visibleDestinations;
     final selectedPath = selected < 0 ? null : destinations[selected].location;
     final visibleSelected = safeVisibleDestinations.indexWhere((destination) => destination.location == selectedPath);
@@ -241,8 +562,14 @@ class AppShell extends ConsumerWidget {
         .where((destination) => policy?.allowsLocation(destination.location) ?? false)
         .toList();
     final phoneDestinations = allowedPhoneDestinations.isEmpty
-        ? <_ShellDestination>[destinations.first]
+        ? <_ShellDestination>[safeVisibleDestinations.first]
         : allowedPhoneDestinations;
+    // The phone bar is a filtered subset, so it needs its own selected index.
+    // Reusing visibleSelected can highlight the wrong tab when earlier routes
+    // are hidden by the user's permission policy.
+    final phoneSelected = selectedPath == null
+        ? -1
+        : phoneDestinations.indexWhere((destination) => destination.location == selectedPath);
     final rtl = Localizations.localeOf(context).languageCode == 'ar';
     return Directionality(
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
@@ -255,16 +582,17 @@ class AppShell extends ConsumerWidget {
             }),
             Expanded(child: Column(children: [
               _WorkspaceTopBar(onSearch: () => _openWorkspaceSearch(context, ref)),
-              Expanded(child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                child: CodexWorkspaceBackground(key: ValueKey(GoRouterState.of(context).matchedLocation), child: pageChild),
-              )),
+              Expanded(child: Column(children: [
+                const ConnectionStatusBanner(),
+                Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
+              ])),
             ])),
           ]));
         }
         if (constraints.maxWidth >= 850) {
+          // Keep portrait/small tablets compact; use a labelled rail when
+          // landscape space is available without squeezing the workspace.
+          final extendedRail = constraints.maxWidth >= 1000;
           return Scaffold(body: Row(children: [
             NavigationRail(
               backgroundColor: Theme.of(context).colorScheme.surface,
@@ -273,17 +601,29 @@ class AppShell extends ConsumerWidget {
                 _CodexUiEffects.tap();
                 context.go(safeVisibleDestinations[i].location);
               },
-              labelType: NavigationRailLabelType.all,
+              extended: extendedRail,
+              minWidth: 76,
+              minExtendedWidth: 208,
+              labelType: extendedRail ? NavigationRailLabelType.none : NavigationRailLabelType.all,
               groupAlignment: -.85,
               destinations: [for (final d in safeVisibleDestinations) NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label))],
             ),
             const VerticalDivider(width: 1),
-            Expanded(child: CodexWorkspaceBackground(child: pageChild)),
+            Expanded(child: Column(children: [
+              _WorkspaceTopBar(onSearch: () => _openWorkspaceSearch(context, ref)),
+              Expanded(child: Column(children: [
+                const ConnectionStatusBanner(),
+                Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
+              ])),
+            ])),
           ]));
         }
-        final phoneIndex = visibleSelected >= 0 && visibleSelected < phoneDestinations.length ? visibleSelected : phoneDestinations.length;
+        final phoneIndex = phoneSelected >= 0 ? phoneSelected : phoneDestinations.length;
         return Scaffold(
-          body: CodexWorkspaceBackground(child: pageChild),
+          body: Column(children: [
+                const ConnectionStatusBanner(),
+                Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
+              ]),
           bottomNavigationBar: NavigationBar(
             height: 68,
             selectedIndex: phoneIndex,
@@ -297,8 +637,8 @@ class AppShell extends ConsumerWidget {
             },
             destinations: [
               for (final d in phoneDestinations)
-                NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label),
-              const NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'المزيد'),
+                NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: _localizedMenuText(d.label, Localizations.localeOf(context).languageCode)),
+              NavigationDestination(icon: const Icon(Icons.grid_view_rounded), label: _localizedMenuText('المزيد', Localizations.localeOf(context).languageCode)),
             ],
           ),
         );
@@ -317,24 +657,50 @@ class _WorkspaceTopBar extends StatelessWidget {
     return Material(
       color: theme.colorScheme.surface,
       child: Container(
-        height: 76,
-        padding: const EdgeInsets.symmetric(horizontal: 26),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: theme.dividerColor))),
+        height: 78,
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: theme.dividerColor.withOpacity(.8))),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(theme.brightness == Brightness.dark ? .08 : .018),
+              blurRadius: 12,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
         child: Row(children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withOpacity(.09),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: theme.colorScheme.primary.withOpacity(.12)),
+            ),
+            child: Icon(Icons.grid_view_rounded, color: theme.colorScheme.primary, size: 19),
+          ),
+          const SizedBox(width: 12),
           Expanded(child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('CODEX WORKSPACE', style: theme.textTheme.bodySmall?.copyWith(fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+              Text('CODEX WORKSPACE', style: theme.textTheme.bodySmall?.copyWith(fontSize: 9, letterSpacing: 1.35, fontWeight: FontWeight.w900, color: theme.colorScheme.primary)),
               const SizedBox(height: 3),
-              Text('منصة إدارة الأعمال', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              Text(_localizedMenuText('منصة إدارة الأعمال', Localizations.localeOf(context).languageCode), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
             ],
           )),
           OutlinedButton.icon(
             onPressed: onSearch,
-            icon: const Icon(Icons.search_rounded, size: 19),
-            label: const Text('بحث في الصفحات'),
-            style: OutlinedButton.styleFrom(minimumSize: const Size(190, 44), foregroundColor: theme.colorScheme.onSurface),
+            icon: const Icon(Icons.search_rounded, size: 18),
+            label: Text(_localizedMenuText('بحث في الصفحات', Localizations.localeOf(context).languageCode)),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(190, 44),
+              foregroundColor: theme.colorScheme.onSurface,
+              backgroundColor: theme.colorScheme.surface,
+              side: BorderSide(color: theme.dividerColor),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+            ),
           ),
         ]),
       ),
@@ -364,6 +730,7 @@ const _workspaceSearchItems = <_WorkspaceSearchItem>[
   _WorkspaceSearchItem('مركز المحادثات', '/chat', Icons.forum_outlined, 'chat messages'),
   _WorkspaceSearchItem('الموظفون والصلاحيات', '/users', Icons.manage_accounts_outlined, 'users employees permissions'),
   _WorkspaceSearchItem('الحضور والانصراف', '/attendance', Icons.access_time_outlined, 'attendance'),
+  _WorkspaceSearchItem('الشيفتات وجداول الدوام', '/attendance/shifts', Icons.calendar_month_outlined, 'attendance shifts schedule'),
   _WorkspaceSearchItem('الأهداف والأداء', '/targets', Icons.track_changes_outlined, 'targets performance'),
   _WorkspaceSearchItem('التقارير والتحليلات', '/reports', Icons.assessment_outlined, 'reports analytics'),
   _WorkspaceSearchItem('الإشعارات', '/notifications', Icons.notifications_none_outlined, 'notifications'),
@@ -373,94 +740,208 @@ const _workspaceSearchItems = <_WorkspaceSearchItem>[
   _WorkspaceSearchItem('مراقبة البنية التحتية', '/infrastructure', Icons.monitor_heart_outlined, 'infrastructure monitoring'),
   _WorkspaceSearchItem('سجل المراجعة', '/audit', Icons.security_outlined, 'audit logs'),
   _WorkspaceSearchItem('الإعدادات', '/settings', Icons.settings_outlined, 'settings'),
+  _WorkspaceSearchItem('استيراد العملاء Excel', '/settings/excel-training', Icons.upload_file_outlined, 'excel import clients'),
   _WorkspaceSearchItem('الملف الشخصي', '/profile', Icons.person_outline_rounded, 'profile account'),
   _WorkspaceSearchItem('مركز السوشيال', '/social', Icons.campaign_outlined, 'social media marketing'),
 ];
 
-class _DesktopSidebar extends ConsumerWidget {
+class _DesktopSidebar extends ConsumerStatefulWidget {
   const _DesktopSidebar({required this.selected, required this.onSelect});
   final int selected;
   final ValueChanged<String> onSelect;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_DesktopSidebar> createState() => _DesktopSidebarState();
+}
+
+class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
+  bool _collapsed = false;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final currentLocation = GoRouterState.of(context).matchedLocation;
+    bool canOpen(String path) => policy?.allowsLocation(path) ?? false;
     return Theme(
       data: theme.copyWith(
         colorScheme: theme.colorScheme.copyWith(
-          primary: const Color(0xFF55A5FF),
+          primary: CodexColors.sidebarAccent,
           surface: CodexColors.navy,
           onSurface: Colors.white,
           onSurfaceVariant: const Color(0xFFB7C5D8),
         ),
         textTheme: theme.textTheme.apply(bodyColor: Colors.white, displayColor: Colors.white),
-        dividerColor: const Color(0xFF243B5A),
+        dividerColor: CodexColors.sidebarBorder,
         iconTheme: const IconThemeData(color: Color(0xFFB7C5D8)),
       ),
-      child: Container(
-      width: 264,
-      decoration: const BoxDecoration(color: CodexColors.navy, border: Border(left: BorderSide(color: Color(0xFF243B5A)))),
-      child: SafeArea(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(padding: const EdgeInsets.fromLTRB(20, 22, 20, 24), child: Row(children: [
-          Container(width: 42, height: 42, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF168BFF), Color(0xFF1646C7)]), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.code_rounded, color: Colors.white, size: 25)),
-          const SizedBox(width: 11),
-          const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('CODEX', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-            Text('نظام إدارة الأعمال', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF718096))),
-          ]),
-        ])),
-        Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-          if (policy?.allowsLocation('/home') ?? false)
-            _SidebarItem(destination: AppShell.destinations[0], selected: selected == 0, onTap: () => onSelect('/home')),
-          _SidebarGroup(title: 'العملاء والمبيعات', icon: Icons.handshake_outlined, children: [
-            _SidebarUtility(icon: Icons.people_alt_outlined, label: 'العملاء', onTap: () => onSelect('/clients')),
-            _SidebarUtility(icon: Icons.hub_outlined, label: 'CRM والمتابعات', onTap: () => onSelect('/crm')),
-            _SidebarUtility(icon: Icons.point_of_sale_outlined, label: 'المبيعات والعروض', onTap: () => onSelect('/sales')),
-            _SidebarUtility(icon: Icons.description_outlined, label: 'العقود', onTap: () => onSelect('/contracts')),
-            _SidebarUtility(icon: Icons.receipt_long_outlined, label: 'الفواتير', onTap: () => onSelect('/invoices')),
-          ]),
-          _SidebarGroup(title: 'التشغيل والمشروعات', icon: Icons.work_outline_rounded, children: [
-            _SidebarUtility(icon: Icons.task_alt_outlined, label: 'المهام', onTap: () => onSelect('/tasks')),
-            _SidebarUtility(icon: Icons.account_tree_outlined, label: 'المشروعات', onTap: () => onSelect('/projects')),
-            _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => onSelect('/knowledge')),
-            _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => onSelect('/automation')),
-                      ]),
-          _SidebarGroup(title: 'الفريق والموارد البشرية', icon: Icons.groups_2_outlined, children: [
-            _SidebarUtility(icon: Icons.forum_outlined, label: 'مركز المحادثات', onTap: () => onSelect('/chat')),
-            _SidebarUtility(icon: Icons.track_changes_outlined, label: 'الأهداف والأداء', onTap: () => onSelect('/targets')),
-            _SidebarUtility(icon: Icons.access_time_rounded, label: 'الحضور والانصراف', onTap: () => onSelect('/attendance')),
-            _SidebarUtility(icon: Icons.manage_accounts_outlined, label: 'المستخدمون', onTap: () => onSelect('/users')),
-          ]),
-          _SidebarGroup(title: 'التسويق والسوشيال', icon: Icons.campaign_outlined, children: [
-            _SidebarUtility(icon: Icons.campaign_outlined, label: 'مركز السوشيال', onTap: () => onSelect('/social')),
-          ]),
-          _SidebarGroup(title: 'المالية والإدارة والتحليلات', icon: Icons.admin_panel_settings_outlined, children: [
-            _SidebarUtility(icon: Icons.account_balance_wallet_outlined, label: 'المالية والتشغيل', onTap: () => onSelect('/erp')),
-            _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => onSelect('/reports')),
-            _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => onSelect('/notifications')),
-            _SidebarUtility(icon: Icons.auto_awesome_outlined, label: 'مساعد CODEX', onTap: () => onSelect('/ai')),
-            _SidebarUtility(icon: Icons.api_outlined, label: 'تكاملات API', onTap: () => onSelect('/integrations')),
-            _SidebarUtility(icon: Icons.monitor_heart_outlined, label: 'مراقبة البنية التحتية', onTap: () => onSelect('/infrastructure')),
-            _SidebarUtility(icon: Icons.security_outlined, label: 'سجل المراجعة', onTap: () => onSelect('/audit')),
-            _SidebarUtility(icon: Icons.person_outline_rounded, label: 'الملف الشخصي', onTap: () => onSelect('/profile')),
-            _SidebarUtility(icon: Icons.settings_outlined, label: 'الإعدادات', onTap: () => onSelect('/settings')),
-          ]),
-        ])),
-        Padding(padding: const EdgeInsets.all(14), child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [theme.colorScheme.primary.withOpacity(.12), theme.colorScheme.primary.withOpacity(.035)]),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: theme.colorScheme.primary.withOpacity(.12)),
+      child: AnimatedContainer(
+        width: _collapsed ? 76 : 264,
+        duration: MediaQuery.of(context).disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 260),
+        curve: Curves.easeInOutCubic,
+        decoration: const BoxDecoration(
+          color: CodexColors.navy,
+          border: Border(left: BorderSide(color: CodexColors.sidebarBorder)),
+        ),
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(_collapsed ? 10 : 20, 18, _collapsed ? 10 : 20, 18),
+                child: Row(
+                  mainAxisAlignment: _collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [Color(0xFF168BFF), Color(0xFF1646C7)]),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: const Icon(Icons.code_rounded, color: Colors.white, size: 25),
+                    ),
+                    if (!_collapsed) ...[
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('CODEX', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                            Text(_localizedMenuText('نظام إدارة الأعمال', Localizations.localeOf(context).languageCode), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF718096))),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (!_collapsed)
+                      IconButton(
+                        tooltip: _localizedMenuText('طي القائمة الجانبية', Localizations.localeOf(context).languageCode),
+                        onPressed: () => setState(() => _collapsed = true),
+                        icon: const Icon(Icons.keyboard_double_arrow_right_rounded),
+                      )
+                    else
+                      const SizedBox.shrink(),
+                  ],
+                ),
+              ),
+              if (_collapsed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: IconButton(
+                    tooltip: _localizedMenuText('توسيع القائمة الجانبية', Localizations.localeOf(context).languageCode),
+                    onPressed: () => setState(() => _collapsed = false),
+                    icon: const Icon(Icons.keyboard_double_arrow_left_rounded, color: CodexColors.sidebarAccent),
+                  ),
+                ),
+              Expanded(
+                child: _collapsed
+                    ? ListView(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        children: [
+                          for (final item in _workspaceSearchItems.where(
+                            (item) => policy?.allowsLocation(item.location) ?? false,
+                          ))
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 7),
+                              child: Tooltip(
+                                message: _localizedMenuText(item.label, Localizations.localeOf(context).languageCode),
+                                preferBelow: false,
+                                child: IconButton(
+                                  onPressed: () => widget.onSelect(item.location),
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: currentLocation == item.location || currentLocation.startsWith('${item.location}/')
+                                        ? CodexColors.sidebarSelected
+                                        : Colors.transparent,
+                                    foregroundColor: currentLocation == item.location || currentLocation.startsWith('${item.location}/')
+                                        ? CodexColors.sidebarAccent
+                                        : const Color(0xFFB7C5D8),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                                  ),
+                                  icon: Icon(item.icon, size: 21),
+                                ),
+                              ),
+                            ),
+                        ],
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        children: [
+                          if (policy?.allowsLocation('/home') ?? false)
+                            _SidebarItem(
+                              destination: AppShell.destinations[0],
+                              selected: widget.selected == 0,
+                              onTap: () => widget.onSelect('/home'),
+                            ),
+                          if (['/clients','/crm','/sales','/contracts','/invoices'].any(canOpen)) _SidebarGroup(title: 'مركز الأعمال', icon: Icons.handshake_outlined, children: [
+                            if (canOpen('/clients')) _SidebarUtility(icon: Icons.people_alt_outlined, label: 'العملاء', onTap: () => widget.onSelect('/clients')),
+                            if (canOpen('/crm')) _SidebarUtility(icon: Icons.hub_outlined, label: 'CRM والمتابعات', onTap: () => widget.onSelect('/crm')),
+                            if (canOpen('/sales')) _SidebarUtility(icon: Icons.point_of_sale_outlined, label: 'المبيعات والعروض', onTap: () => widget.onSelect('/sales')),
+                            if (canOpen('/contracts')) _SidebarUtility(icon: Icons.description_outlined, label: 'العقود', onTap: () => widget.onSelect('/contracts')),
+                            if (canOpen('/invoices')) _SidebarUtility(icon: Icons.receipt_long_outlined, label: 'الفواتير', onTap: () => widget.onSelect('/invoices')),
+                          ]),
+                          if (['/tasks','/calendar','/projects','/knowledge','/automation'].any(canOpen)) _SidebarGroup(title: 'مركز التشغيل', icon: Icons.work_outline_rounded, children: [
+                            if (canOpen('/tasks')) _SidebarUtility(icon: Icons.task_alt_outlined, label: 'المهام', onTap: () => widget.onSelect('/tasks')),
+                            if (canOpen('/calendar')) _SidebarUtility(icon: Icons.calendar_month_outlined, label: 'التقويم الموحد', onTap: () => widget.onSelect('/calendar')),
+                            if (canOpen('/projects')) _SidebarUtility(icon: Icons.account_tree_outlined, label: 'المشروعات', onTap: () => widget.onSelect('/projects')),
+                            if (canOpen('/knowledge')) _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => widget.onSelect('/knowledge')),
+                            if (canOpen('/automation')) _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => widget.onSelect('/automation')),
+                          ]),
+                          if (['/chat','/targets','/attendance','/users'].any(canOpen)) _SidebarGroup(title: 'مركز الفريق', icon: Icons.groups_2_outlined, children: [
+                            if (canOpen('/chat')) _SidebarUtility(icon: Icons.forum_outlined, label: 'مركز المحادثات', onTap: () => widget.onSelect('/chat')),
+                            if (canOpen('/targets')) _SidebarUtility(icon: Icons.track_changes_outlined, label: 'الأهداف والأداء', onTap: () => widget.onSelect('/targets')),
+                            if (canOpen('/attendance')) _SidebarUtility(icon: Icons.access_time_rounded, label: 'الحضور والانصراف', onTap: () => widget.onSelect('/attendance')),
+                            if (canOpen('/attendance/shifts')) _SidebarUtility(icon: Icons.calendar_month_outlined, label: 'الشيفتات وجداول الدوام', onTap: () => widget.onSelect('/attendance/shifts')),
+                            if (canOpen('/users')) _SidebarUtility(icon: Icons.manage_accounts_outlined, label: 'المستخدمون', onTap: () => widget.onSelect('/users')),
+                          ]),
+                          if (canOpen('/social')) _SidebarGroup(title: 'مركز السوشيال', icon: Icons.campaign_outlined, children: [
+                            _SidebarUtility(icon: Icons.campaign_outlined, label: 'مركز السوشيال', onTap: () => widget.onSelect('/social')),
+                          ]),
+                          if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/settings/excel-training','/profile','/settings'].any(canOpen)) _SidebarGroup(title: 'مركز التحكم', icon: Icons.admin_panel_settings_outlined, children: [
+                            if (canOpen('/erp')) _SidebarUtility(icon: Icons.account_balance_wallet_outlined, label: 'المالية والتشغيل', onTap: () => widget.onSelect('/erp')),
+                            if (canOpen('/reports')) _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => widget.onSelect('/reports')),
+                            if (canOpen('/notifications')) _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => widget.onSelect('/notifications')),
+                            if (canOpen('/ai')) _SidebarUtility(icon: Icons.auto_awesome_outlined, label: 'مساعد CODEX', onTap: () => widget.onSelect('/ai')),
+                            if (canOpen('/integrations')) _SidebarUtility(icon: Icons.api_outlined, label: 'تكاملات API', onTap: () => widget.onSelect('/integrations')),
+                            if (canOpen('/infrastructure')) _SidebarUtility(icon: Icons.monitor_heart_outlined, label: 'مراقبة البنية التحتية', onTap: () => widget.onSelect('/infrastructure')),
+                            if (canOpen('/audit')) _SidebarUtility(icon: Icons.security_outlined, label: 'سجل المراجعة', onTap: () => widget.onSelect('/audit')),
+                            if (canOpen('/profile')) _SidebarUtility(icon: Icons.person_outline_rounded, label: 'الملف الشخصي', onTap: () => widget.onSelect('/profile')),
+                            if (canOpen('/settings')) _SidebarUtility(icon: Icons.settings_outlined, label: 'الإعدادات', onTap: () => widget.onSelect('/settings')),
+                            if (canOpen('/settings/excel-training')) _SidebarUtility(icon: Icons.upload_file_outlined, label: 'استيراد العملاء Excel', onTap: () => widget.onSelect('/settings/excel-training')),
+                          ]),
+                        ],
+                      ),
+              ),
+              if (!_collapsed)
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                        colors: [theme.colorScheme.primary.withOpacity(.12), theme.colorScheme.primary.withOpacity(.035)],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: theme.colorScheme.primary.withOpacity(.12)),
+                    ),
+                    child: Row(children: [
+                      const Icon(Icons.shield_outlined, color: Color(0xFF2563EB)),
+                      const SizedBox(width: 9),
+                      Expanded(child: Text(_localizedMenuText('مساحة عمل CODEX الآمنة', Localizations.localeOf(context).languageCode), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800))),
+                    ]),
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Tooltip(message: _localizedMenuText('مساحة عمل CODEX الآمنة', Localizations.localeOf(context).languageCode), child: Icon(Icons.shield_outlined, color: Color(0xFF2563EB))),
+                ),
+            ],
           ),
-          child: const Row(children: [
-            Icon(Icons.shield_outlined, color: Color(0xFF2563EB)),
-            SizedBox(width: 9),
-            Expanded(child: Text('مساحة عمل CODEX الآمنة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800))),
-          ]),
-        )),
-      ])),
+        ),
       ),
     );
   }
@@ -483,7 +964,7 @@ class _SidebarItem extends StatelessWidget {
         child: Padding(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12), child: Row(children: [
           Icon(selected ? destination.selectedIcon : destination.icon, size: 20, color: selected ? primary : Theme.of(context).colorScheme.onSurfaceVariant),
           const SizedBox(width: 12),
-          Expanded(child: Text(destination.label, style: TextStyle(fontSize: 13, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: selected ? primary : null))),
+          Expanded(child: Text(_localizedMenuText(destination.label, Localizations.localeOf(context).languageCode), style: TextStyle(fontSize: 13, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: selected ? primary : null))),
           if (selected) Container(width: 6, height: 6, decoration: BoxDecoration(color: primary, shape: BoxShape.circle)),
         ])),
       )),
@@ -506,16 +987,29 @@ class _SidebarGroup extends ConsumerWidget {
       return true;
     }).toList();
     if (visibleChildren.isEmpty) return const SizedBox.shrink();
-    return Theme(
-    data: Theme.of(context).copyWith(dividerColor: Colors.transparent, splashColor: Theme.of(context).colorScheme.primary.withOpacity(.06)),
-    child: ExpansionTile(
-      leading: Icon(icon, size: 19),
-      title: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-      tilePadding: const EdgeInsets.symmetric(horizontal: 8),
-      childrenPadding: const EdgeInsets.only(right: 12),
-      children: visibleChildren,
-    ),
-  );
+    final currentLocation = GoRouterState.of(context).matchedLocation;
+    final hasActiveChild = visibleChildren.any((child) {
+      if (child is! _SidebarUtility) return false;
+      final route = _menuRoute(child.label);
+      return currentLocation == route || currentLocation.startsWith('$route/');
+    });
+    return Material(
+      color: Colors.transparent,
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          dividerColor: Colors.transparent,
+          splashColor: Theme.of(context).colorScheme.primary.withOpacity(.06),
+        ),
+        child: ExpansionTile(
+          initiallyExpanded: hasActiveChild,
+          leading: Icon(icon, size: 19),
+          title: Text(_localizedMenuText(title, Localizations.localeOf(context).languageCode), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+          childrenPadding: const EdgeInsets.only(right: 12),
+          children: visibleChildren,
+        ),
+      ),
+    );
   }
 }
 
@@ -534,18 +1028,91 @@ class _SidebarUtility extends ConsumerWidget {
     if (!allowed) return const SizedBox.shrink();
     final currentLocation = GoRouterState.of(context).matchedLocation;
     final selected = currentLocation == route || currentLocation.startsWith('$route/');
-    return ListTile(
-    dense: true,
-    minLeadingWidth: 22,
-    selected: selected,
-    selectedColor: const Color(0xFF78B8FF),
-    selectedTileColor: const Color(0xFF16365C),
-    leading: Icon(icon, size: 18),
-    title: Text(label, style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
-    onTap: onTap,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-  );
+    return Material(
+      color: Colors.transparent,
+      child: ListTile(
+        dense: true,
+        minLeadingWidth: 22,
+        selected: selected,
+        selectedColor: CodexColors.sidebarAccent,
+        selectedTileColor: CodexColors.sidebarSelected,
+        leading: Icon(icon, size: 18),
+        title: Text(_localizedMenuText(label, Localizations.localeOf(context).languageCode), style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
+        onTap: onTap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
   }
+}
+
+String _localizedMenuText(String label, String languageCode) {
+  if (languageCode == 'ar') return label;
+  return switch (label) {
+    'مساحة العمل' => 'Workspace',
+    'ابحث عن أي قسم متاح لحسابك' => 'Find a section available to your account',
+    'ابحث عن صفحة أو قسم...' => 'Search for a page or section...',
+    'تعذر البحث في السجلات الآن. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.' => 'Records could not be searched. Check your connection and permissions, then try again.',
+    'لا توجد نتائج مطابقة.' => 'No matching results.',
+    'عميل بدون اسم' => 'Unnamed client',
+    'مهمة بدون عنوان' => 'Untitled task',
+    'فرصة بيع' => 'Sales opportunity',
+    'عرض سعر' => 'Quotation',
+    'عقد بدون عنوان' => 'Untitled contract',
+    'فاتورة' => 'Invoice',
+    'مشروع بدون اسم' => 'Unnamed project',
+    'فرصة في مسار المبيعات' => 'Opportunity in the sales pipeline',
+    'جارٍ تحميل صلاحيات الحساب وتجهيز مساحة العمل…' => 'Loading account permissions and preparing your workspace…',
+    'تعذر تحميل مساحة العمل' => 'Could not load workspace',
+    'الاتصال بالخادم ضعيف أو غير متاح. أعد المحاولة عند استقرار الإنترنت.' => 'The server connection is unavailable or unstable. Try again when your connection is restored.',
+    'المزيد' => 'More',
+    'نظام إدارة الأعمال' => 'Business management system',
+    'طي القائمة الجانبية' => 'Collapse sidebar',
+    'توسيع القائمة الجانبية' => 'Expand sidebar',
+    'مساحة عمل CODEX الآمنة' => 'Secure CODEX workspace',
+    'الموظفون والصلاحيات' => 'Employees & permissions',
+    'التكاملات' => 'Integrations',
+    'مركز السوشيال' => 'Social hub',
+    'إدارة CODEX / ERP' => 'CODEX / ERP management',
+    'الرئيسية' => 'Home',
+    'الأعمال' => 'Business',
+    'التشغيل' => 'Operations',
+    'السوشيال' => 'Social',
+    'الفريق' => 'Team',
+    'التحكم' => 'Control',
+    'مركز الأعمال' => 'Business center',
+    'مركز التشغيل' => 'Operations center',
+    'مركز الفريق' => 'Team center',
+    'مركز التحكم' => 'Control center',
+    'العملاء' => 'Clients',
+    'CRM والمتابعات' => 'CRM & follow-ups',
+    'المبيعات وعروض الأسعار' || 'المبيعات والعروض' => 'Sales & quotations',
+    'العقود' => 'Contracts',
+    'فواتير العملاء' || 'الفواتير' => 'Client invoices',
+    'المهام' => 'Tasks',
+    'التقويم الموحد' => 'Unified calendar',
+    'المشروعات' => 'Projects',
+    'قاعدة المعرفة' => 'Knowledge base',
+    'الأتمتة' => 'Automation',
+    'مركز المحادثات' => 'Chat center',
+    'الأهداف والأداء' => 'Goals & performance',
+    'الحضور والانصراف' => 'Attendance',
+    'الشيفتات وجداول الدوام' => 'Shifts & schedules',
+    'إدارة المستخدمين' || 'المستخدمون' => 'User management',
+    'المالية والتشغيل' || 'إدارة CODEX / ERP' => 'Finance & operations',
+    'التقارير والتحليلات' => 'Reports & analytics',
+    'الإشعارات' => 'Notifications',
+    'مساعد CODEX' => 'CODEX assistant',
+    'تكاملات API' => 'API integrations',
+    'مراقبة البنية التحتية' => 'Infrastructure monitoring',
+    'سجل المراجعة' => 'Audit log',
+    'الملف الشخصي' => 'Profile',
+    'الإعدادات' => 'Settings',
+    'استيراد العملاء Excel' => 'Excel client import',
+    'بحث في صفحات النظام' || 'بحث في الصفحات' => 'Search pages',
+    'أصوات الواجهة' => 'Interface sounds',
+    'منصة إدارة الأعمال' => 'Business management platform',
+    _ => label,
+  };
 }
 
 String _menuRoute(String label) => switch (label) {
@@ -561,6 +1128,7 @@ String _menuRoute(String label) => switch (label) {
   'مركز المحادثات' => '/chat',
   'الأهداف والأداء' => '/targets',
   'الحضور والانصراف' => '/attendance',
+  'الشيفتات وجداول الدوام' => '/attendance/shifts',
   'إدارة المستخدمين' || 'المستخدمون' => '/users',
   'إدارة CODEX / ERP' || 'المالية والتشغيل' => '/erp',
   'التقارير والتحليلات' => '/reports',
@@ -571,6 +1139,7 @@ String _menuRoute(String label) => switch (label) {
   'سجل المراجعة' => '/audit',
   'الملف الشخصي' => '/profile',
   'الإعدادات' => '/settings',
+  'استيراد العملاء Excel' => '/settings/excel-training',
   'مركز السوشيال' => '/social',
   _ => '/__unknown__',
 };
@@ -594,7 +1163,7 @@ class _MoreGroup extends ConsumerWidget {
     return ExpansionTile(
       initiallyExpanded: expanded,
       leading: Icon(icon),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+      title: Text(_localizedMenuText(title, Localizations.localeOf(context).languageCode), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
       children: visibleChildren,
     );
   }
@@ -618,7 +1187,7 @@ class _MoreItem extends ConsumerWidget {
     dense: true,
     selected: selected,
     leading: Icon(icon, size: 20),
-    title: Text(title, style: const TextStyle(fontSize: 13)),
+    title: Text(_localizedMenuText(title, Localizations.localeOf(context).languageCode), style: const TextStyle(fontSize: 13)),
     trailing: const Icon(Icons.chevron_left),
     onTap: onTap,
     );

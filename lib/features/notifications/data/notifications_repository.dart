@@ -10,15 +10,28 @@ class CodexNotification {
     required this.relatedEntityId,
     required this.createdAt,
     this.readAt,
+    this.relatedEntityType,
   });
   final String id;
   final String title;
   final String body;
   final String category;
   final String? relatedEntityId;
+  final String? relatedEntityType;
   final DateTime createdAt;
   final DateTime? readAt;
   bool get isRead => readAt != null;
+
+  CodexNotification copyWithReadAt(DateTime value) => CodexNotification(
+        id: id,
+        title: title,
+        body: body,
+        category: category,
+        relatedEntityId: relatedEntityId,
+        relatedEntityType: relatedEntityType,
+        createdAt: createdAt,
+        readAt: value,
+      );
 }
 
 class NotificationsRepository {
@@ -39,8 +52,14 @@ class NotificationsRepository {
         inactiveIds.add(task.id);
         continue;
       }
-      final overdue = task.dueAt.isBefore(now);
-      final dueSoon = !overdue && task.dueAt.difference(now).inHours <= 24;
+      final dueAt = task.dueAt;
+      if (dueAt == null) {
+        inactiveIds.add(task.id);
+        continue;
+      }
+      final overdue = dueAt.isBefore(now);
+      final dueSoon = !overdue &&
+          dueAt.difference(now) <= const Duration(hours: 24);
       if (overdue) {
         overdueIds.add(task.id);
       } else if (dueSoon) {
@@ -89,13 +108,15 @@ class NotificationsRepository {
     return fetchNotifications();
   }
 
-  Future<List<CodexNotification>> fetchNotifications() async {
+  Future<List<CodexNotification>> fetchNotifications({int offset = 0, int limit = 100}) async {
     final uid = _client.auth.currentUser?.id;
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     final rows = await _client.from('notifications')
-        .select('id,title,body,category,related_entity_id,read_at,created_at')
+        .select('id,title,body,category,related_entity_id,related_entity_type,read_at,created_at')
+        .eq('recipient_uid', uid)
         .order('created_at', ascending: false)
-        .limit(200);
+        .order('id', ascending: false)
+        .range(offset, offset + limit - 1);
 
     return rows
         .map((row) => CodexNotification(
@@ -104,6 +125,7 @@ class NotificationsRepository {
           body: row['body'] as String? ?? '',
           category: row['category'] as String? ?? 'general',
           relatedEntityId: row['related_entity_id'] as String?,
+          relatedEntityType: row['related_entity_type'] as String?,
           createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
           readAt: DateTime.tryParse(row['read_at'] as String? ?? ''),
         ))
@@ -111,15 +133,52 @@ class NotificationsRepository {
   }
 
   Future<void> markRead(String id) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     await _client.from('notifications')
         .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('recipient_uid', uid)
         .eq('id', id);
   }
 
-  Future<void> markAllRead(List<String> ids) async {
-    if (ids.isEmpty) return;
+  Future<void> markAllRead() async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     await _client.from('notifications')
         .update({'read_at': DateTime.now().toUtc().toIso8601String()})
-        .inFilter('id', ids);
+        .eq('recipient_uid', uid)
+        .isFilter('read_at', null);
+  }
+}
+
+/// Routes a notification to the module that owns its related record.
+/// Unknown notification types remain in the notification center.
+String? notificationRouteFor(CodexNotification item) {
+  final id = item.relatedEntityId;
+  switch (item.relatedEntityType) {
+    case 'client':
+      return id == null ? '/clients' : '/clients/${Uri.encodeComponent(id)}';
+    case 'project':
+      return '/projects';
+    case 'task':
+      return id == null
+          ? '/tasks'
+          : '/tasks?taskId=${Uri.encodeQueryComponent(id)}';
+    case 'payment':
+    case 'invoice':
+      return '/invoices';
+    case 'contract':
+      return '/contracts';
+    case 'knowledge_article':
+      return '/knowledge';
+    case 'social_post':
+      return '/social';
+    case null:
+      if (item.category == 'task_due_soon' ||
+          item.category == 'task_overdue') return '/tasks';
+      if (item.category == 'automation') return '/automation';
+      return null;
+    default:
+      return null;
   }
 }

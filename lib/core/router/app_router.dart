@@ -1,16 +1,19 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/app_shell.dart';
 import '../../features/auth/presentation/login_page.dart';
-import '../../features/home/presentation/home_page.dart';
+import '../../features/home/presentation/employee_workspace_page.dart';
 import '../../features/clients/presentation/clients_page.dart';
 import '../../features/clients/presentation/client_details_page.dart';
 import '../../features/clients/presentation/client_form_page.dart';
 import '../../features/clients/domain/client.dart';
 import '../../features/tasks/presentation/tasks_page.dart';
+import '../../features/calendar/presentation/calendar_page.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
 import '../../features/reports/presentation/reports_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
+import '../../features/settings/presentation/system_logs_page.dart';
 import '../../features/settings/presentation/excel_import_training_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../../features/crm/presentation/crm_page.dart';
@@ -20,6 +23,7 @@ import '../../features/erp/presentation/erp_page.dart';
 import '../../features/social/presentation/social_hub_page.dart';
 import '../../features/social/presentation/social_account_dashboard_page.dart';
 import '../../features/attendance/presentation/attendance_page.dart';
+import '../../features/attendance/presentation/attendance_shifts_page.dart';
 import '../../features/contracts/presentation/client_contracts_page.dart';
 import '../../features/projects/presentation/projects_page.dart';
 import '../../features/projects/presentation/project_lifecycle_page.dart';
@@ -28,10 +32,12 @@ import '../../features/sales/presentation/sales_pipeline_page.dart';
 import '../../features/targets/presentation/employee_targets_page.dart';
 import '../../features/audit/presentation/audit_logs_page.dart';
 import '../../features/automation/presentation/automation_page.dart';
+import '../../features/approvals/presentation/approval_inbox_page.dart';
 import '../../features/ai/presentation/ai_assistant_page.dart';
 import '../../features/integrations/presentation/integrations_page.dart';
 import '../../features/infrastructure/presentation/infrastructure_page.dart';
 import '../../features/invoices/presentation/client_invoices_page.dart';
+import '../logging/app_logger.dart';
 import '../providers/core_providers.dart';
 import '../session/session_refresh_listenable.dart';
 
@@ -42,43 +48,79 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshListenable = sessionRepository == null ? null : SessionRefreshListenable(sessionRepository.watchAuth());
   if (refreshListenable != null) ref.onDispose(refreshListenable.dispose);
   final router = GoRouter(
-    initialLocation: '/login', refreshListenable: refreshListenable,
+    initialLocation: '/', refreshListenable: refreshListenable,
     redirect: (context, state) async {
       final location = state.matchedLocation;
       final signedIn = sessionRepository?.currentUser != null;
       final goingToLogin = location == '/login';
-      final goingToWelcome = location == '/welcome';
-      if (location == '/' || goingToWelcome) return signedIn ? '/home' : '/login';
+      if (location == '/') return signedIn ? '/home' : '/login';
       if (sessionRepository == null) return goingToLogin ? null : '/login';
       if (!signedIn && !goingToLogin) return '/login';
       if (signedIn && goingToLogin) return '/home';
-      if (signedIn && accessControl != null) {
-        try { final policy = await accessControl.currentPolicy().timeout(const Duration(seconds: 8)); if (!policy.allowsLocation(state.matchedLocation)) return '/home'; }
-        catch (_) { if (state.matchedLocation != '/home') return '/home'; }
+      if (signedIn && accessControl != null &&
+          location != '/access-denied' && location != '/access-unavailable') {
+        try {
+          final policy = await accessControl.currentPolicy().timeout(const Duration(seconds: 8));
+          if (!policy.allowsLocation(state.matchedLocation)) {
+            return policy.firstAllowedLocation(excluding: state.matchedLocation) ??
+                '/access-denied';
+          }
+        } catch (error, stackTrace) {
+          AppLogger.error('Route access policy check failed', error, stackTrace);
+          if (state.matchedLocation != '/access-denied' &&
+              state.matchedLocation != '/access-unavailable') {
+            return '/access-unavailable?returnTo=${Uri.encodeComponent(state.uri.toString())}';
+          }
+        }
       }
       return null;
     },
     routes: [
-      GoRoute(path: '/welcome', name: 'welcome-legacy-redirect', builder: (context, state) => const LoginPage()),
       GoRoute(path: '/login', name: 'login', builder: (context, state) => const LoginPage()),
+      GoRoute(
+        path: '/access-unavailable',
+        name: 'access-unavailable',
+        builder: (context, state) => _AccessUnavailablePage(
+          returnTo: state.uri.queryParameters['returnTo'] ?? '/home',
+        ),
+      ),
+      GoRoute(
+        path: '/access-denied',
+        name: 'access-denied',
+        builder: (context, state) => Scaffold(
+          appBar: AppBar(title: const Text('صلاحية الوصول')),
+          body: const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'ليس لديك صلاحية لفتح هذه الصفحة. تواصل مع مسؤول النظام إذا كنت تحتاج إلى الوصول.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ),
       ShellRoute(builder: (context, state, child) => AppShell(child: child), routes: [
-        GoRoute(path: '/home', name: 'home', builder: (context, state) => const HomePage()),
+        GoRoute(path: '/home', name: 'home', builder: (context, state) => const RoleBasedHomePage()),
         GoRoute(path: '/clients', name: 'clients', builder: (context, state) => const ClientsPage()),
         GoRoute(path: '/clients/new', name: 'client-new', builder: (context, state) => const ClientFormPage()),
         GoRoute(path: '/clients/:clientId/edit', name: 'client-edit', builder: (context, state) { final extra = state.extra; return extra is Client ? ClientFormPage(client: extra) : ClientEditLoader(clientId: state.pathParameters['clientId']!); }),
         GoRoute(path: '/clients/:clientId', name: 'client-details', builder: (context, state) => ClientDetailsPage(clientId: state.pathParameters['clientId']!)),
         GoRoute(path: '/crm', name: 'crm', builder: (context, state) => const CrmPage()),
-        GoRoute(path: '/tasks', name: 'tasks', builder: (context, state) => const TasksPage()),
+        GoRoute(path: '/tasks', name: 'tasks', builder: (context, state) => TasksPage(initialTaskId: state.uri.queryParameters['taskId'])),
+        GoRoute(path: '/calendar', name: 'calendar', builder: (context, state) => const CalendarPage()),
         GoRoute(path: '/chat', name: 'chat', builder: (context, state) => const ChatPage()),
         GoRoute(path: '/social', name: 'social', builder: (context, state) => const SocialHubPage()),
         GoRoute(path: '/social/accounts/:accountId', name: 'social-account-dashboard', builder: (context, state) => SocialAccountDashboardPage(accountId: state.pathParameters['accountId']!)),
         GoRoute(path: '/attendance', name: 'attendance', builder: (context, state) => const AttendancePage()),
+        GoRoute(path: '/attendance/shifts', name: 'attendance-shifts', builder: (context, state) => const AttendanceShiftsPage()),
         GoRoute(path: '/contracts', name: 'contracts', builder: (context, state) => const ClientContractsPage()),
         GoRoute(path: '/projects', name: 'projects', builder: (context, state) => const ProjectsPage()),
         GoRoute(path: '/knowledge', name: 'knowledge', builder: (context, state) => const KnowledgeBasePage()),
         GoRoute(path: '/sales', name: 'sales', builder: (context, state) => const SalesPipelinePage()),
         GoRoute(path: '/targets', name: 'targets', builder: (context, state) => const EmployeeTargetsPage()),
         GoRoute(path: '/audit', name: 'audit', builder: (context, state) => const AuditLogsPage()),
+        GoRoute(path: '/approvals', name: 'approvals', builder: (context, state) => const ApprovalInboxPage()),
         GoRoute(path: '/automation', name: 'automation', builder: (context, state) => const AutomationPage()),
         GoRoute(path: '/ai', name: 'ai', builder: (context, state) => const AiAssistantPage()),
         GoRoute(path: '/integrations', name: 'integrations', builder: (context, state) => const IntegrationsPage()),
@@ -89,9 +131,39 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/notifications', name: 'notifications', builder: (context, state) => const NotificationsPage()),
         GoRoute(path: '/reports', name: 'reports', builder: (context, state) => const ReportsPage()),
         GoRoute(path: '/settings/excel-training', name: 'excel-import-training', builder: (context, state) => const ExcelImportTrainingPage()),
+        GoRoute(path: '/settings/system-logs', name: 'system-logs', builder: (context, state) => const SystemLogsPage()),
         GoRoute(path: '/settings', name: 'settings', builder: (context, state) => const SettingsPage()),
         GoRoute(path: '/profile', name: 'profile', builder: (context, state) => const ProfilePage()),
-        GoRoute(path: '/users', name: 'users', builder: (context, state) => const UsersPage()),
+        GoRoute(
+          path: '/users',
+          name: 'users',
+          pageBuilder: (context, state) => CustomTransitionPage<void>(
+            key: state.pageKey,
+            child: const UsersPage(),
+            transitionDuration: const Duration(milliseconds: 420),
+            reverseTransitionDuration: const Duration(milliseconds: 300),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              final motion = CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOutCubic,
+                reverseCurve: Curves.easeInCubic,
+              );
+              return FadeTransition(
+                opacity: motion,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, .035),
+                    end: Offset.zero,
+                  ).animate(motion),
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: .985, end: 1).animate(motion),
+                    child: child,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
       ]),
       GoRoute(path: '/', builder: (context, state) => const LoginPage()),
     ],
@@ -99,3 +171,41 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+class _AccessUnavailablePage extends StatelessWidget {
+  const _AccessUnavailablePage({required this.returnTo});
+
+  final String returnTo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('تعذر التحقق من الصلاحيات')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.cloud_off_outlined, size: 46),
+                const SizedBox(height: 16),
+                const Text(
+                  'مش قادرين نتحقق من صلاحيات حسابك بسبب مشكلة اتصال مؤقتة. ده مش معناه إن وصولك مرفوض.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 18),
+                FilledButton.icon(
+                  onPressed: () => context.go(returnTo),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('إعادة المحاولة'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

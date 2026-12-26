@@ -2,6 +2,15 @@ name: Build CODEX Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'assets/**'
+      - 'android/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/build-android-apk.yml'
   push:
     branches: [main]
     paths:
@@ -14,7 +23,8 @@ on:
 
 concurrency:
   group: codex-system-android-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep the current PR-head artifact build alive while later commits queue.
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -41,6 +51,17 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Apply CODEX Android launcher icon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          for spec in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
+            dir="${spec%%:*}"
+            size="${spec##*:}"
+            mkdir -p "android/app/src/main/res/$dir"
+            magick assets/images/codex-app-icon.svg -resize "${size}x${size}" "android/app/src/main/res/$dir/ic_launcher.png"
+          done
 
       - name: Build internal test APK
         run: >-

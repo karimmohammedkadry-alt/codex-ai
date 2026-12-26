@@ -4,6 +4,23 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release signing is enabled only when an upload keystore is explicitly configured.
+// Values may be supplied through Gradle properties or environment variables.
+val codexStoreFile = providers.gradleProperty("CODEX_UPLOAD_STORE_FILE").orNull
+    ?: System.getenv("CODEX_UPLOAD_STORE_FILE")
+val codexStorePassword = providers.gradleProperty("CODEX_UPLOAD_STORE_PASSWORD").orNull
+    ?: System.getenv("CODEX_UPLOAD_STORE_PASSWORD")
+val codexKeyAlias = providers.gradleProperty("CODEX_UPLOAD_KEY_ALIAS").orNull
+    ?: System.getenv("CODEX_UPLOAD_KEY_ALIAS")
+val codexKeyPassword = providers.gradleProperty("CODEX_UPLOAD_KEY_PASSWORD").orNull
+    ?: System.getenv("CODEX_UPLOAD_KEY_PASSWORD")
+val hasCodexReleaseSigning = listOf(
+    codexStoreFile,
+    codexStorePassword,
+    codexKeyAlias,
+    codexKeyPassword,
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.example.codex_system"
     // Keep aligned with AndroidX plugin requirements (flutter_plugin_android_lifecycle needs API 36+).
@@ -31,11 +48,24 @@ android {
         versionName = flutter.versionName
     }
 
+    if (hasCodexReleaseSigning) {
+        signingConfigs {
+            create("codexRelease") {
+                storeFile = file(codexStoreFile!!)
+                storePassword = codexStorePassword
+                keyAlias = codexKeyAlias
+                keyPassword = codexKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Never sign a distributable release with the public debug key.
+            // Without an upload keystore, Gradle produces an unsigned release artifact.
+            if (hasCodexReleaseSigning) {
+                signingConfig = signingConfigs.getByName("codexRelease")
+            }
         }
     }
 }

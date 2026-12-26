@@ -1,3 +1,4 @@
+import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:file_picker/file_picker.dart';
@@ -6,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/widgets/codex_page_header.dart';
 
 class ChatPage extends ConsumerStatefulWidget {
   const ChatPage({super.key});
@@ -51,17 +51,49 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     if (error is PostgrestException) {
       switch (error.code) {
         case '42501':
-          return 'قاعدة البيانات رفضت العملية بسبب الصلاحيات (42501). اطلب مراجعة chat.view أو team.view حسب نوع المحادثة.';
+          return 'ليست لديك صلاحية تنفيذ هذا الإجراء في المحادثة.';
         case '42P01':
-          return 'جدول المحادثات المطلوب غير موجود في قاعدة البيانات (42P01).';
+          return 'تعذر فتح المحادثة حاليًا. حاول مرة أخرى أو تواصل مع مسؤول النظام.';
         case '42703':
-          return 'هناك عمود ناقص أو اسمه مختلف في قاعدة البيانات (42703).';
+          return 'تعذر عرض بعض بيانات المحادثة. حاول مرة أخرى.';
         default:
-          return 'خطأ قاعدة بيانات ${error.code ?? 'غير معروف'}: ${error.message}';
+          return 'حدثت مشكلة أثناء تنفيذ العملية. حاول مرة أخرى.';
       }
     }
-    if (error is AuthException) return 'مشكلة في جلسة الدخول: ${error.message}';
-    return 'تعذر إكمال العملية: $error';
+    if (error is StateError) return error.message.toString();
+    if (error is AuthException) return 'انتهت جلسة الدخول أو تعذر التحقق منها. سجّل الدخول مرة أخرى.';
+    return 'تعذر إكمال العملية الآن. حاول مرة أخرى.';
+  }
+
+  static const int _messagePageSize=150;
+  bool _hasOlderMessages=false;
+  bool _loadingOlderMessages=false;
+  bool _unreadCountsMayBeTruncated=false;
+  int _messageOffset=0;
+
+  Future<List<dynamic>> _fetchMessagePage(
+    dynamic client,
+    String uid,
+    String? recipient, {
+    required int offset,
+  }) async {
+    final end=offset+_messagePageSize;
+    if(_teamMode){
+      return await client.from('internal_messages')
+          .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
+          .eq('team_wide',true)
+          .order('created_at',ascending:false)
+          .order('id',ascending:false)
+          .range(offset,end);
+    }
+    if(recipient==null)return <dynamic>[];
+    return await client.from('internal_messages')
+        .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
+        .eq('team_wide',false)
+        .or('and(sender_uid.eq.$uid,recipient_uid.eq.$recipient),and(sender_uid.eq.$recipient,recipient_uid.eq.$uid)')
+        .order('created_at',ascending:false)
+        .order('id',ascending:false)
+        .range(offset,end);
   }
 
   Future<void> _load({bool showLoading = true}) async {
@@ -82,9 +114,19 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'internal_messages', callback: (_) { if (mounted) _load(showLoading: false); })
           .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'internal_messages', callback: (_) { if (mounted) _load(showLoading: false); })
           .subscribe();
-      final raw = await client.from('chat_contacts').select('firebase_uid,full_name,username,role,job_title,department');
-      final contacts = (raw as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
+      final rawContacts = <Map<String, dynamic>>[];
+      const contactPageSize = 500;
+      var contactOffset = 0;
+      while (true) {
+        final page = await client.from('chat_contacts')
+            .select('firebase_uid,full_name,username,role,job_title,department')
+            .order('firebase_uid')
+            .range(contactOffset, contactOffset + contactPageSize - 1);
+        rawContacts.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < contactPageSize) break;
+        contactOffset += page.length;
+      }
+      final contacts = rawContacts
           .where((e) => e['firebase_uid'] != uid)
           .toList()
         ..sort((a,b) => ((a['full_name'] as String?) ?? '').compareTo((b['full_name'] as String?) ?? ''));
@@ -92,24 +134,16 @@ class _ChatPageState extends ConsumerState<ChatPage> {
               contacts.any((e) => e['firebase_uid'] == _recipient)
           ? _recipient
           : (contacts.isEmpty ? null : contacts.first['firebase_uid'] as String);
-      final List<dynamic> rows;
-      if (_teamMode) {
-        rows = await client.from('internal_messages')
-            .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
-            .eq('team_wide', true)
-            .order('created_at', ascending: false)
-            .limit(150);
-      } else if (recipient != null) {
-        rows = await client.from('internal_messages')
-            .select('id,sender_uid,recipient_uid,team_wide,body,created_at,read_at')
-            .eq('team_wide', false)
-            .or('and(sender_uid.eq.$uid,recipient_uid.eq.$recipient),and(sender_uid.eq.$recipient,recipient_uid.eq.$uid)')
-            .order('created_at', ascending: false)
-            .limit(150);
-      } else {
-        rows = <dynamic>[];
+      final rows=await _fetchMessagePage(client,uid,recipient,offset:0);
+      final messages=rows.take(_messagePageSize)
+          .map((e)=>Map<String,dynamic>.from(e)).toList();
+      if(_messages.isEmpty){
+        _hasOlderMessages=rows.length>_messagePageSize;
+        _messageOffset=messages.length;
+      }else{
+        final loadedIds=_messages.map((message)=>message['id']).toSet();
+        _messageOffset+=messages.where((message)=>!loadedIds.contains(message['id'])).length;
       }
-      final messages = rows.map((e) => Map<String, dynamic>.from(e)).toList();
       final messageIds = messages.map((m) => m['id'] as String).toList();
       List<dynamic> attachmentRows = [];
       if (messageIds.isNotEmpty) {
@@ -146,14 +180,23 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           }
         } catch (_) {}
       }
-      final unreadRows = await client.from('internal_messages')
-          .select('sender_uid')
-          .eq('recipient_uid', uid)
-          .eq('team_wide', false)
-          .isFilter('read_at', null)
-          .limit(5000);
+      final unreadRows = <Map<String, dynamic>>[];
+      const unreadPageSize = 1000;
+      var unreadOffset = 0;
+      while (true) {
+        final page = await client.from('internal_messages')
+            .select('id,sender_uid')
+            .eq('recipient_uid', uid)
+            .eq('team_wide', false)
+            .isFilter('read_at', null)
+            .order('id')
+            .range(unreadOffset, unreadOffset + unreadPageSize - 1);
+        unreadRows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < unreadPageSize) break;
+        unreadOffset += page.length;
+      }
       final unreadCounts = <String, int>{};
-      for (final row in unreadRows as List) {
+      for (final row in unreadRows) {
         final sender = row['sender_uid'] as String?;
         if (sender != null) unreadCounts[sender] = (unreadCounts[sender] ?? 0) + 1;
       }
@@ -162,11 +205,15 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         _uid = uid;
         _contacts = contacts;
         _recipient = recipient;
-        _messages = messages;
-        _attachmentsByMessage
-          ..clear()
-          ..addAll(attachmentsByMessage);
+        final mergedMessages=<String,Map<String,dynamic>>{
+          for(final message in _messages) message['id'] as String:message,
+          for(final message in messages) message['id'] as String:message,
+        };
+        _messages=mergedMessages.values.toList()
+          ..sort((a,b)=>DateTime.parse(b['created_at'] as String).compareTo(DateTime.parse(a['created_at'] as String)));
+        _attachmentsByMessage.addAll(attachmentsByMessage);
         _unreadCounts = unreadCounts;
+        _unreadCountsMayBeTruncated = false;
         _loading = false;
       });
     } catch (error) {
@@ -177,12 +224,55 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     }
   }
 
+  Future<void> _loadOlderMessages() async {
+    if(_loadingOlderMessages||!_hasOlderMessages||_uid==null)return;
+    final client=ref.read(supabaseClientProvider);
+    if(client==null)return;
+    setState(()=>_loadingOlderMessages=true);
+    try{
+      final rows=await _fetchMessagePage(client,_uid!,_recipient,offset:_messageOffset);
+      final older=rows.take(_messagePageSize)
+          .map((e)=>Map<String,dynamic>.from(e)).toList();
+      final ids=older.map((message)=>message['id'] as String).toList();
+      final attachmentRows=<dynamic>[];
+      if(ids.isNotEmpty){
+        try{
+          attachmentRows.addAll(await client.from('chat_message_attachments')
+              .select('id,message_id,file_name,storage_path,content_type,file_size,created_at')
+              .inFilter('message_id',ids));
+        }on PostgrestException catch(error){
+          if(error.code!='42P01')rethrow;
+        }
+      }
+      final grouped=<String,List<Map<String,dynamic>>>{};
+      for(final raw in attachmentRows){
+        final item=Map<String,dynamic>.from(raw);
+        (grouped[item['message_id'] as String]??=<Map<String,dynamic>>[]).add(item);
+      }
+      if(!mounted)return;
+      setState((){
+        _messages=[..._messages,...older]
+          ..sort((a,b)=>DateTime.parse(b['created_at'] as String).compareTo(DateTime.parse(a['created_at'] as String)));
+        _attachmentsByMessage.addAll(grouped);
+        _messageOffset+=older.length;
+        _hasOlderMessages=rows.length>_messagePageSize;
+        _loadingOlderMessages=false;
+      });
+    }catch(error){
+      if(!mounted)return;
+      setState(()=>_loadingOlderMessages=false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content:Text('${codexText(context, 'تعذر تحميل الرسائل الأقدم')}: ${codexText(context, _chatError(error))}')),
+      );
+    }
+  }
+
   int _unreadCount(String senderUid) => _unreadCounts[senderUid] ?? 0;
 
   int get _totalUnread => _contacts.fold<int>(0, (sum, contact) => sum + _unreadCount(contact['firebase_uid'] as String));
 
   Future<void> _selectRecipient(String? value) async {
-    setState(() { _recipient = value; _selectedAttachment = null; _selectedAttachmentSize = null; });
+    setState(() { _recipient = value; _selectedAttachment = null; _selectedAttachmentSize = null; _messages.clear(); _attachmentsByMessage.clear(); _hasOlderMessages=false; _messageOffset=0; });
     await _load(showLoading: false);
   }
 
@@ -238,14 +328,14 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       final size = file.lengthSync() ?? await file.length();
       if (size == null || size <= 0 || size > 20 * 1024 * 1024) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('الملف فارغ أو أكبر من الحد المسموح (20 ميجابايت).')),
+          SnackBar(content: Text(codexText(context, 'الملف فارغ أو أكبر من الحد المسموح (20 ميجابايت).'))),
         );
         return;
       }
       if (mounted) setState(() { _selectedAttachment = file; _selectedAttachmentSize = size; });
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر اختيار الملف: $error')),
+        SnackBar(content: Text(codexText(context, 'تعذر اختيار الملف. تحقق من أذونات الوصول وحاول مرة أخرى.'))),
       );
     }
   }
@@ -259,12 +349,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر فتح الملف على هذا الجهاز.')),
+          SnackBar(content: Text(codexText(context, 'تعذر فتح الملف على هذا الجهاز.'))),
         );
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر فتح المرفق: $error')),
+        SnackBar(content: Text(codexText(context, 'تعذر فتح المرفق. تحقق من صلاحية الوصول ونوع الملف.'))),
       );
     }
   }
@@ -283,31 +373,35 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           await client.from('chat_message_attachments').select('id').limit(1);
         } on PostgrestException catch (error) {
           if (error.code == '42P01') {
-            throw StateError('ميزة المرفقات تحتاج تطبيق تحديث قاعدة البيانات أولًا. الرسائل النصية ما زالت متاحة.');
+            throw StateError('إرسال المرفقات غير متاح حاليًا. يمكنك إرسال الرسائل النصية.');
           }
           rethrow;
         }
       }
+      final fileBytes = file == null ? null : await file.readAsBytes();
+      if (file != null &&
+          (fileBytes == null || fileBytes.isEmpty || fileBytes.length > 20 * 1024 * 1024)) {
+        throw StateError('حجم الملف غير صالح أو يتجاوز 20 ميجابايت.');
+      }
+      final messageBody = typedBody.isEmpty && file != null
+          ? '📎 ${file.name}'
+          : typedBody;
       final message = await client.from('internal_messages').insert({
         'sender_uid': _uid,
         'recipient_uid': _teamMode ? null : _recipient,
         'team_wide': _teamMode,
-        'body': typedBody.isEmpty ? '📎 ${file!.name}' : typedBody,
+        'body': messageBody,
       }).select('id').single();
-      if (file != null) {
+      if (file != null && fileBytes != null) {
         final safeName = file.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
         final storagePath = '$_uid/${message['id']}/$safeName';
         final mime = _mimeFor(file);
-        final fileBytes = await file.readAsBytes();
-        if (fileBytes.isEmpty || fileBytes.length > 20 * 1024 * 1024) {
-          throw StateError('حجم الملف غير صالح أو يتجاوز 20 ميجابايت.');
-        }
-        await client.storage.from('codex-chat-files').uploadBinary(
-          storagePath,
-          fileBytes,
-          fileOptions: FileOptions(contentType: mime, upsert: false),
-        );
         try {
+          await client.storage.from('codex-chat-files').uploadBinary(
+            storagePath,
+            fileBytes,
+            fileOptions: FileOptions(contentType: mime, upsert: false),
+          );
           await client.from('chat_message_attachments').insert({
             'message_id': message['id'],
             'sender_uid': _uid,
@@ -316,9 +410,34 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             'content_type': mime,
             'file_size': fileBytes.length,
           });
-        } catch (_) {
-          await client.storage.from('codex-chat-files').remove([storagePath]);
-          rethrow;
+        } catch (attachmentError) {
+          var storageCleaned = true;
+          try {
+            await client.storage.from('codex-chat-files').remove([storagePath]);
+          } catch (_) {
+            storageCleaned = false;
+          }
+          var messageCleaned = false;
+          try {
+            await client.rpc('cleanup_failed_codex_chat_attachment_message', params: {
+              'p_message_id': message['id'],
+              'p_expected_body': messageBody,
+            });
+            messageCleaned = true;
+          } catch (_) {
+            messageCleaned = false;
+          }
+          if (!messageCleaned) {
+            throw StateError(
+              'فشل رفع المرفق، وتعذر حذف رسالة الإرسال المؤقتة. الرسالة قد تكون ظاهرة بدون ملف؛ حدّث المحادثة وتواصل مع مسؤول النظام. السبب: $attachmentError',
+            );
+          }
+          if (!storageCleaned) {
+            throw StateError(
+              'لم يتم إرسال الرسالة، وتم حذف سجلها، لكن تعذر تنظيف ملف التخزين المؤقت. الملف غير مرتبط برسالة ولا يظهر للمستخدمين.',
+            );
+          }
+          throw StateError('لم يتم إرسال الرسالة لأن رفع المرفق فشل. الملف والرسالة المؤقتة تم تنظيفهما؛ جرّب الإرسال مرة أخرى.');
         }
       }
       _composer.clear();
@@ -352,20 +471,20 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     final theme = Theme.of(context);
     final messages = _visibleMessages;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('مركز المحادثات', style: TextStyle(fontWeight: FontWeight.w900)),
-            Text('رسائل الفريق المباشرة', style: TextStyle(fontSize: 11)),
+          title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(codexText(context, 'مركز المحادثات'), style: TextStyle(fontWeight: FontWeight.w900)),
+            Text(codexText(context, 'رسائل الفريق المباشرة'), style: TextStyle(fontSize: 11)),
           ]),
           actions: [
             if (_totalUnread > 0)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 4),
-                child: Text('غير مقروء: $_totalUnread', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                child: Text('${codexText(context, 'غير مقروء')}: $_totalUnread', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
               ),
-            IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded), tooltip: 'تحديث'),
+            IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded), tooltip: codexText(context, 'تحديث')),
             const SizedBox(width: 8),
           ],
         ),
@@ -379,24 +498,20 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       const SizedBox(height: 12),
                       Text(_error!, textAlign: TextAlign.center),
                       const SizedBox(height: 12),
-                      FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
+                      FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: Text(codexText(context, 'إعادة المحاولة'))),
                     ]),
                   ))
                 : Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(children: [
-                      const CodexPageHeader(
-                        icon: Icons.forum_outlined,
-                        title: 'مركز المحادثات',
-                        subtitle: 'تواصل مع أعضاء الفريق وتابع المحادثات والرسائل.',
-                      ),
+                      _ChatHero(unreadCount: _totalUnread, contactCount: _contacts.length),
                       const SizedBox(height: 12),
                       if (canAnnounce)
                         SwitchListTile(
                           value: _teamMode,
-                          onChanged: (v) => setState(() { _teamMode = v; _selectedAttachment = null; _selectedAttachmentSize = null; }),
-                          title: const Text('إعلان للفريق كله', style: TextStyle(fontWeight: FontWeight.w800)),
-                          subtitle: const Text('متاح لأصحاب صلاحية الإعلان'),
+                          onChanged: (v) async { setState(() { _teamMode = v; _selectedAttachment = null; _selectedAttachmentSize = null; _messages.clear(); _attachmentsByMessage.clear(); _hasOlderMessages=false; }); await _load(showLoading:false); },
+                          title: Text(codexText(context, 'إعلان للفريق كله'), style: TextStyle(fontWeight: FontWeight.w800)),
+                          subtitle: Text(codexText(context, 'متاح لأصحاب صلاحية الإعلان')),
                           secondary: const Icon(Icons.campaign_outlined),
                         ),
                       if (!_teamMode)
@@ -406,7 +521,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                             TextField(
                               controller: _contactSearch,
                               decoration: InputDecoration(
-                                hintText: 'ابحث عن عضو الفريق',
+                                hintText: codexText(context, 'ابحث عن عضو الفريق'),
                                 prefixIcon: const Icon(Icons.search),
                                 isDense: true,
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
@@ -424,7 +539,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                 initialValue: _recipient,
                                 isExpanded: true,
                                 decoration: InputDecoration(
-                                  labelText: 'المحادثة مع',
+                                  labelText: codexText(context, 'المحادثة مع'),
                                   prefixIcon: const Icon(Icons.person_outline_rounded),
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                                 ),
@@ -437,7 +552,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Text((c['full_name'] as String?) ?? (c['username'] as String?) ?? 'عضو الفريق'),
+                                          Text((c['full_name'] as String?) ?? (c['username'] as String?) ?? codexText(context, 'عضو الفريق')),
                                           if ((c['job_title'] as String? ?? '').isNotEmpty)
                                             Text(c['job_title'] as String, style: const TextStyle(fontSize: 10, color: Colors.grey)),
                                         ],
@@ -473,10 +588,46 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                 borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
                               ),
                               child: Row(children: [
-                                Icon(_teamMode ? Icons.groups_rounded : Icons.person_rounded, color: theme.colorScheme.primary),
-                                const SizedBox(width: 9),
-                                Expanded(child: Text(_conversationName, style: const TextStyle(fontWeight: FontWeight.w900))),
-                                Text(messages.length.toString() + ' رسالة', style: theme.textTheme.bodySmall),
+                                Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primary.withOpacity(.10),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    _teamMode ? Icons.groups_rounded : Icons.person_rounded,
+                                    color: theme.colorScheme.primary,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 11),
+                                Expanded(child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(_conversationName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                                    Text(
+                                      _teamMode ? 'محادثة جماعية للفريق' : 'محادثة مباشرة',
+                                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
+                                    ),
+                                  ],
+                                )),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primary.withOpacity(.08),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    messages.length.toString() + ' رسالة',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.primary,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 10,
+                                    ),
+                                  ),
+                                ),
                               ]),
                             ),
                             Padding(
@@ -485,7 +636,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                 controller: _messageSearch,
                                 onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(
-                                  hintText: 'ابحث داخل رسائل المحادثة الحالية',
+                                  hintText: codexText(context, 'ابحث داخل رسائل المحادثة الحالية'),
                                   prefixIcon: const Icon(Icons.search_rounded),
                                   suffixIcon: _messageSearch.text.isEmpty ? null : IconButton(
                                     onPressed: () {
@@ -499,6 +650,17 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                 ),
                               ),
                             ),
+                            if(_hasOlderMessages)Padding(
+                              padding:const EdgeInsets.symmetric(horizontal:12,vertical:6),
+                              child:Center(child:OutlinedButton.icon(
+                                onPressed:_loadingOlderMessages?null:_loadOlderMessages,
+                                icon:_loadingOlderMessages
+                                  ?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2))
+                                  :const Icon(Icons.history),
+                                label:Text(_loadingOlderMessages ? codexText(context, 'جاري تحميل الرسائل') : codexText(context, 'تحميل رسائل أقدم')),
+                              )),
+                            ),
+                            if(_unreadCountsMayBeTruncated)Padding(padding:EdgeInsets.symmetric(horizontal:12,vertical:4),child:Text(codexText(context, 'قد يكون عدّاد الرسائل غير المقروءة جزئيًا؛ تم بلوغ حد قراءة 5,000 رسالة.'),style:TextStyle(fontSize:11,color:Colors.orange))),
                             Expanded(
                               child: messages.isEmpty
                                   ? Center(child: Text(
@@ -528,7 +690,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                             ),
                                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                               if (_teamMode)
-                                                Text(mine ? 'أنت' : _senderName(m['sender_uid'] as String?), style: TextStyle(fontSize: 10, color: mine ? Colors.white70 : theme.colorScheme.primary)),
+                                                Text(mine ? codexText(context, 'أنت') : _senderName(m['sender_uid'] as String?), style: TextStyle(fontSize: 10, color: mine ? Colors.white70 : theme.colorScheme.primary)),
                                               Text(m['body'] as String? ?? '', style: TextStyle(color: mine ? Colors.white : theme.colorScheme.onSurface, height: 1.5)),
                                               for (final attachment in (_attachmentsByMessage[m['id']] ?? []))
                                                 Padding(
@@ -554,7 +716,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                                 Text(time, style: TextStyle(fontSize: 9, color: mine ? Colors.white70 : theme.colorScheme.onSurfaceVariant)),
                                                 if (mine && !_teamMode) ...[
                                                   const SizedBox(width: 6),
-                                                  Text(m['read_at'] == null ? 'تم الإرسال' : 'تمت القراءة',
+                                                  Text(m['read_at'] == null ? codexText(context, 'تم الإرسال') : codexText(context, 'تمت القراءة'),
                                                     style: TextStyle(fontSize: 9, color: mine ? Colors.white70 : theme.colorScheme.onSurfaceVariant)),
                                                 ],
                                               ]),
@@ -585,13 +747,13 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                         if (_selectedAttachmentSize != null) Text('${(_selectedAttachmentSize! / 1024 / 1024).toStringAsFixed(1)} MB'),
                                         TextButton(
                                           onPressed: _sending ? null : () => setState(() { _selectedAttachment = null; _selectedAttachmentSize = null; }),
-                                          child: const Text('إزالة'),
+                                          child: Text(codexText(context, 'إزالة')),
                                         ),
                                       ]),
                                     ),
                                   Row(children: [
                                     IconButton(
-                                      tooltip: 'إرفاق ملف',
+                                      tooltip: codexText(context, 'إرفاق ملف'),
                                       onPressed: _sending ? null : _pickAttachment,
                                       icon: const Icon(Icons.attach_file_rounded),
                                     ),
@@ -600,7 +762,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                   minLines: 1,
                                   maxLines: 4,
                                   decoration: InputDecoration(
-                                    hintText: _teamMode ? 'اكتب إعلان الفريق...' : 'اكتب رسالتك...',
+                                    hintText: _teamMode ? codexText(context, 'اكتب إعلان الفريق...') : codexText(context, 'اكتب رسالتك...'),
                                     filled: true,
                                     fillColor: theme.colorScheme.surfaceContainerHighest.withOpacity(.45),
                                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide.none),
@@ -631,4 +793,33 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       ),
     );
   }
+}
+
+
+class _ChatHero extends StatelessWidget {
+  const _ChatHero({required this.unreadCount, required this.contactCount});
+  final int unreadCount;
+  final int contactCount;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(19),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(23),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+      boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.14), blurRadius: 22, offset: const Offset(0, 9))],
+    ),
+    child: Row(children: [
+      Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withOpacity(.18))), child: const Icon(Icons.forum_rounded, color: Colors.white, size: 25)),
+      const SizedBox(width: 13),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('CODEX TEAM COMMUNICATION', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 9, letterSpacing: 1.25, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(codexText(context, 'مركز المحادثات'), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text('${contactCount} ${codexText(context, 'عضو متاح')} · ${unreadCount} ${codexText(context, 'رسالة غير مقروءة')}', style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, fontWeight: FontWeight.w600)),
+      ])),
+      const Icon(Icons.hub_rounded, color: Color(0xFFBBD0FF), size: 25),
+    ]),
+  );
 }

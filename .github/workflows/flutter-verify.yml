@@ -14,7 +14,9 @@ on:
       - 'pubspec.lock'
       - '.github/workflows/flutter-verify.yml'
   push:
-    branches: [main]
+    branches:
+      - main
+      - codex/phase2-ai-operations-completion
     paths:
       - 'lib/**'
       - 'test/**'

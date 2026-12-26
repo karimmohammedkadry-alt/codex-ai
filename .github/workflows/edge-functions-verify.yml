@@ -1,0 +1,33 @@
+name: CODEX Edge Function Verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/migrations/**'
+      - '.github/workflows/edge-functions-verify.yml'
+  push:
+    branches:
+      - main
+      - codex/phase2-ai-operations-completion
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/migrations/**'
+      - '.github/workflows/edge-functions-verify.yml'
+
+jobs:
+  edge-function-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check every Supabase Edge Function
+        run: |
+          for function in supabase/functions/*/index.ts; do
+            echo "Type-checking $function"
+            deno check "$function"
+          done
+          deno test --allow-net supabase/functions/tests/pinned_https_test.ts

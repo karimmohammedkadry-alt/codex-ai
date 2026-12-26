@@ -2,9 +2,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/client.dart';
 
 abstract interface class ClientsRepository {
-  Future<List<Client>> getClients();
+  Future<List<Client>> getClients({bool includeArchived = false});
   Future<void> saveClient(Client client);
-  Future<void> deleteClient(String id);
+  Future<void> archiveClient(String id);
+  Future<void> restoreClient(String id);
 }
 
 /// Supabase-backed repository. RLS remains the source of truth for visibility and writes.
@@ -13,15 +14,16 @@ class SupabaseClientsRepository implements ClientsRepository {
   final SupabaseClient _client;
 
   @override
-  Future<List<Client>> getClients() async {
+  Future<List<Client>> getClients({bool includeArchived = false}) async {
     const pageSize = 1000;
     var offset = 0;
     final clients = <Client>[];
     while (true) {
       final rows = await _client.from('clients').select(
         'id,full_name,company_name,phone,email,address,status,notes,assigned_to_user_id,created_by_user_id,source,custom_fields,import_batch_id,last_contacted_at,next_follow_up_at,created_at,updated_at,is_archived',
-      ).eq('is_archived', false)
+      ).eq('is_archived', includeArchived)
         .order('created_at', ascending: false)
+        .order('id', ascending: true)
         .range(offset, offset + pageSize - 1);
       clients.addAll(rows.map((row) => Client(
         id: row['id'] as String,
@@ -63,37 +65,91 @@ class SupabaseClientsRepository implements ClientsRepository {
       'address': client.address.trim().isEmpty ? null : client.address.trim(),
       'status': client.status.databaseValue,
       'notes': client.notes.trim().isEmpty ? null : client.notes.trim(),
-      'assigned_to_user_id': client.assignedToUserId,
       'source': client.source,
+      'custom_fields': client.customFields,
+      'last_contacted_at': client.lastContactedAt,
+      'next_follow_up_at': client.nextFollowUpAt,
     };
-    if (client.createdByUserId == null) {
+    // created_by_user_id is nullable for legacy/imported rows; use the
+    // database-generated created_at marker to distinguish a new form record.
+    if (client.createdAt == null) {
       await _client.from('clients').insert({
         'id': client.id,
         ...values,
         'created_by_user_id': uid,
       });
     } else {
-      await _client.from('clients').update(values).eq('id', client.id);
+      final updated = await _client.from('clients').update(values)
+          .eq('id', client.id).select('id').maybeSingle();
+      if (updated == null) {
+        throw StateError('لم يتم تحديث العميل؛ ربما لم يعد موجودًا أو لا تملك الصلاحية.');
+      }
     }
   }
 
   @override
-  Future<void> deleteClient(String id) async {
-    await _client.from('clients').delete().eq('id', id);
+  Future<void> archiveClient(String id) async {
+    final updated = await _client.from('clients').update({
+      'is_archived': true,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', id).eq('is_archived', false).select('id').maybeSingle();
+    if (updated == null) {
+      throw StateError('لم يتم أرشفة العميل؛ ربما لم يعد موجودًا أو لا تملك الصلاحية.');
+    }
+  }
+
+  @override
+  Future<void> restoreClient(String id) async {
+    final updated = await _client.from('clients').update({
+      'is_archived': false,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', id).eq('is_archived', true).select('id').maybeSingle();
+    if (updated == null) {
+      throw StateError('لم تتم استعادة العميل؛ ربما لم يعد موجودًا أو لا تملك الصلاحية.');
+    }
   }
 }
 
 class DemoClientsRepository implements ClientsRepository {
   final List<Client> _clients = [];
   @override
-  Future<List<Client>> getClients() async => List.unmodifiable(_clients);
+  Future<List<Client>> getClients({bool includeArchived = false}) async =>
+      List.unmodifiable(_clients.where((client) => client.isArchived == includeArchived));
   @override
   Future<void> saveClient(Client client) async {
     final index = _clients.indexWhere((c) => c.id == client.id);
     if (index < 0) { _clients.add(client); } else { _clients[index] = client; }
   }
   @override
-  Future<void> deleteClient(String id) async => _clients.removeWhere((c) => c.id == id);
+  Future<void> archiveClient(String id) async => _setArchived(id, true);
+  @override
+  Future<void> restoreClient(String id) async => _setArchived(id, false);
+
+  Future<void> _setArchived(String id, bool archived) async {
+    final index = _clients.indexWhere((client) => client.id == id);
+    if (index < 0) throw StateError('Client not found.');
+    final client = _clients[index];
+    _clients[index] = Client(
+      id: client.id,
+      name: client.name,
+      company: client.company,
+      phone: client.phone,
+      email: client.email,
+      status: client.status,
+      notes: client.notes,
+      assignedToUserId: client.assignedToUserId,
+      createdByUserId: client.createdByUserId,
+      source: client.source,
+      address: client.address,
+      customFields: client.customFields,
+      importBatchId: client.importBatchId,
+      lastContactedAt: client.lastContactedAt,
+      nextFollowUpAt: client.nextFollowUpAt,
+      createdAt: client.createdAt,
+      updatedAt: DateTime.now().toUtc().toIso8601String(),
+      isArchived: archived,
+    );
+  }
 }
 
 ClientStatus _statusFromDb(String? value) => switch (value) {
