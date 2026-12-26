@@ -46,6 +46,23 @@ class SupabaseCrmRepository implements CrmRepository {
   }
 
   @override
+  Future<List<CrmActivity>> getActivities({String? clientId}) async {
+    final timelineResults = await Future.wait<List<Map<String, dynamic>>>([
+      _fetchActivityRows(
+        table: 'client_activities',
+        columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,priority,occurred_at,follow_up_at,performed_by_uid',
+        clientId: clientId,
+      ),
+      _fetchActivityRows(
+        table: 'sales_activities',
+        columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,occurred_at,follow_up_at,performed_by_uid',
+        clientId: clientId,
+      ).catchError((_) => <Map<String, dynamic>>[]),
+    ]);
+    return _mapActivityRows(timelineResults[0], timelineResults[1]);
+  }
+
+  @override
   Future<List<CrmActivity>> getRecentActivities({int limit = 4}) async {
     final boundedLimit = limit.clamp(1, 20);
     final timelineResults = await Future.wait<List<Map<String, dynamic>>>([
