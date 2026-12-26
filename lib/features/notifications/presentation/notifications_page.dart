@@ -1,6 +1,7 @@
 import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,6 +20,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   final List<CodexNotification> _olderNotifications = [];
   bool _loadingOlder = false;
   bool _hasMore = true;
+  String? _activeUid;
 
   void _markOlderRead(String id) {
     final index = _olderNotifications.indexWhere((item) => item.id == id);
@@ -50,7 +52,24 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _activeUid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    ref.listen(sessionUserProvider, (previous, next) {
+      final nextUid = next.valueOrNull?.id;
+      if (nextUid == _activeUid) return;
+      _activeUid = nextUid;
+      if (!mounted) return;
+      setState(() {
+        _olderNotifications.clear();
+        _hasMore = true;
+        _loadingOlder = false;
+      });
+    });
     final enabled = ref.watch(notificationsEnabledProvider);
     final notifications = ref.watch(notificationsProvider);
     return Directionality(
