@@ -45,13 +45,6 @@ jobs:
       - name: Install dependencies
         id: deps
         run: flutter pub get
-      - name: Export resolved dependency lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: CODEX-pubspec-lock-verify
-          path: pubspec.lock
-          if-no-files-found: error
-          retention-days: 7
       - name: Analyze (fail on errors and warnings)
         shell: bash
         run: |
