@@ -116,6 +116,23 @@ class _CodexLoadingSkeletonState extends State<CodexLoadingSkeleton>
                         ]),
                         const SizedBox(height: 28),
                       ],
+                      if (!widget.showBrand) ...[
+                        Text(
+                          widget.title,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: foreground,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          widget.subtitle,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                      ],
                       Row(children: [
                         Expanded(child: block(height: 26, width: 210, radius: 7)),
                         const Spacer(),
