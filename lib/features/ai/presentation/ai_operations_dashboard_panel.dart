@@ -16,11 +16,36 @@ class AiOperationsDashboardPanel extends ConsumerStatefulWidget {
 class _AiOperationsDashboardPanelState
     extends ConsumerState<AiOperationsDashboardPanel> {
   late Future<_AiOperationsSnapshot> _snapshot;
+  _AiOperationsSnapshot? _cachedSnapshot;
+  bool _refreshing=false;
+  bool _refreshRequested=false;
 
   @override
   void initState() {
     super.initState();
-    _snapshot = _load();
+    _snapshot = _loadAndCache();
+  }
+
+  Future<_AiOperationsSnapshot> _loadAndCache() async {
+    final data = await _load();
+    _cachedSnapshot = data;
+    return data;
+  }
+
+  void _refresh() {
+    if (_refreshing) { _refreshRequested = true; return; }
+    setState(() { _refreshing = true; _snapshot = _loadAndCache(); });
+    _snapshot.then((_) {}, onError: (Object error, StackTrace stackTrace) {
+      if (mounted && _cachedSnapshot != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث مؤشرات الوكلاء. البيانات الحالية ما زالت معروضة.'))));
+      }
+    }).whenComplete(() {
+      if (!mounted) return;
+      final refreshAgain = _refreshRequested;
+      _refreshRequested = false;
+      setState(() => _refreshing = false);
+      if (refreshAgain) _refresh();
+    });
   }
 
   Future<_AiOperationsSnapshot> _load() async {
@@ -108,22 +133,33 @@ class _AiOperationsDashboardPanelState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _AiOperationsHeader(
-              onRefresh: () => setState(() => _snapshot = _load()),
+              onRefresh: _refresh,
             ),
             const SizedBox(height: 8),
             FutureBuilder<_AiOperationsSnapshot>(
               future: _snapshot,
               builder: (context, state) {
-                if (state.connectionState == ConnectionState.waiting) {
+                final data = state.data ?? _cachedSnapshot;
+                if (data == null && state.connectionState == ConnectionState.waiting) {
                   return const LinearProgressIndicator();
                 }
-                if (state.hasError) {
-                  return Text(
-                    codexText(context, 'تعذر تحميل مؤشرات الوكلاء الآن. حاول مرة أخرى.'),
-                    style: TextStyle(color: colors.error),
+                if (data == null && state.hasError) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        codexText(context, 'تعذر تحميل مؤشرات الوكلاء الآن. حاول مرة أخرى.'),
+                        style: TextStyle(color: colors.error),
+                      ),
+                      TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
+                    ],
                   );
                 }
-                final data = state.data!;
+                if (data == null) return const LinearProgressIndicator();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_refreshing) const LinearProgressIndicator(minHeight: 2),
                 final succeeded = data.runs
                     .where((run) => run['status'] == 'succeeded').length;
                 final failed = data.runs
@@ -181,6 +217,7 @@ class _AiOperationsDashboardPanelState
                       ),
                     ),
                   ],
+                    ),
                 );
               },
             ),
