@@ -233,7 +233,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    loadWhenAllowed(allowed:canReadFinance,label:'المؤشرات المالية',table:'operational_expenses',columns:'id,amount,currency,expense_date'),
    loadWhenAllowed(allowed:canReadSubscriptions,label:'الاشتراكات',table:'client_subscriptions',columns:'id,amount,currency,billing_interval,status,next_billing_date'),
    loadWhenAllowed(allowed:canReadTargets,label:'الأهداف المتاحة',table:'employee_targets',columns:'id,metric_label,target_value,actual_value,period_start,period_end,department_key'),
-   loadWhenAllowed(allowed:canReadFinance,label:'المؤشرات المالية',table:'client_payment_reversals',columns:'id,amount,currency,status,created_at'),
+   loadWhenAllowed(allowed:canReadFinance,label:'المؤشرات المالية',table:'client_payment_reversals',columns:'id,amount,currency,status,reviewed_at'),
   ]);
   final pages=[r[0] as _PagedAiRows,r[1] as _PagedAiRows,r[2] as _PagedAiRows,
    r[4] as _PagedAiRows,r[5] as _PagedAiRows,r[6] as _PagedAiRows,r[7] as _PagedAiRows,
