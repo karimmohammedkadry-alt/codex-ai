@@ -756,7 +756,7 @@ const Map<String, String> _codexEnglish = {
   "العربية والإنجليزية مع دعم اتجاه الكتابة من اليمين لليسار ومن اليسار لليمين.": "Arabic and English with right-to-left and left-to-right layout support.",
   "الخصوصية والصلاحيات": "Privacy & permissions",
   "الوصول للبيانات والعمليات بيتحدد حسب دور المستخدم وصلاحياته، مع تطبيق سياسات الحماية في قاعدة البيانات.": "Data and action access is determined by user role and permissions, with database-level security policies enforced.",
-  "تسجيل الخروج": "Sign out",
+  
   "هل تريد إنهاء جلسة CODEX على هذا الجهاز؟": "Do you want to end your CODEX session on this device?",
   "تأكيد الخروج": "Confirm sign out",
   "جارٍ تسجيل الخروج...": "Signing out...",
