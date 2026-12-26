@@ -19,7 +19,10 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hour = DateTime.now().hour;
-    final greeting = hour < 12 ? 'صباح الخير' : hour < 17 ? 'نهارك سعيد' : 'مساء الخير';
+    final greeting = codexText(
+      context,
+      hour < 12 ? 'صباح الخير' : hour < 17 ? 'نهارك سعيد' : 'مساء الخير',
+    );
     final access = ref.watch(accessPolicyProvider);
     final policy = access.valueOrNull;
     // Do not issue dashboard data requests for modules the current user cannot view.
@@ -98,7 +101,7 @@ class HomePage extends ConsumerWidget {
                             ),
                             SizedBox(height: 3),
                             Text(
-                              'مساحة عملك في مكان واحد',
+                              codexText(context, 'مساحة عملك في مكان واحد'),
                               style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 11),
                             ),
                           ],
@@ -135,7 +138,7 @@ class HomePage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'تابع أعمالك وفريقك ومؤشرات الأداء من لوحة واحدة.',
+                    codexText(context, 'تابع أعمالك وفريقك ومؤشرات الأداء من لوحة واحدة.'),
                     style: TextStyle(
                       color: Color(0xFFE2EAFA),
                       fontSize: 13,
@@ -333,6 +336,11 @@ class _ActionTile extends StatelessWidget {
   @override Widget build(BuildContext context) => Card(child: InkWell(borderRadius: BorderRadius.circular(16), onTap: onTap, child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [
     Container(width: 44, height: 44, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withOpacity(.08), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: Theme.of(context).colorScheme.primary)),
     const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)), const SizedBox(height: 4), Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10))])),
-    const Icon(Icons.arrow_back_ios_new_rounded, size: 14),
+    Icon(
+      Directionality.of(context) == TextDirection.rtl
+          ? Icons.arrow_back_ios_new_rounded
+          : Icons.arrow_forward_ios_rounded,
+      size: 14,
+    ),
   ]))));
 }
