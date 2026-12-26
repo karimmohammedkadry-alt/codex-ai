@@ -43,6 +43,7 @@ class CodexApp extends ConsumerWidget {
       routerConfig: ref.watch(appRouterProvider),
       builder: (context, child) {
         final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+        final isArabic = Localizations.localeOf(context).languageCode == 'ar';
         return AppLockGuard(
           child: AnimatedSwitcher(
           duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
@@ -62,7 +63,7 @@ class CodexApp extends ConsumerWidget {
               const CodexLoadingSkeleton(
                 key: ValueKey('codex-router-loading'),
                 title: 'CODEX SYSTEM',
-                subtitle: 'جارٍ تجهيز الصفحة…',
+                subtitle: isArabic ? 'جارٍ تجهيز الصفحة…' : 'Preparing your workspace…',
               ),
           ),
         );
