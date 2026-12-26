@@ -117,37 +117,31 @@ class _StartupGateState extends State<_StartupGate> {
       ),
       home: const Scaffold(
         backgroundColor: Colors.white,
-        body: Column(
-          children: [
-            LinearProgressIndicator(
-              minHeight: 3,
-              backgroundColor: Color(0xFFE8E8E8),
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
-            ),
-            Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'CODEX',
-                      style: TextStyle(
-                        color: Colors.black,
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 5,
-                      ),
-                    ),
-                    SizedBox(height: 9),
-                    Text(
-                      'جارٍ تجهيز النظام…',
-                      style: TextStyle(color: Color(0xFF777777), fontSize: 13),
-                    ),
-                  ],
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'CODEX SYSTEM',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.black,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 3.2,
                 ),
               ),
-            ),
-          ],
+              SizedBox(height: 24),
+              SizedBox(
+                width: 220,
+                child: LinearProgressIndicator(
+                  minHeight: 3,
+                  backgroundColor: Color(0xFFE8E8E8),
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

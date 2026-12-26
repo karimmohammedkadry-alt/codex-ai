@@ -117,7 +117,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       body: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final wide = constraints.maxWidth >= 980 && constraints.maxHeight >= 560;
-          final hero = _HeroPanel();
+          final hero = _HeroPanel(english: _english);
           final form = _LoginPanel(
             formKey: _formKey,
             usernameController: _usernameController,
@@ -149,7 +149,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(28),
                     child: Row(
-                      textDirection: TextDirection.ltr,
+                      textDirection: _english ? TextDirection.ltr : TextDirection.rtl,
                       children: [
                         Expanded(flex: 11, child: hero),
                         Expanded(flex: 10, child: form),
@@ -195,280 +195,145 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 }
 
 class _HeroPanel extends StatelessWidget {
-  const _HeroPanel();
+  const _HeroPanel({required this.english});
+
+  final bool english;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxHeight < 680;
-        return Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF050B16),
-                Color(0xFF0A1C35),
-                Color(0xFF102F58),
-              ],
-            ),
-          ),
+        final title = english ? 'One workspace.\\nTotal control.' : 'كل أعمالك.\\nفي مكان واحد.';
+        final description = english
+            ? 'Manage clients, projects and your team through one clear, connected system.'
+            : 'أدر العملاء والمشروعات وفريق العمل من خلال منظومة واحدة مترابطة وواضحة.';
+        return ClipRect(
           child: Stack(
+            fit: StackFit.expand,
             children: [
-              Positioned(
-                top: -115,
-                right: -95,
-                child: Container(
-                  width: 310,
-                  height: 310,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white.withOpacity(.07), width: 1.4),
+              Image.asset(
+                'assets/images/codex-login-hero.jpg',
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  color: const Color(0xFF07172D),
+                  child: const Center(
+                    child: Icon(Icons.dashboard_customize_rounded,
+                        color: Color(0xFF1685FF), size: 84),
                   ),
                 ),
               ),
-              Positioned(
-                bottom: -150,
-                left: -110,
-                child: Container(
-                  width: 360,
-                  height: 360,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: const Color(0xFF087BFF).withOpacity(.09),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      const Color(0xFF061225).withOpacity(.28),
+                      const Color(0xFF061225).withOpacity(.88),
+                    ],
                   ),
                 ),
               ),
               Padding(
-                padding: EdgeInsets.all(compact ? 20 : 46),
-                child: compact
-                    ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _brandMark(),
-                            const SizedBox(height: 13),
-                            const Text(
-                              'إدارة أذكى. رؤية أوضح.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
+                padding: EdgeInsets.all(compact ? 22 : 44),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Center(
+                            child: Text('C',
+                                style: TextStyle(
+                                    color: Color(0xFF07172D),
+                                    fontSize: 27,
+                                    fontWeight: FontWeight.w900)),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Text('CODEX',
+                            style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 21,
                                 fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'كل أعمالك في مساحة واحدة',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Color(0xFFB9CBE0), fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _brandMark(),
-                          const Spacer(),
-                          const Text(
-                            'إدارة أذكى.\nرؤية أوضح.',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 38,
-                              height: 1.25,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          const SizedBox(height: 13),
-                          const Text(
-                            'منظومة واحدة لإدارة العملاء والمشروعات والفريق والعمليات، بواجهة واضحة وصلاحيات منظمة.',
-                            style: TextStyle(
-                              color: Color(0xFFB9CBE0),
-                              fontSize: 14,
-                              height: 1.8,
-                            ),
-                          ),
-                          const SizedBox(height: 28),
-                          const _HeroDashboardPreview(),
-                          const Spacer(),
-                          Row(
-                            children: const [
-                              Icon(Icons.verified_user_outlined, color: Color(0xFF83BFFF), size: 18),
-                              SizedBox(width: 9),
-                              Text(
-                                'مساحة عمل منظمة • صلاحيات واضحة • بيانات مركزية',
-                                style: TextStyle(
-                                  color: Color(0xFFB9CBE0),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                                letterSpacing: 2.4)),
+                      ],
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF087BFF).withOpacity(.22),
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(
+                            color: const Color(0xFF8CC5FF).withOpacity(.45)),
                       ),
+                      child: Text(
+                        english ? 'BUSINESS MANAGEMENT PLATFORM' : 'منظومة إدارة الأعمال',
+                        style: const TextStyle(
+                            color: Color(0xFFD8EAFF),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: .9),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      title,
+                      textAlign: english ? TextAlign.left : TextAlign.right,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: compact ? 25 : 39,
+                        height: 1.2,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: 430,
+                      child: Text(
+                        description,
+                        textAlign: english ? TextAlign.left : TextAlign.right,
+                        style: TextStyle(
+                          color: const Color(0xFFE0EAF7).withOpacity(.9),
+                          fontSize: compact ? 12 : 14,
+                          height: 1.8,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Row(
+                      children: [
+                        const Icon(Icons.shield_outlined,
+                            color: Color(0xFF8CC5FF), size: 18),
+                        const SizedBox(width: 8),
+                        Text(
+                          english
+                              ? 'Secure access • Organized operations'
+                              : 'دخول آمن • عمليات منظمة',
+                          style: const TextStyle(
+                              color: Color(0xFFD8E5F5),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
         );
       },
-    );
-  }
-
-  static Widget _brandMark() => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 43,
-            height: 43,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: const Center(
-              child: Text(
-                'C',
-                style: TextStyle(
-                  color: Color(0xFF07172D),
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          const Text(
-            'CODEX',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 21,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 2.5,
-            ),
-          ),
-        ],
-      );
-}
-
-class _HeroDashboardPreview extends StatelessWidget {
-  const _HeroDashboardPreview();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(.065),
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: Colors.white.withOpacity(.13)),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.dashboard_customize_rounded, color: Color(0xFF8FC7FF), size: 19),
-              const SizedBox(width: 9),
-              const Text(
-                'WORKSPACE OVERVIEW',
-                style: TextStyle(
-                  color: Color(0xFFEAF4FF),
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.1,
-                ),
-              ),
-              const Spacer(),
-              for (var i = 0; i < 3; i++)
-                Padding(
-                  padding: const EdgeInsets.only(left: 5),
-                  child: Container(
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF8FC7FF),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 15),
-          Row(
-            children: const [
-              Expanded(child: _HeroMetric(value: '01', label: 'CLIENTS', icon: Icons.people_alt_outlined)),
-              SizedBox(width: 9),
-              Expanded(child: _HeroMetric(value: '02', label: 'PROJECTS', icon: Icons.work_outline_rounded)),
-              SizedBox(width: 9),
-              Expanded(child: _HeroMetric(value: '03', label: 'TEAM', icon: Icons.groups_2_outlined)),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Container(
-            height: 72,
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(.13),
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final height in [22.0, 34.0, 27.0, 45.0, 38.0, 55.0, 48.0, 61.0, 52.0, 66.0])
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: Container(
-                          height: height,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF72B9FF).withOpacity(.82),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroMetric extends StatelessWidget {
-  const _HeroMetric({
-    required this.value,
-    required this.label,
-    required this.icon,
-  });
-
-  final String value;
-  final String label;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(.07),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: const Color(0xFF8FC7FF), size: 16),
-          const SizedBox(height: 9),
-          Text(value, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 2),
-          Text(label, style: const TextStyle(color: Color(0xFFB9CBE0), fontSize: 8, letterSpacing: .8)),
-        ],
-      ),
     );
   }
 }
