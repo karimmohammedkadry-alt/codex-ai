@@ -720,6 +720,8 @@ const Map<String, String> _codexEnglish = {
   "لا توجد تنبيهات حالياً": "No notifications right now",
   "ستظهر هنا تنبيهات المهام المتأخرة ومواعيد التسليم القريبة.": "Alerts for overdue tasks and upcoming deadlines will appear here.",
   "تنبيهات المهام والمتابعات ومواعيد التسليم في مكان واحد.": "Task alerts, follow-ups, and deadlines in one place.",
+  "إرشادات استخدام CODEX": "CODEX usage guides",
+  "إجابات واضحة لأهم أجزاء النظام وطريقة التعامل مع المشكلات.": "Clear answers about key system areas and how to handle common issues.",
   "مركز المساعدة": "Help center",
   "إرشادات الاستخدام وحلول المشكلات الشائعة": "Usage guides and common issue solutions",
   "اختار الموضوع الأقرب للمشكلة عشان توصل للخطوات المناسبة.": "Choose the topic closest to your issue to find the right steps.",
