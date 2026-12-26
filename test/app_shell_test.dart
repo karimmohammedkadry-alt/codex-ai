@@ -221,4 +221,62 @@ void main() {
     router.dispose();
   });
 
+
+  testWidgets('English mobile shell uses LTR and keeps Social in More', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: [
+        ShellRoute(
+          builder: (context, state, child) => AppShell(child: child),
+          routes: [
+            GoRoute(
+              path: '/home',
+              builder: (context, state) => Scaffold(
+                body: Builder(
+                  builder: (context) => Text(
+                    Directionality.of(context) == TextDirection.ltr ? 'LTR' : 'RTL',
+                  ),
+                ),
+              ),
+            ),
+            GoRoute(path: '/clients', builder: (context, state) => const Scaffold(body: Text('clients'))),
+            GoRoute(path: '/tasks', builder: (context, state) => const Scaffold(body: Text('tasks'))),
+            GoRoute(path: '/social', builder: (context, state) => const Scaffold(body: Text('social'))),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accessPolicyProvider.overrideWith((ref) async => AccessPolicy(CodexRole.owner)),
+        ],
+        child: MaterialApp.router(
+          locale: const Locale('en'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('LTR'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Business'), findsOneWidget);
+    expect(find.text('Operations'), findsOneWidget);
+    expect(find.text('Team'), findsOneWidget);
+    expect(find.text('Social'), findsNothing);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Social'), findsOneWidget);
+    await tester.tap(find.text('Social'));
+    await tester.pumpAndSettle();
+    expect(find.text('Social hub'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    router.dispose();
+  });
 }
