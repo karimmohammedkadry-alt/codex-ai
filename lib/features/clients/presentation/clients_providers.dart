@@ -30,6 +30,17 @@ final clientsProvider = FutureProvider<List<Client>>((ref) async {
     rethrow;
   }
 });
+final clientByIdProvider = FutureProvider.family<Client?, String>((ref, clientId) async {
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  if (policy?.allows(CodexPermission.viewClients) != true) return null;
+  try {
+    return await ref.watch(clientsRepositoryProvider).getClientById(clientId);
+  } catch (error, stackTrace) {
+    AppLogger.error('Client detail loading failed', error, stackTrace);
+    rethrow;
+  }
+});
+
 final clientsDashboardCountProvider = FutureProvider<int>((ref) async {
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
   if (policy?.allows(CodexPermission.viewClients) != true) return 0;
@@ -78,6 +89,7 @@ class ClientsActions {
     try {
       await ref.read(clientsRepositoryProvider).saveClient(client);
       ref.invalidate(clientsProvider);
+      ref.invalidate(clientByIdProvider(client.id));
       ref.invalidate(clientsDashboardCountProvider);
     } catch (error, stackTrace) {
       AppLogger.error('Client save failed', error, stackTrace);
@@ -88,6 +100,7 @@ class ClientsActions {
     try {
       await ref.read(clientsRepositoryProvider).archiveClient(id);
       ref.invalidate(clientsProvider);
+      ref.invalidate(clientByIdProvider(id));
       ref.invalidate(clientsDashboardCountProvider);
     } catch (error, stackTrace) {
       AppLogger.error('Client archive failed', error, stackTrace);
@@ -99,6 +112,7 @@ class ClientsActions {
     try {
       await ref.read(clientsRepositoryProvider).restoreClient(id);
       ref.invalidate(clientsProvider);
+      ref.invalidate(clientByIdProvider(id));
       ref.invalidate(clientsDashboardCountProvider);
     } catch (error, stackTrace) {
       AppLogger.error('Client restore failed', error, stackTrace);

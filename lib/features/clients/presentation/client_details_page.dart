@@ -199,6 +199,7 @@ class ClientDetailsPage extends ConsumerWidget {
         throw StateError(codexText(context, 'لم يتم تسجيل التحقق؛ ربما لم يعد العميل متاحًا أو لا تملك الصلاحية.'));
       }
       ref.invalidate(clientsProvider);
+      ref.invalidate(clientByIdProvider(client.id));
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(codexText(context, 'تم تسجيل التحقق اليدوي من رقم الهاتف.'))),
@@ -280,13 +281,13 @@ class ClientDetailsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final clients = ref.watch(clientsProvider);
+    final clientAsync = ref.watch(clientByIdProvider(clientId));
     final policy = ref.watch(accessPolicyProvider);
     final activities = ref.watch(clientActivitiesProvider(clientId));
     final assignmentHistory = ref.watch(clientAssignmentHistoryProvider(clientId));
     final assigneeNames = ref.watch(clientAssigneeNamesProvider).valueOrNull ?? const <String, String>{};
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
-    return Directionality(textDirection: Directionality.of(context), child: Scaffold(appBar: AppBar(title: Text(codexText(context, 'تفاصيل العميل')), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())), body: clients.when(
+    return Directionality(textDirection: Directionality.of(context), child: Scaffold(appBar: AppBar(title: Text(codexText(context, 'تفاصيل العميل')), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())), body: clientAsync.when(
       loading: () => const CodexLoadingSkeleton(),
       error: (error, _) => Center(child: Padding(
         padding: const EdgeInsets.all(24),
@@ -294,16 +295,14 @@ class ClientDetailsPage extends ConsumerWidget {
           Text(codexText(context, 'تعذر تحميل بيانات العميل. تحقق من اتصالك وصلاحياتك ثم حاول مرة أخرى.'), textAlign: TextAlign.center),
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: () => ref.invalidate(clientsProvider),
+            onPressed: () => ref.invalidate(clientByIdProvider(clientId)),
             icon: const Icon(Icons.refresh),
             label: Text(codexText(context, 'إعادة المحاولة')),
           ),
         ]),
       )),
-      data: (items) {
-        final matches = items.where((item) => item.id == clientId);
-        if (matches.isEmpty) return Center(child: Text(codexText(context, 'العميل غير موجود')));
-        final client = matches.first;
+      data: (client) {
+        if (client == null) return Center(child: Text(codexText(context, 'العميل غير موجود')));
         final phoneCanBeVerified = client.hasUsablePhone;
         final importedLead = client.isImportedLead;
         final phoneVerified = client.isPhoneManuallyVerified;

@@ -3,6 +3,7 @@ import '../domain/client.dart';
 
 abstract interface class ClientsRepository {
   Future<List<Client>> getClients({bool includeArchived = false});
+  Future<Client?> getClientById(String id);
   Future<int> getActiveClientCount();
   Future<void> saveClient(Client client);
   Future<void> archiveClient(String id);
@@ -26,32 +27,19 @@ class SupabaseClientsRepository implements ClientsRepository {
         .order('created_at', ascending: false)
         .order('id', ascending: true)
         .range(offset, offset + pageSize - 1);
-      clients.addAll(rows.map((row) => Client(
-        id: row['id'] as String,
-        name: row['full_name'] as String? ?? '',
-        company: row['company_name'] as String? ?? '',
-        phone: row['phone'] as String? ?? '',
-        email: row['email'] as String? ?? '',
-        status: _statusFromDb(row['status'] as String?),
-        notes: row['notes'] as String? ?? '',
-        assignedToUserId: row['assigned_to_user_id'] as String?,
-        createdByUserId: row['created_by_user_id'] as String?,
-        source: row['source'] as String?,
-        address: row['address'] as String? ?? '',
-        customFields: row['custom_fields'] is Map
-            ? Map<String, dynamic>.from(row['custom_fields'] as Map)
-            : const {},
-        importBatchId: row['import_batch_id'] as String?,
-        lastContactedAt: row['last_contacted_at'] as String?,
-        nextFollowUpAt: row['next_follow_up_at'] as String?,
-        createdAt: row['created_at'] as String?,
-        updatedAt: row['updated_at'] as String?,
-        isArchived: row['is_archived'] as bool? ?? false,
-      )));
+      clients.addAll(rows.map(_clientFromRow));
       if (rows.length < pageSize) break;
       offset += pageSize;
     }
     return clients;
+  }
+
+  @override
+  Future<Client?> getClientById(String id) async {
+    final row = await _client.from('clients').select(
+      'id,full_name,company_name,phone,email,address,status,notes,assigned_to_user_id,created_by_user_id,source,custom_fields,import_batch_id,last_contacted_at,next_follow_up_at,created_at,updated_at,is_archived',
+    ).eq('id', id).maybeSingle();
+    return row == null ? null : _clientFromRow(Map<String, dynamic>.from(row));
   }
 
   @override
@@ -124,6 +112,13 @@ class DemoClientsRepository implements ClientsRepository {
   Future<List<Client>> getClients({bool includeArchived = false}) async =>
       List.unmodifiable(_clients.where((client) => client.isArchived == includeArchived));
   @override
+  Future<Client?> getClientById(String id) async {
+    for (final client in _clients) {
+      if (client.id == id) return client;
+    }
+    return null;
+  }
+  @override
   Future<int> getActiveClientCount() async =>
       _clients.where((client) => !client.isArchived).length;
 
@@ -163,6 +158,29 @@ class DemoClientsRepository implements ClientsRepository {
     );
   }
 }
+
+Client _clientFromRow(Map<String, dynamic> row) => Client(
+  id: row['id'] as String,
+  name: row['full_name'] as String? ?? '',
+  company: row['company_name'] as String? ?? '',
+  phone: row['phone'] as String? ?? '',
+  email: row['email'] as String? ?? '',
+  status: _statusFromDb(row['status'] as String?),
+  notes: row['notes'] as String? ?? '',
+  assignedToUserId: row['assigned_to_user_id'] as String?,
+  createdByUserId: row['created_by_user_id'] as String?,
+  source: row['source'] as String?,
+  address: row['address'] as String? ?? '',
+  customFields: row['custom_fields'] is Map
+      ? Map<String, dynamic>.from(row['custom_fields'] as Map)
+      : const {},
+  importBatchId: row['import_batch_id'] as String?,
+  lastContactedAt: row['last_contacted_at'] as String?,
+  nextFollowUpAt: row['next_follow_up_at'] as String?,
+  createdAt: row['created_at'] as String?,
+  updatedAt: row['updated_at'] as String?,
+  isArchived: row['is_archived'] as bool? ?? false,
+);
 
 ClientStatus _statusFromDb(String? value) => switch (value) {
   'contacted' => ClientStatus.contacted,
