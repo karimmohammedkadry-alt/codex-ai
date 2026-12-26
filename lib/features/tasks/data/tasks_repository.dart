@@ -124,36 +124,37 @@ class SupabaseTasksRepository implements TasksRepository {
         .neq('status', 'cancelled')
         .count(CountOption.exact)).count;
 
-    final counts = await Future.wait([
+    final summaryResults = await Future.wait([
       _client.from('tasks').count(CountOption.exact).then((r) => r.count),
       countOpen(),
       countOverdue(),
+      pendingStatuses.isEmpty
+          ? Future.value(const <dynamic>[])
+          : _client.from('tasks')
+              .select('id,status,due_at')
+              .inFilter('id', pendingStatuses.keys.toList(growable: false)),
     ]);
-    var openCount = counts[1];
-    var overdueCount = counts[2];
+    final totalCount = summaryResults[0] as int;
+    var openCount = summaryResults[1] as int;
+    var overdueCount = summaryResults[2] as int;
 
-    if (pendingStatuses.isNotEmpty) {
-      final currentRows = await _client.from('tasks')
-          .select('id,status,due_at')
-          .inFilter('id', pendingStatuses.keys.toList(growable: false));
-      for (final row in currentRows) {
-        final currentStatus = row['status'] as String? ?? 'todo';
-        final nextStatus = pendingStatuses[row['id'] as String];
-        if (nextStatus == null) continue;
-        final wasOpen = currentStatus != 'done' && currentStatus != 'cancelled';
-        final willBeOpen = nextStatus != 'done' && nextStatus != 'cancelled';
-        final dueAt = DateTime.tryParse(row['due_at'] as String? ?? '')?.toUtc();
-        final isOverdue = dueAt != null && dueAt.isBefore(now);
-        if (wasOpen != willBeOpen) {
-          openCount += willBeOpen ? 1 : -1;
-          if (isOverdue) overdueCount += willBeOpen ? 1 : -1;
-        }
+    for (final row in summaryResults[3] as List<dynamic>) {
+      final currentStatus = row['status'] as String? ?? 'todo';
+      final nextStatus = pendingStatuses[row['id'] as String];
+      if (nextStatus == null) continue;
+      final wasOpen = currentStatus != 'done' && currentStatus != 'cancelled';
+      final willBeOpen = nextStatus != 'done' && nextStatus != 'cancelled';
+      final dueAt = DateTime.tryParse(row['due_at'] as String? ?? '')?.toUtc();
+      final isOverdue = dueAt != null && dueAt.isBefore(now);
+      if (wasOpen != willBeOpen) {
+        openCount += willBeOpen ? 1 : -1;
+        if (isOverdue) overdueCount += willBeOpen ? 1 : -1;
       }
     }
     return {
-      'total': counts[0],
-      'open': openCount.clamp(0, counts[0]).toInt(),
-      'overdue': overdueCount.clamp(0, counts[0]).toInt(),
+      'total': totalCount,
+      'open': openCount.clamp(0, totalCount).toInt(),
+      'overdue': overdueCount.clamp(0, totalCount).toInt(),
     };
   }
 
