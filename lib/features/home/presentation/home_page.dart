@@ -63,8 +63,10 @@ class HomePage extends ConsumerWidget {
     final canReadTasks = policy?.allows(CodexPermission.viewTasks) == true ||
         policy?.allows(CodexPermission.manageTasks) == true;
     final tasks = canReadTasks ? ref.watch(tasksProvider) : null;
-    final activities = policy?.allows(CodexPermission.viewCrm) == true
-        ? ref.watch(crmActivitiesProvider) : null;
+    final crmSummary = policy?.allows(CodexPermission.viewCrm) == true
+        ? ref.watch(crmDashboardSummaryProvider) : null;
+    final recentActivities = policy?.allows(CodexPermission.viewCrm) == true
+        ? ref.watch(crmDashboardRecentActivitiesProvider) : null;
     final theme = Theme.of(context);
     return Directionality(textDirection: Directionality.of(context), child: Scaffold(
       appBar: MediaQuery.sizeOf(context).width < 850 ? AppBar(
@@ -193,9 +195,9 @@ class HomePage extends ConsumerWidget {
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام مفتوحة'), icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج متابعة'))),
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام متأخرة'), icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.dueAt?.isBefore(DateTime.now()) == true && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج تدخل'))),
                 ],
-                if (activities != null) ...[
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'أنشطة CRM'), icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تفاعلات الفريق مع العملاء'))),
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'متابعات معلقة'), icon: Icons.event_repeat_outlined, color: const Color(0xFF0891B2), value: activities.when(data: (v) => '${v.where((a) => a.isFollowUp && a.status == CrmFollowUpStatus.pending).length}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'فرص لا تفقدها'))),
+                if (crmSummary != null) ...[
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'أنشطة CRM'), icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: crmSummary.when(data: (v) => '${v['activities'] ?? 0}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تفاعلات الفريق مع العملاء'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'متابعات معلقة'), icon: Icons.event_repeat_outlined, color: const Color(0xFF0891B2), value: crmSummary.when(data: (v) => '${v['pendingFollowUps'] ?? 0}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'فرص لا تفقدها'))),
                 ],
               ]);
             }),
@@ -238,17 +240,14 @@ class HomePage extends ConsumerWidget {
                 ),
               ]))),
             ],
-            if (activities != null) ...[
+            if (recentActivities != null) ...[
               const SizedBox(height: 10),
               Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [Expanded(child: Text(codexText(context, 'آخر نشاطات CRM'), style: TextStyle(fontWeight: FontWeight.w800))), TextButton(onPressed: () => context.go('/crm'), child: Text(codexText(context, 'عرض الكل')))]),
-                activities.when(
+                recentActivities.when(
                   loading: () => const LinearProgressIndicator(),
                   error: (_,__) => Text(codexText(context, 'تعذر تحميل نشاطات CRM.')),
-                  data: (items) {
-                    // CRM repository returns the merged timeline newest-first.
-                    // Avoid copying and sorting the complete activity history here.
-                    final recent = items.take(4).toList(growable: false);
+                  data: (recent) {
                     if (recent.isEmpty) return Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(codexText(context, 'لا توجد نشاطات مسجلة بعد.')));
                     return Column(children: recent.map((activity) => ListTile(
                       dense: true, contentPadding: EdgeInsets.zero,
