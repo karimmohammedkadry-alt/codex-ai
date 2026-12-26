@@ -390,16 +390,28 @@ class _MetricCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: onRetry,
-                    icon: const Icon(Icons.refresh_rounded, size: 15),
-                    label: Text(codexText(context, 'إعادة المحاولة')),
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                  ),
+                  child: compact
+                      ? IconButton(
+                          onPressed: onRetry,
+                          tooltip: codexText(context, 'إعادة المحاولة'),
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 32,
+                            minHeight: 32,
+                          ),
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                        )
+                      : TextButton.icon(
+                          onPressed: onRetry,
+                          icon: const Icon(Icons.refresh_rounded, size: 15),
+                          label: Text(codexText(context, 'إعادة المحاولة')),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
                 ),
               ],
             ],
