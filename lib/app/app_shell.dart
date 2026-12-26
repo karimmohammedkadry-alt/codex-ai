@@ -1353,6 +1353,7 @@ String _menuRoute(String label) => switch (label) {
   'الشيفتات وجداول الدوام' => '/attendance/shifts',
   'إدارة المستخدمين' || 'المستخدمون' => '/users',
   'إدارة CODEX / ERP' || 'المالية والتشغيل' => '/erp',
+  'مركز الموافقات' => '/approvals',
   'التقارير والتحليلات' => '/reports',
   'الإشعارات' => '/notifications',
   'مساعد CODEX' => '/ai',
