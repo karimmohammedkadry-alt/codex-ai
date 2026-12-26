@@ -88,7 +88,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     ]);
     final aiRequests = policy.allows(CodexPermission.viewAi)
         ? await db.from('codex_ai_automation_requests')
-            .select('id,trigger_event,status,created_at,result_summary,error_message,agent_run_id,attempt_count')
+            .select('id,trigger_event,status,created_at,result_summary,error_message,agent_run_id,attempt_count,lease_expires_at')
             .order('created_at', ascending: false)
             .limit(200)
         : <dynamic>[];
@@ -110,6 +110,16 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     'expired'=>codexText(context, 'انتهت المهلة'),
     _=>codexText(context, 'حالة غير معروفة'),
   };
+  bool _canRetryAiRequest(Map<String, dynamic> request) {
+    final attempts = request['attempt_count'] as int? ?? 0;
+    if (attempts >= 3) return false;
+    final status = request['status']?.toString();
+    if (status == 'pending' || status == 'failed') return true;
+    if (status != 'processing') return false;
+    final lease = DateTime.tryParse(request['lease_expires_at']?.toString() ?? '');
+    return lease != null && !lease.isAfter(DateTime.now().toUtc());
+  }
+
   bool _canViewAiRequests() =>
       ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.viewAi) ?? false;
 
@@ -318,7 +328,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
                       '${request['error_message'] == null ? '' : '\n${request['error_message']}'}',
                     ),
                     isThreeLine: request['result_summary'] != null || request['error_message'] != null,
-                    trailing: (request['status'] == 'pending' || request['status'] == 'failed') && (request['attempt_count'] as int? ?? 0) < 3
+                    trailing: _canRetryAiRequest(request)
                         ? FilledButton.tonalIcon(
                             onPressed: _runningAiRequests.contains(request['id']?.toString())
                                 ? null
