@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:codex_system/core/updates/codex_update_service.dart';
 
@@ -32,5 +33,18 @@ void main() {
     test('accepts hyphenated new year alias', () {
       expect(parseCodexCampaign('new-year'), CodexCampaign.newYear);
     });
+  });
+
+  test('all four seasonal illustrations are bundled as SVG assets', () async {
+    const assets = [
+      'assets/images/campaigns/standard.svg',
+      'assets/images/campaigns/new_year.svg',
+      'assets/images/campaigns/ramadan.svg',
+      'assets/images/campaigns/eid.svg',
+    ];
+    for (final asset in assets) {
+      final source = await rootBundle.loadString(asset);
+      expect(source.trimLeft(), startsWith('<svg'));
+    }
   });
 }
