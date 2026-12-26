@@ -236,14 +236,14 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
       }.contains(defaultTargetPlatform);
 
       if (kIsWeb || isDesktop) {
-        final savedPath = await FilePicker.platform.saveFile(
+        final savedUri = await FilePicker.saveFile(
           dialogTitle: codexText(context, 'حفظ تقرير CODEX'),
           fileName: filename,
-          type: FileType.custom,
-          allowedExtensions: const ['pdf'],
           bytes: bytes,
+          mimeType: 'application/pdf',
+          allowedExtensions: const ['pdf'],
         );
-        if (savedPath == null) return;
+        if (savedUri == null) return;
       } else {
         // Mobile platforms present the native share sheet so the user can
         // save the PDF to Files/Downloads or send it to an installed app.
