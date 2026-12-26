@@ -51,7 +51,18 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   }
 
   Future<void> _refresh() async {
-    setState(() { _error = null; _users = _load(); });
+    final next = _load();
+    setState(() {
+      _error = null;
+      _users = next;
+    });
+    try {
+      await next;
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = 'تعذر تحديث قائمة المستخدمين. القائمة السابقة ما زالت ظاهرة.');
+      }
+    }
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -721,10 +732,11 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     body: FutureBuilder<List<ManagedUser>>(
       future: _users,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
+        // Keep the previous directory visible while a mutation refreshes it.
+        if (!snapshot.hasData && snapshot.connectionState != ConnectionState.done) {
           return const CodexLoadingSkeleton();
         }
-        if (snapshot.hasError) {
+        if (!snapshot.hasData && snapshot.hasError) {
           return _ErrorPanel(
             message: 'تعذر تحميل بيانات الموظفين. حاول مرة أخرى.',
             onRetry: _refresh,
