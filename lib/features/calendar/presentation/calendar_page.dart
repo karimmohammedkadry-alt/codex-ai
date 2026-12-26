@@ -337,11 +337,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
             children: [
-              CodexPageHeader(
-                icon: Icons.calendar_month_rounded,
-                title: codexText(context, 'كل مواعيد شغلك في مكان واحد'),
-                subtitle: codexText(context, 'المهام والمشروعات وجدول المحتوى'),
-              ),
+              _CalendarHero(total: events.length, selected: dayEvents.length, today: events.where((event) => DateUtils.isSameDay(event.date, DateTime.now())).length),
               const SizedBox(height: 16),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final kind in _CalendarKind.values)
@@ -455,6 +451,56 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   }
 }
 
+class _CalendarHero extends StatelessWidget {
+  const _CalendarHero({required this.total, required this.selected, required this.today});
+  final int total, selected, today;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: theme.dividerColor.withOpacity(.7))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 46, height: 46, decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.09), borderRadius: BorderRadius.circular(14)), child: Icon(Icons.calendar_month_rounded, color: theme.colorScheme.primary)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(codexText(context, 'مركز العمليات / الجدول الزمني'), style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w900, letterSpacing: .5)),
+            const SizedBox(height: 4),
+            Text(codexText(context, 'التقويم الموحد'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          ])),
+        ]),
+        const SizedBox(height: 8),
+        Text(codexText(context, 'شوف المهام ومواعيد تسليم المشاريع وأحداث المحتوى في جدول واحد، وحدد اليوم لمراجعة تفاصيله.'), style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5)),
+        const SizedBox(height: 13),
+        Row(children: [
+          Expanded(child: _CalendarMetric(label: codexText(context, 'كل الأحداث'), value: total, icon: Icons.event_note_rounded)),
+          const SizedBox(width: 8),
+          Expanded(child: _CalendarMetric(label: codexText(context, 'أحداث اليوم'), value: today, icon: Icons.today_rounded)),
+          const SizedBox(width: 8),
+          Expanded(child: _CalendarMetric(label: codexText(context, 'اليوم المحدد'), value: selected, icon: Icons.event_available_outlined)),
+        ]),
+      ]),
+    );
+  }
+}
+class _CalendarMetric extends StatelessWidget {
+  const _CalendarMetric({required this.label, required this.value, required this.icon});
+  final String label;
+  final int value;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(.42), borderRadius: BorderRadius.circular(13)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, size: 17, color: Theme.of(context).colorScheme.primary),
+      const SizedBox(height: 5),
+      Text('$value', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+    ]),
+  );
+}
 class _Weekday extends StatelessWidget {
   const _Weekday(this.label);
   final String label;
