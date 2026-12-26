@@ -137,14 +137,14 @@ begin
     raise exception 'Active status is required' using errcode = '22023';
   end if;
 
+  if v_actor_uid is null or private.current_codex_role_key() is distinct from 'owner' then
+    raise exception 'Only an active Owner can activate or deactivate users' using errcode = '42501';
+  end if;
+
   if not p_is_active then
     perform pg_catalog.pg_advisory_xact_lock(
       pg_catalog.hashtextextended('codex_active_owner_guard', 0)
     );
-  end if;
-
-  if v_actor_uid is null or private.current_codex_role_key() is distinct from 'owner' then
-    raise exception 'Only an active Owner can activate or deactivate users' using errcode = '42501';
   end if;
 
   if p_target_uid is null or p_target_uid = v_actor_uid then
