@@ -154,23 +154,49 @@ class _EntryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final error = entry.level == AppLogLevel.error;
-    final color = error ? Colors.red.shade700 : Colors.orange.shade800;
+    final accent = error ? colors.error : Colors.orange.shade800;
     final time = entry.occurredAt.toLocal().toString().split('.').first;
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 9),
+      clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
-        leading: Icon(error ? Icons.error_outline : Icons.warning_amber_rounded, color: color),
-        title: Text(entry.message, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text('${error ? (isArabic ? 'خطأ' : 'Error') : (isArabic ? 'تحذير' : 'Warning')} • $time${entry.occurrences > 1 ? ' • ${isArabic ? 'تكررت' : 'Repeated'} ${entry.occurrences} ${isArabic ? 'مرات' : 'times'}' : ''}'),
+        tilePadding: const EdgeInsetsDirectional.fromSTEB(14, 7, 10, 7),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: accent.withOpacity(.09),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            error ? Icons.error_outline_rounded : Icons.warning_amber_rounded,
+            color: accent,
+          ),
+        ),
+        title: Text(
+          entry.message,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            '${error ? (isArabic ? 'خطأ' : 'Error') : (isArabic ? 'تحذير' : 'Warning')} • $time${entry.occurrences > 1 ? ' • ${isArabic ? 'تكررت' : 'Repeated'} ${entry.occurrences} ${isArabic ? 'مرات' : 'times'}' : ''}',
+          ),
+        ),
+        trailing: Icon(Icons.expand_more_rounded, color: colors.onSurfaceVariant),
         children: [
           _Detail(label: isArabic ? 'المكان' : 'Location', value: entry.location),
           if (entry.occurrences > 1)
             _Detail(label: isArabic ? 'أول ظهور' : 'First seen', value: entry.firstOccurredAt.toLocal().toString().split('.').first),
           _Detail(label: isArabic ? 'السبب المحتمل' : 'Likely cause', value: entry.cause),
           _Detail(label: isArabic ? 'الحل المقترح' : 'Suggested resolution', value: entry.recommendation),
-          if (entry.details.isNotEmpty) _Detail(label: isArabic ? 'تفاصيل الخطأ' : 'Error details', value: entry.details),
+          if (entry.details.isNotEmpty)
+            _Detail(label: isArabic ? 'تفاصيل الخطأ' : 'Error details', value: entry.details),
         ],
       ),
     );
@@ -193,21 +219,55 @@ class _Detail extends StatelessWidget {
 }
 
 class _Metric extends StatelessWidget {
-  const _Metric({required this.label, required this.count, required this.icon, this.danger = false});
+  const _Metric({
+    required this.label,
+    required this.count,
+    required this.icon,
+    this.danger = false,
+  });
   final String label;
   final int count;
   final IconData icon;
   final bool danger;
+
   @override
-  Widget build(BuildContext context) => Card(child: Padding(
-    padding: const EdgeInsets.all(10),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, color: danger ? Colors.red : CodexColors.primary),
-      const SizedBox(height: 7),
-      Text('$count', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
-      Text(label, style: Theme.of(context).textTheme.bodySmall),
-    ]),
-  ));
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final accent = danger ? colors.error : colors.primary;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: accent.withOpacity(.09),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: accent, size: 20),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$count',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  Text(label, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _Denied extends StatelessWidget {
