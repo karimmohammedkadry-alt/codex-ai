@@ -447,7 +447,7 @@ class _ClientsWorkspaceHeader extends StatelessWidget {
           Container(width: 46, height: 46, decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(14)), child: Icon(archived ? Icons.archive_outlined : Icons.groups_2_outlined, color: CodexColors.primary)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(codexText(context, 'BUSINESS HUB  /  CLIENTS'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .7)),
+            Text(codexText(context, 'مركز الأعمال / العملاء'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .7)),
             const SizedBox(height: 3),
             Text(codexText(context, archived ? 'أرشيف العملاء' : 'قاعدة علاقات العملاء'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
           ])),
