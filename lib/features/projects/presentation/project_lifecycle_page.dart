@@ -17,6 +17,8 @@ class ProjectLifecyclePage extends ConsumerStatefulWidget {
 class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> with SingleTickerProviderStateMixin {
   late final TabController _tabs;
   late Future<_LifecycleData> _future;
+  _LifecycleData? _cachedData;
+  bool _refreshing = false;
 
   static const _phaseLabels = {
     'planning': 'التخطيط',
@@ -112,7 +114,25 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     );
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (_refreshing) return;
+    setState(() {
+      _refreshing = true;
+      _future = _load();
+    });
+    _future.then(
+      (data) {
+        if (mounted) setState(() => _cachedData = data);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (mounted && _cachedData != null) {
+          _notice('تعذر تحديث دورة حياة المشروع. البيانات الحالية ما زالت معروضة.');
+        }
+      },
+    ).whenComplete(() {
+      if (mounted) setState(() => _refreshing = false);
+    });
+  }
 
   Future<void> _editTaskSchedule(Map<String, dynamic> task) async {
     final db = ref.read(supabaseClientProvider);
@@ -452,14 +472,17 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
         body: FutureBuilder<_LifecycleData>(
           future: _future,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
-            if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (snapshot.hasData) _cachedData = snapshot.data;
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                snapshot.data == null && _cachedData == null) return const CodexLoadingSkeleton();
+            if (snapshot.hasError && _cachedData == null) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(codexText(context, 'تعذر تحميل دورة حياة المشروع')),
               TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
             ]));
-            final data = snapshot.data!;
+            final data = snapshot.data ?? _cachedData!;
             return Column(
               children: [
+                if (_refreshing) const LinearProgressIndicator(minHeight: 2),
                 const Padding(
                   padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
                   child: const _ProjectLifecycleHero(),
@@ -492,17 +515,18 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
         floatingActionButton: FutureBuilder<_LifecycleData>(
           future: _future,
           builder: (context, snapshot) {
-            if (!snapshot.hasData) return const SizedBox.shrink();
+            final data = snapshot.data ?? _cachedData;
+            if (data == null) return const SizedBox.shrink();
             return AnimatedBuilder(
               animation: _tabs,
               builder: (context, _) {
                 final index = _tabs.index;
                 final canAdd = [canManagePhases, false, canManageQa, canCreateBug, canManageDeployments][index];
                 final canAddPhase = index != 0 ||
-                    _phaseLabels.keys.any((key) => !snapshot.data!.phases.any((phase) => phase['phase_key'] == key));
+                    _phaseLabels.keys.any((key) => !data.phases.any((phase) => phase['phase_key'] == key));
                 if (!canAdd || !canAddPhase) return const SizedBox.shrink();
                 return FloatingActionButton.extended(
-                  onPressed: () => _addRecord(index, snapshot.data!),
+                  onPressed: () => _addRecord(index, data),
                   icon: const Icon(Icons.add),
                   label: Text(codexText(context, ['مرحلة جديدة','','اختبار جديد','تسجيل عيب','تسجيل نشر'][index])),
                 );
