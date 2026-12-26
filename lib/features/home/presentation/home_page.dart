@@ -51,7 +51,7 @@ class HomePage extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(wide ? 30 : 16, 20, wide ? 30 : 16, 32),
           children: [
             Container(
-              padding: EdgeInsets.all(wide ? 26 : 20),
+              padding: EdgeInsets.all(wide ? 28 : constraints.maxWidth < 380 ? 16 : 20),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   begin: Alignment.topRight,
@@ -123,7 +123,7 @@ class HomePage extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 25),
+                  SizedBox(height: wide ? 28 : constraints.maxWidth < 380 ? 18 : 23),
                   Text(
                     greeting,
                     style: TextStyle(
@@ -152,7 +152,7 @@ class HomePage extends ConsumerWidget {
             ]),
             const SizedBox(height: 12),
             LayoutBuilder(builder: (context, c) {
-              final cols = c.maxWidth >= 900 ? 4 : c.maxWidth >= 560 ? 2 : 1;
+              final cols = c.maxWidth >= 1100 ? 4 : c.maxWidth >= 560 ? 2 : c.maxWidth >= 340 ? 2 : 1;
               final width = (c.maxWidth - (cols - 1) * 12) / cols;
               return Wrap(spacing: 12, runSpacing: 12, children: [
                 if (clients != null)
@@ -236,7 +236,7 @@ class HomePage extends ConsumerWidget {
             Text(codexText(context, 'الوصول السريع'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
             const SizedBox(height: 12),
             LayoutBuilder(builder: (context, c) {
-              final cols = c.maxWidth >= 900 ? 3 : c.maxWidth >= 560 ? 2 : 1;
+              final cols = c.maxWidth >= 1000 ? 3 : c.maxWidth >= 560 ? 2 : c.maxWidth >= 380 ? 2 : 1;
               final width = (c.maxWidth - (cols - 1) * 12) / cols;
               final policy = access.valueOrNull;
               return Wrap(spacing: 12, runSpacing: 12, children: [
@@ -282,35 +282,48 @@ class _MetricCard extends StatelessWidget {
   final String foot;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: color.withOpacity(.10),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 20),
-            ),
-            const Spacer(),
-            Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w900,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            )),
-          ]),
-          const SizedBox(height: 12),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-          const SizedBox(height: 4),
-          Text(foot, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final compact = constraints.maxWidth < 190;
+      return Card(
+        child: Padding(
+          padding: EdgeInsets.all(compact ? 11 : 15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Container(
+                  width: compact ? 32 : 38,
+                  height: compact ? 32 : 38,
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(.10),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: color, size: compact ? 17 : 20),
+                ),
+                const Spacer(),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    )),
+                  ),
+                ),
+              ]),
+              SizedBox(height: compact ? 9 : 12),
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: compact ? 11 : 13)),
+              const SizedBox(height: 4),
+              Text(foot, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: compact ? 9 : 10)),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
 
