@@ -661,14 +661,17 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-class _WorkspaceTopBar extends StatelessWidget {
+class _WorkspaceTopBar extends ConsumerWidget {
   const _WorkspaceTopBar({required this.onSearch});
   final VoidCallback onSearch;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final languageCode = Localizations.localeOf(context).languageCode;
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canViewNotifications = policy?.allowsLocation('/notifications') ?? false;
+    final canViewProfile = policy?.allowsLocation('/profile') ?? false;
     return Material(
       color: theme.colorScheme.surface,
       child: LayoutBuilder(builder: (context, constraints) {
@@ -734,16 +737,18 @@ class _WorkspaceTopBar extends StatelessWidget {
                 ),
               ),
             const SizedBox(width: 8),
-            IconButton(
-              tooltip: _localizedMenuText('الإشعارات', languageCode),
-              onPressed: () => context.go('/notifications'),
-              icon: const Icon(Icons.notifications_none_rounded),
-            ),
-            IconButton(
-              tooltip: _localizedMenuText('الملف الشخصي', languageCode),
-              onPressed: () => context.go('/profile'),
-              icon: const Icon(Icons.account_circle_outlined),
-            ),
+            if (canViewNotifications)
+              IconButton(
+                tooltip: _localizedMenuText('الإشعارات', languageCode),
+                onPressed: () => context.go('/notifications'),
+                icon: const Icon(Icons.notifications_none_rounded),
+              ),
+            if (canViewProfile)
+              IconButton(
+                tooltip: _localizedMenuText('الملف الشخصي', languageCode),
+                onPressed: () => context.go('/profile'),
+                icon: const Icon(Icons.account_circle_outlined),
+              ),
           ]),
         );
       }),
