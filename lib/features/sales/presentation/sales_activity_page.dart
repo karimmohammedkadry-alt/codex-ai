@@ -16,6 +16,7 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
   late Future<_SalesActivityData> _future;
   _SalesActivityData? _cachedData;
   bool _refreshing = false;
+  bool _refreshRequested = false;
 
   static const _stages = {
     'lead': 'عميل محتمل', 'qualified': 'مؤهل', 'proposal': 'عرض سعر',
@@ -74,7 +75,10 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
   }
 
   void _refresh() {
-    if (_refreshing) return;
+    if (_refreshing) {
+      _refreshRequested = true;
+      return;
+    }
     setState(() {
       _refreshing = true;
       _future = _load();
@@ -87,7 +91,12 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
         if (mounted) _message('تعذر تحديث سجل المتابعة. البيانات المعروضة لم يتم مسحها.');
       },
     ).whenComplete(() {
-      if (mounted) setState(() => _refreshing = false);
+      if (mounted) {
+        final refreshAgain = _refreshRequested;
+        _refreshRequested = false;
+        setState(() => _refreshing = false);
+        if (refreshAgain) _refresh();
+      }
     });
   }
 
