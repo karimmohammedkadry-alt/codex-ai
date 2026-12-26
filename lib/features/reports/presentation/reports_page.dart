@@ -162,11 +162,18 @@ class OwnerWeeklyReportsPanel extends ConsumerStatefulWidget {
 
 class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPanel> {
   late Future<List<Map<String, dynamic>>> _future;
+  List<Map<String, dynamic>>? _cachedReports;
 
   @override
   void initState() {
     super.initState();
-    _future = _load();
+    _future = _loadAndCache();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadAndCache() async {
+    final reports = await _load();
+    _cachedReports = reports;
+    return reports;
   }
 
   Future<List<Map<String, dynamic>>> _load() async {
@@ -211,7 +218,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
     }).toList();
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() => setState(() => _future = _loadAndCache());
 
   Future<void> _downloadPath(String path) async {
     final client = ref.read(supabaseClientProvider);
@@ -321,16 +328,26 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
             FutureBuilder<List<Map<String, dynamic>>>(
               future: _future,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    _cachedReports == null) {
                   return const Padding(
                     padding: EdgeInsets.all(16),
                     child: Center(child: CircularProgressIndicator()),
                   );
                 }
-                if (snapshot.hasError) {
-                  return Text(codexText(context, 'تعذر تحميل تقارير المالك الآن. حاول مرة أخرى.'));
+                if (snapshot.hasError && _cachedReports == null) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(codexText(context, 'تعذر تحميل تقارير المالك الآن. حاول مرة أخرى.')),
+                      TextButton(
+                        onPressed: _refresh,
+                        child: Text(codexText(context, 'إعادة المحاولة')),
+                      ),
+                    ],
+                  );
                 }
-                final reports = snapshot.data ?? [];
+                final reports = snapshot.data ?? _cachedReports ?? [];
                 if (reports.isEmpty) {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
