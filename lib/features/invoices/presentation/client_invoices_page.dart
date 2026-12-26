@@ -56,6 +56,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  late Future<_InvoiceData> _future;
  _InvoiceData? _cachedData;
  bool _refreshing = false;
+  bool _refreshRequested = false;
  // Keep uncertain payment keys if the retry prompt is dismissed and reopened.
  final Map<String, String> _pendingPaymentKeys = {};
  final Map<String, String> _pendingPaymentFingerprints = {};
@@ -172,7 +173,10 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   return _InvoiceData(invoices,clients,itemsByInvoice,paymentsByInvoice,receiptsByPayment,reversalsByPayment);
  }
  void _refresh() {
-  if (_refreshing) return;
+  if (_refreshing) {
+      _refreshRequested = true;
+      return;
+    }
   setState(() {
    _refreshing = true;
    _future = _load();
@@ -185,7 +189,12 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     if (mounted) _message(codexText(context, 'تعذر تحديث الفواتير. البيانات المعروضة لم يتم مسحها.'));
    },
   ).whenComplete(() {
-   if (mounted) setState(() => _refreshing = false);
+   if (mounted) {
+        final refreshAgain = _refreshRequested;
+        _refreshRequested = false;
+        setState(() => _refreshing = false);
+        if (refreshAgain) _refresh();
+      }
   });
  }
  String _clientName(_InvoiceData d,String? id){
