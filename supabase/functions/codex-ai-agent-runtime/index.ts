@@ -12,6 +12,8 @@ const allowedOrigins = new Set([
   "https://codex-system-git-codex-phase1-core-redesign-a-8301ec-codex-7d26.vercel.app",
   "https://codex-system-codex-7d26.vercel.app",
   "https://codex-system-git-main-codex-7d26.vercel.app",
+  "https://codex-system-git-design-d9-visual-update-cent-7e2a56-codex-7d26.vercel.app",
+  "https://codex-system-o6qd3p9p6-codex-7d26.vercel.app",
 ]);
 
 function corsHeaders(origin: string | null): Headers {
