@@ -15,6 +15,11 @@ String codexText(BuildContext context, String arabic) {
 }
 
 const Map<String, String> _codexEnglish = {
+  "مركز الأعمال / العملاء": "Business Hub / Clients",
+  "مركز الأعمال / علاقات العملاء": "Business Hub / Customer Relations",
+  "مركز الأعمال / المبيعات": "Business Hub / Sales",
+  "قاعدة علاقات العملاء": "Customer directory",
+  "إجمالي العرض": "Quotation total",
   "إغلاق": "Close",
   "مساحة عمل CODEX": "CODEX Workspace",
   "لوحة متابعة أعمالك": "Your business overview",
