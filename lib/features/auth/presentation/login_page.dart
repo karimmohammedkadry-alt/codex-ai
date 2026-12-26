@@ -54,6 +54,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             username: _usernameController.text.trim(),
             password: _passwordController.text,
           );
+      TextInput.finishAutofillContext(shouldSave: true);
       if (mounted) context.go('/home');
     } catch (error, stackTrace) {
       AppLogger.error('Authentication sign-in failed', error, stackTrace);
@@ -120,7 +121,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
-                  child: Form(
+                  child: AutofillGroup(
+                    child: Form(
                     key: _formKey,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -252,6 +254,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ),
                         ),
                       ],
+                    ),
                     ),
                   ),
                 ),
