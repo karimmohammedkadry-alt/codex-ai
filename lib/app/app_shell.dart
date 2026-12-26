@@ -932,6 +932,7 @@ const _workspaceSearchItems = <_WorkspaceSearchItem>[
   _WorkspaceSearchItem('الفواتير', '/invoices', Icons.receipt_long_outlined, 'invoices'),
   _WorkspaceSearchItem('العقود', '/contracts', Icons.description_outlined, 'contracts'),
   _WorkspaceSearchItem('المالية والتشغيل', '/erp', Icons.account_balance_wallet_outlined, 'erp finance expenses'),
+  _WorkspaceSearchItem('مركز الموافقات', '/approvals', Icons.fact_check_outlined, 'approvals requests review'),
   _WorkspaceSearchItem('مركز المحادثات', '/chat', Icons.forum_outlined, 'chat messages'),
   _WorkspaceSearchItem('الموظفون والصلاحيات', '/users', Icons.manage_accounts_outlined, 'users employees permissions'),
   _WorkspaceSearchItem('الحضور والانصراف', '/attendance', Icons.access_time_outlined, 'attendance'),
