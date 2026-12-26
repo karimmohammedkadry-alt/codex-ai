@@ -706,7 +706,7 @@ class _WorkspaceTopBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _localizedMenuText('منصة إدارة الأعمال', languageCode),
+                  _localizedMenuText(_workspaceTitleForLocation(GoRouterState.of(context).matchedLocation), languageCode),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
@@ -749,6 +749,35 @@ class _WorkspaceTopBar extends StatelessWidget {
       }),
     );
   }
+}
+
+String _workspaceTitleForLocation(String location) {
+  if (location == '/' || location.startsWith('/home')) return 'الرئيسية';
+  if (location.startsWith('/clients')) return 'العملاء';
+  if (location.startsWith('/crm')) return 'CRM والمتابعات';
+  if (location.startsWith('/sales')) return 'المبيعات وعروض الأسعار';
+  if (location.startsWith('/contracts')) return 'العقود';
+  if (location.startsWith('/invoices')) return 'الفواتير';
+  if (location.startsWith('/projects')) return 'المشروعات';
+  if (location.startsWith('/tasks')) return 'المهام';
+  if (location.startsWith('/calendar')) return 'التقويم الموحد';
+  if (location.startsWith('/chat')) return 'مركز المحادثات';
+  if (location.startsWith('/users')) return 'الموظفون والصلاحيات';
+  if (location.startsWith('/attendance')) return 'الحضور والانصراف';
+  if (location.startsWith('/targets')) return 'الأهداف والأداء';
+  if (location.startsWith('/reports')) return 'التقارير والتحليلات';
+  if (location.startsWith('/notifications')) return 'الإشعارات';
+  if (location.startsWith('/profile')) return 'الملف الشخصي';
+  if (location.startsWith('/settings')) return 'الإعدادات';
+  if (location.startsWith('/ai')) return 'مساعد CODEX';
+  if (location.startsWith('/erp')) return 'المالية والتشغيل';
+  if (location.startsWith('/infrastructure')) return 'مراقبة البنية التحتية';
+  if (location.startsWith('/audit')) return 'سجل المراجعة';
+  if (location.startsWith('/integrations')) return 'التكاملات';
+  if (location.startsWith('/automation')) return 'الأتمتة';
+  if (location.startsWith('/knowledge')) return 'قاعدة المعرفة';
+  if (location.startsWith('/social')) return 'مركز السوشيال';
+  return 'منصة إدارة الأعمال';
 }
 
 class _WorkspaceSearchItem {
