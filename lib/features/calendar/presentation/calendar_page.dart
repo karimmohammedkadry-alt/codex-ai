@@ -34,6 +34,8 @@ class CalendarPage extends ConsumerStatefulWidget {
 
 class _CalendarPageState extends ConsumerState<CalendarPage> {
   late Future<List<_CalendarEvent>> _future;
+  List<_CalendarEvent>? _cachedEvents;
+  bool _refreshing = false;
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   DateTime _selected = DateUtils.dateOnly(DateTime.now());
   bool _weekView = false;
@@ -250,7 +252,27 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     );
   }
 
-  void _refresh() => setState(() => _future = _loadEvents());
+  void _refresh() {
+    if (_refreshing) return;
+    setState(() {
+      _refreshing = true;
+      _future = _loadEvents();
+    });
+    _future.then(
+      (events) {
+        if (mounted) setState(() => _cachedEvents = events);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (mounted && _cachedEvents != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(codexText(context, 'تعذر تحديث التقويم. الأحداث الحالية ما زالت معروضة.'))),
+          );
+        }
+      },
+    ).whenComplete(() {
+      if (mounted) setState(() => _refreshing = false);
+    });
+  }
   void _moveMonth(int amount) {
     setState(() {
       if (_weekView) {
@@ -295,10 +317,23 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
 
   @override
   Widget build(BuildContext context) {
-    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final policyState = ref.watch(accessPolicyProvider);
+    if (policyState.isLoading) {
+      return const Scaffold(body: CodexLoadingSkeleton());
+    }
+    if (policyState.hasError) {
+      return Scaffold(body: Center(child: TextButton.icon(
+        onPressed: () => ref.invalidate(accessPolicyProvider),
+        icon: const Icon(Icons.refresh),
+        label: Text(codexText(context, 'تعذر تحميل الصلاحيات. أعد المحاولة.')),
+      )));
+    }
+    final policy = policyState.valueOrNull;
     final canSeeAnything = policy != null && (
       policy.allows(CodexPermission.viewTasks) ||
+      policy.allows(CodexPermission.manageTasks) ||
       policy.allows(CodexPermission.viewProjects) ||
+      policy.allows(CodexPermission.manageProjects) ||
       policy.allows(CodexPermission.viewSocial)
     );
     if (!canSeeAnything) {
@@ -312,8 +347,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       body: FutureBuilder<List<_CalendarEvent>>(
         future: _future,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
-          if (snapshot.hasError) {
+          if (snapshot.hasData) _cachedEvents = snapshot.data;
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              snapshot.data == null && _cachedEvents == null) return const CodexLoadingSkeleton();
+          if (snapshot.hasError && _cachedEvents == null) {
             return Center(child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -326,7 +363,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
               ]),
             ));
           }
-          final events = (snapshot.data ?? [])
+          final events = (snapshot.data ?? _cachedEvents ?? <_CalendarEvent>[])
               .where((event) => _visibleKinds.contains(event.kind)).toList();
           final dayEvents = events.where((event) => DateUtils.isSameDay(event.date, _selected)).toList();
           final weekStart = DateUtils.dateOnly(_selected)
@@ -337,6 +374,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
             children: [
+              if (_refreshing) const LinearProgressIndicator(minHeight: 2),
               CodexPageHeader(
                 icon: Icons.calendar_month_rounded,
                 title: codexText(context, 'كل مواعيد شغلك في مكان واحد'),
