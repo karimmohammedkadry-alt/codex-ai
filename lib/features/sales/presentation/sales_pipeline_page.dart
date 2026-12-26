@@ -605,30 +605,50 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       children: [
         for (final row in data.quotations)
           Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.request_quote_outlined)),
-              title: Text(row['quote_number'] as String? ?? codexText(context, 'عرض سعر'), style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text('${_clientName(data,row['client_id'] as String?)} • ${_quoteStatuses[row['status']] ?? row['status']}'),
-              trailing: (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid) || canCreateInvoice || canManageContracts) ? PopupMenuButton<String>(
-                onSelected: (v) {
-                  if(v=='create_contract') {
-                    if(row['status']=='accepted') _createContractFromQuote(row);
-                    else _message('يجب قبول عرض السعر قبل إنشاء العقد.');
-                  } else if(v=='create_invoice') {
-                    if(row['status']=='accepted' && canCreateInvoice) _createInvoiceFromQuote(row);
-                  } else if (_quoteStatuses.containsKey(v) &&
-                      (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid))) {
-                    _changeQuoteStatus(row,v);
-                  }
-                },
-                itemBuilder: (_) => [
-                  if (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid))
-                    ..._quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))),
-                  if(row['status']=='accepted' && canManageContracts) PopupMenuItem(value:'create_contract',child:Text(codexText(context, 'إنشاء مسودة عقد'))),
-                  if(row['status']=='accepted' && canCreateInvoice) PopupMenuItem(value:'create_invoice',child:Text(codexText(context, 'إنشاء مسودة فاتورة'))),
-                ],
-              ) : Text('${_money((row['total_amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}'),
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(15),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(width: 40, height: 40, decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.request_quote_outlined, color: CodexColors.primary)),
+                  const SizedBox(width: 11),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(row['quote_number'] as String? ?? codexText(context, 'عرض سعر'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 3),
+                    Text(_clientName(data, row['client_id'] as String?), style: Theme.of(context).textTheme.bodySmall),
+                  ])),
+                  if (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid) || canCreateInvoice || canManageContracts)
+                    PopupMenuButton<String>(
+                      onSelected: (v) {
+                        if (v == 'create_contract') {
+                          if (row['status'] == 'accepted') _createContractFromQuote(row);
+                          else _message('يجب قبول عرض السعر قبل إنشاء العقد.');
+                        } else if (v == 'create_invoice') {
+                          if (row['status'] == 'accepted' && canCreateInvoice) _createInvoiceFromQuote(row);
+                        } else if (_quoteStatuses.containsKey(v) && (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid))) {
+                          _changeQuoteStatus(row, v);
+                        }
+                      },
+                      itemBuilder: (_) => [
+                        if (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid))
+                          ..._quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))),
+                        if (row['status'] == 'accepted' && canManageContracts) PopupMenuItem(value: 'create_contract', child: Text(codexText(context, 'إنشاء مسودة عقد'))),
+                        if (row['status'] == 'accepted' && canCreateInvoice) PopupMenuItem(value: 'create_invoice', child: Text(codexText(context, 'إنشاء مسودة فاتورة'))),
+                      ],
+                    ),
+                ]),
+                const SizedBox(height: 12),
+                Divider(color: CodexColors.border, height: 1),
+                const SizedBox(height: 11),
+                Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(codexText(context, 'إجمالي العرض'), style: Theme.of(context).textTheme.bodySmall),
+                    const SizedBox(height: 3),
+                    Text('${_money((row['total_amount'] as num?)?.toDouble() ?? 0)} ${row['currency']}', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                  ])),
+                  Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: CodexColors.surfaceSoft, borderRadius: BorderRadius.circular(20)), child: Text(codexText(context, _quoteStatuses[row['status']] ?? row['status']?.toString() ?? 'غير محدد'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800))),
+                ]),
+              ]),
             ),
           ),
       ],
