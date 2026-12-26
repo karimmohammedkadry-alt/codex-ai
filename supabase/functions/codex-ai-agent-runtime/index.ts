@@ -248,10 +248,10 @@ class ProviderRequestError extends Error {
 const FREE_PROVIDER_MODELS = {
   groq: "openai/gpt-oss-20b",
   cloudflare: "@cf/zai-org/glm-4.7-flash",
-  openrouter: "meta-llama/llama-3.3-70b-instruct:free",
+  openrouter: "openrouter/free",
 } as const;
 
-function providerCandidates(preferredProvider: string, preferredModel: string): ProviderCandidate[] {
+function providerCandidates(preferredProvider: string): ProviderCandidate[] {
   const candidates: ProviderCandidate[] = [];
   const configured: ProviderCandidate[] = [];
   const groqKey = Deno.env.get("GROQ_API_KEY");
@@ -313,7 +313,7 @@ async function callOpenAiCompatibleProvider(
   candidate: ProviderCandidate,
   systemPrompt: string,
   prompt: string,
-): Promise<{ raw: string; inputTokens: number | null; outputTokens: number | null }> {
+): Promise<{ raw: string; inputTokens: number | null; outputTokens: number | null; model: string }> {
   let endpoint: string;
   const headers: Record<string, string> = {
     Authorization: "Bearer " + candidate.apiKey,
@@ -376,6 +376,7 @@ async function callOpenAiCompatibleProvider(
     raw,
     inputTokens: Number.isInteger(usage.prompt_tokens) ? Number(usage.prompt_tokens) : null,
     outputTokens: Number.isInteger(usage.completion_tokens) ? Number(usage.completion_tokens) : null,
+    model: typeof result.model === "string" ? result.model : candidate.model,
   };
 }
 
@@ -383,7 +384,7 @@ async function callGeminiProvider(
   candidate: ProviderCandidate,
   systemPrompt: string,
   prompt: string,
-): Promise<{ raw: string; inputTokens: number | null; outputTokens: number | null }> {
+): Promise<{ raw: string; inputTokens: number | null; outputTokens: number | null; model: string }> {
   let response: Response;
   try {
     response = await fetch(
@@ -423,6 +424,7 @@ async function callGeminiProvider(
       ? Number(result.usageMetadata.promptTokenCount) : null,
     outputTokens: Number.isInteger(result.usageMetadata?.candidatesTokenCount)
       ? Number(result.usageMetadata.candidatesTokenCount) : null,
+    model: candidate.model,
   };
 }
 
@@ -434,7 +436,7 @@ async function callAiProvider(
   tools: CodexToolDefinition[],
   scopedMemory: JsonObject[],
 ): Promise<ProviderPlan> {
-  const candidates = providerCandidates(preferredProvider, preferredModel);
+  const candidates = providerCandidates(preferredProvider);
   if (!candidates.length) {
     throw new ProviderRequestError(
       "No confirmed free AI provider is configured. Add OPENROUTER_API_KEY for :free models, or add a provider key plus its CODEX_*_FREE_TIER_CONFIRMED=true flag only after confirming the account has no billable plan. Cloudflare also requires CLOUDFLARE_ACCOUNT_ID.",
@@ -464,7 +466,7 @@ async function callAiProvider(
         inputTokens: result.inputTokens,
         outputTokens: result.outputTokens,
         provider: candidate.provider,
-        model: candidate.model,
+        model: result.model,
       };
     } catch (error) {
       const failure = error instanceof ProviderRequestError
