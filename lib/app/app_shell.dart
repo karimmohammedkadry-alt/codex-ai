@@ -7,6 +7,7 @@ import '../core/providers/core_providers.dart';
 import '../core/security/access_policy.dart';
 import '../core/theme/codex_theme.dart';
 import '../core/widgets/codex_loading_skeleton.dart';
+import '../core/widgets/codex_error_state.dart';
 import '../core/widgets/connection_status_banner.dart';
 
 class AppShell extends ConsumerWidget {
@@ -534,9 +535,9 @@ class AppShell extends ConsumerWidget {
             subtitle: _localizedMenuText('جارٍ تحميل صلاحيات الحساب وتجهيز مساحة العمل…', Localizations.localeOf(context).languageCode),
           )
         : accessPolicyState.hasError
-            ? CodexLoadingSkeleton(
+            ? CodexErrorState(
                 title: _localizedMenuText('تعذر تحميل مساحة العمل', Localizations.localeOf(context).languageCode),
-                subtitle: _localizedMenuText('الاتصال بالخادم ضعيف أو غير متاح. أعد المحاولة عند استقرار الإنترنت.', Localizations.localeOf(context).languageCode),
+                message: _localizedMenuText('الاتصال بالخادم ضعيف أو غير متاح. أعد المحاولة عند استقرار الإنترنت.', Localizations.localeOf(context).languageCode),
                 onRetry: () => ref.invalidate(accessPolicyProvider),
               )
             : child;
