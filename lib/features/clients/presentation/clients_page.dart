@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:excel_plus/excel_plus.dart';
+import 'package:excel_plus/excel_plus.dart' hide Border;
 import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:url_launcher/url_launcher.dart';
