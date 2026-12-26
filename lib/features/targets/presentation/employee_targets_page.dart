@@ -610,33 +610,25 @@ class _TargetsHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = total == 0 ? 0.0 : (completed / total).clamp(0.0, 1.0).toDouble();
+    final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
-        boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.16), blurRadius: 24, offset: const Offset(0, 10))],
-      ),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: theme.dividerColor.withOpacity(.8))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Container(width: 46, height: 46, decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withOpacity(.18))), child: const Icon(Icons.track_changes_rounded, color: Colors.white, size: 24)),
-          const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('CODEX PERFORMANCE', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
-            SizedBox(height: 4),
-            Text(codexText(context, 'متابعة الأداء الأسبوعي'), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-          ])),
-          const Icon(Icons.insights_rounded, color: Color(0xFFBBD0FF), size: 25),
+          Icon(Icons.track_changes_rounded, color: theme.colorScheme.primary, size: 23),
+          const SizedBox(width: 9),
+          Expanded(child: Text(codexText(context, 'متابعة الأداء الأسبوعي'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
+          Text('$completed / $total', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900, color: theme.colorScheme.primary)),
         ]),
-        const SizedBox(height: 17),
-        Text(period, style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 13),
-        ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 7, backgroundColor: Colors.white.withOpacity(.16), valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF93B4FF)))),
-        const SizedBox(height: 8),
+        const SizedBox(height: 9),
+        Text(period, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 14),
+        ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 7, backgroundColor: theme.colorScheme.surfaceContainerHighest)),
+        const SizedBox(height: 9),
         Row(children: [
-          Text('${(progress * 100).round()}%${codexText(context, ' من الأهداف محقق')}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
-          const Spacer(),
-          if (pending != null) Text('${pending!}${codexText(context, ' إنجاز للمراجعة')}', style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 10, fontWeight: FontWeight.w700)),
+          Expanded(child: Text('\${(progress * 100).round()}%\${codexText(context, ' من الأهداف محقق')}', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800))),
+          if (pending != null) Text('\${pending!}\${codexText(context, ' إنجاز للمراجعة')}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ]),
       ]),
     );
