@@ -173,7 +173,9 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
       });
     }
     const serviceId = typeof body.service_id === "string" ? body.service_id.trim() : "";
-    const service = AI_SERVICES[serviceId];
+    const service = Object.prototype.hasOwnProperty.call(AI_SERVICES, serviceId)
+      ? AI_SERVICES[serviceId]
+      : undefined;
     if (!service) {
       return new Response(JSON.stringify({ error: "خدمة CODEX المحددة غير معروفة أو غير متاحة." }), {
         status: 400, headers: { ...cors, "Content-Type": "application/json" },
