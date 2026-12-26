@@ -92,9 +92,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'access-denied',
         builder: (context, state) => Scaffold(
           appBar: AppBar(title: Text(codexText(context, 'صلاحية الوصول'))),
-          body: const Center(
+          body: Center(
             child: Padding(
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.all(24),
               child: Text(
                 codexText(context, 'ليس لديك صلاحية لفتح هذه الصفحة. تواصل مع مسؤول النظام إذا كنت تحتاج إلى الوصول.'),
                 textAlign: TextAlign.center,
