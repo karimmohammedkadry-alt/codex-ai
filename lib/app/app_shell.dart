@@ -974,6 +974,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
     final theme = Theme.of(context);
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final currentLocation = GoRouterState.of(context).matchedLocation;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     bool canOpen(String path) => policy?.allowsLocation(path) ?? false;
     return Theme(
       data: theme.copyWith(
@@ -995,7 +996,9 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
         curve: Curves.easeInOutCubic,
         decoration: const BoxDecoration(
           color: CodexColors.navy,
-          border: Border(left: BorderSide(color: CodexColors.sidebarBorder)),
+          border: BorderDirectional(
+            start: BorderSide(color: CodexColors.sidebarBorder),
+          ),
         ),
         child: SafeArea(
           child: Column(
@@ -1031,7 +1034,11 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                       IconButton(
                         tooltip: _localizedMenuText('طي القائمة الجانبية', Localizations.localeOf(context).languageCode),
                         onPressed: () => setState(() => _collapsed = true),
-                        icon: const Icon(Icons.keyboard_double_arrow_right_rounded),
+                        icon: Icon(
+                          isRtl
+                              ? Icons.keyboard_double_arrow_right_rounded
+                              : Icons.keyboard_double_arrow_left_rounded,
+                        ),
                       )
                     else
                       const SizedBox.shrink(),
@@ -1044,7 +1051,12 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                   child: IconButton(
                     tooltip: _localizedMenuText('توسيع القائمة الجانبية', Localizations.localeOf(context).languageCode),
                     onPressed: () => setState(() => _collapsed = false),
-                    icon: const Icon(Icons.keyboard_double_arrow_left_rounded, color: CodexColors.sidebarAccent),
+                    icon: Icon(
+                      isRtl
+                          ? Icons.keyboard_double_arrow_left_rounded
+                          : Icons.keyboard_double_arrow_right_rounded,
+                      color: CodexColors.sidebarAccent,
+                    ),
                   ),
                 ),
               Expanded(
@@ -1217,7 +1229,7 @@ class _SidebarGroup extends ConsumerWidget {
           leading: Icon(icon, size: 19),
           title: Text(_localizedMenuText(title, Localizations.localeOf(context).languageCode), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
           tilePadding: const EdgeInsets.symmetric(horizontal: 8),
-          childrenPadding: const EdgeInsets.only(right: 12),
+          childrenPadding: const EdgeInsetsDirectional.only(start: 12),
           children: visibleChildren,
         ),
       ),
