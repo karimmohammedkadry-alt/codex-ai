@@ -139,32 +139,42 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: '/users',
           name: 'users',
-          pageBuilder: (context, state) => CustomTransitionPage<void>(
-            key: state.pageKey,
-            child: const UsersPage(),
-            transitionDuration: const Duration(milliseconds: 420),
-            reverseTransitionDuration: const Duration(milliseconds: 300),
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              final motion = CurvedAnimation(
-                parent: animation,
-                curve: Curves.easeOutCubic,
-                reverseCurve: Curves.easeInCubic,
-              );
-              return FadeTransition(
-                opacity: motion,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, .035),
-                    end: Offset.zero,
-                  ).animate(motion),
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: .985, end: 1).animate(motion),
-                    child: child,
+          pageBuilder: (context, state) {
+            final reduceMotion =
+                MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+            return CustomTransitionPage<void>(
+              key: state.pageKey,
+              child: const UsersPage(),
+              transitionDuration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 420),
+              reverseTransitionDuration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 300),
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) {
+                if (reduceMotion) return child;
+                final motion = CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                  reverseCurve: Curves.easeInCubic,
+                );
+                return FadeTransition(
+                  opacity: motion,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, .035),
+                      end: Offset.zero,
+                    ).animate(motion),
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: .985, end: 1).animate(motion),
+                      child: child,
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
+                );
+              },
+            );
+          },
         ),
       ]),
       GoRoute(path: '/', builder: (context, state) => const LoginPage()),
