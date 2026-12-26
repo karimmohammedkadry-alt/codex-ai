@@ -411,8 +411,13 @@ async function callGeminiProvider(
       status,
     );
   }
-  const result = await response.json();
-  const raw = result.candidates?.[0]?.content?.parts
+  let result: JsonObject;
+  try {
+    result = await response.json() as JsonObject;
+  } catch {
+    throw new ProviderRequestError("Gemini returned an unreadable response.", true);
+  }
+  const raw = (result as any).candidates?.[0]?.content?.parts
     ?.map((part: JsonObject) => typeof part.text === "string" ? part.text : "")
     .join("");
   if (typeof raw !== "string" || !raw.trim()) {
