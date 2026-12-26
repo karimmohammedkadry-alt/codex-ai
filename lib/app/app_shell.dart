@@ -635,7 +635,11 @@ class AppShell extends ConsumerWidget {
               groupAlignment: -.85,
               destinations: [
                 for (final d in safeVisibleDestinations)
-                  NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label)),
+                  NavigationRailDestination(
+                  icon: Icon(d.icon),
+                  selectedIcon: Icon(d.selectedIcon),
+                  label: Text(_localizedMenuText(d.label, Localizations.localeOf(context).languageCode)),
+                ),
                 NavigationRailDestination(
                   icon: const Icon(Icons.grid_view_rounded),
                   selectedIcon: const Icon(Icons.apps_rounded),
