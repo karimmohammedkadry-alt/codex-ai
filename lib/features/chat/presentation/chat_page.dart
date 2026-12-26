@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
@@ -31,6 +33,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   bool _teamMode = false;
   String? _error;
   RealtimeChannel? _channel;
+  Timer? _conversationRefreshDebounce;
 
   @override
   void initState() {
@@ -43,6 +46,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     _composer.dispose();
     _contactSearch.dispose();
     _messageSearch.dispose();
+    _conversationRefreshDebounce?.cancel();
     _channel?.unsubscribe();
     super.dispose();
   }
@@ -116,7 +120,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             schema: 'public',
             table: 'internal_messages',
             callback: (_) {
-              if (mounted) _refreshConversation();
+              _scheduleConversationRefresh();
             },
           )
           .subscribe();
@@ -228,6 +232,20 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         _error = _chatError(error);
       });
     }
+  }
+
+  /// Coalesce bursts of Realtime inserts into one scoped refresh.
+  /// This avoids issuing a full active-conversation query for every row in a
+  /// rapid multi-message delivery while keeping the UI responsive.
+  void _scheduleConversationRefresh() {
+    if (!mounted) return;
+    _conversationRefreshDebounce?.cancel();
+    _conversationRefreshDebounce = Timer(
+      const Duration(milliseconds: 140),
+      () {
+        if (mounted) unawaited(_refreshConversation());
+      },
+    );
   }
 
   /// Refreshes only the active conversation. It deliberately avoids reloading
