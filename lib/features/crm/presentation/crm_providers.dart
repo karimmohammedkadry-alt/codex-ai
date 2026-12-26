@@ -58,6 +58,8 @@ class CrmActions {
     try {
       await ref.read(crmRepositoryProvider).deleteActivity(id);
       ref.invalidate(crmActivitiesProvider);
+      ref.invalidate(crmDashboardSummaryProvider);
+      ref.invalidate(crmDashboardRecentActivitiesProvider);
     } catch (error, stackTrace) {
       AppLogger.error('CRM activity deletion failed', error, stackTrace);
       rethrow;
