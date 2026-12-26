@@ -130,6 +130,9 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         'p_assignee_uid': choice == unassigned ? null : choice,
       });
       ref.invalidate(clientsProvider);
+      ref.invalidate(clientByIdProvider(client.id));
+      ref.invalidate(clientAssignmentHistoryProvider(client.id));
+      ref.invalidate(clientAssigneeNamesProvider(client.id));
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تحديث مسؤول العميل.'))));
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تعيين العميل. تحقق من الصلاحيات والموظف المحدد وحاول مرة أخرى.'))));
