@@ -417,18 +417,19 @@ async function callGeminiProvider(
   } catch {
     throw new ProviderRequestError("Gemini returned an unreadable response.", true);
   }
-  const raw = (result as any).candidates?.[0]?.content?.parts
-    ?.map((part: JsonObject) => typeof part.text === "string" ? part.text : "")
-    .join("");
-  if (typeof raw !== "string" || !raw.trim()) {
+  const candidateRows = Array.isArray(result.candidates) ? result.candidates : [];
+  const firstCandidate = isObject(candidateRows[0]) ? candidateRows[0] : {};
+  const candidateContent = isObject(firstCandidate.content) ? firstCandidate.content : {};
+  const parts = Array.isArray(candidateContent.parts) ? candidateContent.parts : [];
+  const raw = parts.map((part) => isObject(part) && typeof part.text === "string" ? part.text : "").join("");
+  if (!raw.trim()) {
     throw new ProviderRequestError("Gemini returned an empty plan.", true);
   }
+  const usage = isObject(result.usageMetadata) ? result.usageMetadata : {};
   return {
     raw,
-    inputTokens: Number.isInteger(result.usageMetadata?.promptTokenCount)
-      ? Number(result.usageMetadata.promptTokenCount) : null,
-    outputTokens: Number.isInteger(result.usageMetadata?.candidatesTokenCount)
-      ? Number(result.usageMetadata.candidatesTokenCount) : null,
+    inputTokens: Number.isInteger(usage.promptTokenCount) ? Number(usage.promptTokenCount) : null,
+    outputTokens: Number.isInteger(usage.candidatesTokenCount) ? Number(usage.candidatesTokenCount) : null,
     model: candidate.model,
   };
 }
