@@ -1277,6 +1277,8 @@ String _localizedMenuText(String label, String languageCode) {
     'تعذر تحميل مساحة العمل' => 'Could not load workspace',
     'الاتصال بالخادم ضعيف أو غير متاح. أعد المحاولة عند استقرار الإنترنت.' => 'The server connection is unavailable or unstable. Try again when your connection is restored.',
     'المزيد' => 'More',
+    'الأقسام' => 'Sections',
+    'المبيعات' => 'Sales',
     'نظام إدارة الأعمال' => 'Business management system',
     'طي القائمة الجانبية' => 'Collapse sidebar',
     'توسيع القائمة الجانبية' => 'Expand sidebar',
