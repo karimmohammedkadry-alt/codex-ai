@@ -39,25 +39,24 @@ class SupabaseCrmRepository implements CrmRepository {
 
   @override
   Future<List<CrmActivity>> getActivities({String? clientId}) async {
-    final crmRows = await _fetchActivityRows(
-      table: 'client_activities',
-      columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,priority,occurred_at,follow_up_at,performed_by_uid',
-      clientId: clientId,
-    );
-
-    // Sales activities share the same client timeline but remain managed by the Sales module.
-    // Sales history is supplementary: a CRM-only user may not have access
-    // to the Sales module's table. Do not let that hide the CRM timeline.
-    List<Map<String, dynamic>> salesRows = [];
-    try {
-      salesRows = await _fetchActivityRows(
+    // CRM and Sales timelines are independent reads. Fetch them together so
+    // the dashboard/timeline does not wait for two sequential network trips.
+    final timelineResults = await Future.wait<List<Map<String, dynamic>>>([
+      _fetchActivityRows(
+        table: 'client_activities',
+        columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,priority,occurred_at,follow_up_at,performed_by_uid',
+        clientId: clientId,
+      ),
+      _fetchActivityRows(
         table: 'sales_activities',
         columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,occurred_at,follow_up_at,performed_by_uid',
         clientId: clientId,
-      );
-    } catch (_) {
-      // CRM client_activities remain usable when Sales permissions are absent.
-    }
+      ).catchError((_) => <Map<String, dynamic>>[]),
+    ]);
+    final crmRows = timelineResults[0];
+    // Sales history is supplementary: a CRM-only user may not have access
+    // to the Sales module's table. Keep CRM history available in that case.
+    final salesRows = timelineResults[1];
 
     final clientIds = <String>{
       ...crmRows.map((r) => r['client_id'] as String),
@@ -65,20 +64,31 @@ class SupabaseCrmRepository implements CrmRepository {
     }.toList();
     final names = <String, String>{};
     final phones = <String, String>{};
+
+    // Resolve independent client batches concurrently while keeping each IN
+    // filter bounded to 100 IDs as before.
+    final batches = <List<String>>[];
     for (var offset = 0; offset < clientIds.length; offset += 100) {
-      final batch = clientIds.skip(offset).take(100).toList(growable: false);
-      try {
-        final clients = await _client
-            .from('clients')
-            .select('id,full_name,phone')
-            .inFilter('id', batch);
-        for (final row in clients) {
-          final id = row['id'] as String;
-          names[id] = row['full_name'] as String? ?? '';
-          phones[id] = row['phone'] as String? ?? '';
+      batches.add(clientIds.skip(offset).take(100).toList(growable: false));
+    }
+    final clientResults = await Future.wait(
+      batches.map((batch) async {
+        try {
+          return await _client
+              .from('clients')
+              .select('id,full_name,phone')
+              .inFilter('id', batch);
+        } catch (_) {
+          // Timeline records can still be displayed without client directory fields.
+          return const <dynamic>[];
         }
-      } catch (_) {
-        // Timeline records can still be displayed without client directory fields.
+      }),
+    );
+    for (final clients in clientResults) {
+      for (final row in clients) {
+        final id = row['id'] as String;
+        names[id] = row['full_name'] as String? ?? '';
+        phones[id] = row['phone'] as String? ?? '';
       }
     }
 
