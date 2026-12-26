@@ -30,6 +30,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   final _displayName = TextEditingController();
   bool _changing = false;
   bool _savingName = false;
+  bool _signingOut = false;
   bool _nameInitialized = false;
   @override
   void dispose() { _newPassword.dispose(); _displayName.dispose(); super.dispose(); }
@@ -75,6 +76,36 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     }
   }
 
+  Future<void> _signOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(codexText(context, 'تسجيل الخروج')),
+        content: Text(codexText(context, 'هل تريد إنهاء جلسة CODEX على هذا الجهاز؟')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(codexText(context, 'إلغاء')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(codexText(context, 'تأكيد الخروج')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _signingOut = true);
+    try {
+      await ref.read(authServiceProvider).signOut();
+      if (mounted) context.go('/login');
+    } catch (_) {
+      _message('تعذر تسجيل الخروج. حاول مرة أخرى.');
+    } finally {
+      if (mounted) setState(() => _signingOut = false);
+    }
+  }
+
   void _message(String value) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value))); }
 
   @override
@@ -112,6 +143,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         TextField(controller: _newPassword, obscureText: true, decoration: InputDecoration(labelText: codexText(context, 'كلمة المرور الجديدة (6 أحرف على الأقل)'), border: OutlineInputBorder(), prefixIcon: Icon(Icons.lock_reset))),
         const SizedBox(height: 10), FilledButton(onPressed: _changing ? null : _changePassword, child: Text(_changing ? codexText(context, 'جارٍ التغيير...') : codexText(context, 'تحديث كلمة المرور'))),
         SizedBox(height: 24), Card(child: ListTile(leading: Icon(Icons.shield_outlined), title: Text(codexText(context, 'حساب مُدار مركزيًا')), subtitle: Text(codexText(context, 'لا يوجد تسجيل ذاتي. المدير الرئيسي هو المسؤول عن إنشاء الحسابات وإيقافها وتحديد صلاحياتها.')))),
+        const SizedBox(height: 18),
+        OutlinedButton.icon(
+          onPressed: _signingOut ? null : _signOut,
+          icon: const Icon(Icons.logout_rounded),
+          label: Text(_signingOut ? codexText(context, 'جارٍ تسجيل الخروج...') : codexText(context, 'تسجيل الخروج')),
+          style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+        ),
         const SizedBox(height: 8), TextButton.icon(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back), label: Text(codexText(context, 'رجوع'))),
       ]))),
     ));
