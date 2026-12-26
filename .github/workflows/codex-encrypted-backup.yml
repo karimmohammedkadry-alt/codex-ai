@@ -19,6 +19,8 @@ jobs:
       - name: Install backup tooling
         run: |
           set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y awscli age
 
       - name: Validate required backup configuration
         env:
@@ -124,8 +126,6 @@ jobs:
           R2_BUCKET: ${{ secrets.CODEX_BACKUP_R2_BUCKET }}
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y awscli age
           endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
           stamp="$(date -u +%Y/%m/%d)"
           aws s3 cp codex-production-backup.tar.gz.age "s3://${R2_BUCKET}/codex/${stamp}/codex-production-backup.tar.gz.age" --endpoint-url "$endpoint" --only-show-errors
