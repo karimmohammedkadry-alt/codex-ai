@@ -47,6 +47,20 @@ final clientsDashboardCountProvider = FutureProvider<int>((ref) async {
   return ref.watch(clientsRepositoryProvider).getActiveClientCount();
 });
 
+final clientAssignableEmployeesProvider =
+    FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final db = ref.watch(supabaseClientProvider);
+  final policy = ref.watch(accessPolicyProvider).valueOrNull;
+  if (db == null || policy?.allows(CodexPermission.assignClients) != true) {
+    return const <Map<String, dynamic>>[];
+  }
+
+  final rows = await db.from('chat_contacts')
+      .select('firebase_uid,full_name,username,role,job_title,department')
+      .order('full_name');
+  return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+});
+
 final clientsActionsProvider = Provider<ClientsActions>((ref) => ClientsActions(ref));
 
 final clientAssignmentHistoryProvider =

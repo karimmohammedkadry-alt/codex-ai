@@ -95,11 +95,8 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
-      final rows = await db.from('chat_contacts')
-          .select('firebase_uid,full_name,username,role,job_title,department')
-          .order('full_name');
+      final employees = await ref.read(clientAssignableEmployeesProvider.future);
       if (!mounted) return;
-      final employees = rows.map((row) => Map<String, dynamic>.from(row)).toList();
       const unassigned = '__none__';
       final ids = employees.map((e) => e['firebase_uid'] as String).toSet();
       var selected = client.assignedToUserId != null && ids.contains(client.assignedToUserId)
