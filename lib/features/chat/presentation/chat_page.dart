@@ -594,8 +594,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           if (_uid == sendUid && _recipient == sendRecipient && _teamMode == sendTeamMode) {
             _messages.add(Map<String, dynamic>.from(message));
           }
-          _selectedAttachment = null;
-          _selectedAttachmentSize = null;
+          if (_selectedAttachment == file) {
+            _selectedAttachment = null;
+            _selectedAttachmentSize = null;
+          }
         });
       }
     } catch (error) {
@@ -893,8 +895,14 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                                 Text(time, style: TextStyle(fontSize: 9, color: mine ? Colors.white70 : theme.colorScheme.onSurfaceVariant)),
                                                 if (mine && !_teamMode) ...[
                                                   const SizedBox(width: 6),
-                                                  Text(m['read_at'] == null ? codexText(context, 'تم الإرسال') : codexText(context, 'تمت القراءة'),
-                                                    style: TextStyle(fontSize: 9, color: mine ? Colors.white70 : theme.colorScheme.onSurfaceVariant)),
+                                                  Text(
+                                                    m['pending'] == true
+                                                        ? codexText(context, 'جاري الإرسال...')
+                                                        : (m['read_at'] == null
+                                                            ? codexText(context, 'تم الإرسال')
+                                                            : codexText(context, 'تمت القراءة')),
+                                                    style: TextStyle(fontSize: 9, color: mine ? Colors.white70 : theme.colorScheme.onSurfaceVariant),
+                                                  ),
                                                 ],
                                               ]),
                                             ]),
