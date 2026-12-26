@@ -204,7 +204,7 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
 
     const [
       taskResult, projectResult, salesResult, paymentResult,
-      expenseResult, subscriptionResult, targetResult,
+      expenseResult, subscriptionResult, targetResult, reversalResult,
     ] = await Promise.all([
       canViewTasks
         ? fetchVisibleAnalyticsRows(userClient, "tasks", "id,status,priority,due_at")
@@ -227,6 +227,9 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
       canViewTargets
         ? fetchVisibleAnalyticsRows(userClient, "employee_targets", "id,target_value,actual_value,period_start,period_end")
         : Promise.resolve(emptyAnalyticsRows()),
+      canViewFinance && service.datasets.includes("reversals")
+        ? fetchVisibleAnalyticsRows(userClient, "client_payment_reversals", "id,amount,currency,status,created_at")
+        : Promise.resolve(emptyAnalyticsRows()),
     ]);
 
     const now = new Date();
@@ -242,6 +245,7 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
     const expenses = expenseResult.rows;
     const subscriptions = subscriptionResult.rows;
     const targets = targetResult.rows;
+    const reversals = reversalResult.rows;
     const analyticsCoverage = {
       max_rows_per_dataset: ANALYTICS_MAX_ROWS,
       datasets: {
@@ -250,6 +254,7 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
         sales_opportunities: { available: canViewSales, rows_returned: opportunities.length, truncated: salesResult.truncated },
         client_payments: { available: canViewFinance, rows_returned: payments.length, truncated: paymentResult.truncated },
         operational_expenses: { available: canViewFinance, rows_returned: expenses.length, truncated: expenseResult.truncated },
+        client_payment_reversals: { available: canViewFinance && service.datasets.includes("reversals"), rows_returned: reversals.length, truncated: reversalResult.truncated },
         client_subscriptions: { available: canViewSubscriptions, rows_returned: subscriptions.length, truncated: subscriptionResult.truncated },
         employee_targets: { available: canViewTargets, rows_returned: targets.length, truncated: targetResult.truncated },
       },
@@ -257,13 +262,14 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
         ...(!canViewTasks ? ["tasks"] : []),
         ...(!canViewProjects ? ["projects"] : []),
         ...(!canViewSales ? ["sales_opportunities"] : []),
-        ...(!canViewFinance ? ["client_payments", "operational_expenses"] : []),
+        ...(!canViewFinance ? ["client_payments", "operational_expenses", "client_payment_reversals"] : []),
+        ...(canViewFinance && !service.datasets.includes("reversals") ? ["client_payment_reversals"] : []),
         ...(!canViewSubscriptions ? ["client_subscriptions"] : []),
         ...(!canViewTargets ? ["employee_targets"] : []),
       ],
       any_dataset_truncated: [
         taskResult, projectResult, salesResult, paymentResult,
-        expenseResult, subscriptionResult, targetResult,
+        expenseResult, subscriptionResult, targetResult, reversalResult,
       ].some((result) => result.truncated),
     };
 
@@ -271,12 +277,22 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
     const cashReceived30d = sumByCurrency(payments.filter((p: any) =>
       p.status === "paid" && p.paid_at && new Date(p.paid_at).getTime() >= since30Ms),
       (p: any) => Number(p.amount ?? 0));
+    const reversals30d = sumByCurrency(reversals.filter((r: any) =>
+      r.status === "completed" && r.created_at && new Date(r.created_at).getTime() >= since30Ms),
+      (r: any) => Number(r.amount ?? 0));
     const expenses30d = sumByCurrency(expenses.filter((e: any) =>
       e.expense_date && new Date(e.expense_date).getTime() >= since30Ms),
       (e: any) => Number(e.amount ?? 0));
     const netCash30d: Record<string, number> = {};
-    for (const currency of new Set([...Object.keys(cashReceived30d), ...Object.keys(expenses30d)])) {
-      netCash30d[currency] = (cashReceived30d[currency] ?? 0) - (expenses30d[currency] ?? 0);
+    for (const currency of new Set([
+      ...Object.keys(cashReceived30d),
+      ...Object.keys(reversals30d),
+      ...Object.keys(expenses30d),
+    ])) {
+      netCash30d[currency] =
+        (cashReceived30d[currency] ?? 0) -
+        (reversals30d[currency] ?? 0) -
+        (expenses30d[currency] ?? 0);
     }
     const activeSubscriptions = subscriptions.filter((s: any) => s.status === "active");
     const monthlyRecurringEquivalent = sumByCurrency(activeSubscriptions, monthlyEquivalent);
@@ -328,9 +344,10 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
     }
     if (service.datasets.some((dataset) => ["payments", "expenses", "reversals"].includes(dataset))) {
       context.finance = {
-        paid_cash_received_last_30_days_by_currency: cashReceived30d,
+        gross_cash_received_last_30_days_by_currency: cashReceived30d,
+        completed_payment_reversals_last_30_days_by_currency: reversals30d,
         recorded_operational_expenses_last_30_days_by_currency: expenses30d,
-        recorded_net_cash_movement_last_30_days_by_currency: netCash30d,
+        recorded_net_cash_movement_after_reversals_last_30_days_by_currency: netCash30d,
         overdue_pending_payments_count: overduePayments.length,
         overdue_pending_payments_by_currency: overduePaymentsByCurrency,
         note: "Net cash movement is not accounting profit. The figures are limited to records visible to the signed-in user.",
