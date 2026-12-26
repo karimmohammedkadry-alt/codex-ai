@@ -1009,25 +1009,56 @@ class _QuotationDialogState extends State<_QuotationDialog> {
   );
 }
 
-class _SalesMetric extends StatelessWidget{
-  const _SalesMetric({required this.label,required this.value,required this.icon});
-  final String label,value;final IconData icon;
-  @override Widget build(BuildContext context)=>Expanded(child:Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,size:19,color:Theme.of(context).colorScheme.primary),const SizedBox(height:5),Text(value,style:const TextStyle(fontWeight:FontWeight.w900)),Text(label,style:Theme.of(context).textTheme.bodySmall,maxLines:2)]))));
+class _SalesMetric extends StatelessWidget {
+  const _SalesMetric({required this.label, required this.value, required this.icon});
+  final String label, value;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(15), border: Border.all(color: CodexColors.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, size: 19, color: CodexColors.primary),
+        const SizedBox(height: 8),
+        Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+        const SizedBox(height: 2),
+        Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+      ]),
+    ),
+  );
 }
-class _InfoPill extends StatelessWidget{
-  const _InfoPill(this.label,this.value);
-  final String label,value;
-  @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(20)),child:Text('$label: $value',style:Theme.of(context).textTheme.bodySmall));
+class _InfoPill extends StatelessWidget {
+  const _InfoPill(this.label, this.value);
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(color: CodexColors.surfaceSoft, borderRadius: BorderRadius.circular(10), border: Border.all(color: CodexColors.border)),
+    child: Text('$label: $value', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700)),
+  );
 }
-
-
 class _SalesPipelineHero extends StatelessWidget {
   const _SalesPipelineHero();
-
   @override
-  Widget build(BuildContext context) => CodexPageHeader(
-        icon: Icons.insights_rounded,
-        title: codexText(context, 'مسار فرص البيع'),
-        subtitle: codexText(context, 'شاهد حركة الفرص بين مراحل البيع، وحدد الأولويات وتابع القيمة المتوقعة ومسؤول كل فرصة.'),
-      );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: CodexColors.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 44, height: 44, decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.track_changes_rounded, color: CodexColors.primary)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(codexText(context, 'BUSINESS HUB  /  SALES'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .6)),
+            const SizedBox(height: 3),
+            Text(codexText(context, 'إدارة فرص البيع'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          ])),
+        ]),
+        const SizedBox(height: 12),
+        Text(codexText(context, 'تابع انتقال كل فرصة من عميل محتمل إلى التأهيل، عرض السعر، التفاوض، ثم الفوز أو الخسارة. راقب القيمة والمسؤول والخطوة التالية.'), style: theme.textTheme.bodyMedium?.copyWith(color: CodexColors.secondary, height: 1.55)),
+      ]),
+    );
+  }
 }
