@@ -572,13 +572,19 @@ class AttendancePage extends ConsumerWidget {
                     ),
                   ],
                   const SizedBox(height: 12),
-                  Row(children: [
-                    Expanded(child: _AttendanceMetric(value: '$presentToday', label: codexText(context, 'حضور اليوم*'))),
-                    const SizedBox(width: 8),
-                    Expanded(child: _AttendanceMetric(value: '$completedToday', label: codexText(context, 'انصراف اليوم*'))),
-                    const SizedBox(width: 8),
-                    Expanded(child: _AttendanceMetric(value: '${items.length}', label: codexText(context, 'السجلات المعروضة'))),
-                  ]),
+                  LayoutBuilder(builder: (context, constraints) {
+                    final columns = constraints.maxWidth < 420 ? 2 : 3;
+                    final itemWidth = (constraints.maxWidth - (columns - 1) * 8) / columns;
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        SizedBox(width: itemWidth, child: _AttendanceMetric(value: '$presentToday', label: codexText(context, 'حضور اليوم*'))),
+                        SizedBox(width: itemWidth, child: _AttendanceMetric(value: '$completedToday', label: codexText(context, 'انصراف اليوم*'))),
+                        SizedBox(width: itemWidth, child: _AttendanceMetric(value: '${items.length}', label: codexText(context, 'السجلات المعروضة'))),
+                      ],
+                    );
+                  }),
                   Padding(
                     padding: const EdgeInsets.only(top: 5),
                     child: Text('${codexText(context, 'إذن اليوم*')}: $excusedToday', style: TextStyle(fontSize: 11, color: Colors.grey)),
