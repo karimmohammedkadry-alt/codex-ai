@@ -174,6 +174,11 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
         status: 400, headers: { ...cors, "Content-Type": "application/json" },
       });
     }
+    if (!await hasAnyPermission(userClient, service.permissionKeys)) {
+      return new Response(JSON.stringify({ error: "لا تملك صلاحية تشغيل الخدمة المحددة." }), {
+        status: 403, headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
     const prompt = service.prompt;
 
     // AI access does not implicitly grant access to every business dataset.
