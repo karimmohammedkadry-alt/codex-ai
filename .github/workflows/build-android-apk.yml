@@ -1,18 +1,10 @@
-name: Build CODEX Android APK
+name: Build CODEX Android Installable APK
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'lib/**'
-      - 'assets/**'
-      - 'android/**'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
-      - '.github/workflows/build-android-apk.yml'
   push:
-    branches: [main]
+    branches:
+      - design/d9-visual-update-center-2026-12-26
     paths:
       - 'lib/**'
       - 'assets/**'
@@ -20,21 +12,21 @@ on:
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/build-android-apk.yml'
-
-concurrency:
-  group: codex-system-android-${{ github.ref }}
-  # Keep the current PR-head artifact build alive while later commits queue.
-  cancel-in-progress: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: codex-system-android-d9
+  cancel-in-progress: false
+
 jobs:
   build-apk:
+    name: Build and verify installable Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout source
+      - name: Checkout D9 source
         uses: actions/checkout@v4
 
       - name: Set up Java
@@ -63,17 +55,56 @@ jobs:
             magick assets/images/codex-app-icon.svg -resize "${size}x${size}" "android/app/src/main/res/$dir/ic_launcher.png"
           done
 
-      - name: Build internal test APK
-        run: >-
-          flutter build apk --debug
-          --dart-define=APP_ENV=production
-          --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co
-          --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
+      # Debug signing is intentional for this directly installable internal APK.
+      # It uses the standard runner debug certificate; this is not a Play Store release.
+      - name: Build installable APK against CODEX Production
+        run: |
+          flutter build apk --debug \
+            --dart-define=APP_ENV=production \
+            --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
 
-      - name: Upload APK artifact
+      - name: Verify APK identity, signing, network permission, and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-debug.apk"
+          test -s "$APK"
+          APKANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer 2>/dev/null | head -n 1)"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+          test -n "$APKANALYZER"
+          test -n "$APKSIGNER"
+          APP_ID="$("$APKANALYZER" manifest application-id "$APK")"
+          test "$APP_ID" = "com.codex.system"
+          "$APKANALYZER" manifest permissions "$APK" | grep -F "android.permission.INTERNET"
+          "$APKSIGNER" verify --verbose "$APK"
+          mkdir -p release
+          cp "$APK" release/CODEX-System-Android-Internal.apk
+          sha256sum release/CODEX-System-Android-Internal.apk > release/SHA256SUMS.txt
+          {
+            echo "Application ID: $APP_ID"
+            echo "Build type: Debug-signed internal installable APK"
+            echo "Environment: Production Supabase"
+            echo "Source branch: $GITHUB_REF_NAME"
+            echo "Commit: $GITHUB_SHA"
+            echo "APK size bytes: $(stat -c%s release/CODEX-System-Android-Internal.apk)"
+            echo "SHA256: $(sha256sum release/CODEX-System-Android-Internal.apk | cut -d' ' -f1)"
+          } > release/BUILD-INFO.txt
+
+      - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: CODEX-System-Android-Test-APK
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: CODEX-System-Android-Internal-APK
+          path: release/CODEX-System-Android-Internal.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload APK verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: CODEX-System-Android-Verification
+          path: |
+            release/BUILD-INFO.txt
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 90
