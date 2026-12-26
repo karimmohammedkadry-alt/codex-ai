@@ -62,8 +62,25 @@ class HomePage extends ConsumerWidget {
       body: LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth >= 1050;
         final pageWidth = constraints.maxWidth > 1500 ? 1450.0 : constraints.maxWidth;
-        return Center(child: SizedBox(width: pageWidth, child: ListView(
-          padding: EdgeInsets.fromLTRB(wide ? 30 : 16, 20, wide ? 30 : 16, 32),
+        return Center(
+          child: SizedBox(
+            width: pageWidth,
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await Future.wait<void>([
+                  if (clients != null)
+                    ref.refresh(clientsProvider.future)
+                        .then<void>((_) {})
+                        .catchError((_) {}),
+                  if (tasks != null)
+                    ref.read(tasksProvider.notifier).refreshQuietly(),
+                  if (activities != null)
+                    ref.read(crmActivitiesProvider.notifier).refreshQuietly(),
+                ]);
+              },
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(wide ? 30 : 16, 20, wide ? 30 : 16, 32),
           children: [
             Container(
               padding: EdgeInsets.all(wide ? 28 : constraints.maxWidth < 380 ? 16 : 20),
@@ -278,9 +295,10 @@ class HomePage extends ConsumerWidget {
             const SizedBox(height: 26),
 
           ],
-        ),
-      ),
-    );
+              ),
+            ),
+          ),
+        );
       }),
     ),
   );
