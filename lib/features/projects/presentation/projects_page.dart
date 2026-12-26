@@ -3,9 +3,28 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/localization/codex_localization.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/widgets/codex_page_header.dart';
+
+final projectsListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final db = ref.watch(supabaseClientProvider);
+  if (db == null) throw StateError('تعذر الاتصال بالخدمة');
+  const pageSize = 500;
+  final rows = <Map<String, dynamic>>[];
+  for (var offset = 0;; offset += pageSize) {
+    final page = await db
+        .from('projects')
+        .select('id,name,description,status,priority,start_date,due_date,owner_uid,created_at')
+        .order('created_at', ascending: false)
+        .order('id', ascending: true)
+        .range(offset, offset + pageSize - 1);
+    rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+    if (page.length < pageSize) break;
+  }
+  return rows;
+});
 
 class ProjectsPage extends ConsumerStatefulWidget {
   const ProjectsPage({super.key});
@@ -16,6 +35,7 @@ class ProjectsPage extends ConsumerStatefulWidget {
 class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   late Future<List<Map<String, dynamic>>> _future;
   String _filter = 'all';
+  int _visibleCount = 50;
   final _search = TextEditingController();
 
   static const _statuses = {
@@ -44,19 +64,15 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     _future = _load();
   }
 
-  Future<List<Map<String, dynamic>>> _load() async {
-    final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('اتصال قاعدة البيانات غير متاح');
-    final rows = await db.from('projects')
-        .select('id,name,description,status,priority,start_date,due_date,owner_uid,created_at')
-        .order('created_at', ascending: false)
-        .limit(300);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  Future<List<Map<String, dynamic>>> _load() => ref.read(projectsListProvider.future);
+
+  void _refresh() {
+    ref.invalidate(projectsListProvider);
+    setState(() => _future = _load());
   }
 
-  void _refresh() => setState(() => _future = _load());
-
   Future<void> _createProject() async {
+    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageProjects) != true) return;
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -72,9 +88,9 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
         'created_by_uid': uid,
       });
       _refresh();
-      if (mounted) _message('تم إنشاء المشروع');
+      if (mounted) _message(codexText(context, 'تم إنشاء المشروع'));
     } catch (error) {
-      if (mounted) _message('تعذر إنشاء المشروع: $error');
+      if (mounted) _message(codexText(context, 'تعذر إنشاء المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'));
     }
   }
 
@@ -102,19 +118,19 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageProjects) ?? false;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('إدارة المشروعات'),
+          title: Text(codexText(context, 'إدارة المشروعات')),
           actions: [
-            IconButton(onPressed: _refresh, tooltip: 'تحديث', icon: const Icon(Icons.refresh)),
+            IconButton(onPressed: _refresh, tooltip: codexText(context, 'تحديث'), icon: const Icon(Icons.refresh)),
           ],
         ),
         floatingActionButton: canManage
             ? FloatingActionButton.extended(
                 onPressed: _createProject,
                 icon: const Icon(Icons.add),
-                label: const Text('مشروع جديد'),
+                label: Text(codexText(context, 'مشروع جديد')),
               )
             : null,
         body: FutureBuilder<List<Map<String, dynamic>>>(
@@ -130,9 +146,9 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.account_tree_outlined, size: 44),
                     const SizedBox(height: 10),
-                    const Text('تعذر تحميل المشروعات'),
+                    Text(codexText(context, 'تعذر تحميل المشروعات')),
                     Text('${snapshot.error}', textAlign: TextAlign.center),
-                    TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                    TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
                   ]),
                 ),
               );
@@ -156,35 +172,35 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               children: [
-                const CodexPageHeader(
-                  icon: Icons.account_tree_rounded,
-                  title: 'مركز تنفيذ المشروعات',
-                  subtitle: 'تابع حالة كل مشروع، المسؤولين، المهام ومواعيد التسليم.',
+                CodexPageHeader(
+                  icon: Icons.account_tree_outlined,
+                  title: codexText(context, 'مركز تنفيذ المشروعات'),
+                  subtitle: codexText(context, 'تابع حالة كل مشروع، المسؤولين، المهام ومواعيد التسليم من مساحة واحدة.'),
                 ),
                 const SizedBox(height: 12),
                 LayoutBuilder(builder: (context, constraints) {
-                  final columns = constraints.maxWidth >= 900 ? 4 : constraints.maxWidth >= 560 ? 2 : 2;
+                  final columns = constraints.maxWidth >= 900 ? 4 : constraints.maxWidth >= 560 ? 2 : 1;
                   final gap = 8.0;
                   final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
                   return Wrap(spacing: gap, runSpacing: gap, children: [
-                    SizedBox(width: width, child: _ProjectMetric('كل المشروعات', projects.length)),
-                    SizedBox(width: width, child: _ProjectMetric('قيد التنفيذ', active)),
-                    SizedBox(width: width, child: _ProjectMetric('مكتملة', completed)),
-                    SizedBox(width: width, child: _ProjectMetric('متأخرة', overdue)),
+                    SizedBox(width: width, child: _ProjectMetric(codexText(context, 'كل المشروعات'), projects.length)),
+                    SizedBox(width: width, child: _ProjectMetric(codexText(context, 'قيد التنفيذ'), active)),
+                    SizedBox(width: width, child: _ProjectMetric(codexText(context, 'مكتملة'), completed)),
+                    SizedBox(width: width, child: _ProjectMetric(codexText(context, 'متأخرة'), overdue)),
                   ]);
                 }),
                 const SizedBox(height: 14),
                 TextField(
                   controller: _search,
-                  onChanged: (_) => setState(() {}),
-                  textDirection: TextDirection.rtl,
+                  onChanged: (_) => setState(() => _visibleCount = 50),
+                  textDirection: Directionality.of(context),
                   decoration: InputDecoration(
-                    hintText: 'ابحث باسم المشروع أو وصفه...',
+                    hintText: codexText(context, 'ابحث باسم المشروع أو وصفه...'),
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _search.text.isEmpty ? null : IconButton(
                       onPressed: () => setState(_search.clear),
                       icon: const Icon(Icons.close_rounded),
-                      tooltip: 'مسح البحث',
+                      tooltip: codexText(context, 'مسح البحث'),
                     ),
                   ),
                 ),
@@ -192,22 +208,33 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(children: [
-                    _filterChip('all', 'الكل'),
+                    _filterChip('all', codexText(context, 'الكل')),
                     for (final entry in _statuses.entries) _filterChip(entry.key, entry.value),
                   ]),
                 ),
                 const SizedBox(height: 10),
                 if (visible.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 42),
-                    child: Center(child: Text('لا توجد مشروعات في هذا التصنيف')),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 42),
+                    child: Center(child: Text(codexText(context, 'لا توجد مشروعات في هذا التصنيف'))),
                   ),
-                for (final project in visible)
+                for (final project in visible.take(_visibleCount))
                   _ProjectCard(
                     project: project,
                     statuses: _statuses,
                     priorities: _priorities,
                     onTap: () => _openProject(project, canManage),
+                  ),
+                if (visible.length > _visibleCount)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Center(
+                      child: OutlinedButton.icon(
+                        onPressed: () => setState(() => _visibleCount += 50),
+                        icon: const Icon(Icons.expand_more_rounded),
+                        label: Text(codexText(context, 'عرض 50 مشروعًا إضافيًا (${visible.length - _visibleCount} متبقية)')),
+                      ),
+                    ),
                   ),
               ],
             );
@@ -222,7 +249,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     child: ChoiceChip(
       label: Text(label),
       selected: _filter == value,
-      onSelected: (_) => setState(() => _filter = value),
+      onSelected: (_) => setState(() { _filter = value; _visibleCount = 50; }),
     ),
   );
 }
@@ -260,13 +287,13 @@ class _ProjectCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(child: Text(
-                project['name']?.toString() ?? 'مشروع بدون اسم',
+                project['name']?.toString() ?? codexText(context, 'مشروع بدون اسم'),
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
               )),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(color: color.withValues(alpha: .10), borderRadius: BorderRadius.circular(20)),
-                child: Text(statuses[status] ?? status, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800)),
+                child: Text(codexText(context, statuses[status] ?? status), style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800)),
               ),
             ]),
             if ((project['description']?.toString() ?? '').isNotEmpty) ...[
@@ -275,14 +302,14 @@ class _ProjectCard extends StatelessWidget {
             ],
             const SizedBox(height: 10),
             Wrap(spacing: 7, runSpacing: 7, children: [
-              _Tag('الأولوية: ${priorities[project['priority']] ?? 'متوسط'}'),
-              if (due != null) _Tag('التسليم: $due'),
+              _Tag(codexText(context, 'الأولوية: ${priorities[project['priority']] ?? 'متوسط'}')),
+              if (due != null) _Tag(codexText(context, 'التسليم: $due')),
             ]),
             const SizedBox(height: 7),
-            const Align(
+            Align(
               alignment: AlignmentDirectional.centerStart,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('فتح مساحة المشروع', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                Text(codexText(context, 'فتح مساحة المشروع'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                 SizedBox(width: 4),
                 Icon(Icons.arrow_back_ios_new, size: 11),
               ]),
@@ -321,34 +348,82 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
 
   Future<_WorkspaceData> _load() async {
     final db = ref.read(supabaseClientProvider);
-    if (db == null) throw StateError('Supabase غير متصل');
-    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (db == null) throw StateError('تعذر الاتصال بالخدمة');
+    final policy = await ref.read(accessPolicyProvider.future);
     final uid = db.auth.currentUser?.id;
-    final tasks = policy?.allows(CodexPermission.viewTasks) == true
-        ? await db.from('tasks')
-            .select('id,title,description,status,priority,assigned_to_uid,due_at,created_by_uid')
-            .eq('project_id', widget.project['id'])
-            .order('due_at')
-        : <Map<String, dynamic>>[];
-    final membersQuery = db.from('project_members').select('employee_uid')
-        .eq('project_id', widget.project['id']);
-    final members = policy?.allows(CodexPermission.viewTeam) == true
-        ? await membersQuery
-        : uid == null ? <Map<String, dynamic>>[] : await membersQuery.eq('employee_uid', uid);
-    final canViewDirectory = policy?.allows(CodexPermission.viewTeam) == true ||
+    final canViewTasks = policy?.allows(CodexPermission.viewTasks) == true ||
+        policy?.allows(CodexPermission.manageTasks) == true;
+    final canViewPhases = policy?.allows(CodexPermission.viewPhases) == true ||
+        policy?.allows(CodexPermission.managePhases) == true;
+    final canViewTeam = policy?.allows(CodexPermission.viewTeam) == true;
+    final canViewProjectContributions = canViewTeam &&
+        (policy?.allows(CodexPermission.viewProjects) == true ||
+            policy?.allows(CodexPermission.manageProjects) == true);
+    final canViewDirectory = canViewTeam ||
         policy?.allows(CodexPermission.viewChat) == true ||
         policy?.allows(CodexPermission.assignClients) == true;
-    final contacts = canViewDirectory
-        ? await db.from('chat_contacts').select('firebase_uid,full_name,username,role,job_title,department')
-        : <Map<String, dynamic>>[];
-    final employees = (contacts as List)
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
-    return _WorkspaceData(
-      tasks.map((e) => Map<String, dynamic>.from(e)).toList(),
-      members.map((e) => Map<String, dynamic>.from(e)).toList(),
-      employees,
-    );
+
+    Future<List<Map<String, dynamic>>> loadPagedRows(
+      Future<List<dynamic>> Function(int from, int to) fetch,
+    ) async {
+      const pageSize = 500;
+      final rows = <Map<String, dynamic>>[];
+      for (var offset = 0;; offset += pageSize) {
+        final page = await fetch(offset, offset + pageSize - 1);
+        rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+        if (page.length < pageSize) break;
+      }
+      return rows;
+    }
+
+    // Independent project datasets load together; large datasets are paginated.
+    final results = await Future.wait<List<Map<String, dynamic>>>([
+      canViewTasks
+          ? loadPagedRows((from, to) async => await db.from('tasks')
+              .select('id,title,description,status,priority,assigned_to_uid,start_at,due_at,created_by_uid')
+              .eq('project_id', widget.project['id'])
+              .order('due_at').order('id')
+              .range(from, to))
+          : Future.value(<Map<String, dynamic>>[]),
+      canViewTeam || uid != null
+          ? loadPagedRows((from, to) async => await (canViewTeam
+              ? db.from('project_members').select('employee_uid')
+                  .eq('project_id', widget.project['id'])
+              : db.from('project_members').select('employee_uid')
+                  .eq('project_id', widget.project['id']).eq('employee_uid', uid!))
+              .order('employee_uid').range(from, to))
+          : Future.value(<Map<String, dynamic>>[]),
+      canViewDirectory
+          ? loadPagedRows((from, to) async => await db.from('chat_contacts')
+              .select('firebase_uid,full_name,username,role,job_title,department')
+              .order('firebase_uid').range(from, to))
+          : Future.value(<Map<String, dynamic>>[]),
+      canViewPhases
+          ? loadPagedRows((from, to) async => await db.from('project_phases')
+              .select('id,name,status,start_date,due_date,sort_order,owner_uid')
+              .eq('project_id', widget.project['id'])
+              .order('sort_order').order('id')
+              .range(from, to))
+          : Future.value(<Map<String, dynamic>>[]),
+      canViewProjectContributions
+          ? loadPagedRows((from, to) async => await db.from('project_member_contributions')
+              .select('employee_uid,contribution_percent')
+              .eq('project_id', widget.project['id'])
+              .order('employee_uid').range(from, to))
+          : Future.value(<Map<String, dynamic>>[]),
+    ]);
+
+    final taskIds = results[0].map((task) => task['id']).whereType<String>().toList();
+    final dependencies = <Map<String, dynamic>>[];
+    const dependencyBatchSize = 200;
+    for (var offset = 0; offset < taskIds.length; offset += dependencyBatchSize) {
+      final ids = taskIds.skip(offset).take(dependencyBatchSize).toList();
+      dependencies.addAll((await db.from('task_dependencies')
+          .select('id,task_id,depends_on_task_id')
+          .inFilter('task_id', ids))
+          .map((row) => Map<String, dynamic>.from(row)));
+    }
+    return _WorkspaceData(results[0], results[1], results[2], results[3], results[4], dependencies);
   }
 
   void _refresh() => setState(() => _future = _load());
@@ -356,10 +431,10 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   String _employeeName(_WorkspaceData data, String? uid) {
     for (final employee in data.employees) {
       if (employee['firebase_uid'] == uid) {
-        return employee['full_name']?.toString() ?? employee['username']?.toString() ?? 'عضو فريق';
+        return employee['full_name']?.toString() ?? employee['username']?.toString() ?? codexText(context, 'عضو فريق');
       }
     }
-    return 'غير محدد';
+    return codexText(context, 'غير محدد');
   }
 
   Future<void> _changeProject() async {
@@ -375,9 +450,14 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           .eq('id', widget.project['id']);
       widget.project.addAll(values);
       _refresh();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث بيانات المشروع')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تحديث بيانات المشروع'))));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المشروع: $error')));
+      final message = values['status'] == 'completed'
+          ? 'لا يمكن إغلاق المشروع قبل إنهاء المهام والمراحل ونتائج QA والعيوب وعمليات النشر المسجلة.'
+          : 'تعذر تحديث المشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.';
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context, message))),
+      );
     }
   }
 
@@ -404,28 +484,14 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     );
     if (values == null || !mounted) return;
     try {
-      final assignee = values['assigned_to_uid'] as String?;
-      final projectOwner = widget.project['owner_uid']?.toString();
-      final knownMembers = data.members.map((m) => m['employee_uid']?.toString()).toSet();
-      if (assignee != null &&
-          assignee != projectOwner &&
-          !knownMembers.contains(assignee) &&
-          policy?.allows(CodexPermission.manageProjects) == true) {
-        await db.from('project_members').insert({
-          'project_id': widget.project['id'],
-          'employee_uid': assignee,
-          'added_by_uid': uid,
-        });
-      }
-      await db.from('tasks').insert({
-        ...values,
-        'project_id': widget.project['id'],
-        'created_by_uid': uid,
+      await db.rpc('create_codex_project_task_atomically', params: {
+        'p_project_id': widget.project['id'],
+        'p_task': values,
       });
       _refresh();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إضافة المهمة للمشروع')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تمت إضافة المهمة للمشروع'))));
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة المهمة: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر إضافة المهمة للمشروع. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -439,28 +505,28 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     final current = data.members.map((m) => m['employee_uid']).toSet();
     final available = data.employees.where((e) => !current.contains(e['firebase_uid'])).toList();
     if (available.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('كل أعضاء الفريق مضافون بالفعل')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'كل أعضاء الفريق مضافون بالفعل'))));
       return;
     }
     final selected = await showDialog<String>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(context),
         child: AlertDialog(
-          title: const Text('إضافة عضو للمشروع'),
+          title: Text(codexText(context, 'إضافة عضو للمشروع')),
           content: SizedBox(
             width: 380,
             child: DropdownButtonFormField<String>(
               isExpanded: true,
               items: available.map((e) => DropdownMenuItem(
                 value: e['firebase_uid'] as String,
-                child: Text(e['full_name']?.toString() ?? e['username']?.toString() ?? 'عضو'),
+                child: Text(e['full_name']?.toString() ?? e['username']?.toString() ?? codexText(context, 'عضو')), 
               )).toList(),
               onChanged: (value) => Navigator.pop(ctx, value),
-              decoration: const InputDecoration(labelText: 'عضو الفريق'),
+              decoration: InputDecoration(labelText: codexText(context, 'عضو الفريق')),
             ),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(codexText(context, 'إلغاء')))],
         ),
       ),
     );
@@ -473,7 +539,129 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       });
       _refresh();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذرت إضافة العضو: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذرت إضافة العضو. تحقق من عضوية الفريق والصلاحيات وحاول مرة أخرى.'))));
+    }
+  }
+
+  Future<void> _manageContributions(_WorkspaceData data) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.manageProjects) != true) return;
+    final db = ref.read(supabaseClientProvider);
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null || data.members.isEmpty) return;
+    final controllers = <String, TextEditingController>{};
+    for (final member in data.members) {
+      final employeeUid = member['employee_uid'].toString();
+      final rows = data.contributions.where((row) => row['employee_uid'] == employeeUid);
+      final existing = rows.isEmpty ? null : rows.first;
+      final value = existing?['contribution_percent'];
+      controllers[employeeUid] = TextEditingController(text: value == null ? '' : value.toString());
+    }
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: Directionality.of(context),
+        child: AlertDialog(
+          title: Text(codexText(context, 'نِسب مساهمة الموظفين')),
+          content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 440, child: ListView(shrinkWrap: true, children: [
+            Text(codexText(context, 'النسبة اختيارية لكل موظف. اترك الحقل فارغًا إذا لم تحدد نسبة. مجموع النسب المحددة لا يمكن أن يتجاوز 100%.')),
+            const SizedBox(height: 12),
+            for (final member in data.members)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: TextFormField(
+                  controller: controllers[member['employee_uid'].toString()],
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: _employeeName(data, member['employee_uid']?.toString()),
+                    suffixText: '%',
+                    hintText: codexText(context, 'اختياري'),
+                  ),
+                ),
+              ),
+          ])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'إلغاء'))),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(codexText(context, 'حفظ النسب'))),
+          ],
+        ),
+      ),
+    );
+    if (save == true && mounted) {
+      try {
+        final shares = <Map<String, dynamic>>[];
+        for (final entry in controllers.entries) {
+          final raw = entry.value.text.trim();
+          final value = raw.isEmpty ? null : double.tryParse(raw.replaceAll(',', '.'));
+          if (raw.isNotEmpty && (value == null || value < 0 || value > 100)) {
+            throw FormatException(codexText(context, 'النسبة يجب أن تكون رقمًا من 0 إلى 100.'));
+          }
+          shares.add({'employee_uid': entry.key, 'contribution_percent': value});
+        }
+        await db.rpc('set_project_member_contributions', params: {
+          'p_project_id': widget.project['id'],
+          'p_contributions': shares,
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم حفظ نسب المساهمة.'))));
+          _refresh();
+        }
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر حفظ نسب المساهمة. راجع النسب والصلاحيات وحاول مرة أخرى.'))));
+      }
+    }
+    for (final controller in controllers.values) { controller.dispose(); }
+  }
+
+  Future<void> _addTaskDependency(Map<String, dynamic> task, _WorkspaceData data) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.manageTasks) != true) return;
+    final taskId = task['id']?.toString();
+    final existing = data.dependencies
+        .where((item) => item['task_id']?.toString() == taskId)
+        .map((item) => item['depends_on_task_id']?.toString())
+        .toSet();
+    final options = data.tasks.where((item) =>
+        item['id']?.toString() != taskId &&
+        !existing.contains(item['id']?.toString()) &&
+        item['status'] != 'done').toList();
+    if (options.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'لا توجد مهام أخرى متاحة للاعتماد عليها.'))));
+      return;
+    }
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        String? value;
+        return StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+          title: Text(codexText(context, 'إضافة اعتماد لمهمة')),
+          content: DropdownButtonFormField<String>(
+            isExpanded: true,
+            value: value,
+            decoration: InputDecoration(labelText: codexText(context, 'يجب إكمال المهمة أولًا')),
+            items: options.map((item) => DropdownMenuItem(
+              value: item['id'].toString(),
+              child: Text(item['title']?.toString() ?? codexText(context, 'مهمة'), overflow: TextOverflow.ellipsis),
+            )).toList(),
+            onChanged: (next) => setDialogState(() => value = next),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إلغاء'))),
+            FilledButton(onPressed: value == null ? null : () => Navigator.pop(dialogContext, value), child: Text(codexText(context, 'حفظ الاعتماد'))),
+          ],
+        ));
+      },
+    );
+    if (selected == null || !mounted) return;
+    try {
+      await ref.read(supabaseClientProvider)!.from('task_dependencies').insert({
+        'task_id': taskId,
+        'depends_on_task_id': selected,
+      });
+      _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم ربط اعتماد المهمة.'))));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر إضافة اعتماد المهمة. تحقق من المهام والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -495,7 +683,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           .eq('id', task['id']);
       _refresh();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة المهمة: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث حالة المهمة. تحقق من المتطلبات والصلاحيات وحاول مرة أخرى.'))));
     }
   }
 
@@ -509,7 +697,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     final projectStatus = widget.project['status']?.toString() ?? 'planned';
     final tasks = _future;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: SafeArea(
         child: SizedBox(
           height: MediaQuery.sizeOf(context).height * .88,
@@ -523,9 +711,9 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                 return Center(child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Text('تعذر تحميل تفاصيل المشروع'),
+                    Text(codexText(context, 'تعذر تحميل تفاصيل المشروع')),
                     Text('${snapshot.error}', textAlign: TextAlign.center),
-                    TextButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+                    TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
                   ]),
                 ));
               }
@@ -537,89 +725,134 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
                   child: Row(children: [
-                    Expanded(child: Text(widget.project['name']?.toString() ?? 'المشروع', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
+                    Expanded(child: Text(widget.project['name']?.toString() ?? codexText(context, 'المشروع'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
                     IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
                     if (widget.canManage) IconButton(onPressed: _changeProject, icon: const Icon(Icons.edit_outlined)),
                   ]),
                 ),
                 Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(18, 0, 18, 24), children: [
-                  Text(widget.project['description']?.toString() ?? 'لا يوجد وصف للمشروع'),
+                  Text(widget.project['description']?.toString() ?? codexText(context, 'لا يوجد وصف للمشروع')),
                   const SizedBox(height: 10),
                   Align(alignment: AlignmentDirectional.centerStart, child: FilledButton.tonalIcon(
                     onPressed: () => context.push('/projects/${widget.project['id']}/lifecycle'),
                     icon: const Icon(Icons.alt_route_rounded),
-                    label: const Text('مراحل التنفيذ و QA والعيوب والنشر'),
+                    label: Text(codexText(context, 'مراحل التنفيذ و QA والعيوب والنشر')),
                   )),
                   const SizedBox(height: 12),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     _Tag(widget.statuses[projectStatus] ?? projectStatus),
-                    _Tag('الأولوية: ${widget.priorities[widget.project['priority']] ?? 'متوسط'}'),
-                    if (widget.project['due_date'] != null) _Tag('التسليم: ${widget.project['due_date']}'),
+                    _Tag(codexText(context, 'الأولوية: ${widget.priorities[widget.project['priority']] ?? 'متوسط'}')),
+                    if (widget.project['due_date'] != null) _Tag(codexText(context, 'التسليم: ${widget.project['due_date']}')),
                   ]),
                   const SizedBox(height: 18),
                   Row(children: [
-                    const Expanded(child: Text('تقدم المهام', style: TextStyle(fontWeight: FontWeight.w900))),
-                    Text('${(progress * 100).round()}% • $done من ${items.length}'),
+                    Expanded(child: Text(codexText(context, 'تقدم المهام'), style: const TextStyle(fontWeight: FontWeight.w900))),
+                    Text('${(progress * 100).round()}% • $done ${codexText(context, 'من')} ${items.length}'), 
                   ]),
                   const SizedBox(height: 8),
                   ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: progress, minHeight: 9)),
+                  if (data.phases.isNotEmpty ||
+                      widget.project['start_date'] != null ||
+                      widget.project['due_date'] != null ||
+                      items.any((task) => task['due_at'] != null)) ...[
+                    const SizedBox(height: 20),
+                    _ProjectTimeline(
+                      project: widget.project,
+                      phases: data.phases,
+                      tasks: items,
+                      dependencies: data.dependencies,
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   Row(children: [
-                    const Expanded(child: Text('فريق المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-                    if (widget.canManage && policy?.allows(CodexPermission.viewTeam) == true) TextButton.icon(onPressed: () => _addMember(data), icon: const Icon(Icons.person_add_alt_1), label: const Text('إضافة عضو')),
+                    Expanded(child: Text(codexText(context, 'فريق المشروع'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+                    if (widget.canManage && policy?.allows(CodexPermission.viewTeam) == true) ...[
+                      TextButton.icon(onPressed: () => _addMember(data), icon: const Icon(Icons.person_add_alt_1), label: Text(codexText(context, 'إضافة عضو'))),
+                      TextButton.icon(onPressed: () => _manageContributions(data), icon: const Icon(Icons.percent_rounded), label: Text(codexText(context, 'نِسب المساهمة'))),
+                    ],
                   ]),
                   if (data.members.isEmpty)
-                    const Text('لم يتم تعيين أعضاء إضافيين للمشروع.'),
+                    Text(codexText(context, 'لم يتم تعيين أعضاء إضافيين للمشروع.')),
                   Wrap(spacing: 7, runSpacing: 7, children: [
                     for (final member in data.members)
                       Chip(
                         avatar: const Icon(Icons.person_outline, size: 17),
-                        label: Text(_employeeName(data, member['employee_uid']?.toString())),
+                        label: Text(() {
+                          final employeeUid = member['employee_uid']?.toString();
+                          final matches = data.contributions.where((item) => item['employee_uid'] == employeeUid);
+                          final percent = matches.isEmpty ? null : matches.first['contribution_percent'];
+                          final name = _employeeName(data, employeeUid);
+                          return percent == null ? name : name + ' • ' + percent.toString() + '%';
+                        }()),
                       ),
                   ]),
                   const SizedBox(height: 18),
                   Row(children: [
-                    const Expanded(child: Text('مهام المشروع', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+                    Expanded(child: Text(codexText(context, 'مهام المشروع'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
                     if (canCreateProjectTask &&
                         (canManageTeamTasks ||
                             widget.project['owner_uid']?.toString() == currentUid ||
                             data.members.any((member) => member['employee_uid']?.toString() == currentUid)))
-                      FilledButton.tonalIcon(onPressed: () => _addTask(data), icon: const Icon(Icons.add, size: 17), label: const Text('مهمة')),
+                      FilledButton.tonalIcon(onPressed: () => _addTask(data), icon: const Icon(Icons.add, size: 17), label: Text(codexText(context, 'مهمة'))),
                   ]),
                   const SizedBox(height: 8),
                   if (items.isEmpty)
-                    const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Center(child: Text('لا توجد مهام مرتبطة بالمشروع'))),
+                    Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(codexText(context, 'لا توجد مهام مرتبطة بالمشروع')))),
                   for (final task in items)
                     Card(
-                      child: ListTile(
-                        title: Text(task['title']?.toString() ?? 'مهمة'),
-                        subtitle: Text('${_employeeName(data, task['assigned_to_uid']?.toString())} • ${task['due_at']?.toString().substring(0, 10) ?? 'بدون موعد'}'),
-                        trailing: (policy?.allows(CodexPermission.manageTasks) == true &&
-                                (canManageTeamTasks || task['assigned_to_uid']?.toString() == currentUid))
-                            ? PopupMenuButton<String>(
-                          tooltip: 'حالة المهمة',
-                          onSelected: (value) => _changeTaskStatus(task, value),
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(value: 'todo', child: Text('لم تبدأ')),
-                            PopupMenuItem(value: 'in_progress', child: Text('قيد التنفيذ')),
-                            PopupMenuItem(value: 'blocked', child: Text('متوقفة')),
-                            PopupMenuItem(value: 'done', child: Text('مكتملة')),
-                          ],
-                          child: Chip(label: Text(switch (task['status']) {
-                            'in_progress' => 'قيد التنفيذ',
-                            'blocked' => 'متوقفة',
-                            'done' => 'مكتملة',
-                            'cancelled' => 'ملغاة',
-                            _ => 'لم تبدأ',
-                          })),
-                        )
-                            : Chip(label: Text(switch (task['status']) {
-                                'in_progress' => 'قيد التنفيذ',
-                                'blocked' => 'متوقفة',
-                                'done' => 'مكتملة',
-                                'cancelled' => 'ملغاة',
-                                _ => 'لم تبدأ',
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          ListTile(
+                            title: Text(task['title']?.toString() ?? codexText(context, 'مهمة')),
+                            subtitle: Text('${_employeeName(data, task['assigned_to_uid']?.toString())} • ${task['due_at']?.toString().substring(0, 10) ?? codexText(context, 'بدون موعد')}'),
+                            trailing: (policy?.allows(CodexPermission.manageTasks) == true &&
+                                    (canManageTeamTasks || task['assigned_to_uid']?.toString() == currentUid))
+                                ? PopupMenuButton<String>(
+                              tooltip: codexText(context, 'حالة المهمة'),
+                              onSelected: (value) => _changeTaskStatus(task, value),
+                              itemBuilder: (_) => [
+                                PopupMenuItem(value: 'todo', child: Text(codexText(context, 'لم تبدأ'))),
+                                PopupMenuItem(value: 'in_progress', child: Text(codexText(context, 'قيد التنفيذ'))),
+                                PopupMenuItem(value: 'blocked', child: Text(codexText(context, 'متوقفة'))),
+                                PopupMenuItem(value: 'done', child: Text(codexText(context, 'مكتملة'))),
+                              ],
+                              child: Chip(label: Text(switch (task['status']) {
+                                'in_progress' => codexText(context, 'قيد التنفيذ'),
+                                'blocked' => codexText(context, 'متوقفة'),
+                                'done' => codexText(context, 'مكتملة'),
+                                'cancelled' => codexText(context, 'ملغاة'),
+                                _ => codexText(context, 'لم تبدأ'),
                               })),
+                            )
+                                : Chip(label: Text(switch (task['status']) {
+                                    'in_progress' => codexText(context, 'قيد التنفيذ'),
+                                    'blocked' => codexText(context, 'متوقفة'),
+                                    'done' => codexText(context, 'مكتملة'),
+                                    'cancelled' => codexText(context, 'ملغاة'),
+                                    _ => codexText(context, 'لم تبدأ'),
+                                  })),
+                          ),
+                          for (final dependency in data.dependencies.where((item) => item['task_id']?.toString() == task['id']?.toString()))
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(start: 14, bottom: 5),
+                              child: Row(children: [
+                                const Icon(Icons.link, size: 15),
+                                const SizedBox(width: 5),
+                                Expanded(child: Text(codexText(context, 'تعتمد على: ${items.firstWhere((item) => item['id']?.toString() == dependency['depends_on_task_id']?.toString(), orElse: () => {'title': 'مهمة أخرى'})['title']}'), style: const TextStyle(fontSize: 11))),
+                              ]),
+                            ),
+                          if (policy?.allows(CodexPermission.manageTasks) == true &&
+                              (canManageTeamTasks || task['assigned_to_uid']?.toString() == currentUid))
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: TextButton.icon(
+                                onPressed: () => _addTaskDependency(task, data),
+                                icon: const Icon(Icons.add_link, size: 16),
+                                label: Text(codexText(context, 'إضافة مهمة تعتمد عليها')),
+                              ),
+                            ),
+                        ]),
                       ),
                     ),
                 ])),
@@ -633,10 +866,226 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
 }
 
 class _WorkspaceData {
-  const _WorkspaceData(this.tasks, this.members, this.employees);
+  const _WorkspaceData(this.tasks, this.members, this.employees, this.phases, this.contributions, this.dependencies);
   final List<Map<String, dynamic>> tasks;
   final List<Map<String, dynamic>> members;
   final List<Map<String, dynamic>> employees;
+  final List<Map<String, dynamic>> phases;
+  final List<Map<String, dynamic>> contributions;
+  final List<Map<String, dynamic>> dependencies;
+}
+
+
+class _ProjectTimeline extends StatelessWidget {
+  const _ProjectTimeline({
+    required this.project,
+    required this.phases,
+    required this.tasks,
+    required this.dependencies,
+  });
+
+  final Map<String, dynamic> project;
+  final List<Map<String, dynamic>> phases;
+  final List<Map<String, dynamic>> tasks;
+  final List<Map<String, dynamic>> dependencies;
+
+  DateTime? _date(dynamic value) =>
+      value == null ? null : DateTime.tryParse(value.toString());
+
+  @override
+  Widget build(BuildContext context) {
+    final dates = <DateTime>[];
+    void addDate(dynamic value) {
+      final parsed = _date(value);
+      if (parsed != null) dates.add(parsed);
+    }
+
+    addDate(project['start_date']);
+    addDate(project['due_date']);
+    for (final phase in phases) {
+      addDate(phase['start_date']);
+      addDate(phase['due_date']);
+    }
+    for (final task in tasks) {
+      addDate(task['start_at']);
+      addDate(task['due_at']);
+    }
+
+    if (dates.isEmpty) {
+      return Card(
+        child: Padding(
+          padding: EdgeInsets.all(14),
+          child: Text(codexText(context, 'لم يتم تحديد تواريخ للجدول الزمني بعد.')),
+        ),
+      );
+    }
+
+    var rangeStart = dates.first;
+    var rangeEnd = dates.first;
+    for (final date in dates.skip(1)) {
+      if (date.isBefore(rangeStart)) rangeStart = date;
+      if (date.isAfter(rangeEnd)) rangeEnd = date;
+    }
+    if (!rangeEnd.isAfter(rangeStart)) {
+      rangeEnd = rangeStart.add(const Duration(days: 1));
+    }
+    final totalDays = rangeEnd.difference(rangeStart).inDays.toDouble().clamp(1.0, double.infinity).toDouble();
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(codexText(context, 'الجدول الزمني للمشروع'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            const SizedBox(height: 4),
+            Text(
+              codexText(context, 'المراحل والمهام تظهر كنطاقات زمنية، وروابط الاعتماد توضح المهام التي يجب إكمالها أولًا.'),
+              style: TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(rangeStart.toString().substring(0, 10), style: const TextStyle(fontSize: 10)),
+                Text(rangeEnd.toString().substring(0, 10), style: const TextStyle(fontSize: 10)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (project['start_date'] != null && project['due_date'] != null)
+              _TimelineRangeRow(
+                title: codexText(context, 'المشروع'),
+                start: project['start_date'],
+                end: project['due_date'],
+                rangeStart: rangeStart,
+                totalDays: totalDays,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            for (final phase in phases)
+              _TimelineRangeRow(
+                title: phase['name']?.toString() ?? codexText(context, 'مرحلة'),
+                start: phase['start_date'],
+                end: phase['due_date'],
+                rangeStart: rangeStart,
+                totalDays: totalDays,
+                color: phase['status'] == 'completed'
+                    ? Colors.green
+                    : phase['status'] == 'blocked'
+                        ? Colors.orange
+                        : Theme.of(context).colorScheme.secondary,
+              ),
+            if (phases.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(codexText(context, 'لا توجد مراحل متاحة للعرض لهذا الحساب.')),
+              ),
+            if (tasks.any((task) => task['due_at'] != null || task['start_at'] != null)) ...[
+              const Divider(height: 22),
+              Text(codexText(context, 'جدول المهام'), style: TextStyle(fontWeight: FontWeight.w800)),
+              for (final task in tasks.where((task) => task['due_at'] != null || task['start_at'] != null))
+                _TimelineRangeRow(
+                  title: task['title']?.toString() ?? codexText(context, 'مهمة'),
+                  start: task['start_at'] ?? task['due_at'],
+                  end: task['due_at'] ?? task['start_at'],
+                  rangeStart: rangeStart,
+                  totalDays: totalDays,
+                  color: task['status'] == 'done' ? Colors.green : Theme.of(context).colorScheme.tertiary,
+                ),
+            ],
+            if (dependencies.isNotEmpty) ...[
+              const Divider(height: 22),
+              Text(codexText(context, 'اعتماد المهام'), style: TextStyle(fontWeight: FontWeight.w800)),
+              for (final dependency in dependencies)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(children: [
+                    const Icon(Icons.account_tree_outlined, size: 15),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(
+                      codexText(context, '${tasks.firstWhere((task) => task['title'] != null && task['id']?.toString() == dependency['task_id']?.toString(), orElse: () => {'title': 'مهمة'})['title']} تعتمد على ${tasks.firstWhere((task) => task['id']?.toString() == dependency['depends_on_task_id']?.toString(), orElse: () => {'title': 'مهمة أخرى'})['title']}'),
+                      style: const TextStyle(fontSize: 11),
+                    )),
+                  ]),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TimelineRangeRow extends StatelessWidget {
+  const _TimelineRangeRow({
+    required this.title,
+    required this.start,
+    required this.end,
+    required this.rangeStart,
+    required this.totalDays,
+    required this.color,
+  });
+
+  final String title;
+  final dynamic start;
+  final dynamic end;
+  final DateTime rangeStart;
+  final double totalDays;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final startDate = start == null ? null : DateTime.tryParse(start.toString());
+    final endDate = end == null ? null : DateTime.tryParse(end.toString());
+    if (startDate == null || endDate == null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(children: [
+          Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
+          Text(codexText(context, 'أضف تاريخ البداية والنهاية لعرض الجدول الزمني'), style: TextStyle(fontSize: 10, color: Colors.grey)),
+        ]),
+      );
+    }
+    final left = (startDate.difference(rangeStart).inDays / totalDays).clamp(0.0, 0.985).toDouble();
+    final right = (endDate.difference(rangeStart).inDays / totalDays).clamp(0.0, 1.0).toDouble();
+    final width = (right - left).clamp(0.015, 1.0 - left).toDouble();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 5),
+          SizedBox(
+            height: 12,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: LayoutBuilder(builder: (context, constraints) => Stack(
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: constraints.maxWidth * left,
+                    width: (constraints.maxWidth * width).clamp(5.0, constraints.maxWidth).toDouble(),
+                    top: 0,
+                    bottom: 0,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ],
+              )),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ProjectFormDialog extends StatefulWidget {
@@ -683,48 +1132,48 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: Text(widget.existing == null ? 'مشروع جديد' : 'تعديل المشروع'),
+      title: Text(codexText(context, widget.existing == null ? 'مشروع جديد' : 'تعديل المشروع')),
       content: SizedBox(
-        width: 440,
+        width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 440,
         child: SingleChildScrollView(child: Form(
           key: _form,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextFormField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'اسم المشروع'),
-              validator: (v) => v == null || v.trim().isEmpty ? 'اسم المشروع مطلوب' : null,
+              decoration: InputDecoration(labelText: codexText(context, 'اسم المشروع')),
+              validator: (v) => v == null || v.trim().isEmpty ? codexText(context, 'اسم المشروع مطلوب') : null,
             ),
             const SizedBox(height: 10),
             TextFormField(
               controller: _description,
               minLines: 2,
               maxLines: 4,
-              decoration: const InputDecoration(labelText: 'وصف ونطاق المشروع'),
+              decoration: InputDecoration(labelText: codexText(context, 'وصف ونطاق المشروع')),
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: _status,
-              decoration: const InputDecoration(labelText: 'حالة المشروع'),
-              items: const [
-                DropdownMenuItem(value: 'planned', child: Text('مخطط')),
-                DropdownMenuItem(value: 'active', child: Text('قيد التنفيذ')),
-                DropdownMenuItem(value: 'on_hold', child: Text('متوقف مؤقتًا')),
-                DropdownMenuItem(value: 'completed', child: Text('مكتمل')),
-                DropdownMenuItem(value: 'cancelled', child: Text('ملغي')),
+              decoration: InputDecoration(labelText: codexText(context, 'حالة المشروع')),
+              items: [
+                DropdownMenuItem(value: 'planned', child: Text(codexText(context, 'مخطط'))),
+                DropdownMenuItem(value: 'active', child: Text(codexText(context, 'قيد التنفيذ'))),
+                DropdownMenuItem(value: 'on_hold', child: Text(codexText(context, 'متوقف مؤقتًا'))),
+                DropdownMenuItem(value: 'completed', child: Text(codexText(context, 'مكتمل'))),
+                DropdownMenuItem(value: 'cancelled', child: Text(codexText(context, 'ملغي'))),
               ],
               onChanged: (v) => setState(() => _status = v ?? 'planned'),
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: _priority,
-              decoration: const InputDecoration(labelText: 'الأولوية'),
-              items: const [
-                DropdownMenuItem(value: 'low', child: Text('منخفض')),
-                DropdownMenuItem(value: 'medium', child: Text('متوسط')),
-                DropdownMenuItem(value: 'high', child: Text('مرتفع')),
-                DropdownMenuItem(value: 'urgent', child: Text('عاجل')),
+              decoration: InputDecoration(labelText: codexText(context, 'الأولوية')),
+              items: [
+                DropdownMenuItem(value: 'low', child: Text(codexText(context, 'منخفض'))),
+                DropdownMenuItem(value: 'medium', child: Text(codexText(context, 'متوسط'))),
+                DropdownMenuItem(value: 'high', child: Text(codexText(context, 'مرتفع'))),
+                DropdownMenuItem(value: 'urgent', child: Text(codexText(context, 'عاجل'))),
               ],
               onChanged: (v) => setState(() => _priority = v ?? 'medium'),
             ),
@@ -732,7 +1181,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
             OutlinedButton.icon(
               onPressed: () async { final value = await _pick(_start); if (value != null) setState(() => _start = value); },
               icon: const Icon(Icons.calendar_today),
-              label: Text(_start == null ? 'تاريخ البداية' : 'البداية: ${_date(_start!)}'),
+              label: Text(codexText(context, _start == null ? 'تاريخ البداية' : 'البداية: ${_date(_start!)}')),
             ),
             OutlinedButton.icon(
               onPressed: () async {
@@ -740,18 +1189,18 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
                 if (value != null) setState(() => _due = value);
               },
               icon: const Icon(Icons.event),
-              label: Text(_due == null ? 'موعد التسليم' : 'التسليم: ${_date(_due!)}'),
+              label: Text(codexText(context, _due == null ? 'موعد التسليم' : 'التسليم: ${_date(_due!)}')),
             ),
           ]),
         )),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(
           onPressed: () {
             if (!_form.currentState!.validate()) return;
             if (_start != null && _due != null && _due!.isBefore(_start!)) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('موعد التسليم يجب أن يكون بعد البداية')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'موعد التسليم يجب أن يكون بعد البداية'))));
               return;
             }
             Navigator.pop(context, {
@@ -763,7 +1212,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
               'due_date': _due == null ? null : _dateIso(_due!),
             });
           },
-          child: Text(widget.existing == null ? 'إنشاء' : 'حفظ التعديلات'),
+          child: Text(codexText(context, widget.existing == null ? 'إنشاء' : 'حفظ التعديلات')),
         ),
       ],
     ),
@@ -784,6 +1233,7 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
   final _description = TextEditingController();
   String _priority = 'medium';
   String? _assigned;
+  DateTime? _start;
   DateTime? _due;
 
   List<Map<String, dynamic>> get _employeeOptions {
@@ -810,39 +1260,47 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: Directionality.of(context),
     child: AlertDialog(
-      title: const Text('إضافة مهمة للمشروع'),
+      title: Text(codexText(context, 'إضافة مهمة للمشروع')),
       content: SizedBox(
-        width: 420,
+        width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 420,
         child: SingleChildScrollView(child: Form(
           key: _form,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextFormField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان المهمة'), validator: (v) => v == null || v.trim().isEmpty ? 'عنوان المهمة مطلوب' : null),
+            TextFormField(controller: _title, decoration: InputDecoration(labelText: codexText(context, 'عنوان المهمة')), validator: (v) => v == null || v.trim().isEmpty ? codexText(context, 'عنوان المهمة مطلوب') : null),
             const SizedBox(height: 10),
-            TextField(controller: _description, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'الوصف')),
+            TextField(controller: _description, minLines: 2, maxLines: 3, decoration: InputDecoration(labelText: codexText(context, 'الوصف'))),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: _assigned ?? widget.currentUid,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'المسؤول'),
+              decoration: InputDecoration(labelText: codexText(context, 'المسؤول')),
               items: _employeeOptions.map((e) => DropdownMenuItem(
                 value: e['firebase_uid']!.toString(),
-                child: Text(e['full_name']?.toString() ?? e['username']?.toString() ?? 'عضو'),
+                child: Text(e['full_name']?.toString() ?? e['username']?.toString() ?? codexText(context, 'عضو')), 
               )).toList(),
               onChanged: (v) => setState(() => _assigned = v),
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: _priority,
-              decoration: const InputDecoration(labelText: 'الأولوية'),
-              items: const [
-                DropdownMenuItem(value: 'low', child: Text('منخفض')),
-                DropdownMenuItem(value: 'medium', child: Text('متوسط')),
-                DropdownMenuItem(value: 'high', child: Text('مرتفع')),
-                DropdownMenuItem(value: 'urgent', child: Text('عاجل')),
+              decoration: InputDecoration(labelText: codexText(context, 'الأولوية')),
+              items: [
+                DropdownMenuItem(value: 'low', child: Text(codexText(context, 'منخفض'))),
+                DropdownMenuItem(value: 'medium', child: Text(codexText(context, 'متوسط'))),
+                DropdownMenuItem(value: 'high', child: Text(codexText(context, 'مرتفع'))),
+                DropdownMenuItem(value: 'urgent', child: Text(codexText(context, 'عاجل'))),
               ],
               onChanged: (v) => setState(() => _priority = v ?? 'medium'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final value = await showDatePicker(context: context, firstDate: DateTime.now().subtract(const Duration(days: 1)), lastDate: DateTime(2100), initialDate: _start ?? DateTime.now());
+                if (value != null) setState(() => _start = value);
+              },
+              icon: const Icon(Icons.play_circle_outline),
+              label: Text(codexText(context, _start == null ? 'تاريخ بداية المهمة (اختياري)' : 'البداية: ${_date(_start!)}')),
             ),
             OutlinedButton.icon(
               onPressed: () async {
@@ -850,13 +1308,13 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
                 if (value != null) setState(() => _due = value);
               },
               icon: const Icon(Icons.event),
-              label: Text(_due == null ? 'موعد التسليم (اختياري)' : 'التسليم: ${_date(_due!)}'),
+              label: Text(codexText(context, _due == null ? 'موعد التسليم (اختياري)' : 'التسليم: ${_date(_due!)}')),
             ),
           ]),
         )),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(codexText(context, 'إلغاء'))),
         FilledButton(
           onPressed: () {
             if (!_form.currentState!.validate()) return;
@@ -866,10 +1324,11 @@ class _ProjectTaskDialogState extends State<_ProjectTaskDialog> {
               'status': 'todo',
               'priority': _priority,
               'assigned_to_uid': _assigned ?? widget.currentUid,
+              'start_at': _start?.toUtc().toIso8601String(),
               'due_at': _due?.toUtc().toIso8601String(),
             });
           },
-          child: const Text('إضافة المهمة'),
+          child: Text(codexText(context, 'إضافة المهمة')),
         ),
       ],
     ),
@@ -881,13 +1340,30 @@ class _ProjectMetric extends StatelessWidget {
   final String label;
   final int value;
   @override
-  Widget build(BuildContext context) => Expanded(child: Card(child: Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 5),
-    child: Column(children: [
-      Text('$value', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-      Text(label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 9)),
-    ]),
-  )));
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '$value',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w900,
+              color: CodexColors.primary,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Tag extends StatelessWidget {

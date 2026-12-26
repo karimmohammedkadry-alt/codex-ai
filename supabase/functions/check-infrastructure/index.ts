@@ -1,28 +1,13 @@
+import { withCodexCors } from "../_shared/cors.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { logSystemError } from "../_shared/system_logger.ts";
+import { isPublicIpAddress, pinnedHttpsRequest } from "../_shared/pinned_https.ts";
+import { resolveValidatedRedirect } from "../_shared/https_redirect.ts";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
+const cors = {  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
 };
-
-function isPrivateIp(ip: string): boolean {
-  if (ip.includes(":")) {
-    const value = ip.toLowerCase();
-    return value === "::1" || value === "::" || value.startsWith("fc") ||
-      value.startsWith("fd") || value.startsWith("fe80:") ||
-      value.startsWith("::ffff:") || value.startsWith("2001:db8:");
-  }
-  const p = ip.split(".").map(Number);
-  if (p.length !== 4 || p.some((v) => !Number.isInteger(v) || v < 0 || v > 255)) return true;
-  return p[0] === 0 || p[0] === 10 || p[0] === 127 ||
-    (p[0] === 169 && p[1] === 254) ||
-    (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-    (p[0] === 192 && p[1] === 168) ||
-    (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-    (p[0] === 198 && (p[1] === 18 || p[1] === 19)) ||
-    p[0] >= 224;
-}
 
 async function validatePublicHttps(raw: string): Promise<{ url: URL; host: string; addresses: string[] }> {
   const url = new URL(raw);
@@ -36,7 +21,7 @@ async function validatePublicHttps(raw: string): Promise<{ url: URL; host: strin
     const data = await response.json();
     for (const answer of data.Answer ?? []) if (answer.type === (type === "A" ? 1 : 28)) answers.push(String(answer.data).replace(/^\[|\]$/g, ""));
   }
-  if (answers.length === 0 || answers.some(isPrivateIp)) throw new Error("The monitor host does not resolve exclusively to public IP addresses.");
+  if (answers.length === 0 || answers.some((address) => !isPublicIpAddress(address))) throw new Error("The monitor host does not resolve exclusively to public IP addresses.");
   return { url, host, addresses: [...new Set(answers)] };
 }
 
@@ -75,23 +60,29 @@ async function checkTarget(raw: string, expectedStatus: number | null, monitorTy
   const started = Date.now();
   if (monitorType === "domain") {
     const registration = await getDomainRegistration(host);
-    const details = { monitor_type: monitorType, host, resolved_addresses: addresses, domain_registration: registration, domain_warning: registration.status === "known" && registration.days_remaining <= 30 };
+    const details = { monitor_type: monitorType, host, resolved_addresses: addresses, domain_registration: registration, domain_warning: registration.status === "known" && typeof registration.days_remaining === "number" && registration.days_remaining <= 30 };
     return { status: "up", response_ms: Date.now() - started, status_code: null, details };
   }
   let certificate: any = null, registration: any = null;
   if (monitorType === "ssl") [registration, certificate] = await Promise.all([getDomainRegistration(host), getCertificateTransparency(host)]);
   let response: Response | null = null;
   for (let redirects = 0; redirects <= 3; redirects++) {
-    response = await fetch(url, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0" } });
+    response = await pinnedHttpsRequest(url, addresses, {
+      method: "HEAD",
+      headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0" },
+    }, 8000);
     if ([301,302,303,307,308].includes(response.status)) {
       const location = response.headers.get("location"); await response.body?.cancel();
       if (!location || redirects === 3) throw new Error("Too many or invalid redirects.");
-      validated = await validatePublicHttps(new URL(location, url).toString());
+      validated = await resolveValidatedRedirect(url, location, validatePublicHttps);
       url = validated.url; host = validated.host; addresses = validated.addresses; continue;
     }
     if (response.status === 405) {
       await response.body?.cancel();
-      response = await fetch(url, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0", "Range": "bytes=0-0" } });
+      response = await pinnedHttpsRequest(url, addresses, {
+        method: "GET",
+        headers: { "User-Agent": "CODEX-Infrastructure-Monitor/1.0", "Range": "bytes=0-0" },
+      }, 8000);
     }
     break;
   }
@@ -101,15 +92,14 @@ async function checkTarget(raw: string, expectedStatus: number | null, monitorTy
   const details: Record<string, unknown> = { monitor_type: monitorType, host, resolved_addresses: addresses };
   if (monitorType === "ssl") {
     details.domain_registration = registration; details.certificate_transparency = certificate;
-    details.domain_warning = registration?.status === "known" && registration.days_remaining <= 30;
-    details.ssl_warning = certificate?.status === "known" && certificate.days_remaining <= 14;
+    details.domain_warning = registration?.status === "known" && typeof registration.days_remaining === "number" && registration.days_remaining <= 30;
+    details.ssl_warning = certificate?.status === "known" && typeof certificate.days_remaining === "number" && certificate.days_remaining <= 14;
     details.ssl_expiry_source_is_advisory = true;
   }
   return { status: up ? "up" : "down", response_ms: elapsed, status_code: statusCode, details };
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+Deno.serve((req: Request) => withCodexCors(req, async () => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405, headers: { ...cors, "Content-Type": "application/json" },
@@ -213,6 +203,7 @@ Deno.serve(async (req) => {
         }
         results.push({ id: monitor.id, name: monitor.name, ...result });
       } catch (error) {
+        logSystemError("check-infrastructure", "monitor_check_failed", error);
         const message = String(error).slice(0, 800);
         await admin.from("infrastructure_checks").insert({
           monitor_id: monitor.id, checked_at: checkedAt, status: "error", error_message: message, details: { monitor_type: monitor.monitor_type, check_error: true },
@@ -241,8 +232,9 @@ Deno.serve(async (req) => {
       status: 200, headers: { ...cors, "Content-Type": "application/json" },
     });
   } catch (error) {
+    logSystemError("check-infrastructure", "batch_failed", error);
     return new Response(JSON.stringify({ error: String(error) }), {
       status: 500, headers: { ...cors, "Content-Type": "application/json" },
     });
   }
-});
+}, ["x-cron-secret"]));

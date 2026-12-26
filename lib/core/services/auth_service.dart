@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../security/password_security_service.dart';
 
 /// Company-only username/password authentication backed by Supabase Auth.
 /// Username resolution happens inside the trusted Edge Function so the client
 /// never needs to know or construct the account's Auth email address.
 class AuthService {
-  AuthService(this._client);
+  AuthService(this._client, {PasswordSecurityService? passwordSecurity})
+      : _passwordSecurity = passwordSecurity ?? PasswordSecurityService();
   final SupabaseClient _client;
+  final PasswordSecurityService _passwordSecurity;
 
   Stream<AuthState> get authChanges => _client.auth.onAuthStateChange;
   User? get currentUser => _client.auth.currentUser;
@@ -116,6 +119,8 @@ class AuthService {
 
   Future<void> signOut() => _client.auth.signOut();
 
-  Future<UserResponse> updatePassword(String password) =>
-      _client.auth.updateUser(UserAttributes(password: password));
+  Future<UserResponse> updatePassword(String password) async {
+    await _passwordSecurity.validate(password);
+    return _client.auth.updateUser(UserAttributes(password: password));
+  }
 }

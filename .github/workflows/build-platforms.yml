@@ -94,16 +94,168 @@ jobs:
           path: pubspec.lock
           if-no-files-found: error
           retention-days: 7
+      - name: Apply CODEX app icon
+        shell: pwsh
+        run: |
+          choco install imagemagick.app -y --no-progress
+          magick assets/images/codex-app-icon.svg -background none -define icon:auto-resize=256,128,64,48,32,16 windows/runner/resources/app_icon.ico
       - name: Build Windows release
         run: flutter build windows --release --dart-define=APP_ENV=production --dart-define=SUPABASE_URL=https://oogqvkespiaevnmuvozb.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ZkepoPqp3at7RJTkJvCMGw_Xl9aQadp
+      - name: Sign Windows application binaries when a trusted certificate is configured
+        shell: pwsh
+        env:
+          CODEX_SIGNING_CERT_BASE64: ${{ secrets.CODEX_SIGNING_CERT_BASE64 }}
+          CODEX_SIGNING_CERT_PASSWORD: ${{ secrets.CODEX_SIGNING_CERT_PASSWORD }}
+        run: |
+          $report = @()
+          if ([string]::IsNullOrWhiteSpace($env:CODEX_SIGNING_CERT_BASE64) -or [string]::IsNullOrWhiteSpace($env:CODEX_SIGNING_CERT_PASSWORD)) {
+            $report += "Application binaries: UNSIGNED"
+            $report += "Reason: No trusted CODEX Code Signing certificate secrets are configured."
+            $report | Set-Content CODEX-Windows-Signing-Report.txt
+            exit 0
+          }
+          $certPath = Join-Path $env:RUNNER_TEMP "codex-signing.pfx"
+          $cert = $null
+          try {
+            [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:CODEX_SIGNING_CERT_BASE64))
+            $password = ConvertTo-SecureString $env:CODEX_SIGNING_CERT_PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $certPath -CertStoreLocation Cert:\CurrentUser\My -Password $password
+            if (-not $cert -or -not $cert.HasPrivateKey) { throw "Signing certificate import failed or private key is missing." }
+            if ($cert.NotBefore -gt (Get-Date) -or $cert.NotAfter -lt (Get-Date)) { throw "Signing certificate is not currently valid." }
+            if ("1.3.6.1.5.5.7.3.3" -notin @($cert.EnhancedKeyUsageList | ForEach-Object { $_.ObjectId.Value })) { throw "Certificate does not contain the Code Signing EKU." }
+            if ($cert.Subject -notmatch "CODEX") { throw "Certificate subject must identify CODEX." }
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "\\x64\\signtool.exe$" } | Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $signtool) { throw "Windows SDK signtool.exe was not found." }
+            $binaries = Get-ChildItem "build\windows\x64\runner\Release" -Recurse -File | Where-Object { $_.Extension -in ".exe", ".dll" }
+            foreach ($binary in $binaries) {
+              & $signtool.FullName sign /sha1 $cert.Thumbprint /s My /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $binary.FullName
+              if ($LASTEXITCODE -ne 0) { throw "Signing failed for $($binary.FullName)." }
+              & $signtool.FullName verify /pa /all $binary.FullName
+              if ($LASTEXITCODE -ne 0) { throw "Signature verification failed for $($binary.FullName)." }
+            }
+            @("Application binaries: SIGNED AND VERIFIED", "Certificate subject: $($cert.Subject)", "Certificate thumbprint: $($cert.Thumbprint)", "Timestamp: DigiCert RFC 3161") | Set-Content CODEX-Windows-Signing-Report.txt
+          }
+          finally {
+            if ($cert) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue }
+            Remove-Item $certPath -Force -ErrorAction SilentlyContinue
+          }
+
       - name: Package Windows release
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath CODEX-System-Windows.zip
+      - name: Create Windows installer with Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iss = @'
+          [Setup]
+          AppId={{8F40E7B2-3A7C-4F5C-9D5C-7A31C0D9E6F1}
+          AppName=CODEX System
+          AppVersion=2.0.0
+          AppPublisher=CODEX
+          DefaultDirName={localappdata}\Programs\CODEX System
+          DefaultGroupName=CODEX System
+          OutputDir=Output
+          OutputBaseFilename=CODEX-Setup-Windows
+          Compression=lzma2
+          SolidCompression=yes
+          WizardStyle=modern
+          PrivilegesRequired=lowest
+          UninstallDisplayIcon={app}\codex_system.exe
+          SetupIconFile=windows\runner\resources\app_icon.ico
+
+          [Files]
+          Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+          [Icons]
+          Name: "{group}\CODEX System"; Filename: "{app}\codex_system.exe"
+          Name: "{autodesktop}\CODEX System"; Filename: "{app}\codex_system.exe"; Tasks: desktopicon
+
+          [Tasks]
+          Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
+
+          [Run]
+          Filename: "{app}\codex_system.exe"; Description: "Launch CODEX System"; Flags: postinstall nowait skipifsilent
+          '@
+          Set-Content -Path CODEX-Setup-Windows.iss -Value $iss -Encoding UTF8
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" CODEX-Setup-Windows.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Sign Windows installer when a trusted certificate is configured
+        shell: pwsh
+        env:
+          CODEX_SIGNING_CERT_BASE64: ${{ secrets.CODEX_SIGNING_CERT_BASE64 }}
+          CODEX_SIGNING_CERT_PASSWORD: ${{ secrets.CODEX_SIGNING_CERT_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:CODEX_SIGNING_CERT_BASE64) -or [string]::IsNullOrWhiteSpace($env:CODEX_SIGNING_CERT_PASSWORD)) {
+            Add-Content CODEX-Windows-Signing-Report.txt "Installer: UNSIGNED"
+            exit 0
+          }
+          $certPath = Join-Path $env:RUNNER_TEMP "codex-signing-installer.pfx"
+          $cert = $null
+          try {
+            [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:CODEX_SIGNING_CERT_BASE64))
+            $password = ConvertTo-SecureString $env:CODEX_SIGNING_CERT_PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $certPath -CertStoreLocation Cert:\CurrentUser\My -Password $password
+            if (-not $cert -or -not $cert.HasPrivateKey) { throw "Signing certificate import failed or private key is missing." }
+            if ($cert.NotBefore -gt (Get-Date) -or $cert.NotAfter -lt (Get-Date)) { throw "Signing certificate is not currently valid." }
+            if ("1.3.6.1.5.5.7.3.3" -notin @($cert.EnhancedKeyUsageList | ForEach-Object { $_.ObjectId.Value })) { throw "Certificate does not contain the Code Signing EKU." }
+            if ($cert.Subject -notmatch "CODEX") { throw "Certificate subject must identify CODEX." }
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "\\x64\\signtool.exe$" } | Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $signtool) { throw "Windows SDK signtool.exe was not found." }
+            & $signtool.FullName sign /sha1 $cert.Thumbprint /s My /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 "Output\CODEX-Setup-Windows.exe"
+            if ($LASTEXITCODE -ne 0) { throw "Installer signing failed." }
+            & $signtool.FullName verify /pa /all "Output\CODEX-Setup-Windows.exe"
+            if ($LASTEXITCODE -ne 0) { throw "Installer signature verification failed." }
+            Add-Content CODEX-Windows-Signing-Report.txt "Installer: SIGNED AND VERIFIED"
+          }
+          finally {
+            if ($cert) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue }
+            Remove-Item $certPath -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Generate Windows package checksums and release manifest
+        shell: pwsh
+        run: |
+          $files = @("CODEX-System-Windows.zip", "Output/CODEX-Setup-Windows.exe")
+          foreach ($path in $files) {
+            $hash = Get-FileHash $path -Algorithm SHA256
+            "$($hash.Hash)  $path" | Add-Content CODEX-Windows-SHA256.txt
+          }
+          @(
+            "Product: CODEX System"
+            "Version: 2.0.0"
+            "Publisher label: CODEX (product branding; not proof of legal entity identity)"
+            "Commit: ${{ github.sha }}"
+            "Build UTC: $([DateTime]::UtcNow.ToString('o'))"
+            "Installer SHA256: $((Get-FileHash Output/CODEX-Setup-Windows.exe -Algorithm SHA256).Hash)"
+            "Windows package SHA256: $((Get-FileHash CODEX-System-Windows.zip -Algorithm SHA256).Hash)"
+          ) | Set-Content CODEX-Windows-Release-Manifest.txt
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: CODEX-System-Windows-Installer
+          path: Output/CODEX-Setup-Windows.exe
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Windows checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: CODEX-Windows-SHA256
+          path: CODEX-Windows-SHA256.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Windows signing report and release manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: CODEX-Windows-Security-Release-Report
+          path: |
+            CODEX-Windows-Signing-Report.txt
+            CODEX-Windows-Release-Manifest.txt
+          if-no-files-found: error
+          retention-days: 90
       - uses: actions/upload-artifact@v4
         with:
           name: CODEX-System-Windows
           path: CODEX-System-Windows.zip
           if-no-files-found: error
           retention-days: 14
-
-
