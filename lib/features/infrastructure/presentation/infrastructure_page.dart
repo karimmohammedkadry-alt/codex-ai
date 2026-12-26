@@ -18,8 +18,8 @@ class _InfrastructurePageState extends ConsumerState<InfrastructurePage>{
  Future<_InfraData> _load()async{
   final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('Supabase غير متصل');
   final r=await Future.wait([
-   db.from('infrastructure_monitors').select().order('created_at',ascending:false).limit(200),
-   db.from('infrastructure_checks').select().order('checked_at',ascending:false).limit(100),
+   db.from('infrastructure_monitors').select('id,name,monitor_type,target_url,is_active,last_status,last_response_ms,last_checked_at,last_details,created_at').order('created_at',ascending:false).limit(200),
+   db.from('infrastructure_checks').select('status,status_code,checked_at,response_ms,error_message').order('checked_at',ascending:false).limit(100),
   ]);
   return _InfraData((r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
  }
