@@ -36,6 +36,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   late Future<List<_CalendarEvent>> _future;
   List<_CalendarEvent>? _cachedEvents;
   bool _refreshing = false;
+  bool _refreshRequested = false;
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   DateTime _selected = DateUtils.dateOnly(DateTime.now());
   bool _weekView = false;
@@ -253,7 +254,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   }
 
   void _refresh() {
-    if (_refreshing) return;
+    if (_refreshing) {
+      _refreshRequested = true;
+      return;
+    }
     setState(() {
       _refreshing = true;
       _future = _loadEvents();
@@ -270,7 +274,12 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         }
       },
     ).whenComplete(() {
-      if (mounted) setState(() => _refreshing = false);
+      if (mounted) {
+        final refreshAgain = _refreshRequested;
+        _refreshRequested = false;
+        setState(() => _refreshing = false);
+        if (refreshAgain) _refresh();
+      }
     });
   }
   void _moveMonth(int amount) {
