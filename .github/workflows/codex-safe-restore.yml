@@ -62,8 +62,8 @@ jobs:
       - name: Validate required encrypted-backup access
         env:
           R2_ACCOUNT_ID: ${{ secrets.CODEX_BACKUP_R2_ACCOUNT_ID }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.CODEX_BACKUP_R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.CODEX_BACKUP_R2_SECRET_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CODEX_RESTORE_R2_READONLY_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CODEX_RESTORE_R2_READONLY_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.CODEX_BACKUP_R2_BUCKET }}
           AGE_IDENTITY: ${{ secrets.CODEX_BACKUP_AGE_IDENTITY }}
         run: |
@@ -85,8 +85,8 @@ jobs:
       - name: Download the exact selected encrypted backup
         env:
           R2_ACCOUNT_ID: ${{ secrets.CODEX_BACKUP_R2_ACCOUNT_ID }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.CODEX_BACKUP_R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.CODEX_BACKUP_R2_SECRET_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CODEX_RESTORE_R2_READONLY_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CODEX_RESTORE_R2_READONLY_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.CODEX_BACKUP_R2_BUCKET }}
           BACKUP_PREFIX: ${{ inputs.backup_prefix }}
         run: |
