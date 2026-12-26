@@ -19,14 +19,38 @@ set search_path = ''
 as $function$
 declare
   v_uid text := private.current_firebase_uid();
+  v_role text;
+  v_department text;
   v_permissions jsonb;
 begin
   if v_uid is null then
     raise exception 'An active CODEX session is required' using errcode = '42501';
   end if;
 
+  select u.role, u.department
+    into v_role, v_department
+    from public.app_users u
+   where u.firebase_uid = v_uid
+     and u.is_active = true;
+
+  if not found then
+    raise exception 'An active CODEX account is required' using errcode = '42501';
+  end if;
+
+  -- Resolve all 76 permission keys in one set-based query. Calling
+  -- has_codex_permission once per key caused repeated table lookups and made
+  -- every route change unnecessarily expensive.
   select coalesce(
-    jsonb_object_agg(keys.permission_key, private.has_codex_permission(keys.permission_key)),
+    jsonb_object_agg(keys.permission_key,
+      case
+        when v_role = 'owner' then true
+        when keys.permission_key = 'users.manage' then false
+        when user_override.firebase_uid is not null then user_override.is_allowed
+        when template_permission.permission_key is not null then template_permission.is_allowed
+        when department_permission.permission_key is not null then department_permission.is_allowed
+        else coalesce(role_permission.is_allowed, false)
+      end
+    ),
     '{}'::jsonb
   )
   into v_permissions
@@ -34,7 +58,34 @@ begin
     select p.permission_key from public.permissions p
     union
     select 'users.manage'
-  ) as keys;
+  ) as keys
+  left join public.user_permission_overrides user_override
+    on user_override.firebase_uid = v_uid
+   and user_override.permission_key = keys.permission_key
+  left join lateral (
+    select item.permission_key, item.is_allowed
+      from public.user_permission_template_assignments assignment
+      join public.permission_templates template
+        on template.id = assignment.template_id
+       and template.is_active = true
+      join public.permission_template_items item
+        on item.template_id = template.id
+       and item.permission_key = keys.permission_key
+     where assignment.firebase_uid = v_uid
+       and (
+         template.department_key is null
+         or template.department_key is not distinct from v_department
+       )
+     limit 1
+  ) template_permission on true
+  left join public.department_permissions department_permission
+    on v_role = 'member'
+   and v_department in ('sales', 'marketing', 'social')
+   and department_permission.department_key = v_department
+   and department_permission.permission_key = keys.permission_key
+  left join public.role_permissions role_permission
+    on role_permission.role_key = v_role
+   and role_permission.permission_key = keys.permission_key;
 
   return v_permissions;
 end;
