@@ -5,7 +5,7 @@ This document records the current source-level review and changes for invoices, 
 ## Finance and invoices
 - Invoice creation remains atomic through `create_codex_invoice`.
 - Invoice payment recording remains idempotent through `record_client_invoice_payment`; the same payment payload retains its key across uncertain network outcomes.
-- Payment receipts are restricted to PDF/PNG/JPG/JPEG and capped at 10 MB. If the receipt metadata insert fails after upload, the uploaded object is removed.
+- Payment receipts are restricted to PDF/PNG/JPG/JPEG and capped at 10 MB. Receipt metadata and Storage objects are immutable to authenticated users; if metadata linking fails after upload, the UI does not attempt a forbidden delete and directs the operator to admin cleanup.
 - Payment reversal is an internal approval workflow. It does not initiate an external refund or transfer; the invoice balance changes only after the reversal is approved.
 - Finance and invoice refreshes preserve the last successful snapshot, show a slim progress indicator, and queue one additional refresh when a write requests refresh while another refresh is in progress.
 - Finance report export checks both finance visibility and report visibility, and records the export through the audit RPC.
