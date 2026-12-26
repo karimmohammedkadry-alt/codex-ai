@@ -64,7 +64,7 @@ class SupabaseCrmRepository implements CrmRepository {
 
   @override
   Future<List<CrmActivity>> getRecentActivities({int limit = 4}) async {
-    final boundedLimit = limit.clamp(1, 20);
+    final boundedLimit = limit.clamp(1, 20).toInt();
     final timelineResults = await Future.wait<List<Map<String, dynamic>>>([
       _fetchActivityRows(
         table: 'client_activities',
@@ -88,11 +88,12 @@ class SupabaseCrmRepository implements CrmRepository {
     }
 
     Future<int> countPendingFollowUps(String table) async {
-      final rows = await _client.from(table)
+      final response = await _client.from(table)
           .select('id')
           .eq('follow_up_status', 'pending')
-          .or('activity_type.eq.follow_up,follow_up_at.not.is.null');
-      return rows.length;
+          .or('activity_type.eq.follow_up,follow_up_at.not.is.null')
+          .count(CountOption.exact);
+      return response.count;
     }
 
     final results = await Future.wait([
@@ -218,7 +219,7 @@ class DemoCrmRepository implements CrmRepository {
   }
   @override
   Future<List<CrmActivity>> getRecentActivities({int limit = 4}) async =>
-      (await getActivities()).take(limit.clamp(1, 20)).toList(growable: false);
+      (await getActivities()).take(limit.clamp(1, 20).toInt()).toList(growable: false);
   @override
   Future<Map<String, int>> getDashboardSummary() async => {
     'activities': _items.length,
