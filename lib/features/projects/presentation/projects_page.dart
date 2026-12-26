@@ -174,17 +174,6 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
               children: [
                 _ProjectsHero(total: projects.length, active: active, overdue: overdue),
                 const SizedBox(height: 12),
-                LayoutBuilder(builder: (context, constraints) {
-                  final columns = constraints.maxWidth >= 900 ? 4 : constraints.maxWidth >= 560 ? 2 : 1;
-                  final gap = 8.0;
-                  final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-                  return Wrap(spacing: gap, runSpacing: gap, children: [
-                    SizedBox(width: width, child: _ProjectMetric(codexText(context, 'كل المشروعات'), projects.length)),
-                    SizedBox(width: width, child: _ProjectMetric(codexText(context, 'قيد التنفيذ'), active)),
-                    SizedBox(width: width, child: _ProjectMetric(codexText(context, 'مكتملة'), completed)),
-                    SizedBox(width: width, child: _ProjectMetric(codexText(context, 'متأخرة'), overdue)),
-                  ]);
-                }),
                 const SizedBox(height: 14),
                 TextField(
                   controller: _search,
