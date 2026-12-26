@@ -232,15 +232,6 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
               ]),
             ],
             const SizedBox(height: 14),
-            LayoutBuilder(builder: (context, box) {
-              final columns = box.maxWidth >= 760 ? 3 : 2;
-              final width = (box.maxWidth - (columns - 1) * 10) / columns;
-              return Wrap(spacing: 10, runSpacing: 10, children: [
-                SizedBox(width: width, child: _ClientStat(label: 'إجمالي العملاء', value: '${clients.length}', icon: Icons.people_alt_outlined)),
-                SizedBox(width: width, child: _ClientStat(label: 'عملاء نشطون', value: '$activeCount', icon: Icons.trending_up_rounded)),
-                SizedBox(width: width, child: _ClientStat(label: 'تم التحويل', value: '$convertedCount', icon: Icons.verified_outlined)),
-              ]);
-            }),
             const SizedBox(height: 16),
             TextField(controller: _search, onChanged: (_) => setState(() {}), textDirection: Directionality.of(context), decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: codexText(context, 'ابحث بالاسم أو الشركة أو الهاتف'), suffixIcon: Icon(Icons.tune))),
             const SizedBox(height: 10),
@@ -503,7 +494,7 @@ class _ClientCard extends StatelessWidget {
   String get _whatsAppNumber {
     var digits = _phone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.startsWith('00')) digits = digits.substring(2);
-    if (digits.startsWith('0')) digits = '20\${digits.substring(1)}';
+    if (digits.startsWith('0')) digits = '20${digits.substring(1)}';
     return digits;
   }
   Future<void> _launchContact(BuildContext context, Uri uri, String label) async {
@@ -562,7 +553,7 @@ class _ClientCard extends StatelessWidget {
           ],
           const SizedBox(height: 12),
           Wrap(spacing: 7, runSpacing: 7, children: [
-            if (hasPhone) OutlinedButton.icon(onPressed: client.canUseWhatsApp ? () => _launchContact(context, Uri.https('wa.me', '/\$_whatsAppNumber'), 'واتساب') : null, icon: const Icon(Icons.chat_outlined, size: 17), label: Text(client.isImportedLead && !client.isPhoneManuallyVerified ? 'تحقق من الرقم أولًا' : 'واتساب')),
+            if (hasPhone) OutlinedButton.icon(onPressed: client.canUseWhatsApp ? () => _launchContact(context, Uri.https('wa.me', '/$_whatsAppNumber'), 'واتساب') : null, icon: const Icon(Icons.chat_outlined, size: 17), label: Text(client.isImportedLead && !client.isPhoneManuallyVerified ? 'تحقق من الرقم أولًا' : 'واتساب')),
             if (hasPhone) OutlinedButton.icon(onPressed: () => _launchContact(context, Uri(scheme: 'tel', path: _phone.replaceAll(RegExp(r'[^0-9+]'), '')), 'الاتصال'), icon: const Icon(Icons.call_outlined, size: 17), label: Text(codexText(context, 'اتصال'))),
             if (hasEmail) OutlinedButton.icon(onPressed: () => _launchContact(context, Uri(scheme: 'mailto', path: client.email.trim(), queryParameters: {'subject': 'تواصل من CODEX'}), 'البريد الإلكتروني'), icon: const Icon(Icons.email_outlined, size: 17), label: Text(codexText(context, 'إيميل'))),
             TextButton.icon(onPressed: onTap, icon: const Icon(Icons.arrow_forward_rounded, size: 17), label: Text(codexText(context, 'فتح الملف'))),
