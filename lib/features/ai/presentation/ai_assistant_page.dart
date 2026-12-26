@@ -165,6 +165,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
  late Future<_AiSnapshot> _future;
  final _prompt = TextEditingController();
  bool _asking = false;
+ String _selectedServiceId='task_delays';
  String? _lastAnswer;
  @override void initState(){super.initState();_future=_load();}
  @override void dispose(){_prompt.dispose();super.dispose();}
