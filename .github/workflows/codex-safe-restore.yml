@@ -1,0 +1,162 @@
+name: CODEX Safe Restore Preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup_prefix:
+        description: "Exact R2 prefix, e.g. codex/YYYY/MM/DD/run-RUN_ID-RUN_ATTEMPT"
+        required: true
+        type: string
+      target_project_ref:
+        description: "Ref of the newly provisioned isolated Supabase destination (never Production)"
+        required: true
+        type: string
+      safety_ack:
+        description: "Type PREFLIGHT-ONLY to confirm this run will validate but will not restore"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codex-safe-restore-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Download, decrypt and validate selected backup (no database writes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Validate operator inputs and destination guard
+        env:
+          BACKUP_PREFIX: ${{ inputs.backup_prefix }}
+          TARGET_PROJECT_REF: ${{ inputs.target_project_ref }}
+          SAFETY_ACK: ${{ inputs.safety_ack }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re
+          prefix = os.environ["BACKUP_PREFIX"].strip("/")
+          target = os.environ["TARGET_PROJECT_REF"].strip()
+          ack = os.environ["SAFETY_ACK"]
+          if not re.fullmatch(r"codex/\d{4}/\d{2}/\d{2}/run-[0-9]+-[0-9]+", prefix):
+              raise SystemExit("Invalid backup prefix. Expected codex/YYYY/MM/DD/run-RUN_ID-RUN_ATTEMPT.")
+          if not re.fullmatch(r"[a-z0-9]{20}", target):
+              raise SystemExit("Invalid Supabase project ref.")
+          production_ref = "oogqvkespiaevnmuvozb"
+          if target == production_ref:
+              raise SystemExit("Production destination is forbidden. No database connection is available in this workflow.")
+          if ack != "PREFLIGHT-ONLY":
+              raise SystemExit("Safety acknowledgement mismatch. Type PREFLIGHT-ONLY.")
+          print("Input validation passed. This workflow is preflight-only.")
+          PY
+
+      - name: Install age and AWS CLI
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y age awscli
+
+      - name: Validate required encrypted-backup access
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.CODEX_BACKUP_R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CODEX_BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CODEX_BACKUP_R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.CODEX_BACKUP_R2_BUCKET }}
+          AGE_IDENTITY: ${{ secrets.CODEX_BACKUP_AGE_IDENTITY }}
+        run: |
+          set -euo pipefail
+          for name in R2_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_BUCKET AGE_IDENTITY; do
+            if [ -z "${!name:-}" ]; then
+              echo "Missing required GitHub secret: $name"
+              exit 1
+            fi
+          done
+          case "$R2_ACCOUNT_ID" in
+            (*[!a-f0-9]*|'') echo "Invalid R2 account identifier"; exit 1 ;;
+          esac
+          case "$AGE_IDENTITY" in
+            *AGE-SECRET-KEY-1*) ;;
+            *) echo "AGE identity secret does not look like an age private identity"; exit 1 ;;
+          esac
+
+      - name: Download the exact selected encrypted backup
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.CODEX_BACKUP_R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CODEX_BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CODEX_BACKUP_R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.CODEX_BACKUP_R2_BUCKET }}
+          BACKUP_PREFIX: ${{ inputs.backup_prefix }}
+        run: |
+          set -euo pipefail
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          mkdir -p restore-work
+          aws s3 cp "s3://${R2_BUCKET}/${BACKUP_PREFIX}/codex-production-backup.tar.gz.age" ./restore-work/codex-production-backup.tar.gz.age --endpoint-url "$endpoint" --only-show-errors
+          aws s3 cp "s3://${R2_BUCKET}/${BACKUP_PREFIX}/codex-production-backup.tar.gz.age.sha256" ./restore-work/codex-production-backup.tar.gz.age.sha256 --endpoint-url "$endpoint" --only-show-errors
+          cd restore-work
+          sha256sum -c codex-production-backup.tar.gz.age.sha256
+
+      - name: Decrypt and validate archive structure
+        env:
+          AGE_IDENTITY: ${{ secrets.CODEX_BACKUP_AGE_IDENTITY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$AGE_IDENTITY" > restore-work/age-identity.txt
+          age --decrypt --identity restore-work/age-identity.txt --output restore-work/codex-production-backup.tar.gz restore-work/codex-production-backup.tar.gz.age
+          rm -f restore-work/age-identity.txt
+          python3 - <<'PY'
+          import pathlib, tarfile
+          archive = pathlib.Path("restore-work/codex-production-backup.tar.gz")
+          with tarfile.open(archive, "r:gz") as tf:
+              members = tf.getmembers()
+              if not members:
+                  raise SystemExit("Archive is empty.")
+              for member in members:
+                  p = pathlib.PurePosixPath(member.name)
+                  if p.is_absolute() or ".." in p.parts or not p.parts or p.parts[0] != "backup":
+                      raise SystemExit("Unsafe or unexpected archive path detected.")
+                  if member.issym() or member.islnk() or member.isdev():
+                      raise SystemExit("Archive contains unsupported link/device entries.")
+              tf.extractall("restore-work/extracted", filter="data")
+          root = pathlib.Path("restore-work/extracted/backup")
+          required = [
+              "database/roles.sql",
+              "database/schema.sql",
+              "database/data.sql",
+              "storage/bucket-inventory.json",
+              "storage/object-inventory.jsonl",
+              "source/config.toml",
+              "source/source-commit.txt",
+              "RESTORE-NOTES.md",
+              "SHA256SUMS",
+          ]
+          missing = [p for p in required if not (root / p).is_file()]
+          if missing:
+              raise SystemExit("Required backup content missing: " + ", ".join(missing))
+          if "COPY auth.users " not in (root / "database/data.sql").read_text(errors="replace"):
+              raise SystemExit("Auth user data section missing.")
+          print("Archive structure and required backup components validated.")
+          PY
+          (cd restore-work/extracted/backup && sha256sum -c SHA256SUMS)
+
+      - name: Emit safe preflight result
+        env:
+          TARGET_PROJECT_REF: ${{ inputs.target_project_ref }}
+          BACKUP_PREFIX: ${{ inputs.backup_prefix }}
+        run: |
+          set -euo pipefail
+          echo "PRE-FLIGHT PASSED"
+          echo "Selected backup prefix: $BACKUP_PREFIX"
+          echo "Declared destination project ref: $TARGET_PROJECT_REF"
+          echo "No Supabase database connection was made."
+          echo "No SQL was executed and no Storage objects were uploaded."
+          echo "No R2 object was modified or deleted."
+          echo "This result is not a successful restore. A separately reviewed restore procedure and explicit approval are still required."
+
+      - name: Remove decrypted local working files
+        if: always()
+        run: |
+          rm -rf restore-work
