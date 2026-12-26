@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
-import '../../../core/widgets/codex_page_header.dart';
 
 enum _CalendarKind { task, project, social }
 
