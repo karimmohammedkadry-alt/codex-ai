@@ -78,18 +78,32 @@ class AuthService {
       );
     } catch (error) {
       final details = error.toString().toLowerCase();
+      // supabase_flutter throws FunctionException for non-2xx Edge Function
+      // responses; those are server responses, not connectivity failures.
+      final dynamic functionError = error;
+      int? functionStatus;
+      try {
+        functionStatus = functionError.status as int?;
+      } catch (_) {
+        try {
+          functionStatus = functionError.statusCode as int?;
+        } catch (_) {}
+      }
 
-      if (details.contains('401') || details.contains('unauthorized')) {
+      if (functionStatus == 400 || functionStatus == 401 ||
+          details.contains('401') || details.contains('invalid username or password') ||
+          details.contains('invalid_credentials')) {
         throw const AuthException(
           'اسم المستخدم أو كلمة المرور غير صحيحة، أو الحساب موقوف.',
         );
       }
-      if (details.contains('403') || details.contains('origin not allowed')) {
+      if (functionStatus == 403 || details.contains('403') || details.contains('origin not allowed')) {
         throw const AuthException(
           'تم رفض طلب تسجيل الدخول من التطبيق. تواصل مع مسؤول النظام.',
         );
       }
-      if (details.contains('500') ||
+      if ((functionStatus != null && functionStatus >= 500) ||
+          details.contains('500') ||
           details.contains('502') ||
           details.contains('503') ||
           details.contains('504')) {

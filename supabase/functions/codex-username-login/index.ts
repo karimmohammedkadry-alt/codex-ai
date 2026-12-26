@@ -1,20 +1,15 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const allowedOrigins = new Set([
-  'https://codex-system-three.vercel.app',
-  'https://codex-system-codex-7d26.vercel.app',
-  'https://codex-system-git-main-codex-7d26.vercel.app',
-]);
-const corsHeaders = (origin: string | null) => {
-  const headers = new Headers({
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Vary': 'Origin',
-    'Cache-Control': 'no-store',
-  });
-  if (origin && allowedOrigins.has(origin)) headers.set('Access-Control-Allow-Origin', origin);
-  return headers;
-};
+// This is a public password-login endpoint (no cookie-based credentials).
+// CORS is a browser policy, not an authentication boundary; Supabase Auth
+// still verifies the submitted credentials and returns a user-scoped session.
+const corsHeaders = (_origin: string | null) => new Headers({
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-api-version',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Max-Age': '86400',
+  'Cache-Control': 'no-store',
+});
 const json = (body: unknown, status = 200, origin: string | null = null) => {
   const headers = corsHeaders(origin);
   headers.set('Content-Type', 'application/json');
@@ -23,8 +18,7 @@ const json = (body: unknown, status = 200, origin: string | null = null) => {
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get('Origin');
-  if (origin && !allowedOrigins.has(origin)) return json({ error: 'Origin not allowed' }, 403);
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(origin) });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(origin) });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405, origin);
 
   const url = Deno.env.get('SUPABASE_URL');
