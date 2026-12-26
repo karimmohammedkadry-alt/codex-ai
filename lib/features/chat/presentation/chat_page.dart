@@ -34,6 +34,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   String? _error;
   RealtimeChannel? _channel;
   Timer? _conversationRefreshDebounce;
+  bool _refreshingConversation = false;
+  bool _refreshConversationRequested = false;
 
   @override
   void initState() {
@@ -119,8 +121,29 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             event: PostgresChangeEvent.insert,
             schema: 'public',
             table: 'internal_messages',
-            callback: (_) {
-              _scheduleConversationRefresh();
+            callback: (payload) {
+              final row = payload.newRecord;
+              final sender = row['sender_uid'] as String?;
+              final recipient = row['recipient_uid'] as String?;
+              final teamWide = row['team_wide'] == true;
+              if (teamWide) {
+                if (_teamMode) _scheduleConversationRefresh();
+                return;
+              }
+              if (sender == null || recipient == null) return;
+              if (sender == uid) {
+                if (!_teamMode && _recipient == recipient) _scheduleConversationRefresh();
+                return;
+              }
+              if (recipient == uid) {
+                if (!_teamMode && _recipient == sender) {
+                  _scheduleConversationRefresh();
+                } else if (mounted) {
+                  setState(() {
+                    _unreadCounts[sender] = (_unreadCounts[sender] ?? 0) + 1;
+                  });
+                }
+              }
             },
           )
           .subscribe();
@@ -251,11 +274,17 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   /// Refreshes only the active conversation. It deliberately avoids reloading
   /// the contacts directory and every unread message after a single realtime event.
   Future<void> _refreshConversation() async {
+    if (_refreshingConversation) {
+      _refreshConversationRequested = true;
+      return;
+    }
     final client = ref.read(supabaseClientProvider);
     final uid = client?.auth.currentUser?.id;
     if (client == null || uid == null || !mounted) return;
+    _refreshingConversation = true;
     final recipient = _recipient;
     final teamMode = _teamMode;
+    var markedRead = false;
     try {
       final rows = await _fetchMessagePage(client, uid, recipient, offset: 0);
       final messages = rows
@@ -291,6 +320,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
               .eq('sender_uid', recipient)
               .eq('team_wide', false)
               .isFilter('read_at', null);
+          markedRead = true;
           for (final message in messages) {
             if (message['sender_uid'] == recipient &&
                 message['recipient_uid'] == uid &&
@@ -300,30 +330,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           }
         } catch (_) {
           // The conversation remains readable even if read receipts fail.
-        }
-      }
-
-      final unreadRows = <Map<String, dynamic>>[];
-      var unreadOffset = 0;
-      const unreadPageSize = 1000;
-      while (true) {
-        final page = await client
-            .from('internal_messages')
-            .select('id,sender_uid')
-            .eq('recipient_uid', uid)
-            .eq('team_wide', false)
-            .isFilter('read_at', null)
-            .order('id')
-            .range(unreadOffset, unreadOffset + unreadPageSize - 1);
-        unreadRows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
-        if (page.length < unreadPageSize) break;
-        unreadOffset += page.length;
-      }
-      final unreadCounts = <String, int>{};
-      for (final row in unreadRows) {
-        final sender = row['sender_uid'] as String?;
-        if (sender != null) {
-          unreadCounts[sender] = (unreadCounts[sender] ?? 0) + 1;
         }
       }
 
@@ -339,7 +345,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           .length;
       final hadNoMessages = _messages.isEmpty;
       setState(() {
-        _unreadCounts = unreadCounts;
+        if (markedRead && recipient != null && !teamMode) {
+          _unreadCounts[recipient] = 0;
+        }
         if (hadNoMessages) {
           _hasOlderMessages = rows.length > _messagePageSize;
           _messageOffset = messages.length;
@@ -360,6 +368,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     } catch (error) {
       if (mounted && _messages.isEmpty) {
         setState(() => _error = _chatError(error));
+      }
+    } finally {
+      _refreshingConversation = false;
+      if (_refreshConversationRequested && mounted) {
+        _refreshConversationRequested = false;
+        _scheduleConversationRefresh();
       }
     }
   }
