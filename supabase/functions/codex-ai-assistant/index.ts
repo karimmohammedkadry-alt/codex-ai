@@ -295,37 +295,54 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
         }, 0) / currentTargets.length
       : 0;
 
-    const context = {
+    // Include only the data needed by the selected service. Unrequested
+    // datasets are absent, not represented as zero-valued business metrics.
+    const context: Record<string, unknown> = {
+      service_id: serviceId,
       data_coverage: analyticsCoverage,
       period: { currency_policy: "All financial amounts remain grouped by currency; never add unlike currencies.", cash_window_days: 30, forecast_window_days: 90 },
-      operations: {
-        tasks_total: tasks.length,
-        tasks_overdue: tasks.filter((t: any) => !["done", "cancelled"].includes(t.status) && t.due_at && new Date(t.due_at).getTime() < nowMs).length,
-        tasks_blocked: tasks.filter((t: any) => t.status === "blocked").length,
-        projects_total: projects.length,
-        projects_active: projects.filter((p: any) => p.status === "active").length,
-        projects_overdue: projects.filter((p: any) => !["completed", "cancelled"].includes(p.status) && p.due_date && p.due_date < cairoToday).length,
-      },
-      sales: {
+    };
+    const operations: Record<string, number> = {};
+    if (service.datasets.includes("tasks")) {
+      operations.tasks_total = tasks.length;
+      operations.tasks_overdue = tasks.filter((t: any) => !["done", "cancelled"].includes(t.status) && t.due_at && new Date(t.due_at).getTime() < nowMs).length;
+      operations.tasks_blocked = tasks.filter((t: any) => t.status === "blocked").length;
+    }
+    if (service.datasets.includes("projects")) {
+      operations.projects_total = projects.length;
+      operations.projects_active = projects.filter((p: any) => p.status === "active").length;
+      operations.projects_overdue = projects.filter((p: any) => !["completed", "cancelled"].includes(p.status) && p.due_date && p.due_date < cairoToday).length;
+    }
+    if (Object.keys(operations).length) context.operations = operations;
+    if (service.datasets.includes("sales")) {
+      context.sales = {
         opportunities_open: openOpportunities.length,
         weighted_pipeline_by_currency: weightedPipeline,
         probability_weighted_closes_next_90_days_by_currency: forecast90d,
-      },
-      finance: {
+      };
+    }
+    if (service.datasets.some((dataset) => ["payments", "expenses", "reversals"].includes(dataset))) {
+      context.finance = {
         paid_cash_received_last_30_days_by_currency: cashReceived30d,
         recorded_operational_expenses_last_30_days_by_currency: expenses30d,
         recorded_net_cash_movement_last_30_days_by_currency: netCash30d,
         overdue_pending_payments_count: overduePayments.length,
         overdue_pending_payments_by_currency: overduePaymentsByCurrency,
+        note: "Net cash movement is not accounting profit. The figures are limited to records visible to the signed-in user.",
+      };
+    }
+    if (service.datasets.includes("subscriptions")) {
+      context.subscriptions = {
         active_subscriptions_count: activeSubscriptions.length,
         active_subscriptions_monthly_equivalent_by_currency: monthlyRecurringEquivalent,
-        note: "Net cash movement is not accounting profit. The figures are limited to records visible to the signed-in user.",
-      },
-      team_performance: {
+      };
+    }
+    if (service.datasets.includes("targets")) {
+      context.team_performance = {
         active_week_targets_count: currentTargets.length,
         average_target_completion_percent: Number(targetProgressAverage.toFixed(1)),
-      },
-    };
+      };
+    }
 
     const model = "gemini-3.1-flash-lite";
     const systemInstruction = [
