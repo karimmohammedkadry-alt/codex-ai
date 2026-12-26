@@ -43,6 +43,7 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
   // Refresh a cached snapshot when Auth reachability returns.
   if (ref.read(offlineTaskSnapshotUidProvider) == uid) {
     ref.invalidate(tasksProvider);
+    ref.invalidate(tasksDashboardProvider);
   }
 
   var syncing = false;
@@ -59,6 +60,7 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
       if (!queued.any((item) => item.state == 'pending')) {
         // Recheck the database periodically even when Auth health remains online.
         if (usingSnapshot && retryTicks % 3 == 0) ref.invalidate(tasksProvider);
+    ref.invalidate(tasksDashboardProvider);
         return;
       }
       final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
@@ -66,6 +68,7 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
       ref.invalidate(offlineTaskStatusQueueProvider);
       if (summary.applied > 0 || (usingSnapshot && retryTicks % 3 == 0)) {
         ref.invalidate(tasksProvider);
+    ref.invalidate(tasksDashboardProvider);
       }
     } catch (error, stackTrace) {
       if (!disposed) ref.invalidate(offlineTaskStatusQueueProvider);
@@ -265,6 +268,7 @@ class TasksActions {
     try {
       await ref.read(tasksRepositoryProvider).saveTask(task);
       ref.invalidate(tasksProvider);
+    ref.invalidate(tasksDashboardProvider);
     } catch (error, stackTrace) {
       AppLogger.error('Task save failed', error, stackTrace);
       rethrow;
@@ -289,6 +293,7 @@ class TasksActions {
     try {
       final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
       ref.invalidate(tasksProvider);
+    ref.invalidate(tasksDashboardProvider);
       ref.invalidate(offlineTaskStatusQueueProvider);
       return summary;
     } on TimeoutException catch (error, stackTrace) {
@@ -298,6 +303,7 @@ class TasksActions {
       if (error.code != null && error.code!.isNotEmpty) {
         ref.invalidate(offlineTaskStatusQueueProvider);
         ref.invalidate(tasksProvider);
+    ref.invalidate(tasksDashboardProvider);
         rethrow;
       }
       return _pendingSummary(outbox, uid, error, stackTrace);
@@ -319,6 +325,7 @@ class TasksActions {
     try {
       final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
       ref.invalidate(tasksProvider);
+    ref.invalidate(tasksDashboardProvider);
       ref.invalidate(offlineTaskStatusQueueProvider);
       return summary;
     } catch (error, stackTrace) {
@@ -341,6 +348,7 @@ class TasksActions {
     AppLogger.warning('Task status queued for retry', error, stackTrace);
     ref.invalidate(offlineTaskStatusQueueProvider);
     ref.invalidate(tasksProvider);
+    ref.invalidate(tasksDashboardProvider);
     final remaining = await outbox.read(uid);
     return OfflineTaskSyncSummary(
       applied: 0,
@@ -353,6 +361,7 @@ class TasksActions {
     try {
       await ref.read(tasksRepositoryProvider).deleteTask(id);
       ref.invalidate(tasksProvider);
+    ref.invalidate(tasksDashboardProvider);
     } catch (error, stackTrace) {
       AppLogger.error('Task deletion failed', error, stackTrace);
       rethrow;
