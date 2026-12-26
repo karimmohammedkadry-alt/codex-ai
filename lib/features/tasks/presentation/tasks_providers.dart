@@ -42,7 +42,7 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
 
   // Refresh a cached snapshot when Auth reachability returns.
   if (ref.read(offlineTaskSnapshotUidProvider) == uid) {
-    ref.invalidate(tasksProvider);
+    unawaited(ref.read(tasksProvider.notifier).refreshQuietly());
   }
 
   var syncing = false;
@@ -58,14 +58,14 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
       final usingSnapshot = ref.read(offlineTaskSnapshotUidProvider) == uid;
       if (!queued.any((item) => item.state == 'pending')) {
         // Recheck the database periodically even when Auth health remains online.
-        if (usingSnapshot && retryTicks % 3 == 0) ref.invalidate(tasksProvider);
+        if (usingSnapshot && retryTicks % 3 == 0) unawaited(ref.read(tasksProvider.notifier).refreshQuietly());
         return;
       }
       final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
       if (disposed || ref.read(sessionUserProvider).valueOrNull?.id != uid) return;
       ref.invalidate(offlineTaskStatusQueueProvider);
       if (summary.applied > 0 || (usingSnapshot && retryTicks % 3 == 0)) {
-        ref.invalidate(tasksProvider);
+        unawaited(ref.read(tasksProvider.notifier).refreshQuietly());
       }
     } catch (error, stackTrace) {
       if (!disposed) ref.invalidate(offlineTaskStatusQueueProvider);
@@ -82,12 +82,56 @@ final offlineTaskStatusAutoSyncProvider = Provider.autoDispose<void>((ref) {
 
 final offlineTaskSnapshotUidProvider = StateProvider<String?>((ref) => null);
 
-final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
-  final policy = ref.watch(accessPolicyProvider).valueOrNull;
-  final client = ref.watch(supabaseClientProvider);
-  final sessionUid = ref.watch(sessionUserProvider).valueOrNull?.id;
+final tasksProvider = AsyncNotifierProvider<TasksNotifier, List<TaskItem>>(
+  TasksNotifier.new,
+);
+
+class TasksNotifier extends AsyncNotifier<List<TaskItem>> {
+  @override
+  Future<List<TaskItem>> build() {
+    // Keep these dependencies reactive while allowing quiet refreshes to use
+    // read() outside build without putting the page back into a loading state.
+    ref.watch(accessPolicyProvider);
+    ref.watch(sessionUserProvider);
+    ref.watch(supabaseClientProvider);
+    ref.watch(encryptedTaskStatusOutboxProvider);
+    return _loadTasks(ref);
+  }
+
+  Future<void> refreshQuietly() async {
+    if (state.isLoading) return;
+    final previous = state.valueOrNull;
+    try {
+      final fresh = await _loadTasks(ref);
+      state = AsyncData(fresh);
+    } catch (error, stackTrace) {
+      // Preserve the last visible list on a transient refresh failure.
+      if (previous == null) state = AsyncError(error, stackTrace);
+      AppLogger.warning('Quiet task refresh deferred; keeping current list', error, stackTrace);
+    }
+  }
+
+  void applyLocalStatus(String taskId, TaskStatus status) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current
+        .map((task) => task.id == taskId ? task.withStatus(status) : task)
+        .toList(growable: false));
+  }
+
+  void removeLocal(String taskId) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current.where((task) => task.id != taskId).toList(growable: false));
+  }
+}
+
+Future<List<TaskItem>> _loadTasks(Ref ref) async {
+  final policy = ref.read(accessPolicyProvider).valueOrNull;
+  final client = ref.read(supabaseClientProvider);
+  final sessionUid = ref.read(sessionUserProvider).valueOrNull?.id;
   final uid = sessionUid ?? client?.auth.currentUser?.id;
-  final outbox = ref.watch(encryptedTaskStatusOutboxProvider);
+  final outbox = ref.read(encryptedTaskStatusOutboxProvider);
   final canViewTasks = policy != null &&
       (policy.allows(CodexPermission.viewTasks) ||
           policy.allows(CodexPermission.manageTasks));
@@ -97,7 +141,6 @@ final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
   }
 
   try {
-    // Replay queued status changes before loading the authoritative task list.
     try {
       await ref.read(offlineTaskStatusSyncProvider).syncPending();
     } catch (error, stackTrace) {
@@ -106,12 +149,11 @@ final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
       ref.invalidate(offlineTaskStatusQueueProvider);
     }
 
-    final tasks = await ref.watch(tasksRepositoryProvider).getTasks();
+    final tasks = await ref.read(tasksRepositoryProvider).getTasks();
     if (uid != null && client?.auth.currentUser?.id == uid) {
       try {
         await outbox.writeTaskSnapshot(uid, tasks);
       } catch (error, stackTrace) {
-        // A cache write must never make an online task list unavailable.
         AppLogger.warning('Encrypted task snapshot write skipped', error, stackTrace);
       }
     }
@@ -133,7 +175,7 @@ final tasksProvider = FutureProvider<List<TaskItem>>((ref) async {
     AppLogger.error('Tasks list loading failed', error, stackTrace);
     Error.throwWithStackTrace(error, stackTrace);
   }
-});
+}
 
 Future<List<TaskItem>> _overlayPendingTaskStatuses(
   EncryptedTaskStatusOutbox outbox,
@@ -178,7 +220,7 @@ class TasksActions {
   Future<void> save(TaskItem task) async {
     try {
       await ref.read(tasksRepositoryProvider).saveTask(task);
-      ref.invalidate(tasksProvider);
+      unawaited(ref.read(tasksProvider.notifier).refreshQuietly());
     } catch (error, stackTrace) {
       AppLogger.error('Task save failed', error, stackTrace);
       rethrow;
@@ -200,9 +242,10 @@ class TasksActions {
       newStatus: status,
     );
     await outbox.enqueue(operation);
+    ref.read(tasksProvider.notifier).applyLocalStatus(task.id, status);
     try {
       final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
-      ref.invalidate(tasksProvider);
+      unawaited(ref.read(tasksProvider.notifier).refreshQuietly());
       ref.invalidate(offlineTaskStatusQueueProvider);
       return summary;
     } on TimeoutException catch (error, stackTrace) {
@@ -211,7 +254,7 @@ class TasksActions {
       // Structured Postgres errors are server rejections, not offline states.
       if (error.code != null && error.code!.isNotEmpty) {
         ref.invalidate(offlineTaskStatusQueueProvider);
-        ref.invalidate(tasksProvider);
+        await ref.read(tasksProvider.notifier).refreshQuietly();
         rethrow;
       }
       return _pendingSummary(outbox, uid, error, stackTrace);
@@ -232,7 +275,7 @@ class TasksActions {
     await outbox.rebaseConflict(uid, operationId);
     try {
       final summary = await ref.read(offlineTaskStatusSyncProvider).syncPending();
-      ref.invalidate(tasksProvider);
+      unawaited(ref.read(tasksProvider.notifier).refreshQuietly());
       ref.invalidate(offlineTaskStatusQueueProvider);
       return summary;
     } catch (error, stackTrace) {
@@ -254,7 +297,6 @@ class TasksActions {
     // its stable operation ID makes the next replay idempotent.
     AppLogger.warning('Task status queued for retry', error, stackTrace);
     ref.invalidate(offlineTaskStatusQueueProvider);
-    ref.invalidate(tasksProvider);
     final remaining = await outbox.read(uid);
     return OfflineTaskSyncSummary(
       applied: 0,
@@ -266,7 +308,7 @@ class TasksActions {
   Future<void> delete(String id) async {
     try {
       await ref.read(tasksRepositoryProvider).deleteTask(id);
-      ref.invalidate(tasksProvider);
+      ref.read(tasksProvider.notifier).removeLocal(id);
     } catch (error, stackTrace) {
       AppLogger.error('Task deletion failed', error, stackTrace);
       rethrow;
