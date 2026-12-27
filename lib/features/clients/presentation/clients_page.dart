@@ -584,6 +584,7 @@ class _ClientCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final sector = client.customFields['sector']?.toString().trim() ?? '';
     final city = client.customFields['city']?.toString().trim() ?? '';
     final hasPhone = client.hasUsablePhone && _whatsAppNumber.isNotEmpty;
@@ -595,18 +596,21 @@ class _ClientCard extends StatelessWidget {
       _ => CodexColors.warning,
     };
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
+      color: scheme.surface,
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: scheme.outlineVariant.withOpacity(.72))),
       child: InkWell(onTap: onTap, child: Padding(
         padding: const EdgeInsets.all(15),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            CircleAvatar(radius: 23, backgroundColor: CodexColors.blueTint, child: Text(client.name.trim().isEmpty ? 'C' : client.name.trim().substring(0, 1).toUpperCase(), style: const TextStyle(color: CodexColors.primary, fontWeight: FontWeight.w900, fontSize: 17))),
+            CircleAvatar(radius: 23, backgroundColor: scheme.primary.withOpacity(.11), child: Text(client.name.trim().isEmpty ? 'C' : client.name.trim().substring(0, 1).toUpperCase(), style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w900, fontSize: 17))),
             const SizedBox(width: 11),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(client.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
               if (client.company.trim().isNotEmpty) ...[const SizedBox(height: 2), Text(client.company, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall)],
-              if (sector.isNotEmpty || city.isNotEmpty) ...[const SizedBox(height: 5), Text([sector, city].where((v) => v.isNotEmpty).join(' • '), style: theme.textTheme.bodySmall?.copyWith(color: CodexColors.secondary))],
+              if (sector.isNotEmpty || city.isNotEmpty) ...[const SizedBox(height: 5), Text([sector, city].where((v) => v.isNotEmpty).join(' • '), style: theme.textTheme.bodySmall?.copyWith(color: scheme.secondary))],
             ])),
             const SizedBox(width: 8),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -615,8 +619,8 @@ class _ClientCard extends StatelessWidget {
             ]),
           ]),
           const SizedBox(height: 13),
-          Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9), decoration: BoxDecoration(color: CodexColors.surfaceMuted, borderRadius: BorderRadius.circular(11)), child: Row(children: [
-            const Icon(Icons.badge_outlined, size: 17, color: CodexColors.secondary), const SizedBox(width: 7),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9), decoration: BoxDecoration(color: scheme.surfaceContainerHighest.withOpacity(.48), borderRadius: BorderRadius.circular(11)), child: Row(children: [
+            Icon(Icons.badge_outlined, size: 17, color: scheme.secondary), const SizedBox(width: 7),
             Expanded(child: Text('المسؤول: $assignedToLabel', maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall)),
             if (client.source?.trim().isNotEmpty == true) Flexible(child: Text(client.source!, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall)),
           ])),
@@ -632,7 +636,7 @@ class _ClientCard extends StatelessWidget {
             if (hasPhone) OutlinedButton.icon(onPressed: client.canUseWhatsApp ? () => _launchContact(context, Uri.https('wa.me', '/$_whatsAppNumber'), 'واتساب') : null, icon: const Icon(Icons.chat_outlined, size: 17), label: Text(client.isImportedLead && !client.isPhoneManuallyVerified ? 'تحقق من الرقم أولًا' : 'واتساب')),
             if (hasPhone) OutlinedButton.icon(onPressed: () => _launchContact(context, Uri(scheme: 'tel', path: _phone.replaceAll(RegExp(r'[^0-9+]'), '')), 'الاتصال'), icon: const Icon(Icons.call_outlined, size: 17), label: Text(codexText(context, 'اتصال'))),
             if (hasEmail) OutlinedButton.icon(onPressed: () => _launchContact(context, Uri(scheme: 'mailto', path: client.email.trim(), queryParameters: {'subject': 'تواصل من CODEX'}), 'البريد الإلكتروني'), icon: const Icon(Icons.email_outlined, size: 17), label: Text(codexText(context, 'إيميل'))),
-            TextButton.icon(onPressed: onTap, icon: const Icon(Icons.arrow_forward_rounded, size: 17), label: Text(codexText(context, 'فتح الملف'))),
+            TextButton.icon(onPressed: onTap, icon: Icon(Directionality.of(context) == TextDirection.rtl ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded, size: 17), label: Text(codexText(context, 'فتح الملف'))),
           ]),
         ]),
       )),
@@ -644,13 +648,20 @@ class _ContactDatum extends StatelessWidget {
   final IconData icon;
   final String value;
   @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(maxWidth: 280),
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-    decoration: BoxDecoration(border: Border.all(color: CodexColors.border), borderRadius: BorderRadius.circular(9)),
-    child: Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 14, color: CodexColors.secondary), const SizedBox(width: 6),
-      Flexible(child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall)),
-    ]),
-  );
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 280),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withOpacity(.35),
+        border: Border.all(color: scheme.outlineVariant.withOpacity(.7)),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 14, color: scheme.secondary), const SizedBox(width: 6),
+        Flexible(child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall)),
+      ]),
+    );
+  }
 }
