@@ -500,7 +500,7 @@ class AppShell extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _localizedMenuText('Command Palette', Localizations.localeOf(dialogContext).languageCode),
+                        _localizedMenuText('لوحة الأوامر', Localizations.localeOf(dialogContext).languageCode),
                         style: Theme.of(dialogContext).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 3),
@@ -1602,6 +1602,13 @@ String _localizedMenuText(String label, String languageCode) {
     'الملف الشخصي' => 'Profile',
     'الإعدادات' => 'Settings',
     'استيراد العملاء Excel' => 'Excel client import',
+    'لوحة الأوامر' => 'Command Palette',
+    'إجراءات سريعة' => 'Quick actions',
+    'فتح العملاء' => 'Open clients',
+    'فتح المبيعات' => 'Open sales',
+    'فتح المشروعات' => 'Open projects',
+    'فتح المهام' => 'Open tasks',
+    'فتح الفواتير' => 'Open invoices',
     'بحث في صفحات النظام' || 'بحث في الصفحات' => 'Search pages',
     'أصوات الواجهة' => 'Interface sounds',
     'منصة إدارة الأعمال' => 'Business management platform',
