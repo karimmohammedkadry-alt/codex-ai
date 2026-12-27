@@ -135,10 +135,15 @@ class NotificationsRepository {
   Future<void> markRead(String id) async {
     final uid = _client.auth.currentUser?.id;
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
-    await _client.from('notifications')
+    final updated = await _client.from('notifications')
         .update({'read_at': DateTime.now().toUtc().toIso8601String()})
         .eq('recipient_uid', uid)
-        .eq('id', id);
+        .eq('id', id)
+        .select('id')
+        .maybeSingle();
+    if (updated == null) {
+      throw StateError('Notification was not updated; it may no longer exist or access was denied.');
+    }
   }
 
   Future<void> markAllRead() async {
