@@ -247,9 +247,9 @@ class AccessPolicy {
     final isNestedClientEdit = location.startsWith('/business-center/clients/') &&
         location.endsWith('/edit') && location.split('/').length == 5;
     if (isNestedClientEdit) return allows(CodexPermission.manageClients) || allows(CodexPermission.updateAssignedClients);
-    if (location.startsWith('/business-center/clients')) return allows(CodexPermission.viewClients);
+    if (location.startsWith('/business-center/clients')) return allows(CodexPermission.viewClients) || allows(CodexPermission.manageClients);
     if (location.startsWith('/business-center/crm')) return allows(CodexPermission.viewCrm);
-    if (location.startsWith('/business-center/sales')) return allows(CodexPermission.viewSales);
+    if (location.startsWith('/business-center/sales')) return allows(CodexPermission.viewSales) || allows(CodexPermission.manageSales) || allows(CodexPermission.createOwnSales);
     if (location.startsWith('/business-center/contracts')) return allows(CodexPermission.viewContracts) || allows(CodexPermission.manageContracts);
     if (location.startsWith('/business-center/invoices')) return allows(CodexPermission.viewFinance);
     if (location.startsWith('/operations-center/projects')) return allows(CodexPermission.viewProjects) || allows(CodexPermission.manageProjects);
@@ -277,7 +277,7 @@ class AccessPolicy {
     if (location.startsWith('/control-center/settings')) return allows(CodexPermission.viewSettings);
     if (location == '/business-center') {
       return allows(CodexPermission.viewClients) || allows(CodexPermission.manageClients) ||
-          allows(CodexPermission.viewCrm) || allows(CodexPermission.viewSales) || allows(CodexPermission.manageSales) ||
+          allows(CodexPermission.viewCrm) || allows(CodexPermission.viewSales) || allows(CodexPermission.manageSales) || allows(CodexPermission.createOwnSales) ||
           allows(CodexPermission.viewContracts) || allows(CodexPermission.manageContracts);
     }
     if (location == '/operations-center') {
@@ -316,7 +316,7 @@ class AccessPolicy {
       return allows(CodexPermission.manageClients) ||
           allows(CodexPermission.updateAssignedClients);
     }
-    if (location.startsWith('/clients')) return allows(CodexPermission.viewClients);
+    if (location.startsWith('/clients')) return allows(CodexPermission.viewClients) || allows(CodexPermission.manageClients);
     if (location.startsWith('/crm')) return allows(CodexPermission.viewCrm);
     if (location.startsWith('/calendar')) return allows(CodexPermission.viewTasks) || allows(CodexPermission.viewProjects) || allows(CodexPermission.viewSocial);
     if (location.startsWith('/tasks')) return allows(CodexPermission.viewTasks) || allows(CodexPermission.manageTasks);
@@ -363,7 +363,7 @@ class AccessPolicy {
     if (location.startsWith('/automation')) return allows(CodexPermission.viewAutomation);
     if (location.startsWith('/ai')) return allows(CodexPermission.viewAi);
     if (location.startsWith('/integrations')) return allows(CodexPermission.viewIntegrations);
-    if (location.startsWith('/sales')) return allows(CodexPermission.viewSales);
+    if (location.startsWith('/sales')) return allows(CodexPermission.viewSales) || allows(CodexPermission.manageSales) || allows(CodexPermission.createOwnSales);
     if (location.startsWith('/infrastructure')) return allows(CodexPermission.viewInfrastructure);
     return false;
   }
