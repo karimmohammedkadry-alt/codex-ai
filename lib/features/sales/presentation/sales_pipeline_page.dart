@@ -214,8 +214,11 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<void> _changeStage(Map<String,dynamic> opportunity, String stage) async {
-    if (!_allowedQuoteStatusTransitions(quote['status']?.toString()).contains(status)) {
-      if (mounted) _message('لا يمكن نقل عرض السعر من حالته الحالية إلى الحالة المطلوبة.');
+    // Opportunity stages and quotation statuses are separate state machines.
+    // Validate the requested opportunity stage here; the database RPC remains
+    // the authoritative permission and transition guard.
+    if (!_stages.containsKey(stage)) {
+      if (mounted) _message('مرحلة فرصة البيع المطلوبة غير صالحة.');
       return;
     }
     final policy = await ref.read(accessPolicyProvider.future);
