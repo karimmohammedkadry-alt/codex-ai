@@ -220,10 +220,7 @@ begin
   end if;
 
   if v_payment.invoice_id is null then
-    if v_payment.project_id is null
-       or not exists (
-         select 1 from public.projects p where p.id = v_payment.project_id
-       ) then
+    if v_payment.project_id is null then
       raise exception 'Only paid project payments or invoice payments can be reversed'
         using errcode = '23514';
     end if;
