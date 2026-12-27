@@ -246,7 +246,7 @@ class HubOverviewPage extends ConsumerWidget {
           ..._liveSummary(context, ref, policy, hub),
           const SizedBox(height: 22),
           Row(children: [
-            Expanded(child: Text(codexText(context, 'مساحات العمل المتاحة'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
+            Expanded(child: Text(codexText(context, 'اختصارات داخل المركز'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
             Text('${entries.length}', style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w900)),
           ]),
           const SizedBox(height: 12),
