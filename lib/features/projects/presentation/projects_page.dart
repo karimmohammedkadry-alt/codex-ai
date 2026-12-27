@@ -580,7 +580,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     for (var offset = 0; offset < taskIds.length; offset += dependencyBatchSize) {
       final ids = taskIds.skip(offset).take(dependencyBatchSize).toList();
       dependencies.addAll((await db.from('task_dependencies')
-          .select('id,task_id,depends_on_task_id')
+          .select('id,task_id,depends_on_task_id,dependency_type,lag_minutes')
           .inFilter('task_id', ids))
           .map((row) => Map<String, dynamic>.from(row)));
     }
@@ -797,34 +797,86 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'لا توجد مهام أخرى متاحة للاعتماد عليها.'))));
       return;
     }
-    final selected = await showDialog<String>(
+    final lagController = TextEditingController(text: '0');
+    final selected = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) {
         String? value;
+        String dependencyType = 'finish_to_start';
         return StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
           title: Text(codexText(context, 'إضافة اعتماد لمهمة')),
-          content: DropdownButtonFormField<String>(
-            isExpanded: true,
-            value: value,
-            decoration: InputDecoration(labelText: codexText(context, 'يجب إكمال المهمة أولًا')),
-            items: options.map((item) => DropdownMenuItem(
-              value: item['id'].toString(),
-              child: Text(item['title']?.toString() ?? codexText(context, 'مهمة'), overflow: TextOverflow.ellipsis),
-            )).toList(),
-            onChanged: (next) => setDialogState(() => value = next),
+          content: SizedBox(
+            width: MediaQuery.sizeOf(context).width < 540
+                ? MediaQuery.sizeOf(context).width * .84
+                : 440,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  value: value,
+                  decoration: InputDecoration(labelText: codexText(context, 'يجب إكمال المهمة أولًا')),
+                  items: options.map((item) => DropdownMenuItem(
+                    value: item['id'].toString(),
+                    child: Text(item['title']?.toString() ?? codexText(context, 'مهمة'), overflow: TextOverflow.ellipsis),
+                  )).toList(),
+                  onChanged: (next) => setDialogState(() => value = next),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  value: dependencyType,
+                  decoration: InputDecoration(labelText: codexText(context, 'نوع الاعتماد')),
+                  items: const [
+                    DropdownMenuItem(value: 'finish_to_start', child: Text('انتهاء إلى بدء (FS)')),
+                    DropdownMenuItem(value: 'start_to_start', child: Text('بدء إلى بدء (SS)')),
+                    DropdownMenuItem(value: 'finish_to_finish', child: Text('انتهاء إلى انتهاء (FF)')),
+                    DropdownMenuItem(value: 'start_to_finish', child: Text('بدء إلى انتهاء (SF)')),
+                  ],
+                  onChanged: (next) => setDialogState(() {
+                    dependencyType = next ?? 'finish_to_start';
+                  }),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: lagController,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: codexText(context, 'الإزاحة بالدقائق'),
+                    helperText: codexText(context, 'من 0 إلى 525600 دقيقة'),
+                  ),
+                  onChanged: (_) => setDialogState(() {}),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إلغاء'))),
-            FilledButton(onPressed: value == null ? null : () => Navigator.pop(dialogContext, value), child: Text(codexText(context, 'حفظ الاعتماد'))),
+            FilledButton(
+              onPressed: value == null ||
+                      int.tryParse(lagController.text.trim()) == null ||
+                      (int.tryParse(lagController.text.trim()) ?? -1) < 0 ||
+                      (int.tryParse(lagController.text.trim()) ?? 525601) > 525600
+                  ? null
+                  : () => Navigator.pop(dialogContext, {
+                        'depends_on_task_id': value,
+                        'dependency_type': dependencyType,
+                        'lag_minutes': int.parse(lagController.text.trim()),
+                      }),
+              child: Text(codexText(context, 'حفظ الاعتماد')),
+            ),
           ],
         ));
       },
     );
+    lagController.dispose();
     if (selected == null || !mounted) return;
     try {
       await ref.read(supabaseClientProvider)!.from('task_dependencies').insert({
         'task_id': taskId,
-        'depends_on_task_id': selected,
+        'depends_on_task_id': selected['depends_on_task_id'],
+        'dependency_type': selected['dependency_type'],
+        'lag_minutes': selected['lag_minutes'],
       });
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم ربط اعتماد المهمة.'))));
