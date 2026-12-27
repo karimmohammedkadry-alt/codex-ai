@@ -29,8 +29,9 @@ begin
   if p_request_id is null
      or p_attempt_count is null or p_attempt_count < 1 or p_attempt_count > 3
      or p_worker_id is distinct from 'codex-ai-automation-worker'
+     or p_request_status is null
      or p_request_status not in ('completed', 'failed')
-     or (p_request_status = 'completed' and p_result_summary is null)
+     or (p_request_status = 'completed' and (p_result_summary is null or p_agent_run_id is null))
      or (p_request_status = 'failed' and nullif(pg_catalog.btrim(p_error_message), '') is null) then
     raise exception 'Invalid AI automation finalization parameters' using errcode = '22023';
   end if;
@@ -38,7 +39,7 @@ begin
   update public.codex_ai_automation_requests r
      set status = p_request_status,
          agent_run_id = coalesce(p_agent_run_id, r.agent_run_id),
-         result_summary = case when p_request_status = 'completed' then left(p_result_summary, 4000) else r.result_summary end,
+         result_summary = case when p_request_status = 'completed' then left(p_result_summary, 4000) else null end,
          error_message = case when p_request_status = 'failed' then left(p_error_message, 900) else null end,
          completed_at = case
            when p_request_status = 'completed' or p_attempt_count >= 3 then v_finished_at
