@@ -21,9 +21,13 @@ class SupabaseClientsRepository implements ClientsRepository {
     var offset = 0;
     final clients = <Client>[];
     while (true) {
-      final rows = await _client.from('clients').select(
+      final query = _client.from('clients').select(
         'id,full_name,company_name,phone,email,address,status,notes,assigned_to_user_id,created_by_user_id,source,custom_fields,import_batch_id,last_contacted_at,next_follow_up_at,created_at,updated_at,is_archived',
-      ).eq('is_archived', includeArchived)
+      );
+      final filteredQuery = includeArchived
+          ? query
+          : query.eq('is_archived', false);
+      final rows = await filteredQuery
         .order('created_at', ascending: false)
         .order('id', ascending: true)
         .range(offset, offset + pageSize - 1);
@@ -69,11 +73,14 @@ class SupabaseClientsRepository implements ClientsRepository {
     // created_by_user_id is nullable for legacy/imported rows; use the
     // database-generated created_at marker to distinguish a new form record.
     if (client.createdAt == null) {
-      await _client.from('clients').insert({
+      final inserted = await _client.from('clients').insert({
         'id': client.id,
         ...values,
         'created_by_user_id': uid,
-      });
+      }).select('id').maybeSingle();
+      if (inserted == null) {
+        throw StateError('لم يتم إنشاء العميل؛ تحقق من الصلاحيات وحاول مرة أخرى.');
+      }
     } else {
       final updated = await _client.from('clients').update(values)
           .eq('id', client.id).select('id').maybeSingle();
@@ -110,7 +117,7 @@ class DemoClientsRepository implements ClientsRepository {
   final List<Client> _clients = [];
   @override
   Future<List<Client>> getClients({bool includeArchived = false}) async =>
-      List.unmodifiable(_clients.where((client) => client.isArchived == includeArchived));
+      List.unmodifiable(_clients.where((client) => includeArchived || !client.isArchived));
   @override
   Future<Client?> getClientById(String id) async {
     for (final client in _clients) {
