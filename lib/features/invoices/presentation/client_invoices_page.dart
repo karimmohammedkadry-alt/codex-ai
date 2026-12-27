@@ -352,7 +352,9 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   try{
    final url=await db.storage.from('codex-payment-receipts').createSignedUrl(receipt['storage_path'] as String,300);
-   await launchUrl(Uri.parse(url),mode:LaunchMode.externalApplication);
+   if(!mounted)return;
+   final opened=await launchUrl(Uri.parse(url),mode:LaunchMode.externalApplication);
+   if(!opened&&mounted)_message(codexText(context, 'تعذر فتح الإيصال على هذا الجهاز.'));
   }catch(_){if(mounted)_message(codexText(context, 'تعذر فتح الإيصال. تحقق من صلاحية الوصول وحاول مرة أخرى.'));}
  }
 
