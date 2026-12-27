@@ -93,7 +93,7 @@ A source change has now been committed to `lib/app/app_shell.dart` on the unifie
 - Operations navigation reuses Projects, Tasks and Calendar; AI Knowledge and Automation are owned by AI Center.
 - Finance owns the finance dashboard and invoice collection; global Reports is owned by Control Center to avoid exposing the same ReportsPage in two hubs.
 - Team navigation reuses Users, Attendance, Targets and Chat.
-- Control navigation exposes the existing AI Center, Finance, Reports, Integrations, Monitoring, Approvals and Settings destinations.
+- Control navigation exposes Control Overview, Reports, Monitoring, Approvals, Audit and Settings; Finance and AI destinations remain exclusively in their owning centers.
 - Social remains on its existing integrated tabbed workspace; it already has Accounts, Content, Campaigns and Analytics inside the Social Hub.
 - The primary destination paths were deliberately kept permission-compatible. A full Overview route for every center is still outstanding; the current strip is the first structural step, not a claim that all centers now have complete Overview dashboards.
 
@@ -171,6 +171,7 @@ Completed in this checkpoint:
 - The editable SVG app-icon source has been aligned with the same blue CODEX C monogram used by the web favicon and Android launcher vector resources. The Android manifest continues to point to the existing mipmap launcher resource.
 - Settings now exposes the System appearance option and preserves `system` when preferences are loaded from Supabase; previously the UI collapsed it to Light even though the app shell supported ThemeMode.system.
 - Settings shortcuts now navigate directly to their canonical nested Control Center routes instead of relying on legacy aliases.
+- The mobile More sheet no longer repeats Finance, AI Assistant or API Integrations under Control Center; Notifications and Profile are grouped separately under Account.
 - Business/Operations live overview summaries use existing providers; Finance and AI reuse existing operational panels.
 - Dedicated AI Agents & Runs workspace added around the existing protected console and run history.
 - Owner-only system logs and Excel import permissions retained under Control Center Settings.
