@@ -27,7 +27,10 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (!mounted) return;
+    setState(() => _future = _load());
+  }
 
   Future<void> _add() async {
     final db = ref.read(supabaseClientProvider);
@@ -68,9 +71,10 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       secret = await showDialog<String>(
         context: context, builder: (_) => const _SecretDialog(),
       );
-      if (secret == null || secret.trim().isEmpty) return;
+      if (secret == null || secret.trim().isEmpty || !mounted) return;
       secret = secret.trim();
     }
+    if (!mounted) return;
     await _invokeCheck(row['id'] as String, secret: secret);
     _refresh();
   }
@@ -136,11 +140,14 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
-      await db.from('api_integrations').update({
+      final updated = await db.from('api_integrations').update({
         'connection_status': status,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
         'last_error': null,
-      }).eq('id', row['id']);
+      }).eq('id', row['id']).select('id').maybeSingle();
+      if (updated == null) {
+        throw StateError('Integration was not updated; it may no longer exist or access was denied.');
+      }
       _refresh();
     } catch (e) {
       _message(codexText(context, 'تعذر تحديث إعدادات التكامل. حاول مرة أخرى.'));
