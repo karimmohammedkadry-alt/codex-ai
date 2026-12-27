@@ -164,6 +164,6 @@ Still required before Phase 1 can be declared complete:
 - Review transitions, animation preferences, keyboard/accessibility behavior and responsive layouts on actual devices.
 - Final tests and Android APK build are intentionally deferred to Phase 5 per the agreed project sequence. This report does not claim runtime acceptance or 100% completion.
 
-## 8. Explicit non-actions
+## 12. Explicit non-actions
 
 No `main` update, PR merge, force push, Vercel build/deploy, Production database write, test environment creation, sample Production data insertion, backup deletion, retention/expiry rule, or paid AI billing activation.
