@@ -8,8 +8,6 @@ import '../../clients/presentation/clients_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 import '../../projects/presentation/projects_page.dart';
-import '../../ai/presentation/ai_operations_dashboard_panel.dart';
-import '../../erp/presentation/finance_panels.dart';
 
 enum CodexHub { business, operations, people, finance, ai, control }
 
@@ -49,14 +47,9 @@ List<Widget> _liveSummary(BuildContext context, WidgetRef ref, AccessPolicy? pol
       }
       break;
     case CodexHub.finance:
-      if (policy?.allows(CodexPermission.viewFinance) == true) {
-        return [const SizedBox(height: 18), const FinanceOperationsPanel()];
-      }
-      break;
     case CodexHub.ai:
-      if (policy?.allows(CodexPermission.viewAi) == true) {
-        return [const SizedBox(height: 18), const AiOperationsDashboardPanel()];
-      }
+      // Avoid duplicate ledger/agent queries when a nested child route is
+      // opened. Their dedicated pages own the detailed live panels.
       break;
     case CodexHub.people:
     case CodexHub.control:
