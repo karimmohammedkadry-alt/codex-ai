@@ -79,7 +79,23 @@ The 68-file compare delta requires per-file review before any cherry-pick or man
 
 Do not import older migration histories or older schema counts from phase56 into the unified branch. Any source behavior not present in D9 must be isolated, reviewed, and ported without reverting newer migrations or security fixes.
 
-## 7. Verification status and exit gate
+## 7. Implementation checkpoint — persistent hub navigation
+
+A source change has now been committed to `lib/app/app_shell.dart` on the unified branch:
+
+- Added a persistent, permission-filtered secondary navigation strip inside the workspace for Business, Operations, Team and Control route families.
+- The strip appears consistently in desktop, tablet and phone shell layouts.
+- It links existing screens rather than replacing them, preserving existing feature route paths and deep-link compatibility.
+- Business navigation reuses CRM, Clients, Sales, Contracts and Invoices.
+- Operations navigation reuses Projects, Tasks, Calendar, Knowledge and Automation.
+- Team navigation reuses Users, Attendance, Targets and Chat.
+- Control navigation exposes the existing AI Center, Finance, Reports, Integrations, Monitoring, Approvals and Settings destinations.
+- Social remains on its existing integrated tabbed workspace; it already has Accounts, Content, Campaigns and Analytics inside the Social Hub.
+- The primary destination paths were deliberately kept permission-compatible. A full Overview route for every center is still outstanding; the current strip is the first structural step, not a claim that all centers now have complete Overview dashboards.
+
+Source review after the change confirmed three insertion points (desktop, tablet, phone), the new navigation widget, and the existing route-permission checks. No Flutter analyzer/build/test was run. The latest commit has no new GitHub Actions push run because the existing workflows are scoped to other branches. The commit's visible Vercel status checks are inherited failure statuses pointing to the previously reached Vercel build-rate limit; no Vercel build/deploy was triggered by this branch.
+
+## 8. Verification status and exit gate
 
 Completed in this checkpoint:
 - Unified branch created from D9.
