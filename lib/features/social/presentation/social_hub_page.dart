@@ -55,7 +55,11 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
     final uid = db.auth.currentUser?.id;
     if (uid == null) return;
     try {
-      await db.from('social_accounts').insert({...data, 'created_by_uid': uid});
+      final inserted = await db.from('social_accounts')
+          .insert({...data, 'created_by_uid': uid})
+          .select('id')
+          .maybeSingle();
+      if (inserted == null) throw StateError('لم يتم إنشاء حساب السوشيال.');
       if (mounted) await _refresh();
     } catch (error, stackTrace) {
       AppLogger.error('Social account creation failed', error, stackTrace);
