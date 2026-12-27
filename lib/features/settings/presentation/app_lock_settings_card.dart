@@ -27,6 +27,7 @@ class AppLockSettingsCard extends ConsumerStatefulWidget {
 class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
   AppLockConfig? _config;
   bool _loading = true;
+  bool _loadFailed = false;
   String? _loadedUserId;
 
   @override
@@ -47,14 +48,16 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
         subtitle: Text(
           _loading
               ? (arabic ? 'جارٍ التحقق من الإعدادات…' : 'Checking settings…')
-              : _config == null
-                  ? (arabic ? 'غير مفعّل — اختر طريقة حماية التطبيق' : 'Off — choose an app protection method')
-                  : (arabic
-                      ? 'مفعّل • ${_methodLabel(_config!.method, true)}'
-                      : 'Enabled • ${_methodLabel(_config!.method, false)}'),
+              : _loadFailed
+                  ? (arabic ? 'تعذر قراءة التخزين الآمن — اضغط لإعادة المحاولة' : 'Secure storage could not be read — tap to retry')
+                  : _config == null
+                      ? (arabic ? 'غير مفعّل — اختر طريقة حماية التطبيق' : 'Off — choose an app protection method')
+                      : (arabic
+                          ? 'مفعّل • ${_methodLabel(_config!.method, true)}'
+                          : 'Enabled • ${_methodLabel(_config!.method, false)}'),
         ),
         trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: _loading || user == null ? null : () => _openDialog(user.id, arabic),
+        onTap: _loading || user == null ? null : _loadFailed ? () => _load(user.id) : () => _openDialog(user.id, arabic),
       ),
     );
   }
@@ -64,14 +67,16 @@ class _AppLockSettingsCardState extends ConsumerState<AppLockSettingsCard> {
       if (mounted) setState(() { _config = null; _loading = false; });
       return;
     }
-    if (mounted) setState(() => _loading = true);
+    if (mounted) setState(() { _loading = true; _loadFailed = false; });
     try {
       final config = await ref.read(appLockServiceProvider).readConfig(userId);
       if (mounted && _loadedUserId == userId) {
-        setState(() { _config = config; _loading = false; });
+        setState(() { _config = config; _loading = false; _loadFailed = false; });
       }
     } catch (_) {
-      if (mounted && _loadedUserId == userId) setState(() => _loading = false);
+      if (mounted && _loadedUserId == userId) {
+        setState(() { _loading = false; _loadFailed = true; });
+      }
     }
   }
 
