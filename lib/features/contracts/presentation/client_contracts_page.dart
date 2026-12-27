@@ -98,7 +98,10 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     );
     if (values == null || !mounted) return;
     try {
-      await db.from('client_contracts').insert({...values, 'created_by_uid': uid});
+      final inserted = await db.from('client_contracts').insert({...values, 'created_by_uid': uid}).select('id').maybeSingle();
+      if (inserted == null) {
+        throw StateError('لم يتم إنشاء العقد؛ تحقق من الصلاحيات وحاول مرة أخرى.');
+      }
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم إنشاء العقد كمسودة'))));
     } catch (e) {
