@@ -417,6 +417,7 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
     required String title,
     required String subtitle,
     required String id,
+    bool actionsEnabled = true,
   }) {
     final busy = _busy.contains('$kind:$id');
     return Card(
@@ -430,19 +431,30 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
             const SizedBox(height: 5),
             Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 12),
+            if (!actionsEnabled) ...[
+              Text(
+                _approvalText(
+                  context,
+                  'خطة الـAI لسه بتتجهز أو حالة الطلب اتغيرت. مش متاح اعتمادها دلوقتي.',
+                  'The AI plan is still being prepared or the request state changed. Review is temporarily unavailable.',
+                ),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+            ],
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 FilledButton.icon(
-                  onPressed: busy ? null : () => _review(kind, item, 'approved'),
+                  onPressed: busy || !actionsEnabled ? null : () => _review(kind, item, 'approved'),
                   icon: busy
                       ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.check_rounded, size: 18),
                   label: Text(_approvalText(context, 'اعتماد', 'Approve')),
                 ),
                 OutlinedButton.icon(
-                  onPressed: busy ? null : () => _review(kind, item, 'rejected'),
+                  onPressed: busy || !actionsEnabled ? null : () => _review(kind, item, 'rejected'),
                   icon: const Icon(Icons.close_rounded, size: 18),
                   label: Text(_approvalText(context, 'رفض', 'Reject')),
                 ),
@@ -577,6 +589,12 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
               final agentName = data.agentNames[agentId] ?? 'AI Agent';
               final trace = run?['tool_trace'];
               final calls = trace is Map && trace['calls'] is List ? (trace['calls'] as List).length : 0;
+              final planReady = run?['status'] == 'awaiting_approval' &&
+                  trace is Map &&
+                  trace['version'] == 1 &&
+                  trace['plan_ready'] == true &&
+                  trace['calls'] is List &&
+                  (trace['planned_at']?.toString().isNotEmpty ?? false);
               final prompt = run?['input_summary']?.toString() ?? '';
               return _approvalCard(
                 kind: 'ai',
@@ -584,6 +602,7 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
                 id: item['id'].toString(),
                 title: _approvalText(context, 'اعتماد تشغيل $agentName', 'Approve run — $agentName'),
                 subtitle: '${prompt.isEmpty ? item['run_id'] : prompt} • ${_approvalText(context, 'إجراءات مخططة', 'Planned actions')}: $calls',
+                actionsEnabled: planReady,
               );
             }).toList();
 
