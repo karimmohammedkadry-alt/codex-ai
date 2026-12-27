@@ -64,8 +64,17 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
     if(db==null||uid==null)return;
     final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _CampaignDialog());
     if(values==null)return;
-    try{await db.from('social_campaigns').insert({...values,'created_by_uid':uid});_refresh();_message('تم إنشاء الحملة.');}
-    catch(e){_message('تعذر إنشاء الحملة. راجع البيانات والصلاحيات وحاول مرة أخرى.');}
+    try {
+      final inserted = await db.from('social_campaigns')
+          .insert({...values,'created_by_uid':uid})
+          .select('id')
+          .maybeSingle();
+      if (inserted == null) throw StateError('لم يتم إنشاء الحملة.');
+      _refresh();
+      _message('تم إنشاء الحملة.');
+    } catch (e) {
+      _message('تعذر إنشاء الحملة. راجع البيانات والصلاحيات وحاول مرة أخرى.');
+    }
   }
   Future<void> _addMetric(Map<String,dynamic> campaign) async {
     if(!widget.canView||!widget.canManage)return;
