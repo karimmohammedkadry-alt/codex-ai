@@ -217,7 +217,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
           path, bytes, fileOptions: FileOptions(contentType: mime, upsert: false),
         );
         try {
-          await db.from('contract_documents').insert({
+          final inserted = await db.from('contract_documents').insert({
             'contract_id': contract['id'],
             'file_name': file.name,
             'storage_path': path,
@@ -225,7 +225,10 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
             'file_size_bytes': bytes.length,
             'uploaded_by_uid': db.auth.currentUser!.id,
             if (previousVersion != null) 'previous_version_id': previousVersion['id'],
-          });
+          }).select('id').maybeSingle();
+          if (inserted == null) {
+            throw StateError('لم يتم حفظ سجل مستند العقد.');
+          }
         } catch (_) {
           await db.storage.from('codex-contract-documents').remove([path]);
           rethrow;
