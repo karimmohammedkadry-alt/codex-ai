@@ -51,6 +51,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   }
 
   Future<void> _refresh() async {
+    if (!mounted) return;
     setState(() { _error = null; _users = _load(); });
   }
 
@@ -60,7 +61,9 @@ class _UsersPageState extends ConsumerState<UsersPage> {
       await action();
       await _refresh();
     } catch (e) {
-      setState(() => _error = 'تعذر تنفيذ العملية. تحقق من البيانات والصلاحيات ثم حاول مرة أخرى.');
+      if (mounted) {
+        setState(() => _error = 'تعذر تنفيذ العملية. تحقق من البيانات والصلاحيات ثم حاول مرة أخرى.');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
