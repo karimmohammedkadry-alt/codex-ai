@@ -215,7 +215,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             decoration: InputDecoration(labelText: codexText(context, 'الدور داخل النظام'), prefixIcon: Icon(Icons.admin_panel_settings_outlined)),
                             items: [
                               DropdownMenuItem(value: 'owner', enabled: false, child: Text(codexText(context, 'Owner — المالك (إجراء خاص)'))),
-                              DropdownMenuItem(value: 'admin', child: Text(codexText(context, 'Admin — مدير'))),
+                              DropdownMenuItem(value: 'admin', child: Text(codexText(context, 'Manager — مدير'))),
                               DropdownMenuItem(value: 'member', child: Text(codexText(context, 'Employee — موظف'))),
                             ],
                             onChanged: (v) => setDialogState(() => role = v ?? 'member'),
@@ -903,7 +903,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                       onTap: () { _uiFeedback(); setLocalState(() => _roleFilter = 'owner'); },
                                     ),
                                     _TeamFilterChip(
-                                      label: 'Admin',
+                                      label: 'Manager',
                                       selected: _roleFilter == 'admin',
                                       onTap: () { _uiFeedback(); setLocalState(() => _roleFilter = 'admin'); },
                                     ),
@@ -1383,7 +1383,7 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
 
   String get _roleLabel => switch (widget.user.role) {
     'owner' => 'OWNER · المالك',
-    'admin' => 'ADMIN · مدير',
+    'admin' => 'MANAGER · مدير',
     _ => 'EMPLOYEE · موظف',
   };
 
@@ -1565,7 +1565,7 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                                   value: const ['admin', 'member'].contains(user.role) ? user.role : 'member',
                                   borderRadius: BorderRadius.circular(12),
                                   items: [
-                                    DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                                    DropdownMenuItem(value: 'admin', child: Text('Manager')),
                                     DropdownMenuItem(value: 'member', child: Text('Employee')),
                                   ],
                                   onChanged: widget.busy ? null : widget.onRoleChanged,
