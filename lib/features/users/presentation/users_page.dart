@@ -996,7 +996,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                           _uiFeedback();
                                           _confirm(
                                             'تغيير الدور',
-                                            'تغيير دور ${visibleUsers[i].fullName} إلى $role؟',
+                                            'تغيير دور ${visibleUsers[i].fullName} إلى $role؟\n\nتنبيه: تغيير الدور سيحذف قالب الصلاحيات والاستثناءات المخصصة الحالية لهذا الموظف، وسيتم تطبيق صلاحيات الدور الجديد.',
                                             () => _run(() => ref.read(userManagementRepositoryProvider)!.setRole(visibleUsers[i].uid, role)),
                                           );
                                         },
