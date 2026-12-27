@@ -108,15 +108,33 @@ class NotificationsRepository {
     return fetchNotifications();
   }
 
-  Future<List<CodexNotification>> fetchNotifications({int offset = 0, int limit = 100}) async {
+  Future<List<CodexNotification>> fetchNotifications({
+    int offset = 0,
+    int limit = 100,
+    DateTime? beforeCreatedAt,
+    String? beforeId,
+  }) async {
     final uid = _client.auth.currentUser?.id;
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
-    final rows = await _client.from('notifications')
+    if ((beforeCreatedAt == null) != (beforeId == null)) {
+      throw ArgumentError('Both notification cursor fields must be provided together.');
+    }
+
+    var query = _client.from('notifications')
         .select('id,title,body,category,related_entity_id,related_entity_type,read_at,created_at')
-        .eq('recipient_uid', uid)
+        .eq('recipient_uid', uid);
+    if (beforeCreatedAt != null && beforeId != null) {
+      final timestamp = beforeCreatedAt.toUtc().toIso8601String();
+      query = query.or(
+        'created_at.lt.$timestamp,and(created_at.eq.$timestamp,id.lt.$beforeId)',
+      );
+    }
+
+    final start = beforeCreatedAt == null ? offset : 0;
+    final rows = await query
         .order('created_at', ascending: false)
         .order('id', ascending: false)
-        .range(offset, offset + limit - 1);
+        .range(start, start + limit - 1);
 
     return rows
         .map((row) => CodexNotification(
