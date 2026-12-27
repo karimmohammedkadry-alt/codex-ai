@@ -56,6 +56,7 @@ class ClientInvoicesPage extends ConsumerStatefulWidget{
 class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  late Future<_InvoiceData> _future;
  final InvoicePaymentAttemptStore _paymentAttempts = InvoicePaymentAttemptStore();
+ final Set<String> _recordingPayments = <String>{};
  static const _statuses={'draft':'مسودة','sent':'مرسلة','partially_paid':'مدفوعة جزئيًا','paid':'مدفوعة','overdue':'متأخرة','cancelled':'ملغاة'};
  @override void initState(){super.initState();_future=_load();}
  Future<_InvoiceData> _load()async{
@@ -198,7 +199,17 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    _refresh();_message(codexText(context, 'تم إنشاء الفاتورة وبنودها كمسودة في عملية واحدة.'));
   }catch(_){_message(codexText(context, 'تعذر إنشاء الفاتورة. راجع البيانات والصلاحيات وحاول مرة أخرى.'));}
  }
- Future<void> _recordPayment(Map<String,dynamic> invoice)async{
+ Future<void> _recordPayment(Map<String,dynamic> invoice) async {
+  final invoiceId = invoice['id'].toString();
+  if (!_recordingPayments.add(invoiceId)) return;
+  try {
+   await _recordPaymentInternal(invoice);
+  } finally {
+   _recordingPayments.remove(invoiceId);
+  }
+ }
+
+ Future<void> _recordPaymentInternal(Map<String,dynamic> invoice)async{
   final policy=await ref.read(accessPolicyProvider.future);
   if(policy?.allows(CodexPermission.manageFinance)!=true ||
      policy?.allows(CodexPermission.viewFinance)!=true){
