@@ -779,8 +779,9 @@ class _HubNavigationBar extends StatelessWidget {
           separatorBuilder: (_, __) => const SizedBox(width: 8),
           itemBuilder: (context, index) {
             final item = items[index];
+            final isCenterRoot = item.location.endsWith('-center');
             final selected = location == item.location ||
-                location.startsWith('${item.location}/');
+                (!isCenterRoot && location.startsWith('${item.location}/'));
             final label = language == 'en' ? switch (item.label) {
               'نظرة عامة' => 'Overview',
               'العملاء' => 'Clients',
