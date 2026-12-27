@@ -83,8 +83,19 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
   Future<void> _changeStatus(Map<String,dynamic> row,String status) async {
     if(!widget.canView||!widget.canManage)return;
     final db=ref.read(supabaseClientProvider);if(db==null)return;
-    try{await db.from('social_campaigns').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',row['id']);_refresh();}
-    catch(e){_message('تعذر تحديث حالة الحملة. تحقق من الحالة الحالية والصلاحيات.');}
+    try {
+      final updated = await db.from('social_campaigns')
+          .update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()})
+          .eq('id',row['id'])
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError('لم يتم تحديث الحملة؛ تحقق من الصلاحيات أو حالة السجل.');
+      }
+      _refresh();
+    } catch (e) {
+      _message('تعذر تحديث حالة الحملة. تحقق من الحالة الحالية والصلاحيات.');
+    }
   }
   void _message(String v){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, v))));}
 
