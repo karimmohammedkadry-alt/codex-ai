@@ -6,6 +6,8 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/localization/codex_localization.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
+import '../../tasks/domain/task_item.dart';
+import '../../tasks/presentation/tasks_providers.dart';
 
 final projectsListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final db = ref.watch(supabaseClientProvider);
@@ -520,7 +522,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     final results = await Future.wait<List<Map<String, dynamic>>>([
       canViewTasks
           ? loadPagedRows((from, to) async => await db.from('tasks')
-              .select('id,title,description,status,priority,assigned_to_uid,start_at,due_at,created_by_uid')
+              .select('id,title,description,status,priority,assigned_to_uid,start_at,due_at,created_by_uid,updated_at')
               .eq('project_id', widget.project['id'])
               .order('due_at').order('id')
               .range(from, to))
@@ -815,15 +817,54 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
             task['assigned_to_uid']?.toString() == uid);
     if (!canUpdate) return;
     try {
-      await ref.read(supabaseClientProvider)!.from('tasks')
-          .update({
-            'status': status,
-            'completed_at': status == 'done'
-                ? DateTime.now().toUtc().toIso8601String()
-                : null,
-          })
-          .eq('id', task['id']);
+      final currentStatus = switch (task['status']?.toString()) {
+        'in_progress' => TaskStatus.inProgress,
+        'blocked' => TaskStatus.blocked,
+        'done' => TaskStatus.done,
+        'cancelled' => TaskStatus.cancelled,
+        _ => TaskStatus.todo,
+      };
+      final nextStatus = switch (status) {
+        'in_progress' => TaskStatus.inProgress,
+        'blocked' => TaskStatus.blocked,
+        'done' => TaskStatus.done,
+        'cancelled' => TaskStatus.cancelled,
+        _ => TaskStatus.todo,
+      };
+      final priority = switch (task['priority']?.toString()) {
+        'low' => TaskPriority.low,
+        'high' => TaskPriority.high,
+        'urgent' => TaskPriority.urgent,
+        _ => TaskPriority.medium,
+      };
+      final taskItem = TaskItem(
+        id: task['id'].toString(),
+        title: task['title']?.toString() ?? '',
+        description: task['description']?.toString() ?? '',
+        status: currentStatus,
+        priority: priority,
+        dueAt: DateTime.tryParse(task['due_at']?.toString() ?? ''),
+        assignedToUid: task['assigned_to_uid']?.toString(),
+        createdByUid: task['created_by_uid']?.toString(),
+        projectId: widget.project['id']?.toString(),
+        startAt: DateTime.tryParse(task['start_at']?.toString() ?? ''),
+        updatedAt: DateTime.tryParse(task['updated_at']?.toString() ?? '')?.toUtc(),
+      );
+      final summary = await ref.read(tasksActionsProvider).changeStatus(
+        taskItem,
+        nextStatus,
+      );
       _refresh();
+      if (mounted) {
+        final message = summary.pending > 0
+            ? 'تم حفظ تغيير الحالة في قائمة المزامنة المشفرة، وسيتم إرساله عند عودة الاتصال.'
+            : summary.conflicts > 0
+                ? 'تم رصد تعارض في تحديث المهمة. راجع قائمة مزامنة المهام لحلّه.'
+                : 'تم تحديث حالة المهمة بنجاح.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, message))),
+        );
+      }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث حالة المهمة. تحقق من المتطلبات والصلاحيات وحاول مرة أخرى.'))));
     }
