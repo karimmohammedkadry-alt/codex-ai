@@ -299,6 +299,7 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
       final signedUrl = await client.storage
           .from('owner-weekly-reports')
           .createSignedUrl(path, 3600);
+      if (!mounted) return;
       final uri = Uri.tryParse(signedUrl);
       if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
         throw StateError('تعذر فتح رابط التقرير');
