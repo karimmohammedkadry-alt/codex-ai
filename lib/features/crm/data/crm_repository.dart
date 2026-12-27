@@ -136,15 +136,17 @@ class SupabaseCrmRepository implements CrmRepository {
     }.toList();
     final names = <String, String>{};
     final phones = <String, String>{};
+    final emails = <String, String>{};
     if (clientIds.isNotEmpty) {
       try {
         final clients = await _client.from('clients')
-            .select('id,full_name,phone')
+            .select('id,full_name,phone,email')
             .inFilter('id', clientIds);
         for (final row in clients) {
           final id = row['id'] as String;
           names[id] = row['full_name'] as String? ?? '';
           phones[id] = row['phone'] as String? ?? '';
+          emails[id] = row['email'] as String? ?? '';
         }
       } catch (_) {
         // Timeline rows remain useful when optional client labels are hidden.
@@ -156,6 +158,7 @@ class SupabaseCrmRepository implements CrmRepository {
         clientId: row['client_id'] as String,
         clientName: names[row['client_id']] ?? '',
         clientPhone: phones[row['client_id']] ?? '',
+        clientEmail: emails[row['client_id']] ?? '',
         title: row['title'] as String? ?? '',
         description: row['description'] as String? ?? '',
         outcome: row['outcome'] as String?,
