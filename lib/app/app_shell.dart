@@ -16,11 +16,11 @@ class AppShell extends ConsumerWidget {
 
   static const destinations = <_ShellDestination>[
     _ShellDestination(label: 'الرئيسية', icon: Icons.space_dashboard_outlined, selectedIcon: Icons.space_dashboard_rounded, location: '/home'),
-    _ShellDestination(label: 'الأعمال', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/clients'),
-    _ShellDestination(label: 'التشغيل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/tasks'),
+    _ShellDestination(label: 'الأعمال', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/crm'),
+    _ShellDestination(label: 'التشغيل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/projects'),
     _ShellDestination(label: 'السوشيال', icon: Icons.campaign_outlined, selectedIcon: Icons.campaign_rounded, location: '/social'),
-    _ShellDestination(label: 'الفريق', icon: Icons.groups_2_outlined, selectedIcon: Icons.groups_2_rounded, location: '/chat'),
-    _ShellDestination(label: 'التحكم', icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings_rounded, location: '/settings'),
+    _ShellDestination(label: 'الفريق', icon: Icons.groups_2_outlined, selectedIcon: Icons.groups_2_rounded, location: '/users'),
+    _ShellDestination(label: 'التحكم', icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings_rounded, location: '/infrastructure'),
   ];
 
   int _selectedIndex(String location) {
@@ -602,6 +602,7 @@ class AppShell extends ConsumerWidget {
             Expanded(child: Column(children: [
               _WorkspaceTopBar(onSearch: () => _openWorkspaceSearch(context, ref)),
               Expanded(child: Column(children: [
+                _HubNavigationBar(location: location, policy: policy),
                 const ConnectionStatusBanner(),
                 Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
               ])),
@@ -642,6 +643,7 @@ class AppShell extends ConsumerWidget {
             Expanded(child: Column(children: [
               _WorkspaceTopBar(onSearch: () => _openWorkspaceSearch(context, ref)),
               Expanded(child: Column(children: [
+                _HubNavigationBar(location: location, policy: policy),
                 const ConnectionStatusBanner(),
                 Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
               ])),
@@ -651,6 +653,7 @@ class AppShell extends ConsumerWidget {
         final phoneIndex = phoneSelected >= 0 ? phoneSelected : phoneDestinations.length;
         return Scaffold(
           body: Column(children: [
+                _HubNavigationBar(location: location, policy: policy),
                 const ConnectionStatusBanner(),
                 Expanded(child: CodexWorkspaceBackground(child: _pageTransition(context, pageChild, location))),
               ]),
@@ -675,6 +678,136 @@ class AppShell extends ConsumerWidget {
           ),
         );
       }),
+    );
+  }
+}
+
+class _HubNavItem {
+  const _HubNavItem(this.label, this.location, this.icon);
+  final String label;
+  final String location;
+  final IconData icon;
+}
+
+List<_HubNavItem> _hubItemsForLocation(String location) {
+  if (['/clients','/crm','/sales','/contracts','/invoices'].any(location.startsWith)) {
+    return const [
+      _HubNavItem('نظرة عامة', '/crm', Icons.dashboard_outlined),
+      _HubNavItem('العملاء', '/clients', Icons.people_alt_outlined),
+      _HubNavItem('المبيعات', '/sales', Icons.trending_up_rounded),
+      _HubNavItem('العقود', '/contracts', Icons.description_outlined),
+      _HubNavItem('الفواتير', '/invoices', Icons.receipt_long_outlined),
+    ];
+  }
+  if (['/tasks','/calendar','/projects','/knowledge','/automation'].any(location.startsWith)) {
+    return const [
+      _HubNavItem('نظرة عامة', '/projects', Icons.dashboard_outlined),
+      _HubNavItem('المشروعات', '/projects', Icons.account_tree_outlined),
+      _HubNavItem('المهام', '/tasks', Icons.task_alt_outlined),
+      _HubNavItem('التقويم', '/calendar', Icons.calendar_month_outlined),
+      _HubNavItem('قاعدة المعرفة', '/knowledge', Icons.menu_book_outlined),
+      _HubNavItem('الأتمتة', '/automation', Icons.bolt_outlined),
+    ];
+  }
+  if (location.startsWith('/social')) {
+    return const [_HubNavItem('نظرة عامة', '/social', Icons.campaign_outlined)];
+  }
+  if (['/chat','/attendance','/targets','/users'].any(location.startsWith)) {
+    return const [
+      _HubNavItem('نظرة عامة', '/users', Icons.dashboard_outlined),
+      _HubNavItem('الفريق', '/users', Icons.groups_2_outlined),
+      _HubNavItem('الحضور', '/attendance', Icons.access_time_rounded),
+      _HubNavItem('الأهداف', '/targets', Icons.track_changes_outlined),
+      _HubNavItem('المحادثات', '/chat', Icons.forum_outlined),
+    ];
+  }
+  if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings','/profile'].any(location.startsWith)) {
+    return const [
+      _HubNavItem('نظرة عامة', '/infrastructure', Icons.dashboard_outlined),
+      _HubNavItem('AI Center', '/ai', Icons.auto_awesome_outlined),
+      _HubNavItem('المالية', '/erp', Icons.account_balance_wallet_outlined),
+      _HubNavItem('التقارير', '/reports', Icons.assessment_outlined),
+      _HubNavItem('التكاملات', '/integrations', Icons.api_outlined),
+      _HubNavItem('المراقبة', '/infrastructure', Icons.monitor_heart_outlined),
+      _HubNavItem('الموافقات', '/approvals', Icons.fact_check_outlined),
+      _HubNavItem('الإعدادات', '/settings', Icons.settings_outlined),
+    ];
+  }
+  return const [];
+}
+
+class _HubNavigationBar extends StatelessWidget {
+  const _HubNavigationBar({required this.location, required this.policy});
+  final String location;
+  final AccessPolicy? policy;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _hubItemsForLocation(location)
+        .where((item) => policy?.allowsLocation(item.location) ?? false)
+        .toList();
+    if (items.length < 2) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final language = Localizations.localeOf(context).languageCode;
+    return Material(
+      color: theme.colorScheme.surface,
+      child: SizedBox(
+        height: 54,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+          itemCount: items.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (context, index) {
+            final item = items[index];
+            final selected = location == item.location ||
+                (item.location != '/crm' && item.location != '/projects' &&
+                 item.location != '/users' && item.location != '/infrastructure' &&
+                 location.startsWith('${item.location}/')) ||
+                (item.location == '/crm' && location == '/crm') ||
+                (item.location == '/projects' && location == '/projects') ||
+                (item.location == '/users' && location == '/users') ||
+                (item.location == '/infrastructure' && location == '/infrastructure');
+            final label = language == 'en' ? switch (item.label) {
+              'نظرة عامة' => 'Overview',
+              'العملاء' => 'Clients',
+              'المبيعات' => 'Sales',
+              'العقود' => 'Contracts',
+              'الفواتير' => 'Invoices',
+              'المشروعات' => 'Projects',
+              'المهام' => 'Tasks',
+              'التقويم' => 'Calendar',
+              'قاعدة المعرفة' => 'Knowledge',
+              'الأتمتة' => 'Automation',
+              'الفريق' => 'Team',
+              'الحضور' => 'Attendance',
+              'الأهداف' => 'Targets',
+              'المحادثات' => 'Chat',
+              'المالية' => 'Finance',
+              'التقارير' => 'Reports',
+              'التكاملات' => 'Integrations',
+              'المراقبة' => 'Monitoring',
+              'الموافقات' => 'Approvals',
+              'الإعدادات' => 'Settings',
+              _ => item.label,
+            } : item.label;
+            return ChoiceChip(
+              avatar: Icon(item.icon, size: 16),
+              label: Text(label),
+              selected: selected,
+              showCheckmark: false,
+              onSelected: (_) {
+                if (!selected) {
+                  _CodexUiEffects.tap();
+                  context.go(item.location);
+                }
+              },
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+            );
+          },
+        ),
+      ),
     );
   }
 }
