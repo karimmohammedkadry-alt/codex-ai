@@ -678,8 +678,10 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   @override
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
-    final canManage = policy?.allows(CodexPermission.manageAi) == true;
+    final hasManagePermission = policy?.allows(CodexPermission.manageAi) == true;
     final canUseAi = policy?.allows(CodexPermission.viewAi) == true;
+    // The data/RLS layer requires ai.view; management is additive.
+    final canManage = hasManagePermission && canUseAi;
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(
       textDirection: Directionality.of(context),
@@ -691,6 +693,16 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
           child: FutureBuilder<_AgentConsoleSnapshot>(
             future: _snapshot,
             builder: (context, snapshot) {
+              if (!canUseAi) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(codexText(context, hasManagePermission
+                        ? 'عندك صلاحية إدارة AI، لكن لازم كمان تفعيل صلاحية عرض AI حتى يقدر المركز يحمّل البيانات ويشتغل.'
+                        : 'لا تملك صلاحية عرض مركز وكلاء AI.')),
+                  ),
+                );
+              }
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
               }
