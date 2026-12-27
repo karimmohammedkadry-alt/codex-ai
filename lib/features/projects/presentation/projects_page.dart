@@ -698,7 +698,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         ),
       ),
     );
-    if (selected == null) return;
+    if (selected == null || !mounted) return;
     try {
       await db.from('project_members').insert({
         'project_id': widget.project['id'],
