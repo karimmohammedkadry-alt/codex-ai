@@ -143,21 +143,26 @@ Reviewed the 68-file compare list and spot-checked the highest-impact source are
 ## 11. Verification status and exit gate
 
 Completed in this checkpoint:
-- Unified branch created from D9.
+- Unified branch created from D9; `main` remains untouched.
 - Main/D9/phase56/phase1 ancestry comparisons reviewed.
-- Current shell and router source reviewed.
-- Current route families and existing page compositions mapped.
-- Existing access-policy route mapping reviewed.
-- Consolidation rules and selective phase56 review queue recorded.
+- Current shell, router, access policy and major feature-page sources reviewed.
+- Six canonical center roots and their permission-filtered Overview pages added.
+- Nested center routes added for business, operations, people, finance, AI and control modules.
+- Existing detail flows retained under nested routes where applicable; old top-level routes remain available for compatibility.
+- Persistent in-center navigation added to desktop, tablet and phone shell layouts.
+- Business/Operations live overview summaries use existing providers; Finance and AI reuse existing operational panels.
+- Dedicated AI Agents & Runs workspace added around the existing protected console and run history.
+- Owner-only system logs and Excel import permissions retained under Control Center Settings.
+- Selective Phase 56 review performed for the 68-file compare delta; inspected D9 feature files are newer/more complete than Phase 56 copies, and the sampled migration files are identical.
+- Source-level static inventory of the new routes and shell entry points completed.
 
 Still required before Phase 1 can be declared complete:
-- Inspect every feature page, repository/provider and its read/write contracts (not just route existence).
-- Complete page-by-page state/action/permission matrix (loading, empty, populated, error, unauthorized, create/edit/detail).
-- Review the 68 phase56 delta files and selectively port any unique missing behavior.
-- Implement the canonical center roots, real Overview screens and persistent internal navigation without breaking compatibility routes.
-- Add route-to-permission mappings for all new center roots/subroutes.
-- Source review of all affected files after changes.
-- Final tests are intentionally deferred to Phase 5 per the agreed project sequence; this report does not claim runtime acceptance or 100% completion.
+- Inspect every feature page, repository/provider and read/write contract, not just the center entry points.
+- Complete the page-by-page state/action/permission matrix (loading, empty, populated, error, unauthorized, create/edit/detail).
+- Finish the remaining file-by-file Phase 56 review where a unique behavior or migration is not covered by the sampled comparison.
+- Review hard-coded colors and icon consistency inside individual feature pages, beyond the shared shell/theme.
+- Review transitions, animation preferences, keyboard/accessibility behavior and responsive layouts on actual devices.
+- Final tests and Android APK build are intentionally deferred to Phase 5 per the agreed project sequence. This report does not claim runtime acceptance or 100% completion.
 
 ## 8. Explicit non-actions
 
