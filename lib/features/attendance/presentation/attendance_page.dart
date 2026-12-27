@@ -759,14 +759,17 @@ class AttendancePage extends ConsumerWidget {
   Future<void> _checkIn(BuildContext context, WidgetRef ref, String uid, String workDate) async {
     try {
       final client = ref.read(supabaseClientProvider)!;
-      await client.from('employee_attendance').insert({
+      final inserted = await client.from('employee_attendance').insert({
         'employee_uid': uid,
         'work_date': workDate,
         // The database trigger stamps check-in using PostgreSQL server time.
         'status': 'present',
         'source': 'self',
         'created_by_uid': uid,
-      });
+      }).select('id').maybeSingle();
+      if (inserted == null) {
+        throw StateError('Attendance check-in was not recorded.');
+      }
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تسجيل حضورك بنجاح.'))));
     } catch (error) {
