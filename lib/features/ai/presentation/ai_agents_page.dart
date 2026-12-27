@@ -5,8 +5,53 @@ import '../../../core/security/access_policy.dart';
 import '../../../core/providers/core_providers.dart';
 import 'ai_agent_console_dialog.dart';
 
-class AiAgentsPage extends ConsumerWidget {
+class AiAgentsPage extends ConsumerStatefulWidget {
   const AiAgentsPage({super.key});
+
+  @override
+  ConsumerState<AiAgentsPage> createState() => _AiAgentsPageState();
+}
+
+class _AiAgentsPageState extends ConsumerState<AiAgentsPage> {
+  bool _checkingProviders = false;
+  List<Map<String, dynamic>>? _providers;
+  String? _providerError;
+
+  Future<void> _checkProviders() async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) {
+      setState(() => _providerError = codexText(context, 'تعذر الاتصال بالخدمة.'));
+      return;
+    }
+    setState(() {
+      _checkingProviders = true;
+      _providerError = null;
+    });
+    try {
+      final response = await db.functions.invoke(
+        'codex-ai-agent-runtime',
+        body: {'action': 'provider_status'},
+      );
+      final payload = response.data;
+      if (payload is! Map || payload['providers'] is! List) {
+        throw StateError('Invalid provider diagnostics response.');
+      }
+      final rows = (payload['providers'] as List)
+          .whereType<Map>()
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList(growable: false);
+      if (!mounted) return;
+      setState(() => _providers = rows);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _providers = null;
+        _providerError = codexText(context, 'تعذر فحص مزودي الذكاء الاصطناعي. راجع الاتصال والصلاحيات.');
+      });
+    } finally {
+      if (mounted) setState(() => _checkingProviders = false);
+    }
+  }
 
   Future<void> _openConsole(BuildContext context) async {
     await showDialog<void>(
@@ -17,12 +62,13 @@ class AiAgentsPage extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canView = policy?.allows(CodexPermission.viewAi) == true ||
         policy?.allows(CodexPermission.manageAi) == true;
     final canManage = policy?.allows(CodexPermission.manageAi) == true;
     final theme = Theme.of(context);
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return Scaffold(
       appBar: AppBar(
         title: Text(codexText(context, 'AI Agents & Runs'), style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -57,6 +103,82 @@ class AiAgentsPage extends ConsumerWidget {
               ])),
             ]),
           ),
+          if (canManage) ...[
+            const SizedBox(height: 18),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Icon(Icons.hub_outlined, color: theme.colorScheme.primary),
+                      const SizedBox(width: 9),
+                      Expanded(child: Text(codexText(context, 'حالة مزودي الذكاء الاصطناعي'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
+                      IconButton(
+                        tooltip: codexText(context, 'فحص الحالة'),
+                        onPressed: _checkingProviders ? null : _checkProviders,
+                        icon: const Icon(Icons.refresh_rounded),
+                      ),
+                    ]),
+                    Text(
+                      codexText(context, 'افحص إعدادات الربط والمجانية بدون عرض أو كشف أي مفاتيح API.'),
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5),
+                    ),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: OutlinedButton.icon(
+                        onPressed: _checkingProviders ? null : _checkProviders,
+                        icon: _checkingProviders
+                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.health_and_safety_outlined),
+                        label: Text(codexText(context, _checkingProviders ? 'جاري الفحص...' : 'فحص مزودي الخدمة')),
+                      ),
+                    ),
+                    if (_providerError != null) ...[
+                      const SizedBox(height: 8),
+                      Text(_providerError!, style: TextStyle(color: theme.colorScheme.error)),
+                    ],
+                    if (_providers != null) ...[
+                      const Divider(height: 22),
+                      for (final provider in _providers!)
+                        Builder(builder: (context) {
+                          final ready = provider['ready'] == true;
+                          final name = provider['provider']?.toString() ?? 'Provider';
+                          final model = provider['model']?.toString() ?? '';
+                          final missing = (provider['missing'] as List? ?? const [])
+                              .map((value) => value.toString())
+                              .toList(growable: false);
+                          final details = <String>[
+                            if (model.isNotEmpty) model,
+                            if (missing.isNotEmpty) (isArabic ? 'ناقص: ' : 'Missing: ') + missing.join(', '),
+                            if (missing.isEmpty && ready) (isArabic ? 'جاهز للاستخدام' : 'Ready to use'),
+                          ];
+                          return ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              ready ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
+                              color: ready ? Colors.green : theme.colorScheme.error,
+                            ),
+                            title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                            subtitle: Text(details.join(' • ')),
+                            trailing: Text(
+                              ready ? (isArabic ? 'جاهز' : 'Ready') : (isArabic ? 'غير جاهز' : 'Not ready'),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: ready ? Colors.green : theme.colorScheme.error,
+                              ),
+                            ),
+                          );
+                        }),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
           if (canView) ...[
             const SizedBox(height: 18),
             Card(
