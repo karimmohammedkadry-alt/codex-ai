@@ -329,10 +329,11 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    final path='${payment['id']}/${generateUuidV4()}_$safeName';
    await db.storage.from('codex-payment-receipts').uploadBinary(path,bytes,fileOptions:FileOptions(contentType:mime,upsert:false));
    try{
-    await db.from('client_payment_receipts').insert({
+    final inserted = await db.from('client_payment_receipts').insert({
      'payment_id':payment['id'],'file_name':file.name,'storage_path':path,
      'mime_type':mime,'file_size_bytes':bytes.length,'uploaded_by_uid':uid,
-    });
+    }).select('id').maybeSingle();
+    if(inserted==null)throw StateError('لم يتم حفظ سجل الإيصال.');
    }catch(_){
     await db.storage.from('codex-payment-receipts').remove([path]);
     rethrow;
