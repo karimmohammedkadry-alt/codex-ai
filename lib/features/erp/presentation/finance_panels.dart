@@ -608,13 +608,6 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                             onPressed: () => _requestProjectPaymentReversal(payment, data.reversals),
                             icon: const Icon(Icons.undo_rounded),
                           ),
-                        if (canRequestReversal && payment['status'] == 'paid' &&
-                            payment['invoice_id'] == null && payment['project_id'] != null)
-                          IconButton(
-                            tooltip: codexText(context, 'طلب عكس الدفعة'),
-                            onPressed: () => _requestProjectPaymentReversal(payment, data.reversals),
-                            icon: const Icon(Icons.undo_rounded),
-                          ),
                       ])),
                     ])).toList(),
                   ),
@@ -639,6 +632,13 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                               PopupMenuItem(value: 'paid', child: Text(codexText(context, 'تأكيد التحصيل'))),
                               PopupMenuItem(value: 'void', child: Text(codexText(context, 'إلغاء الدفعة'))),
                             ],
+                          ),
+                        if (canRequestReversal && payment['status'] == 'paid' &&
+                            payment['invoice_id'] == null && payment['project_id'] != null)
+                          IconButton(
+                            tooltip: codexText(context, 'طلب عكس الدفعة'),
+                            onPressed: () => _requestProjectPaymentReversal(payment, data.reversals),
+                            icon: const Icon(Icons.undo_rounded),
                           ),
                       ],
                     ),
