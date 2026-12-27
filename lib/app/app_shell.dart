@@ -163,7 +163,6 @@ class AppShell extends ConsumerWidget {
                     expanded: current.startsWith('/finance-center'),
                     children: [
                       _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة المركز المالي', selected: current == '/finance-center', onTap: () => _navigate(sheetContext, '/finance-center')),
-                      if (canOpen('/finance-center/erp')) _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية', selected: current.startsWith('/finance-center/erp'), onTap: () => _navigate(sheetContext, '/finance-center/erp')),
                       if (canOpen('/finance-center/invoices')) _MoreItem(icon: Icons.receipt_long_outlined, title: 'فواتير المركز المالي', selected: current.startsWith('/finance-center/invoices'), onTap: () => _navigate(sheetContext, '/finance-center/invoices')),
                       if (canOpen('/finance-center/reports')) _MoreItem(icon: Icons.analytics_outlined, title: 'تقارير المركز المالي', selected: current.startsWith('/finance-center/reports'), onTap: () => _navigate(sheetContext, '/finance-center/reports')),
                     ],
@@ -755,7 +754,6 @@ List<_HubNavItem> _hubItemsForLocation(String location) {
   if (['/finance-center','/erp','/invoices'].any(location.startsWith)) {
     return const [
       _HubNavItem('نظرة عامة', '/finance-center', Icons.dashboard_outlined),
-      _HubNavItem('المالية', '/finance-center/erp', Icons.account_balance_wallet_outlined),
       _HubNavItem('الفواتير', '/finance-center/invoices', Icons.receipt_long_outlined),
       _HubNavItem('التقارير', '/finance-center/reports', Icons.analytics_outlined),
     ];
@@ -827,7 +825,6 @@ class _HubNavigationBar extends StatelessWidget {
               '/people-center/chat' => '/chat',
               '/people-center/attendance' => '/attendance',
               '/people-center/targets' => '/targets',
-              '/finance-center/erp' => '/erp',
               '/finance-center/invoices' => '/invoices',
               '/ai-center/assistant' => '/ai',
               '/ai-center/agents' => '/ai',
