@@ -1990,6 +1990,10 @@ const Map<String, String> _codexEnglish = {
   "انتهاء إلى انتهاء (FF)": "Finish to Finish (FF)",
   "بدء إلى انتهاء (SF)": "Start to Finish (SF)",
   "لم يتم تحديد تواريخ أو روابط اعتماد للجدول الزمني بعد.": "No dates or dependency links have been added to the timeline yet.",
+  "فيه محاولة دفع سابقة غير مؤكدة": "There is a previous payment attempt with an unconfirmed result.",
+  "لو الدفعة السابقة اتسجلت بالفعل، إنشاء محاولة جديدة ممكن يكرر التحصيل. راجع سجل التحصيل قبل المتابعة.": "If the previous payment was recorded, starting a new attempt may charge twice. Check the payment ledger before continuing.",
+  "تأكدت أنها غير مسجلة": "I confirmed it was not recorded",
+  "تعذر استرجاع محاولة الدفع المحفوظة بأمان. لم يتم إرسال دفعة جديدة لتجنب التكرار.": "The saved payment attempt could not be recovered safely. No new payment was sent to prevent duplication.",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
