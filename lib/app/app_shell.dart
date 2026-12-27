@@ -687,9 +687,17 @@ class AppShell extends ConsumerWidget {
         ? -1
         : phoneDestinations.indexWhere((destination) => destination.location == selectedPath);
     final rtl = Localizations.localeOf(context).languageCode == 'ar';
-    return Directionality(
-      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-      child: LayoutBuilder(builder: (context, constraints) {
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => _openWorkspaceSearch(context, ref),
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () => _openWorkspaceSearch(context, ref),
+        const SingleActivator(LogicalKeyboardKey.keyP, control: true, shift: true): () => _openWorkspaceSearch(context, ref),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Directionality(
+          textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+          child: LayoutBuilder(builder: (context, constraints) {
         if (constraints.maxWidth >= 1120) {
           return Scaffold(body: Row(children: [
             _DesktopSidebar(selected: selected, onSelect: (path) {
@@ -774,7 +782,9 @@ class AppShell extends ConsumerWidget {
             ],
           ),
         );
-      }),
+          }),
+        ),
+      ),
     );
   }
 }
