@@ -385,7 +385,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم إنشاء المشروع وربطه بالعقد.'))));
       context.go('/projects');
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحويل العقد إلى مشروع. تأكد من تفعيل العقد وعدم ربطه بمشروع آخر.'))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحويل العقد إلى مشروع. تأكد من تفعيل العقد وصلاحيات العقود والمشروعات، وصلاحية إدارة المالية إذا كانت هناك فاتورة مسودة مرتبطة به.'))));
     }
   }
 
