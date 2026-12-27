@@ -259,8 +259,19 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      'p_reference':values['reference'],'p_notes':values['notes'],
      'p_idempotency_key':attempt.idempotencyKey,
     });
-    await _paymentAttempts.remove(uid, invoiceId);
-    _refresh();_message(codexText(context, 'تم تسجيل الدفعة وتحديث رصيد الفاتورة.'));
+    var attemptCleared = true;
+    try {
+     await _paymentAttempts.remove(uid, invoiceId);
+    } catch (_) {
+     attemptCleared = false;
+    }
+    _refresh();
+    _message(codexText(
+     context,
+     attemptCleared
+         ? 'تم تسجيل الدفعة وتحديث رصيد الفاتورة.'
+         : 'تم تسجيل الدفعة بنجاح، لكن تعذر مسح مفتاح المحاولة المحفوظ. راجع سجل التحصيل قبل تسجيل دفعة أخرى.',
+    ));
     return;
    }catch(_){
     if (!mounted) return;
