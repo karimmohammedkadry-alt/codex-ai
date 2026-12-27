@@ -230,8 +230,9 @@ class HubOverviewPage extends ConsumerWidget {
         padding: EdgeInsets.fromLTRB(width >= 1000 ? 28 : 16, 18, width >= 1000 ? 28 : 16, 32),
         children: [
           Container(
-            padding: const EdgeInsets.all(22),
+            padding: EdgeInsets.all(width < 520 ? 16 : 22),
             decoration: BoxDecoration(
+              boxShadow: [BoxShadow(color: theme.colorScheme.shadow.withOpacity(.06), blurRadius: 24, offset: const Offset(0, 10))],
               gradient: LinearGradient(
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
@@ -242,9 +243,17 @@ class HubOverviewPage extends ConsumerWidget {
             ),
             child: Row(children: [
               Container(
-                width: 54, height: 54,
-                decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.13), borderRadius: BorderRadius.circular(17)),
-                child: Icon(_icon, color: theme.colorScheme.primary, size: 28),
+                width: width < 520 ? 46 : 54, height: width < 520 ? 46 : 54,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [theme.colorScheme.primary.withOpacity(.18), theme.colorScheme.secondary.withOpacity(.10)],
+                  ),
+                  borderRadius: BorderRadius.circular(17),
+                  border: Border.all(color: theme.colorScheme.primary.withOpacity(.12)),
+                ),
+                child: Icon(_icon, color: theme.colorScheme.primary, size: width < 520 ? 23 : 28),
               ),
               const SizedBox(width: 16),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -257,7 +266,7 @@ class HubOverviewPage extends ConsumerWidget {
           ..._liveSummary(context, ref, policy, hub),
           const SizedBox(height: 22),
           Row(children: [
-            Expanded(child: Text(codexText(context, 'اختصارات داخل المركز'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
+            Expanded(child: Text(codexText(context, 'الأقسام المتاحة'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
             Text('${entries.length}', style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w900)),
           ]),
           const SizedBox(height: 12),
@@ -279,7 +288,7 @@ class HubOverviewPage extends ConsumerWidget {
                 crossAxisCount: columns,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                mainAxisExtent: 128,
+                mainAxisExtent: width < 520 ? 104 : 116,
               ),
               itemBuilder: (context, index) {
                 final entry = entries[index];
@@ -292,8 +301,10 @@ class HubOverviewPage extends ConsumerWidget {
                     child: Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: theme.colorScheme.outlineVariant.withOpacity(.8)),
+                        border: Border.all(color: theme.colorScheme.outlineVariant.withOpacity(.72)),
+                        boxShadow: [BoxShadow(color: theme.colorScheme.shadow.withOpacity(.035), blurRadius: 14, offset: const Offset(0, 5))],
                       ),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Container(
