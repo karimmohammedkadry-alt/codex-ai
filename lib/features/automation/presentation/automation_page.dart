@@ -327,9 +327,9 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
           ListView(padding: const EdgeInsets.all(16), children: [
             _ControlCenterHero(
               icon: Icons.auto_awesome_rounded,
-              eyebrow: 'HUMAN-REVIEWED AI',
+              eyebrow: 'READ-ONLY AI ANALYSIS',
               title: codexText(context, 'طلبات تحليل AI'),
-              subtitle: codexText(context, 'الأحداث تتجمع تلقائيًا، لكن التحليل لا يبدأ إلا لما موظف عنده صلاحية AI يطلب تشغيله.'),
+              subtitle: codexText(context, 'الأحداث بتتسجل تلقائيًا. الـWorker بيحلل الطلبات المسموح بها تلقائيًا بشكل قراءة فقط؛ المسار ده لا ينفذ أي تغيير على بيانات الشركة.'),
             ),
             const SizedBox(height: 10),
             if (policy?.allows(CodexPermission.viewAi) != true)
