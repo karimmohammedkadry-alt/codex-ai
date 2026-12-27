@@ -33,7 +33,7 @@ class ErpPage extends ConsumerWidget {
         ),
         body: LayoutBuilder(builder: (context, constraints) {
           final width = constraints.maxWidth;
-          final columns = width >= 1250 ? 4 : width >= 850 ? 3 : width >= 520 ? 2 : 1;
+          final columns = modules.length < 2 ? 1 : width >= 520 ? 2 : 1;
           final padding = width >= 1000 ? 30.0 : width >= 560 ? 20.0 : 14.0;
           return ListView(
             padding: EdgeInsets.fromLTRB(padding, 18, padding, 32),
