@@ -251,6 +251,64 @@ const FREE_PROVIDER_MODELS = {
   openrouter: "openrouter/free",
 } as const;
 
+function freeProviderStatus() {
+  const groqKey = Deno.env.get("GROQ_API_KEY");
+  const cloudflareToken = Deno.env.get("CLOUDFLARE_AI_TOKEN");
+  const cloudflareAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
+  const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  const groqFree = Deno.env.get("CODEX_GROQ_FREE_TIER_CONFIRMED") === "true";
+  const cloudflareFree = Deno.env.get("CODEX_CLOUDFLARE_FREE_TIER_CONFIRMED") === "true";
+  const geminiFree = Deno.env.get("CODEX_GEMINI_FREE_TIER_CONFIRMED") === "true";
+
+  return [
+    {
+      provider: "openrouter",
+      model: FREE_PROVIDER_MODELS.openrouter,
+      ready: Boolean(openRouterKey),
+      credential_configured: Boolean(openRouterKey),
+      free_tier_confirmed: true,
+      missing: openRouterKey ? [] : ["OPENROUTER_API_KEY"],
+    },
+    {
+      provider: "groq",
+      model: FREE_PROVIDER_MODELS.groq,
+      ready: Boolean(groqKey && groqFree),
+      credential_configured: Boolean(groqKey),
+      free_tier_confirmed: groqFree,
+      missing: [
+        ...(!groqKey ? ["GROQ_API_KEY"] : []),
+        ...(!groqFree ? ["CODEX_GROQ_FREE_TIER_CONFIRMED=true"] : []),
+      ],
+    },
+    {
+      provider: "cloudflare",
+      model: FREE_PROVIDER_MODELS.cloudflare,
+      ready: Boolean(cloudflareToken && cloudflareAccount && cloudflareFree),
+      credential_configured: Boolean(cloudflareToken),
+      account_configured: Boolean(cloudflareAccount),
+      free_tier_confirmed: cloudflareFree,
+      missing: [
+        ...(!cloudflareToken ? ["CLOUDFLARE_AI_TOKEN"] : []),
+        ...(!cloudflareAccount ? ["CLOUDFLARE_ACCOUNT_ID"] : []),
+        ...(!cloudflareFree ? ["CODEX_CLOUDFLARE_FREE_TIER_CONFIRMED=true"] : []),
+      ],
+    },
+    {
+      provider: "gemini",
+      model: "gemini-3.1-flash-lite",
+      ready: Boolean(geminiKey && geminiFree),
+      credential_configured: Boolean(geminiKey),
+      free_tier_confirmed: geminiFree,
+      optional: true,
+      missing: [
+        ...(!geminiKey ? ["GEMINI_API_KEY"] : []),
+        ...(!geminiFree ? ["CODEX_GEMINI_FREE_TIER_CONFIRMED=true"] : []),
+      ],
+    },
+  ];
+}
+
 function providerCandidates(preferredProvider: string): ProviderCandidate[] {
   const candidates: ProviderCandidate[] = [];
   const configured: ProviderCandidate[] = [];
@@ -478,10 +536,9 @@ async function callAiProvider(
         ? error
         : new ProviderRequestError("AI provider request failed.", false);
       failures.push(candidate.provider + ": " + failure.message);
-      // Do not retry invalid client requests. Quota, network, timeout and
-      // server errors may fall through to another explicitly configured free provider.
-      if (failure.status === 400 || failure.status === 404 || failure.status === 422 ||
-          (!failure.retryable && failure.status !== 401 && failure.status !== 403)) break;
+      // Provider-specific failures must not prevent trying another explicitly
+      // configured free provider. Every candidate uses a fixed, code-owned model
+      // and the same validated prompt/tool schema; no paid model fallback exists.
     }
   }
   throw new ProviderRequestError(
@@ -1233,6 +1290,10 @@ Deno.serve(async (req: Request) => {
     const body = parsedBody;
     const action = boundedText(body.action, 40);
 
+    if (action === "provider_status") {
+      await requirePermission(userClient, "ai.manage");
+      return json({ providers: freeProviderStatus() }, 200, origin);
+    }
     if (action === "registry") {
       await requirePermission(userClient, "ai.manage");
       const available = [];
