@@ -116,40 +116,40 @@ class UserManagementRepository {
     if (users.isEmpty) return users;
 
     const batchSize = 200;
-      final assignments = <Map<String, dynamic>>[];
-      final userIds = users.map((user) => user.uid).toList();
-      for (var offset = 0; offset < userIds.length; offset += batchSize) {
-        final batch = userIds.skip(offset).take(batchSize).toList();
-        final rows = await _client
-            .from('user_permission_template_assignments')
-            .select('firebase_uid,template_id')
-            .inFilter('firebase_uid', batch);
-        assignments.addAll(rows.map((row) => Map<String, dynamic>.from(row)));
-      }
-      if (assignments.isEmpty) return users;
+    final assignments = <Map<String, dynamic>>[];
+    final userIds = users.map((user) => user.uid).toList();
+    for (var offset = 0; offset < userIds.length; offset += batchSize) {
+      final batch = userIds.skip(offset).take(batchSize).toList();
+      final rows = await _client
+          .from('user_permission_template_assignments')
+          .select('firebase_uid,template_id')
+          .inFilter('firebase_uid', batch);
+      assignments.addAll(rows.map((row) => Map<String, dynamic>.from(row)));
+    }
+    if (assignments.isEmpty) return users;
 
-      final templateIds = assignments
-          .map((row) => row['template_id'] as String)
-          .toSet()
-          .toList();
-      final templates = <Map<String, dynamic>>[];
-      for (var offset = 0; offset < templateIds.length; offset += batchSize) {
-        final batch = templateIds.skip(offset).take(batchSize).toList();
-        final rows = await _client
-            .from('permission_templates')
-            .select('id,name,department_key,is_active')
-            .inFilter('id', batch);
-        templates.addAll(rows.map((row) => Map<String, dynamic>.from(row)));
-      }
-      final byId = {
-        for (final template in templates) template['id'] as String: template,
-      };
-      final byUser = {
-        for (final assignment in assignments)
-          assignment['firebase_uid'] as String:
-              byId[assignment['template_id'] as String],
-      };
-      return users.map((user) => user.withTemplate(byUser[user.uid])).toList();
+    final templateIds = assignments
+        .map((row) => row['template_id'] as String)
+        .toSet()
+        .toList();
+    final templates = <Map<String, dynamic>>[];
+    for (var offset = 0; offset < templateIds.length; offset += batchSize) {
+      final batch = templateIds.skip(offset).take(batchSize).toList();
+      final rows = await _client
+          .from('permission_templates')
+          .select('id,name,department_key,is_active')
+          .inFilter('id', batch);
+      templates.addAll(rows.map((row) => Map<String, dynamic>.from(row)));
+    }
+    final byId = {
+      for (final template in templates) template['id'] as String: template,
+    };
+    final byUser = {
+      for (final assignment in assignments)
+        assignment['firebase_uid'] as String:
+            byId[assignment['template_id'] as String],
+    };
+    return users.map((user) => user.withTemplate(byUser[user.uid])).toList();
   }
 
   Future<Map<String, bool>> getOverrides(String uid) async {
