@@ -735,7 +735,7 @@ class _HubNavItem {
 }
 
 List<_HubNavItem> _hubItemsForLocation(String location) {
-  if (['/business-center','/clients','/crm','/sales','/contracts','/invoices'].any(location.startsWith)) {
+  if (['/business-center','/clients','/crm','/sales','/contracts'].any(location.startsWith)) {
     return const [
       _HubNavItem('نظرة عامة', '/business-center', Icons.dashboard_outlined),
       _HubNavItem('العملاء', '/business-center/clients', Icons.people_alt_outlined),
@@ -777,7 +777,7 @@ List<_HubNavItem> _hubItemsForLocation(String location) {
       _HubNavItem('التكاملات', '/ai-center/integrations', Icons.integration_instructions_outlined),
     ];
   }
-  if (['/control-center','/reports','/notifications','/infrastructure','/audit','/approvals','/settings','/profile'].any(location.startsWith)) {
+  if (['/control-center','/reports','/infrastructure','/audit','/approvals','/settings'].any(location.startsWith)) {
     return const [
       _HubNavItem('نظرة عامة', '/control-center', Icons.dashboard_outlined),
       _HubNavItem('المراقبة', '/control-center/infrastructure', Icons.monitor_heart_outlined),
