@@ -119,8 +119,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'projects', builder: (context, state) => const ProjectsPage(), routes: [GoRoute(path: ':projectId/lifecycle', builder: (context, state) => ProjectLifecyclePage(projectId: state.pathParameters['projectId']!))]),
           GoRoute(path: 'tasks', builder: (context, state) => TasksPage(initialTaskId: state.uri.queryParameters['taskId'])),
           GoRoute(path: 'calendar', builder: (context, state) => const CalendarPage()),
-          GoRoute(path: 'knowledge', builder: (context, state) => const KnowledgeBasePage()),
-          GoRoute(path: 'automation', builder: (context, state) => const AutomationPage()),
+          GoRoute(path: 'knowledge', redirect: (context, state) => '/ai-center/knowledge'),
+          GoRoute(path: 'automation', redirect: (context, state) => '/ai-center/automation'),
         ]),
         GoRoute(path: '/people-center', name: 'people-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.people), routes: [
           GoRoute(path: 'users', builder: (context, state) => const UsersPage()),
