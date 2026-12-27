@@ -35,6 +35,8 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
   String? _assignment;
   String? _assignedEmployee;
   String? _phoneFilter;
+  String _sortBy = 'name';
+  bool _sortAscending = true;
   Timer? _searchDebounce;
 
   void _onSearchChanged(String _) {
@@ -266,9 +268,24 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           final priorities = priorityOptions.toList()..sort();
           final sources = sourceOptions.toList()..sort();
           final channels = channelOptions.toList()..sort();
+          filtered.sort((a, b) {
+            final left = switch (_sortBy) {
+              'company' => a.company.toLowerCase(),
+              'status' => a.status.name,
+              _ => a.name.toLowerCase(),
+            };
+            final right = switch (_sortBy) {
+              'company' => b.company.toLowerCase(),
+              'status' => b.status.name,
+              _ => b.name.toLowerCase(),
+            };
+            final result = left.compareTo(right);
+            return _sortAscending ? result : -result;
+          });
+          final useTable = MediaQuery.sizeOf(context).width >= 900;
           return ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
-            itemCount: filtered.isEmpty ? 2 : filtered.length + 1,
+            itemCount: filtered.isEmpty ? 2 : useTable ? 2 : filtered.length + 1,
             itemBuilder: (context, index) {
               if (index == 0) {
                 return Column(
@@ -462,7 +479,25 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
             );
             }),
             const SizedBox(height: 14),
-            Row(children: [Text(codexText(context, 'قائمة العملاء'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)), const Spacer(), Text('${filtered.length} ${codexText(context, 'نتيجة')}', style: Theme.of(context).textTheme.bodySmall)]),
+            Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 10, runSpacing: 8, children: [
+              Text(codexText(context, 'قائمة العملاء'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('${filtered.length} ${codexText(context, 'نتيجة')}', style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(width: 10),
+                SizedBox(width: 150, child: DropdownButtonFormField<String>(
+                  value: _sortBy,
+                  isExpanded: true,
+                  decoration: InputDecoration(isDense: true, labelText: codexText(context, 'ترتيب حسب')),
+                  items: [
+                    DropdownMenuItem(value: 'name', child: Text(codexText(context, 'الاسم'))),
+                    DropdownMenuItem(value: 'company', child: Text(codexText(context, 'الشركة'))),
+                    DropdownMenuItem(value: 'status', child: Text(codexText(context, 'الحالة'))),
+                  ],
+                  onChanged: (value) => setState(() => _sortBy = value ?? 'name'),
+                )),
+                IconButton(tooltip: codexText(context, _sortAscending ? 'ترتيب تصاعدي' : 'ترتيب تنازلي'), onPressed: () => setState(() => _sortAscending = !_sortAscending), icon: Icon(_sortAscending ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded)),
+              ]),
+            ]),
             const SizedBox(height: 8),
                   ],
                 );
@@ -483,6 +518,42 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                 _phoneFilter = null;
               });
             }, child: Text(codexText(context, 'مسح البحث والفلاتر')))])));
+              }
+              if (useTable) {
+                final theme = Theme.of(context);
+                return Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: DataTable(
+                      sortAscending: _sortAscending,
+                      sortColumnIndex: _sortBy == 'name' ? 0 : _sortBy == 'company' ? 1 : 2,
+                      headingRowHeight: 54,
+                      dataRowMinHeight: 58,
+                      dataRowMaxHeight: 70,
+                      columns: [
+                        DataColumn(label: Text(codexText(context, 'العميل')), onSort: (_, ascending) => setState(() { _sortBy = 'name'; _sortAscending = ascending; })),
+                        DataColumn(label: Text(codexText(context, 'الشركة')), onSort: (_, ascending) => setState(() { _sortBy = 'company'; _sortAscending = ascending; })),
+                        DataColumn(label: Text(codexText(context, 'الحالة')), onSort: (_, ascending) => setState(() { _sortBy = 'status'; _sortAscending = ascending; })),
+                        DataColumn(label: Text(codexText(context, 'الهاتف'))),
+                        DataColumn(label: Text(codexText(context, 'المسؤول'))),
+                      ],
+                      rows: [
+                        for (final client in filtered)
+                          DataRow(
+                            onSelectChanged: (_) => context.push('/clients/${client.id}'),
+                            cells: [
+                              DataCell(Text(client.name, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800))),
+                              DataCell(Text(client.company.isEmpty ? '—' : client.company)),
+                              DataCell(Text(codexText(context, client.status.name))),
+                              DataCell(Text(client.phone.isEmpty ? '—' : client.phone)),
+                              DataCell(Text(client.assignedToUserId == null ? codexText(context, 'غير مسند') : client.assignedToUserId == currentUid ? codexText(context, 'أنت') : assigneeNames[client.assignedToUserId] ?? codexText(context, 'موظف آخر'))),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                );
               }
               final client = filtered[index - 1];
               return _ClientCard(
