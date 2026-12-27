@@ -239,6 +239,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
         fingerprint,
         createKey: generateUuidV4,
       );
+      if (!mounted) return;
       await client.rpc('create_codex_project_payment', params: {
         'p_payment': data,
         'p_idempotency_key': idempotencyKey,
@@ -268,7 +269,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       context: context,
       builder: (_) => _ExpenseDialog(initial: expense, projects: projects),
     );
-    if (data == null) return;
+    if (data == null || !mounted) return;
     try {
       final updated = await client
           .from('operational_expenses')
@@ -320,7 +321,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       context: context,
       builder: (_) => _ExpenseDialog(projects: projects),
     );
-    if (data == null) return;
+    if (data == null || !mounted) return;
     try {
       await client.from('operational_expenses').insert({...data, 'created_by_uid': uid});
       if (mounted) {
