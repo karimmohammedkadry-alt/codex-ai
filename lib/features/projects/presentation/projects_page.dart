@@ -1312,7 +1312,7 @@ class _ProjectTimeline extends StatelessWidget {
                     const Icon(Icons.account_tree_outlined, size: 15),
                     const SizedBox(width: 6),
                     Expanded(child: Text(
-                      '${_taskTitle(context, dependency['task_id'], 'مهمة')} تعتمد على ${_taskTitle(context, dependency['depends_on_task_id'], 'مهمة أخرى')} • ${_dependencyTypeLabel(context, dependency['dependency_type'])} • ${(dependency['lag_minutes'] as num?)?.toInt() ?? 0} ${codexText(context, 'دقيقة')}',
+                      "${_taskTitle(context, dependency['task_id'], 'مهمة')} تعتمد على ${_taskTitle(context, dependency['depends_on_task_id'], 'مهمة أخرى')} • ${_dependencyTypeLabel(context, dependency['dependency_type'])} • ${(dependency['lag_minutes'] as num?)?.toInt() ?? 0} ${codexText(context, 'دقيقة')}",
                       style: const TextStyle(fontSize: 11),
                     )),
                   ]),
