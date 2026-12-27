@@ -620,9 +620,14 @@ class AppShell extends ConsumerWidget {
     final visibleSelected = safeVisibleDestinations.indexWhere((destination) => destination.location == selectedPath);
     // Keep the primary phone navigation focused on daily work. Social
     // remains available from More, while Team gets a first-class tab.
-    final allowedPhoneDestinations = destinations
-        .where((destination) => destination.location != '/social')
-        .take(4)
+    const phonePriority = <String>[
+      '/home',
+      '/business-center',
+      '/operations-center',
+      '/people-center',
+    ];
+    final allowedPhoneDestinations = phonePriority
+        .map((location) => destinations.firstWhere((destination) => destination.location == location))
         .where((destination) => policy?.allowsLocation(destination.location) ?? false)
         .toList();
     final phoneDestinations = allowedPhoneDestinations.isEmpty
