@@ -106,6 +106,7 @@ class AppShell extends ConsumerWidget {
                   icon: Icons.handshake_outlined,
                   expanded: ['/clients','/crm','/sales','/contracts','/invoices'].any(current.startsWith),
                   children: [
+                    if (canOpen('/business-center')) _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة مركز الأعمال', selected: current == '/business-center', onTap: () => _navigate(sheetContext, '/business-center')),
                     if (canOpen('/clients')) _MoreItem(icon: Icons.people_alt_outlined, title: 'العملاء', selected: current.startsWith('/clients'), onTap: () => _navigate(sheetContext, '/clients')),
                     if (canOpen('/crm')) _MoreItem(icon: Icons.hub_outlined, title: 'CRM والمتابعات', selected: current.startsWith('/crm'), onTap: () => _navigate(sheetContext, '/crm')),
                     if (canOpen('/sales')) _MoreItem(icon: Icons.point_of_sale_outlined, title: 'المبيعات وعروض الأسعار', selected: current.startsWith('/sales'), onTap: () => _navigate(sheetContext, '/sales')),
@@ -119,6 +120,7 @@ class AppShell extends ConsumerWidget {
                   icon: Icons.work_outline_rounded,
                   expanded: ['/tasks','/calendar','/projects','/knowledge','/automation'].any(current.startsWith),
                   children: [
+                    if (canOpen('/operations-center')) _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة مركز التشغيل', selected: current == '/operations-center', onTap: () => _navigate(sheetContext, '/operations-center')),
                     if (canOpen('/tasks')) _MoreItem(icon: Icons.task_alt_outlined, title: 'المهام', selected: current.startsWith('/tasks'), onTap: () => _navigate(sheetContext, '/tasks')),
                     if (canOpen('/calendar')) _MoreItem(icon: Icons.calendar_month_outlined, title: 'التقويم الموحد', selected: current.startsWith('/calendar'), onTap: () => _navigate(sheetContext, '/calendar')),
                     if (canOpen('/projects')) _MoreItem(icon: Icons.account_tree_outlined, title: 'المشروعات', selected: current.startsWith('/projects'), onTap: () => _navigate(sheetContext, '/projects')),
@@ -132,6 +134,7 @@ class AppShell extends ConsumerWidget {
                   icon: Icons.groups_2_outlined,
                   expanded: ['/chat','/attendance','/targets','/users'].any(current.startsWith),
                   children: [
+                    if (canOpen('/people-center')) _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة مركز الفريق', selected: current == '/people-center', onTap: () => _navigate(sheetContext, '/people-center')),
                     if (canOpen('/chat')) _MoreItem(icon: Icons.forum_outlined, title: 'مركز المحادثات', selected: current.startsWith('/chat'), onTap: () => _navigate(sheetContext, '/chat')),
                     if (canOpen('/targets')) _MoreItem(icon: Icons.track_changes_outlined, title: 'الأهداف والأداء', selected: current.startsWith('/targets'), onTap: () => _navigate(sheetContext, '/targets')),
                     if (canOpen('/attendance')) _MoreItem(icon: Icons.access_time_rounded, title: 'الحضور والانصراف', selected: current == '/attendance', onTap: () => _navigate(sheetContext, '/attendance')),
@@ -139,6 +142,31 @@ class AppShell extends ConsumerWidget {
                     if (canOpen('/users')) _MoreItem(icon: Icons.manage_accounts_outlined, title: 'إدارة المستخدمين', selected: current.startsWith('/users'), onTap: () => _navigate(sheetContext, '/users')),
                   ],
                 ),
+                if (canOpen('/ai-center'))
+                  _MoreGroup(
+                    title: isArabic ? 'AI Center' : 'AI Center',
+                    icon: Icons.auto_awesome_outlined,
+                    expanded: current.startsWith('/ai-center'),
+                    children: [
+                      _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة AI Center', selected: current == '/ai-center', onTap: () => _navigate(sheetContext, '/ai-center')),
+                      if (canOpen('/ai-center/assistant')) _MoreItem(icon: Icons.smart_toy_outlined, title: 'المساعد الذكي', selected: current.startsWith('/ai-center/assistant'), onTap: () => _navigate(sheetContext, '/ai-center/assistant')),
+                      if (canOpen('/ai-center/automation')) _MoreItem(icon: Icons.bolt_outlined, title: 'أتمتة AI', selected: current.startsWith('/ai-center/automation'), onTap: () => _navigate(sheetContext, '/ai-center/automation')),
+                      if (canOpen('/ai-center/knowledge')) _MoreItem(icon: Icons.menu_book_outlined, title: 'معرفة AI', selected: current.startsWith('/ai-center/knowledge'), onTap: () => _navigate(sheetContext, '/ai-center/knowledge')),
+                      if (canOpen('/ai-center/integrations')) _MoreItem(icon: Icons.integration_instructions_outlined, title: 'تكاملات AI', selected: current.startsWith('/ai-center/integrations'), onTap: () => _navigate(sheetContext, '/ai-center/integrations')),
+                    ],
+                  ),
+                if (canOpen('/finance-center'))
+                  _MoreGroup(
+                    title: isArabic ? 'المركز المالي' : 'Finance',
+                    icon: Icons.account_balance_wallet_outlined,
+                    expanded: current.startsWith('/finance-center'),
+                    children: [
+                      _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة المركز المالي', selected: current == '/finance-center', onTap: () => _navigate(sheetContext, '/finance-center')),
+                      if (canOpen('/finance-center/erp')) _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية', selected: current.startsWith('/finance-center/erp'), onTap: () => _navigate(sheetContext, '/finance-center/erp')),
+                      if (canOpen('/finance-center/invoices')) _MoreItem(icon: Icons.receipt_long_outlined, title: 'فواتير المركز المالي', selected: current.startsWith('/finance-center/invoices'), onTap: () => _navigate(sheetContext, '/finance-center/invoices')),
+                      if (canOpen('/finance-center/reports')) _MoreItem(icon: Icons.analytics_outlined, title: 'تقارير المركز المالي', selected: current.startsWith('/finance-center/reports'), onTap: () => _navigate(sheetContext, '/finance-center/reports')),
+                    ],
+                  ),
                 if (canOpen('/social'))
                   _MoreGroup(
                     title: isArabic ? 'مركز السوشيال' : 'Social',
@@ -159,6 +187,7 @@ class AppShell extends ConsumerWidget {
                   icon: Icons.settings_suggest_outlined,
                   expanded: ['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/settings','/profile'].any(current.startsWith),
                   children: [
+                    if (canOpen('/control-center')) _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة مركز التحكم', selected: current == '/control-center', onTap: () => _navigate(sheetContext, '/control-center')),
                     if (canOpen('/erp')) _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية والتشغيل', selected: current.startsWith('/erp'), onTap: () => _navigate(sheetContext, '/erp')),
                     if (canOpen('/approvals')) _MoreItem(icon: Icons.fact_check_outlined, title: 'مركز الموافقات', selected: current.startsWith('/approvals'), onTap: () => _navigate(sheetContext, '/approvals')),
                     if (canOpen('/reports')) _MoreItem(icon: Icons.assessment_outlined, title: 'التقارير والتحليلات', selected: current.startsWith('/reports'), onTap: () => _navigate(sheetContext, '/reports')),
@@ -1434,6 +1463,19 @@ String _localizedMenuText(String label, String languageCode) {
 }
 
 String _menuRoute(String label) => switch (label) {
+  'لوحة مركز الأعمال' => '/business-center',
+  'لوحة مركز التشغيل' => '/operations-center',
+  'لوحة مركز الفريق' => '/people-center',
+  'لوحة مركز التحكم' => '/control-center',
+  'لوحة AI Center' => '/ai-center',
+  'المساعد الذكي' => '/ai-center/assistant',
+  'أتمتة AI' => '/ai-center/automation',
+  'معرفة AI' => '/ai-center/knowledge',
+  'تكاملات AI' => '/ai-center/integrations',
+  'لوحة المركز المالي' => '/finance-center',
+  'المالية' => '/finance-center/erp',
+  'فواتير المركز المالي' => '/finance-center/invoices',
+  'تقارير المركز المالي' => '/finance-center/reports',
   'العملاء' => '/clients',
   'CRM والمتابعات' => '/crm',
   'المبيعات وعروض الأسعار' || 'المبيعات والعروض' => '/sales',
