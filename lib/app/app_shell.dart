@@ -1041,7 +1041,19 @@ class _WorkspaceTopBar extends ConsumerWidget {
               OutlinedButton.icon(
                 onPressed: onSearch,
                 icon: const Icon(Icons.search_rounded, size: 18),
-                label: Text(_localizedMenuText('بحث في الصفحات', languageCode)),
+                label: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(_localizedMenuText('بحث في الصفحات', languageCode)),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest.withOpacity(.7),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: theme.colorScheme.outlineVariant),
+                    ),
+                    child: Text('Ctrl K', style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  ),
+                ]),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(176, CodexColors.mobileTapTarget),
                   foregroundColor: theme.colorScheme.onSurface,
