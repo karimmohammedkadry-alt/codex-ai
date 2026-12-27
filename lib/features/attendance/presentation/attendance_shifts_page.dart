@@ -222,11 +222,14 @@ class AttendanceShiftsPage extends ConsumerWidget {
     if (confirmed == true) {
       try {
         final client = ref.read(supabaseClientProvider)!;
-        await client.from('attendance_schedule_days').update({
+        final updated = await client.from('attendance_schedule_days').update({
           'status': nextStatus,
           'notes': notes.text.trim().isEmpty ? null : notes.text.trim(),
           'updated_by_uid': client.auth.currentUser!.id,
-        }).eq('id', day['id']);
+        }).eq('id', day['id']).select('id').maybeSingle();
+        if (updated == null) {
+          throw StateError('Attendance schedule status was not updated.');
+        }
         ref.invalidate(attendanceScheduleDaysProvider);
         if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تحديث حالة الغياب وتسجيل الإجراء.'))));
       } catch (error) {
@@ -332,7 +335,14 @@ class AttendanceShiftsPage extends ConsumerWidget {
           payload['created_by_uid'] = client.auth.currentUser!.id;
           await client.from('attendance_shifts').insert(payload);
         } else {
-          await client.from('attendance_shifts').update(payload).eq('id', shift['id']);
+          final updated = await client.from('attendance_shifts')
+              .update(payload)
+              .eq('id', shift['id'])
+              .select('id')
+              .maybeSingle();
+          if (updated == null) {
+            throw StateError('Attendance shift was not updated.');
+          }
         }
         ref.invalidate(attendanceShiftDataProvider);
         if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم حفظ الشيفت.'))));
@@ -345,9 +355,14 @@ class AttendanceShiftsPage extends ConsumerWidget {
 
   Future<void> _toggleShift(BuildContext context, WidgetRef ref, Map<String, dynamic> shift, bool active) async {
     try {
-      await ref.read(supabaseClientProvider)!.from('attendance_shifts')
+      final updated = await ref.read(supabaseClientProvider)!.from('attendance_shifts')
           .update({'is_active': active, 'updated_by_uid': ref.read(supabaseClientProvider)!.auth.currentUser!.id})
-          .eq('id', shift['id']);
+          .eq('id', shift['id'])
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError('Attendance shift state was not updated.');
+      }
       ref.invalidate(attendanceShiftDataProvider);
     } catch (error) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث حالة الشيفت. تحقق من الحالة الحالية والصلاحيات.'))));
