@@ -306,7 +306,8 @@ class AccessPolicy {
       return allows(CodexPermission.viewInfrastructure) || allows(CodexPermission.viewReports) ||
           allows(CodexPermission.viewAuditLogs) || allows(CodexPermission.viewSettings) ||
           allows(CodexPermission.manageAttendance) || allows(CodexPermission.reviewAttendance) ||
-          allows(CodexPermission.manageTargets) || allows(CodexPermission.manageFinance) ||
+          allows(CodexPermission.manageTargets) ||
+          (allows(CodexPermission.manageFinance) && allows(CodexPermission.viewFinance)) ||
           allows(CodexPermission.manageAi) || allows(CodexPermission.manageKnowledge);
     }
     final isClientEdit = location.startsWith('/clients/') &&
