@@ -204,9 +204,20 @@ class HubOverviewPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
-    final entries = _entries().where((entry) =>
-      entry.permissions.any((permission) => policy?.allows(permission) == true)
-    ).toList();
+    final entries = _entries().where((entry) {
+      if (entry.location == '/control-center/approvals') {
+        // Match AccessPolicy.allowsLocation: finance approvals require both
+        // finance visibility and finance-management permission.
+        return policy?.allows(CodexPermission.reviewAttendance) == true ||
+            policy?.allows(CodexPermission.manageAttendance) == true ||
+            policy?.allows(CodexPermission.manageTargets) == true ||
+            (policy?.allows(CodexPermission.manageFinance) == true &&
+                policy?.allows(CodexPermission.viewFinance) == true) ||
+            policy?.allows(CodexPermission.manageAi) == true ||
+            policy?.allows(CodexPermission.manageKnowledge) == true;
+      }
+      return entry.permissions.any((permission) => policy?.allows(permission) == true);
+    }).toList();
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final columns = width >= 1250 ? 4 : width >= 800 ? 3 : width >= 520 ? 2 : 1;
