@@ -151,8 +151,6 @@ class HubOverviewPage extends ConsumerWidget {
           _HubEntry('المشروعات', 'تنظيم مراحل التنفيذ والتسليم', '/operations-center/projects', Icons.account_tree_outlined, [CodexPermission.viewProjects, CodexPermission.manageProjects]),
           _HubEntry('المهام', 'المهام والمسؤوليات والأولويات', '/operations-center/tasks', Icons.task_alt_outlined, [CodexPermission.viewTasks, CodexPermission.manageTasks]),
           _HubEntry('التقويم', 'مواعيد العمل والجدول الموحد', '/operations-center/calendar', Icons.calendar_month_outlined, [CodexPermission.viewTasks, CodexPermission.viewProjects, CodexPermission.viewSocial]),
-          _HubEntry('قاعدة المعرفة', 'المستندات والمراجع الداخلية', '/operations-center/knowledge', Icons.menu_book_outlined, [CodexPermission.viewKnowledge, CodexPermission.manageKnowledge]),
-          _HubEntry('الأتمتة', 'قواعد التشغيل والتنفيذ الآلي', '/operations-center/automation', Icons.bolt_outlined, [CodexPermission.viewAutomation]),
         ];
       case CodexHub.people:
         return const [
