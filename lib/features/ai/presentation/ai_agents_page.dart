@@ -4,7 +4,6 @@ import '../../../core/localization/codex_localization.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/providers/core_providers.dart';
 import 'ai_agent_console_dialog.dart';
-import 'ai_operations_dashboard_panel.dart';
 
 class AiAgentsPage extends ConsumerWidget {
   const AiAgentsPage({super.key});
@@ -59,8 +58,6 @@ class AiAgentsPage extends ConsumerWidget {
             ]),
           ),
           if (canView) ...[
-            const SizedBox(height: 18),
-            const AiOperationsDashboardPanel(),
             const SizedBox(height: 18),
             Card(
               child: Padding(
