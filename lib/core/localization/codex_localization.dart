@@ -219,6 +219,7 @@ const Map<String, String> _codexEnglish = {
   "تعذر فتح صفحة التفويض في المتصفح.": "Could not open the authorization page in the browser.",
   "مؤشرات": "Metrics",
   "تعذر تحميل الحسابات": "Could not load accounts",
+  "تعذر تحميل مؤشرات الحساب. تحقق من الاتصال والصلاحيات وحاول مرة أخرى.": "Could not load account metrics. Check your connection and permissions, then try again.",
   "المنصة المكتشفة": "Detected platform",
   "الاسم المبدئي": "Suggested name",
   "حساب سوشيال": "Social account",
