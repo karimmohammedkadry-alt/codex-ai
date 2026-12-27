@@ -292,8 +292,11 @@ class AccessPolicy {
           allows(CodexPermission.viewTargets);
     }
     if (location == '/finance-center') {
-      return allows(CodexPermission.viewErp) || allows(CodexPermission.viewFinance) ||
-          allows(CodexPermission.viewSubscriptions) || allows(CodexPermission.manageSubscriptions);
+      // ErpPage only renders finance/subscription modules; viewErp alone would
+      // admit a user to an empty center with no accessible child module.
+      return allows(CodexPermission.viewFinance) ||
+          allows(CodexPermission.viewSubscriptions) ||
+          allows(CodexPermission.manageSubscriptions);
     }
     if (location == '/ai-center') {
       return allows(CodexPermission.viewAi) || allows(CodexPermission.manageAi) || allows(CodexPermission.viewAutomation) ||
