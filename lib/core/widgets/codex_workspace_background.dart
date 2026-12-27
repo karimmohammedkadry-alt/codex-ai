@@ -9,7 +9,12 @@ class CodexWorkspaceBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     final base = Theme.of(context);
     final dark = base.brightness == Brightness.dark;
-    final background = dark ? const Color(0xFF0B1220) : const Color(0xFFF7F9FC);
+    // Keep the workspace canvas aligned with the shared theme tokens.
+    // A near-black override here made dark mode harsher than the approved
+    // charcoal / blue-gray palette used by cards, navigation and dialogs.
+    final background = dark
+        ? base.colorScheme.surfaceContainerLowest
+        : const Color(0xFFF7F9FC);
     return Theme(
       data: base.copyWith(scaffoldBackgroundColor: Colors.transparent),
       child: ColoredBox(
