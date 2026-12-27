@@ -198,3 +198,12 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - The sales pipeline menu previously exposed every quotation status for every current status, although the database RPC rejects direct acceptance from draft and treats accepted/rejected/expired as terminal states.
 - The UI now exposes only the transitions accepted by `update_codex_sales_quotation_status`: draft -> draft/sent/rejected/expired; sent -> draft/sent/accepted/rejected/expired; terminal states expose no status-change actions. The action handler repeats the local transition guard, while the database remains authoritative.
 - Static source verification only; no Flutter analyzer, tests, build, or Production writes were performed.
+
+
+### Sales pipeline ownership and RPC privilege verification (2026-12-28)
+
+- Production RLS for `sales_opportunities` restricts `sales.create_own` updates to rows whose current and resulting `owner_uid` is the caller; insert policy also pins creator/owner and initial stage/probability. The shared opportunity update RPC is invoker-security and its execution grant is limited to `authenticated` and service_role; anon cannot execute it.
+- Production quotation, contract, invoice, project-conversion, and payment-reversal RPC grants were inspected: all reviewed public RPCs deny anon execution and grant authenticated execution. Their internal permission and active-account checks remain in place.
+- Production `client_contracts.source_quotation_id` has a unique partial index, preventing multiple contracts from being linked to one source quotation. Invoice creation serializes on the source quotation row before checking for an existing active invoice.
+- The latest UI status-menu fix is committed as `eb793e9e49ab37e84d73ac7cc5a28fc850cb2ed5`; static checks confirmed draft cannot jump directly to accepted, sent can be accepted, and terminal statuses no longer expose invalid status actions.
+- All findings are static code/database-definition reviews. No production data was changed and no test/build/analyzer/deploy was run.
