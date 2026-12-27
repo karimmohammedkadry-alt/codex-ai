@@ -208,6 +208,10 @@ begin
     return v_existing.id;
   end if;
 
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtext(p_payment_id::text)
+  );
+
   select * into v_payment
     from public.client_payments
    where id = p_payment_id
@@ -313,6 +317,11 @@ begin
     raise exception 'The requester cannot review their own payment reversal'
       using errcode = '42501';
   end if;
+
+  -- Match the trigger/request lock order to avoid payment-row/advisory-lock inversion.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtext(v_reversal.payment_id::text)
+  );
 
   if p_decision = 'rejected' then
     update public.client_payment_reversals
