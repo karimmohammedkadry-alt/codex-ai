@@ -1056,6 +1056,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   const SizedBox(height: 8),
                   ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: progress, minHeight: 9)),
                   if (data.phases.isNotEmpty ||
+                      data.dependencies.isNotEmpty ||
                       widget.project['start_date'] != null ||
                       widget.project['due_date'] != null ||
                       items.any((task) => task['due_at'] != null)) ...[
