@@ -114,18 +114,16 @@ class AppShell extends ConsumerWidget {
                     if (canOpen('/finance-center/invoices')) _MoreItem(icon: Icons.receipt_long_outlined, title: 'فواتير العملاء', selected: current.startsWith('/finance-center/invoices'), onTap: () => _navigate(sheetContext, '/finance-center/invoices')),
                   ],
                 ),
-                if (['/operations-center/tasks','/operations-center/calendar','/operations-center/projects','/operations-center/knowledge','/operations-center/automation'].any(canOpen))
+                if (['/operations-center/tasks','/operations-center/calendar','/operations-center/projects'].any(canOpen))
                   _MoreGroup(
                   title: isArabic ? 'مركز التشغيل' : 'Operations',
                   icon: Icons.work_outline_rounded,
-                  expanded: ['/operations-center/tasks','/operations-center/calendar','/operations-center/projects','/operations-center/knowledge','/operations-center/automation'].any(current.startsWith),
+                  expanded: ['/operations-center/tasks','/operations-center/calendar','/operations-center/projects'].any(current.startsWith),
                   children: [
                     if (canOpen('/operations-center')) _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة مركز التشغيل', selected: current == '/operations-center', onTap: () => _navigate(sheetContext, '/operations-center')),
                     if (canOpen('/operations-center/tasks')) _MoreItem(icon: Icons.task_alt_outlined, title: 'المهام', selected: current.startsWith('/operations-center/tasks'), onTap: () => _navigate(sheetContext, '/operations-center/tasks')),
                     if (canOpen('/operations-center/calendar')) _MoreItem(icon: Icons.calendar_month_outlined, title: 'التقويم الموحد', selected: current.startsWith('/operations-center/calendar'), onTap: () => _navigate(sheetContext, '/operations-center/calendar')),
                     if (canOpen('/operations-center/projects')) _MoreItem(icon: Icons.account_tree_outlined, title: 'المشروعات', selected: current.startsWith('/operations-center/projects'), onTap: () => _navigate(sheetContext, '/operations-center/projects')),
-                    if (canOpen('/operations-center/knowledge')) _MoreItem(icon: Icons.menu_book_outlined, title: 'قاعدة المعرفة', selected: current.startsWith('/operations-center/knowledge'), onTap: () => _navigate(sheetContext, '/operations-center/knowledge')),
-                    if (canOpen('/operations-center/automation')) _MoreItem(icon: Icons.bolt_outlined, title: 'الأتمتة', selected: current.startsWith('/operations-center/automation'), onTap: () => _navigate(sheetContext, '/operations-center/automation')),
                   ],
                 ),
                 if (['/people-center/chat','/people-center/attendance','/people-center/targets','/people-center/users'].any(canOpen))
@@ -738,8 +736,6 @@ List<_HubNavItem> _hubItemsForLocation(String location) {
       _HubNavItem('المشروعات', '/operations-center/projects', Icons.account_tree_outlined),
       _HubNavItem('المهام', '/operations-center/tasks', Icons.task_alt_outlined),
       _HubNavItem('التقويم', '/operations-center/calendar', Icons.calendar_month_outlined),
-      _HubNavItem('قاعدة المعرفة', '/operations-center/knowledge', Icons.menu_book_outlined),
-      _HubNavItem('الأتمتة', '/operations-center/automation', Icons.bolt_outlined),
     ];
   }
   if (['/people-center','/chat','/attendance','/targets','/users'].any(location.startsWith)) {
@@ -1111,7 +1107,7 @@ const _workspaceSearchItems = <_WorkspaceSearchItem>[
   _WorkspaceSearchItem('المبيعات وعروض الأسعار', '/business-center/sales', Icons.point_of_sale_outlined, 'sales pipeline quotations'),
   _WorkspaceSearchItem('المشروعات', '/operations-center/projects', Icons.account_tree_outlined, 'projects'),
   _WorkspaceSearchItem('المهام', '/operations-center/tasks', Icons.task_alt_outlined, 'tasks'),
-  _WorkspaceSearchItem('قاعدة المعرفة', '/operations-center/knowledge', Icons.menu_book_outlined, 'knowledge'),
+  _WorkspaceSearchItem('قاعدة المعرفة', '/ai-center/knowledge', Icons.menu_book_outlined, 'knowledge'),
   _WorkspaceSearchItem('الفواتير', '/finance-center/invoices', Icons.receipt_long_outlined, 'invoices'),
   _WorkspaceSearchItem('العقود', '/business-center/contracts', Icons.description_outlined, 'contracts'),
   _WorkspaceSearchItem('المركز المالي', '/finance-center', Icons.account_balance_wallet_outlined, 'erp finance expenses'),
@@ -1124,7 +1120,7 @@ const _workspaceSearchItems = <_WorkspaceSearchItem>[
   _WorkspaceSearchItem('الإشعارات', '/notifications', Icons.notifications_none_outlined, 'notifications'),
   _WorkspaceSearchItem('مساعد CODEX', '/ai-center/assistant', Icons.auto_awesome_outlined, 'ai assistant agents'),
   _WorkspaceSearchItem('التكاملات', '/ai-center/integrations', Icons.api_outlined, 'integrations api'),
-  _WorkspaceSearchItem('الأتمتة', '/operations-center/automation', Icons.bolt_outlined, 'automation'),
+  _WorkspaceSearchItem('الأتمتة', '/ai-center/automation', Icons.bolt_outlined, 'automation'),
   _WorkspaceSearchItem('مراقبة البنية التحتية', '/control-center/infrastructure', Icons.monitor_heart_outlined, 'infrastructure monitoring'),
   _WorkspaceSearchItem('سجل المراجعة', '/control-center/audit', Icons.security_outlined, 'audit logs'),
   _WorkspaceSearchItem('الإعدادات', '/control-center/settings', Icons.settings_outlined, 'settings'),
@@ -1269,12 +1265,10 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                             if (canOpen('/business-center/contracts')) _SidebarUtility(icon: Icons.description_outlined, label: 'العقود', onTap: () => widget.onSelect('/business-center/contracts')),
                             if (canOpen('/finance-center/invoices')) _SidebarUtility(icon: Icons.receipt_long_outlined, label: 'الفواتير', onTap: () => widget.onSelect('/finance-center/invoices')),
                           ]),
-                          if (['/operations-center/tasks','/operations-center/calendar','/operations-center/projects','/operations-center/knowledge','/operations-center/automation'].any(canOpen)) _SidebarGroup(title: 'مركز التشغيل', icon: Icons.work_outline_rounded, children: [
+                          if (['/operations-center/tasks','/operations-center/calendar','/operations-center/projects'].any(canOpen)) _SidebarGroup(title: 'مركز التشغيل', icon: Icons.work_outline_rounded, children: [
                             if (canOpen('/operations-center/tasks')) _SidebarUtility(icon: Icons.task_alt_outlined, label: 'المهام', onTap: () => widget.onSelect('/operations-center/tasks')),
                             if (canOpen('/operations-center/calendar')) _SidebarUtility(icon: Icons.calendar_month_outlined, label: 'التقويم الموحد', onTap: () => widget.onSelect('/operations-center/calendar')),
                             if (canOpen('/operations-center/projects')) _SidebarUtility(icon: Icons.account_tree_outlined, label: 'المشروعات', onTap: () => widget.onSelect('/operations-center/projects')),
-                            if (canOpen('/operations-center/knowledge')) _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => widget.onSelect('/operations-center/knowledge')),
-                            if (canOpen('/operations-center/automation')) _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => widget.onSelect('/operations-center/automation')),
                           ]),
                           if (['/people-center/chat','/people-center/targets','/people-center/attendance','/people-center/users'].any(canOpen)) _SidebarGroup(title: 'مركز الفريق', icon: Icons.groups_2_outlined, children: [
                             if (canOpen('/people-center/chat')) _SidebarUtility(icon: Icons.forum_outlined, label: 'مركز المحادثات', onTap: () => widget.onSelect('/people-center/chat')),
