@@ -211,6 +211,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
 
  Future<void> _recordPaymentInternal(Map<String,dynamic> invoice)async{
   final policy=await ref.read(accessPolicyProvider.future);
+  if(!mounted)return;
   if(policy?.allows(CodexPermission.manageFinance)!=true ||
      policy?.allows(CodexPermission.viewFinance)!=true){
    _message(codexText(context, 'لا تملك صلاحية تسجيل دفعات الفواتير.'));
@@ -320,8 +321,9 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   }
   try{
    final file=await FilePicker.pickFile(type:FileType.custom,allowedExtensions:['pdf','png','jpg','jpeg']);
-   if(file==null)return;
+   if(file==null||!mounted)return;
    final bytes=await file.readAsBytes();
+   if(!mounted)return;
    if(bytes.isEmpty||bytes.length>10*1024*1024)throw Exception(codexText(context, 'حجم الإيصال يجب أن يكون أقل من 10 ميجابايت.'));
    final ext=(file.extension??'').toLowerCase();
    final mime=ext=='pdf'?'application/pdf':(ext=='png'?'image/png':'image/jpeg');
@@ -338,8 +340,11 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
     await db.storage.from('codex-payment-receipts').remove([path]);
     rethrow;
    }
-   _refresh();_message(codexText(context, 'تم حفظ الإيصال وربطه بالدفعة.'));
-  }catch(_){_message(codexText(context, 'تعذر رفع الإيصال. تأكد من نوع الملف وحجمه والصلاحيات ثم حاول مرة أخرى.'));}
+   _refresh();
+   if(mounted)_message(codexText(context, 'تم حفظ الإيصال وربطه بالدفعة.'));
+  }catch(_){
+   if(mounted)_message(codexText(context, 'تعذر رفع الإيصال. تأكد من نوع الملف وحجمه والصلاحيات ثم حاول مرة أخرى.'));
+  }
  }
 
  Future<void> _openReceipt(Map<String,dynamic> receipt) async {
@@ -347,7 +352,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   try{
    final url=await db.storage.from('codex-payment-receipts').createSignedUrl(receipt['storage_path'] as String,300);
    await launchUrl(Uri.parse(url),mode:LaunchMode.externalApplication);
-  }catch(_){_message(codexText(context, 'تعذر فتح الإيصال. تحقق من صلاحية الوصول وحاول مرة أخرى.'));}
+  }catch(_){if(mounted)_message(codexText(context, 'تعذر فتح الإيصال. تحقق من صلاحية الوصول وحاول مرة أخرى.'));}
  }
 
  Future<void> _requestReversal(Map<String,dynamic> payment,_InvoiceData data) async {
