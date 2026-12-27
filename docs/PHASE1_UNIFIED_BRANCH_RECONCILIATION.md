@@ -168,6 +168,7 @@ Completed in this checkpoint:
 - Desktop sidebar now separates AI Center, Finance Center, Control Center and account utilities into distinct groups instead of grouping AI/Finance under Control.
 - Page-level theme cleanup replaced pure-black hero gradients in Sales Activity, the AI office, Chat, Attendance Shifts, Infrastructure and Social Content/Campaigns/Analytics with charcoal-blue, and replaced hard-coded gray helper text with theme-aware muted text in Projects, Invoices and the AI office.
 - Generated invoice footer branding now uses CODEX rather than CODEX SYSTEM.
+- The editable SVG app-icon source has been aligned with the same blue CODEX C monogram used by the web favicon and Android launcher vector resources. The Android manifest continues to point to the existing mipmap launcher resource.
 - Business/Operations live overview summaries use existing providers; Finance and AI reuse existing operational panels.
 - Dedicated AI Agents & Runs workspace added around the existing protected console and run history.
 - Owner-only system logs and Excel import permissions retained under Control Center Settings.
