@@ -6,6 +6,7 @@ import '../../../core/widgets/codex_page_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/utils/uuid.dart';
 import 'sales_activity_page.dart';
 
 class SalesPipelinePage extends ConsumerStatefulWidget {
@@ -291,7 +292,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       await db.rpc('create_codex_invoice_from_quotation', params: {
         'p_quotation_id': quote['id'],
         'p_invoice': {
-          'invoice_number': 'INV-${DateTime.now().millisecondsSinceEpoch}',
+          'invoice_number': 'INV-${generateUuidV4()}',
           'issue_date': now.toIso8601String().substring(0,10),
           'due_date': now.add(const Duration(days:14)).toIso8601String().substring(0,10),
           'notes': 'تم إنشاء الفاتورة من عرض السعر ${quote['quote_number']}.',
