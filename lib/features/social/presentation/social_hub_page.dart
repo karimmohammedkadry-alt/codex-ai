@@ -51,7 +51,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
       context: context,
       builder: (_) => const _SocialAccountDialog(),
     );
-    if (data == null) return;
+    if (data == null || !mounted) return;
     final uid = db.auth.currentUser?.id;
     if (uid == null) return;
     try {
@@ -74,7 +74,12 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
   Future<void> _open(String value) async {
     final uri = Uri.tryParse(value);
     if (uri == null || !{'https', 'http'}.contains(uri.scheme)) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context, 'تعذر فتح رابط الحساب على هذا الجهاز.'))),
+      );
+    }
   }
 
   Future<void> _showMetrics(Map<String, dynamic> account) async {
