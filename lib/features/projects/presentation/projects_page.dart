@@ -783,7 +783,15 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
 
   Future<void> _addTaskDependency(Map<String, dynamic> task, _WorkspaceData data) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
-    if (policy?.allows(CodexPermission.manageTasks) != true) return;
+    final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final canManageTeamTasks =
+        policy?.allows(CodexPermission.manageTeamTasks) == true;
+    final canManageThisTask = canManageTeamTasks ||
+        task['assigned_to_uid']?.toString() == uid ||
+        task['created_by_uid']?.toString() == uid;
+    if (policy?.allows(CodexPermission.manageTasks) != true ||
+        uid == null ||
+        !canManageThisTask) return;
     final taskId = task['id']?.toString();
     final existing = data.dependencies
         .where((item) => item['task_id']?.toString() == taskId)
@@ -792,7 +800,10 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     final options = data.tasks.where((item) =>
         item['id']?.toString() != taskId &&
         !existing.contains(item['id']?.toString()) &&
-        item['status'] != 'done').toList();
+        item['status'] != 'done' &&
+        (canManageTeamTasks ||
+            item['assigned_to_uid']?.toString() == uid ||
+            item['created_by_uid']?.toString() == uid)).toList();
     if (options.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'لا توجد مهام أخرى متاحة للاعتماد عليها.'))));
       return;
