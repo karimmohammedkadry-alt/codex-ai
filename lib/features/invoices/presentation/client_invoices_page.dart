@@ -227,10 +227,10 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      context: context,
      builder: (dialogContext) => AlertDialog(
       title: Text(codexText(context, 'فيه محاولة دفع سابقة غير مؤكدة')),
-      content: Text(codexText(context, 'لو الدفعة السابقة اتسجلت بالفعل، إنشاء محاولة جديدة ممكن يكرر التحصيل. راجع سجل التحصيل قبل المتابعة.')),
+      content: Text(codexText(context, 'فيه محاولة دفع سابقة نتيجتها غير مؤكدة. راجع سجل التحصيل: لو الدفعة موجودة، ما تعيدش نفس الدفعة؛ ولو مش موجودة، تقدر تتابع.')),
       actions: [
        TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(codexText(context, 'رجوع'))),
-       FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(codexText(context, 'تأكدت أنها غير مسجلة'))),
+       FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(codexText(context, 'راجعت سجل التحصيل — متابعة'))),
       ],
      ),
     );
