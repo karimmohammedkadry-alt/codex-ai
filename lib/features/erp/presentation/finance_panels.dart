@@ -339,7 +339,31 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Card(child: Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())));
         }
-        if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(codexText(context, 'تعذر تحميل البيانات المالية الآن. حاول مرة أخرى.'))));
+        if (snapshot.hasError) {
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.cloud_off_outlined,
+                      size: 34, color: Theme.of(context).colorScheme.error),
+                  const SizedBox(height: 10),
+                  Text(
+                    codexText(context, 'تعذر تحميل البيانات المالية الآن. حاول مرة أخرى.'),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _refresh,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: Text(codexText(context, 'إعادة المحاولة')),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
         final data = snapshot.data!;
         final paid = _totalsForMetric(data.summary, 'paid_payments');
         final pending = _totalsForMetric(data.summary, 'pending_payments');
