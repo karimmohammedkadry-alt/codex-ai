@@ -778,6 +778,7 @@ List<_HubNavItem> _hubItemsForLocation(String location) {
       _HubNavItem('الموافقات', '/control-center/approvals', Icons.fact_check_outlined),
       _HubNavItem('سجل التدقيق', '/control-center/audit', Icons.policy_outlined),
       _HubNavItem('الإعدادات', '/control-center/settings', Icons.settings_outlined),
+      _HubNavItem('سجل النظام', '/control-center/settings/system-logs', Icons.receipt_long_outlined),
     ];
   }
   if (location.startsWith('/social')) {
@@ -864,6 +865,7 @@ class _HubNavigationBar extends StatelessWidget {
               'المراقبة' => 'Monitoring',
               'الموافقات' => 'Approvals',
               'الإعدادات' => 'Settings',
+              'سجل النظام' => 'System logs',
               _ => item.label,
             } : item.label;
             return ChoiceChip(
