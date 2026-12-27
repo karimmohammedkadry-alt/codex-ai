@@ -160,7 +160,7 @@ Completed in this checkpoint:
 - Duplicate Business invoice navigation was removed; its legacy nested route redirects to Finance Center.
 - Duplicate Finance Reports navigation was removed; its legacy route redirects to Control Center analytics.
 - Desktop sidebar now separates AI Center, Finance Center, Control Center and account utilities into distinct groups instead of grouping AI/Finance under Control.
-- Page-level theme cleanup replaced pure-black hero gradients in Sales Activity and the AI office header with charcoal-blue, and replaced hard-coded gray helper text with theme-aware muted text in Projects, Invoices and the AI office.
+- Page-level theme cleanup replaced pure-black hero gradients in Sales Activity, the AI office, Chat, Attendance Shifts, Infrastructure and Social Content/Campaigns/Analytics with charcoal-blue, and replaced hard-coded gray helper text with theme-aware muted text in Projects, Invoices and the AI office.
 - Generated invoice footer branding now uses CODEX rather than CODEX SYSTEM.
 - Business/Operations live overview summaries use existing providers; Finance and AI reuse existing operational panels.
 - Dedicated AI Agents & Runs workspace added around the existing protected console and run history.
