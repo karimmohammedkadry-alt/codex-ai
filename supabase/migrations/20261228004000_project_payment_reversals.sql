@@ -59,7 +59,8 @@ begin
       raise exception 'Only pending reversals can be reviewed'
         using errcode = '23514';
     end if;
-  elsif new.status <> 'pending'
+  elsif new.request_key is null
+     or new.status <> 'pending'
      or new.reviewed_by_uid is not null
      or new.reviewed_at is not null then
     raise exception 'New payment reversals must start pending and unreviewed'
@@ -152,8 +153,8 @@ create or replace function public.request_codex_payment_reversal(
   p_payment_id uuid,
   p_amount numeric,
   p_reason text,
-  p_reference text default null,
-  p_request_key uuid
+  p_request_key uuid,
+  p_reference text default null
 )
 returns uuid
 language plpgsql
@@ -265,9 +266,9 @@ begin
 end;
 $function$;
 
-revoke all on function public.request_codex_payment_reversal(uuid,numeric,text,text,uuid)
+revoke all on function public.request_codex_payment_reversal(uuid,numeric,text,uuid,text)
   from public, anon;
-grant execute on function public.request_codex_payment_reversal(uuid,numeric,text,text,uuid)
+grant execute on function public.request_codex_payment_reversal(uuid,numeric,text,uuid,text)
   to authenticated;
 
 create or replace function public.review_codex_payment_reversal(
@@ -416,9 +417,9 @@ begin
   end if;
 
   if not has_function_privilege('authenticated',
-       'public.request_codex_payment_reversal(uuid,numeric,text,text,uuid)', 'EXECUTE')
+       'public.request_codex_payment_reversal(uuid,numeric,text,uuid,text)', 'EXECUTE')
      or has_function_privilege('anon',
-       'public.request_codex_payment_reversal(uuid,numeric,text,text,uuid)', 'EXECUTE') then
+       'public.request_codex_payment_reversal(uuid,numeric,text,uuid,text)', 'EXECUTE') then
     raise exception 'Payment reversal request grants are invalid';
   end if;
 
@@ -430,7 +431,7 @@ begin
   end if;
 
   if (select prosecdef from pg_proc
-       where oid='public.request_codex_payment_reversal(uuid,numeric,text,text,uuid)'::regprocedure) then
+       where oid='public.request_codex_payment_reversal(uuid,numeric,text,uuid,text)'::regprocedure) then
     raise exception 'Payment reversal request must remain SECURITY INVOKER';
   end if;
 
