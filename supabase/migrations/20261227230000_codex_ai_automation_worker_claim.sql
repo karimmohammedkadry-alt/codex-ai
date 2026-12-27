@@ -48,6 +48,7 @@ begin
       join public.codex_ai_agents a on a.id = r.agent_id and a.enabled = true
       join public.app_users u on u.firebase_uid = r.requested_by_uid and u.is_active = true
      where r.attempt_count < 3
+       and r.requested_by_uid is not null
        and (
          r.status = 'pending'
          or (r.status = 'processing' and r.lease_expires_at < pg_catalog.now())
