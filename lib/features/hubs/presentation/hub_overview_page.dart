@@ -168,21 +168,21 @@ class HubOverviewPage extends ConsumerWidget {
       case CodexHub.finance:
         return const [
           _HubEntry('المالية', 'المدفوعات والتكاليف والمصروفات', '/finance-center/erp', Icons.account_balance_wallet_outlined, [CodexPermission.viewErp, CodexPermission.viewFinance, CodexPermission.viewSubscriptions, CodexPermission.manageSubscriptions]),
-          _HubEntry('الفواتير', 'فواتير العملاء وحالات التحصيل', '/business-center/invoices', Icons.receipt_long_outlined, [CodexPermission.viewFinance]),
+          _HubEntry('الفواتير', 'فواتير العملاء وحالات التحصيل', '/finance-center/invoices', Icons.receipt_long_outlined, [CodexPermission.viewFinance]),
           _HubEntry('المبيعات', 'الفرص وعروض الأسعار المرتبطة بالإيراد', '/business-center/sales', Icons.point_of_sale_outlined, [CodexPermission.viewSales]),
           _HubEntry('التقارير', 'تقارير الإيرادات والأداء', '/finance-center/reports', Icons.analytics_outlined, [CodexPermission.viewReports]),
         ];
       case CodexHub.ai:
         return const [
           _HubEntry('المساعد الذكي', 'اسأل CODEX عن بيانات العمل', '/ai-center/assistant', Icons.auto_awesome_outlined, [CodexPermission.viewAi]),
-          _HubEntry('الأتمتة', 'تشغيل الإجراءات بناءً على الأحداث', '/operations-center/automation', Icons.bolt_outlined, [CodexPermission.viewAutomation]),
-          _HubEntry('قاعدة المعرفة', 'المصادر التي يستند إليها الذكاء', '/operations-center/knowledge', Icons.menu_book_outlined, [CodexPermission.viewKnowledge, CodexPermission.manageKnowledge]),
+          _HubEntry('الأتمتة', 'تشغيل الإجراءات بناءً على الأحداث', '/ai-center/automation', Icons.bolt_outlined, [CodexPermission.viewAutomation]),
+          _HubEntry('قاعدة المعرفة', 'المصادر التي يستند إليها الذكاء', '/ai-center/knowledge', Icons.menu_book_outlined, [CodexPermission.viewKnowledge, CodexPermission.manageKnowledge]),
           _HubEntry('التكاملات', 'ربط الخدمات ومصادر البيانات', '/ai-center/integrations', Icons.integration_instructions_outlined, [CodexPermission.viewIntegrations]),
         ];
       case CodexHub.control:
         return const [
           _HubEntry('المراقبة', 'حالة النظام والخدمات', '/control-center/infrastructure', Icons.monitor_heart_outlined, [CodexPermission.viewInfrastructure]),
-          _HubEntry('التقارير', 'مؤشرات الأداء والتقارير', '/finance-center/reports', Icons.assessment_outlined, [CodexPermission.viewReports]),
+          _HubEntry('التقارير', 'مؤشرات الأداء والتقارير', '/control-center/reports', Icons.assessment_outlined, [CodexPermission.viewReports]),
           _HubEntry('الموافقات', 'الطلبات التي تحتاج مراجعة', '/control-center/approvals', Icons.fact_check_outlined, [CodexPermission.manageAttendance, CodexPermission.reviewAttendance, CodexPermission.manageTargets, CodexPermission.manageFinance, CodexPermission.manageAi, CodexPermission.manageKnowledge]),
           _HubEntry('سجل التدقيق', 'الأحداث الإدارية والتغييرات', '/control-center/audit', Icons.policy_outlined, [CodexPermission.viewAuditLogs]),
           _HubEntry('الإعدادات', 'إعدادات مساحة العمل', '/control-center/settings', Icons.settings_outlined, [CodexPermission.viewSettings]),
