@@ -450,16 +450,20 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
               else
                 for (final event in dayEvents)
                   Card(
-                    margin: const EdgeInsets.only(bottom: 8),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    color: Theme.of(context).colorScheme.surface,
+                    elevation: 0,
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withOpacity(.7))),
                     child: ListTile(
                       leading: Container(
                         width: 42, height: 42,
-                        decoration: BoxDecoration(color: _kindColor(event.kind, context).withOpacity(.12), borderRadius: BorderRadius.circular(13)),
+                        decoration: BoxDecoration(color: _kindColor(event.kind, context).withOpacity(.11), borderRadius: BorderRadius.circular(13), border: Border.all(color: _kindColor(event.kind, context).withOpacity(.14))),
                         child: Icon(_kindIcon(event.kind), color: _kindColor(event.kind, context)),
                       ),
-                      title: Text(codexText(context, event.title), style: const TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: Text(codexText(context, event.subtitle.isEmpty ? event.status : event.subtitle)),
-                      trailing: Text('${event.date.hour.toString().padLeft(2, '0')}:${event.date.minute.toString().padLeft(2, '0')}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      title: Text(codexText(context, event.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
+                      subtitle: Text(codexText(context, event.subtitle.isEmpty ? event.status : event.subtitle), maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                      trailing: Text('${event.date.hour.toString().padLeft(2, '0')}:${event.date.minute.toString().padLeft(2, '0')}', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w900, fontFeatures: const [FontFeature.tabularFigures()])),
                       onTap: () => _openEvent(event),
                     ),
                   ),
