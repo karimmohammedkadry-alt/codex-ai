@@ -4,8 +4,126 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/codex_localization.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../clients/presentation/clients_providers.dart';
+import '../../crm/presentation/crm_providers.dart';
+import '../../tasks/presentation/tasks_providers.dart';
+import '../../projects/presentation/projects_page.dart';
+import '../../ai/presentation/ai_operations_dashboard_panel.dart';
+import '../../erp/presentation/finance_panels.dart';
 
 enum CodexHub { business, operations, people, finance, ai, control }
+
+List<Widget> _liveSummary(BuildContext context, WidgetRef ref, AccessPolicy? policy) {
+  final theme = Theme.of(context);
+  final cards = <Widget>[];
+  void addMetric(String title, AsyncValue<Object?> value, IconData icon) {
+    cards.add(_HubMetricCard(title: title, value: value, icon: icon));
+  }
+
+  switch (policy == null ? null : null) {
+    default:
+      break;
+  }
+  // Only request live summaries for datasets the current account can read.
+  if (policy?.allows(CodexPermission.viewClients) == true) {
+    addMetric('العملاء النشطون', ref.watch(clientsDashboardCountProvider).whenData<Object?>((value) => value), Icons.people_alt_outlined);
+  }
+  if (policy?.allows(CodexPermission.viewCrm) == true) {
+    addMetric('المتابعات المعلقة', ref.watch(crmDashboardSummaryProvider).whenData<Object?>((value) => value['pendingFollowUps'] ?? 0), Icons.event_note_outlined);
+  }
+  if (policy?.allows(CodexPermission.viewTasks) == true || policy?.allows(CodexPermission.manageTasks) == true) {
+    final tasks = ref.watch(tasksDashboardProvider);
+    cards.add(_HubMetricCard(
+      title: 'المهام المفتوحة',
+      value: tasks.whenData<Object?>((value) => value.open),
+      icon: Icons.task_alt_outlined,
+    ));
+    cards.add(_HubMetricCard(
+      title: 'المهام المتأخرة',
+      value: tasks.whenData<Object?>((value) => value.overdue),
+      icon: Icons.warning_amber_rounded,
+      alert: true,
+    ));
+  }
+  if (policy?.allows(CodexPermission.viewProjects) == true || policy?.allows(CodexPermission.manageProjects) == true) {
+    addMetric('المشروعات', ref.watch(projectsListProvider).whenData<Object?>((value) => value.length), Icons.account_tree_outlined);
+  }
+
+  final extra = <Widget>[];
+  if (cards.isNotEmpty) {
+    extra.add(const SizedBox(height: 18));
+    extra.add(Text(codexText(context, 'ملخص مباشر من بيانات مساحة العمل'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)));
+    extra.add(const SizedBox(height: 10));
+    extra.add(LayoutBuilder(builder: (context, constraints) {
+      final columns = constraints.maxWidth >= 900 ? 4 : constraints.maxWidth >= 520 ? 2 : 1;
+      return GridView.count(
+        crossAxisCount: columns,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: columns == 1 ? 3.8 : 2.5,
+        children: cards,
+      );
+    }));
+  }
+  if (hubCanShowFinance(policy)) {
+    extra.add(const SizedBox(height: 18));
+    extra.add(const FinanceOperationsPanel());
+  }
+  if (policy?.allows(CodexPermission.viewAi) == true) {
+    extra.add(const SizedBox(height: 18));
+    extra.add(const AiOperationsDashboardPanel());
+  }
+  return extra;
+}
+
+bool hubCanShowFinance(AccessPolicy? policy) =>
+    policy?.allows(CodexPermission.viewFinance) == true;
+
+class _HubMetricCard extends StatelessWidget {
+  const _HubMetricCard({required this.title, required this.value, required this.icon, this.alert = false});
+  final String title;
+  final AsyncValue<Object?> value;
+  final IconData icon;
+  final bool alert;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: (alert ? theme.colorScheme.error : theme.colorScheme.primary).withOpacity(.11),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: alert ? theme.colorScheme.error : theme.colorScheme.primary, size: 20),
+          ),
+          const SizedBox(width: 11),
+          Expanded(child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(codexText(context, title), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 4),
+              value.when(
+                data: (value) => Text(value?.toString() ?? '—', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, color: alert ? theme.colorScheme.error : theme.colorScheme.onSurface)),
+                loading: () => const SizedBox(width: 52, child: LinearProgressIndicator(minHeight: 3)),
+                error: (_, __) => Text('—', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+              ),
+            ],
+          )),
+        ]),
+      ),
+    );
+  }
+}
 
 class _HubEntry {
   const _HubEntry(this.title, this.subtitle, this.location, this.icon, this.permissions);
@@ -139,6 +257,7 @@ class HubOverviewPage extends ConsumerWidget {
               ])),
             ]),
           ),
+          ..._liveSummary(context, ref, policy),
           const SizedBox(height: 22),
           Row(children: [
             Expanded(child: Text(codexText(context, 'مساحات العمل المتاحة'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
