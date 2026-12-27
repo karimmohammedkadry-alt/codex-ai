@@ -265,9 +265,9 @@ class AccessPolicy {
     if (location.startsWith('/finance-center/reports')) return allows(CodexPermission.viewReports);
     if (location.startsWith('/ai-center/assistant')) return allows(CodexPermission.viewAi);
     if (location.startsWith('/ai-center/agents')) return allows(CodexPermission.viewAi) || allows(CodexPermission.manageAi);
-    if (location.startsWith('/ai-center/automation')) return allows(CodexPermission.viewAutomation);
+    if (location.startsWith('/ai-center/automation')) return allows(CodexPermission.viewAutomation) || allows(CodexPermission.manageAutomation);
     if (location.startsWith('/ai-center/knowledge')) return allows(CodexPermission.viewKnowledge) || allows(CodexPermission.manageKnowledge);
-    if (location.startsWith('/ai-center/integrations')) return allows(CodexPermission.viewIntegrations);
+    if (location.startsWith('/ai-center/integrations')) return allows(CodexPermission.viewIntegrations) || allows(CodexPermission.manageIntegrations);
     if (location.startsWith('/control-center/infrastructure')) return allows(CodexPermission.viewInfrastructure);
     if (location.startsWith('/control-center/reports')) return allows(CodexPermission.viewReports);
     if (location.startsWith('/control-center/approvals')) return allows(CodexPermission.reviewAttendance) || allows(CodexPermission.manageAttendance) || allows(CodexPermission.manageTargets) || (allows(CodexPermission.manageFinance) && allows(CodexPermission.viewFinance)) || allows(CodexPermission.manageAi) || allows(CodexPermission.manageKnowledge);
@@ -302,7 +302,8 @@ class AccessPolicy {
     }
     if (location == '/ai-center') {
       return allows(CodexPermission.viewAi) || allows(CodexPermission.manageAi) || allows(CodexPermission.viewAutomation) ||
-          allows(CodexPermission.viewKnowledge) || allows(CodexPermission.viewIntegrations);
+          allows(CodexPermission.manageAutomation) || allows(CodexPermission.viewKnowledge) ||
+          allows(CodexPermission.viewIntegrations) || allows(CodexPermission.manageIntegrations);
     }
     if (location == '/control-center') {
       return allows(CodexPermission.viewInfrastructure) || allows(CodexPermission.viewReports) ||
