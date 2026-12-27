@@ -432,7 +432,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
         ),
       ),
     );
-    if (next == null) return;
+    if (next == null || !mounted) return;
     try {
       final updated = await ref.read(supabaseClientProvider)!.from('client_contracts').update({
         'status': next, 'updated_at': DateTime.now().toUtc().toIso8601String(),
