@@ -1185,6 +1185,14 @@ class _ProjectTimeline extends StatelessWidget {
   DateTime? _date(dynamic value) =>
       value == null ? null : DateTime.tryParse(value.toString());
 
+  String _dependencyTypeLabel(BuildContext context, dynamic value) =>
+      codexText(context, switch (value?.toString()) {
+        'start_to_start' => 'بدء إلى بدء (SS)',
+        'finish_to_finish' => 'انتهاء إلى انتهاء (FF)',
+        'start_to_finish' => 'بدء إلى انتهاء (SF)',
+        _ => 'انتهاء إلى بدء (FS)',
+      });
+
   @override
   Widget build(BuildContext context) {
     final dates = <DateTime>[];
@@ -1295,7 +1303,7 @@ class _ProjectTimeline extends StatelessWidget {
                     const Icon(Icons.account_tree_outlined, size: 15),
                     const SizedBox(width: 6),
                     Expanded(child: Text(
-                      codexText(context, '${tasks.firstWhere((task) => task['title'] != null && task['id']?.toString() == dependency['task_id']?.toString(), orElse: () => {'title': 'مهمة'})['title']} تعتمد على ${tasks.firstWhere((task) => task['id']?.toString() == dependency['depends_on_task_id']?.toString(), orElse: () => {'title': 'مهمة أخرى'})['title']}'),
+                      '${codexText(context, tasks.firstWhere((task) => task['title'] != null && task['id']?.toString() == dependency['task_id']?.toString(), orElse: () => {'title': 'مهمة'})['title'].toString())} تعتمد على ${codexText(context, tasks.firstWhere((task) => task['id']?.toString() == dependency['depends_on_task_id']?.toString(), orElse: () => {'title': 'مهمة أخرى'})['title'].toString())} • ${_dependencyTypeLabel(context, dependency['dependency_type'])} • ${(dependency['lag_minutes'] as num?)?.toInt() ?? 0} ${codexText(context, 'دقيقة')}`,
                       style: const TextStyle(fontSize: 11),
                     )),
                   ]),
