@@ -95,7 +95,25 @@ A source change has now been committed to `lib/app/app_shell.dart` on the unifie
 
 Source review after the change confirmed three insertion points (desktop, tablet, phone), the new navigation widget, the existing route-permission checks, and nested-detail selected-state handling. The follow-up fix avoids duplicate Overview tabs and preserves the existing permission-safe primary destinations. Relevant commits: `507c6bb2`, `48d6346b`, `09d0aa2a`, `3720d7b0`. No Flutter analyzer/build/test was run. The latest commit has no new GitHub Actions push run because the existing workflows are scoped to other branches. The commit's visible Vercel status checks are inherited failure statuses pointing to the previously reached Vercel build-rate limit; no Vercel build/deploy was triggered by this branch.
 
-## 8. Verification status and exit gate
+## 8. Visual system and app identity checkpoint (CRAP)
+
+The visual pass now follows the four CRAP principles:
+
+- Contrast: light/dark text, muted labels, borders, active navigation and primary actions use separate roles. Dark mode uses high-contrast foregrounds rather than dim gray text.
+- Repetition: shared spacing, radius, sidebar, icon and state-color tokens remain centralized in `CodexColors` / `CodexTheme`; existing pages continue using Material Icons from the Flutter icon set.
+- Alignment: the shared workspace shell keeps navigation and content in predictable regions; in-center navigation uses consistent chip height, icon sizing and spacing.
+- Proximity: center navigation groups only related destinations and preserves the distinct child pages instead of merging unrelated workflows into one screen.
+
+Implemented:
+- Replaced the near-black dark canvas with a layered charcoal / blue-gray palette: canvas `#182334`, surfaces `#202E42`, elevated surfaces `#27384F`, borders `#3B506B`.
+- Coordinated accents: soft blue `#78B7FF`, cyan `#55C4D8`, clear foreground `#F1F6FD`, secondary text `#B5C3D5`.
+- Updated the shared desktop sidebar from near-black to deep blue-gray with matching border, selected and text colors.
+- Added a new CODEX geometric mark as Android adaptive launcher icon for Android 8+ and a vector fallback for earlier Android versions; application label is now CODEX. The app ID remains `com.codex.system`.
+- Verified by source inspection that the shell already uses a broad set of Material icons (152 icon references in `app_shell.dart`) and the hub secondary navigation includes a relevant icon for each destination. No third-party icon dependency was added.
+
+Visual verification is still pending a real Flutter build and screenshots on light/dark modes and different screen sizes. Existing screens may contain hard-coded colors outside the shared theme; these need a page-by-page audit before claiming full theme consistency.
+
+## 9. Verification status and exit gate
 
 Completed in this checkpoint:
 - Unified branch created from D9.
