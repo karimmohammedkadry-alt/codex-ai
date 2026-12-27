@@ -182,3 +182,12 @@ This is a static security/configuration review only. No Meta/TikTok credentials 
 ### Payment receipt storage review (2026-12-28)
 
 Production review confirms the codex-payment-receipts bucket is private, has a 10 MiB limit, and allows only PDF/JPEG/PNG. Storage object policies require an active CODEX account and finance.manage for upload, finance.view for read, and restrict objects to a real payment UUID folder. Receipt-row RLS separately requires finance permissions and an existing payment. The Flutter upload uses a unique path, refuses overwrite, and compensates by removing the uploaded object if the receipt-row insert fails. Opening a receipt uses a five-minute signed URL; the UI now checks the widget lifecycle and reports a failed external open. No receipt files were uploaded, deleted, or modified during this review.
+
+
+### Sales quotation permission alignment prepared on the active branch (2026-12-28)
+
+- Production review found that `create_codex_sales_quotation` and the `sales_quotations` INSERT policy accept `sales.create_own`, but the `guard_codex_sales_quotation_initial_state` trigger required `sales.manage` only. This caused a permission mismatch for sales members creating their own quotations.
+- Migration `20261228003000_allow_sales_create_own_quotation_insert.sql` aligns the trigger with the existing RPC/RLS contract: active users with `sales.manage` remain allowed; `sales.create_own` users may create their own draft quotation, and any linked opportunity must belong to the same client and be owned by that user. New quotations must still start as drafts and `created_by_uid` must match the authenticated CODEX user.
+- This migration is committed on the active branch only and has **not** been applied to Production. Production migration ledger was checked on 2026-12-28 and contains neither `20261228002000` nor `20261228003000`. Both require separate explicit Production migration approval.
+- Production trigger review also confirmed quotation items are immutable after the quotation leaves draft, and commercial fields on sent/final quotations are immutable. Payment reversal approval independently blocks requester self-approval inside the database function.
+- Static source/database-definition review only. No commercial transactions, provider actions, tests, analyzer, builds, or deployments were run.
