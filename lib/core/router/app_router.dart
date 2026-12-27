@@ -130,7 +130,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ]),
         GoRoute(path: '/finance-center', name: 'finance-center', builder: (context, state) => const ErpPage(), routes: [
           GoRoute(path: 'invoices', builder: (context, state) => const ClientInvoicesPage()),
-          GoRoute(path: 'reports', builder: (context, state) => const ReportsPage()),
+          GoRoute(path: 'reports', redirect: (context, state) => '/control-center/reports'),
         ]),
         GoRoute(path: '/ai-center', name: 'ai-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.ai), routes: [
           GoRoute(path: 'assistant', builder: (context, state) => const AiAssistantPage()),
