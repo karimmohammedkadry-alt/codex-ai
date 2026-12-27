@@ -1,3 +1,4 @@
+import 'dart:ui';
 import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
@@ -164,12 +165,56 @@ class ReportsPage extends ConsumerWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                _TaskInsightsChart(completed: completed, overdue: overdue, dueToday: dueToday),
                 const SizedBox(height: 18),
               ],
               if (data.canViewOwnerWeeklyReports) const OwnerWeeklyReportsPanel(),
             ]);
           },
         ),
+      ),
+    );
+  }
+}
+
+
+class _TaskInsightsChart extends StatelessWidget {
+  const _TaskInsightsChart({required this.completed, required this.overdue, required this.dueToday});
+  final int completed, overdue, dueToday;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final values = <({String label, int value, Color color, IconData icon})>[
+      (label: codexText(context, 'مكتملة'), value: completed, color: colors.tertiary, icon: Icons.check_circle_outline_rounded),
+      (label: codexText(context, 'متأخرة'), value: overdue, color: colors.error, icon: Icons.warning_amber_rounded),
+      (label: codexText(context, 'مستحقة اليوم'), value: dueToday, color: colors.primary, icon: Icons.today_rounded),
+    ];
+    final maximum = values.fold<int>(1, (current, item) => item.value > current ? item.value : current);
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: colors.outlineVariant.withOpacity(.7))),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(codexText(context, 'نظرة سريعة على حالة المهام'), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(codexText(context, 'مقارنة مباشرة للأعداد الحالية ضمن صلاحياتك.'), style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+          const SizedBox(height: 18),
+          SizedBox(height: 142, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (final item in values)
+              Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                Text('${item.value}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900, fontFeatures: const [FontFeature.tabularFigures()])),
+                const SizedBox(height: 7),
+                AnimatedContainer(duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic, height: 76 * item.value / maximum + 4, decoration: BoxDecoration(color: item.color.withOpacity(.88), borderRadius: const BorderRadius.vertical(top: Radius.circular(9)))),
+                const SizedBox(height: 8),
+                Icon(item.icon, size: 15, color: item.color),
+                const SizedBox(height: 3),
+                Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
+              ]))),
+          ])),
+        ]),
       ),
     );
   }
