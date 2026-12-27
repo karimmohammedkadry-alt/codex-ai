@@ -46,7 +46,7 @@ begin
     select r.id, a.system_instructions, a.model_provider
       from public.codex_ai_automation_requests r
       join public.codex_ai_agents a on a.id = r.agent_id and a.enabled = true
-      join public.app_users u on u.firebase_uid = r.requested_by_uid and u.is_active = true
+      join public.app_users u on u.firebase_uid = r.requested_by_uid and u.is_active = true and u.deleted_at is null
      where r.attempt_count < 3
        and r.requested_by_uid is not null
        and (
@@ -57,9 +57,9 @@ begin
        )
        and (
          lower(coalesce(u.role, '')) in ('owner', 'admin')
-         or nullif(lower(btrim(a.department_key)), '') is null
          or (
-           lower(btrim(a.department_key)) =
+           nullif(lower(btrim(a.department_key)), '') is not null
+           and lower(btrim(a.department_key)) =
            case lower(btrim(coalesce(u.department, '')))
              when 'media' then 'social'
              else lower(btrim(coalesce(u.department, '')))
