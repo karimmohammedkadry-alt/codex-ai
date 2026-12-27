@@ -5,6 +5,7 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../tasks/presentation/tasks_providers.dart';
 
 class ProjectLifecyclePage extends ConsumerStatefulWidget {
   const ProjectLifecyclePage({required this.projectId, super.key});
@@ -90,7 +91,28 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
         () => loadPagedRows(table: 'project_deployments', columns: '*', orderBy: 'created_at', ascending: false));
     final tasks = await rows(CodexPermission.viewTasks, CodexPermission.manageTasks,
         () => loadPagedRows(table: 'tasks', columns: 'id,title,status,priority,assigned_to_uid,start_at,due_at,baseline_start_at,baseline_due_at,baseline_captured_at,baseline_captured_by_uid,created_at', orderBy: 'start_at'));
-    final taskIds = tasks.map((row) => row['id']).whereType<String>().toList();
+    final taskRows = tasks
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList(growable: true);
+    // Keep the lifecycle/Gantt view aligned with the encrypted offline task
+    // status queue used by the main Tasks and Project workspaces.
+    try {
+      final queued = await ref.read(offlineTaskStatusQueueProvider.future);
+      final pendingStatuses = <String, String>{};
+      for (final operation in queued) {
+        if (operation.state == 'pending') {
+          pendingStatuses[operation.taskId] = operation.newStatus;
+        }
+      }
+      for (final task in taskRows) {
+        final pendingStatus = pendingStatuses[task['id']?.toString()];
+        if (pendingStatus != null) task['status'] = pendingStatus;
+      }
+    } catch (_) {
+      // Local queue issues must not block the server-backed lifecycle view.
+    }
+
+    final taskIds = taskRows.map((row) => row['id']).whereType<String>().toList();
     final dependencies = <dynamic>[];
     const dependencyBatchSize = 200;
     if (policy?.allows(CodexPermission.viewTasks) == true ||
@@ -107,7 +129,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
       qa.map((e) => Map<String, dynamic>.from(e)).toList(),
       bugs.map((e) => Map<String, dynamic>.from(e)).toList(),
       deployments.map((e) => Map<String, dynamic>.from(e)).toList(),
-      tasks.map((e) => Map<String, dynamic>.from(e)).toList(),
+      taskRows,
       dependencies.map((e) => Map<String, dynamic>.from(e)).toList(),
     );
   }
