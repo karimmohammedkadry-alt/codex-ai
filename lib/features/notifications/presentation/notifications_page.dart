@@ -146,6 +146,9 @@ class _NotificationTile extends StatelessWidget {
         ':' + date.minute.toString().padLeft(2, '0');
     return Card(
       margin: EdgeInsets.zero,
+      color: colors.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: colors.outlineVariant.withOpacity(.72))),
       clipBehavior: Clip.antiAlias,
       child: Container(
         decoration: BoxDecoration(
@@ -172,13 +175,15 @@ class _NotificationTile extends StatelessWidget {
           ),
           title: Text(
             item.title,
-            style: TextStyle(
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
               fontWeight: item.isRead ? FontWeight.w600 : FontWeight.w900,
             ),
           ),
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 5),
-            child: Text(item.body + '\n' + dateText),
+            child: Text(item.body + '\n' + dateText, maxLines: 3, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.4)),
           ),
           isThreeLine: true,
           trailing: item.isRead
