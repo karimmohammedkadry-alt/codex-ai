@@ -100,18 +100,25 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     ]);
     // Names are display-only enrichments; a missing clients/projects permission
     // must not make the finance ledger itself unavailable.
+    final policy = await ref.read(accessPolicyProvider.future);
     var clients = <Map<String, dynamic>>[];
     var projects = <Map<String, dynamic>>[];
-    try {
-      clients = await _loadFinanceRowsPaged(
-        client, table: 'clients', columns: 'id,full_name', orderColumn: 'full_name',
-      );
-    } catch (_) {}
-    try {
-      projects = await _loadFinanceRowsPaged(
-        client, table: 'projects', columns: 'id,name', orderColumn: 'name',
-      );
-    } catch (_) {}
+    if (policy.allows(CodexPermission.viewClients) ||
+        policy.allows(CodexPermission.manageClients)) {
+      try {
+        clients = await _loadFinanceRowsPaged(
+          client, table: 'clients', columns: 'id,full_name', orderColumn: 'full_name',
+        );
+      } catch (_) {}
+    }
+    if (policy.allows(CodexPermission.viewProjects) ||
+        policy.allows(CodexPermission.manageProjects)) {
+      try {
+        projects = await _loadFinanceRowsPaged(
+          client, table: 'projects', columns: 'id,name', orderColumn: 'name',
+        );
+      } catch (_) {}
+    }
     final rawSummary = await client.rpc('codex_finance_dashboard_totals');
     final summary = (rawSummary as List)
         .map((row) => Map<String, dynamic>.from(row as Map))
