@@ -1989,6 +1989,7 @@ const Map<String, String> _codexEnglish = {
   "بدء إلى بدء (SS)": "Start to Start (SS)",
   "انتهاء إلى انتهاء (FF)": "Finish to Finish (FF)",
   "بدء إلى انتهاء (SF)": "Start to Finish (SF)",
+  "لم يتم تحديد تواريخ أو روابط اعتماد للجدول الزمني بعد.": "No dates or dependency links have been added to the timeline yet.",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
