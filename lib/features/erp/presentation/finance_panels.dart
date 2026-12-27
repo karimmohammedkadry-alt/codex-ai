@@ -288,9 +288,11 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
         'p_payment': data,
         'p_idempotency_key': idempotencyKey,
       });
-      // If secure-storage cleanup fails, the retained key is still safe:
-      // a retry resolves to the already-created payment instead of duplicating it.
-      await _projectPaymentAttempts.remove(uid, fingerprint);
+      // A confirmed server write must not be reported as failed if local
+      // cleanup fails. Retaining the key makes an identical retry safe.
+      try {
+        await _projectPaymentAttempts.remove(uid, fingerprint);
+      } catch (_) {}
       if (mounted) {
         _refresh();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تسجيل الدفعة.'))));
@@ -410,7 +412,11 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
         'p_request_key': requestKey,
         'p_reference': request['reference'],
       });
-      await _paymentReversalAttempts.remove(uid, fingerprint);
+      // Keep the idempotency key if secure-storage cleanup fails; the
+      // server will return the existing request on an identical retry.
+      try {
+        await _paymentReversalAttempts.remove(uid, fingerprint);
+      } catch (_) {}
       if (mounted) {
         _refresh();
         ScaffoldMessenger.of(context).showSnackBar(
