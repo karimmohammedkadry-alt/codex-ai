@@ -2000,6 +2000,7 @@ const Map<String, String> _codexEnglish = {
   "إزالة الاعتماد": "Remove dependency",
   "تمت إزالة رابط الاعتماد.": "The dependency link was removed.",
   "تعذر إزالة الاعتماد. تحقق من الصلاحيات وحالة المهمة.": "Could not remove the dependency. Check permissions and task status.",
+  "تنبيه: تغيير الدور سيحذف قالب الصلاحيات والاستثناءات المخصصة الحالية لهذا الموظف، وسيتم تطبيق صلاحيات الدور الجديد.": "Warning: changing the role clears this employee's permission template and custom overrides, then applies the new role permissions.",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
