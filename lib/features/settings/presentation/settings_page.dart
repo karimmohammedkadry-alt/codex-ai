@@ -59,7 +59,7 @@ class SettingsPage extends ConsumerWidget {
               title: Text(locale == 'ar' ? 'تدريب استيراد Excel' : 'Excel import training'),
               subtitle: Text(locale == 'ar' ? 'ارفع نموذجًا واحفظ طريقة مطابقة أعمدته لاستخدامها لاحقًا.' : 'Save a reusable column mapping from a sample workbook.'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/settings/excel-training'),
+              onTap: () => context.push('/control-center/settings/excel-training'),
             )),
           if (access.maybeWhen(data: (p) => p.role == CodexRole.owner, orElse: () => false)) ...[
             const SizedBox(height: 12),
@@ -68,7 +68,7 @@ class SettingsPage extends ConsumerWidget {
               title: Text(locale == 'ar' ? 'حالة النظام والسجلات' : 'System health & logs'),
               subtitle: Text(locale == 'ar' ? 'متابعة الأخطاء والتحذيرات وتشخيص أسبابها' : 'Review errors, warnings and diagnostic details'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/settings/system-logs'),
+              onTap: () => context.push('/control-center/settings/system-logs'),
             )),
           ],
           const SizedBox(height: 12),
