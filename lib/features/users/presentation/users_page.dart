@@ -898,17 +898,17 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                       onTap: () { _uiFeedback(); setLocalState(() => _roleFilter = 'all'); },
                                     ),
                                     _TeamFilterChip(
-                                      label: 'Owner',
+                                      label: codexText(context, 'Owner — المالك'),
                                       selected: _roleFilter == 'owner',
                                       onTap: () { _uiFeedback(); setLocalState(() => _roleFilter = 'owner'); },
                                     ),
                                     _TeamFilterChip(
-                                      label: 'Manager',
+                                      label: codexText(context, 'Manager — مدير'),
                                       selected: _roleFilter == 'admin',
                                       onTap: () { _uiFeedback(); setLocalState(() => _roleFilter = 'admin'); },
                                     ),
                                     _TeamFilterChip(
-                                      label: 'Employee',
+                                      label: codexText(context, 'Employee — موظف'),
                                       selected: _roleFilter == 'member',
                                       onTap: () { _uiFeedback(); setLocalState(() => _roleFilter = 'member'); },
                                     ),
@@ -1565,8 +1565,8 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                                   value: const ['admin', 'member'].contains(user.role) ? user.role : 'member',
                                   borderRadius: BorderRadius.circular(12),
                                   items: [
-                                    DropdownMenuItem(value: 'admin', child: Text('Manager')),
-                                    DropdownMenuItem(value: 'member', child: Text('Employee')),
+                                    DropdownMenuItem(value: 'admin', child: Text(codexText(context, 'Manager — مدير'))),
+                                    DropdownMenuItem(value: 'member', child: Text(codexText(context, 'Employee — موظف'))),
                                   ],
                                   onChanged: widget.busy ? null : widget.onRoleChanged,
                                 ),
