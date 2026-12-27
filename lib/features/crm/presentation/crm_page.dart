@@ -464,52 +464,14 @@ class _ActivityCard extends StatelessWidget {
                 icon: const Icon(Icons.call_outlined, size: 16),
                 label: Text(codexText(context, 'اتصال')),
               ),
-              if (RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+ Padding(padding: const EdgeInsets.only(top: 10), child: Text(item.description)),
-      if ((item.outcome ?? '').trim().isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.check_circle_outline, size: 17, color: Theme.of(context).colorScheme.secondary),
-            const SizedBox(width: 7),
-            Expanded(child: Text('${codexText(context, 'النتيجة')}: ${item.outcome}', style: const TextStyle(fontWeight: FontWeight.w600))),
-          ]),
-        ),
-      const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [Text('${codexText(context, 'أُضيف')} ${CrmPage._date(item.createdAt)}', style: Theme.of(context).textTheme.bodySmall), if(item.isFollowUp) Chip(visualDensity: VisualDensity.compact, label: Text(codexText(context, item.statusLabel)), backgroundColor: overdue ? Colors.red.withOpacity(.1) : null), if(item.followUpAt != null) Chip(visualDensity: VisualDensity.compact, avatar: const Icon(Icons.event, size: 16), label: Text('${codexText(context, 'الموعد')} ${CrmPage._date(item.followUpAt!)}')), if(item.isFollowUp) Chip(visualDensity: VisualDensity.compact, label: Text('${codexText(context, 'أولوية')} ${codexText(context, item.priorityLabel)}'))]),
-      if(canComplete && item.isFollowUp && item.status == CrmFollowUpStatus.pending) Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(onPressed: onComplete, icon: const Icon(Icons.check_circle_outline), label: Text(codexText(context, 'تحديد كمكتملة')))),
-    ])));
-  }
-}
-class _EmptyState extends StatelessWidget { _EmptyState(); @override Widget build(BuildContext context) => Padding(padding: EdgeInsets.symmetric(vertical: 56), child: Column(children: [Icon(Icons.timeline, size: 48), SizedBox(height: 12), Text(codexText(context, 'لا توجد أنشطة حتى الآن')), Text(codexText(context, 'أضف مكالمة أو ملاحظة أو موعد متابعة للبدء.')) ])); }
-
-
-class _CrmHero extends StatelessWidget {
-  const _CrmHero();
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: CodexColors.border)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(width: 46, height: 46, decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.hub_outlined, color: CodexColors.primary)),
-        const SizedBox(width: 13),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(codexText(context, 'مركز الأعمال / علاقات العملاء'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .5)),
-          const SizedBox(height: 4),
-          Text(codexText(context, 'مركز متابعة علاقات العملاء'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
-          const SizedBox(height: 5),
-          Text(codexText(context, 'كل مكالمة ورسالة واجتماع وموعد متابعة في سجل واحد؛ اعرف المطلوب الآن، والمتأخر، وآخر تواصل مع كل عميل.'), style: theme.textTheme.bodyMedium?.copyWith(color: CodexColors.secondary, height: 1.55)),
-        ])),
-      ]),
-    );
-  }
-}
-).hasMatch(item.clientEmail.trim()))
+              final email = item.clientEmail.trim();
+              final at = email.indexOf('@');
+              if (at > 0 && email.lastIndexOf('.') > at + 1 && !email.contains(' '))
                 OutlinedButton.icon(
                   onPressed: () async {
                     final uri = Uri(
                       scheme: 'mailto',
-                      path: item.clientEmail.trim(),
+                      path: email,
                       queryParameters: {'subject': codexText(context, 'متابعة من CODEX')},
                     );
                     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && context.mounted) {
@@ -524,7 +486,7 @@ class _CrmHero extends StatelessWidget {
             ],
           ),
         ),
-      if (item.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(item.description)),
+            if (item.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(item.description)),
       if ((item.outcome ?? '').trim().isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 8),
