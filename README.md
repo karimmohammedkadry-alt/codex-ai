@@ -178,3 +178,7 @@ This is a static security/configuration review only. No Meta/TikTok credentials 
 - CRM activity cards now load the associated client's email alongside name and phone, and expose the same mail action when an address is present. Existing call action remains.
 - Email launch is external to CODEX; the app does not send email or claim delivery. No SMTP provider, credentials, or paid email service were introduced.
 - Static source review only; Flutter tests/analyzer/build remain deferred to Stage 5.
+
+### Payment receipt storage review (2026-12-28)
+
+Production review confirms the codex-payment-receipts bucket is private, has a 10 MiB limit, and allows only PDF/JPEG/PNG. Storage object policies require an active CODEX account and finance.manage for upload, finance.view for read, and restrict objects to a real payment UUID folder. Receipt-row RLS separately requires finance permissions and an existing payment. The Flutter upload uses a unique path, refuses overwrite, and compensates by removing the uploaded object if the receipt-row insert fails. Opening a receipt uses a five-minute signed URL; the UI now checks the widget lifecycle and reports a failed external open. No receipt files were uploaded, deleted, or modified during this review.
