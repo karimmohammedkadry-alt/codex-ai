@@ -51,7 +51,7 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
     ]);
     return _CampaignData(values[0], values[1]);
   }
-  void _refresh(){if(!widget.canView)return;setState(()=>_future=_load());}
+  void _refresh(){if(!mounted||!widget.canView)return;setState(()=>_future=_load());}
   String _status(String? v)=>switch(v){'draft'=>'مسودة','planned'=>'مخططة','active'=>'نشطة','paused'=>'متوقفة','completed'=>'مكتملة','cancelled'=>'ملغاة',_=>'غير محدد'};
   String _platform(String? v)=>switch(v){'facebook'=>'Facebook','instagram'=>'Instagram','tiktok'=>'TikTok','linkedin'=>'LinkedIn','youtube'=>'YouTube',_=>'أخرى'};
   String _objective(String? v)=>switch(v){'awareness'=>'وعي بالعلامة','engagement'=>'تفاعل','traffic'=>'زيارات','leads'=>'عملاء محتملون','sales'=>'مبيعات',_=>'غير محدد'};
