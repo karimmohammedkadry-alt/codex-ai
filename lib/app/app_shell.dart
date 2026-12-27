@@ -264,6 +264,18 @@ class AppShell extends ConsumerWidget {
               normalized.isEmpty ||
               item.label.toLowerCase().contains(normalized) ||
               item.keywords.toLowerCase().contains(normalized)).toList();
+          final quickActions = <_WorkspaceSearchItem>[
+            if (policy?.allowsLocation('/business-center/clients') ?? false)
+              const _WorkspaceSearchItem('فتح العملاء', '/business-center/clients', Icons.person_add_alt_1_outlined, ''),
+            if (policy?.allowsLocation('/business-center/sales') ?? false)
+              const _WorkspaceSearchItem('فتح المبيعات', '/business-center/sales', Icons.add_chart_outlined, ''),
+            if (policy?.allowsLocation('/operations-center/projects') ?? false)
+              const _WorkspaceSearchItem('فتح المشروعات', '/operations-center/projects', Icons.create_new_folder_outlined, ''),
+            if (policy?.allowsLocation('/operations-center/tasks') ?? false)
+              const _WorkspaceSearchItem('فتح المهام', '/operations-center/tasks', Icons.add_task_outlined, ''),
+            if (policy?.allowsLocation('/finance-center/invoices') ?? false)
+              const _WorkspaceSearchItem('فتح الفواتير', '/finance-center/invoices', Icons.post_add_outlined, ''),
+          ];
 
           Future<void> searchWorkspaceRecords(String value) async {
             final term = value.trim().replaceAll(RegExp(r'[%_,()]'), '');
@@ -488,7 +500,7 @@ class AppShell extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _localizedMenuText('بحث في صفحات النظام', Localizations.localeOf(dialogContext).languageCode),
+                        _localizedMenuText('Command Palette', Localizations.localeOf(dialogContext).languageCode),
                         style: Theme.of(dialogContext).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 3),
@@ -518,6 +530,32 @@ class AppShell extends ConsumerWidget {
                       hintText: _localizedMenuText('ابحث عن صفحة أو قسم...', Localizations.localeOf(dialogContext).languageCode),
                     ),
                   ),
+                  if (query.trim().isEmpty && quickActions.isNotEmpty) ...[
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        _localizedMenuText('إجراءات سريعة', Localizations.localeOf(dialogContext).languageCode),
+                        style: Theme.of(dialogContext).textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: quickActions.map((action) => ActionChip(
+                        avatar: Icon(action.icon, size: 17),
+                        label: Text(_localizedMenuText(action.label, Localizations.localeOf(dialogContext).languageCode)),
+                        onPressed: () {
+                          Navigator.of(dialogContext).pop();
+                          _CodexUiEffects.tap();
+                          context.go(action.location);
+                        },
+                      )).toList(),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   SizedBox(
                     height: (MediaQuery.sizeOf(dialogContext).height * .42).clamp(160.0, 320.0),
