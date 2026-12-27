@@ -191,3 +191,10 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - This migration is committed on the active branch only and has **not** been applied to Production. Production migration ledger was checked on 2026-12-28 and contains neither `20261228002000` nor `20261228003000`. Both require separate explicit Production migration approval.
 - Production trigger review also confirmed quotation items are immutable after the quotation leaves draft, and commercial fields on sent/final quotations are immutable. Payment reversal approval independently blocks requester self-approval inside the database function.
 - Static source/database-definition review only. No commercial transactions, provider actions, tests, analyzer, builds, or deployments were run.
+
+
+### Sales quotation status menu alignment (2026-12-28)
+
+- The sales pipeline menu previously exposed every quotation status for every current status, although the database RPC rejects direct acceptance from draft and treats accepted/rejected/expired as terminal states.
+- The UI now exposes only the transitions accepted by `update_codex_sales_quotation_status`: draft -> draft/sent/rejected/expired; sent -> draft/sent/accepted/rejected/expired; terminal states expose no status-change actions. The action handler repeats the local transition guard, while the database remains authoritative.
+- Static source verification only; no Flutter analyzer, tests, build, or Production writes were performed.
