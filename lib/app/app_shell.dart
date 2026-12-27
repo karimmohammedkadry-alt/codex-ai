@@ -836,6 +836,7 @@ class _HubNavigationBar extends StatelessWidget {
               '/control-center/approvals' => '/approvals',
               '/control-center/audit' => '/audit',
               '/control-center/settings' => '/settings',
+              '/finance-center' => '/erp',
               _ => '',
             };
             final selected = location == item.location ||
@@ -1521,7 +1522,7 @@ String _menuRoute(String label) => switch (label) {
   'معرفة AI' => '/ai-center/knowledge',
   'تكاملات AI' => '/ai-center/integrations',
   'لوحة المركز المالي' => '/finance-center',
-  'المالية' => '/finance-center/erp',
+  'المالية' => '/erp',
   'فواتير المركز المالي' => '/finance-center/invoices',
   'تقارير المركز المالي' => '/finance-center/reports',
   'العملاء' => '/clients',
