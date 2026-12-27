@@ -128,6 +128,17 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
 
   void _refresh()=>setState(()=>_future=_load());
 
+  String _friendlyAiRequestError(Object error) {
+    final raw = error.toString();
+    if (raw.contains('No confirmed free AI provider is configured')) {
+      return 'مفيش مزود ذكاء اصطناعي مجاني متجهز حاليًا. أضف مفتاح مزود مجاني داخل Supabase Edge Function Secrets، من غير تفعيل Billing، وبعدها جرّب تاني.';
+    }
+    if (raw.contains('Agent request limit reached')) {
+      return 'وصلت للحد المؤقت لطلبات AI. استنى دقيقة وجرب تاني.';
+    }
+    return 'تعذر تحليل الحدث. تحقق من صلاحيات AI والاتصال ثم حاول مرة أخرى.';
+  }
+
   Future<void> _analyzeAiRequest(Map<String, dynamic> request) async {
     if (!_canViewAiRequests()) return;
     final id = request['id']?.toString();
@@ -154,11 +165,11 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
               : codexText(context, 'تم إرسال طلب التحليل للمساعد.')),
         ));
       }
-    } catch (_) {
+    } catch (error) {
       _refresh();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(codexText(context, 'تعذر تحليل الحدث. تحقق من صلاحيات AI والاتصال ثم حاول مرة أخرى.')),
+          content: Text(codexText(context, _friendlyAiRequestError(error))),
         ));
       }
     } finally {
