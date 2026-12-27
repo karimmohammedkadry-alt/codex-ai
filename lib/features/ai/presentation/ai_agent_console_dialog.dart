@@ -1041,14 +1041,14 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                             child: Text(codexText(context, 'جاري إعداد خطة الوكيل. لن تتاح الموافقة قبل اكتمال الخطة وتفاصيل الأدوات.'),
                                 style: TextStyle(fontSize: 12, color: Colors.orange)),
                           ),
-                        if (run['status'] == 'queued' && _isPlanReady(run) &&
+                        if (canUseAi && run['status'] == 'queued' && _isPlanReady(run) &&
                             (run['requested_by_uid'] == currentUid || canManage))
                           FilledButton.tonalIcon(
                             onPressed: () => _executeRun(run),
                             icon: const Icon(Icons.play_arrow),
                             label: Text(codexText(context, 'تنفيذ')),
                           ),
-                        if (run['status'] == 'failed' &&
+                        if (canUseAi && run['status'] == 'failed' &&
                             (run['execution_attempt'] as num? ?? 0) == 0 &&
                             !_hasExecutedToolCall(run, data.toolCallsByRun[run['id'].toString()] ?? const <Map<String, dynamic>>[]) &&
                             !_retriedRunIds.contains(run['id'].toString()) &&
@@ -1068,7 +1068,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                             codexText(context, 'توقف بعد بدء التنفيذ. راجع سجل الأدوات قبل إعادة المحاولة لتجنب تكرار إجراء ناجح.'),
                             style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.error),
                           ),
-                        if (['queued', 'awaiting_approval', 'running'].contains(run['status']) &&
+                        if (canUseAi && ['queued', 'awaiting_approval', 'running'].contains(run['status']) &&
                             (run['requested_by_uid'] == currentUid || canManage))
                           TextButton.icon(
                             onPressed: () => _cancelRun(run),
