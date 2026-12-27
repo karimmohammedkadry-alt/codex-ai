@@ -100,11 +100,11 @@ class AppShell extends ConsumerWidget {
                     _openWorkspaceSearch(context, ref);
                   },
                 ),
-                if (['/clients','/crm','/sales','/contracts','/invoices'].any(canOpen))
+                if (['/business-center/clients','/business-center/crm','/business-center/sales','/business-center/contracts','/finance-center/invoices'].any(canOpen))
                   _MoreGroup(
                   title: isArabic ? 'مركز الأعمال' : 'Business',
                   icon: Icons.handshake_outlined,
-                  expanded: ['/clients','/crm','/sales','/contracts','/invoices'].any(current.startsWith),
+                  expanded: ['/business-center/clients','/business-center/crm','/business-center/sales','/business-center/contracts','/finance-center/invoices'].any(current.startsWith),
                   children: [
                     if (canOpen('/business-center')) _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة مركز الأعمال', selected: current == '/business-center', onTap: () => _navigate(sheetContext, '/business-center')),
                     if (canOpen('/business-center/clients')) _MoreItem(icon: Icons.people_alt_outlined, title: 'العملاء', selected: current.startsWith('/business-center/clients'), onTap: () => _navigate(sheetContext, '/business-center/clients')),
@@ -114,11 +114,11 @@ class AppShell extends ConsumerWidget {
                     if (canOpen('/finance-center/invoices')) _MoreItem(icon: Icons.receipt_long_outlined, title: 'فواتير العملاء', selected: current.startsWith('/finance-center/invoices'), onTap: () => _navigate(sheetContext, '/finance-center/invoices')),
                   ],
                 ),
-                if (['/tasks','/calendar','/projects','/knowledge','/automation'].any(canOpen))
+                if (['/operations-center/tasks','/operations-center/calendar','/operations-center/projects','/operations-center/knowledge','/operations-center/automation'].any(canOpen))
                   _MoreGroup(
                   title: isArabic ? 'مركز التشغيل' : 'Operations',
                   icon: Icons.work_outline_rounded,
-                  expanded: ['/tasks','/calendar','/projects','/knowledge','/automation'].any(current.startsWith),
+                  expanded: ['/operations-center/tasks','/operations-center/calendar','/operations-center/projects','/operations-center/knowledge','/operations-center/automation'].any(current.startsWith),
                   children: [
                     if (canOpen('/operations-center')) _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة مركز التشغيل', selected: current == '/operations-center', onTap: () => _navigate(sheetContext, '/operations-center')),
                     if (canOpen('/operations-center/tasks')) _MoreItem(icon: Icons.task_alt_outlined, title: 'المهام', selected: current.startsWith('/operations-center/tasks'), onTap: () => _navigate(sheetContext, '/operations-center/tasks')),
@@ -128,11 +128,11 @@ class AppShell extends ConsumerWidget {
                     if (canOpen('/operations-center/automation')) _MoreItem(icon: Icons.bolt_outlined, title: 'الأتمتة', selected: current.startsWith('/operations-center/automation'), onTap: () => _navigate(sheetContext, '/operations-center/automation')),
                   ],
                 ),
-                if (['/chat','/attendance','/targets','/users'].any(canOpen))
+                if (['/people-center/chat','/people-center/attendance','/people-center/targets','/people-center/users'].any(canOpen))
                   _MoreGroup(
                   title: isArabic ? 'مركز الفريق' : 'Team',
                   icon: Icons.groups_2_outlined,
-                  expanded: ['/chat','/attendance','/targets','/users'].any(current.startsWith),
+                  expanded: ['/people-center/chat','/people-center/attendance','/people-center/targets','/people-center/users'].any(current.startsWith),
                   children: [
                     if (canOpen('/people-center')) _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة مركز الفريق', selected: current == '/people-center', onTap: () => _navigate(sheetContext, '/people-center')),
                     if (canOpen('/people-center/chat')) _MoreItem(icon: Icons.forum_outlined, title: 'مركز المحادثات', selected: current.startsWith('/people-center/chat'), onTap: () => _navigate(sheetContext, '/people-center/chat')),
@@ -181,11 +181,11 @@ class AppShell extends ConsumerWidget {
                       ),
                     ],
                   ),
-                if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/settings','/profile'].any(canOpen))
+                if (['/finance-center','/control-center/reports','/notifications','/ai-center/assistant','/ai-center/integrations','/control-center/infrastructure','/control-center/audit','/control-center/approvals','/control-center/settings/excel-training','/control-center/settings','/profile'].any(canOpen))
                   _MoreGroup(
                   title: isArabic ? 'مركز التحكم' : 'Control',
                   icon: Icons.settings_suggest_outlined,
-                  expanded: ['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/settings','/profile'].any(current.startsWith),
+                  expanded: ['/finance-center','/control-center/reports','/notifications','/ai-center/assistant','/ai-center/integrations','/control-center/infrastructure','/control-center/audit','/control-center/approvals','/control-center/settings/excel-training','/control-center/settings','/profile'].any(current.startsWith),
                   children: [
                     if (canOpen('/control-center')) _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة مركز التحكم', selected: current == '/control-center', onTap: () => _navigate(sheetContext, '/control-center')),
                     if (canOpen('/finance-center')) _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية والتشغيل', selected: current.startsWith('/finance-center'), onTap: () => _navigate(sheetContext, '/finance-center')),
@@ -252,7 +252,7 @@ class AppShell extends ConsumerWidget {
 
           Future<void> searchWorkspaceRecords(String value) async {
             final term = value.trim().replaceAll(RegExp(r'[%_,()]'), '');
-            final canSearchClients = policy?.allowsLocation('/clients') ?? false;
+            final canSearchClients = policy?.allowsLocation('/business-center/clients') ?? false;
             final canSearchTasks = (policy?.allows(CodexPermission.viewTasks) ?? false) ||
                 (policy?.allows(CodexPermission.manageTasks) ?? false);
             final canSearchProjects = (policy?.allows(CodexPermission.viewProjects) ?? false) ||
@@ -811,32 +811,32 @@ class _HubNavigationBar extends StatelessWidget {
             final item = items[index];
             final isCenterRoot = item.location.endsWith('-center');
             final legacyLocation = switch (item.location) {
-              '/business-center/clients' => '/clients',
-              '/business-center/crm' => '/crm',
-              '/business-center/sales' => '/sales',
-              '/business-center/contracts' => '/contracts',
-              '/business-center/invoices' => '/invoices',
-              '/operations-center/projects' => '/projects',
-              '/operations-center/tasks' => '/tasks',
-              '/operations-center/calendar' => '/calendar',
-              '/operations-center/knowledge' => '/knowledge',
-              '/operations-center/automation' => '/automation',
-              '/people-center/users' => '/users',
-              '/people-center/chat' => '/chat',
-              '/people-center/attendance' => '/attendance',
-              '/people-center/targets' => '/targets',
-              '/finance-center/invoices' => '/invoices',
-              '/ai-center/assistant' => '/ai',
-              '/ai-center/agents' => '/ai',
-              '/ai-center/automation' => '/automation',
-              '/ai-center/knowledge' => '/knowledge',
-              '/ai-center/integrations' => '/integrations',
-              '/control-center/infrastructure' => '/infrastructure',
-              '/control-center/reports' => '/reports',
-              '/control-center/approvals' => '/approvals',
-              '/control-center/audit' => '/audit',
-              '/control-center/settings' => '/settings',
-              '/finance-center' => '/erp',
+              '/business-center/clients' => '/business-center/clients',
+              '/business-center/crm' => '/business-center/crm',
+              '/business-center/sales' => '/business-center/sales',
+              '/business-center/contracts' => '/business-center/contracts',
+              '/business-center/invoices' => '/finance-center/invoices',
+              '/operations-center/projects' => '/operations-center/projects',
+              '/operations-center/tasks' => '/operations-center/tasks',
+              '/operations-center/calendar' => '/operations-center/calendar',
+              '/operations-center/knowledge' => '/operations-center/knowledge',
+              '/operations-center/automation' => '/operations-center/automation',
+              '/people-center/users' => '/people-center/users',
+              '/people-center/chat' => '/people-center/chat',
+              '/people-center/attendance' => '/people-center/attendance',
+              '/people-center/targets' => '/people-center/targets',
+              '/finance-center/invoices' => '/finance-center/invoices',
+              '/ai-center/assistant' => '/ai-center/assistant',
+              '/ai-center/agents' => '/ai-center/agents',
+              '/ai-center/automation' => '/ai-center/automation',
+              '/ai-center/knowledge' => '/ai-center/knowledge',
+              '/ai-center/integrations' => '/ai-center/integrations',
+              '/control-center/infrastructure' => '/control-center/infrastructure',
+              '/control-center/reports' => '/control-center/reports',
+              '/control-center/approvals' => '/control-center/approvals',
+              '/control-center/audit' => '/control-center/audit',
+              '/control-center/settings' => '/control-center/settings',
+              '/finance-center' => '/finance-center',
               _ => '',
             };
             final selected = location == item.location ||
@@ -1082,29 +1082,29 @@ class _WorkspaceSearchItem {
 
 const _workspaceSearchItems = <_WorkspaceSearchItem>[
   _WorkspaceSearchItem('الرئيسية', '/home', Icons.home_outlined, 'dashboard overview'),
-  _WorkspaceSearchItem('العملاء', '/clients', Icons.people_alt_outlined, 'customers clients'),
-  _WorkspaceSearchItem('CRM والمتابعات', '/crm', Icons.hub_outlined, 'crm follow up'),
-  _WorkspaceSearchItem('المبيعات وعروض الأسعار', '/sales', Icons.point_of_sale_outlined, 'sales pipeline quotations'),
-  _WorkspaceSearchItem('المشروعات', '/projects', Icons.account_tree_outlined, 'projects'),
-  _WorkspaceSearchItem('المهام', '/tasks', Icons.task_alt_outlined, 'tasks'),
-  _WorkspaceSearchItem('قاعدة المعرفة', '/knowledge', Icons.menu_book_outlined, 'knowledge'),
-  _WorkspaceSearchItem('الفواتير', '/invoices', Icons.receipt_long_outlined, 'invoices'),
-  _WorkspaceSearchItem('العقود', '/contracts', Icons.description_outlined, 'contracts'),
+  _WorkspaceSearchItem('العملاء', '/business-center/clients', Icons.people_alt_outlined, 'customers clients'),
+  _WorkspaceSearchItem('CRM والمتابعات', '/business-center/crm', Icons.hub_outlined, 'crm follow up'),
+  _WorkspaceSearchItem('المبيعات وعروض الأسعار', '/business-center/sales', Icons.point_of_sale_outlined, 'sales pipeline quotations'),
+  _WorkspaceSearchItem('المشروعات', '/operations-center/projects', Icons.account_tree_outlined, 'projects'),
+  _WorkspaceSearchItem('المهام', '/operations-center/tasks', Icons.task_alt_outlined, 'tasks'),
+  _WorkspaceSearchItem('قاعدة المعرفة', '/operations-center/knowledge', Icons.menu_book_outlined, 'knowledge'),
+  _WorkspaceSearchItem('الفواتير', '/finance-center/invoices', Icons.receipt_long_outlined, 'invoices'),
+  _WorkspaceSearchItem('العقود', '/business-center/contracts', Icons.description_outlined, 'contracts'),
   _WorkspaceSearchItem('المركز المالي', '/finance-center', Icons.account_balance_wallet_outlined, 'erp finance expenses'),
-  _WorkspaceSearchItem('مركز المحادثات', '/chat', Icons.forum_outlined, 'chat messages'),
-  _WorkspaceSearchItem('الموظفون والصلاحيات', '/users', Icons.manage_accounts_outlined, 'users employees permissions'),
-  _WorkspaceSearchItem('الحضور والانصراف', '/attendance', Icons.access_time_outlined, 'attendance'),
-  _WorkspaceSearchItem('الشيفتات وجداول الدوام', '/attendance/shifts', Icons.calendar_month_outlined, 'attendance shifts schedule'),
-  _WorkspaceSearchItem('الأهداف والأداء', '/targets', Icons.track_changes_outlined, 'targets performance'),
-  _WorkspaceSearchItem('التقارير والتحليلات', '/reports', Icons.assessment_outlined, 'reports analytics'),
+  _WorkspaceSearchItem('مركز المحادثات', '/people-center/chat', Icons.forum_outlined, 'chat messages'),
+  _WorkspaceSearchItem('الموظفون والصلاحيات', '/people-center/users', Icons.manage_accounts_outlined, 'users employees permissions'),
+  _WorkspaceSearchItem('الحضور والانصراف', '/people-center/attendance', Icons.access_time_outlined, 'attendance'),
+  _WorkspaceSearchItem('الشيفتات وجداول الدوام', '/people-center/attendance/shifts', Icons.calendar_month_outlined, 'attendance shifts schedule'),
+  _WorkspaceSearchItem('الأهداف والأداء', '/people-center/targets', Icons.track_changes_outlined, 'targets performance'),
+  _WorkspaceSearchItem('التقارير والتحليلات', '/control-center/reports', Icons.assessment_outlined, 'reports analytics'),
   _WorkspaceSearchItem('الإشعارات', '/notifications', Icons.notifications_none_outlined, 'notifications'),
-  _WorkspaceSearchItem('مساعد CODEX', '/ai', Icons.auto_awesome_outlined, 'ai assistant agents'),
-  _WorkspaceSearchItem('التكاملات', '/integrations', Icons.api_outlined, 'integrations api'),
-  _WorkspaceSearchItem('الأتمتة', '/automation', Icons.bolt_outlined, 'automation'),
-  _WorkspaceSearchItem('مراقبة البنية التحتية', '/infrastructure', Icons.monitor_heart_outlined, 'infrastructure monitoring'),
-  _WorkspaceSearchItem('سجل المراجعة', '/audit', Icons.security_outlined, 'audit logs'),
-  _WorkspaceSearchItem('الإعدادات', '/settings', Icons.settings_outlined, 'settings'),
-  _WorkspaceSearchItem('استيراد العملاء Excel', '/settings/excel-training', Icons.upload_file_outlined, 'excel import clients'),
+  _WorkspaceSearchItem('مساعد CODEX', '/ai-center/assistant', Icons.auto_awesome_outlined, 'ai assistant agents'),
+  _WorkspaceSearchItem('التكاملات', '/ai-center/integrations', Icons.api_outlined, 'integrations api'),
+  _WorkspaceSearchItem('الأتمتة', '/operations-center/automation', Icons.bolt_outlined, 'automation'),
+  _WorkspaceSearchItem('مراقبة البنية التحتية', '/control-center/infrastructure', Icons.monitor_heart_outlined, 'infrastructure monitoring'),
+  _WorkspaceSearchItem('سجل المراجعة', '/control-center/audit', Icons.security_outlined, 'audit logs'),
+  _WorkspaceSearchItem('الإعدادات', '/control-center/settings', Icons.settings_outlined, 'settings'),
+  _WorkspaceSearchItem('استيراد العملاء Excel', '/control-center/settings/excel-training', Icons.upload_file_outlined, 'excel import clients'),
   _WorkspaceSearchItem('الملف الشخصي', '/profile', Icons.person_outline_rounded, 'profile account'),
   _WorkspaceSearchItem('مركز السوشيال', '/social', Icons.campaign_outlined, 'social media marketing'),
 ];
@@ -1238,14 +1238,14 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                               selected: widget.selected == 0,
                               onTap: () => widget.onSelect('/home'),
                             ),
-                          if (['/clients','/crm','/sales','/contracts','/invoices'].any(canOpen)) _SidebarGroup(title: 'مركز الأعمال', icon: Icons.handshake_outlined, children: [
+                          if (['/business-center/clients','/business-center/crm','/business-center/sales','/business-center/contracts','/finance-center/invoices'].any(canOpen)) _SidebarGroup(title: 'مركز الأعمال', icon: Icons.handshake_outlined, children: [
                             if (canOpen('/business-center/clients')) _SidebarUtility(icon: Icons.people_alt_outlined, label: 'العملاء', onTap: () => widget.onSelect('/business-center/clients')),
                             if (canOpen('/business-center/crm')) _SidebarUtility(icon: Icons.hub_outlined, label: 'CRM والمتابعات', onTap: () => widget.onSelect('/business-center/crm')),
                             if (canOpen('/business-center/sales')) _SidebarUtility(icon: Icons.point_of_sale_outlined, label: 'المبيعات والعروض', onTap: () => widget.onSelect('/business-center/sales')),
                             if (canOpen('/business-center/contracts')) _SidebarUtility(icon: Icons.description_outlined, label: 'العقود', onTap: () => widget.onSelect('/business-center/contracts')),
                             if (canOpen('/finance-center/invoices')) _SidebarUtility(icon: Icons.receipt_long_outlined, label: 'الفواتير', onTap: () => widget.onSelect('/finance-center/invoices')),
                           ]),
-                          if (['/tasks','/calendar','/projects','/knowledge','/automation'].any(canOpen)) _SidebarGroup(title: 'مركز التشغيل', icon: Icons.work_outline_rounded, children: [
+                          if (['/operations-center/tasks','/operations-center/calendar','/operations-center/projects','/operations-center/knowledge','/operations-center/automation'].any(canOpen)) _SidebarGroup(title: 'مركز التشغيل', icon: Icons.work_outline_rounded, children: [
                             if (canOpen('/operations-center/tasks')) _SidebarUtility(icon: Icons.task_alt_outlined, label: 'المهام', onTap: () => widget.onSelect('/operations-center/tasks')),
                             if (canOpen('/operations-center/calendar')) _SidebarUtility(icon: Icons.calendar_month_outlined, label: 'التقويم الموحد', onTap: () => widget.onSelect('/operations-center/calendar')),
                             if (canOpen('/operations-center/projects')) _SidebarUtility(icon: Icons.account_tree_outlined, label: 'المشروعات', onTap: () => widget.onSelect('/operations-center/projects')),
