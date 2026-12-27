@@ -632,10 +632,13 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                 ),
               for (final reversal in data.reversals.take(10))
                 Builder(builder: (context) {
-                  final payment = data.payments.cast<Map<String, dynamic>?>().firstWhere(
-                    (row) => row?['id'] == reversal['payment_id'],
-                    orElse: () => null,
-                  );
+                  Map<String, dynamic>? payment;
+                  for (final row in data.payments) {
+                    if (row['id'] == reversal['payment_id']) {
+                      payment = row;
+                      break;
+                    }
+                  }
                   final projectId = payment?['project_id']?.toString();
                   final isProject = reversal['invoice_id'] == null && projectId != null;
                   final status = reversal['status']?.toString() ?? 'pending';
