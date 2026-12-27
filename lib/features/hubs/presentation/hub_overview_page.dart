@@ -24,48 +24,48 @@ class HubOverviewPage extends ConsumerWidget {
     switch (hub) {
       case CodexHub.business:
         return const [
-          _HubEntry('العملاء', 'قاعدة العملاء وملفاتهم وتواصلهم', '/clients', Icons.people_alt_outlined, [CodexPermission.viewClients]),
-          _HubEntry('CRM والمتابعات', 'الفرص والأنشطة ومتابعة العملاء', '/crm', Icons.hub_outlined, [CodexPermission.viewCrm]),
-          _HubEntry('المبيعات', 'مسار البيع والفرص وعروض الأسعار', '/sales', Icons.trending_up_rounded, [CodexPermission.viewSales]),
-          _HubEntry('العقود', 'العقود واتفاقيات العملاء', '/contracts', Icons.description_outlined, [CodexPermission.viewContracts, CodexPermission.manageContracts]),
-          _HubEntry('الفواتير', 'الفواتير والتحصيلات', '/invoices', Icons.receipt_long_outlined, [CodexPermission.viewFinance]),
+          _HubEntry('العملاء', 'قاعدة العملاء وملفاتهم وتواصلهم', '/business-center/clients', Icons.people_alt_outlined, [CodexPermission.viewClients]),
+          _HubEntry('CRM والمتابعات', 'الفرص والأنشطة ومتابعة العملاء', '/business-center/crm', Icons.hub_outlined, [CodexPermission.viewCrm]),
+          _HubEntry('المبيعات', 'مسار البيع والفرص وعروض الأسعار', '/business-center/sales', Icons.trending_up_rounded, [CodexPermission.viewSales]),
+          _HubEntry('العقود', 'العقود واتفاقيات العملاء', '/business-center/contracts', Icons.description_outlined, [CodexPermission.viewContracts, CodexPermission.manageContracts]),
+          _HubEntry('الفواتير', 'الفواتير والتحصيلات', '/business-center/invoices', Icons.receipt_long_outlined, [CodexPermission.viewFinance]),
         ];
       case CodexHub.operations:
         return const [
-          _HubEntry('المشروعات', 'تنظيم مراحل التنفيذ والتسليم', '/projects', Icons.account_tree_outlined, [CodexPermission.viewProjects, CodexPermission.manageProjects]),
-          _HubEntry('المهام', 'المهام والمسؤوليات والأولويات', '/tasks', Icons.task_alt_outlined, [CodexPermission.viewTasks, CodexPermission.manageTasks]),
-          _HubEntry('التقويم', 'مواعيد العمل والجدول الموحد', '/calendar', Icons.calendar_month_outlined, [CodexPermission.viewTasks, CodexPermission.viewProjects, CodexPermission.viewSocial]),
-          _HubEntry('قاعدة المعرفة', 'المستندات والمراجع الداخلية', '/knowledge', Icons.menu_book_outlined, [CodexPermission.viewKnowledge, CodexPermission.manageKnowledge]),
-          _HubEntry('الأتمتة', 'قواعد التشغيل والتنفيذ الآلي', '/automation', Icons.bolt_outlined, [CodexPermission.viewAutomation]),
+          _HubEntry('المشروعات', 'تنظيم مراحل التنفيذ والتسليم', '/operations-center/projects', Icons.account_tree_outlined, [CodexPermission.viewProjects, CodexPermission.manageProjects]),
+          _HubEntry('المهام', 'المهام والمسؤوليات والأولويات', '/operations-center/tasks', Icons.task_alt_outlined, [CodexPermission.viewTasks, CodexPermission.manageTasks]),
+          _HubEntry('التقويم', 'مواعيد العمل والجدول الموحد', '/operations-center/calendar', Icons.calendar_month_outlined, [CodexPermission.viewTasks, CodexPermission.viewProjects, CodexPermission.viewSocial]),
+          _HubEntry('قاعدة المعرفة', 'المستندات والمراجع الداخلية', '/operations-center/knowledge', Icons.menu_book_outlined, [CodexPermission.viewKnowledge, CodexPermission.manageKnowledge]),
+          _HubEntry('الأتمتة', 'قواعد التشغيل والتنفيذ الآلي', '/operations-center/automation', Icons.bolt_outlined, [CodexPermission.viewAutomation]),
         ];
       case CodexHub.people:
         return const [
-          _HubEntry('إدارة الفريق', 'المستخدمون والأدوار والصلاحيات', '/users', Icons.groups_2_outlined, [CodexPermission.manageUsers]),
-          _HubEntry('المحادثات', 'التواصل الداخلي للفريق', '/chat', Icons.forum_outlined, [CodexPermission.viewChat]),
-          _HubEntry('الحضور', 'الحضور والانصراف والمراجعات', '/attendance', Icons.access_time_rounded, [CodexPermission.viewAttendance, CodexPermission.viewAllAttendance, CodexPermission.manageAttendance, CodexPermission.reviewAttendance]),
-          _HubEntry('الأهداف والأداء', 'متابعة المستهدفات والإنجاز', '/targets', Icons.track_changes_outlined, [CodexPermission.viewTargets]),
+          _HubEntry('إدارة الفريق', 'المستخدمون والأدوار والصلاحيات', '/people-center/users', Icons.groups_2_outlined, [CodexPermission.manageUsers]),
+          _HubEntry('المحادثات', 'التواصل الداخلي للفريق', '/people-center/chat', Icons.forum_outlined, [CodexPermission.viewChat]),
+          _HubEntry('الحضور', 'الحضور والانصراف والمراجعات', '/people-center/attendance', Icons.access_time_rounded, [CodexPermission.viewAttendance, CodexPermission.viewAllAttendance, CodexPermission.manageAttendance, CodexPermission.reviewAttendance]),
+          _HubEntry('الأهداف والأداء', 'متابعة المستهدفات والإنجاز', '/people-center/targets', Icons.track_changes_outlined, [CodexPermission.viewTargets]),
         ];
       case CodexHub.finance:
         return const [
-          _HubEntry('المالية', 'المدفوعات والتكاليف والمصروفات', '/erp', Icons.account_balance_wallet_outlined, [CodexPermission.viewErp, CodexPermission.viewFinance, CodexPermission.viewSubscriptions, CodexPermission.manageSubscriptions]),
-          _HubEntry('الفواتير', 'فواتير العملاء وحالات التحصيل', '/invoices', Icons.receipt_long_outlined, [CodexPermission.viewFinance]),
-          _HubEntry('المبيعات', 'الفرص وعروض الأسعار المرتبطة بالإيراد', '/sales', Icons.point_of_sale_outlined, [CodexPermission.viewSales]),
-          _HubEntry('التقارير', 'تقارير الإيرادات والأداء', '/reports', Icons.analytics_outlined, [CodexPermission.viewReports]),
+          _HubEntry('المالية', 'المدفوعات والتكاليف والمصروفات', '/finance-center/erp', Icons.account_balance_wallet_outlined, [CodexPermission.viewErp, CodexPermission.viewFinance, CodexPermission.viewSubscriptions, CodexPermission.manageSubscriptions]),
+          _HubEntry('الفواتير', 'فواتير العملاء وحالات التحصيل', '/business-center/invoices', Icons.receipt_long_outlined, [CodexPermission.viewFinance]),
+          _HubEntry('المبيعات', 'الفرص وعروض الأسعار المرتبطة بالإيراد', '/business-center/sales', Icons.point_of_sale_outlined, [CodexPermission.viewSales]),
+          _HubEntry('التقارير', 'تقارير الإيرادات والأداء', '/finance-center/reports', Icons.analytics_outlined, [CodexPermission.viewReports]),
         ];
       case CodexHub.ai:
         return const [
-          _HubEntry('المساعد الذكي', 'اسأل CODEX عن بيانات العمل', '/ai', Icons.auto_awesome_outlined, [CodexPermission.viewAi]),
-          _HubEntry('الأتمتة', 'تشغيل الإجراءات بناءً على الأحداث', '/automation', Icons.bolt_outlined, [CodexPermission.viewAutomation]),
-          _HubEntry('قاعدة المعرفة', 'المصادر التي يستند إليها الذكاء', '/knowledge', Icons.menu_book_outlined, [CodexPermission.viewKnowledge, CodexPermission.manageKnowledge]),
-          _HubEntry('التكاملات', 'ربط الخدمات ومصادر البيانات', '/integrations', Icons.integration_instructions_outlined, [CodexPermission.viewIntegrations]),
+          _HubEntry('المساعد الذكي', 'اسأل CODEX عن بيانات العمل', '/ai-center/assistant', Icons.auto_awesome_outlined, [CodexPermission.viewAi]),
+          _HubEntry('الأتمتة', 'تشغيل الإجراءات بناءً على الأحداث', '/operations-center/automation', Icons.bolt_outlined, [CodexPermission.viewAutomation]),
+          _HubEntry('قاعدة المعرفة', 'المصادر التي يستند إليها الذكاء', '/operations-center/knowledge', Icons.menu_book_outlined, [CodexPermission.viewKnowledge, CodexPermission.manageKnowledge]),
+          _HubEntry('التكاملات', 'ربط الخدمات ومصادر البيانات', '/ai-center/integrations', Icons.integration_instructions_outlined, [CodexPermission.viewIntegrations]),
         ];
       case CodexHub.control:
         return const [
-          _HubEntry('المراقبة', 'حالة النظام والخدمات', '/infrastructure', Icons.monitor_heart_outlined, [CodexPermission.viewInfrastructure]),
-          _HubEntry('التقارير', 'مؤشرات الأداء والتقارير', '/reports', Icons.assessment_outlined, [CodexPermission.viewReports]),
-          _HubEntry('الموافقات', 'الطلبات التي تحتاج مراجعة', '/approvals', Icons.fact_check_outlined, [CodexPermission.manageAttendance, CodexPermission.reviewAttendance, CodexPermission.manageTargets, CodexPermission.manageFinance, CodexPermission.manageAi, CodexPermission.manageKnowledge]),
-          _HubEntry('سجل التدقيق', 'الأحداث الإدارية والتغييرات', '/audit', Icons.policy_outlined, [CodexPermission.viewAuditLogs]),
-          _HubEntry('الإعدادات', 'إعدادات مساحة العمل', '/settings', Icons.settings_outlined, [CodexPermission.viewSettings]),
+          _HubEntry('المراقبة', 'حالة النظام والخدمات', '/control-center/infrastructure', Icons.monitor_heart_outlined, [CodexPermission.viewInfrastructure]),
+          _HubEntry('التقارير', 'مؤشرات الأداء والتقارير', '/finance-center/reports', Icons.assessment_outlined, [CodexPermission.viewReports]),
+          _HubEntry('الموافقات', 'الطلبات التي تحتاج مراجعة', '/control-center/approvals', Icons.fact_check_outlined, [CodexPermission.manageAttendance, CodexPermission.reviewAttendance, CodexPermission.manageTargets, CodexPermission.manageFinance, CodexPermission.manageAi, CodexPermission.manageKnowledge]),
+          _HubEntry('سجل التدقيق', 'الأحداث الإدارية والتغييرات', '/control-center/audit', Icons.policy_outlined, [CodexPermission.viewAuditLogs]),
+          _HubEntry('الإعدادات', 'إعدادات مساحة العمل', '/control-center/settings', Icons.settings_outlined, [CodexPermission.viewSettings]),
         ];
     }
   }
