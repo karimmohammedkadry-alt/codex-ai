@@ -76,7 +76,7 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
   }
 
   void _refresh() {
-    if (!widget.canView) return;
+    if (!mounted || !widget.canView) return;
     setState(() => _future = _load());
   }
   String _status(String? value) => switch(value) {
