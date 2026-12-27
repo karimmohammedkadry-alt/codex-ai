@@ -274,3 +274,11 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - Finance reversal history now loads the project target, request key, and review timestamp introduced by the project-reversal migration. Project labels prefer the reversal's explicit project link and fall back to the original payment relationship.
 - Contract document upload now checks that its dialog remains mounted after file selection/read and after Storage upload. If the dialog closes before the database insert, the newly uploaded object is removed; after a successful insert, a closed dialog is not updated or reported as a failed upload.
 - These are source-only changes on the active branch. The three sales/finance migrations remain unapplied to Production; no tests, analyzer, build, deploy, or Production writes were run.
+
+
+### Social account action lifecycle hardening — branch-only (2026-12-28)
+
+- Social account dashboard permission checks now stop safely if the page is disposed while permissions are loading.
+- Account metric dialogs and deactivation confirmation are checked again after their asynchronous waits before accessing providers or updating state.
+- Dashboard refresh is guarded against calls after disposal; an in-flight initial load exits safely if the page closes while permissions are resolving.
+- No OAuth flow, provider token, sync job, external API call, Production setting, or deployment was changed or triggered by this UI-only patch.
