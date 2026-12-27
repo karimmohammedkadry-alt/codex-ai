@@ -783,9 +783,25 @@ class _HubNavigationBar extends StatelessWidget {
               _ => item.label,
             } : item.label;
             return ChoiceChip(
-              avatar: Icon(item.icon, size: 16),
-              label: Text(label),
+              avatar: Icon(
+                item.icon,
+                size: 17,
+                color: selected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+              ),
+              label: Text(
+                label,
+                style: TextStyle(
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected ? theme.colorScheme.primary : theme.colorScheme.onSurface,
+                ),
+              ),
               selected: selected,
+              selectedColor: theme.colorScheme.primary.withOpacity(.12),
+              backgroundColor: theme.colorScheme.surface,
+              side: BorderSide(
+                color: selected ? theme.colorScheme.primary.withOpacity(.45) : theme.colorScheme.outlineVariant,
+              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               showCheckmark: false,
               onSelected: (_) {
                 if (!selected) {
