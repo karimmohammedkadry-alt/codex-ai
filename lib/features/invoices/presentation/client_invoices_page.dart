@@ -314,6 +314,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final uid=db?.auth.currentUser?.id;
   if(db==null||uid==null)return;
   final policy=await ref.read(accessPolicyProvider.future);
+  if(!mounted)return;
   if(policy?.allows(CodexPermission.manageFinance)!=true ||
      policy?.allows(CodexPermission.viewFinance)!=true){
    _message(codexText(context, 'لا تملك صلاحية إرفاق إيصالات الدفعات.'));
@@ -357,6 +358,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
 
  Future<void> _requestReversal(Map<String,dynamic> payment,_InvoiceData data) async {
   final policy=await ref.read(accessPolicyProvider.future);
+  if(!mounted)return;
   if(policy?.allows(CodexPermission.manageFinance)!=true ||
      policy?.allows(CodexPermission.viewFinance)!=true){
    _message(codexText(context, 'لا تملك صلاحية طلب عكس القيد.'));
@@ -383,6 +385,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
 
  Future<void> _reviewReversal(Map<String,dynamic> reversal,String decision) async {
   final policy=await ref.read(accessPolicyProvider.future);
+  if(!mounted)return;
   if(policy?.allows(CodexPermission.manageFinance)!=true ||
      policy?.allows(CodexPermission.viewFinance)!=true){
    _message(codexText(context, 'لا تملك صلاحية مراجعة عكس القيد.'));
@@ -403,6 +406,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
 
  Future<void> _setStatus(Map<String,dynamic> invoice,String status)async{
   final policy=await ref.read(accessPolicyProvider.future);
+  if(!mounted)return;
   if(policy?.allows(CodexPermission.manageFinance)!=true ||
      policy?.allows(CodexPermission.viewFinance)!=true){
    _message(codexText(context, 'لا تملك صلاحية تعديل حالة الفاتورة.'));
