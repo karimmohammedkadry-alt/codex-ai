@@ -373,51 +373,117 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
               Divider(height: 26),
               Text(codexText(context, 'آخر المدفوعات'), style: TextStyle(fontWeight: FontWeight.w800)),
               if (data.payments.isEmpty) Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text(codexText(context, 'لا توجد مدفوعات مسجلة بعد.'))),
-              for (final payment in data.payments.take(8))
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.receipt_outlined),
-                  title: Text(clientNames[payment['client_id']] ?? projectNames[payment['project_id']] ?? codexText(context, 'دفعة مشروع')),
-                  subtitle: Text('${codexText(context, _paymentType(payment['payment_type']))} • ${codexText(context, payment['status'] == 'paid' ? 'مدفوعة' : payment['status'] == 'void' ? 'ملغاة' : 'معلقة')}'),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                      if (canManage && payment['status'] == 'pending' && payment['invoice_id'] == null)
-                        PopupMenuButton<String>(
-                          tooltip: codexText(context, 'إدارة الدفعة'),
-                          onSelected: (value) => _setPaymentStatus(payment, value),
-                          itemBuilder: (_) => [
-                            PopupMenuItem(value: 'paid', child: Text(codexText(context, 'تأكيد التحصيل'))),
-                            PopupMenuItem(value: 'void', child: Text(codexText(context, 'إلغاء الدفعة'))),
-                          ],
-                        ),
+              if (MediaQuery.sizeOf(context).width >= 1000)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: DataTable(
+                    columns: [
+                      DataColumn(label: Text(codexText(context, 'العميل / المشروع'))),
+                      DataColumn(label: Text(codexText(context, 'نوع الدفعة'))),
+                      DataColumn(label: Text(codexText(context, 'الحالة'))),
+                      DataColumn(label: Text(codexText(context, 'المبلغ'))),
+                      DataColumn(label: Text(codexText(context, 'الإجراءات'))),
                     ],
+                    rows: data.payments.take(8).map((payment) => DataRow(cells: [
+                      DataCell(SizedBox(width: 190, child: Text(
+                        clientNames[payment['client_id']] ?? projectNames[payment['project_id']] ?? codexText(context, 'دفعة مشروع'),
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                      ))),
+                      DataCell(Text(codexText(context, _paymentType(payment['payment_type'])))),
+                      DataCell(Text(codexText(context, payment['status'] == 'paid' ? 'مدفوعة' : payment['status'] == 'void' ? 'ملغاة' : 'معلقة'))),
+                      DataCell(Text('${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP}', style: const TextStyle(fontWeight: FontWeight.w800))),
+                      DataCell(canManage && payment['status'] == 'pending' && payment['invoice_id'] == null
+                          ? PopupMenuButton<String>(
+                              tooltip: codexText(context, 'إدارة الدفعة'),
+                              onSelected: (value) => _setPaymentStatus(payment, value),
+                              itemBuilder: (_) => [
+                                PopupMenuItem(value: 'paid', child: Text(codexText(context, 'تأكيد التحصيل'))),
+                                PopupMenuItem(value: 'void', child: Text(codexText(context, 'إلغاء الدفعة'))),
+                              ],
+                            )
+                          : const SizedBox.shrink()),
+                    ])).toList(),
                   ),
-                ),
+                )
+              else
+                for (final payment in data.payments.take(8))
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.receipt_outlined),
+                    title: Text(clientNames[payment['client_id']] ?? projectNames[payment['project_id']] ?? codexText(context, 'دفعة مشروع')),
+                    subtitle: Text('${codexText(context, _paymentType(payment['payment_type']))} • ${codexText(context, payment['status'] == 'paid' ? 'مدفوعة' : payment['status'] == 'void' ? 'ملغاة' : 'معلقة')}'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        if (canManage && payment['status'] == 'pending' && payment['invoice_id'] == null)
+                          PopupMenuButton<String>(
+                            tooltip: codexText(context, 'إدارة الدفعة'),
+                            onSelected: (value) => _setPaymentStatus(payment, value),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(value: 'paid', child: Text(codexText(context, 'تأكيد التحصيل'))),
+                              PopupMenuItem(value: 'void', child: Text(codexText(context, 'إلغاء الدفعة'))),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
               Divider(height: 26),
               Text(codexText(context, 'آخر المصروفات التشغيلية'), style: TextStyle(fontWeight: FontWeight.w800)),
               if (data.expenses.isEmpty) Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text(codexText(context, 'لا توجد مصروفات مسجلة بعد.'))),
-              for (final expense in data.expenses.take(8))
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.money_off_csred_outlined),
-                  title: Text(expense['title'] as String? ?? codexText(context, 'مصروف')),
-                  subtitle: Text('${codexText(context, _expenseCategory(expense['category']))} • ${expense['expense_date']} • ${expense['project_id'] == null ? codexText(context, 'مصروف عام') : projectNames[expense['project_id']] ?? codexText(context, 'مشروع مرتبط')}'),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('${(expense['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${expense['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                      if (canManage) IconButton(
+              if (MediaQuery.sizeOf(context).width >= 1000)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: DataTable(
+                    columns: [
+                      DataColumn(label: Text(codexText(context, 'المصروف'))),
+                      DataColumn(label: Text(codexText(context, 'التصنيف'))),
+                      DataColumn(label: Text(codexText(context, 'المشروع'))),
+                      DataColumn(label: Text(codexText(context, 'التاريخ'))),
+                      DataColumn(label: Text(codexText(context, 'المبلغ'))),
+                      DataColumn(label: Text(codexText(context, 'الإجراءات'))),
+                    ],
+                    rows: data.expenses.take(8).map((expense) => DataRow(cells: [
+                      DataCell(SizedBox(width: 170, child: Text(
+                        expense['title'] as String? ?? codexText(context, 'مصروف'),
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                      ))),
+                      DataCell(Text(codexText(context, _expenseCategory(expense['category'])))),
+                      DataCell(SizedBox(width: 150, child: Text(
+                        expense['project_id'] == null ? codexText(context, 'مصروف عام') : projectNames[expense['project_id']] ?? codexText(context, 'مشروع مرتبط'),
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                      ))),
+                      DataCell(Text(expense['expense_date']?.toString() ?? '—')),
+                      DataCell(Text('${(expense['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${expense['currency'] ?? 'EGP}', style: const TextStyle(fontWeight: FontWeight.w800))),
+                      DataCell(canManage ? IconButton(
                         tooltip: codexText(context, 'تعديل المصروف'),
                         onPressed: () => _editExpense(expense, data.projects),
                         icon: const Icon(Icons.edit_outlined, size: 19),
-                      ),
-                    ],
+                      ) : const SizedBox.shrink()),
+                    ])).toList(),
                   ),
-                ),
+                )
+              else
+                for (final expense in data.expenses.take(8))
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.money_off_csred_outlined),
+                    title: Text(expense['title'] as String? ?? codexText(context, 'مصروف')),
+                    subtitle: Text('${codexText(context, _expenseCategory(expense['category']))} • ${expense['expense_date']} • ${expense['project_id'] == null ? codexText(context, 'مصروف عام') : projectNames[expense['project_id']] ?? codexText(context, 'مشروع مرتبط')}'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('${(expense['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${expense['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        if (canManage) IconButton(
+                          tooltip: codexText(context, 'تعديل المصروف'),
+                          onPressed: () => _editExpense(expense, data.projects),
+                          icon: const Icon(Icons.edit_outlined, size: 19),
+                        ),
+                      ],
+                    ),
+                  ),
             ]),
           ),
         );
