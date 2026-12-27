@@ -111,14 +111,14 @@ The following social OAuth/sync functions were deployed to production in Phase 6
 - `social-sync`
 - `social-sync-scheduler`
 
-The connected Production project was rechecked on 2026-12-28 and reported **14 ACTIVE Edge Functions**. Relevant AI functions are:
+The connected Production project was rechecked on 2026-12-28 and returned **13 ACTIVE Edge Functions** in the current inventory. Relevant AI functions are:
 - `codex-ai-assistant`: ACTIVE version 19 (`verify_jwt=true`).
 - `codex-ai-agent-runtime`: ACTIVE version 15 (`verify_jwt=true`).
 - `codex-ai-automation-worker`: ACTIVE version 3 (`verify_jwt=false`; the worker validates its dedicated request secret itself).
 
 The assistant source supports free-tier provider routing/fallback for OpenRouter, Groq, Cloudflare, and Gemini, gated by the corresponding provider secrets and explicit `CODEX_*_FREE_TIER_CONFIRMED=true` flags. Production secret values cannot be read during this inventory, and a successful model response has **not** yet been verified. The last recorded Agent run failed because no confirmed free AI provider was configured. Do not describe AI Agent execution as production-verified until an authenticated Owner plan-only run succeeds.
 
-The Production function inventory also lists `codex-automation-engine` as ACTIVE version 9; its operational behavior must be checked separately before describing it as a live automation processor. Do not infer that every active function is enabled for business use.
+`codex-automation-engine` appears as ACTIVE version 9 in Supabase metadata, but both the deployed source and repository source return HTTP 410 with a retired-endpoint response. This is an intentionally retained, non-operational endpoint; the ACTIVE metadata status does not mean it processes automation. Database triggers enqueue automation events. Do not infer that every ACTIVE function is enabled for business use.
 
 Do not treat Meta/TikTok account authorization or provider synchronization as production-ready until their required server-side secrets are configured and a real account connection/sync is tested. Required secrets include META_APP_ID, META_APP_SECRET, META_GRAPH_API_VERSION, TIKTOK_CLIENT_KEY, and TIKTOK_CLIENT_SECRET.
 
