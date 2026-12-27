@@ -303,7 +303,7 @@ class AccessPolicy {
     if (location == '/ai-center') {
       return allows(CodexPermission.viewAi) || allows(CodexPermission.manageAi) || allows(CodexPermission.viewAutomation) ||
           allows(CodexPermission.manageAutomation) || allows(CodexPermission.viewKnowledge) ||
-          allows(CodexPermission.viewIntegrations) || allows(CodexPermission.manageIntegrations);
+          allows(CodexPermission.manageKnowledge) || allows(CodexPermission.viewIntegrations) || allows(CodexPermission.manageIntegrations);
     }
     if (location == '/control-center') {
       return allows(CodexPermission.viewInfrastructure) || allows(CodexPermission.viewReports) ||
