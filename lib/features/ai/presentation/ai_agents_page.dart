@@ -122,7 +122,7 @@ class _AiAgentsPageState extends ConsumerState<AiAgentsPage> {
                       ),
                     ]),
                     Text(
-                      codexText(context, 'افحص إعدادات الربط والمجانية بدون عرض أو كشف أي مفاتيح API.'),
+                      codexText(context, 'يعرض اكتمال الإعداد وإقرار المجانية فقط، بدون كشف المفاتيح أو إرسال طلب تجريبي للمزود.'),
                       style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5),
                     ),
                     const SizedBox(height: 12),
@@ -153,7 +153,7 @@ class _AiAgentsPageState extends ConsumerState<AiAgentsPage> {
                           final details = <String>[
                             if (model.isNotEmpty) model,
                             if (missing.isNotEmpty) (isArabic ? 'ناقص: ' : 'Missing: ') + missing.join(', '),
-                            if (missing.isEmpty && ready) (isArabic ? 'جاهز للاستخدام' : 'Ready to use'),
+                            if (missing.isEmpty && ready) (isArabic ? 'الإعداد مكتمل' : 'Configuration complete'),
                           ];
                           return ListTile(
                             dense: true,
@@ -165,7 +165,7 @@ class _AiAgentsPageState extends ConsumerState<AiAgentsPage> {
                             title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
                             subtitle: Text(details.join(' • ')),
                             trailing: Text(
-                              ready ? (isArabic ? 'جاهز' : 'Ready') : (isArabic ? 'غير جاهز' : 'Not ready'),
+                              ready ? (isArabic ? 'مكتمل' : 'Configured') : (isArabic ? 'غير مكتمل' : 'Incomplete'),
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 color: ready ? Colors.green : theme.colorScheme.error,
