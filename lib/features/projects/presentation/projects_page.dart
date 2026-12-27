@@ -139,16 +139,38 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
               return const CodexLoadingSkeleton();
             }
             if (snapshot.hasError) {
+              final theme = Theme.of(context);
               return Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.account_tree_outlined, size: 44),
-                    const SizedBox(height: 10),
-                    Text(codexText(context, 'تعذر تحميل المشروعات')),
-                    Text('${snapshot.error}', textAlign: TextAlign.center),
-                    TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
-                  ]),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.cloud_off_outlined,
+                          size: 42, color: theme.colorScheme.error),
+                      const SizedBox(height: 12),
+                      Text(
+                        codexText(context, 'تعذر تحميل المشروعات'),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        codexText(context, 'تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      FilledButton.icon(
+                        onPressed: _refresh,
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: Text(codexText(context, 'إعادة المحاولة')),
+                      ),
+                    ]),
+                  ),
                 ),
               );
             }
