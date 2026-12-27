@@ -968,6 +968,9 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
   }
 
   Future<void> _changeTaskStatus(Map<String, dynamic> task, String status) async {
+    if (!const {'todo', 'in_progress', 'blocked', 'done', 'cancelled'}.contains(status)) {
+      return;
+    }
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     final canUpdate = policy?.allows(CodexPermission.manageTasks) == true &&
@@ -1012,6 +1015,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         taskItem,
         nextStatus,
       );
+      if (!mounted) return;
       final queued = await ref.read(offlineTaskStatusQueueProvider.future);
       final taskId = task['id'].toString();
       final pendingForTask = queued.any((operation) =>
