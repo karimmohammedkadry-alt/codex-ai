@@ -827,11 +827,11 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                   isExpanded: true,
                   value: dependencyType,
                   decoration: InputDecoration(labelText: codexText(context, 'نوع الاعتماد')),
-                  items: const [
-                    DropdownMenuItem(value: 'finish_to_start', child: Text('انتهاء إلى بدء (FS)')),
-                    DropdownMenuItem(value: 'start_to_start', child: Text('بدء إلى بدء (SS)')),
-                    DropdownMenuItem(value: 'finish_to_finish', child: Text('انتهاء إلى انتهاء (FF)')),
-                    DropdownMenuItem(value: 'start_to_finish', child: Text('بدء إلى انتهاء (SF)')),
+                  items: [
+                    DropdownMenuItem(value: 'finish_to_start', child: Text(codexText(context, 'انتهاء إلى بدء (FS)'))),
+                    DropdownMenuItem(value: 'start_to_start', child: Text(codexText(context, 'بدء إلى بدء (SS)'))),
+                    DropdownMenuItem(value: 'finish_to_finish', child: Text(codexText(context, 'انتهاء إلى انتهاء (FF)'))),
+                    DropdownMenuItem(value: 'start_to_finish', child: Text(codexText(context, 'بدء إلى انتهاء (SF)'))),
                   ],
                   onChanged: (next) => setDialogState(() {
                     dependencyType = next ?? 'finish_to_start';
@@ -1212,17 +1212,17 @@ class _ProjectTimeline extends StatelessWidget {
       addDate(task['due_at']);
     }
 
-    if (dates.isEmpty) {
+    if (dates.isEmpty && dependencies.isEmpty) {
       return Card(
         child: Padding(
           padding: EdgeInsets.all(14),
-          child: Text(codexText(context, 'لم يتم تحديد تواريخ للجدول الزمني بعد.')),
+          child: Text(codexText(context, 'لم يتم تحديد تواريخ أو روابط اعتماد للجدول الزمني بعد.')),
         ),
       );
     }
 
-    var rangeStart = dates.first;
-    var rangeEnd = dates.first;
+    var rangeStart = dates.isEmpty ? DateTime.now() : dates.first;
+    var rangeEnd = rangeStart;
     for (final date in dates.skip(1)) {
       if (date.isBefore(rangeStart)) rangeStart = date;
       if (date.isAfter(rangeEnd)) rangeEnd = date;
