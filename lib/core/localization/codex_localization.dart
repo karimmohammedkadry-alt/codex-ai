@@ -1983,6 +1983,12 @@ const Map<String, String> _codexEnglish = {
   "تاريخ الإضافة": "Created",
   "العميل / المشروع": "Client / project",
   "المصروف": "Expense",
+  "الإزاحة بالدقائق": "Lag (minutes)",
+  "من 0 إلى 525600 دقيقة": "From 0 to 525600 minutes",
+  "انتهاء إلى بدء (FS)": "Finish to Start (FS)",
+  "بدء إلى بدء (SS)": "Start to Start (SS)",
+  "انتهاء إلى انتهاء (FF)": "Finish to Finish (FF)",
+  "بدء إلى انتهاء (SF)": "Start to Finish (SF)",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
