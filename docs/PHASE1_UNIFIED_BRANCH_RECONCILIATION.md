@@ -111,7 +111,7 @@ Implemented:
 - Added a new CODEX geometric mark as Android adaptive launcher icon for Android 8+ and a vector fallback for earlier Android versions; application label is now CODEX. The app ID remains `com.codex.system`.
 - Verified by source inspection that the shell already uses a broad set of Material icons (152 icon references in `app_shell.dart`) and the hub secondary navigation includes a relevant icon for each destination. No third-party icon dependency was added.
 
-Visual verification is still pending a real Flutter build and screenshots on light/dark modes and different screen sizes. Existing screens may contain hard-coded colors outside the shared theme; these need a page-by-page audit before claiming full theme consistency.
+Visual verification is still pending a real Flutter build and screenshots on light/dark modes and different screen sizes. Existing screens may contain hard-coded colors outside the shared theme; these need a page-by-page audit before claiming full theme consistency. The shell navigation currently has 152 Material icon references, and the hub secondary-navigation chips now apply explicit selected/unselected icon and label colors, border, spacing and shape for a more consistent hierarchy.
 
 ## 9. Verification status and exit gate
 
