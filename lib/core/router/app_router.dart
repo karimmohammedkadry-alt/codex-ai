@@ -113,7 +113,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'crm', builder: (context, state) => const CrmPage()),
           GoRoute(path: 'sales', builder: (context, state) => const SalesPipelinePage()),
           GoRoute(path: 'contracts', builder: (context, state) => const ClientContractsPage()),
-          GoRoute(path: 'invoices', builder: (context, state) => const ClientInvoicesPage()),
+          GoRoute(path: 'invoices', redirect: (context, state) => '/finance-center/invoices'),
         ]),
         GoRoute(path: '/operations-center', name: 'operations-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.operations), routes: [
           GoRoute(path: 'projects', builder: (context, state) => const ProjectsPage(), routes: [GoRoute(path: ':projectId/lifecycle', builder: (context, state) => ProjectLifecyclePage(projectId: state.pathParameters['projectId']!))]),
