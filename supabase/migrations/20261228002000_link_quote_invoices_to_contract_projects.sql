@@ -195,7 +195,8 @@ begin
 
   -- Link any still-draft invoice from this quotation to the newly-created
   -- project and contract. Issued invoices are intentionally not rewritten.
-  if c.source_quotation_id is not null then
+  if c.source_quotation_id is not null
+     and private.has_codex_permission('finance.manage') then
     update public.client_invoices
        set contract_id = p_contract_id,
            project_id = v_project_id,
