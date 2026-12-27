@@ -128,6 +128,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
 
   Future<void> _createTarget() async {
     final policy = await ref.read(accessPolicyProvider.future);
+    if (!mounted) return;
     if (!policy.allows(CodexPermission.viewTargets) ||
         !policy.allows(CodexPermission.manageTargets) ||
         !policy.allows(CodexPermission.viewTeam)) {
@@ -168,6 +169,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
 
   Future<void> _submitProgress(Map<String, dynamic> target) async {
     final policy = await ref.read(accessPolicyProvider.future);
+    if (!mounted) return;
     final currentUid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     if (!policy.allows(CodexPermission.viewTargets) ||
         target['employee_uid']?.toString() != currentUid) {
@@ -209,6 +211,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
       return;
     }
     final policy = await ref.read(accessPolicyProvider.future);
+    if (!mounted) return;
     if (!policy.allows(CodexPermission.viewTargets) ||
         !policy.allows(CodexPermission.manageTargets)) {
       _message(codexText(context, 'لا تملك صلاحية مراجعة إنجازات الموظفين.'));
