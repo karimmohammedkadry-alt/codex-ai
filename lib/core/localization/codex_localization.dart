@@ -742,7 +742,7 @@ const Map<String, String> _codexEnglish = {
   "الدور يحدد مستوى الوصول، والقسم يحدد طبيعة العمل.": "The role defines access level, while the department defines the type of work.",
   "الدور داخل النظام": "System role",
   "Owner — المالك (إجراء خاص)": "Owner — system owner (restricted)",
-  "Admin — مدير": "Admin — Manager",
+  "Manager — مدير": "Manager",
   "Employee — موظف": "Employee",
   "القسم الوظيفي": "Department",
   "Sales — المبيعات": "Sales",
