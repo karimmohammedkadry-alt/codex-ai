@@ -16,11 +16,12 @@ class AppShell extends ConsumerWidget {
 
   static const destinations = <_ShellDestination>[
     _ShellDestination(label: 'الرئيسية', icon: Icons.space_dashboard_outlined, selectedIcon: Icons.space_dashboard_rounded, location: '/home'),
-    _ShellDestination(label: 'الأعمال', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/clients'),
-    _ShellDestination(label: 'التشغيل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/tasks'),
+    _ShellDestination(label: 'الأعمال', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/business-center'),
+    _ShellDestination(label: 'التشغيل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/operations-center'),
     _ShellDestination(label: 'السوشيال', icon: Icons.campaign_outlined, selectedIcon: Icons.campaign_rounded, location: '/social'),
-    _ShellDestination(label: 'الفريق', icon: Icons.groups_2_outlined, selectedIcon: Icons.groups_2_rounded, location: '/chat'),
-    _ShellDestination(label: 'التحكم', icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings_rounded, location: '/settings'),
+    _ShellDestination(label: 'الفريق', icon: Icons.groups_2_outlined, selectedIcon: Icons.groups_2_rounded, location: '/people-center'),
+    _ShellDestination(label: 'التحكم', icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings_rounded, location: '/control-center'),
+    _ShellDestination(label: 'المالية', icon: Icons.account_balance_wallet_outlined, selectedIcon: Icons.account_balance_wallet_rounded, location: '/finance-center'),
   ];
 
   int _selectedIndex(String location) {
@@ -31,9 +32,11 @@ class AppShell extends ConsumerWidget {
     if (location.startsWith('/tasks') || location.startsWith('/calendar') || location.startsWith('/projects') ||
         location.startsWith('/knowledge') || location.startsWith('/automation')) return 2;
     if (location.startsWith('/social')) return 3;
-    if (location.startsWith('/chat') || location.startsWith('/attendance') ||
+
+    if (location.startsWith('/people-center') || location.startsWith('/chat') || location.startsWith('/attendance') ||
         location.startsWith('/targets') || location.startsWith('/users')) return 4;
-    if (location.startsWith('/settings') || location.startsWith('/profile') ||
+    if (location.startsWith('/finance-center')) return 6;
+    if (location.startsWith('/control-center') || location.startsWith('/settings') || location.startsWith('/profile') ||
         location.startsWith('/reports') || location.startsWith('/erp') ||
         location.startsWith('/notifications') || location.startsWith('/ai') ||
         location.startsWith('/integrations') || location.startsWith('/infrastructure') ||
@@ -690,6 +693,63 @@ class _HubNavItem {
 }
 
 List<_HubNavItem> _hubItemsForLocation(String location) {
+  if (['/business-center','/clients','/crm','/sales','/contracts','/invoices'].any(location.startsWith)) {
+    return const [
+      _HubNavItem('نظرة عامة', '/business-center', Icons.dashboard_outlined),
+      _HubNavItem('العملاء', '/clients', Icons.people_alt_outlined),
+      _HubNavItem('CRM والمتابعات', '/crm', Icons.hub_outlined),
+      _HubNavItem('المبيعات', '/sales', Icons.trending_up_rounded),
+      _HubNavItem('العقود', '/contracts', Icons.description_outlined),
+      _HubNavItem('الفواتير', '/invoices', Icons.receipt_long_outlined),
+    ];
+  }
+  if (['/operations-center','/tasks','/calendar','/projects','/knowledge','/automation'].any(location.startsWith)) {
+    return const [
+      _HubNavItem('نظرة عامة', '/operations-center', Icons.dashboard_outlined),
+      _HubNavItem('المشروعات', '/projects', Icons.account_tree_outlined),
+      _HubNavItem('المهام', '/tasks', Icons.task_alt_outlined),
+      _HubNavItem('التقويم', '/calendar', Icons.calendar_month_outlined),
+      _HubNavItem('قاعدة المعرفة', '/knowledge', Icons.menu_book_outlined),
+      _HubNavItem('الأتمتة', '/automation', Icons.bolt_outlined),
+    ];
+  }
+  if (['/people-center','/chat','/attendance','/targets','/users'].any(location.startsWith)) {
+    return const [
+      _HubNavItem('نظرة عامة', '/people-center', Icons.dashboard_outlined),
+      _HubNavItem('إدارة الفريق', '/users', Icons.groups_2_outlined),
+      _HubNavItem('الحضور', '/attendance', Icons.access_time_rounded),
+      _HubNavItem('الأهداف', '/targets', Icons.track_changes_outlined),
+      _HubNavItem('المحادثات', '/chat', Icons.forum_outlined),
+    ];
+  }
+  if (['/finance-center','/erp','/invoices'].any(location.startsWith)) {
+    return const [
+      _HubNavItem('نظرة عامة', '/finance-center', Icons.dashboard_outlined),
+      _HubNavItem('المالية', '/erp', Icons.account_balance_wallet_outlined),
+      _HubNavItem('الفواتير', '/invoices', Icons.receipt_long_outlined),
+      _HubNavItem('المبيعات', '/sales', Icons.point_of_sale_outlined),
+      _HubNavItem('التقارير', '/reports', Icons.analytics_outlined),
+    ];
+  }
+  if (['/ai-center','/ai','/automation','/knowledge','/integrations'].any(location.startsWith)) {
+    return const [
+      _HubNavItem('نظرة عامة', '/ai-center', Icons.dashboard_outlined),
+      _HubNavItem('المساعد الذكي', '/ai', Icons.auto_awesome_outlined),
+      _HubNavItem('الأتمتة', '/automation', Icons.bolt_outlined),
+      _HubNavItem('قاعدة المعرفة', '/knowledge', Icons.menu_book_outlined),
+      _HubNavItem('التكاملات', '/integrations', Icons.integration_instructions_outlined),
+    ];
+  }
+  if (['/control-center','/reports','/notifications','/infrastructure','/audit','/approvals','/settings','/profile'].any(location.startsWith)) {
+    return const [
+      _HubNavItem('نظرة عامة', '/control-center', Icons.dashboard_outlined),
+      _HubNavItem('المراقبة', '/infrastructure', Icons.monitor_heart_outlined),
+      _HubNavItem('التقارير', '/reports', Icons.assessment_outlined),
+      _HubNavItem('الموافقات', '/approvals', Icons.fact_check_outlined),
+      _HubNavItem('سجل التدقيق', '/audit', Icons.policy_outlined),
+      _HubNavItem('الإعدادات', '/settings', Icons.settings_outlined),
+    ];
+  }
   if (['/clients','/crm','/sales','/contracts','/invoices'].any(location.startsWith)) {
     return const [
       _HubNavItem('نظرة عامة', '/crm', Icons.dashboard_outlined),
@@ -699,36 +759,8 @@ List<_HubNavItem> _hubItemsForLocation(String location) {
       _HubNavItem('الفواتير', '/invoices', Icons.receipt_long_outlined),
     ];
   }
-  if (['/tasks','/calendar','/projects','/knowledge','/automation'].any(location.startsWith)) {
-    return const [
-      _HubNavItem('نظرة عامة', '/projects', Icons.dashboard_outlined),
-      _HubNavItem('المهام', '/tasks', Icons.task_alt_outlined),
-      _HubNavItem('التقويم', '/calendar', Icons.calendar_month_outlined),
-      _HubNavItem('قاعدة المعرفة', '/knowledge', Icons.menu_book_outlined),
-      _HubNavItem('الأتمتة', '/automation', Icons.bolt_outlined),
-    ];
-  }
   if (location.startsWith('/social')) {
     return const [_HubNavItem('نظرة عامة', '/social', Icons.campaign_outlined)];
-  }
-  if (['/chat','/attendance','/targets','/users'].any(location.startsWith)) {
-    return const [
-      _HubNavItem('نظرة عامة', '/users', Icons.dashboard_outlined),
-      _HubNavItem('الحضور', '/attendance', Icons.access_time_rounded),
-      _HubNavItem('الأهداف', '/targets', Icons.track_changes_outlined),
-      _HubNavItem('المحادثات', '/chat', Icons.forum_outlined),
-    ];
-  }
-  if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings','/profile'].any(location.startsWith)) {
-    return const [
-      _HubNavItem('نظرة عامة', '/infrastructure', Icons.dashboard_outlined),
-      _HubNavItem('AI Center', '/ai', Icons.auto_awesome_outlined),
-      _HubNavItem('المالية', '/erp', Icons.account_balance_wallet_outlined),
-      _HubNavItem('التقارير', '/reports', Icons.assessment_outlined),
-      _HubNavItem('التكاملات', '/integrations', Icons.api_outlined),
-      _HubNavItem('الموافقات', '/approvals', Icons.fact_check_outlined),
-      _HubNavItem('الإعدادات', '/settings', Icons.settings_outlined),
-    ];
   }
   return const [];
 }
