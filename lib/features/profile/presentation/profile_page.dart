@@ -199,9 +199,9 @@ class _ProfileHero extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: theme.dividerColor.withOpacity(.8))),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: theme.colorScheme.outlineVariant.withOpacity(.72)), boxShadow: [BoxShadow(color: theme.colorScheme.shadow.withOpacity(.035), blurRadius: 18, offset: const Offset(0, 7))]),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CircleAvatar(radius: 27, backgroundColor: theme.colorScheme.primary.withOpacity(.10),
+        CircleAvatar(radius: 28, backgroundColor: theme.colorScheme.primary.withOpacity(.11),
           child: Icon(Icons.person_outline_rounded, size: 29, color: theme.colorScheme.primary)),
         const SizedBox(width: 15),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
