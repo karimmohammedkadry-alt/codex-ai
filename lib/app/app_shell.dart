@@ -27,20 +27,31 @@ class AppShell extends ConsumerWidget {
 
   int _selectedIndex(String location) {
     if (location == '/home' || location == '/') return 0;
-    if (location.startsWith('/business-center') || location.startsWith('/clients') || location.startsWith('/crm') ||
-        location.startsWith('/sales') || location.startsWith('/contracts') ||
-        location.startsWith('/invoices')) return 1;
-    if (location.startsWith('/operations-center') || location.startsWith('/tasks') || location.startsWith('/calendar') || location.startsWith('/projects') ||
-        location.startsWith('/knowledge') || location.startsWith('/automation')) return 2;
+    // Resolve canonical center routes before legacy aliases so a child page
+    // always highlights its owning center (not a similarly named old route).
+    if (location.startsWith('/business-center')) return 1;
+    if (location.startsWith('/operations-center')) return 2;
     if (location.startsWith('/social')) return 3;
-    if (location.startsWith('/ai-center') || location.startsWith('/ai') || location.startsWith('/integrations')) return 4;
-    if (location.startsWith('/people-center') || location.startsWith('/chat') || location.startsWith('/attendance') ||
-        location.startsWith('/targets') || location.startsWith('/users')) return 5;
-    if (location.startsWith('/control-center') || location.startsWith('/settings') || location.startsWith('/profile') ||
-        location.startsWith('/reports') || location.startsWith('/erp') ||
-        location.startsWith('/notifications') || location.startsWith('/infrastructure') ||
-        location.startsWith('/audit') || location.startsWith('/approvals')) return 6;
+    if (location.startsWith('/ai-center')) return 4;
+    if (location.startsWith('/people-center')) return 5;
+    if (location.startsWith('/control-center')) return 6;
     if (location.startsWith('/finance-center')) return 7;
+
+    // Backward-compatible selection for legacy deep links while redirects
+    // finish migrating callers to canonical nested routes.
+    if (location.startsWith('/clients') || location.startsWith('/crm') ||
+        location.startsWith('/sales') || location.startsWith('/contracts')) return 1;
+    if (location.startsWith('/tasks') || location.startsWith('/calendar') ||
+        location.startsWith('/projects')) return 2;
+    if (location.startsWith('/ai') || location.startsWith('/integrations') ||
+        location.startsWith('/knowledge') || location.startsWith('/automation')) return 4;
+    if (location.startsWith('/chat') || location.startsWith('/attendance') ||
+        location.startsWith('/targets') || location.startsWith('/users')) return 5;
+    if (location.startsWith('/invoices') || location.startsWith('/erp')) return 7;
+    if (location.startsWith('/settings') || location.startsWith('/reports') ||
+        location.startsWith('/profile') || location.startsWith('/notifications') ||
+        location.startsWith('/infrastructure') || location.startsWith('/audit') ||
+        location.startsWith('/approvals')) return 6;
     return -1;
   }
 
