@@ -16,11 +16,11 @@ class AppShell extends ConsumerWidget {
 
   static const destinations = <_ShellDestination>[
     _ShellDestination(label: 'الرئيسية', icon: Icons.space_dashboard_outlined, selectedIcon: Icons.space_dashboard_rounded, location: '/home'),
-    _ShellDestination(label: 'الأعمال', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/crm'),
-    _ShellDestination(label: 'التشغيل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/projects'),
+    _ShellDestination(label: 'الأعمال', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/clients'),
+    _ShellDestination(label: 'التشغيل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/tasks'),
     _ShellDestination(label: 'السوشيال', icon: Icons.campaign_outlined, selectedIcon: Icons.campaign_rounded, location: '/social'),
-    _ShellDestination(label: 'الفريق', icon: Icons.groups_2_outlined, selectedIcon: Icons.groups_2_rounded, location: '/users'),
-    _ShellDestination(label: 'التحكم', icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings_rounded, location: '/infrastructure'),
+    _ShellDestination(label: 'الفريق', icon: Icons.groups_2_outlined, selectedIcon: Icons.groups_2_rounded, location: '/chat'),
+    _ShellDestination(label: 'التحكم', icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings_rounded, location: '/settings'),
   ];
 
   int _selectedIndex(String location) {
