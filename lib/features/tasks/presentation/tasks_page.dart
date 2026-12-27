@@ -737,7 +737,26 @@ class TasksPage extends ConsumerWidget {
                 future: filesFuture,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) return Center(child: CircularProgressIndicator());
-                  if (snapshot.hasError) return Center(child: Text('${codexText(context, 'تعذر تحميل المرفقات')}: ${snapshot.error}'));
+                  if (snapshot.hasError) return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.cloud_off_outlined,
+                            color: Theme.of(context).colorScheme.error),
+                        const SizedBox(height: 8),
+                        Text(
+                          codexText(context, 'تعذر تحميل المرفقات. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton.icon(
+                          onPressed: () => setSheetState(() => filesFuture = loadFiles()),
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: Text(codexText(context, 'إعادة المحاولة')),
+                        ),
+                      ]),
+                    ),
+                  );
                   final files = snapshot.data ?? [];
                   if (files.isEmpty) return Center(child: Text(codexText(context, 'لا توجد ملفات مرفقة بهذه المهمة.')));
                   return ListView(children: files.map((file) => ListTile(
