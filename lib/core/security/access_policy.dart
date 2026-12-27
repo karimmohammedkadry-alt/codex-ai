@@ -273,6 +273,8 @@ class AccessPolicy {
     if (location.startsWith('/control-center/reports')) return allows(CodexPermission.viewReports);
     if (location.startsWith('/control-center/approvals')) return allows(CodexPermission.reviewAttendance) || allows(CodexPermission.manageAttendance) || allows(CodexPermission.manageTargets) || (allows(CodexPermission.manageFinance) && allows(CodexPermission.viewFinance)) || allows(CodexPermission.manageAi) || allows(CodexPermission.manageKnowledge);
     if (location.startsWith('/control-center/audit')) return allows(CodexPermission.viewAuditLogs);
+    if (location.startsWith('/control-center/settings/system-logs')) return role == CodexRole.owner;
+    if (location.startsWith('/control-center/settings/excel-training')) return allows(CodexPermission.manageSettings) || allows(CodexPermission.importClients);
     if (location.startsWith('/control-center/settings')) return allows(CodexPermission.viewSettings);
     if (location == '/business-center') {
       return allows(CodexPermission.viewClients) || allows(CodexPermission.viewCrm) ||
