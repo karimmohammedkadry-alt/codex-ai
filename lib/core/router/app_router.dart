@@ -184,32 +184,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: '/users',
           name: 'users',
-          pageBuilder: (context, state) => CustomTransitionPage<void>(
-            key: state.pageKey,
-            child: const UsersPage(),
-            transitionDuration: const Duration(milliseconds: 420),
-            reverseTransitionDuration: const Duration(milliseconds: 300),
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              final motion = CurvedAnimation(
-                parent: animation,
-                curve: Curves.easeOutCubic,
-                reverseCurve: Curves.easeInCubic,
-              );
-              return FadeTransition(
-                opacity: motion,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, .035),
-                    end: Offset.zero,
-                  ).animate(motion),
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: .985, end: 1).animate(motion),
-                    child: child,
-                  ),
-                ),
-              );
-            },
-          ),
+          redirect: (context, state) => '/people-center/users',
         ),
       ]),
       GoRoute(path: '/', builder: (context, state) => const LoginPage()),
