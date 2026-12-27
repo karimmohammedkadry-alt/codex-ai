@@ -284,7 +284,7 @@ class AccessPolicy {
           allows(CodexPermission.viewKnowledge) || allows(CodexPermission.viewAutomation);
     }
     if (location == '/people-center') {
-      return allows(CodexPermission.viewTeam) || allows(CodexPermission.manageUsers) ||
+      return allows(CodexPermission.manageUsers) ||
           allows(CodexPermission.viewChat) || allows(CodexPermission.viewAttendance) ||
           allows(CodexPermission.viewAllAttendance) || allows(CodexPermission.manageAttendance) ||
           allows(CodexPermission.viewTargets);
