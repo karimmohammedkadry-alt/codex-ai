@@ -172,6 +172,7 @@ Completed in this checkpoint:
 - Settings now exposes the System appearance option and preserves `system` when preferences are loaded from Supabase; previously the UI collapsed it to Light even though the app shell supported ThemeMode.system.
 - Settings shortcuts now navigate directly to their canonical nested Control Center routes instead of relying on legacy aliases.
 - The mobile More sheet no longer repeats Finance, AI Assistant or API Integrations under Control Center; Notifications and Profile are grouped separately under Account.
+- The shared light-theme muted text token was darkened from `#94A3B8` to `#64748B`. Calculated contrast is now 4.51:1 on `#F7F9FC` and 4.76:1 on white, instead of 2.43:1 and 2.56:1 respectively; this brings normal-size muted text using this token to the WCAG AA contrast threshold.
 - Business/Operations live overview summaries use existing providers; Finance and AI reuse existing operational panels.
 - Dedicated AI Agents & Runs workspace added around the existing protected console and run history.
 - Owner-only system logs and Excel import permissions retained under Control Center Settings.
