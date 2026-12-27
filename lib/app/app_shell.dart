@@ -100,7 +100,7 @@ class AppShell extends ConsumerWidget {
                     _openWorkspaceSearch(context, ref);
                   },
                 ),
-                if (['/business-center/clients','/business-center/crm','/business-center/sales','/business-center/contracts','/finance-center/invoices'].any(canOpen))
+                if (['/business-center/clients','/business-center/crm','/business-center/sales','/business-center/contracts'].any(canOpen))
                   _MoreGroup(
                   title: isArabic ? 'مركز الأعمال' : 'Business',
                   icon: Icons.handshake_outlined,
@@ -727,7 +727,6 @@ List<_HubNavItem> _hubItemsForLocation(String location) {
       _HubNavItem('CRM والمتابعات', '/business-center/crm', Icons.hub_outlined),
       _HubNavItem('المبيعات', '/business-center/sales', Icons.trending_up_rounded),
       _HubNavItem('العقود', '/business-center/contracts', Icons.description_outlined),
-      _HubNavItem('الفواتير', '/business-center/invoices', Icons.receipt_long_outlined),
     ];
   }
   if (['/operations-center','/tasks','/calendar','/projects','/knowledge','/automation'].any(location.startsWith)) {
@@ -1263,7 +1262,6 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                             if (canOpen('/business-center/crm')) _SidebarUtility(icon: Icons.hub_outlined, label: 'CRM والمتابعات', onTap: () => widget.onSelect('/business-center/crm')),
                             if (canOpen('/business-center/sales')) _SidebarUtility(icon: Icons.point_of_sale_outlined, label: 'المبيعات والعروض', onTap: () => widget.onSelect('/business-center/sales')),
                             if (canOpen('/business-center/contracts')) _SidebarUtility(icon: Icons.description_outlined, label: 'العقود', onTap: () => widget.onSelect('/business-center/contracts')),
-                            if (canOpen('/finance-center/invoices')) _SidebarUtility(icon: Icons.receipt_long_outlined, label: 'الفواتير', onTap: () => widget.onSelect('/finance-center/invoices')),
                           ]),
                           if (['/operations-center/tasks','/operations-center/calendar','/operations-center/projects'].any(canOpen)) _SidebarGroup(title: 'مركز التشغيل', icon: Icons.work_outline_rounded, children: [
                             if (canOpen('/operations-center/tasks')) _SidebarUtility(icon: Icons.task_alt_outlined, label: 'المهام', onTap: () => widget.onSelect('/operations-center/tasks')),
