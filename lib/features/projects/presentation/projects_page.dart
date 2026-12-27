@@ -223,7 +223,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                     child: Center(child: Text(codexText(context, 'لا توجد مشروعات في هذا التصنيف'))),
                   ),
                 LayoutBuilder(builder: (context, constraints) {
-                  final columns = constraints.maxWidth >= 1050 ? 2 : 1;
+                  final columns = constraints.maxWidth >= 760 ? 2 : 1;
                   final gap = 12.0;
                   final cardWidth =
                       (constraints.maxWidth - gap * (columns - 1)) / columns;
