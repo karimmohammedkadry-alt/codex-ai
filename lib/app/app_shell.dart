@@ -887,6 +887,45 @@ class _HubNavigationBar extends StatelessWidget {
   }
 }
 
+class _CodexBrandMark extends StatelessWidget {
+  const _CodexBrandMark({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF168BFF), Color(0xFF1646C7)],
+        ),
+        borderRadius: BorderRadius.circular(size * .30),
+        boxShadow: const [
+          BoxShadow(color: Color(0x331646C7), blurRadius: 12, offset: Offset(0, 4)),
+        ],
+      ),
+      child: Center(
+        child: Text(
+          'C',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: size * .70,
+            height: 1,
+            fontWeight: FontWeight.w900,
+            fontFamily: 'Arial',
+            fontStyle: FontStyle.italic,
+            letterSpacing: -size * .08,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _WorkspaceTopBar extends ConsumerWidget {
   const _WorkspaceTopBar({required this.onSearch});
   final VoidCallback onSearch;
@@ -948,16 +987,7 @@ class _WorkspaceTopBar extends ConsumerWidget {
             border: Border(bottom: BorderSide(color: theme.dividerColor.withOpacity(.85))),
           ),
           child: Row(children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withOpacity(.09),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: theme.colorScheme.primary.withOpacity(.14)),
-              ),
-              child: Icon(Icons.grid_view_rounded, color: theme.colorScheme.primary, size: 20),
-            ),
+            _CodexBrandMark(size: 38),
             const SizedBox(width: 12),
             Expanded(child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -1166,15 +1196,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                 child: Row(
                   mainAxisAlignment: _collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [Color(0xFF168BFF), Color(0xFF1646C7)]),
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      child: const Icon(Icons.code_rounded, color: Colors.white, size: 25),
-                    ),
+                    const _CodexBrandMark(size: 42),
                     if (!_collapsed) ...[
                       const SizedBox(width: 11),
                       Expanded(
