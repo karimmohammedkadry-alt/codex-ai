@@ -159,6 +159,8 @@ Completed in this checkpoint:
 - Legacy top-level Clients, CRM, Sales, Contracts, Tasks, Calendar, Projects (+ lifecycle), Chat, Attendance (+ shifts), Targets, Audit, Approvals, Infrastructure, Settings (+ Owner-only System Logs and Excel import), and the previously handled AI/Finance/Reports URLs now redirect to their canonical center routes.
 - The internal center navigation and label-to-route actions now navigate directly to canonical nested URLs; legacy route aliases are no longer used as navigation destinations.
 - Notification deep links for clients, sales/quotes, contracts, invoices and project lifecycle now open inside their owning centers.
+- Operations Center root access also accounts for users whose only eligible Operations entry is the shared calendar through Social permissions, preventing an otherwise-valid calendar permission from being blocked at the parent route.
+- Shell page transitions remain short and motion-aware (reduced-motion preference is respected); navigation taps use the existing optional system click feedback.
 - AccessPolicy center-root checks now match the actual ownership of pages: Finance is not implicitly included in Business, and AI Knowledge/Automation are not implicitly included in Operations.
 - Duplicate Knowledge Base/Automation navigation was removed from Operations; legacy Operations paths redirect to AI Center.
 - Duplicate Business invoice navigation was removed; its legacy nested route redirects to Finance Center.
