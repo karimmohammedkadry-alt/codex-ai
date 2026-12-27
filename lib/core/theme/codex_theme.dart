@@ -4,7 +4,8 @@ class CodexColors {
   CodexColors._();
   static const primary = Color(0xFF2563EB);
   static const primaryDark = Color(0xFF1D4ED8);
-  static const navy = Color(0xFF080A0F);
+  // Deep blue-gray brand surfaces; avoid pure black for a calmer premium UI.
+  static const navy = Color(0xFF1C2A3D);
   static const background = Color(0xFFF7F9FC);
   static const surface = Colors.white;
   static const text = Color(0xFF111827);
@@ -16,10 +17,10 @@ class CodexColors {
 
   // Shared layout tokens for the Premium Corporate design system.
   static const sidebar = navy;
-  static const sidebarBorder = Color(0xFF20242D);
-  static const sidebarText = Color(0xFFB7C5D8);
-  static const sidebarSelected = Color(0xFF172554);
-  static const sidebarAccent = Color(0xFF93B4FF);
+  static const sidebarBorder = Color(0xFF34465E);
+  static const sidebarText = Color(0xFFD0DBE8);
+  static const sidebarSelected = Color(0xFF294568);
+  static const sidebarAccent = Color(0xFF9CCBFF);
   static const surfaceSoft = Color(0xFFF1F5F9);
   static const surfaceMuted = Color(0xFFF8FAFC);
   static const blueTint = Color(0xFFEFF6FF);
