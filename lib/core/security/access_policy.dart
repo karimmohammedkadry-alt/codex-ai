@@ -277,14 +277,15 @@ class AccessPolicy {
     if (location.startsWith('/control-center/settings/excel-training')) return allows(CodexPermission.manageSettings) || allows(CodexPermission.importClients);
     if (location.startsWith('/control-center/settings')) return allows(CodexPermission.viewSettings);
     if (location == '/business-center') {
-      return allows(CodexPermission.viewClients) || allows(CodexPermission.viewCrm) ||
-          allows(CodexPermission.viewSales) || allows(CodexPermission.viewContracts) ||
+      return allows(CodexPermission.viewClients) || allows(CodexPermission.manageClients) ||
+          allows(CodexPermission.viewCrm) || allows(CodexPermission.viewSales) || allows(CodexPermission.manageSales) ||
+          allows(CodexPermission.viewContracts) || allows(CodexPermission.manageContracts) ||
           allows(CodexPermission.viewFinance);
     }
     if (location == '/operations-center') {
       return allows(CodexPermission.viewProjects) || allows(CodexPermission.manageProjects) ||
           allows(CodexPermission.viewTasks) || allows(CodexPermission.manageTasks) ||
-          allows(CodexPermission.viewKnowledge) || allows(CodexPermission.viewAutomation);
+          allows(CodexPermission.viewKnowledge) || allows(CodexPermission.manageKnowledge) || allows(CodexPermission.viewAutomation);
     }
     if (location == '/people-center') {
       return allows(CodexPermission.manageUsers) ||
@@ -297,7 +298,7 @@ class AccessPolicy {
           allows(CodexPermission.viewSubscriptions) || allows(CodexPermission.manageSubscriptions);
     }
     if (location == '/ai-center') {
-      return allows(CodexPermission.viewAi) || allows(CodexPermission.viewAutomation) ||
+      return allows(CodexPermission.viewAi) || allows(CodexPermission.manageAi) || allows(CodexPermission.viewAutomation) ||
           allows(CodexPermission.viewKnowledge) || allows(CodexPermission.viewIntegrations);
     }
     if (location == '/control-center') {
