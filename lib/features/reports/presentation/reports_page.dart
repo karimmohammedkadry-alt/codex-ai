@@ -514,12 +514,14 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
         return;
       }
       final data = await showDialog<Map<String,dynamic>>(context: context, builder: (_) => _TargetDialog(employees: employees));
-      if (data == null) return;
+      if (data == null || !mounted) return;
+      final uid = client.auth.currentUser?.id;
+      if (uid == null) throw StateError('Your session has expired.');
       await client.from('employee_targets').insert({
         ...data,
-        'created_by_uid': client.auth.currentUser!.id,
-      });
-      setState(() => _future = _load());
+        'created_by_uid': uid,
+      }).select('id').single();
+      if (mounted) setState(() => _future = _load());
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر حفظ الهدف. راجع البيانات والصلاحيات وحاول مرة أخرى.'))));
     }
@@ -574,8 +576,13 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
           }, child: Text(codexText(context, 'حفظ'))),
         ],
       ));
-      if (value == null) return;
-      await client.from('employee_targets').update({'actual_value': value, 'updated_at': DateTime.now().toUtc().toIso8601String()}).eq('id', target['id']);
+      if (value == null || !mounted) return;
+      final updated = await client.from('employee_targets')
+          .update({'actual_value': value, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('id', target['id'])
+          .select('id')
+          .maybeSingle();
+      if (updated == null) throw StateError('Target was not updated; it may be inactive or access was denied.');
       if (mounted) setState(() => _future = _load());
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث الإنجاز. تحقق من حالة الهدف والصلاحيات.'))));
