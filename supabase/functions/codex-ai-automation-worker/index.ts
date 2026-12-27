@@ -45,6 +45,28 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+async function readLimitedBody(req: Request, maxBytes: number): Promise<string | null> {
+  const declaredLength = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) return null;
+  if (!req.body) return "";
+
+  const reader = req.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let output = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    output += decoder.decode(value, { stream: true });
+  }
+  return output + decoder.decode();
+}
+
 function candidates(preferredProvider: string | null): Candidate[] {
   const out: Candidate[] = [];
   const openrouter = Deno.env.get("OPENROUTER_API_KEY");
@@ -179,10 +201,8 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const rawBody = await req.text();
-  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-    return json({ error: "Request body is too large." }, 413);
-  }
+  const rawBody = await readLimitedBody(req, MAX_BODY_BYTES);
+  if (rawBody === null) return json({ error: "Request body is too large." }, 413);
   let body: Record<string, unknown> = {};
   if (rawBody.trim()) {
     try {
