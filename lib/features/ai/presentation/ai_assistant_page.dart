@@ -197,6 +197,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   }
  }
  Future<void> _execute(Map<String,dynamic> item) async{
+  if(ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi)!=true)return;
   final db=ref.read(supabaseClientProvider);if(db==null)return;
   try{
    await db.rpc('execute_codex_ai_actions',params:{'p_log_id':item['id']});
@@ -207,6 +208,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   }
  }
  Future<void> _review(Map<String,dynamic> item,String status)async{
+  if(ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi)!=true)return;
   final db=ref.read(supabaseClientProvider);
   if(db==null)return;
   if(status!='approved'&&status!='rejected')return;
