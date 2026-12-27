@@ -102,7 +102,11 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
     );
     if (values == null) return;
     try {
-      await db.from('social_posts').insert({...values, 'created_by_uid': uid});
+      final inserted = await db.from('social_posts')
+          .insert({...values, 'created_by_uid': uid})
+          .select('id')
+          .maybeSingle();
+      if (inserted == null) throw StateError('لم يتم إنشاء المنشور.');
       _refresh();
       if (mounted) _message('تمت إضافة المحتوى إلى الخطة.');
     } catch (e) {
