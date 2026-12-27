@@ -27,7 +27,7 @@ The current GoRouter uses a single ShellRoute and retains dedicated routes for f
 - Team: `/chat`, `/attendance`, `/attendance/shifts`, `/targets`, `/users`
 - Control: `/erp`, `/reports`, `/notifications`, `/ai`, `/integrations`, `/infrastructure`, `/audit`, `/approvals`, `/settings`, `/settings/excel-training`, `/settings/system-logs`, `/profile`.
 
-The desktop sidebar already groups most of these routes into Business, Operations, Team, Social and Control sections. Mobile exposes a reduced bottom bar and a More sheet with the same groups. These are navigation groups only: feature routes remain independent, and there is not yet a persistent internal center navigation with a real center Overview for every group. This is the primary Phase 1 architecture gap.
+The desktop sidebar already groups most of these routes into Business, Operations, Team, Social and Control sections. Mobile exposes a reduced bottom bar and a More sheet with the same groups. At the D9 baseline, these were navigation groups only and there was no real Overview route for each center. The implementation checkpoint below now adds canonical center roots, nested child routes and persistent internal navigation for Business, Operations, People, Finance, AI and Control. Social retains its existing tabbed workspace.
 
 ## 3. Functional consolidation rules
 
