@@ -321,7 +321,7 @@ class _WorkspaceNode extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(13),
           child: AnimatedContainer(
-            duration: MediaQuery.disableAnimationsOf(context)
+            duration: MediaQuery.of(context).disableAnimations
                 ? Duration.zero
                 : const Duration(milliseconds: 180),
           width: 112,
