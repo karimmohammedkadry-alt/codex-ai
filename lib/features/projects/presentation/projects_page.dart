@@ -1135,6 +1135,10 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                       dependencies: data.dependencies,
                       canManageDependencies:
                           policy?.allows(CodexPermission.manageTasks) == true,
+                      canManageTeamTasks:
+                          policy?.allows(CodexPermission.manageTeamTasks) == true,
+                      currentUid:
+                          ref.read(supabaseClientProvider)?.auth.currentUser?.id,
                       onRemoveDependency: (dependency) =>
                           _removeTaskDependency(dependency, data),
                     ),
@@ -1259,6 +1263,8 @@ class _ProjectTimeline extends StatelessWidget {
     required this.tasks,
     required this.dependencies,
     required this.canManageDependencies,
+    required this.canManageTeamTasks,
+    required this.currentUid,
     required this.onRemoveDependency,
   });
 
@@ -1267,7 +1273,21 @@ class _ProjectTimeline extends StatelessWidget {
   final List<Map<String, dynamic>> tasks;
   final List<Map<String, dynamic>> dependencies;
   final bool canManageDependencies;
+  final bool canManageTeamTasks;
+  final String? currentUid;
   final ValueChanged<Map<String, dynamic>> onRemoveDependency;
+
+  bool _canRemoveDependency(Map<String, dynamic> dependency) {
+    if (!canManageDependencies) return false;
+    if (canManageTeamTasks) return true;
+    for (final task in tasks) {
+      if (task['id']?.toString() == dependency['task_id']?.toString()) {
+        return task['assigned_to_uid']?.toString() == currentUid ||
+            task['created_by_uid']?.toString() == currentUid;
+      }
+    }
+    return false;
+  }
 
   DateTime? _date(dynamic value) =>
       value == null ? null : DateTime.tryParse(value.toString());
@@ -1404,7 +1424,7 @@ class _ProjectTimeline extends StatelessWidget {
                       "${_taskTitle(context, dependency['task_id'], 'مهمة')} تعتمد على ${_taskTitle(context, dependency['depends_on_task_id'], 'مهمة أخرى')} • ${_dependencyTypeLabel(context, dependency['dependency_type'])} • ${(dependency['lag_minutes'] as num?)?.toInt() ?? 0} ${codexText(context, 'دقيقة')}",
                       style: const TextStyle(fontSize: 11),
                     )),
-                    if (canManageDependencies)
+                    if (_canRemoveDependency(dependency))
                       IconButton(
                         tooltip: codexText(context, 'إزالة الاعتماد'),
                         visualDensity: VisualDensity.compact,
