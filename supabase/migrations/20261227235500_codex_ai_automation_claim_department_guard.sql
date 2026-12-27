@@ -21,8 +21,8 @@ declare
 begin
   v_uid := private.current_firebase_uid();
 
-  select pg_catalog.lower(pg_catalog.coalesce(u.role, '')),
-         pg_catalog.lower(pg_catalog.coalesce(u.department, ''))
+  select pg_catalog.lower(coalesce(u.role, '')),
+         pg_catalog.lower(coalesce(u.department, ''))
     into v_role, v_department
     from public.app_users u
    where u.firebase_uid = v_uid
@@ -80,7 +80,7 @@ begin
        r.status = 'pending'
        or (r.status = 'failed'
            and r.updated_at <= pg_catalog.now() -
-             (pg_catalog.greatest(r.attempt_count, 1) * interval '1 minute'))
+             (greatest(r.attempt_count, 1) * interval '1 minute'))
        or (r.status = 'processing' and r.lease_expires_at < pg_catalog.now())
      )
      and exists (
