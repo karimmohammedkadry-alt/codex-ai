@@ -410,8 +410,20 @@ class TasksPage extends ConsumerWidget {
                   ))
                 else
                   ...visibleItems.take(visibleCount).map((task) => Card(
-                    margin: const EdgeInsets.only(bottom: 9),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    clipBehavior: Clip.antiAlias,
+                    surfaceTintColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(17),
+                      side: BorderSide(
+                        color: task.status == TaskStatus.done
+                            ? Theme.of(context).colorScheme.primary.withOpacity(.24)
+                            : Theme.of(context).colorScheme.outlineVariant.withOpacity(.72),
+                      ),
+                    ),
                     child: ListTile(
+                      contentPadding: const EdgeInsetsDirectional.fromSTEB(10, 5, 12, 5),
+                      minVerticalPadding: 9,
                       leading: Checkbox(
                         value: task.status == TaskStatus.done,
                         onChanged: canManageTasks &&
@@ -434,13 +446,29 @@ class TasksPage extends ConsumerWidget {
                             : null,
                       ),
                       onTap: offlineSnapshot ? null : () => _manageAttachments(context, ref, task),
-                      title: Text(task.title, style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        decoration: task.status == TaskStatus.done ? TextDecoration.lineThrough : null,
-                      )),
-                      subtitle: Text(
-                        '${task.statusLabel} • أولوية ${task.priorityLabel}\n${task.dueAt == null ? 'بدون موعد تسليم' : _date(task.dueAt!)}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
-                        maxLines: 2,
+                      title: Text(
+                        task.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: task.status == TaskStatus.done
+                              ? Theme.of(context).colorScheme.onSurfaceVariant
+                              : Theme.of(context).colorScheme.onSurface,
+                          decoration: task.status == TaskStatus.done ? TextDecoration.lineThrough : null,
+                        ),
+                      ),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '${task.statusLabel} • أولوية ${task.priorityLabel}\n${task.dueAt == null ? 'بدون موعد تسليم' : _date(task.dueAt!)}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            height: 1.45,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       ),
                       isThreeLine: true,
                       trailing: (canManageTasks &&
