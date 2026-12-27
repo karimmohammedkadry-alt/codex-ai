@@ -140,9 +140,9 @@ class HubOverviewPage extends ConsumerWidget {
     switch (hub) {
       case CodexHub.business:
         return const [
-          _HubEntry('العملاء', 'قاعدة العملاء وملفاتهم وتواصلهم', '/business-center/clients', Icons.people_alt_outlined, [CodexPermission.viewClients]),
+          _HubEntry('العملاء', 'قاعدة العملاء وملفاتهم وتواصلهم', '/business-center/clients', Icons.people_alt_outlined, [CodexPermission.viewClients, CodexPermission.manageClients]),
           _HubEntry('CRM والمتابعات', 'الفرص والأنشطة ومتابعة العملاء', '/business-center/crm', Icons.hub_outlined, [CodexPermission.viewCrm]),
-          _HubEntry('المبيعات', 'مسار البيع والفرص وعروض الأسعار', '/business-center/sales', Icons.trending_up_rounded, [CodexPermission.viewSales, CodexPermission.manageSales]),
+          _HubEntry('المبيعات', 'مسار البيع والفرص وعروض الأسعار', '/business-center/sales', Icons.trending_up_rounded, [CodexPermission.viewSales, CodexPermission.manageSales, CodexPermission.createOwnSales]),
           _HubEntry('العقود', 'العقود واتفاقيات العملاء', '/business-center/contracts', Icons.description_outlined, [CodexPermission.viewContracts, CodexPermission.manageContracts]),
         ];
       case CodexHub.operations:
