@@ -261,7 +261,6 @@ class AccessPolicy {
     if (location.startsWith('/people-center/chat')) return allows(CodexPermission.viewChat);
     if (location.startsWith('/people-center/attendance')) return allows(CodexPermission.viewAttendance) || allows(CodexPermission.viewAllAttendance) || allows(CodexPermission.manageAttendance) || allows(CodexPermission.reviewAttendance);
     if (location.startsWith('/people-center/targets')) return allows(CodexPermission.viewTargets);
-    if (location.startsWith('/finance-center/erp')) return allows(CodexPermission.viewErp) || allows(CodexPermission.viewFinance) || allows(CodexPermission.viewSubscriptions) || allows(CodexPermission.manageSubscriptions);
     if (location.startsWith('/finance-center/invoices')) return allows(CodexPermission.viewFinance);
     if (location.startsWith('/finance-center/reports')) return allows(CodexPermission.viewReports);
     if (location.startsWith('/ai-center/assistant')) return allows(CodexPermission.viewAi);
