@@ -46,6 +46,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
 
   Future<_AccountDashboardData> _load() async {
     final policy = await ref.read(accessPolicyProvider.future);
+    if (!mounted) return _AccountDashboardData({}, const [], const []);
     if (!policy.allows(CodexPermission.viewSocial)) {
       throw StateError('ليس لديك صلاحية عرض بيانات الحساب الاجتماعي.');
     }
@@ -63,7 +64,10 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
     );
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (!mounted) return;
+    setState(() => _future = _load());
+  }
   double _value(Map<String, dynamic>? row, String key) => (row?[key] as num?)?.toDouble() ?? 0;
   String _number(num value) {
     final n = value.toInt();
@@ -86,12 +90,12 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
 
   Future<void> _addMetric(Map<String, dynamic> account) async {
     final policy = await ref.read(accessPolicyProvider.future);
-    if (!policy.allows(CodexPermission.manageSocial)) return;
+    if (!mounted || !policy.allows(CodexPermission.manageSocial)) return;
     final values = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (_) => const _AccountMetricDialog(),
     );
-    if (values == null) return;
+    if (values == null || !mounted) return;
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -111,7 +115,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
 
   Future<void> _connectAccount() async {
     final policy = await ref.read(accessPolicyProvider.future);
-    if (!policy.allows(CodexPermission.manageSocial)) return;
+    if (!mounted || !policy.allows(CodexPermission.manageSocial)) return;
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
@@ -147,7 +151,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
 
   Future<void> _syncAccount() async {
     final policy = await ref.read(accessPolicyProvider.future);
-    if (!policy.allows(CodexPermission.manageSocial)) return;
+    if (!mounted || !policy.allows(CodexPermission.manageSocial)) return;
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
@@ -179,7 +183,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
 
   Future<void> _deactivate() async {
     final policy = await ref.read(accessPolicyProvider.future);
-    if (!policy.allows(CodexPermission.manageSocial)) return;
+    if (!mounted || !policy.allows(CodexPermission.manageSocial)) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -191,7 +195,7 @@ class _SocialAccountDashboardPageState extends ConsumerState<SocialAccountDashbo
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
