@@ -809,8 +809,37 @@ class _HubNavigationBar extends StatelessWidget {
           itemBuilder: (context, index) {
             final item = items[index];
             final isCenterRoot = item.location.endsWith('-center');
+            final legacyLocation = switch (item.location) {
+              '/business-center/clients' => '/clients',
+              '/business-center/crm' => '/crm',
+              '/business-center/sales' => '/sales',
+              '/business-center/contracts' => '/contracts',
+              '/business-center/invoices' => '/invoices',
+              '/operations-center/projects' => '/projects',
+              '/operations-center/tasks' => '/tasks',
+              '/operations-center/calendar' => '/calendar',
+              '/operations-center/knowledge' => '/knowledge',
+              '/operations-center/automation' => '/automation',
+              '/people-center/users' => '/users',
+              '/people-center/chat' => '/chat',
+              '/people-center/attendance' => '/attendance',
+              '/people-center/targets' => '/targets',
+              '/finance-center/erp' => '/erp',
+              '/finance-center/invoices' => '/invoices',
+              '/ai-center/assistant' => '/ai',
+              '/ai-center/automation' => '/automation',
+              '/ai-center/knowledge' => '/knowledge',
+              '/ai-center/integrations' => '/integrations',
+              '/control-center/infrastructure' => '/infrastructure',
+              '/control-center/reports' => '/reports',
+              '/control-center/approvals' => '/approvals',
+              '/control-center/audit' => '/audit',
+              '/control-center/settings' => '/settings',
+              _ => '',
+            };
             final selected = location == item.location ||
-                (!isCenterRoot && location.startsWith('${item.location}/'));
+                (!isCenterRoot && location.startsWith('${item.location}/')) ||
+                (legacyLocation.isNotEmpty && (location == legacyLocation || location.startsWith('$legacyLocation/')));
             final label = language == 'en' ? switch (item.label) {
               'نظرة عامة' => 'Overview',
               'العملاء' => 'Clients',
@@ -1413,6 +1442,20 @@ String _localizedMenuText(String label, String languageCode) {
     'السوشيال' => 'Social',
     'الفريق' => 'Team',
     'التحكم' => 'Control',
+    'المالية' => 'Finance',
+    'المركز المالي' => 'Finance center',
+    'لوحة مركز الأعمال' => 'Business overview',
+    'لوحة مركز التشغيل' => 'Operations overview',
+    'لوحة مركز الفريق' => 'Team overview',
+    'لوحة مركز التحكم' => 'Control overview',
+    'لوحة AI Center' => 'AI Center overview',
+    'المساعد الذكي' => 'AI Assistant',
+    'أتمتة AI' => 'AI Automation',
+    'معرفة AI' => 'AI Knowledge',
+    'تكاملات AI' => 'AI Integrations',
+    'لوحة المركز المالي' => 'Finance overview',
+    'فواتير المركز المالي' => 'Finance invoices',
+    'تقارير المركز المالي' => 'Finance reports',
     'مركز الأعمال' => 'Business center',
     'مركز التشغيل' => 'Operations center',
     'مركز الفريق' => 'Team center',
