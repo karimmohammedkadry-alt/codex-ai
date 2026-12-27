@@ -222,7 +222,9 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   }
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_PaymentDialog(balance:((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)));
   if(values==null||!mounted)return;
-  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  final db=ref.read(supabaseClientProvider);
+  final uid = db?.auth.currentUser?.id;
+  if (db == null || uid == null) return;
   // Persist the idempotency key securely so an ambiguous network result
   // cannot become a duplicate payment after navigation or an app restart.
   final invoiceId = invoice['id'].toString();
