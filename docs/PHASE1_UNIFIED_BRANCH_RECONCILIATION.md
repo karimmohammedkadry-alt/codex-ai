@@ -155,7 +155,11 @@ Completed in this checkpoint:
 - Existing detail flows retained under nested routes where applicable; old top-level routes remain available for compatibility.
 - Persistent in-center navigation added to desktop, tablet and phone shell layouts.
 - More-menu, desktop-sidebar utilities and workspace search destinations now use canonical nested center routes instead of opening duplicate legacy top-level pages.
-- Workspace titles and active navigation state recognize nested center routes; old direct links remain compatible.
+- Workspace titles and active navigation state recognize nested center routes; old direct links remain compatible through explicit redirects.
+- Legacy top-level Clients, CRM, Sales, Contracts, Tasks, Calendar, Projects (+ lifecycle), Chat, Attendance (+ shifts), Targets, Audit, Approvals, Infrastructure, Settings (+ Owner-only System Logs and Excel import), and the previously handled AI/Finance/Reports URLs now redirect to their canonical center routes.
+- The internal center navigation and label-to-route actions now navigate directly to canonical nested URLs; legacy route aliases are no longer used as navigation destinations.
+- Notification deep links for clients, sales/quotes, contracts, invoices and project lifecycle now open inside their owning centers.
+- AccessPolicy center-root checks now match the actual ownership of pages: Finance is not implicitly included in Business, and AI Knowledge/Automation are not implicitly included in Operations.
 - Duplicate Knowledge Base/Automation navigation was removed from Operations; legacy Operations paths redirect to AI Center.
 - Duplicate Business invoice navigation was removed; its legacy nested route redirects to Finance Center.
 - Duplicate Finance Reports navigation was removed; its legacy route redirects to Control Center analytics.
