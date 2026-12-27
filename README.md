@@ -242,3 +242,9 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - Guarded lifecycle task-schedule and baseline permission continuations after asynchronous policy loading; lifecycle notifications now safely no-op after disposal.
 - These are lifecycle-safety changes only; no task, project, baseline, QA, bug, or deployment records were modified.
 - Static source verification only. Flutter analyzer, tests, builds, Production writes, and deployments were not run.
+
+### Project task status continuation guard (2026-12-28)
+
+- Project workspace task status changes now reject unknown status values before mapping them to the domain enum.
+- Added a mounted check immediately after the asynchronous task-status action, before reading the offline status queue through Riverpod. This avoids continuing with a disposed page/provider reference.
+- Static source verification only. No task records were changed; analyzer, tests, builds, Production writes, and deployments were not run.
