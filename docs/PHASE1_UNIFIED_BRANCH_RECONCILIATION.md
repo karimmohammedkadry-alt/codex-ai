@@ -91,6 +91,7 @@ A source change has now been committed to `lib/app/app_shell.dart` on the unifie
 - It links existing screens rather than replacing them, preserving existing feature route paths and deep-link compatibility.
 - Business navigation reuses Clients, CRM, Sales and Contracts; invoicing is owned by Finance.
 - Operations navigation reuses Projects, Tasks and Calendar; AI Knowledge and Automation are owned by AI Center.
+- Finance owns the finance dashboard and invoice collection; global Reports is owned by Control Center to avoid exposing the same ReportsPage in two hubs.
 - Team navigation reuses Users, Attendance, Targets and Chat.
 - Control navigation exposes the existing AI Center, Finance, Reports, Integrations, Monitoring, Approvals and Settings destinations.
 - Social remains on its existing integrated tabbed workspace; it already has Accounts, Content, Campaigns and Analytics inside the Social Hub.
@@ -123,7 +124,7 @@ Added a real center Overview route and child-route structure on the unified bran
 - Business Center: `/business-center`, with nested Clients (including new/detail/edit), CRM, Sales and Contracts. The old nested Business invoice route redirects to Finance.
 - Operations Center: `/operations-center`, with nested Projects (including lifecycle), Tasks and Calendar. Old Operations Knowledge/Automation paths redirect to AI Center.
 - People Center: `/people-center`, with nested Users, Chat, Attendance (including shifts) and Targets.
-- Finance Center: `/finance-center`, with the finance overview and nested Invoices and Reports.
+- Finance Center: `/finance-center`, with the finance overview and nested Invoices. The old Finance Reports route redirects to Control Center Reports.
 - AI Center: `/ai-center`, with nested Assistant, Agents & Runs, Automation, Knowledge and Integrations.
 - Control Center: `/control-center`, with nested Monitoring, Reports, Approvals, Audit and Settings. Owner-only System Logs and permission-gated Excel training are nested under Control Center Settings.
 - Social remains its existing full tabbed workspace; no redundant launch/picker screen was added.
@@ -157,6 +158,10 @@ Completed in this checkpoint:
 - Workspace titles and active navigation state recognize nested center routes; old direct links remain compatible.
 - Duplicate Knowledge Base/Automation navigation was removed from Operations; legacy Operations paths redirect to AI Center.
 - Duplicate Business invoice navigation was removed; its legacy nested route redirects to Finance Center.
+- Duplicate Finance Reports navigation was removed; its legacy route redirects to Control Center analytics.
+- Desktop sidebar now separates AI Center, Finance Center, Control Center and account utilities into distinct groups instead of grouping AI/Finance under Control.
+- Page-level theme cleanup replaced pure-black hero gradients in Sales Activity and the AI office header with charcoal-blue, and replaced hard-coded gray helper text with theme-aware muted text in Projects, Invoices and the AI office.
+- Generated invoice footer branding now uses CODEX rather than CODEX SYSTEM.
 - Business/Operations live overview summaries use existing providers; Finance and AI reuse existing operational panels.
 - Dedicated AI Agents & Runs workspace added around the existing protected console and run history.
 - Owner-only system logs and Excel import permissions retained under Control Center Settings.
