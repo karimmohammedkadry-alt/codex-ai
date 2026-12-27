@@ -258,3 +258,11 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - The existing finance dashboard totals already subtract completed reversal amounts from paid collections, so completed project reversals are reflected in net collection totals without rewriting the original payment.
 - Added the Finance UI flow for paid project-only payments: request a partial/full reversal with a reason/reference, show the reversal ledger, and allow a different finance manager to approve/reject. The UI uses a user-scoped secure-storage attempt key so retrying identical request details reuses the same server request key. Server-side approval remains authoritative and blocks self-review. The Excel finance export now includes a separate Reversals sheet and audit row counts include reversal records.
 - The migration and UI/store changes are committed to the active branch only. The migration has not been applied to Production. No payment/reversal rows were changed, no tests/analyzer/build were run, and no deployment occurred. Static SQL/source review remains pending alongside later Stage 5 validation.
+
+
+### Invoice reversal request compatibility — branch-only (2026-12-28)
+
+- The project-payment reversal migration replaces the legacy reversal RPC signature with a required idempotency request key. The invoice reversal UI previously still called the legacy signature, which would have caused invoice reversal requests to fail after the migration was applied.
+- Updated the invoice reversal flow to persist a user-scoped request key in secure storage, reuse it for identical retries, pass it to the new RPC signature, and clear it only after the server confirms the request. A secure-storage cleanup failure does not misreport a confirmed request as failed; retaining the key remains safe for retry.
+- Corrected the Finance panel's duplicate desktop reversal action and added the same project-reversal action to the compact/mobile payment list.
+- Changes are committed to the active branch only. Production migration history and functions remain unchanged. No tests, analyzer, build, deployment, or Production writes were run.
