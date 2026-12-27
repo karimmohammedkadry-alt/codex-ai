@@ -1575,7 +1575,7 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                                 ),
                               ),
                             ),
-                            if (user.role == 'member')
+                            if (user.role == 'member' && user.isActive)
                               SizedBox(
                                 height: 38,
                                 child: DropdownButtonHideUnderline(
