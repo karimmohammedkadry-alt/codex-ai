@@ -62,8 +62,8 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase غير متصل');
     final policy = ref.read(accessPolicyProvider).valueOrNull;
-    if (policy?.allows(CodexPermission.viewAi) != true &&
-        policy?.allows(CodexPermission.manageAi) != true) {
+    // Loading agent data requires ai.view; ai.manage never grants read access.
+    if (policy?.allows(CodexPermission.viewAi) != true) {
       throw StateError('ليس لديك صلاحية عرض الوكلاء');
     }
     final results = await Future.wait([
