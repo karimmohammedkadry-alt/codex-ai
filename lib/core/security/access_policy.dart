@@ -333,8 +333,9 @@ class AccessPolicy {
     if (location.startsWith('/chat')) return allows(CodexPermission.viewChat);
     if (location.startsWith('/social')) return allows(CodexPermission.viewSocial);
     if (location.startsWith('/erp')) {
-      return allows(CodexPermission.viewErp) ||
-          allows(CodexPermission.viewFinance) ||
+      // /erp is a legacy alias for /finance-center, so use the same
+      // permissions as the destination rather than the retired erp.view key.
+      return allows(CodexPermission.viewFinance) ||
           allows(CodexPermission.viewSubscriptions) ||
           allows(CodexPermission.manageSubscriptions);
     }
