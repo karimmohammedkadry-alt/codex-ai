@@ -277,7 +277,7 @@ class _SalesActivityHero extends StatelessWidget {
         gradient: const LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF2563EB), Color(0xFF172554), Color(0xFF080A0F)],
+          colors: [Color(0xFF2563EB), Color(0xFF172554), Color(0xFF1C2A3D],
         ),
         boxShadow: [
           BoxShadow(
