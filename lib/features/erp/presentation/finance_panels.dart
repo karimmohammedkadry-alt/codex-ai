@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:typed_data';
@@ -229,9 +230,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       builder: (_) => _PaymentDialog(clients: snapshot.clients, projects: snapshot.projects),
     );
     if (data == null || !mounted) return;
-    final fingerprint = data.entries
-        .map((entry) => '${entry.key}=${entry.value ?? ''}')
-        .join('|');
+    final fingerprint = jsonEncode(data);
     try {
       // Persist before sending. If the response is lost or the app restarts,
       // an identical retry reuses the exact server idempotency key.
