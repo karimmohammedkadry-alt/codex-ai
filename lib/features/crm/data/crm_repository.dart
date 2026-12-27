@@ -2,9 +2,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/crm_activity.dart';
 
 abstract interface class CrmRepository {
-  Future<List<CrmActivity>> getActivities({String? clientId});
-  Future<List<CrmActivity>> getRecentActivities({int limit = 4});
-  Future<Map<String, int>> getDashboardSummary();
+  Future<List<CrmActivity>> getActivities({String? clientId, bool includeSalesActivities = true});
+  Future<List<CrmActivity>> getRecentActivities({int limit = 4, bool includeSalesActivities = true});
+  Future<Map<String, int>> getDashboardSummary({bool includeSalesActivities = true});
   Future<void> saveActivity(CrmActivity activity);
   Future<void> deleteActivity(String id);
 }
@@ -46,62 +46,78 @@ class SupabaseCrmRepository implements CrmRepository {
   }
 
   @override
-  Future<List<CrmActivity>> getActivities({String? clientId}) async {
-    final timelineResults = await Future.wait<List<Map<String, dynamic>>>([
-      _fetchActivityRows(
-        table: 'client_activities',
-        columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,priority,occurred_at,follow_up_at,performed_by_uid',
-        clientId: clientId,
-      ),
-      _fetchActivityRows(
-        table: 'sales_activities',
-        columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,occurred_at,follow_up_at,performed_by_uid',
-        clientId: clientId,
-      ).catchError((_) => <Map<String, dynamic>>[]),
-    ]);
-    return _mapActivityRows(timelineResults[0], timelineResults[1]);
+  Future<List<CrmActivity>> getActivities({
+    String? clientId,
+    bool includeSalesActivities = true,
+  }) async {
+    final clientRows = await _fetchActivityRows(
+      table: 'client_activities',
+      columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,priority,occurred_at,follow_up_at,performed_by_uid',
+      clientId: clientId,
+    );
+    if (!includeSalesActivities) {
+      return _mapActivityRows(clientRows, const <Map<String, dynamic>>[]);
+    }
+    final salesRows = await _fetchActivityRows(
+      table: 'sales_activities',
+      columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,occurred_at,follow_up_at,performed_by_uid',
+      clientId: clientId,
+    );
+    return _mapActivityRows(clientRows, salesRows);
   }
 
   @override
-  Future<List<CrmActivity>> getRecentActivities({int limit = 4}) async {
+  Future<List<CrmActivity>> getRecentActivities({
+    int limit = 4,
+    bool includeSalesActivities = true,
+  }) async {
     final boundedLimit = limit.clamp(1, 20).toInt();
-    final timelineResults = await Future.wait<List<Map<String, dynamic>>>([
-      _fetchActivityRows(
-        table: 'client_activities',
-        columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,priority,occurred_at,follow_up_at,performed_by_uid',
-        limit: boundedLimit,
-      ),
-      _fetchActivityRows(
-        table: 'sales_activities',
-        columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,occurred_at,follow_up_at,performed_by_uid',
-        limit: boundedLimit,
-      ).catchError((_) => <Map<String, dynamic>>[]),
-    ]);
-    return _mapActivityRows(timelineResults[0], timelineResults[1]);
+    final clientRows = await _fetchActivityRows(
+      table: 'client_activities',
+      columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,priority,occurred_at,follow_up_at,performed_by_uid',
+      limit: boundedLimit,
+    );
+    if (!includeSalesActivities) {
+      return _mapActivityRows(clientRows, const <Map<String, dynamic>>[]);
+    }
+    final salesRows = await _fetchActivityRows(
+      table: 'sales_activities',
+      columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,occurred_at,follow_up_at,performed_by_uid',
+      limit: boundedLimit,
+    );
+    return _mapActivityRows(clientRows, salesRows);
   }
 
   @override
-  Future<Map<String, int>> getDashboardSummary() async {
-    Future<int> countRows(String table) async {
-      return await _client.from(table).count(CountOption.exact);
-    }
+  Future<Map<String, int>> getDashboardSummary({
+    bool includeSalesActivities = true,
+  }) async {
+    Future<int> countRows(String table) async =>
+        await _client.from(table).count(CountOption.exact);
 
-    Future<int> countPendingFollowUps(String table) async {
-      return await _client.from(table)
-          .count(CountOption.exact)
-          .eq('follow_up_status', 'pending')
-          .or('activity_type.eq.follow_up,follow_up_at.not.is.null');
-    }
+    Future<int> countPendingFollowUps(String table) async =>
+        await _client.from(table)
+            .count(CountOption.exact)
+            .eq('follow_up_status', 'pending')
+            .or('activity_type.eq.follow_up,follow_up_at.not.is.null');
 
-    final results = await Future.wait([
+    final clientResults = await Future.wait([
       countRows('client_activities'),
-      countRows('sales_activities').catchError((_) => 0),
       countPendingFollowUps('client_activities'),
-      countPendingFollowUps('sales_activities').catchError((_) => 0),
     ]);
+    var activityCount = clientResults[0];
+    var pendingFollowUps = clientResults[1];
+    if (includeSalesActivities) {
+      final salesResults = await Future.wait([
+        countRows('sales_activities'),
+        countPendingFollowUps('sales_activities'),
+      ]);
+      activityCount += salesResults[0];
+      pendingFollowUps += salesResults[1];
+    }
     return {
-      'activities': results[0] + results[1],
-      'pendingFollowUps': results[2] + results[3],
+      'activities': activityCount,
+      'pendingFollowUps': pendingFollowUps,
     };
   }
 
@@ -209,16 +225,16 @@ class SupabaseCrmRepository implements CrmRepository {
 class DemoCrmRepository implements CrmRepository {
   final List<CrmActivity> _items = [];
   @override
-  Future<List<CrmActivity>> getActivities({String? clientId}) async {
+  Future<List<CrmActivity>> getActivities({String? clientId, bool includeSalesActivities = true}) async {
     final values = _items.where((e) => clientId == null || e.clientId == clientId).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return List.unmodifiable(values);
   }
   @override
-  Future<List<CrmActivity>> getRecentActivities({int limit = 4}) async =>
+  Future<List<CrmActivity>> getRecentActivities({int limit = 4, bool includeSalesActivities = true}) async =>
       (await getActivities()).take(limit.clamp(1, 20).toInt()).toList(growable: false);
   @override
-  Future<Map<String, int>> getDashboardSummary() async => {
+  Future<Map<String, int>> getDashboardSummary({bool includeSalesActivities = true}) async => {
     'activities': _items.length,
     'pendingFollowUps': _items.where((a) => a.isFollowUp && a.status == CrmFollowUpStatus.pending).length,
   };
