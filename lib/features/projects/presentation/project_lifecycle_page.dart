@@ -134,12 +134,16 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     );
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (!mounted) return;
+    setState(() => _future = _load());
+  }
 
   Future<void> _editTaskSchedule(Map<String, dynamic> task) async {
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     final policy = await ref.read(accessPolicyProvider.future);
+    if (!mounted) return;
     final canEdit = policy?.allows(CodexPermission.manageTasks) == true &&
         (policy?.allows(CodexPermission.manageTeamTasks) == true ||
             task['assigned_to_uid'] == uid);
@@ -283,6 +287,7 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
   Future<void> _captureScheduleBaseline(bool hasBaseline) async {
     final db = ref.read(supabaseClientProvider);
     final policy = await ref.read(accessPolicyProvider.future);
+    if (!mounted) return;
     if (db == null ||
         policy?.allows(CodexPermission.manageProjects) != true ||
         policy?.allows(CodexPermission.manageTeamTasks) != true) {
@@ -447,7 +452,12 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     }
   }
 
-  void _notice(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, message))));
+  void _notice(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(codexText(context, message))),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
