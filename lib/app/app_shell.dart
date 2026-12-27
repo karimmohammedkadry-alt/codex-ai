@@ -10,6 +10,7 @@ import '../core/widgets/codex_brand_mark.dart';
 import '../core/widgets/codex_loading_skeleton.dart';
 import '../core/widgets/codex_error_state.dart';
 import '../core/widgets/connection_status_banner.dart';
+import '../core/widgets/codex_custom_cursor.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({required this.child, super.key});
@@ -697,7 +698,8 @@ class AppShell extends ConsumerWidget {
         autofocus: true,
         child: Directionality(
           textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-          child: LayoutBuilder(builder: (context, constraints) {
+          child: CodexCustomCursor(
+            child: LayoutBuilder(builder: (context, constraints) {
         if (constraints.maxWidth >= 1120) {
           return Scaffold(body: Row(children: [
             _DesktopSidebar(selected: selected, onSelect: (path) {
@@ -782,7 +784,8 @@ class AppShell extends ConsumerWidget {
             ],
           ),
         );
-          }),
+            }),
+          ),
         ),
       ),
     );
