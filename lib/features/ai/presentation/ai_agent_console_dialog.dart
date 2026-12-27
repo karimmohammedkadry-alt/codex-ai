@@ -181,9 +181,10 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   }
 
   bool _canUseAi() {
-    final policy = ref.read(accessPolicyProvider).valueOrNull;
-    return policy?.allows(CodexPermission.viewAi) == true ||
-        policy?.allows(CodexPermission.manageAi) == true;
+    // The runtime and its RLS policies require ai.view for all run operations.
+    // ai.manage is an additional management permission, not a substitute.
+    return ref.read(accessPolicyProvider).valueOrNull
+        ?.allows(CodexPermission.viewAi) == true;
   }
 
   void _message(String value) {
@@ -596,6 +597,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   }
 
   Future<void> _cancelRun(Map<String, dynamic> run) async {
+    if (!_canUseAi()) return;
     try {
       final response = await ref.read(supabaseClientProvider)!.functions.invoke(
         'codex-ai-agent-runtime',
@@ -677,7 +679,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageAi) == true;
-    final canUseAi = policy?.allows(CodexPermission.viewAi) == true || canManage;
+    final canUseAi = policy?.allows(CodexPermission.viewAi) == true;
     final currentUid = ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
     return Directionality(
       textDirection: Directionality.of(context),
