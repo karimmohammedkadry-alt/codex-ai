@@ -263,7 +263,12 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
         final db = ref.read(supabaseClientProvider)!;
         final slug = name.text.trim().toLowerCase()
             .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
-            .replaceAll(RegExp(r'^_+|_+
+            .replaceAll(RegExp(r'^_+|_+$'), '');
+        final safeSlug = slug.length > 48
+            ? slug.substring(0, 48).replaceAll(RegExp(r'_+$'), '')
+            : slug;
+        final key = '${safeSlug.isEmpty ? 'agent' : safeSlug}_'
+            '${generateUuidV4().replaceAll('-', '').substring(0, 8)}';
         await db.from('codex_ai_agents').insert({
           'agent_key': key,
           'name': name.text.trim(),
