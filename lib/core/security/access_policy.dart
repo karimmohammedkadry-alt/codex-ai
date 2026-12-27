@@ -274,7 +274,9 @@ class AccessPolicy {
     if (location.startsWith('/control-center/audit')) return allows(CodexPermission.viewAuditLogs);
     if (location.startsWith('/control-center/settings/system-logs')) return role == CodexRole.owner;
     if (location.startsWith('/control-center/settings/excel-training')) return allows(CodexPermission.manageSettings) || allows(CodexPermission.importClients);
-    if (location.startsWith('/control-center/settings')) return allows(CodexPermission.viewSettings);
+    if (location.startsWith('/control-center/settings')) {
+      return allows(CodexPermission.viewSettings) || allows(CodexPermission.manageSettings);
+    }
     if (location == '/business-center') {
       return allows(CodexPermission.viewClients) || allows(CodexPermission.manageClients) ||
           allows(CodexPermission.viewCrm) || allows(CodexPermission.viewSales) || allows(CodexPermission.manageSales) || allows(CodexPermission.createOwnSales) ||
@@ -305,6 +307,7 @@ class AccessPolicy {
     if (location == '/control-center') {
       return allows(CodexPermission.viewInfrastructure) || allows(CodexPermission.viewReports) ||
           allows(CodexPermission.viewAuditLogs) || allows(CodexPermission.viewSettings) ||
+          allows(CodexPermission.manageSettings) ||
           allows(CodexPermission.manageAttendance) || allows(CodexPermission.reviewAttendance) ||
           allows(CodexPermission.manageTargets) ||
           (allows(CodexPermission.manageFinance) && allows(CodexPermission.viewFinance)) ||
