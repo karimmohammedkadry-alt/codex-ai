@@ -883,28 +883,12 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     lagController.dispose();
     if (selected == null || !mounted) return;
     try {
-      final dependencies = <Map<String, dynamic>>[
-        for (final item in data.dependencies.where(
-          (item) => item['task_id']?.toString() == taskId,
-        ))
-          {
-            'depends_on_task_id': item['depends_on_task_id'],
-            'dependency_type': item['dependency_type'] ?? 'finish_to_start',
-            'lag_minutes': (item['lag_minutes'] as num?)?.toInt() ?? 0,
-          },
-        {
-          'depends_on_task_id': selected['depends_on_task_id'],
-          'dependency_type': selected['dependency_type'],
-          'lag_minutes': selected['lag_minutes'],
-        },
-      ];
-      await ref.read(supabaseClientProvider)!.rpc(
-        'set_codex_task_dependencies',
-        params: {
-          'p_task_id': taskId,
-          'p_dependencies': dependencies,
-        },
-      );
+      await ref.read(supabaseClientProvider)!.from('task_dependencies').insert({
+        'task_id': taskId,
+        'depends_on_task_id': selected['depends_on_task_id'],
+        'dependency_type': selected['dependency_type'],
+        'lag_minutes': selected['lag_minutes'],
+      }).select('id').single();
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم ربط اعتماد المهمة.'))));
     } catch (error) {
