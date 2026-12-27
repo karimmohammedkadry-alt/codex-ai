@@ -267,8 +267,8 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
         final safeSlug = slug.length > 48
             ? slug.substring(0, 48).replaceAll(RegExp(r'_+$'), '')
             : slug;
-        final key = '${safeSlug.isEmpty ? 'agent' : safeSlug}_'
-            '${generateUuidV4().replaceAll('-', '').substring(0, 8)}';
+        final keyPrefix = safeSlug.isEmpty ? 'agent' : safeSlug;
+        final key = '${keyPrefix}_${generateUuidV4().replaceAll('-', '').substring(0, 8)}';
         await db.from('codex_ai_agents').insert({
           'agent_key': key,
           'name': name.text.trim(),
