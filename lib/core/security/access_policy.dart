@@ -243,6 +243,10 @@ class AccessPolicy {
 
   bool allowsLocation(String location) {
     if (location == '/' || location == '/home') return allows(CodexPermission.viewHome);
+    if (location == '/business-center/clients/new') return allows(CodexPermission.manageClients);
+    final isNestedClientEdit = location.startsWith('/business-center/clients/') &&
+        location.endsWith('/edit') && location.split('/').length == 4;
+    if (isNestedClientEdit) return allows(CodexPermission.manageClients) || allows(CodexPermission.updateAssignedClients);
     if (location.startsWith('/business-center/clients')) return allows(CodexPermission.viewClients);
     if (location.startsWith('/business-center/crm')) return allows(CodexPermission.viewCrm);
     if (location.startsWith('/business-center/sales')) return allows(CodexPermission.viewSales);
