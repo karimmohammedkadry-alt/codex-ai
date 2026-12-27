@@ -21,3 +21,7 @@ verify_jwt = false
 # The report generator validates the caller's active Owner session internally.
 [functions.generate-owner-weekly-pdf]
 verify_jwt = false
+
+# This worker authenticates with a dedicated high-entropy header secret.
+[functions.codex-ai-automation-worker]
+verify_jwt = false
